@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 8 times; something has to be done
 
 - Reported with v0.0.45 at 2026-10-20 02:30 +0300: v0.0.45 release build: engine/aga/src edits (aw_debug.c, aw_heapsize.c and 20 more) rebuilt world-flora and chim-town stages
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: v0.0.46-dev1: still open; key breadth repeats in the CHIM unit and gallery keys (see the -46 bugs)
@@ -11,6 +11,7 @@
 - Reported with v0.0.63-dev1 at 2026-11-09 07:19 +0200: aw_combat.c edits re-keyed chim, chim-town-balmora, chim-town-seyda, chim-town-vivec_city and world-flora
 - Reported with v0.0.64-dev4 at 2026-11-11 00:29 +0200: The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" appears in compiled C and in strings of the converter; the option text "mirror" of a new default-off converter method kept an unchanged extern declaration in glquake.h; and the off-by-default two-sided see-through method put its code into the key. All 69,508 CHIM world files of dev4 are byte-identical to dev3 (only the stats and timing reports differ). Fixed forward: header words keep only value items, target-only items keep only what carries a size, and default-off converter switches leave the stage key (reading 5).
 - Reported with v0.0.74 at 2026-12-17 14:42 +0200: Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache).
+- Reported with v0.0.76-dev3 at 2026-12-23 06:56 +0200: Seen again on the v0.0.76-dev3 line: the world-flora region unit key holds the whole engine source folder (631 files), because tools/prepare_world_flora.py reads the engine limits (tools/engine_limits.py, tools/map_engine_limits.py) when it is imported; 45 changed engine files since the v0.0.76-dev2 build move that key. In this build it costs nothing, since the flora stage converted no region in v0.0.76-dev2 (the CHIM frames own those cells), but any flora region work would be made again on every engine edit.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -19,7 +20,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev5 |
-| Last checked | 17 December 2026 12:42 UTC, in v0.0.74, a report |
+| Last checked | 23 December 2026 04:56 UTC, in v0.0.76-dev3, a report |
 | Status reason | Came back (reopened 3 times; last between v0.0.63 and v0.0.72-dev5). |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
@@ -63,6 +64,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-11 00:29 +0200 | v0.0.64-dev4 | seen again | - | - | - | - | - | The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" ... |
 | 2026-12-05T09:37Z | v0.0.72-dev5 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.63 (commit not recorded) and v0.0.72-dev5 (commit not recorded). |
 | 2026-12-17 14:42 +0200 | v0.0.74 | seen again | - | - | - | - | - | Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache). |
+| 2026-12-23 06:56 +0200 | v0.0.76-dev3 | seen again | 53cf5c5f5 | - | - | - | audit | Seen again on the v0.0.76-dev3 line: the world-flora region unit key holds the whole engine source folder (631 files), because tools/prepare_world_flora.py reads the engine limits (tools/engine_limits.py, tools/map_engine_limits.py) when ... |
 | unknown | v0.0.54-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 | unknown | v0.0.59-dev7 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 | unknown | v0.0.63 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
@@ -89,6 +91,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05T09:37Z: came back in v0.0.72-dev5 (fixed in v0.0.63 before): Seen again in v0.0.72-dev5: one new QuakeC spawn function for the room effect rows was enough to rebuild the CHIM world, the CHIM towns, Mournhold, Solstheim and the world flora in the reuse plan.
 - 2026-12-17 14:42 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache).
 - 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-23 06:56 +0200: seen again in v0.0.76-dev3: Seen again on the v0.0.76-dev3 line: the world-flora region unit key holds the whole engine source folder (631 files), because tools/prepare_world_flora.py reads the engine limits (tools/engine_limits.py, tools/map_engine_limits.py) when ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -97,7 +100,7 @@ _Last updated with AmiWind v0.0.51 (24 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Status: 24 October 2026](#status-24-october-2026)
@@ -265,6 +268,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-IMAGE-CHIM-MAPS-SERIAL-36](BUILD-IMAGE-CHIM-MAPS-SERIAL-36.md): The image step writes the CHIM region cells' .chim maps one by one on half a core, silently
 - [BUILD-IMAGE-FINALIZE-UNDERUSED-48](BUILD-IMAGE-FINALIZE-UNDERUSED-48.md): The image step ran on about 4 of 24 cores for 85 s after the player view (serial steps, then finalize at 2.6 cores), and the underused warning named no sub-step
 - [BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36](BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36.md): The image step's CHIM frame-map heap check runs on one core: 66 s to 4.5 min per build while 23 cores idle
+- [BUILD-IMAGE-FRAMEMAP-HEAP-SERIAL-76](BUILD-IMAGE-FRAMEMAP-HEAP-SERIAL-76.md): The image stage measures every frame map's heap one after another on one core before its parallel part
 - [BUILD-IMAGE-HASH-UNDERUSED-36](BUILD-IMAGE-HASH-UNDERUSED-36.md): The image step hashes 34,592 payload files on 3 of 24 cores (one file per pool task)
 - [BUILD-IMAGE-HEAP-AUDIT-UNDERUSED-36](BUILD-IMAGE-HEAP-AUDIT-UNDERUSED-36.md): The image step's world map heap audit estimates 170 maps on 5.3 of 24 cores
 - [BUILD-IMAGE-LAYOUT-WRITE-SLOWER-66](BUILD-IMAGE-LAYOUT-WRITE-SLOWER-66.md): The image step of the v0.0.66-dev9 build wrote its partitions in 107 seconds where the earlier build took 67
@@ -291,6 +295,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-MEMPLAN-CHIM-5-OF-22-68](BUILD-MEMPLAN-CHIM-5-OF-22-68.md): The build's memory plan runs the outdoor world stage on 5 of 22 workers, taking about an hour instead of about half that, because it counts a 25 GB parent process
 - [BUILD-MINIWIND-FINGERPRINT-ENGINE-33](BUILD-MINIWIND-FINGERPRINT-ENGINE-33.md): Every build stage's source fingerprint took in the engine sources through the MiniWind module
 - [BUILD-MINIWIND-STAGE-CLOSURE-33](BUILD-MINIWIND-STAGE-CLOSURE-33.md): The MiniWind plan puts the CHIM builder modules into every conversion stage's fingerprint
+- [BUILD-MODEL-CENSUS-WHOLE-FILE-KEY-76](BUILD-MODEL-CENSUS-WHOLE-FILE-KEY-76.md): The model census after the image measures every model again when any line of its fifteen code files changes
 - [BUILD-NESTED-POOL-ALLOWANCE-33](BUILD-NESTED-POOL-ALLOWANCE-33.md): Pool workers open their own pools sized to the whole stage's allowance
 - [BUILD-NEW-WORK-NOT-FIRST-66](BUILD-NEW-WORK-NOT-FIRST-66.md): The builder does not run the work that is new in a build first, so a failure in new content can show hours in
 - [BUILD-NO-STALL-ALERT-66](BUILD-NO-STALL-ALERT-66.md): A build reports no progress before its first stage and has no stall alert: an idle or one-core start-up or a stalled stage goes unnoticed unless someone watches the monitor
@@ -372,6 +377,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-STAIR-WALK-SCOPE-KEY-46](BUILD-STAIR-WALK-SCOPE-KEY-46.md): Development builds walk every step of the island again after any collision change: the CHIM gate ignored the walk scope and keyed each frame by all of its collision
 - [BUILD-STAIR-WALK-SLOW-33](BUILD-STAIR-WALK-SLOW-33.md): The image step's stair walk spent most of its time in interpreted collision traces and brute-force headroom tests (1,751 s of the rc1c image step)
 - [BUILD-START-LOW-CORES-75](BUILD-START-LOW-CORES-75.md): A build that reuses almost every stage spends about fourteen minutes before its first stage, on about a quarter of its cores
+- [BUILD-STARVED-BY-WORKER-SANDBOXES-76](BUILD-STARVED-BY-WORKER-SANDBOXES-76.md): A running build gets about half its cores while development sandboxes run their tests at the same priority
 - [BUILD-STATS-SERIAL-36](BUILD-STATS-SERIAL-36.md): The CHIM stats step runs serially and silently on one core
 - [BUILD-STORAGE-DUPLICATES-33](BUILD-STORAGE-DUPLICATES-33.md): Build storage keeps full duplicate copies of images, stage outputs and packages, and nothing removes them
 - [BUILD-TESTER-32GB-OOM-67](BUILD-TESTER-32GB-OOM-67.md): A tester's build on a machine with 32 GB of memory ran out of memory after about 32 hours
@@ -420,6 +426,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [MINIWIND-NOT-MINUTES-33](MINIWIND-NOT-MINUTES-33.md): A reused MiniWind build took about two hours instead of minutes
 - [MINIWIND-NPCS-ONE-WORKER-64](MINIWIND-NPCS-ONE-WORKER-64.md): The npcs stage of a MiniWind sandbox build runs alone on 1 of its 8 workers
 - [MINIWIND-SCENE-CHAIN-WEIGHT-42](MINIWIND-SCENE-CHAIN-WEIGHT-42.md): Every MiniWind bakes all playable races and the opening rooms, and walks its whole frame stairs
+- [NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76](NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76.md): An NPC bake that needs several rounds of trims, regrowth or seam fallbacks rebuilds every part of the model again in every round, so an armoured resident costs several times the CPU of a plain one
 - [NPC-BAKE-STAGES-OVERRUN-62](NPC-BAKE-STAGES-OVERRUN-62.md): The new seam and floor character bake made every stage that bakes characters run far past its history: room batches about 2 h 40 min, actor library about 40 min, player bodies 35+ min
 - [NPC-BAKED-WHOLE-DUPLICATION-33](NPC-BAKED-WHOLE-DUPLICATION-33.md): Every NPC appearance is baked whole: shared body parts are converted again for each actor, and equipment cannot change
 - [NPC-LIBRARY-NO-UNIT-CACHE-63](NPC-LIBRARY-NO-UNIT-CACHE-63.md): The NPC appearance bakes of the actor library stage had no unit cache, so every rebuild of the stage baked all 418 appearances again (about 45 minutes)

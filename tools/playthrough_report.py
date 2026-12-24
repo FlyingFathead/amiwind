@@ -29,6 +29,13 @@ place) and, with `dbg events on box dialogue attack`, every message box or notic
 and the button pressed), every dialogue window (its opener, speaker, greeting, topics and choices) and every fight
 started on the player (its cause and placer).
 
+The segment tables (dbg logtofile NAME: logs/NAME/frames.csv and logs/NAME/combat.csv of the game folder, which the
+session brings out as RUN/game-logs/NAME/; engine/aga/src/aw_shotlog.c) of every segment a run wrote give each of its
+rows the run's frame and combat figures: fps_mean (all the frames over all their time), fps_min (the slowest second),
+worst_frame_ms and slowest_second (the longest frame, its second, its segment and the place it was drawn at), blows,
+hits (the blows that landed, on health or fatigue), damage_dealt (the player's blows on health) and damage_taken (the
+blows on the player's health). A run without the tables leaves them empty, and the summary says so.
+
 The station rules (docs/STATS_GYM.md; engine/aga/src/aw_gym.c counts each on the game's own skill uses), read from
 the end lines a script's run printed:
   shoot  Marksman's uses equal the hits ("H hits, ... U Marksman uses, O other skill uses": U = H; a line of
@@ -58,7 +65,10 @@ FAIL_STATES = ('failed', 'timed-out', 'hang', 'cancelled', 'not-run')
 VERDICTS = ('PASSED', 'FAILED', 'STALLED')
 COLUMNS = ('run', 'macro', 'verdict', 'steps_ended', 'steps', 'seconds', 'step', 'batch', 'origin', 'step_text',
            'waited_for', 'seen', 'place', 'macro_place', 'still', 'lines_near', 'problems', 'run_result', 'notes',
-           'happened')
+           'happened', 'fps_mean', 'fps_min', 'worst_frame_ms', 'slowest_second', 'blows', 'hits', 'damage_dealt',
+           'damage_taken')
+TABLE_COLUMNS = COLUMNS[COLUMNS.index('fps_mean'):]
+TABLES = ('frames.csv', 'combat.csv')   # a segment's tables in logs/NAME/ (engine/aga/src/aw_shotlog.c)
 NEAR = 6   # the game's own lines shown beside a failure: printed during the step and the one before it (a command's
            # lines come before its step line), or the last ones of a run that never ended
 NOISE = re.compile(r'^(?:\s|Long frame |batch \S+ (?:step |done: |event )|dbgscript )')
@@ -559,7 +569,67 @@ def read_run(run, lib):
                                notes + quest_notes(console, name), f))
     if not rows:   # a session of harness words: the run is the row
         rows.append(harness_row(run, console, result, lib, notes))
+    figures = table_figures(run)
+    for r in rows:
+        r.update(figures)
     return rows, result
+
+
+def segment_tables(run):
+    """(frame rows, combat rows) of every segment table of RUN: game-logs/NAME/ (the game folder's logs/ as the session
+    brings it out) and logs/NAME/, each row with its segment's name under 'segment'."""
+    out = {name: [] for name in TABLES}
+    for base in (run / 'game-logs', run / 'logs'):
+        if not base.is_dir():
+            continue
+        for seg in sorted(p for p in base.iterdir() if p.is_dir()):
+            for name in TABLES:
+                f = seg / name
+                if not f.is_file():
+                    continue
+                try:
+                    rows = list(csv.DictReader(io.StringIO(f.read_text(encoding='utf-8', errors='replace'))))
+                except csv.Error:
+                    rows = []
+                for r in rows:
+                    r['segment'] = seg.name
+                out[name] += rows
+    return out[TABLES[0]], out[TABLES[1]]
+
+
+def table_number(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def table_figures(run):
+    """The run's frame and combat figures from its segment tables (TABLE_COLUMNS; '' where a table is missing)."""
+    frames, combat = segment_tables(run)
+    out = dict.fromkeys(TABLE_COLUMNS, '')
+    seconds = [r for r in frames if table_number(r.get('fps')) is not None and table_number(r.get('frames'))]
+    if seconds:
+        drawn = sum(table_number(r['frames']) for r in seconds)
+        spent = sum(table_number(r['frames']) * (table_number(r.get('mean_frame_ms')) or 0) / 1000 for r in seconds)
+        slow = min(seconds, key=lambda r: table_number(r['fps']))
+        worst = max(seconds, key=lambda r: table_number(r.get('worst_frame_ms')) or 0)
+        out.update(fps_mean='%.1f' % (drawn / spent) if spent > 0 else '', fps_min='%.1f' % table_number(slow['fps']),
+                   worst_frame_ms=worst.get('worst_frame_ms', ''),
+                   slowest_second='second %s of %s: map %s, cell %s, local %s %s %s, facing %s, tilt %s, game time %s' % (
+                       worst.get('second', ''), worst['segment'], worst.get('map', ''), worst.get('cell') or 'unknown',
+                       worst.get('local_x', ''), worst.get('local_y', ''), worst.get('local_z', ''),
+                       worst.get('facing', ''), worst.get('tilt', ''), worst.get('game_time') or 'unknown'))
+    if combat or seconds:
+        blows = [r for r in combat if r.get('outcome') not in ('', None, 'down')]
+        landed = [r for r in blows if r.get('outcome') in ('hit', 'fatigue')]
+
+        def health(rows):
+            return sum(table_number(r.get('damage')) or 0 for r in rows if r.get('damage_to') == 'health')
+        out.update(blows=len(blows), hits=len(landed),
+                   damage_dealt='%.1f' % health(r for r in landed if r.get('attacker') == 'You'),
+                   damage_taken='%.1f' % health(r for r in landed if r.get('target') == 'you'))
+    return out
 
 
 def report(paths):
@@ -585,6 +655,14 @@ def summary(rows, runs, results, missing):
         res = results.get(str(run))
         out += ['', 'run %s: %s' % (run, ('smoke RESULT %s %s' % (res[0], res[1])).strip() if res else
                                     'no smoke RESULT line')]
+        first = next((x for x in rows if x['run'] == str(run)), None)
+        if first is not None and first['fps_mean'] != '':
+            out.append('  frames: %s fps over the run, the slowest second %s fps; the longest frame %s ms at %s' % (
+                first['fps_mean'], first['fps_min'], first['worst_frame_ms'], first['slowest_second']))
+            out.append('  combat: %s blows, %s landed; %s health dealt by the player, %s taken' % (
+                first['blows'], first['hits'], first['damage_dealt'], first['damage_taken']))
+        elif first is not None:
+            out.append('  frames: no segment tables (dbg logtofile NAME writes logs/NAME/frames.csv and combat.csv)')
         for r in (x for x in rows if x['run'] == str(run)):
             if r['steps'] != '':
                 steps = '%s of %s steps' % (r['steps_ended'], r['steps'])

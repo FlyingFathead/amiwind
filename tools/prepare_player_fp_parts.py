@@ -21,8 +21,9 @@ forearms and upper arms under them; a robe without one leaves the arms as they a
                                 stance_clips: idle 8, draw 6, lower 4, punch 10) for the four stances in the engine's
                                 order (bare hands, one-handed, two-handed close, two-handed wide; then bow, crossbow,
                                 thrown, the held light: the bare hands with the left arm on the original's torch
-                                group, which a candle, candlestick or lantern takes; then the three spell stances and,
-                                last, a lockpick's or probe's, the original's pickprobe group). The root carries the
+                                group, which a candle, candlestick or lantern takes; then the three spell stances, a
+                                lockpick's or probe's, the original's pickprobe group, and last the slash and thrust
+                                swings of the four melee stances, 10 frames each: SWING_STANCES). The root carries the
                                 view: each stance's frames are taken from its first frame's Camera and turned to the
                                 view axes, as prepare_hands bakes the arms, so a posed part is in view space and the
                                 Weapon Bone tags of gfx/hand-weapons.aww place the weapon on it unchanged.
@@ -71,6 +72,23 @@ TOOL_CLIPS = (('idle', 'idle1h: start', 'idle1h: stop', 8, False),
               ('draw', 'pickprobe: equip start', 'pickprobe: equip stop', 6, True),
               ('lower', 'pickprobe: unequip start', 'pickprobe: unequip stop', 4, True),
               ('punch', 'pickprobe: start', 'pickprobe: stop', 10, True))
+# ATTACK-TYPE-ANIMS-62 (v0.0.76): the slash and the thrust of each melee stance. A stance's own swing (its frames 18 to
+# 27) is the chop, '<group>: chop start' .. 'chop large follow stop' (prepare_hands.stance_clips); the original plays the
+# attack the fight chose, '<attack> start' .. '<attack> <size> follow stop' of the weapon's group (OpenMW 0.51
+# character.cpp, read not copied: the player's attack by the movement or the best attack, 1665-1717, for hand to hand
+# too). After every stance of the table, one group of SWING_FRAMES frames per stance and attack, named '<stance>-<attack>'
+# ('1h-slash'), which the engine plays in place of the stance's swing frames when the fight's attack is that one
+# (aw_hand_models.h AW_HandSwingFrame). Each is sampled on the chop's clock: its start, hit and large follow stop fall on
+# the places of the stance's chop start, hit and large follow stop among the swing's frames, so the blow (the strike,
+# aw_combat_punch_hit of the swing, aw_combat.c watch_punch) lands at the same frame in all three attacks, where the
+# chop's hit is. A group whose keys the skeleton lacks is not made: the engine plays the chop then, as before, and the
+# report names it (player-fp-parts.json "swings": "missing"); a stance whose chop has no hit key samples the attack evenly
+# from its start to its stop ("even"). The werewolf's table (werewolf_parts.first_person_table, every stance on its
+# hand-to-hand frames) has none: its claws keep the chop.
+SWING_STANCES = ('hh', '1h', '2c', '2w')
+SWING_ATTACKS = ('slash', 'thrust')
+SWING_FRAMES = 10
+SWING_TABLE_FRAMES = SWING_FRAMES * len(SWING_STANCES) * len(SWING_ATTACKS)
 FRAMES = 28
 # triangles per part by slot: the baked bare arms of a man keep about 700 of the source's (authored topology)
 FP_CAP = {3: 160, 6: 320, 7: 320, 8: 48, 9: 48, 11: 120, 12: 120, 13: 80, 14: 80}
@@ -142,6 +160,51 @@ def tool_times(skeleton, fallbacks=None):
     return [(stance, list(times)) for stance in TOOL_STANCES]
 
 
+def swing_name(stance, attack):
+    """The table's group of STANCE's swing of ATTACK (SWING_STANCES, SWING_ATTACKS): '1h-slash'."""
+    return '%s-%s' % (stance, attack)
+
+
+def swing_times(skeleton, report=None):
+    """[(group, stance, its SWING_FRAMES sample times)] of the slash and the thrust of every melee stance
+    (SWING_STANCES), in table order after the stances (ATTACK-TYPE-ANIMS-62). The chop's samples are the stance's swing
+    frames, evenly from 'chop start' to 'chop large follow stop' (prepare_hands.sample_clips); each of them is put at the
+    same place of the attack's own keys: between the chop's start and hit at the same share of the attack's start to
+    hit, after it at the same share of its hit to its large follow stop. REPORT (a dict, or None) gets, by group, how
+    it was sampled: 'chop clock', 'even' (the chop has no hit key) or 'missing' (the attack's keys are not in the
+    skeleton: no group, the engine plays the chop)."""
+    import numpy as np
+    from prepare_hands import STANCES as HAND_STANCES
+    events = skeleton.events
+    out = []
+
+    def key(name):
+        t = events.get(name)
+        return float(t) if t is not None and np.isfinite(t) else None
+    for stance in SWING_STANCES:
+        group = HAND_STANCES[stance][1]
+        ca, ch, cb = (key('%s: chop %s' % (group, k)) for k in ('start', 'hit', 'large follow stop'))
+        for attack in SWING_ATTACKS:
+            name = swing_name(stance, attack)
+            a, h, b = (key('%s: %s %s' % (group, attack, k)) for k in ('start', 'hit', 'large follow stop'))
+            if None in (a, b, ca, cb) or not (b > a and cb > ca):
+                if report is not None:
+                    report[name] = 'missing'
+                continue
+            chop = np.linspace(ca, cb, SWING_FRAMES, endpoint=True)
+            if ch is None or h is None or not (ca < ch < cb and a < h < b):
+                times = list(np.linspace(a, b, SWING_FRAMES, endpoint=True))
+                how = 'even'
+            else:
+                times = [a + (t - ca) / (ch - ca) * (h - a) if t <= ch else h + (t - ch) / (cb - ch) * (b - h)
+                         for t in chop]
+                how = 'chop clock'
+            out.append((name, stance, [float(t) for t in times]))
+            if report is not None:
+                report[name] = how
+    return out
+
+
 def camera_at(skeleton, t):
     import numpy as np
     return np.asarray(skeleton.pose(float(t))('camera'), float)[3, :3]
@@ -169,15 +232,18 @@ def left_arm(parents, bones):
     return sorted(out)
 
 
-def fp_table(skeleton, stances=None, spells=None, light=None, tools=None):
+def fp_table(skeleton, stances=None, spells=None, light=None, tools=None, swings=None):
     """(table bytes, bone names, the bare hands' view matrix, the table's sample times): the first-person table of
     the skeleton (npc_geometry.Skeleton of base_anim.1st.nif). After the weapon stances the light stance
     (LIGHT_STANCE, HELD-LIGHT-OWN-MODEL-61): the bare hands' 28 frames with the left arm on the torch group, as the
     original layers a carried light over the hands; then the spell stances, then the lockpick's and probe's
-    (TOOL_STANCES, PICKPROBE-HELD-MODEL-70). STANCES, SPELLS, TOOLS [(stance, its 28 times)] and LIGHT (the left
-    arm's 28 times on the light stance), default the skeleton's own (stance_times, spell_times, tool_times,
-    light_times): a skeleton without some groups gives others' times (the werewolf's every stance on its hand-to-hand
-    frames, werewolf_parts.first_person_table)."""
+    (TOOL_STANCES, PICKPROBE-HELD-MODEL-70), then the melee stances' slash and thrust swings (SWING_STANCES,
+    ATTACK-TYPE-ANIMS-62), each in the view of its stance's first frame as the stance's own swing is. STANCES, SPELLS,
+    TOOLS [(stance, its 28 times)], LIGHT (the left arm's 28 times on the light stance) and SWINGS [(group, stance,
+    its SWING_FRAMES times)], default the skeleton's own (stance_times, spell_times, tool_times, light_times,
+    swing_times): a skeleton without some groups gives others' times (the werewolf's every stance on its hand-to-hand
+    frames, werewolf_parts.first_person_table). A caller that gives its own STANCES gets no swings unless it gives
+    SWINGS too: the werewolf's claws keep the chop."""
     import numpy as np
     import skeletal_actor as sa
     keep = fp_bones(skeleton)
@@ -185,6 +251,8 @@ def fp_table(skeleton, stances=None, spells=None, light=None, tools=None):
     bones = list(kept.nodes)
     parents = [-1 if kept.parents[b] is None else bones.index(kept.parents[b]) for b in bones]
     times, groups, views = [], {}, []
+    if swings is None:
+        swings = swing_times(skeleton) if stances is None else []
     stances = stance_times(skeleton) if stances is None else stances
     for stance, t in stances:
         if len(t) != FRAMES:
@@ -216,6 +284,16 @@ def fp_table(skeleton, stances=None, spells=None, light=None, tools=None):
         times.extend(t)
         prot, ppos = sa.sample_table(kept, bones, t)
         rot, pos = np.concatenate((rot, prot)), np.concatenate((pos, ppos))
+    firsts = dict((stance, t[0]) for stance, t in stances)
+    for name, stance, t in swings:
+        if len(t) != SWING_FRAMES or stance not in firsts:
+            raise ValueError('First-person swing %s has %d frames, not %d, or no stance %s' % (
+                name, len(t), SWING_FRAMES, stance))
+        groups[name] = (len(times), len(times) + SWING_FRAMES - 1)
+        views.extend([view_matrix(camera_at(skeleton, firsts[stance]))] * SWING_FRAMES)
+        times.extend(t)
+        wrot, wpos = sa.sample_table(kept, bones, t)
+        rot, pos = np.concatenate((rot, wrot)), np.concatenate((pos, wpos))
     for f, view in enumerate(views):
         for b, parent in enumerate(parents):
             if parent < 0:
@@ -716,6 +794,9 @@ def _fp_rig(assets):
         table, bones, view, _ = fp_table(rig, tools=tool_times(rig, fallbacks))
         _rig['rig'] = (rig, table, bones, view, stance_times(rig)[0][1])
         _rig['tool_clips_from_1h'] = fallbacks      # PICKPROBE-HELD-MODEL-70: the report's "tool_stance"
+        swings = {}
+        swing_times(rig, swings)                    # ATTACK-TYPE-ANIMS-62: the report's "swings"
+        _rig['swings'] = swings
     return _rig['rig']
 
 
@@ -784,6 +865,10 @@ def unit_inputs(task):
     inputs = {'entry': {'name': 'first-person part %d %s' % (part['slot'], part['id'])}, 'skeleton': FP_SKELETON,
               'part': part, 'cap': cap, 'palette_sha256': hashlib.sha256(palette).hexdigest(),
               'table_frames': FRAMES * (len(STANCES) + 1 + len(SPELL_STANCES) + len(TOOL_STANCES))}
+    if not part.get('skeleton'):
+        # ATTACK-TYPE-ANIMS-62 (v0.0.76): the humanoid arms' table holds the slash and thrust swings too (the
+        # werewolf's arms have none, fp_table: their key keeps its number)
+        inputs['table_frames'] += SWING_TABLE_FRAMES
     if part.get('skeleton'):
         # the werewolf's arms (WEREWOLF-BODY-63): its own skeleton, and the code that bakes it, which this cache's own
         # key does not hold (it keys the import code of the modules it names only)
@@ -975,9 +1060,13 @@ def prepare(data, id1, palette, jobs=None, log=print):
               'races': len(races), 'seconds': round(time.monotonic() - started, 1),
               # PICKPROBE-HELD-MODEL-70: the lockpick's and probe's stance, and which of its clips are the one-handed's
               'tool_stance': {'stances': list(TOOL_STANCES), 'group': 'pickprobe',
-                              'clips_from_1h': list(_rig.get('tool_clips_from_1h', []))}}
+                              'clips_from_1h': list(_rig.get('tool_clips_from_1h', []))},
+              # ATTACK-TYPE-ANIMS-62: the slash and thrust swings by group, how each was sampled ('missing': the chop)
+              'swings': dict(_rig.get('swings', {})), 'swing_frames': SWING_FRAMES}
     log('first-person parts: the lockpick and probe stance (pickprobe), clips from the one-handed stance: %s' % (
         ', '.join(report['tool_stance']['clips_from_1h']) or 'none'), flush=True)
+    log('first-person parts: the slash and thrust swings: %s' % (
+        ', '.join('%s %s' % (k, v) for k, v in sorted(report['swings'].items())) or 'none'), flush=True)
     if werewolf:
         report['werewolf'] = {k: v for k, v in results[werewolf['model']][1].items() if k in (
             'model', 'bytes', 'faces', 'vertices', 'source_faces', 'source_vertices', 'reducer', 'table', 'table_bytes',

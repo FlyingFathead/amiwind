@@ -1,0 +1,48 @@
+#% macro 1
+#% what: Ano Andaram's boat from Vivec's Foreign Quarter to Ebonheart by her Travel service, the weapon put away first, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vivec_city exterior base cell "4,-10" region "Ascadian Isles Region" local 731.2 4456.0 25.3 global 35692.9 -74335.9 101.2 facing 180 tilt 0 ref 470781 object "ano andaram"
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local -3097.6 -2561.6 46.9 global 20377.7 -102406.2 187.5 facing 90 tilt 0 object "the voyage's arrival at Ebonheart's docks"
+#% expect: map vivec_city; journal TR_DBAttack = 30; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage boat of quests/tribunal/from_db_guard_word_to_mournhold, the way from Vivec to
+# Ebonheart as the player takes it (Morrowind.esm): the boat, never a teleport; the entry walks the dock road to her
+# before it (stage dockroad). A service step: the shipmaster Ano
+# Andaram (reference 470781, Shipmaster, on the dock at 35692.9 -74335.9 101.2 of cell 4,-10) asked with the weapon put
+# away (fDispWeaponDrawn), the gold read, her Travel row clicked in the conversation, the menu's own row to Ebonheart
+# ridden by its keys (her travel record DODT 20377.7 -102406.2 187.5, cell 2,-13, which the Vivec town map holds; the
+# build's travel table: 7 gold before the barter, 1 hour), the fare taken, the arrival; the gold read again.
+echo ladder boat: Ano Andaram's boat from Vivec's Foreign Quarter to Ebonheart by her Travel service, the gold read before and after the voyage
+waitfor alive "ano andaram" timeout 30
+assert map vivec_city
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 470781 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot tr2-boat-talk
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot tr2-boat-menu
+dbg travel ride ebonheart
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vivec_city timeout 300
+player->getitemcount gold_001
+dbg screenshot tr2-ebonheart
+dbg time
+assert health > 0

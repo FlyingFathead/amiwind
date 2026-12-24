@@ -27,10 +27,25 @@ The height of 1 and 2 is the marker's own plus 32 units, so "the floor at or bel
 street.
 
 The expansions (TP-LIST-EXPANSIONS-66): the places and the room names are read through the merging reader of exactly
-the build's selected layers (mwad.masters, AMIWIND_MASTERS); with the base game alone that is Morrowind.esm itself
-and the table is unchanged. An outdoor place that only an expansion adds (Solstheim) is listed only when the image
-holds a CHIM frame of one of its cells, in the base world or in the expansion's own store (the image's
---chim-layer-world values); the others are named in the report (places_not_built).
+the build's selected layers (mwad.masters, AMIWIND_MASTERS); with the base game alone that is Morrowind.esm itself.
+An outdoor place that only an expansion adds (Solstheim) is in the game when the image holds a CHIM frame of one of
+its cells, in the base world or in the expansion's own store (the image's --chim-layer-world values).
+
+Every named place of the selected masters (DBG-TP-ALL-NAMED-PLACES-68, as the original's coc takes a cell name): the
+table holds every named exterior cell of the selected masters. The list box shows a place only when the image holds a
+frame of one of its cells (TP-LIST-UNBUILT-EXTERIORS-66), read from the build's own frame tables, so a place appears by
+itself in the build that brings its cells. A place whose cells the image holds none of stays in the table with flag 64
+(F_ABSENT), " (not in this build yet)" after its label and the names list's category 4 (CAT_UNBUILT, outside the box's
+buttons: never shown in the box): its name typed after dbg tp finds it, and the engine answers that it is not in this
+build yet and moves nothing (before v0.0.68 such a place was left out of the table, and its typed name was an unknown
+destination). The report still names them (places_not_built).
+
+Regions (DBG-TP-ALL-NAMED-PLACES-68): one row per region (REGN, by its own name FNAM) that holds a named place, with
+flag 128 (F_REGION): the arrival of the region's main named place, its label "<region> (to <place>)". The main place
+is the one of the region's places (a place is in every region one of its cells is in, CELL RGNN) that the image holds,
+with the most doors leading out into it (the settlement), then the most cells, then the nearest the middle of the
+region's cells, then by name. A region with no named place has no row (regions_without_place in the report); one whose
+places the image holds none of is flagged as they are (F_ABSENT, not shown).
 
 Rooms (TP-MENU-INTERIORS-63): the image step adds one row for every converted room the image holds
 (add_rooms, called where the image knows its room maps), labelled "<the room's cell name> (interior)" on every room
@@ -47,7 +62,8 @@ being whose cell the image does not hold is left out and named in the report (be
 Expansion tags: a place, room or being that a later layer first defines (not one it only edits) carries " (Tribunal)"
 or " (Bloodmoon)" after its name in this list only.
 The names list id1/tp-names.lut (AWTN, aw_listbox.h) is what the box holds while open: per row the category
-(1 exteriors, 2 interiors, 3 beings), the label length and the label, row for row as this table.
+(1 exteriors, 2 interiors, 3 beings, 4 a place not in this build yet, which the box never shows), the label length
+and the label, row for row as this table.
 
 The id table (v0.0.73, DBG-TP-TARGET-SCRIPT-73): `dbg tp id <record id>` looks a record id up in id1/tp-ids.lut (AWTI,
 aw_listbox.h), written by the room step beside the list (image_rooms): one row per placed reference of every record
@@ -63,8 +79,9 @@ list, its focus table and the debug HUD's source ref). Read only when the comman
 the ids, one 40-byte row a step, then the id's placements); nothing resident.
 
 File (big-endian): header 16 bytes: "AWTP", u16 version 3, u16 row bytes 128, u32 rows, u32 0. Rows x 128, sorted by
-name (case ignored): name[64] (Latin-1, NUL-padded, at most 63 bytes), i32 x, i32 y, i32 z (original global
-units), u8 flags (1 z given, 2 door arrival, 4 CocMarkerHeading, 8 a room), u8 the place's cells (at most 255),
+name (case ignored): name[64] (Latin-1, NUL-padded, at most 63 bytes), i32 x, i32 y, i32 z (original global units),
+u8 flags (1 z given, 2 door arrival, 4 CocMarkerHeading, 8 a room, 16 a being, 32 a common kind, 64 not in this build
+yet, 128 a region), u8 the place's cells (a region: its cells; at most 255),
 u16 0, map[16] (a room row's map name, NUL-padded; else zero), id[32] (a being's record id). Version 2 (row 96, no id)
 and version 1 (row 48: name[32], then the same 16 bytes,
 no map) is the earlier table; the engine and read_table read both, so an older disk keeps its settlements list.
@@ -111,6 +128,10 @@ LAND_MARGIN = 64                # a land spot stands at least this far above the
 GROUND_SLACK = 100              # a street door stands at most this far above the place's lowest door-to-ground
 NEAR_DOOR = 1024                # over the water: the doors this near the middle one are the same spot
 F_HAS_Z, F_DOOR, F_COC = 1, 2, 4
+F_ABSENT, F_REGION = 64, 128    # the image holds none of the place's cells (engine AW_TP_ABSENT); a region (AW_TP_REGION)
+ABSENT_SUFFIX = ' (not in this build yet)'
+CAT_UNBUILT = 4                 # the names list's category of an F_ABSENT row: no button of the box, never shown there
+LAYER_TAGS = ('Tribunal', 'Bloodmoon')   # the masters after the base game, in load order: their labels' tags
 COC_MARKER = 'cocmarkerheading'
 IDS = 'tp-ids.lut'              # the id table (dbg tp id, DBG-TP-TARGET-SCRIPT-73)
 IDS_MAGIC = b'AWTI'
@@ -162,16 +183,30 @@ def ground_at(lands, x, y):
     return grid[v][u]
 
 
-def collect(raw, lands=None):
+def collect(raw, lands=None, regions=None):
     """({key: {'name', 'cells': set, 'coc': [pos]}}, [door arrival positions into the open world]); LANDS, when a
-    dict is given, receives {cell: heights} of every LAND record."""
+    dict is given, receives {cell: heights} of every LAND record; REGIONS, when a dict is given, receives 'names'
+    {region id casefolded: its own name (FNAM)} of every REGN record with a name and 'cells' {cell: region id
+    casefolded} of every exterior cell with a region (RGNN)."""
     places = {}
     doors = []
+    if regions is not None:
+        regions.setdefault('names', {})
+        regions.setdefault('cells', {})
     for tag, flags, payload in records(raw):
         if tag == 'LAND' and lands is not None and not flags & 0x20:
             got = land_heights(list(subrecords(payload)))
             if got:
                 lands[(got[0], got[1])] = got[2]
+            continue
+        if tag == 'REGN' and regions is not None and not flags & 0x20:
+            f = {}
+            for sub_tag, sub_data in subrecords(payload):
+                f.setdefault(sub_tag, sub_data)
+            ident = f.get('NAME', b'').split(b'\0')[0].decode('latin-1').strip()
+            name = f.get('FNAM', b'').split(b'\0')[0].decode('latin-1').strip()
+            if ident and name:
+                regions['names'][ident.casefold()] = name
             continue
         if tag != 'CELL' or flags & 0x20:
             continue
@@ -180,6 +215,8 @@ def collect(raw, lands=None):
         for r in refs:
             if 'destination' in r and not r.get('destination_cell'):
                 doors.append(tuple(r['destination']['position']))
+        if regions is not None and not c['flags'] & 1 and c['region'].strip():
+            regions['cells'][(c['x'], c['y'])] = c['region'].strip().casefold()
         if c['flags'] & 1 or not c['name'].strip():
             continue
         key = c['name'].strip().casefold()
@@ -281,12 +318,12 @@ def being_records(raw):
 
 
 def layer_keys(raw):
-    """(record ids, exterior cells, interior cell names), casefolded, that a master defines or edits."""
-    ids, cells, rooms = set(), set(), set()
+    """(record ids, exterior cells, interior cell names, region ids), casefolded, that a master defines or edits."""
+    ids, cells, rooms, regions = set(), set(), set(), set()
     for tag, flags, payload in records(raw):
-        if tag in BEING_TAGS:
+        if tag in BEING_TAGS or tag == 'REGN':
             name = next((d for t, d in subrecords(payload) if t == 'NAME'), b'')
-            ids.add(name.split(b'\0')[0].decode('latin-1').strip().casefold())
+            (ids if tag in BEING_TAGS else regions).add(name.split(b'\0')[0].decode('latin-1').strip().casefold())
         elif tag == 'CELL':
             f = {}
             for sub_tag, sub_data in subrecords(payload):
@@ -298,18 +335,18 @@ def layer_keys(raw):
                 rooms.add(f.get('NAME', b'').split(b'\0')[0].decode('latin-1').strip().casefold())
             else:
                 cells.add((x, y))
-    return ids, cells, rooms
+    return ids, cells, rooms, regions
 
 
 def layer_tags(layers):
-    """{'records': {id: tag}, 'cells': {(x, y): tag}, 'rooms': {name: tag}} from LAYERS [(master name, bytes)] in load
-    order: a key first defined by a later layer is tagged with that layer's name ("Tribunal"); keys the base game
-    defines are never tagged, though a layer edits them."""
-    out = {'records': {}, 'cells': {}, 'rooms': {}}
-    seen = [set(), set(), set()]
+    """{'records': {id: tag}, 'cells': {(x, y): tag}, 'rooms': {name: tag}, 'regions': {id: tag}} from LAYERS
+    [(master name, bytes)] in load order: a key first defined by a later layer is tagged with that layer's name
+    ("Tribunal"); keys the base game defines are never tagged, though a layer edits them."""
+    out = {'records': {}, 'cells': {}, 'rooms': {}, 'regions': {}}
+    seen = [set(), set(), set(), set()]
     for index, (master, raw) in enumerate(layers):
         tag = Path(master).stem
-        for k, (key, keys) in enumerate(zip(('records', 'cells', 'rooms'), layer_keys(raw))):
+        for k, (key, keys) in enumerate(zip(('records', 'cells', 'rooms', 'regions'), layer_keys(raw))):
             for item in keys - seen[k]:
                 if index:
                     out[key][item] = tag
@@ -317,18 +354,25 @@ def layer_tags(layers):
     return out
 
 
-def tagged(name, tag):
-    """NAME with ' (TAG)' after it (cut so the tag always fits the name field)."""
-    if not tag:
-        return name
-    suffix = ' (%s)' % tag
+def suffixed(name, suffix):
+    """NAME with SUFFIX after it, NAME cut so the suffix always fits the name field."""
     keep = NAME_BYTES - 1 - len(suffix)
     return name.encode('latin-1', 'replace')[:keep].decode('latin-1').rstrip() + suffix
 
 
+def tagged(name, tag):
+    """NAME with ' (TAG)' after it (cut so the tag always fits the name field)."""
+    if not tag:
+        return name
+    return suffixed(name, ' (%s)' % tag)
+
+
 def untagged(label):
-    """The label without its expansion tag and the room suffix (what the search is meant to find)."""
-    for tag in ('Tribunal', 'Bloodmoon'):
+    """The label without its expansion tag, the room suffix and the not-in-this-image suffix (what the search is meant
+    to find)."""
+    if label.endswith(ABSENT_SUFFIX):
+        label = label[:-len(ABSENT_SUFFIX)]
+    for tag in LAYER_TAGS:
         label = label.replace(' (%s)' % tag, '')
     return label[:-len(ROOM_SUFFIX)] if label.endswith(ROOM_SUFFIX) else label
 
@@ -420,6 +464,8 @@ def being_rows(found, record_tags=None):
 
 
 def category(flags):
+    if flags & F_ABSENT:
+        return CAT_UNBUILT
     if flags & F_BEING:
         return CAT_BEING
     return CAT_INTERIOR if flags & F_ROOM else CAT_EXTERIOR
@@ -472,16 +518,75 @@ def write_list(id1, table, kinds=None):
     return len(names) - HEADER + 4 * rows
 
 
+def fits(text):
+    return len(text.encode('latin-1', 'replace')) <= NAME_BYTES - 1
+
+
+def absent_label(label):
+    """LABEL (a place's, its tag included) with the not-in-this-build-yet suffix when it fits; the flag F_ABSENT says
+    it in any case, and the name is never cut for the suffix."""
+    return label + ABSENT_SUFFIX if fits(label + ABSENT_SUFFIX) else label
+
+
+def region_label(region, place, tag=None, absent=False):
+    """A region row's label: '<REGION> (to <PLACE>)', then the expansion tag and the not-in-this-build-yet suffix; the
+    place's land ("Solstheim, ") left out when the region's own name starts with it. What does not fit the name field
+    goes, in this order: the place, the suffix (the flag F_ABSENT says it), then the end of the region's name."""
+    if ',' in region and place.casefold().startswith(region.split(',', 1)[0].casefold() + ', '):
+        place = place.split(', ', 1)[1]
+    tag = ' (%s)' % tag if tag else ''
+    absent = ABSENT_SUFFIX if absent else ''
+    for text in ('%s (to %s)%s%s' % (region, place, tag, absent), region + tag + absent, region + tag):
+        if fits(text):
+            return text
+    return suffixed(region, tag) if tag else encode_name(region).decode('latin-1')
+
+
+def region_rows(places, regions, doors_by_cell, region_tags=None):
+    """(rows, [the names of the regions without a named place]): one row per region of REGIONS (collect's) that holds
+    a named place of PLACES (each with its 'row' (x, y, z, flags) set), at the arrival of the region's main named place
+    (the module text's rule), with flag F_REGION; 'place' names that place."""
+    region_tags = region_tags or {}
+    of_cell = regions.get('cells', {})
+    cells_of = {}
+    for cell, rid in of_cell.items():
+        cells_of.setdefault(rid, []).append(cell)
+
+    def middle(cells):
+        return (sum((x + 0.5) * CELL_UNITS for x, _ in cells) / len(cells),
+                sum((y + 0.5) * CELL_UNITS for _, y in cells) / len(cells))
+    rows, without = [], []
+    for rid in sorted(regions.get('names', {})):
+        name = regions['names'][rid]
+        inside = [places[k] for k in sorted(places) if any(of_cell.get(c) == rid for c in places[k]['cells'])]
+        if not inside:
+            without.append(name)
+            continue
+        mx, my = middle(sorted(cells_of[rid]))
+
+        def rank(p):
+            px, py = middle(sorted(p['cells']))
+            return (bool(p.get('absent')), -sum(len(doors_by_cell.get(c, ())) for c in p['cells']), -len(p['cells']),
+                    (px - mx) ** 2 + (py - my) ** 2, p['name'].casefold())
+        main = min(inside, key=rank)
+        x, y, z, flags = main['row']
+        rows.append({'name': region_label(name, untagged(main['name']), region_tags.get(rid), bool(flags & F_ABSENT)),
+                     'x': x, 'y': y, 'z': z, 'flags': flags | F_REGION, 'cells': min(255, len(cells_of[rid])),
+                     'place': main['name'], 'region': name})
+    return rows, without
+
+
 def build_master(master, base_cells=None, frames=None, tags=None):
     """(table bytes, report) of a master (path or bytes). With BASE_CELLS (the base game's exterior cells, given when
-    expansion layers are merged in) an outdoor place none of whose cells is a base cell is listed only when one of its
-    cells is in FRAMES (the exterior cells the image holds frames for); the rest are named in the report
-    ('places_not_built'). TAGS (layer_tags) tag the places a later layer first defines. The report also holds the
-    outdoor beings of the cells the table lists ('beings_exterior'; the room step adds them, image_rooms)."""
+    expansion layers are merged in) an outdoor place none of whose cells is a base cell and none in FRAMES (the
+    exterior cells the image holds frames for) is listed with F_ABSENT and the not-in-this-image suffix, and named in
+    the report ('places_not_built'). TAGS (layer_tags) tag the places and regions a later layer first defines. One row
+    per region with a named place (region_rows). The report also holds the outdoor beings of the cells the image holds
+    ('beings_exterior'; the room step adds them, image_rooms)."""
     t0 = time.time()
     raw = master if isinstance(master, (bytes, bytearray)) else Path(master).read_bytes()
-    lands = {}
-    places, doors = collect(raw, lands)
+    lands, regions = {}, {}
+    places, doors = collect(raw, lands, regions)
     cell_tags = (tags or {}).get('cells', {})
     for place in places.values():
         first = sorted(place['cells'])
@@ -493,7 +598,8 @@ def build_master(master, base_cells=None, frames=None, tags=None):
         for key in sorted(places):
             cells = places[key]['cells']
             if not cells & base_cells and not cells & frames:
-                not_built.append(places.pop(key)['name'])
+                places[key]['absent'] = True
+                not_built.append(places[key]['name'])
     doors_by_cell = {}
     for p in doors:
         doors_by_cell.setdefault(_cell_of(p[0], p[1]), []).append(p)
@@ -501,18 +607,35 @@ def build_master(master, base_cells=None, frames=None, tags=None):
     for key in sorted(places):
         place = places[key]
         x, y, z, flags = arrival(place, doors_by_cell, lands)
-        rows.append({'name': place['name'], 'x': x, 'y': y, 'z': z, 'flags': flags,
+        name = place['name']
+        if place.get('absent'):
+            flags |= F_ABSENT
+            name = absent_label(name)
+        place['row'] = (x, y, z, flags)
+        rows.append({'name': name, 'x': x, 'y': y, 'z': z, 'flags': flags,
                      'cells': len(place['cells']), 'cut': len(place['name'].encode('latin-1', 'replace'))
                      >= NAME_BYTES})
+    region_list, without = region_rows(places, regions, doors_by_cell, (tags or {}).get('regions'))
+    taken = {r['name'].casefold() for r in rows}
+    for r in region_list:
+        if r['name'].casefold() in taken:      # a place of the same label: the place keeps it
+            without.append(r['region'])
+            continue
+        rows.append(r)
+    places_rows = [r for r in rows if not r['flags'] & F_REGION]
     data = encode_table(rows)
     report = {
         'format': 'AWTP%d' % VERSION, 'rows': len(rows), 'bytes': len(data),
         'sha256': hashlib.sha256(data).hexdigest(),
-        'arrivals': {'coc_marker': sum(1 for r in rows if r['flags'] & F_COC),
-                     'door': sum(1 for r in rows if r['flags'] & F_DOOR),
-                     'cell_middle': sum(1 for r in rows if not r['flags'] & F_HAS_Z)},
-        'names_cut': [r['name'] for r in rows if r['cut']],
-        'places': [{k: r[k] for k in ('name', 'x', 'y', 'z', 'flags', 'cells')} for r in rows],
+        'arrivals': {'coc_marker': sum(1 for r in places_rows if r['flags'] & F_COC),
+                     'door': sum(1 for r in places_rows if r['flags'] & F_DOOR),
+                     'cell_middle': sum(1 for r in places_rows if not r['flags'] & F_HAS_Z)},
+        'names_cut': [r['name'] for r in places_rows if r['cut']],
+        'places': [{k: r[k] for k in ('name', 'x', 'y', 'z', 'flags', 'cells')} for r in places_rows],
+        'places_absent': sum(1 for r in places_rows if r['flags'] & F_ABSENT),
+        'regions': [{k: r[k] for k in ('name', 'region', 'place', 'x', 'y', 'z', 'flags', 'cells')}
+                    for r in rows if r['flags'] & F_REGION],
+        'regions_without_place': sorted(without),
         'resident_bytes': 0, 'open_bytes': len(data),
         'seconds': round(time.time() - t0, 3),
     }
@@ -766,6 +889,85 @@ def id_table(master, rooms, exterior_cells=None, room_tags=None, cell_tags=None,
                   'resident_bytes': 0}
 
 
+def district_arrivals(places, config):
+    """{folded cell name: (x, y, z)} of the presented districts PLACES that config/expansion-arrivals.json's places
+    (CONFIG, tools/expansion_arrivals.py load) name by cell: their moved point lifted LIFT, exactly the global row of
+    the image's teleport-names.txt (presented_exterior.present_arrivals, then expansion_arrivals.rows), so the list's
+    row of a district arrives where its console name (dbg tp godsreach) does."""
+    from presented_exterior import present_position
+    out = {}
+    for place in config or ():
+        key = (place.get('cell') or '').casefold()
+        if key in places and key not in out:
+            _grid, (x, y, z) = present_position(places, place['cell'], place['at'])
+            out[key] = (round(x), round(y), round(z) + LIFT)
+    return out
+
+
+def presented_rows(places, doors, held=(), room_tags=None, arrivals=None):
+    """The rows of the districts a build presents as outdoor places (Mournhold's; tools/presented_exterior.py): PLACES
+    (build_places: {folded cell name: {'cell', 'block', 'size', 'offset'}}, the districts this build converts whole),
+    each an outdoor place over its block's cells at its console name's arrival (ARRIVALS, district_arrivals) or else
+    at the arrival of a door into it (DOORS as present_doors gives them: a door into a presented cell leads outdoors to
+    its moved arrival), by arrival's rule; HELD (the receipt's districts this build does not convert) as rows not in
+    this build yet. ROOM_TAGS {folded cell name: tag} tag them."""
+    room_tags = room_tags or {}
+    arrivals = arrivals or {}
+    into = {}
+    for d in doors:
+        target = (d.get('destination_cell') or '').casefold()
+        if target in places and not d.get('destination_interior') and d.get('destination'):
+            into.setdefault(target, []).append(tuple(d['destination']['position']))
+    rows = []
+    for key in sorted(places):
+        p = places[key]
+        cells = {(p['block'][0] + dx, p['block'][1] + dy) for dx in range(p['size'][0]) for dy in range(p['size'][1])}
+        by_cell = {}
+        for point in into.get(key, ()):
+            by_cell.setdefault(_cell_of(point[0], point[1]), []).append(point)
+        if key in arrivals:
+            (x, y, z), flags = arrivals[key], F_HAS_Z | F_DOOR
+        else:
+            x, y, z, flags = arrival({'cells': cells, 'coc': []}, by_cell)
+        rows.append({'name': tagged(p['cell'], room_tags.get(key)), 'x': x, 'y': y, 'z': z, 'flags': flags,
+                     'cells': min(255, len(cells)), 'doors': len(into.get(key, ())), 'console': key in arrivals})
+    for cell in sorted(held, key=str.casefold):
+        rows.append({'name': absent_label(tagged(cell, room_tags.get(cell.casefold()))), 'x': 0, 'y': 0, 'z': 0,
+                     'flags': F_ABSENT, 'cells': 0, 'doors': 0, 'console': False})
+    return rows
+
+
+def image_presented(id1, places, report, doors, out=None, config=None):
+    """The image's rows of the presented districts (presented_rows, DBG-TP-ALL-NAMED-PLACES-68): id1/tp-places.lut and
+    its names list rewritten with them (a row of the same label replaced), the report beside the table's
+    (tp-places-presented.json). REPORT: build_places' {'built', 'held'} (None without the presented-data stage, when
+    nothing is written); CONFIG: config/expansion-arrivals.json's places (district_arrivals)."""
+    target = Path(id1) / NAME
+    if not target.is_file() or not (places or (report or {}).get('held')):
+        return None
+    t0 = time.time()
+    tags = {}
+    if out is not None and (Path(out) / 'tp-places-table.json').is_file():
+        tags = json.loads((Path(out) / 'tp-places-table.json').read_text(encoding='utf-8')).get('room_tags') or {}
+    new = presented_rows(places, doors, (report or {}).get('held') or (), tags, district_arrivals(places, config))
+    labels = {r['name'].casefold() for r in new}
+    rows = [r for r in read_table(target.read_bytes()) if r['name'].casefold() not in labels] + new
+    data = encode_table(rows)
+    held_open = write_list(id1, data)
+    result = {'rows': len(rows), 'districts': [{k: r[k] for k in ('name', 'x', 'y', 'z', 'flags', 'cells', 'doors',
+                                                                   'console')} for r in new],
+              'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'names_bytes_open': held_open,
+              'resident_bytes': 0}
+    if out is not None:
+        (Path(out) / 'tp-places-presented.json').write_text(json.dumps(result, indent=1, sort_keys=True) + '\n',
+                                                             encoding='utf-8', newline='\n')
+    print('Settlements table: %d presented districts added as outdoor places (%d not in this build yet), %d rows '
+          '(took %.1f s, 1 core; 0 bytes resident)' % (sum(1 for r in new if not r['flags'] & F_ABSENT),
+                                                       sum(1 for r in new if r['flags'] & F_ABSENT), len(rows),
+                                                       time.time() - t0), flush=True)
+    return result
+
+
 def add_beings(table, master, rooms, exterior, record_tags=None, offsets=None):
     """(AWTP3 bytes, report) of TABLE with its being rows replaced: the room placements of MASTER in ROOMS plus the
     outdoor ones EXTERIOR (the table step's report), grouped by being_rows. The report holds 'kind_files_data'
@@ -900,15 +1102,16 @@ def image_step(data, id1, out=None, jobs=1, chim_world=None, layer_worlds=None, 
         Path(out).mkdir(parents=True, exist_ok=True)
         (Path(out) / 'tp-places-table.json').write_text(json.dumps(report, indent=1, sort_keys=True) + '\n',
                                                         encoding='utf-8', newline='\n')
-    print('Settlements table: %s %s, %d bytes, %d places (%d CocMarker, %d door, %d cell middle; took %.1f s, '
-          '1 core; 0 bytes resident)' % (
-              'reused' if report['reused'] else 'built', NAME, len(raw), report['rows'],
+    print('Settlements table: %s %s, %d bytes, %d places (%d CocMarker, %d door, %d cell middle) and %d regions '
+          '(%d without a named place); took %.1f s, 1 core; 0 bytes resident' % (
+              'reused' if report['reused'] else 'built', NAME, len(raw), len(report['places']),
               report['arrivals']['coc_marker'], report['arrivals']['door'], report['arrivals']['cell_middle'],
-              time.time() - t0), flush=True)
+              len(report.get('regions', [])), len(report.get('regions_without_place', [])), time.time() - t0),
+          flush=True)
     if 'places_not_built' in report:
-        print('Settlements table: layers %s; %d expansion outdoor places not listed (no frame in this image): %s' % (
-            ', '.join(masters), len(report['places_not_built']), ', '.join(report['places_not_built']) or 'none'),
-            flush=True)
+        print('Settlements table: layers %s; %d expansion outdoor places listed as not in this image (no frame of '
+              'their cells): %s' % (', '.join(masters), len(report['places_not_built']),
+                                    '; '.join(report['places_not_built']) or 'none'), flush=True)
     return report
 
 

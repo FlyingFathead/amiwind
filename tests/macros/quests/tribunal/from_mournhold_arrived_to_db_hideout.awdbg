@@ -1,0 +1,49 @@
+#% macro 1
+#% what: From the save mournhold_arrived: down from the Royal Palace through Old Mournhold's sewers to the Manor District, where the Dark Brotherhood's hideout is found (TR_DBHunt 1)
+#% title: To the hideout
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save mournhold_arrived from quests/tribunal/from_db_guard_word_to_mournhold
+#% place: map rid3587e40b7 interior tribunal cell "Mournhold, Royal Palace: Reception Area" local -32.0 -48.0 -64.0 facing 90 tilt 0 ref 17879 object In_MH_door_02
+#% place: map rifc0774a4d2 interior tribunal cell "Mournhold, Royal Palace: Basement" local 128.0 128.0 -32.0 facing 270 tilt 0 ref 20967 object Ex_MH_sewer_trapdoor_01
+#% place: map ri1b6c02d188 interior tribunal cell "Old Mournhold: Palace Sewers" local 591.7 514.8 24.2 facing 180 tilt 0 ref 10809 object door_cavern_doors10
+#% place: map riee63a7a381 interior tribunal cell "Old Mournhold: Bazaar Sewers" local -465.4 1192.0 8.0 facing 0 tilt 0 ref 9693 object In_M_sewer_door_01
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 53.6 22.5 253.1 facing 90 tilt 0 object "the arrival by the Bazaar Sewers' door"
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 384.1 -70.2 190.7 facing 0 tilt 0 ref 24794 object active_dbhideout
+#% expect: map ri4dd2560bad; journal TR_DBHunt = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: db_hideout
+#% end
+# STORYLINE-SMOKE-STACK-73: the Tribunal main quest's rung 3 (Tribunal.esm, quest TR_DBHunt). It starts from the save
+# mournhold_arrived that quests/tribunal/from_db_guard_word_to_mournhold leaves: the Royal Palace's Reception Area,
+# TR_DBAttack 100, level 1. What the master says: three markers in Old Mournhold's Manor District (ACTI active_dbhideout,
+# references 24793, 24794 and 24795) carry dbHideoutScript, which writes TR_DBHunt 1 once, with TR_DBAttack at 100 or
+# more, when the player is within 512 units. The way there by its doors (the fewest doors between the two rooms in the
+# masters): the Reception Area's door to the Royal Palace's Basement (reference 17879), the Basement's trapdoor into the
+# Palace Sewers (20967), their door to the Bazaar Sewers (10809), and that one's door to the Manor District (9693).
+# Each room's path grid joins the arrival to the next door (read from its PGRD: one part each), so every leg is the
+# engine's own walk over the grid (quests/main/seg_door_leg, a fight on the way fought first). The marker nearest the
+# arrival is 24794, about 1400 units off; the walk ends at the grid's point beside it (217 units from it).
+# The stages: start (seg_from_mournhold_arrived); sewerroad (the four door legs); hideout (seg_tr_hideout, a stage of
+# kind near: the script's index after the player's own walk, no step of the run's writing it); dbhkept
+# (seg_kept_db_hideout: the journal over a quicksave and its load, the waypoint save db_hideout). Not checked in play:
+# what lives on the way (rats, a wild durzog and goblins in the Palace Sewers, the leveled undead of the Bazaar Sewers,
+# the Manor District's Dark Brotherhood assassins) against a character of level 1. tools/quest_ladder.py has it in
+# QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/tribunal/seg_from_mournhold_arrived
+call quests/main/seg_door_leg sewerroad 1 4 4212183 rifc0774a4d2 "the Reception Area's door down to the Royal Palace's Basement, reference 17879"
+call quests/main/seg_door_leg sewerroad 2 4 4215271 ri1b6c02d188 "the Basement's trapdoor into Old Mournhold's Palace Sewers, reference 20967"
+call quests/main/seg_door_leg sewerroad 3 4 4205113 riee63a7a381 "the Palace Sewers' door to the Bazaar Sewers, reference 10809"
+call quests/main/seg_door_leg sewerroad 4 4 4203997 ri4dd2560bad "the Bazaar Sewers' door to the Manor District, reference 9693"
+call quests/tribunal/seg_tr_hideout
+call quests/tribunal/seg_kept_db_hideout
+call quests/main/seg_end

@@ -89,6 +89,9 @@ int AW_ScriptNow(void);              /* 1: an input given now goes at once (the 
 int AW_MenuDelayMs(void);
 double AW_MenuDelayHeld(void);       /* the seconds scripted input waited, since boot */
 void AW_MenuDelayInit(void);
+/* > 0 while the script browser's chain runs (aw_scriptmenu.c, DBG-SCRIPT-MENU-PLAYTHROUGH-76): New Game and a load
+ * leave the delay as set (what waits is still dropped), so a whole main quest in one session keeps its pace */
+extern int aw_menudelay_keep;
 /* the tags (one function each) */
 enum {AW_SI_POINTER_MOVE=1,AW_SI_POINTER_PRESS,AW_SI_POINTER_RELEASE,AW_SI_POINTER_RPRESS,AW_SI_POINTER_RRELEASE,
       AW_SI_CHARMENU,AW_SI_READER,AW_SI_TAGS};

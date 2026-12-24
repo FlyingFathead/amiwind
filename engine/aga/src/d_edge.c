@@ -369,9 +369,11 @@ void D_DrawSurfaces (void)
 				(*d_drawspans) (s->spans);
 
 				D_DrawZSpans (s->spans);
-        /* CHIM grafts terrain into the world. Placed walls are
-         * submodels. Sky, background and water take other paths. */
-        if (d_flora_land && !s->insubmodel)
+        /* CHIM grafts terrain into the world. Placed models are
+         * submodels: a rock or a plant r_main.c found by a marked
+         * card's base counts as ground (TREE-VIEW-FLOAT-38), a
+         * wall does not. Sky, background and water take other paths. */
+        if (d_flora_land && (!s->insubmodel || currententity->aw_flora == AW_FLORA_GROUND))
           D_FloraLandSpans (s->spans);
 
 				if (s->insubmodel)

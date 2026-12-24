@@ -105,6 +105,9 @@ def make_run(root, name, balmora_peak=6226544, status='passed', started='2026-10
     write_json(run / 'image' / 'world-partitions.json', {
         'partitions': [{'volume': 'AW_WORLD0', 'bytes': 2013265920, 'sha256': 'dd' * 32, 'files': [{}, {}]}]})
     write_json(run / 'image' / 'heap-watcher.json', {'status': 'estimate_passed', 'heap_budget_bytes': 11534336})
+    write_json(run / 'RESOURCE-PLAN.json', {'stages': [
+        {'stage': 'chim', 'workers': 12, 'units': {'to_bake': 40, 'held': 2521, 'reused': 2481}},
+        {'stage': 'setup', 'workers': 1, 'units': {}}]})
     return run
 
 
@@ -192,6 +195,11 @@ class PerfDbTests(unittest.TestCase):
         self.assertEqual(metrics['chim-section:meshes.seconds'], 2.0)
         self.assertEqual(metrics['chim-units:terrain.built'], 10)
         self.assertEqual(metrics['chim-visibility:placements_sent_per_view.max'], 7)
+        # the units each stage bakes, from the resource plan (the build estimate's per-unit times)
+        self.assertEqual((metrics['stage-units:chim.to_bake'], metrics['stage-units:chim.stored'],
+                          metrics['stage-units:chim.workers']), (40, 2521, 12))
+        self.assertEqual(metrics['stage-units:setup.workers'], 1)
+        self.assertNotIn('stage-units:setup.to_bake', metrics)
         db.close()
 
     def test_reingest_is_idempotent_and_changed_bytes_are_refused(self):

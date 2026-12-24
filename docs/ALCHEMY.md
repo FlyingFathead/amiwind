@@ -1,6 +1,18 @@
 # Alchemy
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Using items from the inventory](#using-items-from-the-inventory)
+- [Characters drink too (v0.0.74)](#characters-drink-too-v0074)
+- [The alchemy window](#the-alchemy-window)
+- [Data and cost](#data-and-cost)
+- [Test words](#test-words)
+- [Not yet](#not-yet)
+
+<!-- contents end -->
 
 Since v0.0.62 alchemy works as in the original game: potions are drunk, ingredients are eaten, and a mortar and pestle
 (or any other piece of apparatus) opens the alchemy window, where up to four ingredients make a potion. The rules are
@@ -54,8 +66,8 @@ cannot move and a paralysed fighter drink nothing. The rules are OpenMW's (0.51:
   in the next free slot, 1 to 4 (or a click on a slot) take one out again, Backspace takes out the last. Each
   ingredient only once. Since v0.0.74 each row of the list shows the ingredient's small picture beside its name and
   count, drawn as the inventory draws its rows' pictures (from the same resident picture slots; with the
-  `aw_hud_icons` setting off, or for an ingredient without a picture, an empty box stands in its place). The left side
-  (apparatus and slots) stays text.
+  `aw_hud_icons` setting off, or for an ingredient without a picture, an empty box stands in its place). In the text
+  layout (the default) the left side (apparatus and slots) is text; the picture layout draws it as boxes (below).
 - **What your skill reveals**: under the list, the selected ingredient's effects; one more of its four effects shows
   for every 15 points of Alchemy (the game's `fWortChanceValue`), the rest show as "?".
 - **Effects**: the potion the slots would make. Every effect that at least two of the ingredients share, in slot order,
@@ -75,6 +87,26 @@ cannot move and a paralysed fighter drink nothing. The rules are OpenMW's (0.51:
   and one sound for all of them: the game's success line, followed by the name and the count in brackets when more
   than one was made, else the failure line. The slots keep their ingredients, so Create again
   makes more while they last; an ingredient that runs out leaves its slot.
+
+### Two layouts (since v0.0.76)
+
+**Options > Prefs > Alchemy window** chooses how the left side of the window is drawn; the choice is saved with the
+other settings (the console setting `aw_alchemy_layout`, 0 or 1) and the window opened next shows it, or the open one
+at once.
+
+- **Text** (the default): the apparatus as lines with their quality, the four slots as numbered lines with the
+  ingredient's name, as in every version before.
+- **Pictures**: the original's window. A row of four boxes for the apparatus (mortar and pestle, alembic, calcinator,
+  retort, in that order), each showing the picture of the best piece you carry of that kind with its quality in the
+  corner (written as the game's information box writes it: 1, 1.2, 0.25), and a row of four boxes for the slots, each
+  showing the chosen ingredient's picture with how many you carry in the corner when more than one. An empty box stays
+  empty. A click on a slot's box takes its ingredient out (1 to 4 and Backspace work as in the text layout); the
+  apparatus boxes take no click, since the best piece of each kind is always the one used. The effects are listed
+  under the boxes, as many lines as in the text layout. The ingredient list, the name box and the buttons are the same
+  in both layouts. The pictures are the inventory's own (the same item pictures, and a made potion shows its bottle's);
+  with the `aw_hud_icons` setting off the boxes stay empty, as the inventory's rows do. The names of the apparatus and
+  the ingredients are shown in the text layout only; in the picture layout the ingredient's name is in the list beside
+  its picture.
 
 ### How strong the potion is
 
@@ -104,6 +136,13 @@ does); a new one gets one of the six bottles of the game's potions at random.
   box and the line for a missing name add 112 bytes since v0.0.74). The ingredient pictures take no memory of their
   own: they are drawn from the inventory's eight resident row picture slots (about 8.8 KB, there before), each loaded
   only when its row's ingredient changes. The count box is the inventory's: one box of about 120 bytes, resident.
+- The picture layout (since v0.0.76) adds 8,880 bytes while the window is open: eight picture slots of 1,100 bytes,
+  one per box, each loaded once for its item, and the rows of the carried apparatus. They are allocated with the
+  window and freed when it closes; the text layout allocates none of it. Resident, in either layout: the setting (one
+  console variable) and two pointers to the engine's picture drawing. No new art: the boxes are the window's own thin
+  frames and the pictures are the item pictures every image already holds (in the original, an ordinary item's box has
+  no frame texture of its own, and an apparatus or an ingredient is never enchanted, so the frames for magic items are
+  never needed there). On a machine with 32 MB Fast RAM that is less than 0.03 % of the memory.
 - Measured on FS-UAE at 32 MB Fast (68040 preset with JIT, v0.0.62-dev1 MiniWind of Seyda Neen, engine of gate 8222):
   the window opens in 52 to 64 ms (it reads the carried items' records as the inventory window does); Create takes 104
   to 269 ms (the roll, the made potion and the list read again); a drink or a meal 18 to 21 ms. Nothing runs while
@@ -120,7 +159,9 @@ With the window open: `aw_inventory alchemy add "ID"`, `aw_inventory alchemy rem
 the count box opens when more than one can be made) or `aw_inventory alchemy create N` (N at once, at most the fewest
 carried, no box), `aw_inventory alchemy close`; `aw_inventory alchemy status` prints the apparatus, the slots, every
 effect (also those the skill does not reveal), the name, whether the name box has the keys and whether its name is
-the suggestion or typed, how many the slots make at most, and the counts of drinks, meals and potions made.
+the suggestion or typed, how many the slots make at most, and the counts of drinks, meals and potions made; its last
+line names the layout, and in the picture layout the item each box shows (`-` for an empty box). `aw_alchemy_layout 1`
+on the console switches to the picture layout, `aw_alchemy_layout 0` back to text.
 
 The test session `tests/sessions/alchemy_name_repeat.txt` (the macro library's `mechanics/alchemy/alchemy_name_repeat`)
 plays all of it by the windows' own keys: a potion drunk and bread eaten from the inventory, the window opened from the
@@ -129,5 +170,9 @@ quicksave loaded in a new session, the named potion found in the Potions list an
 
 ## Not yet
 
-- The window's own layout of the original (apparatus and ingredient icons in their boxes) is a later item; the
-  ingredient list has pictures, the rest is text.
+- The picture layout is built (above), and the text layout stays the default until the picture layout has been seen
+  in play and chosen as the default. Unlike the original, its boxes have no drop shadow, and the name of an apparatus
+  or an ingredient is not shown on pointing at its box.
+- In both layouts the best piece of apparatus of each kind is always the one used. OpenMW's window also lets a click
+  take a piece out of its box, and offers the carried pieces of that kind for an empty box; that is not built.
+- Putting an ingredient in a slot plays no sound; OpenMW's window plays the ingredient's pick-up sound.

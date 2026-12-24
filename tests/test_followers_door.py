@@ -207,6 +207,28 @@ class FollowersThroughADoorTests(unittest.TestCase):
             'Followers: guard (ref 1003): not taken, it pursues you (a pursuer goes through no door)',
             'Followers: escort (ref 1004): not taken, it escorts you (an escort goes through no door)'])
 
+    def test_an_escort_comes_across_a_region_maps_border(self):
+        # ESCORT-FOLLOW-QUESTS-IN-PLAY-74: a region map's load is the player walking on in the open world, no door: the
+        # original's actors walk across a cell border with their packages (worldimp.cpp moveObject). The escort comes
+        # by the follower's rules: in reach, and not fighting the player (before: it stayed, as at a door, and the
+        # escort never reached its point in the next area map)
+        c = self.case('region-crossing')
+        self.assertEqual(c['taken'], ['escort', 'calm'])
+        self.assertEqual(c['lines'], [
+            'Followers: escort (ref 1002), 40 units away: comes along',
+            'Followers: farescort (ref 1003), 300 units away: left behind, farther than 200',
+            'Followers: angryescort (ref 1004), 40 units away: not taken, it fights you; its fight ends',
+            'Followers: guard (ref 1005): not taken, it pursues you (a pursuer goes through no door)',
+            'Followers: calm (ref 1006), 40 units away: comes along'])
+        self.assertEqual(c['kept'], ['2'])
+        # through a door between two exteriors, and with no load pending (the fare's count before a travel), it stays
+        for name in ('door-out-to-out', 'no-load-pending'):
+            c = self.case(name)
+            self.assertEqual(c['taken'], [], name)
+            self.assertEqual(c['lines'],
+                             ['Followers: escort (ref 1002): not taken, it escorts you (an escort goes through no door)'],
+                             name)
+
 
 class FollowersWiringTests(unittest.TestCase):
     def test_the_choice_is_the_one_rule(self):
@@ -214,6 +236,12 @@ class FollowersWiringTests(unittest.TestCase):
         self.assertIn('choice=AW_AmbientFollowerChoice(running,combat,fights,stay,from_out,to_out,dist2);', followers)
         self.assertIn('running=s->travel==3 || s->travel==4?(AW_CrimePursues((unsigned long)s->ref)?3:1):'
                       's->travel==5?2:0;', followers)
+        # an escort at a region map's load only: the load's way as aw_scene.c names it (AW_SceneLoadVia)
+        self.assertIn('via=to?AW_SceneLoadVia():NULL;region=via && !strcmp(via,"region crossing");', followers)
+        self.assertIn('if(running==2 && region)running=1;', followers)
+        scene = code('aw_scene.c')
+        self.assertIn('else copy_name(load_via,sizeof(load_via),region_crossing?"region crossing":', scene)
+        self.assertIn('const char *AW_SceneLoadVia(void){return load_via;}', scene)
         self.assertNotIn('if(AW_CombatSlotState(s->e,NULL))continue;', followers)
         # the fight with the player ends and the actor's row is taken again (the leave took it before)
         self.assertIn('AW_CombatActorEnd(s->e);AW_ActorsCapture(s->e);', followers)

@@ -28,6 +28,9 @@ SELF_TOGGLING = {
     'aw_daynight_set': ('aw_wait.c', 'if(Cmd_Argc()==1)on=daynight_hold?1:0;'),
     'aw_hinged_door': ('aw_hinged_door.c', 'else door_locks=!door_locks;'),
     'chim': ('aw_actors.c', 'creatures_on = !creatures_on;'),
+    # dbg camera swings (ATTACK-TYPE-ANIMS-62): bare, the swing lines the other way; the camera's other switches are
+    # settings or toggle_state rows, checked above
+    'aw_camera': ('aw_view.c', '}else on=!swings_on;'),
     'aw_magicfx': ('aw_cast.c', 'else cast_on=!cast_on;'),
     'aw_cull': ('aw_console.c', 'if(argc==j)on=!(value&bit);'),
     'aw_map_debug': ('aw_worldui.c', 'if(Cmd_Argc()<2)on=aw_map_version.value!=1;'),   # MAP-VERSION-2-DEFAULT-68

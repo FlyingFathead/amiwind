@@ -1915,6 +1915,14 @@ static void PF_aw_animprep(void)
 }
 
 /* A voice bark (aw_anim.c AW_VoiceSay): topic 0 attack, 1 hit, 2 flee, 3 idle; odds in percent (0.15 = 0.15 %). */
+/* OPENING-SHIP-DOCK-ACTORS-ROLE-EXCLUDED-69: a person with a part in the opening speaks its record's greeting and idle
+ * lines like anyone, but never over a line of the opening itself (the opening's lines and these share the actor's
+ * voice): 1 while such a line plays and ACTOR has a part (AW_SpeechRemaining: quakedef.h). */
+static int opening_line_holds(edict_t *actor)
+{
+    eval_t *role=actor?GetEdictFieldValue(actor,"aw_intro_role"):NULL;
+    return role && role->_float && AW_SpeechRemaining()>0;
+}
 static void PF_aw_bark(void)
 {
     /* Idle lines need the player there: none while notarget detaches the player (dbg cam orbit). */
@@ -1922,6 +1930,7 @@ static void PF_aw_bark(void)
        ((int)svs.clients[0].edict->v.flags & FL_NOTARGET)){G_FLOAT(OFS_RETURN)=0;return;}
     /* DBG-VANISH-72: nor for the vanished player */
     if((int)G_FLOAT(OFS_PARM1)==3 && sv.active && svs.clients && AW_Vanished(svs.clients[0].edict)){G_FLOAT(OFS_RETURN)=0;return;}
+    if(opening_line_holds(G_EDICT(OFS_PARM0))){G_FLOAT(OFS_RETURN)=0;return;}
     G_FLOAT(OFS_RETURN)=AW_VoiceSay(G_EDICT(OFS_PARM0),(int)G_FLOAT(OFS_PARM1),(int)(G_FLOAT(OFS_PARM2)*100+.5f));
 }
 
@@ -1979,6 +1988,7 @@ static void PF_aw_glut_prep(void)
 static void PF_aw_glut_say(void)
 {
     edict_t *e=G_EDICT(OFS_PARM0);eval_t *talked=GetEdictFieldValue(e,"aw_manual_count");
+    if(opening_line_holds(e)){G_FLOAT(OFS_RETURN)=0;return;}
     G_FLOAT(OFS_RETURN)=AW_GlutSay(e,(int)G_FLOAT(OFS_PARM1),talked && talked->_float>0);
 }
 static void PF_aw_glut_text(void)

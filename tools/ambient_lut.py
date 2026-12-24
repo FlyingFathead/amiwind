@@ -723,6 +723,20 @@ def build_master(master, report_areas=True, rooms=None, packages_out=None):
                 hops.append(0)
             per_row_cell.append((cell, len(pts) * POINT + len(hop) + (-len(hop)) % 4 + ROW))
             places[str(ref['number'])] = place_of(cell)
+    # SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69: an actor a script places (PlaceAtPC, PlaceAtMe, PlaceItem,
+    # PlaceItemCell) is made in play with a reference of its own, which no placement row can name; OpenMW gives it its
+    # record's packages like any reference of the record (mwclass/npc.cpp, creature.cpp: getAiSequence().fill). Its
+    # record's Wander package gets the same one-point row a levelled list's creature has (LEVELLED_REF, id hash): the
+    # engine looks it up for a reference made in play (aw_ambient.c find_actor) and the actor stands at its own spot
+    # with its idles and the engage check. Walking to random points is AIWANDER-NO-PATH-GRID-RANDOM-POINTS-69.
+    from chim.actors import script_placed_actors
+    by_script = script_placed_actors(raw)
+    lev['script_placed'] = 0
+    for cid in sorted(set(by_script['NPC_']) | set(by_script['CREA'])):
+        a = actors.get(cid)
+        if a and a['packages'] and a['packages'][0][0] == 'wander' and cid not in used:
+            used[cid] = a
+            lev['script_placed'] += 1
     for cid, a in sorted(used.items()):
         w = a['packages'][0][1]
         prof = tuple(idle_profile(w['idle'], multiplier))
@@ -732,7 +746,7 @@ def build_master(master, report_areas=True, rooms=None, packages_out=None):
                      row_flags(w, a), 1, 1, len(points), len(hops), profiles[prof]))
         points.append(((0, 0, 0), K_HOME))
         hops += bytes([0, 0, 0, 0])
-    lev['creatures'] = len(used)
+    lev['creatures'] = len(used) - lev['script_placed']
     order = sorted(range(len(rows)), key=lambda i: (rows[i][0], rows[i][1]))
     for r in rows[:placed_rows]:
         if r[0] == LEVELLED_REF:

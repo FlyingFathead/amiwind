@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The player's summoned scamp takes as its foe a creature that attacks him, at once, without waiting to see it, and never turns on him
+#% title: Summon takes on an attacker
 #% feature: spell-effects
 #% register: COMBAT-SUMMON-ALLY-62, CREATURE-SUMMONED-62
 #% todo: SUMMONED-CREATURES-62

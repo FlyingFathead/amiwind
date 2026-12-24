@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A switch that works another object: the Ghostgate's gate switch, used as the use key uses it, raises the portcullis of the first gate in the Ghost Fence
+#% title: Ghostgate gate switch
 #% feature: levers
 #% register: none
 #% todo: MACRO-LIBRARY-73

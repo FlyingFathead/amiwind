@@ -1,6 +1,6 @@
 # Perf database
 
-_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
+_Last updated with AmiWind v0.0.76 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -80,6 +80,7 @@ stair dumps can pass 100 MB):
 | `image/chim-frame-heap.json` | heap rows of the image step (with the map name) |
 | `image/world-partitions.json` | partition sizes |
 | `image/heap-watcher.json` | the heap watcher's estimate |
+| `RESOURCE-PLAN.json` | per stage the units it baked, kept in the caches and reused, and its workers (`metrics` scope `stage-units`: `STAGE.to_bake`, `STAGE.stored`, `STAGE.reused`, `STAGE.workers`); the build estimate ([BUILD_ETA.md](BUILD_ETA.md)) times a rebuilt stage by them |
 
 ## Tables
 

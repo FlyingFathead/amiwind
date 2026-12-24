@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save actor_health_part1: the hurt resident read after the load, while the player is away, after the return and at the next fight's start, then after a second load of the same save
+#% title: Hurt resident, part 2
 #% feature: saves
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74

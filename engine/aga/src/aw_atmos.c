@@ -259,7 +259,11 @@ static void atmos_status(void)
  * (counted). Before, each puff was a temporary sprite entity drawn opaque in the sprite's own grey-blue texels, every
  * row alike. The puffs are placed as before (AW_EfxPuffAge, AW_EfxPuffFrame, the growth and the rise), now while the
  * particles are drawn (r_part.c R_DrawParticles, the hook aw_smoke_draw) instead of in the client frame. Resident:
- * SMOKE_CACHE rows of 32 bytes, the sprite (world/smoke.spr, about 4 KB) and its frames' table, read once. */
+ * SMOKE_CACHE rows of 32 bytes, the sprite (world/smoke.spr, about 4 KB) and its frames' table, read once.
+ * v0.0.76: the puffs' width is the saved setting aw_puff_width (aw_efx.h AW_EfxPuffWidthSet): 1, the default, the row's
+ * particle size across as before; 2 twice it, as the original's particle square, and a steam row 112 of 256 in the
+ * first half of its life (AW_EfxPuffLevel), for the side-by-side measure of the two on one image. */
+static cvar_t aw_puff_width={"aw_puff_width","1",true};
 #define SMOKE_ROW 26                 /* tools/particle_emitters.py SMOKE_ROW */
 #define SMOKE_CACHE 96               /* the 3 x 3 cells around the view; more are dropped (counted) */
 #define SMOKE_DRAW 4
@@ -376,6 +380,7 @@ static void smoke_draw(void)
             if(!e->blend){smoke_waits++;continue;}              /* its colour still being built: left out */
             e->org[0]=local[0];e->org[1]=local[1];e->org[2]=local[2]+t*s->rise*0.25f;
             e->width=s->size*0.25f*scale;e->frame=frame;e->kind=s->faint?AW_EFX_STEAM:AW_EFX_SMOKE;
+            if(AW_EfxPuffWidth()==2)e->width*=2.0f;      /* aw_puff_width 2: the original's particle square */
             n++;
         }
     }
@@ -506,6 +511,7 @@ static void glow_update(void)
 void AW_AtmosUpdate(void)
 {
     int bits=(int)aw_atmos.value;
+    AW_EfxPuffWidthSet((int)aw_puff_width.value);   /* the puffs' width, indoors too (the rooms' effect rows) */
     if(cls.state!=ca_connected || !sv.active || !cl.worldmodel || !R_SkyExterior()){precip_last=-1;AW_StormFxIndoors();return;}
     AW_StormFxUpdate();    /* BLIGHT-WIND-SPRITES-68: the storm sprites, their own switch (aw_stormfx.c) */
     if(bits&ATMOS_PRECIP){
@@ -544,6 +550,7 @@ void AW_AtmosInit(void)
     Cmd_AddCommand("aw_atmos_status",atmos_status);
     aw_streak_tables=streak_ready;aw_streak_draw=D_DrawParticleStreak;aw_part_clock=Sys_FloatTime;
     aw_smoke_draw=smoke_draw;   /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the smoke's puffs, drawn with the particles' view */
+    Cvar_RegisterVariable(&aw_puff_width);          /* and their width (saved, default 1) */
     AW_StormFxInit();      /* BLIGHT-WIND-SPRITES-68: aw_stormfx, aw_stormfx_count and their hook in R_DrawParticles */
     aw_atmos_migrate=atmos_migrate;   /* the falling weather on for a configuration saved before (defaults level 4) */
     Cvar_RegisterVariable(&aw_glow);

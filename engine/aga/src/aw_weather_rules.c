@@ -208,6 +208,11 @@ void AW_WeatherAddTransition(aw_weather_state_t *s,int weather)
     if(s->next==AW_WEATHER_NONE){
         if(weather!=s->current){s->next=weather;s->progress=0.0;}
     }else if(weather!=s->next)s->queued=weather;
+    /* SKY-REDMOUNTAIN-BLUE-44 (v0.0.76): back to the weather already coming in, the one queued meanwhile (the weather
+     * of the region just left) is dropped. Kept, it followed once the running change ended and then stayed, since the
+     * region's weather did not change again: stepping into Red Mountain, back over the border and in again left the
+     * Ashlands' clear or cloudy sky over the mountain. OpenMW keeps it (addWeatherTransition); here the newest wins. */
+    else s->queued=AW_WEATHER_NONE;
 }
 /* seconds of real time at the delta (Transition Delta, per real second) of the weather being moved to;
  * time left over when one ends goes to the queued one at its own delta. */
@@ -229,6 +234,14 @@ int AW_WeatherRegionKeep(aw_weather_state_t *s,int region)
 {
     if(region>=0)s->region=region;
     return s->region;
+}
+/* SKY-REDMOUNTAIN-BLUE-44 (v0.0.76): the whole hours of game time between two clock readings, counted in minutes;
+ * -1 when the clock ran back. Before, the hours of the two readings were subtracted, so the clock passing a full
+ * hour in ordinary play (08:59 to 09:00) counted as an hour and switched the weather at once, every game hour. */
+long AW_WeatherHoursPassed(int days_then,int ms_then,int days_now,int ms_now)
+{
+    long minutes=((long)days_now-(long)days_then)*1440L+((long)ms_now/60000L-(long)ms_then/60000L);
+    return minutes<0?-1L:minutes/60L;
 }
 int AW_WeatherIsArrival(int have_last,double dx,double dy,long hours_passed)
 {

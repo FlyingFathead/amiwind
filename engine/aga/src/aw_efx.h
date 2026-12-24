@@ -222,10 +222,24 @@ int AW_EfxPuffFrame(float age,int frames);
  * 21 models the smoke table rows, 526 of its 531 rows, have colour keys whose alpha falls to 0 by the end of the life),
  * so a puff in the first half of its life (FRAME below half of FRAMES) covers two thirds and in the second half a
  * third; a FAINT one (steam: its particle texture's most opaque texel, 68 of 255, is about half the smoke's 119) a
- * third all its life. */
+ * third all its life. With the puffs' width 2 (AW_EfxPuffWidth) a faint one covers AW_EFX_SEE_44 in its first half and
+ * a third in its second (the level measured with puffs that wide: the original's ex_volcano_steam covers 0.365 of its
+ * plume's lower half and 0.117 of its upper half, puffs twice as wide 0.306 / 0.126 at a third all their life and
+ * 0.376 / 0.132 so); the smoke's levels are the same at either width. */
 #define AW_EFX_SEE_66 171
+#define AW_EFX_SEE_44 112
 #define AW_EFX_SEE_33 85
 int AW_EfxPuffLevel(int frame,int frames,int faint);
+/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 (v0.0.76): the puffs' width, the saved setting aw_puff_width (aw_atmos.c, set each
+ * frame by AW_AtmosUpdate): 1 (the default) a puff is its particle size across, as before; 2 twice that, as the
+ * original's particle, a view-facing square whose corners lie the size from its centre along each axis (osgParticle
+ * 3.6.5 ParticleSystem::drawImplementation, the size times the square root of the detail, 1, along unit axes; OpenMW's
+ * nifloader sets LOCAL_COORDINATES and the size from the system's own). Measured on a side view of the original's
+ * particles at their steady state, a chimney's three puffs at the size alone cover 0.126 of the lower half of the
+ * original's plume against its 0.446, at twice it 0.466. It changes the puffs only (the smoke table's, aw_atmos.c, and
+ * the steam and smoke designs', AW_EfxEmit), never the plumes or the bubbles. Any other value is 1. */
+void AW_EfxPuffWidthSet(int width);
+int AW_EfxPuffWidth(void);
 /* the frames of a Quake sprite of single frames SPR (SIZE bytes, kept by the caller) into T (its designs none): 1, or
  * 0 with *WHY (the effect kinds' frames are read so; the smoke's puff sprite world/smoke.spr too) */
 int AW_EfxFrames(const unsigned char *spr,unsigned long size,aw_efx_table_t *t,const char **why);
@@ -277,11 +291,13 @@ int AW_EfxWorldRule(void);                     /* aw_efx_rule: 1 AW_EfxDrawKinds
 unsigned long AW_EfxWorldPixels(void);         /* aw_efx_pixels: the frame's budget */
 void AW_EfxWorldInit(void);                    /* the settings and the hook in R_DrawParticles (aw_atmos.c AW_AtmosInit) */
 void AW_EfxWorldStatus(void);                  /* their lines of dbg atmos status (aw_atmos.c atmos_status) */
-/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the see-through table of the colour RGB at LEVEL (AW_EFX_SEE_66 or AW_EFX_SEE_33):
- * for each colour behind, the palette's nearest to the colour LEVEL/256 of the way to RGB (as the storm sprites'
- * colours, aw_stormfx.c AW_StormFxColoursStep). AW_EFX_SEE_COLOURS colours are kept, the least recently used one
- * replaced (never one used this frame); a new one is built AW_EFX_SEE_STEPS palette searches a frame, shared by every
- * caller, and is NULL until it is ready. The smoke's puffs (aw_atmos.c) and the effect kinds' puffs use it. */
+/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the see-through table of the colour RGB at LEVEL (AW_EFX_SEE_66 or AW_EFX_SEE_33;
+ * AW_EFX_SEE_44 with the puffs' width 2): for each colour behind, the palette's nearest to the colour LEVEL/256 of the
+ * way to RGB (as the storm sprites' colours, aw_stormfx.c AW_StormFxColoursStep). AW_EFX_SEE_COLOURS colours are kept,
+ * the least recently used one replaced (never one used this frame); a new one is built AW_EFX_SEE_STEPS palette
+ * searches a frame, shared by every caller, and is NULL until it is ready: its 66 and 33 tables together, as before; its
+ * 44 table after them, only once a puff asks for it (so with width 1 the tables are built and kept as before). The
+ * smoke's puffs (aw_atmos.c) and the effect kinds' puffs use it. */
 #define AW_EFX_SEE_COLOURS 8
 #define AW_EFX_SEE_STEPS 16
 const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level);

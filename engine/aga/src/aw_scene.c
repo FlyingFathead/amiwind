@@ -1091,6 +1091,12 @@ static void tp_refused(int kind,const char *map,const char *place,const float *p
     if(detail)copy_name(lerr.detail,sizeof(lerr.detail),detail);
     refusal_show();load_via[0]=0;
 }
+/* A dbg tp list row whose place this image does not hold (aw_tpplaces.c chosen, AW_TP_ABSENT,
+ * DBG-TP-ALL-NAMED-PLACES-68): the same refusal as a place this build leaves out; the player stays. */
+void AW_SceneTpAbsent(const char *place);
+void AW_SceneTpAbsent(const char *place) {
+    tp_refused(AW_LOADERR_NOT_ON_DISK,place?place:"","",NULL,"not in this build yet: this image does not hold its cells");
+}
 /* Host_Map_f (host_cmd.c), once a map load starts, the refusals passed: in flight until the spawn (AW_SceneSpawn). */
 void AW_SceneMapBegin(const char *name) {
     map_loading=1;copy_name(map_loading_name,sizeof(map_loading_name),name?name:"");memset(&lcause,0,sizeof(lcause));
@@ -2037,9 +2043,11 @@ static int use_link(int i,int far) {
 /* Identity remains visible during speech; cooldown only controls playback. */
 static const char *npc_hint(void)
 {
-    edict_t *e;eval_t *v;
+    edict_t *e;
     e=npc_target();if(!e)return NULL;
-    v=GetEdictFieldValue(e,"aw_intro_role");if(v && v->_float)return NULL;
+    /* OPENING-SHIP-DOCK-ACTORS-ROLE-EXCLUDED-69: a person with a part in the opening shows its name like anyone (the
+     * original shows a name for every person looked at); the talk prompt stays off for it through the talk rule
+     * (aw_talk.c AW_TalkFacts), as its own script refuses the use key. Before, the role gave no name here. */
     return pr_strings+e->v.netname;
 }
 /* CONTAINER-WINDOW-59: 1 while the container strip is open (aw_cstrip.c sets it): no prompt or box under it */
@@ -2143,6 +2151,10 @@ void AW_SceneDraw(void) {
              * the same rule as E) */
             if(aw_can_talk?target && aw_can_talk(target):voice && voice->string && pr_strings[voice->string])
                 action=use_line("Talk",talk_action,sizeof(talk_action));
+            /* OPENING-SHIP-DOCK-ACTORS-ROLE-EXCLUDED-69: a person with a part in the opening has its name here, never
+             * the talk action (the talk rule refuses it; this also holds without that rule, in a fixture) */
+            if(action && target && (voice=GetEdictFieldValue(target,"aw_intro_role"))!=NULL && voice->_float)
+                action=NULL;
         } }
     }
     if(!name && focus_title)name=focus_title;   /* a placed thing with no action of its own: its title still shows */

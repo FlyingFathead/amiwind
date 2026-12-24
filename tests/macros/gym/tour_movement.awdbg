@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The gym's movement stations from a new game as Hors: three laps of the running lane, ten jumps in place and six falls down the shaft, then back
+#% title: Gym tour: movement stations
 #% feature: stats-skills
 #% register: none
 #% todo: MACRO-LIBRARY-73

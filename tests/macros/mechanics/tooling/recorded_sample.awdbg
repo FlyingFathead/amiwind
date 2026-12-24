@@ -1,5 +1,7 @@
 #% macro 1
 #% what: A format sample of a recorded macro, written by the recorder's own code from a test fixture
+#% title: Recorded macro sample
+#% menu: no
 #% feature: tooling
 #% register: none
 #% kind: recorded

@@ -3,11 +3,13 @@
  * probes as the engine's box traces answer them (the player's standing box, 14.64 x 14.24 x 33.25 map units, dropped
  * onto the ground or swept across it). The ground: a height field (flat, a walkable slope up and down, a slope too
  * steep, a terrace) with obstacles standing on it: upright posts and trunks (round), rocks and walls (boxes; a rock may
- * be stood on), a rope between two posts at chest height, water, and ground with no collision loaded. Every case is
+ * be stood on), a rope between two posts at chest height, water, ground with no collision loaded, low beams over the
+ * floor, and an upper floor over a lower one with a hole through it (the drops, GOTO-NO-DROP-TO-LOWER-FLOOR-76). Every case is
  * judged on the route the search hands back: found, the way it goes (round the side that is open, away from the goal
  * first, through the gap), that every stretch of it is walkable by the same probes, the probes a frame and a plan, and
  * the dead end named by what closed it. Prints the probes, points expanded and time of each plan (the cost rows of
- * docs/performance/DEBUG_COST.md come from it). */
+ * docs/performance/DEBUG_COST.md come from it). And one real ground: the land and rocks east of Seyda Neen as a build's
+ * collision stands on them (aga_localroute_seyda.h), walked plan after plan round the big rock on the land. */
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -15,6 +17,7 @@
 #include <string.h>
 #include <time.h>
 #include "aw_localroute.h"
+#include "aga_localroute_seyda.h"
 
 #define HX 7.32f
 #define HY 7.12f
@@ -22,7 +25,8 @@
 
 /* ---- the made-up ground ---- */
 enum {G_FLAT,G_SLOPE,G_RIDGE,G_TERRACE,G_SHELF};
-typedef struct {int kind;float x0,y0,x1,y1,top;int stand;} solid_t;   /* a box: a rock, a wall (stand: its top a floor) */
+typedef struct {int kind;float x0,y0,x1,y1,top;int stand;float bottom;} solid_t;   /* a box: a rock, a wall (stand: its
+    top a floor); from far below, or from BOTTOM up when that is above 0 (an upper floor over a lower one) */
 typedef struct {float x,y,r,top;} post_t;                              /* a post or trunk, from the ground up */
 typedef struct {float a[2],b[2],z;} rope_t;                            /* a rope at height z between two points */
 static struct {
@@ -91,7 +95,7 @@ static int box_meets_post(float x,float y,float zlo,float zhi,const post_t *p){
     return dx*dx+dy*dy<p->r*p->r && zlo<base+p->top && zhi>base-64;
 }
 static int box_meets_solid(float x,float y,float zlo,float zhi,const solid_t *s){
-    return x+HX>s->x0 && x-HX<s->x1 && y+HY>s->y0 && y-HY<s->y1 && zlo<s->top && zhi>-1000;
+    return x+HX>s->x0 && x-HX<s->x1 && y+HY>s->y0 && y-HY<s->y1 && zlo<s->top && zhi>(s->bottom>0?s->bottom:-1000);
 }
 static int box_meets_rope(float x,float y,float zlo,float zhi,const rope_t *r){
     int i;
@@ -121,9 +125,11 @@ static int floor_probe(void *context,float x,float y,float top,float bottom,floa
     if((*blocker=box_hit(x,y,top))>=0)return AW_LR_SOLID;
     ground=ground_under(x,y)+HZ;ground_nz=rest_normal();
     rest=ground;
-    for(i=0;i<w.solids;i++){   /* a rock's top it may stand on */
+    for(i=0;i<w.solids;i++){   /* a rock's top it may stand on (an upper floor's only from above it: the box under it
+                                * falls to the floor below) */
         const solid_t *s=&w.solid[i];
-        if(s->stand && x+HX>s->x0 && x-HX<s->x1 && y+HY>s->y0 && y-HY<s->y1 && s->top+HZ>rest)rest=s->top+HZ;
+        if(s->stand && x+HX>s->x0 && x-HX<s->x1 && y+HY>s->y0 && y-HY<s->y1 && s->top+HZ>rest &&
+           !(s->bottom>0 && top<s->top+HZ-0.01f))rest=s->top+HZ;
     }
     if(rest<bottom)return AW_LR_DROP;
     if(rest>top)return AW_LR_SOLID;
@@ -146,17 +152,20 @@ static int sweep_probe(void *context,const float a[3],const float b[3],int *bloc
     return 1;
 }
 static const aw_lr_io_t io={NULL,floor_probe,sweep_probe};
+static const aw_lr_io_t *plan_io=&io;   /* the ground the plans are made on (the real ground of seyda_rock) */
 
 /* ---- a plan run as the engine runs it: AW_LR_FRAME_TRACES a call ---- */
 static aw_lr_search_t s;
 static int calls;
 static double plan_ms;
+static float drop_most,drop_lo,drop_hi;   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the plans' drops (DROP_MOST 0: none) */
 static int plan(const float start[3],const float goal[3],int level,float reach,int size,const aw_lr_fails_t *fails,
                 double now){
     void *block=malloc(AW_LocalSearchBytes(size));int st;long before;clock_t t0=clock();
     float step=AW_LocalSpacing(size==AW_LR_SIZE0?0:size==AW_LR_SIZE1?1:2);   /* the lattice of that size */
     assert(block);
-    AW_LocalSearchBegin(&s,block,size,step,start,goal,level,reach,&io,fails,now);
+    AW_LocalSearchBegin(&s,block,size,step,start,goal,level,reach,plan_io,fails,now);
+    if(drop_most>0)AW_LocalSearchDrops(&s,drop_most,AW_LR_FALL_LOOK,drop_lo,drop_hi);
     calls=0;
     do{
         before=s.traces;
@@ -180,17 +189,21 @@ static void said(const char *name,int st){
            s.expanded,s.points,s.length,plan_ms);
 }
 /* every stretch of the route walkable: the box carried along it on the ground (its floor at each half unit, a rise
- * between within a step) meets nothing, and no floor on it is steeper than walkable */
-static void route_walkable(void){
+ * between within a step, under a low ceiling as high as it lets the box rise) meets nothing, and no floor on it is
+ * steeper than walkable; the stretch SKIP (a drop: -1 none) is not walked */
+static void route_walkable_but(int skip){
     int k,i;
     for(k=0;k+1<s.points;k++){
         const float *a=s.route[k],*b=s.route[k+1];
         float d=(float)sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])),last=a[2];
         int n=(int)ceil(d/0.5f);
+        if(k==skip)continue;
         if(n<1)n=1;
         for(i=0;i<=n;i++){
             float t=(float)i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z,nz;int bl;
-            int st=floor_probe(NULL,x,y,last+AW_LR_STEP_HEIGHT+1,last-AW_LR_STEP_HEIGHT-1,&z,&nz,&bl);
+            int st=plan_io->floor(plan_io->context,x,y,last+AW_LR_STEP_HEIGHT+1,last-AW_LR_STEP_HEIGHT-1,&z,&nz,&bl);
+            if(st==AW_LR_SOLID)st=plan_io->floor(plan_io->context,x,y,last+1,last-AW_LR_STEP_HEIGHT-1,&z,&nz,&bl);
+            if(st==AW_LR_SOLID)st=plan_io->floor(plan_io->context,x,y,last+0.25f,last-AW_LR_STEP_HEIGHT-1,&z,&nz,&bl);
             /* a rise within the step height in half a unit: a step the player's movement steps up (SV_WalkMove) */
             if(st!=AW_LR_OPEN || nz<AW_LR_WALKABLE_Z || fabs(z-last)>AW_LR_STEP_HEIGHT){
                 printf("  stretch %d (%.1f %.1f) -> (%.1f %.1f) not walkable at %.1f %.1f: %s nz %.2f dz %.2f\n",k,a[0],
@@ -201,6 +214,7 @@ static void route_walkable(void){
         }
     }
 }
+static void route_walkable(void){route_walkable_but(-1);}
 static float route_max_dist_from(const float p[2]){
     int k;float best=0;
     for(k=0;k<s.points;k++){float d=(float)sqrt((s.route[k][0]-p[0])*(s.route[k][0]-p[0])+(s.route[k][1]-p[1])*
@@ -415,6 +429,73 @@ static void failed_approach(void){
     for(k=0;k<AW_LR_FAILS+3;k++){float p[3]={(float)k*100,500,HZ};AW_LocalFailAdd(&f,p,dir,0,0);}
     assert(!AW_LocalFailHit(&f,at,b,0));
 }
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76. 21. low beams over the floor, 7 over the box (the Hall of Fyr's upper floor, map
+ *     ri7f818982ea: 7 to 18 units of headroom): walked under. Up to v0.0.76-dev2 the floor probe was dropped from a
+ *     step over the box only, met them, and closed every step under them as solid (aw_localroute.c floor_at) */
+static void beam(float x0,float y0,float x1,float y1,float floor_top,float over){
+    solid_t *b=&w.solid[w.solids++];
+    b->x0=x0;b->y0=y0;b->x1=x1;b->y1=y1;b->bottom=floor_top+2*HZ+over;b->top=b->bottom+8;
+}
+static void low_beams(void){
+    float a[3]={0,0,HZ},g[3]={120,0,HZ};int st,k;
+    world_clear();
+    for(k=0;k<3;k++)beam(40+24*(float)k,-400,48+24*(float)k,400,0,7);
+    st=plan(a,g,1,8,AW_LR_SIZE0,NULL,0);said("low beams over the floor, 7 over the box",st);
+    assert(st==AW_LR_FOUND && s.closed[AW_LR_SOLID]==0 && s.route[s.points-1][0]>=g[0]-8);
+    route_walkable();
+}
+/* 22. the Hall of Fyr's shape (the main quest's walk from Divayth Fyr's floor to the Onyx Hall's door, reference
+ *     370712, its floor 129 lower): an upper floor 17 thick, 129 over the lower one, a hole through it, a low beam over
+ *     the way to the hole, the target on the lower floor under the overhang, within the walk's stop (32) on the level
+ *     of the place right over it. Without drops (as up to v0.0.76-dev2) the plan ends on the upper floor over the
+ *     target; with drops of up to 200 it walks off the hole's edge and lands on the target's floor (the region of
+ *     the box heights it is used from: the plan's end), its every other stretch walkable; the plan from where he lands
+ *     (no drops) reaches it; with drops of up to 100 the way down is refused, the shallowest drop named */
+#define FYR_UP 129.0f
+static void slab(float x0,float y0,float x1,float y1){
+    solid_t *f=&w.solid[w.solids++];
+    f->x0=x0;f->y0=y0;f->x1=x1;f->y1=y1;f->top=FYR_UP;f->bottom=FYR_UP-17;f->stand=1;
+}
+static void fyr_world(void){
+    world_clear();
+    slab(-300,40,300,300);slab(-300,-300,-24,40);slab(24,-300,300,40);slab(-24,-300,24,-60);   /* round the hole */
+    beam(-300,90,300,98,FYR_UP,7);                                                              /* over the way to it */
+}
+static void floor_below(void){
+    float a[3]={0,150,FYR_UP+HZ},g[3]={-80,-10,HZ},land[3],from[3],to[3];int st,at;
+    fyr_world();
+    drop_most=0;
+    st=plan(a,g,0,32,AW_LR_SIZE0,NULL,0);said("a floor below: no drops (as before)",st);
+    /* over the target on the upper floor, never down: up to v0.0.76-dev2 the walk ended there, out of reach */
+    assert(st==AW_LR_FOUND && s.route[s.points-1][2]>FYR_UP && s.drop_at<0);
+    drop_most=200;drop_lo=HZ-12;drop_hi=HZ+40;
+    st=plan(a,g,0,32,AW_LR_SIZE0,NULL,0);said("a floor below: drops of 200 at most",st);
+    at=s.drop_at;memcpy(from,s.drop_from,sizeof(from));memcpy(to,s.drop_to,sizeof(to));
+    printf("aga_localroute_test: %-34s from %.1f %.1f %.1f to %.1f %.1f %.1f, %.1f down; %ld drop steps open\n",
+           "  its drop",from[0],from[1],from[2],to[0],to[1],to[2],from[2]-to[2],s.drop_steps);
+    assert(st==AW_LR_FOUND && at>=0 && at+1<s.points && s.drop_steps>0);
+    assert(fabs(from[2]-(FYR_UP+HZ))<0.2f && fabs(to[2]-HZ)<0.2f);                     /* off the upper floor, onto the lower */
+    assert(fabs(s.route[at][0]-from[0])<0.01f && fabs(s.route[at+1][1]-to[1])<0.01f);   /* the route holds it */
+    assert(fabs(to[0])<24 && to[1]<40 && to[1]>-60);                                     /* through the hole */
+    assert(s.route[s.points-1][2]>=drop_lo && s.route[s.points-1][2]<=drop_hi);
+    route_walkable_but(at);
+    /* from where he lands: on the lower floor to the target */
+    memcpy(land,to,sizeof(land));drop_most=0;
+    st=plan(land,g,0,32,AW_LR_SIZE0,NULL,0);said("a floor below: from the landing",st);
+    assert(st==AW_LR_FOUND && s.drop_at<0 && fabs(s.route[s.points-1][2]-HZ)<0.2f &&
+           sqrt((s.route[s.points-1][0]-g[0])*(s.route[s.points-1][0]-g[0])+(s.route[s.points-1][1]-g[1])*
+                (s.route[s.points-1][1]-g[1]))<=32);
+    route_walkable();
+    /* a fall he would not survive: refused, the shallowest named */
+    drop_most=100;
+    st=plan(a,g,0,32,AW_LR_SIZE0,NULL,0);said("a floor below: drops of 100 at most",st);
+    printf("aga_localroute_test: %-34s %ld refused as too deep, the shallowest %.1f\n","  its drops",s.closed[AW_LR_FALL],
+           s.fall_least);
+    assert(st!=AW_LR_FOUND && s.drop_at<0 && s.closed[AW_LR_FALL]>0 && fabs(s.fall_least-FYR_UP)<1);
+    assert(s.points==0 || s.route[s.points-1][2]>FYR_UP);
+    assert(strcmp(AW_LocalKindName(AW_LR_FALL),"too deep to fall")==0);
+    drop_most=0;
+}
 /* the grid against the checked way: over the whole journey left, never against a bare line (leg 5 of the main quest's
  * walk to Balmora, the dev11 path grid: the line 5690, the grid 3465 + 167 + 3646) */
 static void grid_or_local(void){
@@ -466,6 +547,125 @@ static void side_walk(void){
     assert(AW_LocalWalk(&io,a,south,32,AW_LR_STEP,end,&bl,&traces)==AW_LR_OPEN);
     printf("aga_localroute_test: %-34s %ld probes for the six side walks\n","the side check on a hillside",traces);
 }
+/* ---- 21. the real ground east of Seyda Neen (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75; aga_localroute_seyda.h) ----
+ * The walk from Seyda Neen to the crossroads signpost east of it (reference 363600, global -1944 -69915) leaves the
+ * town's path grid; past it the land has none. From where the walk came to the big rock east of the town (global
+ * -8705 -67566, on the land west of it), the plans head for the signpost far past their lattice, plan after plan, each
+ * from the last one's end, the next lattice when one has no way, the ground loaded SEYDA_RING round each plan's start.
+ * The rock's west side is walkable and its east side a cliff: the search that knew no land from rock (before
+ * AW_LR_OBJECT_COST) went up it and ended its plans on its top (11 of its 13 route points, the box's middle up to 830
+ * original units high, at global -7425 -68206 739 no way on the 48 and 72 lattices, the 64 one down its south side);
+ * the land before an object's top goes round its west foot and south to the road's line (y -69166), 6 plans, about as
+ * many probes (12905 to 12859). Kept: every route point on the land, no plan with no way, past the rock within the
+ * plans, every route point and stretch as the probes find it, every plan within its probes. */
+#define SEYDA_RING 400.0f   /* docs/NPC_PATHFINDING.md: the nearest chunk without ground about 400 map units away */
+#define SEYDA_PAST (-7100.0f)
+static float seyda_cx,seyda_cy;
+static int seyda_cell(float x,float y,int *i,int *j,float *u,float *v){
+    float fu=(x/0.25f-SEYDA_X0)/SEYDA_STEP,fv=(y/0.25f-SEYDA_Y0)/SEYDA_STEP;
+    *i=(int)floor(fu);*j=(int)floor(fv);*u=fu-(float)*i;*v=fv-(float)*j;
+    return *i>=0 && *j>=0 && *i+1<SEYDA_N && *j+1<SEYDA_N;
+}
+/* the box's middle standing at X Y (map units): the samples' heights, bilinear; -1e9 outside the samples */
+static float seyda_stand(float x,float y){
+    int i,j;float u,v;
+    if(!seyda_cell(x,y,&i,&j,&u,&v))return -1e9f;
+    return 0.25f*((1-u)*(1-v)*seyda_z[j][i]+u*(1-v)*seyda_z[j][i+1]+(1-u)*v*seyda_z[j+1][i]+u*v*seyda_z[j+1][i+1]);
+}
+static int seyda_object(float x,float y){   /* the nearest sample stands on a placed object */
+    int i,j;float u,v;
+    if(!seyda_cell(x,y,&i,&j,&u,&v))return 0;
+    return seyda_on[j+(v>=0.5f)][i+(u>=0.5f)]=='o';
+}
+static int seyda_loaded(float x,float y){
+    return (x-seyda_cx)*(x-seyda_cx)+(y-seyda_cy)*(y-seyda_cy)<=SEYDA_RING*SEYDA_RING && seyda_stand(x,y)>-1e8f;
+}
+static int seyda_floor(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker){
+    float h,gx,gy;
+    (void)context;
+    w.floors++;
+    *blocker=-1;
+    if(!seyda_loaded(x,y))return AW_LR_UNLOADED;
+    h=seyda_stand(x,y);
+    if(h>top){*blocker=0;return AW_LR_SOLID;}
+    if(h<bottom)return AW_LR_DROP;
+    gx=seyda_stand(x+0.5f,y)-seyda_stand(x-0.5f,y);gy=seyda_stand(x,y+0.5f)-seyda_stand(x,y-0.5f);
+    *z=h;*nz=1.0f/(float)sqrt(1+gx*gx+gy*gy);
+    if(h<0)return AW_LR_WATER;
+    if(seyda_object(x,y))*blocker=0;   /* on an object's top, as the engine's probe says it (aw_pathfind.c lr_floor) */
+    return AW_LR_OPEN;
+}
+static int seyda_sweep(void *context,const float a[3],const float b[3],int *blocker){
+    float d=(float)sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1]));int n=(int)ceil(d/0.5f),i;
+    (void)context;
+    w.sweeps++;
+    if(n<1)n=1;
+    for(i=0;i<=n;i++){
+        float t=(float)i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;
+        if(!seyda_loaded(x,y) || z<seyda_stand(x,y)-0.5f){*blocker=0;return 0;}
+    }
+    return 1;
+}
+static const aw_lr_io_t seyda_io={NULL,seyda_floor,seyda_sweep};
+/* every point of the route stood on as the search judged it (open, walkable, its height), every stretch between two
+ * of them clear: at each half unit a floor within a step of the last, nothing solid, no drop, no water. The slope is
+ * judged at the lattice's points: between them the samples' interpolated slope across a straightened stretch may pass
+ * the walkable limit for a few units (route_walkable's half-unit slope check is the made-up ground's) */
+static void seyda_walkable(void){
+    int k,i,bl;float z,nz;
+    for(k=0;k<s.points;k++){
+        const float *p=s.route[k];
+        int st=seyda_floor(NULL,p[0],p[1],p[2]+1,p[2]-1,&z,&nz,&bl);
+        assert(st==AW_LR_OPEN && nz>=AW_LR_WALKABLE_Z-0.001f && fabs(z-p[2])<0.5f);
+    }
+    for(k=0;k+1<s.points;k++){
+        const float *a=s.route[k],*b=s.route[k+1];
+        float d=(float)sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])),last=a[2];int n=(int)ceil(d/0.5f);
+        if(n<1)n=1;
+        for(i=0;i<=n;i++){
+            float t=(float)i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+            int st=seyda_floor(NULL,x,y,last+AW_LR_STEP_HEIGHT+1,last-AW_LR_STEP_HEIGHT-1,&z,&nz,&bl);
+            if(st!=AW_LR_OPEN || fabs(z-last)>AW_LR_STEP_HEIGHT){
+                printf("  stretch %d (global %.0f %.0f) -> (%.0f %.0f) not clear at %.0f %.0f: %s\n",k,a[0]/0.25f,
+                       a[1]/0.25f,b[0]/0.25f,b[1]/0.25f,x/0.25f,y/0.25f,AW_LocalKindName(st));
+                assert(0);
+            }
+            last=z;
+        }
+    }
+}
+static void seyda_rock(void){
+    float at[3],goal[3]={-1944*0.25f,-69915*0.25f,880*0.25f},highest=0;
+    int k=0,plans=0,nones=0,on=0,points=0,st=0,i;long probes=0;double ms=0;
+    plan_io=&seyda_io;
+    at[0]=-8705*0.25f;at[1]=-67566*0.25f;at[2]=seyda_stand(at[0],at[1]);
+    while(plans<12 && at[0]/0.25f<=SEYDA_PAST){
+        seyda_cx=at[0];seyda_cy=at[1];
+        st=plan(at,goal,0,32,AW_LocalSize(k),NULL,0);plans++;probes+=s.traces;ms+=plan_ms;
+        printf("aga_localroute_test:   plan %d on the %d lattice from global %.0f %.0f %.0f: %s, %d points, "
+               "%ld probes, %.2f ms\n",plans,s.size,at[0]/0.25f,at[1]/0.25f,at[2]/0.25f,st==AW_LR_FOUND?"found":
+               st==AW_LR_PARTIAL?"partial":"no way",s.points,s.traces,plan_ms);
+        if(st==AW_LR_NONE){nones++;if(++k<AW_LR_SIZES)continue;break;}
+        seyda_walkable();
+        for(i=1;i<s.points;i++){
+            int o=seyda_object(s.route[i][0],s.route[i][1]);
+            printf("    to global %.0f %.0f %.0f%s\n",s.route[i][0]/0.25f,s.route[i][1]/0.25f,s.route[i][2]/0.25f,
+                   o?": on an object's top":"");
+            on+=o;points++;
+            if(s.route[i][2]>highest)highest=s.route[i][2];
+        }
+        k=0;
+        memcpy(at,s.route[s.points-1],sizeof(at));
+    }
+    printf("aga_localroute_test: %-34s %s at global %.0f %.0f %.0f in %d plans (%d with no way), %ld probes, %.2f ms; "
+           "%d of %d route points on an object's top, the highest at %.0f\n","the rock east of Seyda Neen",
+           at[0]/0.25f>SEYDA_PAST?"past":"NOT past",at[0]/0.25f,at[1]/0.25f,at[2]/0.25f,plans,nones,probes,ms,on,points,
+           highest/0.25f);
+    plan_io=&io;
+    assert(on==0);          /* round the rock on the land, not over its top */
+    assert(nones==0);       /* never on a top with no way down toward the goal */
+    assert(at[0]/0.25f>SEYDA_PAST);
+}
 int main(void){
     setvbuf(stdout,NULL,_IONBF,0);   /* every line out before a failed check stops it */
     printf("aga_localroute_test: lattice %d/%d/%d points a side, %.0f/%.0f/%.0f apart, %lu/%lu/%lu bytes here (a long "
@@ -485,9 +685,12 @@ int main(void){
     another_floor();
     far_and_unloaded();
     failed_approach();
+    low_beams();
+    floor_below();
     grid_or_local();
     follow();
     side_walk();
+    seyda_rock();
     puts("aga_localroute_test: ok");
     return 0;
 }

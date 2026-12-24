@@ -1,0 +1,201 @@
+#% macro 1
+#% what: Divine and Almsivi Intervention each read inside Arrille's Tradehouse and outdoors where a spell led, Recall bringing the player back into the room: each arrival judged by the game's verdict line
+#% title: Interventions in and out
+#% feature: spell-effects
+#% register: none
+#% todo: DIVINE-ALMSIVI-INTERVENTION-74, MARK-RECALL-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -68.1 27.6 60.0 ref 331479 object ex_nord_door_01
+#% expect: loaded; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# DIVINE-ALMSIVI-INTERVENTION-74, inside and outdoors on Vvardenfell. The setup is the debug help, before any of the
+# play: the known start (Hors at Seyda Neen's centre) and the scrolls given by script (two sc_divineintervention and
+# two sc_almsiviintervention: Cast Once, Self; sc_mark and sc_leaguestep). Then everything is played:
+# 1. the walk to Arrille's Tradehouse and its door used with the use key (dbg interact ... walk path), the Mark read
+#    just inside (map tradehouse);
+# 2. Divine Intervention read inside the room (the nearest Imperial cult marker from the room's way out: OpenMW
+#    worldimp.cpp getClosestMarker, the room's door to Seyda Neen);
+# 3. Almsivi Intervention read outdoors where Divine led;
+# 4. the Recall read there, back into Arrille's Tradehouse at the mark;
+# 5. Almsivi Intervention read inside the room;
+# 6. Divine Intervention read outdoors where Almsivi led.
+# Each scroll is selected in the Magic window with its own keys (dbg magic select), the magic readied (dbg ready
+# magic, the R key) and cast with the attack key held until the use line; the HUD is off while casting.
+# THE VERDICT IS THE GAME'S OWN (dbg mark spell, engine/aga/src/aw_spellmark.c): where each intervention leads from
+# where the player stands is read before its scroll is spent, and after it the last travel spell names the place it
+# was cast at (room or outdoors), the marker it was sent to, and "arrived, at the destination": within 16 of a room's
+# units or 64 of the original's units outdoors, across. Each report line is waited for after its own dbg mark spell
+# (a report prints all its lines at once). The outdoor maps the markers lie on are not named here (the image's
+# intervention table names them, and the lines print them); each load is waited for three seconds after the cast, as
+# the scroll sounds first. dbg pos before and after each cast prints the place with the facing. Not run in play yet:
+# no session has run this entry.
+echo interventions in and out: Divine and Almsivi from inside Arrille's Tradehouse and from outdoors
+call smoke/hors_new_game
+dbg logtofile interventions-in-out
+player->AddItem sc_divineintervention 2
+waitfor item sc_divineintervention = 2 timeout 10
+player->AddItem sc_almsiviintervention 2
+waitfor item sc_almsiviintervention = 2 timeout 10
+player->AddItem sc_mark 1
+waitfor item sc_mark = 1 timeout 10
+player->AddItem sc_leaguestep 1
+waitfor item sc_leaguestep = 1 timeout 10
+sleep 1
+echo interventions in and out step 1: in through Arrille's door, the Scroll of Mark read inside
+dbg interact ref 113973 walk path
+waitfor line "interact: done: door used" timeout 300
+waitfor map tradehouse timeout 120
+waitfor loaded timeout 120
+sleep 2
+dbg pos
+dbg magic select sc_mark
+waitfor line "magic: select: done: sc_mark " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Mark (cast once): " timeout 30
+-attack
+sleep 1
+dbg mark spell
+waitfor line "Last travel spell: Mark from map tradehouse room " timeout 10
+dbg mark spell
+waitfor line ": kept as the mark; the game's mark is that place." timeout 10
+dbg mark spell
+waitfor line "verdict: stayed, where it was cast" timeout 10
+echo interventions in and out step 2: Divine Intervention read inside the room
+dbg mark spell
+waitfor line "Teleporting allowed by the scripts" timeout 10
+dbg mark spell
+waitfor line "Divine Intervention from " timeout 10
+dbg magic select sc_divineintervention
+waitfor line "magic: select: done: sc_divineintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Divine Intervention (cast once): " timeout 30
+-attack
+sleep 3
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+sleep 2
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Divine Intervention from map tradehouse room " timeout 10
+dbg mark spell
+waitfor line "; followers left behind: " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot divine_from_inside
+dbg hud off
+echo interventions in and out step 3: Almsivi Intervention read outdoors where Divine led
+dbg mark spell
+waitfor line "Almsivi Intervention from " timeout 10
+dbg magic select sc_almsiviintervention
+waitfor line "magic: select: done: sc_almsiviintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Almsivi Intervention (cast once): " timeout 30
+-attack
+sleep 3
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+sleep 2
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Almsivi Intervention from map " timeout 10
+dbg mark spell
+waitfor line "; followers left behind: " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot almsivi_from_outdoors
+dbg hud off
+echo interventions in and out step 4: the Scroll of Leaguestep read there, back into Arrille's Tradehouse
+dbg magic select sc_leaguestep
+waitfor line "magic: select: done: sc_leaguestep " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Leaguestep (cast once): " timeout 30
+-attack
+waitfor map tradehouse timeout 300
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg pos
+dbg mark spell
+waitfor line ": sent to the mark, map tradehouse room " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+echo interventions in and out step 5: Almsivi Intervention read inside the room
+dbg mark spell
+waitfor line "Almsivi Intervention from " timeout 10
+dbg magic select sc_almsiviintervention
+waitfor line "magic: select: done: sc_almsiviintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Almsivi Intervention (cast once): " timeout 30
+-attack
+sleep 3
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+sleep 2
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Almsivi Intervention from map tradehouse room " timeout 10
+dbg mark spell
+waitfor line "; followers left behind: " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot almsivi_from_inside
+dbg hud off
+echo interventions in and out step 6: Divine Intervention read outdoors where Almsivi led
+dbg mark spell
+waitfor line "Divine Intervention from " timeout 10
+dbg magic select sc_divineintervention
+waitfor line "magic: select: done: sc_divineintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Divine Intervention (cast once): " timeout 30
+-attack
+sleep 3
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+sleep 2
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Divine Intervention from map " timeout 10
+dbg mark spell
+waitfor line "; followers left behind: " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot divine_from_outdoors
+dbg hud off
+assert health > 0

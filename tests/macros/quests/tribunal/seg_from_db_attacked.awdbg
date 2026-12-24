@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The start of a Tribunal rung from the save db_attacked: the events on, the save's place and journal read after its load, the level read
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save db_attacked from quests/tribunal/from_blades_apprentice_to_db_attacked
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 facing 264 tilt 0 ref 57329 object active_de_p_bed_04
+#% expect: map bmcaius; journal TR_DBAttack >= 10; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage start of quests/tribunal/from_db_attacked_to_guard_word. The save db_attacked holds
+# Caius's house beside his bed, the assassin dead (TR_DBAttack 10, or 20 when his dart was on him) and the base game's
+# journal as rung 7 left it (A1_4_MuzgobInformant 55); the character is at level 1 (no level-up taken in rung 0's
+# rests). The automatic healing at 50, as every rung has it.
+echo ladder start: from the waypoint save db_attacked in Caius's house, the assassin dead, at level 1
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal TR_DBAttack >= 10
+assert journal A1_4_MuzgobInformant = 55
+assert health > 0
+dbg levelup
+waitfor line "Level 1, level progress " timeout 10
+dbg autoheal 50 any

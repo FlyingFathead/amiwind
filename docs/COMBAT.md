@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.76 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -13,11 +13,13 @@ _Last updated with AmiWind v0.0.76 (22 December 2026)._
 - [Blocking](#blocking)
 - [Ordinary weapons and creatures that resist them (v0.0.61)](#ordinary-weapons-and-creatures-that-resist-them-v0061)
 - [Weapons, stances and the debug menus (v0.0.61)](#weapons-stances-and-the-debug-menus-v0061)
+- [First-person attacks (v0.0.76)](#first-person-attacks-v0076)
 - [Spells, enchanted weapons and theft in a fight (v0.0.61)](#spells-enchanted-weapons-and-theft-in-a-fight-v0061)
 - [The werewolf's claws (v0.0.68)](#the-werewolfs-claws-v0068)
 - [A werewolf among people (v0.0.71)](#a-werewolf-among-people-v0071)
 - [What a werewolf cannot use (v0.0.71)](#what-a-werewolf-cannot-use-v0071)
 - [Where a body comes to rest (v0.0.71)](#where-a-body-comes-to-rest-v0071)
+  - [A body on a slope lies along it (v0.0.76)](#a-body-on-a-slope-lies-along-it-v0076)
   - [What a body holds (v0.0.72)](#what-a-body-holds-v0072)
   - [A knocked-down or knocked-out actor (v0.0.71)](#a-knocked-down-or-knocked-out-actor-v0071)
 - [An actor that cannot fight (v0.0.72)](#an-actor-that-cannot-fight-v0072)
@@ -720,6 +722,61 @@ message text the image carries.
 - **Creatures keep their fighting frames.** A creature that starts a fight while walking its route used to be handed
   its standing model (16 frames) instead of the walking model (38); it now fights with its own run and attack poses.
 
+## First-person attacks (v0.0.76)
+
+The first-person arms play the attack the swing deals: a chop, a slash or a thrust, the one the damage and the
+third-person body take (by the movement when the swing starts, or the weapon's best attack: "Attack type" above). It is
+chosen once, at the swing's start, so a swing never changes its attack half way. Before v0.0.76 the arms always played
+the chop, while the blow and the body could be a slash or a thrust (`ATTACK-TYPE-ANIMS-62`).
+
+| Weapon | First-person group (the original's `base_anim.1st.nif`) | Arms' stance |
+| --- | --- | --- |
+| Hand to hand | `handtohand` | `hh` |
+| Short blade, long blade one-handed, axe one-handed, blunt one-handed | `weapononehand` | `1h` |
+| Long blade two-handed, axe two-handed, blunt two-handed close (a warhammer) | `weapontwohand` | `2c` |
+| Spear, staff | `weapontwowide` | `2w` |
+
+The original's first-person file has no blunt or axe groups of its own (`bluntonehand`, `blunttwohand`: third person
+only), so axes and blunt weapons take the blade group of their hands, as they always have in the first-person stances.
+For each of the four stances the first-person table holds the slash and the thrust next to the chop: the group's
+`slash start` to `slash large follow stop` and `thrust start` to `thrust large follow stop`, ten frames each, on the
+chop's clock (each attack's `hit` key falls within a sixth of a frame of the chop's), so the blow still lands at the same
+moment of the swing (`aw_combat_punch_hit`, 0.71 of the swing). That is 80 frames more in the table, about 22 KB in
+memory (`progs/humanoid_1st.awsk`: 336 frames before, 416 now); no model is added and nothing more is loaded per swing.
+The cost in precision: an arm part's vertices are drawn on one 8-bit grid per part that spans every pose of the table,
+and the thrust reaches further forward and the slash further sideways than the chop, so the grid's steps grow by about
+a third along the view and a half across it, up and down unchanged (measured on the Imperial man's hand, wrist and
+forearm, every frame of the table drawn as the engine decodes it: the largest distance of a drawn vertex from its exact
+place 0.060 to 0.074 view-model units on the hand, 0.050 to 0.060 on the wrist, 0.039 to 0.048 on the forearm; the
+largest drawn gap where the wrist meets the forearm 0.072 to 0.090, where the exact gap is 0.0001).
+`tools/prepare_player_fp_parts.py` `SWING_STANCES` (the four melee stances, the shipped default) set to `()` builds
+the table and the parts as before v0.0.76: the arms then chop for every attack.
+
+Where there is nothing to play, the chop stays, as before:
+
+- the baked arms (`dbg camera hands off`, `aw_hand_parts 0`): one chop for every attack;
+- the werewolf's claws (the werewolf's first-person table has no slash or thrust);
+- the bare hand while a light is held and nothing is drawn (the light's own stance);
+- an image built before v0.0.76 (its table has no slash or thrust groups: `dbg camera swings` says so);
+- bows, crossbows, thrown weapons, the spell stance and a lockpick or probe keep their own clips.
+
+`dbg camera swings on` (not saved, off by default) prints one console line per swing, when it ends: the attack, the
+arms' group (first person) and the body's group and first key (third person), each with "follows the attack" or "does
+NOT follow the attack", the table frames each drew, and what chose the attack (the movement at the swing's start, or the
+best attack). For example, a one-handed weapon swung while moving sideways in first person:
+
+```
+Swing: slash; arms 1h-slash follows the attack; body not drawn; frames: arms 356..365 (drawn 24 times), body -1..-1 (drawn 0 times); chosen by the movement at its start: forward 0.00, side 1.00
+```
+
+(the table frames from the first drawn to the last, and how many times the view drew the swing; the numbers here are an
+example, not a measurement)
+
+`dbg camera swings` alone says whether the lines are on and how many slash and thrust groups the arms' table has. The
+playtest macro `mechanics/melee-ranged/fp_attack_types` swings every weapon kind standing, walking forward and walking
+sideways, in both views, and fails when a view's clip does not follow the attack. Tests:
+`tests/test_fp_attack_types.py`, `tests/aga_fp_attack_types_test.c`, `tests/test_player_fp_parts.py`.
+
 ## Spells, enchanted weapons and theft in a fight (v0.0.61)
 
 - A harmful spell cast at an actor is an attack and starts the fight; its damage feeds the fight as a blow's does
@@ -741,6 +798,9 @@ message text the image carries.
   disk ([COMBAT-START-SHEET-READS-61](bugs/COMBAT-START-SHEET-READS-61.md)).
 - From v0.0.66 the fighters cast the spells they know, from the spell's range and with their spellcast animation
   ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md), "Characters cast too"). `dbg combat spells off` keeps them to their weapons.
+  Since v0.0.76 a fighter whose action is a spell or a magic item puts its weapon away and readies the spell before
+  it casts, and lowers it and draws its weapon before its next blow; no cast or blow starts while its stance changes
+  ([ANIMKIT.md](ANIMKIT.md#an-npcs-spell-stance)).
 - From v0.0.74 the fighters drink the potions they carry: a hurt fighter with Restore Health drinks it, an unhurt one
   keeps it. One potion leaves its inventory, its effects land on the drinker, the drinking sound plays there, and for
   0.75 s it neither attacks nor flees ([ALCHEMY.md](ALCHEMY.md), "Characters drink too"). `dbg combat potions off`
@@ -931,6 +991,42 @@ where its root is drawn, the ground under both and the drawn pose's lowest point
 Cost: resident, one 3 KB pose buffer; for each body only while its death plays, at its drawn frame's changes, one pose
 of its table's bones and, for a person's death (a travel of up to 32 units), at most 14 box traces (3 x 4 + 2) and one
 point trace under the root.
+
+### A body on a slope lies along it (v0.0.76)
+
+The rule above sets the body's height from the ground under its root, and the lying pose was drawn level. A body lies
+30 to 40 units long, so on a slope the ground under its far end is that far times the slope higher: in v0.0.76-dev1 a
+body on a slope of 10 to 18 degrees lay with its root on the ground and much of the rest under it
+(CORPSE-SINKS-INTO-GROUND-70, seen again). Measured on the build's own models over the original's terrain, every death
+in 24 facings: the deepest drawn point lay up to 6.4 units under the ground under it at that place, 7.9 at a steeper
+spot nearby and 7.8 on the slope of the first report, with up to half of the body under; the humanoid's lying pose on
+flat ground goes 0.3 to 1.4 units under its own floor. The check of v0.0.71 compared the pose's lowest point with the
+ground under the root only, which a level body on a slope passes.
+
+Now the body is laid along the ground under it, AmiWind's own way: the original and OpenMW draw a dead actor level (no
+actor is turned off the vertical; its collision box rests on its highest contact, so on a slope the downhill part
+floats and the uphill part sinks). The ground is sampled under the root and under a 3 by 3 grid over the drawn pose's
+footprint (a body on an animation table by its posed bones, a model with baked frames by its frame's box), a plane is
+fitted to those points, and the body is turned onto it by its pitch and roll as its death plays (upright at the fall's
+first frame, along the plane when it lies), its floor through the plane's height under the root, raised by half of the
+highest point over the plane (so on a crest it neither sinks nor floats by the whole height). The angles are kept in
+the steps the network sends (1.4 degrees), the nearest one. Level ground keeps the body exactly as before; where the
+ground under it is no plane (a sample over 4 units from it: a rock, a ledge), steeper than a body lies on, or found at
+fewer than four points, the body stays level. What the body holds turns with it. The same measure after, on those
+three places: the deepest drawn point at most 1.8 units under the ground under it and at most 1.1 deeper than the same
+death on flat ground, the lowest part at most 1.2 over the ground, at most 4 % of the drawn points more than half a
+unit under. That measure is of the terrain alone; a rock or a step between the sampled points can still leave up to
+about 2 units of a body under its edge (a step 6 high under half a body: the level body floated 6 over the lower
+side, the laid one floats less and goes at most 2 under the step's edge).
+
+`dbg combat bodytilt off` (not saved) draws the bodies that die from then on level, the earlier method, for a
+comparison. `aw_placed body` prints the plane under the body (its rise, its angle, the ground points found, how far
+the farthest lies from it), the angles it is drawn with, and the measure that decides: every drawn vertex of its pose
+against the ground under that vertex (the vertices in 4-unit cells, the lowest of each traced down), the deepest and
+how many cells lie more than half a unit under.
+
+Cost: nothing resident; for each body only while its death plays, at its drawn frame's changes, one more pose of its
+table's bones and 10 point traces; `aw_placed body` poses the body's vertices once and traces one point per cell.
 
 ### What a body holds (v0.0.72)
 

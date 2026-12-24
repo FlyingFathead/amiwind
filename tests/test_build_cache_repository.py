@@ -2,6 +2,11 @@
 
 Its own module: the copied repository is shared by the class (setUpClass), so the test runner keeps
 it in one task, apart from tests/test_build_cache.py.
+
+The index is in the stage key form (build_cache.STAGE_TOP_FORMAT), the form every stage key is made in. Until
+v0.0.76 it was the class's default form 1, which no stage key uses: there every class is import-time code of its
+module, so the image step's catalogue reader (macro_library.CatalogueLibrary) counted as reaching the whole
+macro_library.Library (BUILD-AGA-KEY-UNCERTAIN-SCRIPT-CATALOGUE-76).
 """
 from pathlib import Path
 import shutil
@@ -37,7 +42,7 @@ class RepositoryReuseTests(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         cls.repository = Path(cls.temp.name) / 'repo'
         shutil.copytree(ROOT, cls.repository, ignore=shutil.ignore_patterns('.git', '__pycache__', 'out', 'images', '*.pyc'))
-        cls.index = build_cache.SourceIndex(cls.repository)
+        cls.index = build_cache.SourceIndex(cls.repository, top_format=build_cache.STAGE_TOP_FORMAT)
         cls.first = cls.digests()
 
     @classmethod
@@ -92,7 +97,7 @@ class RepositoryReuseTests(unittest.TestCase):
         edited = self.edit('tools/build_parallel.py', 'def stage_dependencies(steps, skipped=()):\n',
                            'def stage_dependencies(steps, skipped=()):\n    steps = list(steps)\n')
         self.assertEqual(self.changed(edited), set())
-        whole = build_cache.SourceIndex(self.repository, scope='symbols')
+        whole = build_cache.SourceIndex(self.repository, scope='symbols', top_format=build_cache.STAGE_TOP_FORMAT)
         self.assertIn('tools/build_parallel.py', whole.closure(self.repository / 'tools' / 'prepare_scenery.py')[0])
 
     def test_scheduler_table_row_reuses_stages_that_do_not_read_it(self):

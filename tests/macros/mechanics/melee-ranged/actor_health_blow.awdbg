@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A fight started by the player's blow on a resident already hurt by a script, then left and taken up again on the return: each start takes his record's values
+#% title: Fight from a blow, hurt foe
 #% feature: melee-ranged
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save telvanni_kit: boats to Tel Aruhn, a Levitation bought, the climb, Gothren asked, then killed once he attacks, his dagger sold, back to the dock, saved as gothren_dead
+#% title: Archmagister Gothren killed
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75, MAGIC-SELECT-ITEM-NOT-EQUIPPED-75

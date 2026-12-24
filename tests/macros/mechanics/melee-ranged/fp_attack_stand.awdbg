@@ -1,0 +1,31 @@
+#% macro 1
+#% what: One swing of what is readied, standing still: the still at its hit, then its line waited for with the attack and the clip it must name (EXPECT), and refused when it says the clip does not follow
+#% feature: melee-ranged
+#% register: ATTACK-TYPE-ANIMS-62
+#% todo: ATTACK-TYPE-ANIMS-62
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 30
+#% last-pass: unrecorded
+#% args: TAG VIEW EXPECT
+#% end
+# A macro: call mechanics/melee-ranged/fp_attack_stand TAG VIEW EXPECT (mechanics/melee-ranged/fp_attack_types), with
+# a weapon or the fists readied, the best attack off and the swing lines on (dbg camera swings on). Standing, the
+# attack is the chop (aw_combat.c AW_CombatMovementAttack). The attack key is pressed and let go as the player does;
+# 0.75 s after the press the still is taken (the strike lands at 0.71 of the 1.07 s swing), named fp_attack_TAG_VIEW_chop.
+# The swing's line is printed when the swing ends: EXPECT is the part it must hold (the arms' group of the attack in
+# first person, the body's first key in third), and a line that says "does NOT follow" fails the run.
++attack
+sleep 0.2
+-attack
+sleep 0.55
+dbg screenshot fp_attack_$1_$2_chop
+waitfor line "$3" timeout 10
+if line "does NOT follow"
+echo fp attack $1 $2 chop: the clip played is not the attack chosen
+assert map fp_attack_clip_does_not_follow
+end

@@ -47,16 +47,16 @@ def table_head(data):
         return HEADER.size + SCALED_EXT + struct.unpack_from('>I', data, HEADER.size + 4)[0], None
     return HEADER.size, None
 # Entry points the engine has whose game-side caller comes with another item (the coverage says so, never "done").
+# ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the wander idles idle2 to idle9 are not here: a resident's Wander package plays
+# them by its record's chances (engine/aga/src/aw_ambient.c choose and play_idle; OpenMW aiwander.cpp getRandomIdle
+# and playIdle), a woman's and a dancer's own variants first, and since v0.0.76 a turned NPC the werewolf's own
+# (aw_animkit.c AW_AnimPickWereIdle). AW_AnimPickIdleChances is the console's way to try chances on any actor.
+# PLAYER-CASTING-59 (v0.0.66): the player plays idlespell and spellcast (raise, lower, the cast by range) on the parts
+# body and on the first-person arms (aw_view.c, aw_hand_models.c). ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 (v0.0.76): an NPC
+# whose fight takes a spell or a magic item as its action readies the spell (spellcast equip, after its weapon's
+# put-away), stands in idlespell, turns with spellturnleft and spellturnright, casts by the first effect's range
+# (aw_combat.c start_cast and item_try: AW_AnimKitCast) and lowers it for the weapon (aw_animkit.c drive).
 PENDING = {
-    **{'idle%d' % n: 'AW_AnimPickIdleChances: the wander package chances (AI_W) from the ambient wander tables'
-       for n in range(2, 10)},
-    # PLAYER-CASTING-59 (v0.0.66): the player plays idlespell and spellcast (raise, lower, the cast by range) on the
-    # parts body and on the first-person arms (aw_view.c, aw_hand_models.c); an NPC's stance is still to come
-    'spellcast': 'AW_AnimPickCast: an NPC casting (the spell effects work); readying and lowering already play on '
-                 'combat start/end; the player plays it (v0.0.66)',
-    'spellturnleft': 'the spell stance turning on the spot: the player plays it (v0.0.66); an NPC\'s stance is still to come',
-    'spellturnright': 'the spell stance turning on the spot: the player plays it (v0.0.66); an NPC\'s stance is still to come',
-    'idlespell': 'the spell stance of an NPC (the spell effects work); the player plays it (v0.0.66)',
     # PICKPROBE-HELD-MODEL-70 (v0.0.73): the player plays it (third person and the first-person arms)
     'pickprobe': 'the player only (OpenMW: no NPC uses a lockpick or probe); the player plays it (v0.0.73)',
     'inventoryhandtohand': 'the player only (the inventory picture, characterpreview.cpp); the preview does not pose yet',
@@ -107,10 +107,17 @@ def pending_for(name):
     """The caller still to come for a group, '' when the game already reaches it."""
     if name in PENDING:
         return PENDING[name]
-    if name == 'idlesneak' or name.startswith('sneak'):
-        return 'AW_AnimPickSneak: MWScript ForceSneak (the script host does not call it yet)'
+    # ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the sneak gaits and idlesneak are an NPC's while a script's ForceSneak holds it
+    # (aw_animkit.c drive reads AW_MwscriptForcedSneak), as in the original, where nothing else makes an NPC sneak
+    # ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 (v0.0.76, read in the OpenMW 0.53 tree): no actor of the original jumps by its
+    # behaviour. At an obstacle the walk side-steps or opens a door (obstacle.cpp takeEvasiveAction, aipackage.cpp
+    # evadeObstacles), the fight only ever clears the jump (aicombat.cpp), and an NPC jumps only while a script's
+    # ForceJump or ForceMoveJump holds it (character.cpp, controlextensions.cpp), which no script of the three masters
+    # uses (their SCPT texts read in v0.0.76). The script host holds the two for the player only.
     if name.startswith('jump'):
-        return 'NPCs do not jump in AmiWind yet (OpenMW: an actor jumps over obstacles); the player body plays jump, jumphh'
+        return ('an NPC jumps only under a script\'s ForceJump or ForceMoveJump, which no script of the masters uses '
+                '(the original\'s walk side-steps at an obstacle, its fight never jumps); the host keeps both for the '
+                'player only; the player body plays jump, jumphh')
     return ''
 
 

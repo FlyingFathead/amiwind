@@ -1,0 +1,33 @@
+#% macro 1
+#% what: Caius's bed walked to and rested in by the rest window's own rules, again after every rest the attack does not end, until dbattackScript places its assassin (at most 30 rests)
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 facing 264 tilt 0 ref 57329 object "active_de_p_bed_04"
+#% expect: in-play
+#% budget: 9000
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73, stage ambush of quests/tribunal/from_blades_apprentice_to_db_attacked (tools/quest_ladder.py
+# stage_ambush). dbg rest 8 bed 57329 is the rest window's own code with its clicks skipped, from within the use key's
+# reach of the bed (engine/aga/src/aw_interact.c AW_InteractUseRange). The loop's end reads the lines of its last two
+# steps: the rest and its wait. The wait is for the rest's OK line, so every line of its report is in it: the after
+# line, the sleep scripts' lines (aw_mwhost.c: "sleep scripts: dbAttackScript rolled R of 0..99 ...: at or under it:
+# the assassin comes", or "over it: no assassin this sleep") and the OK line, all printed in one frame. A refused rest
+# never prints the OK line, so that wait fails at its timeout and the stage names the refusal. A dream's box (the base
+# game's Sleepers: the first dream is due in Balmora once A1_2_AntabolisInformant is 10 or more) is answered by the
+# run's handler (seg_box_ok) while the wait waits, and the next try rests again.
+echo ladder ambush: Caius's bed rested in by the rest window's own rules until Tribunal's Dark Brotherhood assassin comes (a rest without him taken again, at most 30), TR_DBAttack 0 before
+assert journal TR_DBAttack = 0
+assert map bmcaius
+dbg goto ref 57329 walk path
+waitfor line "goto: done" timeout 120
+until line "the assassin comes" tries 30
+sleep 2
+dbg rest 8 bed 57329
+waitfor line "dbg rest: OK" timeout 300
+end

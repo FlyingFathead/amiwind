@@ -36,8 +36,8 @@
    "unit": "src/aw_ambient.c",
    "symbol": "slots",
    "section": ".bss",
-   "bytes": 35072,
-   "reason": "the ambient actors' behaviour slots, run every frame; v0.0.76: 8 more bytes per slot (128 slots) for the record's package list it runs, its place in it and the packages that ended (ACTOR-PACKAGES-NOT-HELD-66)"
+   "bytes": 41728,
+   "reason": "the ambient actors' behaviour slots, run every frame; v0.0.76: 8 more bytes per slot (128 slots) for the record's package list it runs, its place in it and the packages that ended (ACTOR-PACKAGES-NOT-HELD-66); v0.0.76-dev3: 46 more per slot for a travel's obstacle check and its side-steps as OpenMW's, and whether its last step waited for ground it could not hold (7970c2f679, NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74), then 6 more per slot (128 slots) for whether its wander idle plays on the werewolf's table and that idle's length (269758e, ACTOR-ANIM-GROUPS-NEVER-PLAYED-76)"
   },
   {
    "unit": "src/aw_anim.c",
@@ -64,8 +64,8 @@
    "unit": "src/aw_animkit.c",
    "symbol": "pickers",
    "section": ".bss",
-   "bytes": 30528,
-   "reason": "the frame pickers per actor kind, read every animated frame"
+   "bytes": 32448,
+   "reason": "the frame pickers per actor kind, read every animated frame; v0.0.76-dev3: per picker the table slot it reads and whether that table was let go, so an actor moving after the player keeps its animation (9b314eb577), then 16 bytes per picker for the stance's standing group played on the torso over a legs-only gait (its group, its first and last frame and its time: the spell stance's idlespell, the crossbow's idle; b93885e, ACTOR-ANIM-GROUPS-NEVER-PLAYED-76)"
   },
   {
    "unit": "src/aw_arealoop.c",
@@ -99,8 +99,8 @@
    "unit": "src/aw_combat.c",
    "symbol": "slots",
    "section": ".bss",
-   "bytes": 43648,
-   "reason": "the fights' state slots, run every frame; v0.0.76: for the battle music's hold, why, when and how far each last fled from the player (43616), then two bytes per fight for the chase beyond the collision (CREATURE-HOSTILE-FLEES-67)"
+   "bytes": 43872,
+   "reason": "the fights' state slots, run every frame; v0.0.76: for the battle music's hold, why, when and how far each last fled from the player (43616), then two bytes per fight for the chase beyond the collision (CREATURE-HOSTILE-FLEES-67); v0.0.76-dev3: per fight whether the fighter came armed and its load's signature, effect and strength, so it weighs its weapons and load by its own stats (8c1abc5f43, a757cba751, ACTOR-MECHANICS-USE-STATS-66)"
   },
   {
    "unit": "src/aw_curtain.c",
@@ -148,8 +148,8 @@
    "unit": "src/aw_efx_world.c",
    "symbol": "sees",
    "section": ".bss",
-   "bytes": 4224,
-   "reason": "the world effects' see-through colours"
+   "bytes": 6272,
+   "reason": "the world effects' see-through colours; v0.0.76-dev3: a third 256-entry table per colour (8 colours) for the 44 % level the steam and smoke puffs take (621f3b0e0c)"
   },
   {
    "unit": "src/aw_exec.c",
@@ -309,8 +309,8 @@
    "unit": "src/aw_interact.c",
    "symbol": "ix",
    "section": ".bss",
-   "bytes": 6208,
-   "reason": "the one goto or interact run's state between frames: its route, door, flight, local route and words; since v0.0.75-dev13 also the find ladder's: the jump, the side steps, the own magic's states and words, and why the target was not reached (DBG-INTERACT-FIND-LADDER-75); since v0.0.76-dev2 one int more, maprow: the target is a placement of the map in play's own (a static, a tree, a rock), reached by dbg goto ref and dbg tp id ref (DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76)"
+   "bytes": 6532,
+   "reason": "the one goto or interact run's state between frames: its route, door, flight, local route and words; since v0.0.75-dev13 also the find ladder's: the jump, the side steps, the own magic's states and words, and why the target was not reached (DBG-INTERACT-FIND-LADDER-75); since v0.0.76-dev2 one int more, maprow: the target is a placement of the map in play's own (a static, a tree, a rock), reached by dbg goto ref and dbg tp id ref (DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76); since v0.0.76-dev3 the local route's drops to a floor below, where from and to, the fall and why a plan took none (68a550e24e, GOTO-NO-DROP-TO-LOWER-FLOOR-76), and the usable word's asks and where it stopped (5bc06a5ae1)"
   },
   {
    "unit": "src/aw_inventory.c",

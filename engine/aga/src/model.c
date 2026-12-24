@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "r_local.h"
 #include "aw_skel.h"
 #include "aw_tryalloc.h"
+#include "aw_surfext.h"
 #include <limits.h>
 #include <stddef.h>
 #include <setjmp.h>
@@ -1569,7 +1570,9 @@ void CalcSurfaceExtents (msurface_t *s)
         s->extents[i] = (bmaxs[i] - bmins[i]) * 16;
         /* Imported constant-UV faces still need a nonempty cache tile. */
         if(s->extents[i]<16)s->extents[i]=16;
-        if ( !(tex->flags & TEX_SPECIAL) && s->extents[i] > 256)
+        /* The build's surface extent limit (aw_surfext.h; Quake's 256 by default): the cache block and the lightmap
+         * scratch are sized from it, so a larger surface is refused at load, never drawn past them. */
+        if ( !(tex->flags & TEX_SPECIAL) && s->extents[i] > AW_SURF_EXTENT)
             Sys_Error ("Bad surface extents");
     }
 }

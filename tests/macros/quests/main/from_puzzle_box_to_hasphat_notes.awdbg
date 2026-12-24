@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save puzzle_box: the box taken back to Hasphat Antabolis, his notes on the Sixth House for Caius, the journal kept over the waypoint save hasphat_notes
+#% title: Puzzle box to Hasphat's notes
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

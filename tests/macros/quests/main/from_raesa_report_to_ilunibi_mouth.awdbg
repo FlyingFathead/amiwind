@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save raesa_report: Restore Health bought in the Ald-ruhn Temple, to Gnaar Mok, its scout asked about Ilunibi (the journal at 10), the cave's door used, kept over ilunibi_mouth
+#% title: To the mouth of Ilunibi
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

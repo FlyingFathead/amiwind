@@ -230,6 +230,20 @@ static int caster_half(const aw_actor_t *a,const effect_t *e,int stat,float m,in
     return 1;
 }
 void AW_EffectsCasterCounts(unsigned long out[2]){out[0]=caster_gains;out[1]=caster_ends;}
+/* SPELL-EFFECTS-57 (aw_effects.h aw_effects_wear): a Disintegrate's step of SHARE condition points on A, built up on the
+ * entry E (its carry) and handed out in whole points; nothing to wear (no piece with a condition): the points are spent
+ * all the same (disintegrateSlot keeps no remainder when it finds nothing) */
+int (*aw_effects_wear)(aw_actor_t *a,int effect,int points);
+static int wears(int effect){return effect==AW_EFFECT_DISINTEGRATE_WEAPON || effect==AW_EFFECT_DISINTEGRATE_ARMOR;}
+static void wear_share(aw_actor_t *a,effect_t *e,float share){
+    int whole;
+    if(!(share>0))return;
+    e->carry+=share;
+    whole=(int)e->carry;
+    if(whole<=0)return;
+    e->carry-=(float)whole;
+    if(aw_effects_wear)aw_effects_wear(a,e->effect,whole);
+}
 /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: an ability's step (OpenMW 0.53 spelleffects.cpp Flag_AffectsBaseValues, rule
  * in aw_effects.h): Fortify Attribute / Skill on the base, Damage of a dynamic on base and current (modDynamicStat: the
  * base not under 0), Damage Skill on the base (not under 0); every other kind as a cast's (act) */
@@ -309,6 +323,13 @@ int AW_EffectsTrapCasters(uint32_t owner,uint32_t *out,int max){
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==AW_EFFECT_SOULTRAP && (fx[i].flags&FL_TRAP) &&
            fx[i].magnitude>0)out[n++]=fx[i].caster;
     return n;
+}
+uint32_t AW_EffectsCommander(uint32_t owner,int effect,float level){
+    int i;
+    for(i=0;i<fx_end;i++)
+        if(fx[i].used && fx[i].owner==owner && fx[i].effect==effect && !(fx[i].flags&FL_STORE) &&
+           fx[i].magnitude>=level && fx[i].caster!=AW_EFFECT_NO_CASTER)return fx[i].caster;
+    return AW_EFFECT_NO_CASTER;
 }
 /* NIGHT-EYE-DETECT-NO-EFFECT-71 (aw_effects.h): OpenMW 0.53 player.cpp 502-503 and renderingmanager.cpp 1328-1329 */
 int AW_EffectsNightEyeLight(float magnitude){
@@ -573,6 +594,7 @@ int AW_EffectsLandBy(aw_actor_t *a,int effect,int arg,float m,float seconds,int 
         return 1;
     }
     if(!(seconds>0)){                               /* once: a per-second effect acts its whole magnitude */
+        if(wears(effect)){if(aw_effects_wear && m>=1)aw_effects_wear(a,effect,(int)m);return 1;}   /* SPELL-EFFECTS-57 */
         if(per_second && kind>=0 && m>0){
             float l=landing(effect,a->reference,m);effect_t once;
             memset(&once,0,sizeof(once));
@@ -662,6 +684,7 @@ int AW_EffectsTick(aw_actor_t *a,float dt){
                 changed=1;
                 if(act_share(a,e,m*step)<0){e->used=0;caster_ends++;continue;}
             }
+            else if(wears(e->effect) && m>0)wear_share(a,e,m*step);   /* SPELL-EFFECTS-57: the gear's condition */
         }
         e->left-=dt;
         if(e->left<=0){

@@ -673,7 +673,7 @@ int AW_OpeningUse(void)
         if(!AW_StoryPapersRead()){
             AW_UISubtitle("","Cannot record registration. Papers retained.",4);return 1;
         }
-        AW_ReaderOpen("papers",1);return 1;
+        AW_ReaderOpenRecord("papers",1);return 1;   /* the record's text only (READER-TITLE-SHOWN-TWICE-76) */
     }
     if(AW_CourtyardRingAvailable()){
         if(AW_CourtyardTakeRing()){

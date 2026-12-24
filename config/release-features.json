@@ -227,10 +227,10 @@
   {
    "id": "books",
    "builder": "chim",
-   "description": "Book texts (AWB1, v0.0.58): the readable books, scrolls and letters of the game data as plain text, read on demand by the book reader; their pictures (v0.0.75: each picture's original art, and a lettered view of a map its label table names, read when the reader shows it)",
+   "description": "Book texts (AWB1, v0.0.58): the readable books, scrolls and letters of the game data as plain text, read on demand by the book reader; their pictures (v0.0.75: each picture's original art, and a lettered view of a map its label table names, read when the reader shows it; v0.0.76: a picture small enough for the page at its own size, drawn in the text)",
    "steps": ["books", "image"],
    "image_options": ["--books"],
-   "patterns": ["id1/books.awb", "id1/bookart/*.awi", "id1/bookart/*.awm"]
+   "patterns": ["id1/books.awb", "id1/bookart/*.awi", "id1/bookart/*.awm", "id1/bookart/*.awd"]
   },
   {
    "id": "item-models",

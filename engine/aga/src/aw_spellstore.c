@@ -111,7 +111,8 @@ int AW_SpellStoreCorprusTick(aw_actor_t *a,long now){
     for(k=0;k<ncorprus;k++){
         corprus_t *c=&corprus[k];
         if(c->owner!=a->reference || now<c->next)continue;
-        if(!AW_ActorHasSpell(a,c->spell)){corprus_drop(k--);continue;}   /* the spell left by another way */
+        /* the spell left by another way, or its effects were cured (SPELL-EFFECTS-57) */
+        if(!AW_ActorHasSpell(a,c->spell) || AW_ActorSpellSpent(a,c->spell)){corprus_drop(k--);continue;}
         /* spelleffects.cpp 1240-1252: worsen, the effects that act once act again (activespells.cpp shouldWorsen:
          * one a call while one is due, so a long wait is caught up one a frame) */
         if(c->worsenings<32767)c->worsenings++;
@@ -296,7 +297,9 @@ int AW_SpellStoreAdd(aw_actor_t *a,int spell){
 int AW_SpellStoreRemove(aw_actor_t *a,int spell){
     int info;
     if(!a || spell<0)return 0;
-    if(AW_ActorSpellApplied(a,spell)){
+    if(AW_ActorSpellSpent(a,spell)){
+        /* SPELL-EFFECTS-57: a Cure Corprus Disease took its effects already (OpenMW: its active spell has none left) */
+    }else if(AW_ActorSpellApplied(a,spell)){
         info=info_of(spell);undo(a,spell,info,ACT_ONCE|ACT_EACH);AW_ActorSpellMark(a,spell,0);undone_count++;
     }else if((a->flags&AWL_BASE_SPELLS) && AW_ActorHasSpell(a,spell) && AW_ActorBaseSpell(a,spell)){
         /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: a spell of the base list that acts on this record since its spawn */
@@ -319,6 +322,24 @@ int AW_SpellStoreRemoveType(aw_actor_t *a,int type){
     }
     return removed;
 }
+/* SPELL-EFFECTS-57 (aw_spellstore.h): the Corprus effect purged from every always-active spell of the list that holds
+ * it and still acts; the spell kept in the list, spent */
+static unsigned long corprus_cured;
+int AW_SpellStoreCureCorprus(aw_actor_t *a){
+    static int held[128];int n,i,cured=0;
+    if(!a)return 0;
+    n=AW_ActorSpells(a,held,128);
+    for(i=0;i<n;i++){
+        int info=info_of(held[i]);
+        if(!(info&INFO_CORPRUS) || AW_ActorSpellSpent(a,held[i]))continue;   /* info_of: of an always-active type */
+        if(AW_ActorSpellApplied(a,held[i]))undo(a,held[i],info,ACT_ONCE|ACT_EACH);
+        else if((a->flags&AWL_BASE_SPELLS) && AW_ActorBaseSpell(a,held[i]))undo(a,held[i],info,ACT_ONCE);   /* since its spawn */
+        else corprus_drop(corprus_find(a->reference,held[i]));   /* nothing of it acts: only its worsening ends */
+        if(AW_ActorSpellSpend(a,held[i])){cured++;corprus_cured++;}
+    }
+    return cured;
+}
+unsigned long AW_SpellStoreCorprusCured(void){return corprus_cured;}
 int AW_SpellStoreActive(const aw_actor_t *a,int spell){
     return a && spell>=0 && AW_ActorHasSpell(a,spell) && AW_SpellStoreType(type_of(spell));
 }

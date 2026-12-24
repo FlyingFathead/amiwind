@@ -1,0 +1,52 @@
+#% macro 1
+#% what: People in a blizzard shield their eyes facing into the wind: Skaal Village in a forced blizzard, the storm pose line and the count of people posed
+#% title: Storm pose in a blizzard
+#% feature: weather
+#% register: ACTOR-STORM-POSE-51
+#% todo: NPC-NO-STORM-FACE-SHIELD-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, god, force-target, state-set
+#% start: in-play
+#% place: exterior bloodmoon cell "Skaal Village" global -158478 211641 2963
+#% expect: loaded; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# NPC-NO-STORM-FACE-SHIELD-76: in a blizzard forced with `dbg weather blizzard` at Skaal Village the people never
+# raised an arm; the player's own body did, in third person, once it moved. The rule (OpenMW character.cpp
+# updateIdleStormState): a person with the idlestorm group (every person: progs/humanoid.awsk frames 2701 to 2725),
+# no weapon or spell ready, out of the water, facing into the wind (its facing against the wind below -0.5, so within
+# 60 degrees of it) shields its eyes. A blizzard blows north, so the people facing south do it.
+# Read: every `dbg animkit` line "NAME: storm pose on/off (frame N); K people shield their eyes now, M poses since the
+# start". K above 0 while somebody faces south and the stills show the right hand over the eyes = the pose plays; K
+# above 0 with no raised hand in the stills = the renderer does not draw it; K at 0 with people facing south = the
+# clock never runs. `dbg npcs` lists the people and their places.
+echo storm shield: Skaal Village, blizzard
+waitfor loaded timeout 300
+dbg god on
+dbg hud on
+dbg tp skaal
+waitfor loaded timeout 300
+sleep 5
+dbg pos
+dbg weather blizzard
+sleep 5
+dbg weather
+dbg npcs
+dbg aim actor
+dbg animkit
+dbg screenshot skaal_blizzard_1
+sleep 20
+dbg aim actor
+dbg animkit
+dbg screenshot skaal_blizzard_2
+sleep 20
+dbg aim actor
+dbg animkit
+dbg screenshot skaal_blizzard_3
+sleep 20
+dbg animkit
+dbg screenshot skaal_blizzard_4
+dbg weather auto
+echo storm shield: done

@@ -1783,6 +1783,25 @@ static int door_solid(float x,float y){
     VectorSet(a,x,y,200);VectorSet(b,x,y,10);t=chim_trace(a,zero,zero,b);
     return t.fraction<1;
 }
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (aw_hinged_door.c AW_HingedDoorBox through aw_chim_door_model): door
+ * placement PID opened to yaw -90 as it stands now: its origin (124 64), its model's own bounds (the loader's spread by a
+ * unit, model.c) and the matrix its collision turns it by, so the leaf comes out along x 84..164, y 56..72 (the
+ * collision's open pose above, a unit wider), never the square the drawn box holds every pose in; NOT is no door */
+static void door_model_checks(unsigned pid,unsigned not){
+    float origin[3],mins[3],maxs[3],rot[3][3],lo[3],hi[3],c,r;int j,k;
+    assert(aw_chim_door_model==ChimChunks_DoorModel);
+    assert(ChimChunks_DoorModel(pid,origin,mins,maxs,rot));
+    assert(fabs(origin[0]-124)<1e-3f && fabs(origin[1]-64)<1e-3f);
+    for(j=0;j<3;j++){
+        c=origin[j];r=0;
+        for(k=0;k<3;k++){c+=rot[j][k]*(mins[k]+maxs[k])*.5f;r+=(float)fabs(rot[j][k])*(maxs[k]-mins[k])*.5f;}
+        lo[j]=c-r;hi[j]=c+r;
+    }
+    printf("door model: x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f%c",lo[0],hi[0],lo[1],hi[1],lo[2],hi[2],10);
+    assert(fabs(lo[0]-84)<=1.01f && fabs(hi[0]-164)<=1.01f && fabs(lo[1]-56)<=1.01f && fabs(hi[1]-72)<=1.01f);
+    assert(hi[1]-lo[1]<20 && hi[0]-lo[0]>78);
+    assert(!ChimChunks_DoorModel(not,origin,mins,maxs,rot));
+}
 static void door(void){
     vec3_t zero={0,0,0},a;trace_t t;chim_place_t *p;int k;
     for(k=0;k<2;k++){
@@ -1810,6 +1829,8 @@ static void door(void){
         assert(ChimChunks_DoorClip(1+chim_frame.first_pid,a,zero,zero,a,&t) && !t.startsolid && !t.allsolid);
         assert(!ChimChunks_DoorClip(0+chim_frame.first_pid,a,zero,zero,a,&t));	/* not a door */
         assert(!ChimChunks_DoorYaw(4+chim_frame.first_pid,10));
+        /* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: the door as it stands now, for the debug tools' measure */
+        door_model_checks(1+chim_frame.first_pid,0+chim_frame.first_pid);
         end_map();
     }
     chim_hinged_door=NULL;
@@ -1856,6 +1877,7 @@ static void roomdoor(void){
         /* placement 1 is no door: not turned, not clipped alone, and it still stands */
         assert(!ChimChunks_DoorClip(1,a,zero,zero,a,&t) && !ChimChunks_DoorYaw(1,10));
         assert(door_solid(-100,-100));
+        door_model_checks(0,1);   /* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: through the room */
         end_map();
         assert(!ChimRoom_Active() && !ChimChunks_DoorYaw(0,0));
     }
@@ -2153,6 +2175,42 @@ static void roomsight(void){
     assert(ChimRoom_SightReads()==reads+2 && aw_sight==0);
     end_map();
     printf("roomsight ok%c",10);
+}
+
+/* TREE-VIEW-FLOAT-38: is a placed model ground at a marked tree card's foot (chim_room.c ChimRoom_FloraGround, which
+ * r_main.c R_NeedsFloraLand asks through r_flora_ground)? In the sight world: placement 1 draws model 1 under a flora
+ * name ("f/flora_bc_shelf_01@s1"), placement 3 the same model, placement 0 model 0 ("m0"), placement 6 the tree's
+ * collision (model 3, "f/flora_tree_ac_01@s1#collision_only"), placement 7 the wall tile (model 4,
+ * "i/in_v_arena_01@s1@tile5,0"). Each model's name is read once a map, at most two a frame; any other entity is no
+ * placement's and reads nothing. */
+int ChimRoom_FloraGround(entity_t *ent,int frame);
+static void floraground(void){
+    entity_t other;model_t plain;unsigned long reads;
+    reset_engine();Chim_Init();
+    begin_map(frame_map);frame_at(30,150,40);check_once();
+    assert(placement(0) && placement(1) && placement(3) && placement(6) && placement(7));
+    reads=ChimRoom_SightReads();
+    assert(ChimRoom_FloraGround(&placement(1)->ent,100)==1 && ChimRoom_SightReads()==reads+1);
+    assert(ChimRoom_FloraGround(&placement(0)->ent,100)==0 && ChimRoom_SightReads()==reads+2);
+    assert(ChimRoom_FloraGround(&placement(7)->ent,100)==-1 && ChimRoom_SightReads()==reads+2);   /* two this frame */
+    assert(ChimRoom_FloraGround(&placement(3)->ent,100)==1 && ChimRoom_SightReads()==reads+2);    /* model 1: kept */
+    assert(ChimRoom_FloraGround(&placement(7)->ent,101)==0 && ChimRoom_SightReads()==reads+3);
+    assert(ChimRoom_FloraGround(&placement(6)->ent,101)==1 && ChimRoom_SightReads()==reads+4);
+    assert(ChimRoom_FloraGround(&placement(1)->ent,102)==1 && ChimRoom_FloraGround(&placement(0)->ent,102)==0);
+    assert(ChimRoom_SightReads()==reads+4);
+    /* no placement's: a map's own brush model, a model of no kind, no model at all */
+    memset(&other,0,sizeof(other));memset(&plain,0,sizeof(plain));
+    plain.type=mod_brush;strcpy(plain.name,"*1");other.model=&plain;
+    assert(ChimRoom_FloraGround(&other,103)==-1);
+    plain.type=mod_alias;strcpy(plain.name,"chim:m1");assert(ChimRoom_FloraGround(&other,103)==-1);
+    other.model=NULL;assert(ChimRoom_FloraGround(&other,103)==-1 && ChimRoom_FloraGround(NULL,103)==-1);
+    assert(ChimRoom_SightReads()==reads+4);
+    end_map();
+    /* the next map reads the names again: a model id names another model in another store */
+    begin_map(frame_map);frame_at(30,150,40);check_once();
+    assert(ChimRoom_FloraGround(&placement(1)->ent,104)==1 && ChimRoom_SightReads()==reads+5);
+    end_map();
+    printf("floraground ok%c",10);
 }
 
 /* MWSCRIPT-WATER-LEVEL-STATIC-67: the room's water plane moved (aw_water.c AW_WaterPlaneSet through the room
@@ -3232,6 +3290,7 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"roomtrack"))roomtrack();
     else if(!strcmp(argv[1],"sight"))sight();
     else if(!strcmp(argv[1],"roomsight"))roomsight();
+    else if(!strcmp(argv[1],"floraground"))floraground();
     else if(!strcmp(argv[1],"roomwater"))roomwater();
     else if(!strcmp(argv[1],"roomscenery"))roomscenery();
     else if(!strcmp(argv[1],"framescenery"))framescenery();

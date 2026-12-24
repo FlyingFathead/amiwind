@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.75 (22 December 2026)._
+_Last updated with AmiWind v0.0.76 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -69,6 +69,16 @@ Now each region draws its own weather:
   although every exterior cell is its own CHIM frame and the default crossing loads the next one as a new map;
   before the fix each such crossing, and any crossing whose load took over two seconds, switched the weather at
   once.
+- Red Mountain is never left with another region's sky (fixed in v0.0.76; seen again with v0.0.75 as a blue sky in
+  Red Mountain between blight storms, [SKY-REDMOUNTAIN-BLUE-44](bugs/SKY-REDMOUNTAIN-BLUE-44.md)). Two faults could
+  leave it so. Going back to the weather that is already coming in now drops the one queued meanwhile: stepping from the
+  Ashlands into Red Mountain, back over the border and in again had queued the Ashlands' weather behind the blight,
+  so the clear or cloudy sky came in once the blight was in and stayed over the mountain, as its region's weather did
+  not change again. And an hour of game time is now the time between two frames: the clock passing a full hour in
+  ordinary play (08:59 to 09:00) had counted as an hour waited and switched the weather at once, every game hour,
+  which ended the wrong sky after up to an hour with a sudden blight storm. Waiting, resting and travel of an hour or
+  more still switch it at once. The weather table and the roll were right: Red Mountain's record gives blight 100
+  and every other weather 0, and its roll is blight in every period until the end of the main quest changes it.
 - The region is the cell's own, from its record, as in the original and in OpenMW. The Ghostfence is not the
   border of the Red Mountain region: 22 of the 36 cells the fence runs through belong to the Ashlands region, and
   about a tenth of the fenced-in area lies in them (a strip along the inside of the fence, including the north side
@@ -292,6 +302,17 @@ first half of its life and one third in the second; the steam one third all its 
 own. They are drawn while the particles are, by the effect kinds' drawing (the same pixel budget, the nearest first, the
 same see-through tables), and `dbg atmos status` gives their time a frame, the puffs drawn and the pixels visited and
 written. Before, each puff was a solid sprite in the texture's own grey-blue, every row alike.
+
+The puffs' width is a setting (v0.0.76: `dbg puff width 1` or `2`, saved as `aw_puff_width`, default 1). At 1 each puff
+is its emitter's particle size across, as above and as before. At 2 each is twice that, as the original draws a
+particle: a square facing the view whose corners lie the particle's size from its centre. On a side view of the
+original's particles, a chimney's three puffs at the size alone cover well under half of the plume the original shows,
+and about as much as it at twice the size; at that width a steam puff covers 112 of 256 of what is behind it in the
+first half of its life (a third in the second), which brings the volcano steam close to the original's. Not every
+emitter comes closer (a lava vent's smoke then covers more than the original's, the lava river's steam and some of the
+rooms' steam still less). The wider puffs visit more pixels under the same budget of the frame, so near many emitters
+more of them are thinned or left out; the default stays 1 until the two are measured side by side on the same image.
+The plumes and the bubbles are the same at either width.
 
 The wind slows the walk (v0.0.70, [STORM-WALK-NOT-SLOWED-68](bugs/STORM-WALK-NOT-SLOWED-68.md)): outdoors in an ash
 storm, a blight storm or a blizzard, a move into the wind is slower and a move with it faster, for the player and for

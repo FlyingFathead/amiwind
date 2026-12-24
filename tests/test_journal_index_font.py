@@ -18,6 +18,11 @@ nothing of that kind checked).
 READING-PAPER-BACKGROUNDS-75 v5 (the default layout, aw_journal_buttons 5): the reading capitals at 15 made from this
 data, each inside its grid cell and between the rules, I and W centred; the tabs at 14 and Cancel / Back at 13 inside
 their boxes and clear of the rules (test_v5_capitals_inside_their_cells_and_centred).
+READER-BUTTON-WORDS-ILLEGIBLE-76: a scroll's button words (engine/aga/src/aw_reader.c scroll_button) at 13 in the same
+data, each placed as the reader places it (its ink centred in its unchanged box, baseline 183): inside its box's
+columns, on the scroll's dark back (from row 168) and above the line of keys (row 188)
+(test_scroll_button_words_inside_their_boxes). Before, the scroll drew the book's word pictures there, and there were no
+such letters at 13.
 """
 import os
 from pathlib import Path
@@ -216,6 +221,37 @@ class JournalIndexFont(unittest.TestCase):
                     if ch in 'IW':
                         self.assertLessEqual(abs((left + right) / 2 - cx), .5)
                 previous = right
+
+    def test_scroll_button_words_inside_their_boxes(self):
+        import prepare_reading
+        import reading_font_aa
+        data = data_folder()
+        with tempfile.TemporaryDirectory() as tmp:
+            prepare_reading.prepare_paper_font(data, Path(tmp) / 'scene')
+            size, glyphs = reading_font_aa.unpack_letters(
+                (Path(tmp) / 'scene' / 'id1' / (reading_font_aa.LETTERS_ASSET % 13)).read_bytes())
+        self.assertEqual(size, 13)
+        # aw_reader.c reader_buttons: Prev, Take (and Steal, Duties, Accept in its place), Close, Next
+        boxes = {'Prev': (14, 36), 'Take': (60, 40), 'Steal': (60, 40), 'Duties': (60, 40), 'Accept': (60, 40),
+                 'Close': (196, 36), 'Next': (270, 32)}
+        self.assertEqual(set(boxes), set(reading_font_aa.SCROLL_BUTTON_WORDS))
+        for word, (bx, bw) in boxes.items():
+            pen, lo, hi, top, bottom = 0, None, None, None, None
+            for ch in word:   # aw_ui.c AW_UIReadingMeasure: the ink's left and width from the pen's start
+                g = glyphs[ch]
+                left = pen + g['left']
+                lo = left if lo is None else min(lo, left)
+                hi = left + g['width'] if hi is None else max(hi, left + g['width'])
+                top = g['top'] if top is None else min(top, g['top'])
+                bottom = g['top'] + g['height'] - 1 if bottom is None else max(bottom, g['top'] + g['height'] - 1)
+                pen += g['advance']
+            x = bx + (bw - (hi - lo)) // 2 - lo   # scroll_button's pen start
+            with self.subTest(word=word):
+                self.assertGreaterEqual(x + lo, bx)
+                self.assertLessEqual(x + hi, bx + bw)
+                self.assertLessEqual(abs((x + lo) - bx - (bx + bw - (x + hi))), 1)   # centred within a pixel
+                self.assertGreaterEqual(183 + top, 168)
+                self.assertLess(183 + bottom, KEYS_ROW)
 
 
 if __name__ == '__main__':

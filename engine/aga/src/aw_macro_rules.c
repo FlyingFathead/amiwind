@@ -14,7 +14,7 @@ unsigned long AW_MacroRecordRead(const unsigned char *p,unsigned long left,aw_ma
 {
     unsigned long need=3;int i;
     if(left<3)return 0;
-    r->flags=p[0];r->keys=0;r->line=0;r->text[0]=0;
+    r->flags=p[0];r->keys=0;r->mice=0;r->line=0;r->text[0]=0;
     if(r->flags&AW_MACRO_F_STEP){   /* a step: no frame, no length: its text only */
         r->step=1;r->dt=0;
         r->line=p[1]|p[2]<<8;
@@ -35,6 +35,17 @@ unsigned long AW_MacroRecordRead(const unsigned char *p,unsigned long left,aw_ma
         r->keys=p[0];
         for(i=0;i<r->keys;i++){r->key[i][0]=p[1+2*i];r->key[i][1]=p[2+2*i];}
         p+=1+2*r->keys;need+=1+2*(unsigned long)r->keys;
+    }
+    if(r->flags&AW_MACRO_F_MOUSE){   /* the mouse's moves, each after the key events it came after, in their order */
+        if(left<need+1 || p[0]<1 || p[0]>AW_MACRO_MICE || left<need+1+5*(unsigned long)p[0])return 0;
+        r->mice=p[0];
+        for(i=0;i<r->mice;i++){
+            r->mouse[i][0]=p[1+5*i];
+            r->mouse[i][1]=(short)(p[2+5*i]|p[3+5*i]<<8);
+            r->mouse[i][2]=(short)(p[4+5*i]|p[5+5*i]<<8);
+            if(r->mouse[i][0]>r->keys || (i && r->mouse[i][0]<r->mouse[i-1][0]))return 0;
+        }
+        p+=1+5*r->mice;need+=1+5*(unsigned long)r->mice;
     }
     if(r->flags&AW_MACRO_F_LINE){
         if(left<need+2)return 0;
@@ -58,12 +69,15 @@ int AW_MacroStepPut(unsigned char *out,int size,const char *text)
 int AW_MacroFrameBytes(const aw_macro_record_t *r)
 {
     return 3+((r->flags&AW_MACRO_F_MOVE)?12:0)+((r->flags&AW_MACRO_F_KEYS)?1+2*r->keys:0)+
-           ((r->flags&AW_MACRO_F_LINE)?2+r->line:0);
+           ((r->flags&AW_MACRO_F_MOUSE)?1+5*r->mice:0)+((r->flags&AW_MACRO_F_LINE)?2+r->line:0);
 }
 int AW_MacroFramePut(unsigned char *out,int size,const aw_macro_record_t *r)
 {
     int n=AW_MacroFrameBytes(r),i,k=0;
     if(size<n || r->keys>AW_MACRO_EVENTS || r->line>AW_MACRO_LINE || (r->flags&AW_MACRO_F_STEP))return 0;
+    if((r->flags&AW_MACRO_F_MOUSE) && (r->mice<1 || r->mice>AW_MACRO_MICE))return 0;
+    for(i=0;(r->flags&AW_MACRO_F_MOUSE) && i<r->mice;i++)   /* each after the key events before it, in their order */
+        if(r->mouse[i][0]<0 || r->mouse[i][0]>r->keys || (i && r->mouse[i][0]<r->mouse[i-1][0]))return 0;
     out[k++]=(unsigned char)r->flags;out[k++]=(unsigned char)(r->dt&255);out[k++]=(unsigned char)((r->dt>>8)&255);
     if(r->flags&AW_MACRO_F_MOVE){
         for(i=0;i<3;i++){out[k++]=(unsigned char)(r->move[i]&255);out[k++]=(unsigned char)((r->move[i]>>8)&255);}
@@ -72,6 +86,14 @@ int AW_MacroFramePut(unsigned char *out,int size,const aw_macro_record_t *r)
     if(r->flags&AW_MACRO_F_KEYS){
         out[k++]=(unsigned char)r->keys;
         for(i=0;i<r->keys;i++){out[k++]=r->key[i][0];out[k++]=r->key[i][1];}
+    }
+    if(r->flags&AW_MACRO_F_MOUSE){
+        out[k++]=(unsigned char)r->mice;
+        for(i=0;i<r->mice;i++){
+            out[k++]=(unsigned char)r->mouse[i][0];
+            out[k++]=(unsigned char)(r->mouse[i][1]&255);out[k++]=(unsigned char)((r->mouse[i][1]>>8)&255);
+            out[k++]=(unsigned char)(r->mouse[i][2]&255);out[k++]=(unsigned char)((r->mouse[i][2]>>8)&255);
+        }
     }
     if(r->flags&AW_MACRO_F_LINE){
         out[k++]=(unsigned char)(r->line&255);out[k++]=(unsigned char)(r->line>>8);

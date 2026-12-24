@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save vivec_informants: S0 saved in the library, Mehra Milo spawned, before her greeting; the run goes on without a load, then loads S0 again (warm) and replays it
+#% title: Probe: Mehra S0 warm
 #% feature: quest-main
 #% register: none
 #% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73

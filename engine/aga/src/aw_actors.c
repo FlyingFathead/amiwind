@@ -2496,6 +2496,39 @@ void AW_ActorsCapture (edict_t *e)
 		Capture (e, c);
 }
 
+/* SAVE-LOAD-EQUIVALENCE-REGRESSION-76: the actors of the place as they stand now, for dbg savecheck list (aw_savecmd.c,
+ * which declares it: the CHIM world stage keys aw_actors.h). Read only: no capture, no record made, no fight sheet
+ * written back (a capture between two saves would change what the next save keeps). FN gets each actor's reference,
+ * where it stands (the island's coordinates, as its change row keeps them; a room's own), its facing, its health as a
+ * share of its maximum (0-100; -1 no record: unchanged since the game data) and its state (1 dead, 2 fighting, 4
+ * following); the count. */
+int AW_ActorsHereEach (void (*fn)(void *user, uint32_t reference, const float *origin, float yaw, int health, int state),
+	void *user);
+int AW_ActorsHereEach (void (*fn)(void *user, uint32_t reference, const float *origin, float yaw, int health, int state),
+	void *user)
+{
+	int i, n = 0, state;
+	float d[3], o[3];
+	edict_t *e;
+	if (!sv.active || !fn)
+		return 0;
+	IslandOffset (d);
+	if (RoomNumber ())
+		d[0] = d[1] = d[2] = 0;		/* a room keeps its own coordinates (Capture) */
+	for (i=1 ; i<sv.num_edicts ; i++)
+	{
+		e = EDICT_NUM(i);
+		if (!IsActor (e) || !(RefOf (e) >= 1 && RefOf (e) <= 16777215.0f))
+			continue;
+		state = (AW_ActorIsDead (e) ? 1 : 0) | (AW_CombatSlotState (e, NULL) == 1 ? 2 : 0) |
+			(AW_CompanionEdict (e) ? 4 : 0);
+		VectorAdd (e->v.origin, d, o);
+		fn (user, (uint32_t)RefOf (e), o, anglemod (e->v.angles[1]), AW_ActorHealthPercent (e), state);
+		n++;
+	}
+	return n;
+}
+
 /* Resurrect (v0.0.62, MWSCRIPT-GAP-FUNCTIONS-62; OpenMW 0.51 statsextensions.cpp OpResurrect: an actor other than the
  * player is reset to its game data, as the original engine does): its change row, its live record and what was taken
  * from or put into its body go, as a respawn does (Respawned). The caller removes and spawns the entity again. */

@@ -1156,16 +1156,73 @@ R_EdgeDrawing
 /* d_fence.c sets both (D_FenceInit); host tests of this file link without it */
 void (*r_fence_begin) (void), (*r_fence_draw) (void);
 
-/* R_RenderWorld has collected the visible entities before the edge scan. */
-static int R_NeedsFloraLand (void)
+/* TREE-VIEW-FLOAT-38: aw_debug.c sets it to chim_room.c ChimRoom_FloraGround (NULL in the host tests of this file).
+ * For a placed brush model ENT: 1 when its model has a flora name by the builder's rule (a rock or a plant), 0 any other
+ * name, -1 not known yet (its name is read in a later FRAME: only a few are read a frame) or not a CHIM placement. */
+int (*r_flora_ground) (entity_t *ent, int frame);
+/* the marked cards' bases a frame keeps to test the placed models against; with more in view every one is asked */
+#define FLORA_BASES 16
+
+/* R_RenderWorld has collected the visible entities before the edge scan. 1 when a card the builder marked is in view:
+ * the land mask is kept this frame (d_sprite.c). TREE-VIEW-FLOAT-38: a marked card's base tests depth the push behind
+ * its plane, so a placed rock or plant standing just behind the card cut holes through the trunk's foot; the mask held
+ * only the world (the grafted terrain), and with the base storing its plane's depth the fog drew those holes (the
+ * rock's own, farther depth) paler than the trunk around them. Now every placed brush model not asked yet whose box
+ * meets a visible marked card's base
+ * box (r_sprite.c R_FloraBaseBox) is asked once: ground (AW_FLORA_GROUND: d_edge.c draws it into the mask, and the
+ * base hides it where it stands behind the plane, as it hides the ground) or not (AW_FLORA_STANDS: a wall still cuts
+ * the base, SEYDA-WALL-SHAPE-31). The answer stays on the entity. Not static: tests/aga_flora_ground_frame_test.c. */
+int R_NeedsFloraLand (void);
+int R_NeedsFloraLand (void)
 {
-    int i;
+    float base[FLORA_BASES][6], lo[3], hi[3];
+    int i, j, k, bases = 0, every = 0, marked = 0, turned, ground;
+    entity_t *e;
+    model_t *m;
     if (r_drawpolys || r_drawculledpolys || aw_flora_push_mode != AW_FLORA_PUSH_MARKED)
         return 0;
     for (i = 0; i < cl_numvisedicts; ++i)
-        if (cl_visedicts[i]->aw_flora == 2)
-            return 1;
-    return 0;
+    {
+        e = cl_visedicts[i];
+        if (e->aw_flora != 2)
+            continue;
+        marked = 1;
+        if (!r_flora_ground || every)
+            continue;
+        if (bases == FLORA_BASES)
+            every = 1;
+        else if (R_FloraBaseBox (e, base[bases], base[bases] + 3))
+            bases++;
+    }
+    if (!marked || !r_flora_ground || (!bases && !every))
+        return marked;
+    for (i = 0; i < cl_numvisedicts; ++i)
+    {
+        e = cl_visedicts[i];
+        m = e->model;
+        if (e->aw_flora || !m || m->type != mod_brush)
+            continue;
+        /* its box as R_DrawBEntitiesOnList takes it */
+        turned = e->angles[0] || e->angles[1] || e->angles[2];
+        for (k = 0; k < 3; ++k)
+        {
+            lo[k] = e->origin[k] + (turned ? -m->radius : m->mins[k]);
+            hi[k] = e->origin[k] + (turned ? m->radius : m->maxs[k]);
+        }
+        for (j = 0; j < bases && !every; ++j)
+        {
+            for (k = 0; k < 3 && lo[k] <= base[j][3+k] && hi[k] >= base[j][k]; ++k)
+                ;
+            if (k == 3)
+                break;
+        }
+        if (!every && j == bases)
+            continue;
+        ground = r_flora_ground (e, r_framecount);
+        if (ground >= 0)
+            e->aw_flora = ground ? AW_FLORA_GROUND : AW_FLORA_STANDS;
+    }
+    return 1;
 }
 
 void R_EdgeDrawing (void)

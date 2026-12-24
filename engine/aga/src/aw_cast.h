@@ -45,14 +45,37 @@ void AW_MwscriptResistReport(void);   /* aw_mwhost.c: the landings' resistance c
 float AW_CastDuration(const aw_spell_effect_t *e,const aw_mgef_t *m);
 /* The ranges among the N effects, a bit per AW_RANGE_*. */
 int AW_CastRanges(const aw_spell_effect_t *e,int n);
-/* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (OpenMW 0.53 spelleffects.cpp applyProtections 330-363, absorbSpell 291-321): an
- * effect of a cast spell landing on a target other than its caster is absorbed when one of the target's Spell Absorption
- * effects (CHANCE: their N magnitudes, in turn) rolls below its magnitude (ROLL: 0..99 each); 1 when absorbed. The
- * absorbed effect does not land, and the target's magicka rises by the spell's cost: AW_CastRaiseCurrent, the original's
- * raise of a current value (stat.cpp DynamicStat::setCurrent): CURRENT + AMOUNT up to MAXIMUM, a CURRENT already above
- * the maximum kept. */
-int AW_CastAbsorbs(const float *chance,int n,int (*roll)(void));
+/* SPELL-ABSORPTION-NOT-IN-ENGINE-72, SPELL-EFFECTS-57 (OpenMW 0.53 spelleffects.cpp applyProtections 330-363,
+ * absorbSpell 291-321): an effect of a cast spell, scroll or item landing on someone other than its caster meets the
+ * target's Spell Absorption and Reflect effects in turn (MAGNITUDE and KIND, AW_PROTECT_ABSORB or AW_PROTECT_REFLECT,
+ * of N: the sums of its always-active spells, then its active effects in their order); a Reflect one rolls 0..99 (ROLL)
+ * below its magnitude only when CAN_REFLECT (the caster known, the effect reflectable: AW_CastUnreflectable; never an
+ * effect reflected already), an absorbing one only when CAN_ABSORB (never a reflected effect); the first that does
+ * decides: AW_PROTECT_REFLECT, else AW_PROTECT_ABSORB, else AW_PROTECT_NONE. A magnitude of 0 or less draws no roll (it
+ * can never be below it). An absorbed effect does not land, and the target's magicka rises by the spell's cost:
+ * AW_CastRaiseCurrent, the original's raise of a current value (stat.cpp DynamicStat::setCurrent): CURRENT + AMOUNT up
+ * to MAXIMUM, a CURRENT already above the maximum kept.
+ * Unreflectable: the effects whose fixed flags say so (OpenMW components/esm3/loadmgef.cpp HardcodedFlags, bit
+ * 0x10000, MagicEffect::Unreflectable): Lock, Open, Calm, Frenzy, Demoralize and Rally (49 to 56), Soultrap and Turn
+ * Undead. A reflected effect lands on its caster with its own magnitude and duration and the caster's resistances, as
+ * cast by the caster itself (the game setting "classic reflected absorb spells behavior", on by default: a reflected
+ * Absorb gives nothing). */
+#define AW_PROTECT_NONE 0
+#define AW_PROTECT_REFLECT 1
+#define AW_PROTECT_ABSORB 2
+int AW_CastUnreflectable(int effect);
+int AW_CastProtection(const float *magnitude,const unsigned char *kind,int n,int can_reflect,int can_absorb,
+                      int (*roll)(void));
 float AW_CastRaiseCurrent(float current,float maximum,float amount);
+/* SPELL-EFFECTS-57: Command Creature (118) and Command Humanoid (119) as they land (OpenMW 0.53 mwmechanics/
+ * spelleffects.cpp 537-548, read, not copied): -1 the effect is not valid there and does not land (its caster no
+ * person or creature, CASTER_ACTOR 0: an object's, a trap's; the target the player; Command Creature on a person or
+ * Command Humanoid on a creature, TARGET_NPC 1 a person), 0 it lands and commands nothing (MAGNITUDE below the target's
+ * LEVEL), 1 it lands and the target follows its caster while it lasts (an AiFollow of the caster that cancels no other
+ * package: aifollow.cpp 65-78). */
+#define AW_EFFECT_COMMAND_CREATURE 118
+#define AW_EFFECT_COMMAND_HUMANOID 119
+int AW_CastCommandRule(int effect,int caster_actor,int target_player,int target_npc,float magnitude,int level);
 /* COMBAT-BLOW-PASSES-NO-DISEASE-69 (OpenMW 0.53 mwmechanics/disease.hpp diseaseContact 26-86): at a contact with a
  * carrier (its blow that gets past the hit chance, blocked or not; the player opening its body or its container), each
  * disease of the carrier's list the one in contact does not have passes on when a roll of 0..9999 is below the
@@ -190,6 +213,10 @@ int AW_MagicHitLook(struct edict_s *on,int mgef,float seconds);
  * was trapped (aw_soulgem.c AW_SoulGemTrap); no sound of its own. Its handle, 0 when nothing plays (the looks off, no
  * such look in the table, no slot free). */
 int AW_MagicSoulTrapLook(const float origin[3]);
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: the area burst's look of effect MGEF with an area of FEET at AT, where a strike, a
+ * round, a Touch or a landing at once reached (aw_cast.c): its area look scaled by the area and its area sound. Its
+ * handle, 0 when nothing plays (the looks off, no area, no such look in the table, no slot free). */
+int AW_MagicAreaLook(const float at[3],int mgef,float feet);
 /* TELEKINESIS-EFFECT-73: the glow in effect MGEF's colour over the box MINS..MAXS (the running map's units) for SECONDS:
  * a door used through Telekinesis (OpenMW 0.53 mwclass/door.cpp 125-139: the effect's colour for 1 second). How many
  * particles started; 0 when the looks are off or the effect has no colour in the table. */

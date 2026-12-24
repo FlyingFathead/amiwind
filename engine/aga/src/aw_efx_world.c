@@ -80,15 +80,16 @@ static aw_efx_count_t efx_counts;static unsigned long efx_frames,efx_rows_used,e
 static unsigned long efx_thrown_used,efx_dots_past;
 
 /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the see-through colours (aw_efx.h AW_EfxSeeThrough). Resident: AW_EFX_SEE_COLOURS
- * x 2 x 256 bytes. */
-typedef struct {unsigned char rgb[3],used;int built;double last;unsigned char table[2][256];} see_t;
+ * x 3 x 256 bytes (6 KB): a colour's 66 and 33 tables (entries 0 .. 511, built together as before) and its 44 table
+ * (entries 512 .. 767, built only when a puff asks for that level: the steam with the puffs' width 2). */
+typedef struct {unsigned char rgb[3],used;int built;double last;unsigned char table[3][256];} see_t;
 static see_t sees[AW_EFX_SEE_COLOURS];
 static int see_frame=-1,see_spent;
 static unsigned long efx_waits;                /* the effect kinds' puffs left out while their colour was built */
 
 const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level)
 {
-    int i,slot=-1,oldest=-1,e,lv,mix,k,c[3],base;see_t *s;
+    int i,slot=-1,oldest=-1,e,lv,mix,k,c[3],base,need=level==AW_EFX_SEE_44?768:512;see_t *s;
     if(!rgb || !host_basepal)return NULL;
     for(i=0;i<AW_EFX_SEE_COLOURS && slot<0;i++)
         if(sees[i].used && sees[i].rgb[0]==rgb[0] && sees[i].rgb[1]==rgb[1] && sees[i].rgb[2]==rgb[2])slot=i;
@@ -103,14 +104,14 @@ const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level)
     }
     s=&sees[slot];s->last=realtime;
     if(host_framecount!=see_frame){see_frame=host_framecount;see_spent=0;}
-    while(s->built<512 && see_spent<AW_EFX_SEE_STEPS){
+    while(s->built<need && see_spent<AW_EFX_SEE_STEPS){
         e=s->built++;see_spent++;
-        lv=e>>8;i=e&255;mix=lv?AW_EFX_SEE_33:AW_EFX_SEE_66;
+        lv=e>>8;i=e&255;mix=lv==2?AW_EFX_SEE_44:lv?AW_EFX_SEE_33:AW_EFX_SEE_66;
         for(k=0;k<3;k++){base=host_basepal[i*3+k];c[k]=base+(rgb[k]-base)*mix/256;}
         s->table[lv][i]=(unsigned char)AW_UIColor(c[0],c[1],c[2]);
     }
-    if(s->built<512)return NULL;
-    return s->table[level==AW_EFX_SEE_66?0:1];
+    if(s->built<need)return NULL;
+    return s->table[level==AW_EFX_SEE_66?0:level==AW_EFX_SEE_44?2:1];
 }
 
 /* the steam's and the smoke's puffs of design DS (the N sprites S) see-through in the design's colour, by the smoke
@@ -373,7 +374,9 @@ void AW_EfxWorldStatus(void)
     {int k,kept=0,ready=0;
      for(k=0;k<AW_EFX_SEE_COLOURS;k++){kept+=sees[k].used;ready+=sees[k].used && sees[k].built>=512;}
      Con_Printf("See-through colours of the puffs: %d kept of %d, %d ready; %lu puffs of the effect kinds left out while "
-                "their colour was built\n",kept,AW_EFX_SEE_COLOURS,ready,efx_waits);}
+                "their colour was built\n",kept,AW_EFX_SEE_COLOURS,ready,efx_waits);
+     /* the puffs' width (aw_atmos.c aw_puff_width), for the A/B of the two widths on one image */
+     Con_Printf("Puffs: %d x their particle size across (aw_puff_width, saved; 1 the default)\n",AW_EfxPuffWidth());}
     efx_seconds=0;efx_frames=efx_rows_used=efx_undesigned=0;efx_waits=0;memset(&efx_counts,0,sizeof efx_counts);
     efx_thrown_used=efx_dots_past=0;
 }

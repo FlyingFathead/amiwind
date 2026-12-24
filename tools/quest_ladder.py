@@ -170,6 +170,9 @@ ROOMS = {
     'spine': "Ilunibi, Marowak's Spine",
     'heart': 'Ilunibi, Blackened Heart',
     'rattle': "Ilunibi, Soul's Rattle",
+    'abernanit': 'Abernanit',
+    'eightplates': 'Balmora, Eight Plates',
+    'halfway': 'Pelagiad, Halfway Tavern',
     'telfyr': 'Tower of Tel Fyr, Hall of Fyr',
     'onyx': 'Tower of Tel Fyr, Onyx Hall',
     'corprusarium': 'Corprusarium',
@@ -390,17 +393,48 @@ QUESTS['quests/main/opening_restart_to_seyda'] = {
          'lines': ((r'^Intro speech: chargendock1\b', 'the dock guard\'s greeting'),)},
         {'id': 'office', 'kind': 'road', 'legs': 1},
         {'id': 'register', 'kind': 'chargen', 'windows': ('class', 'sign', 'review')},
+        # QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76: the three things the opening takes are judged by what their own
+        # scripts do in the master (read from Morrowind.esm, SCPT CharGenStatsSheet, CharGenDagger, CharGenFatigueBarrel
+        # and CharGen_ring_keley), each effect after the use itself (spec 'after_use'); up to v0.0.76-dev3 the papers
+        # and the dagger had no effects (the dagger's master line said it had no script) and the ring wanted the use's
+        # outcome "item taken" alone, while the barrel's use is the opening's own rule (engine/aga/src/aw_opening.c
+        # AW_OpeningUse, AW_CourtyardTakeRing: the ring taken at the use, no strip of the barrel's things), whose outcome
+        # is the ring's own script's message box (the v0.0.76-dev2 run: "interact: done: message box: chargen barrel
+        # fatigue (reference 172851)" after "Event: Item added (id: ring_keley, count 1, now 1)" and CharGen_ring_keley's
+        # box; map seyda, Exterior, cell -2,-9, local 112 -70 56, facing N 017, tilt 46)
         {'id': 'papers', 'kind': 'take', 'item': 'chargen statssheet', 'map': 'census', 'outcome': 'book opened',
-         'effects': (), 'journal': None,
+         'after_use': True,
+         'effects': ((r'^reader: take: done: "[^"]*" \(chargen statssheet, reference 172859\) taken$',
+                      'the papers taken with the reader\'s Take (dbg reader take)'),
+                     (r'^Event: Item added \(id: chargen statssheet, count 1\b', 'the papers carried'),
+                     (r'^Event: Message box \(by (?:global )?script CharGenStatsSheet\b',
+                      'CharGenStatsSheet\'s box once they are carried (OnPCAdd: the inventory menu\'s MessageBox)')),
+         'journal': None,
          'master': 'BOOK "chargen statssheet" (reference 172859, the release papers on the census office\'s table), '
-                   'script CharGenStatsSheet; read where it lies, taken with the reader\'s Take'},
+                   'script CharGenStatsSheet: OnActivate: Activate (the papers open where they lie) and '
+                   'EnableInventoryMenu; OnPCAdd (taken with the reader\'s Take): MessageBox "You now have an Inventory '
+                   'Menu ...", EnablePlayerFighting, EnablePlayerMagic, then one box more'},
         {'id': 'hall', 'kind': 'road', 'legs': 1},
-        {'id': 'dagger', 'kind': 'take', 'item': 'chargen dagger', 'map': 'census', 'effects': (), 'journal': None,
-         'master': 'WEAP "chargen dagger" (reference 119577, the back room\'s table), no script'},
+        {'id': 'dagger', 'kind': 'take', 'item': 'chargen dagger', 'map': 'census', 'after_use': True,
+         'effects': ((r'^Event: Message box \(by (?:global )?script CharGenDagger\b',
+                      'CharGenDagger\'s box at the use (OnActivate: its MessageBox, then Activate)'),
+                     (r'^Event: Item added \(id: chargen dagger, count 1\b', 'the dagger carried: the script\'s Activate')),
+         'journal': None,
+         'master': 'WEAP "chargen dagger" (reference 119577, the back room\'s table), script CharGenDagger: OnActivate '
+                   'while CharGenState is not -1: MessageBox "Equip the dagger ..." once, then Activate (the dagger '
+                   'taken); OnPCEquip: the box about readying it'},
         {'id': 'yard', 'kind': 'road', 'legs': 1},
-        {'id': 'ring', 'kind': 'take', 'item': 'ring_keley', 'map': 'seyda', 'effects': (), 'journal': None,
-         'master': 'CLOT ring_keley (the Engraved Ring of Healing, Fargoth\'s) in the courtyard barrel, reference '
-                   '172851'},
+        {'id': 'ring', 'kind': 'take', 'item': 'ring_keley', 'map': 'seyda', 'outcome': ('item taken', 'message box'),
+         'after_use': True,
+         'effects': ((r'^Event: Item added \(id: ring_keley, count 1\b', 'the ring carried'),
+                     (r'^Event: Message box \(by (?:global )?script CharGen_ring_keley\b',
+                      'CharGen_ring_keley\'s box once it is carried (OnPCAdd: EnableMagicMenu, its MessageBox)')),
+         'journal': None,
+         'master': 'CONT "chargen barrel fatigue" (reference 172851, the courtyard barrel), script CharGenFatigueBarrel '
+                   '(within 400 of the player: EnableMapMenu, its MessageBox, EnablePlayerJumping, EnablePlayerFighting, '
+                   'EnablePlayerMagic; no OnActivate block), holding CLOT ring_keley (the Engraved Ring of Healing, '
+                   'Fargoth\'s) and 2 random_pos; the ring\'s script CharGen_ring_keley: OnPCAdd: EnableMagicMenu and '
+                   'its MessageBox "You now have a Magic Menu ...", then two boxes more'},
         {'id': 'captain', 'kind': 'road', 'legs': 1},
         {'id': 'duties', 'kind': 'talk', 'speaker': 'chargen captain', 'map': 'census', 'approach': True,
          'steps': (('topic:morrowind', 'morrowind'), ('topic:duties', 'duties')),
@@ -6321,6 +6355,331 @@ QUESTS['quests/main/from_heart_to_the_end'] = {
         _HASPHAT[-1]),
 }
 
+# THE TRIBUNAL MAIN QUEST (STORYLINE-SMOKE-STACK-73, feature row quest-tribunal-main): its rungs under
+# tests/macros/quests/tribunal/, each from the save the rung before keeps, the first from a save of the base game's
+# ladder. Rung 0, the Dark Brotherhood's first attack (TR_DBAttack, Tribunal.esm): from the save blades_apprentice
+# (quests/main/from_sharn_notes_to_blades_apprentice: Caius's house, level 1, TR_DBAttack 0, no rest taken in the
+# ladder before it), Caius's bed rested in until dbattackScript's roll places its assassin (below level 4 a chance of
+# 20 a sleep, less 10 for each earlier attack), the assassin fought and read dead (his OnDeath: TR_DBAttack 10), his
+# body searched for his dart (carried, it writes TR_DBAttack 20; thrown in the fight, the index stays 10), his gear
+# taken, and the journal kept over the waypoint save db_attacked. A later rung of the base game's ladder rests in the
+# same bed (rung 8's level-ups), so the attack can come there too: its save vivec_informants leaves TR_DBAttack open,
+# which is why this rung starts before it.
+TR_ASSASSIN = 'db_assassin1b'
+TR_DART = 'ebony dart_db_unique'
+# a step that moves the player or uses something: never in a stage whose move is a script's (Verdict.stage_moved)
+MOVER = re.compile(r'^(dbg (goto|interact|tp|recall|coc|travel ride|jump)\b|coc |\+(forward|back|moveleft|moveright|'
+                   r'jump|activate)\b)', re.I)
+QUESTS['quests/tribunal/from_blades_apprentice_to_db_attacked'] = {
+    'title': 'Tribunal\'s main quest from the waypoint save blades_apprentice: Caius\'s bed rested in until the Dark '
+             'Brotherhood\'s assassin comes, the assassin fought (TR_DBAttack 10), his body searched for his dart '
+             '(TR_DBAttack 20 when it is there) and his gear taken',
+    'stages': (
+        QUESTS['quests/main/from_blades_apprentice_to_vivec_informants']['stages'][0],
+        {'id': 'ambush', 'kind': 'ambush', 'before': ('TR_DBAttack', 0), 'map': MAPS['caius'], 'most': 30,
+         'place': 'Balmora, Caius Cosades\' House: Caius\'s bed, reference 57329 (no owner), outside the Census and '
+                  'Excise Office the script spares',
+         'script': 'dbattackScript', 'placed': TR_ASSASSIN,
+         'master': 'Tribunal.esm dbattackScript, a global script: with TR_dbAttack below 50, outside "Seyda Neen, '
+                   'Census and Excise Office", once a sleep (GetPCSleep, sleepOnce): Random 100 at or under 20 less '
+                   '10 x the attacks before (level band 1, below level 4): WakeUpPC, MessageBox, PlaceAtPC '
+                   '"db_assassin1b" 1 128 1, set DBAttack to 1'},
+        {'id': 'assassin', 'kind': 'fight', 'placed': {TR_ASSASSIN: 'the Dark Brotherhood assassin'},
+         'journal': ('TR_DBAttack', 10),
+         'what': 'the assassin dbattackScript placed beside the sleeper, who attacks at once (db_assassinScript: '
+                 'within 256 units SetFight 100 and StartCombat Player)',
+         'master': 'NPC_ db_assassin1b (Tribunal.esm): Assassin, a Dark Elf of level 1, faction Dark Brotherhood, '
+                   'script db_assassinScript (OnDeath at TR_DBAttack 0: Journal TR_DBAttack 10); he carries '
+                   'ebony dart_db_unique, a silver dagger and the Dark Brotherhood armour'},
+        {'id': 'dart', 'kind': 'search', 'body': TR_ASSASSIN, 'item': TR_DART,
+         'journal': ('TR_DBAttack', 20), 'without': ('TR_DBAttack', 10),
+         'master': 'db_assassinScript at TR_DBAttack 10 with "ebony dart_db_unique" carried, and the dart\'s own '
+                   'dbdartScript at 10 while carried: Journal TR_DBAttack 20 (the guards\' greeting writes 30 either '
+                   'way: INFO 7817111001232614388 with the dart, 16043312532573123088 without it)'},
+        {'id': 'attackkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save db_attacked)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(TR_DBAttack\): stage (10|20) now, active;', 'TR_DBAttack read back active at 10 or 20'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 1 of the Tribunal ladder (Tribunal.esm, TR_DBAttack 30): from the waypoint save db_attacked, out of Caius's
+# house and across Balmora into The Razor Hole, whose guard's first greeting after the attack (any guard's: DIAL
+# Greeting 0, speaker class Guard, Global dbattack 1) names the Dark Brotherhood and sends the player to Ebonheart; kept
+# over the waypoint save db_guard_word. Both legs walked over the path grids (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75).
+QUESTS['quests/tribunal/from_db_attacked_to_guard_word'] = {
+    'title': 'Tribunal\'s main quest from the waypoint save db_attacked: across Balmora to The Razor Hole, whose guard '
+             'greets the player with the news of the attackers (TR_DBAttack 30)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius\'s house'),
+                   (r'^assert journal TR_DBAttack >= 10$', 'the journal TR_DBAttack at 10 or more'),
+                   (r'^assert journal A1_4_MuzgobInformant = 55$', 'the journal A1_4_MuzgobInformant at 55'),
+                   (r'^waitfor line "Level 1, level progress " timeout [0-9.]+$', 'the character at level 1')),
+         'master': 'the waypoint save db_attacked of quests/tribunal/from_blades_apprentice_to_db_attacked: the '
+                   'assassin dead, TR_DBAttack 10 or 20, A1_4_MuzgobInformant 55, level 1'},
+        {'id': 'guardroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'guard', 'kind': 'talk', 'speaker': 'hlaalu guard', 'map': 'bmrazorhole', 'approach': True,
+         'greeting': True, 'steps': (), 'effects': (),
+         'journal': ('TR_DBAttack', 30),
+         'master': 'DIAL "Greeting 0" (Tribunal.esm), speaker class Guard, not apelles matius, Global dbattack 1, '
+                   'TR_DBAttack below 30: INFO 7817111001232614388 (the dart carried) or 16043312532573123088 (without '
+                   'it), Journal TR_DBAttack 30; the guard: NPC hlaalu guard (Morrowind.esm reference 440509, Balmora, '
+                   'The Razor Hole, class Guard, no wander)'},
+        {'id': 'guardkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save db_guard_word)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(TR_DBAttack\): stage 30 now, active;', 'TR_DBAttack read back active at 30'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 2 of the Tribunal ladder (Tribunal.esm, TR_DBAttack 50, 60 and 100): from the waypoint save db_guard_word, out of
+# The Razor Hole and across Balmora to Selvil Sareloth, his silt strider to Vivec, the walk from Vivec's strider port
+# down the shore to the Foreign Quarter's docks and Ano Andaram's boat to Ebonheart, the walk up to Apelles Matius (both
+# walks planned offline by tools/walk_route.py on a build's CHIM world: road points, no teleport; no way over land from
+# Vivec to Ebonheart within its lattice), Apelles Matius on the Dark Brotherhood, the mainland and Asciene Rane (50),
+# the Grand Council Chambers by their door over the town's path grid, Asciene Rane's transport to Mournhold (60: her
+# answer starts MHTransportScript, whose PositionCell moves the player to the Royal Palace's Reception Area), a Royal
+# Guard there persuaded to 40 and asked about the Dark Brotherhood (100, the quest finished); kept over the waypoint
+# save mournhold_arrived.
+TR_RECEPTION = 'rid3587e40b7'      # "Mournhold, Royal Palace: Reception Area" (room_map)
+TR_CHAMBERS = 'ri39916f0eea'       # "Ebonheart, Grand Council Chambers" (room_map)
+QUESTS['quests/tribunal/from_db_guard_word_to_mournhold'] = {
+    'title': 'Tribunal\'s main quest from the waypoint save db_guard_word: the strider to Vivec, the boat to Ebonheart, '
+             'Apelles Matius and Asciene Rane (TR_DBAttack 50 and 60), her transport to Mournhold, a Royal Guard on '
+             'the Dark Brotherhood (TR_DBAttack 100)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map bmrazorhole$', 'the save\'s place, The Razor Hole'),
+                   (r'^assert journal TR_DBAttack = 30$', 'the journal TR_DBAttack at 30'),
+                   (r'^waitfor line "Level 1, level progress " timeout [0-9.]+$', 'the character at level 1')),
+         'master': 'the waypoint save db_guard_word of quests/tribunal/from_db_attacked_to_guard_word: TR_DBAttack 30, '
+                   'level 1'},
+        {'id': 'portroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'strider', 'kind': 'travel', 'speaker': 'selvil sareloth', 'from_map': 'balmora', 'row': 'Vivec',
+         'map': 'vivec_city', 'hours': 4, 'gold': True,
+         'master': 'NPC selvil sareloth (reference 270749, cell -3,-3), class Caravaner, travel record DODT 32206.9 '
+                   '-72222.4 1004.6: Vivec, cell 3,-9, held by the Vivec town map; 18 gold before the barter, 4 hours'},
+        {'id': 'dockroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'boat', 'kind': 'travel', 'speaker': 'ano andaram', 'from_map': 'vivec_city', 'row': 'Ebonheart',
+         'map': 'vivec_city', 'hours': 1, 'gold': True,
+         'master': 'NPC ano andaram (reference 470781, cell 4,-10, the Foreign Quarter\'s docks), class Shipmaster, '
+                   'travel record DODT 20377.7 -102406.2 187.5: Ebonheart, cell 2,-13, held by the Vivec town map; 7 '
+                   'gold before the barter, 1 hour (the build\'s travel table)'},
+        {'id': 'ebonroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'apelles', 'kind': 'talk', 'speaker': 'apelles matius', 'map': 'vivec_city', 'approach': True,
+         'steps': (('link:dark_brotherhood', 'dark brotherhood'), ('link:the_mainland', 'the mainland'),
+                   ('link:asciene_rane', 'asciene rane')),
+         'effects': (), 'journal': ('TR_DBAttack', 50),
+         'master': 'NPC apelles matius (Tribunal.esm reference 7294, Ebonheart, cell 1,-13): Greeting 1 at TR_DBAttack '
+                   '10 to 39 (INFO 412032117100752489) names the Dark Brotherhood; "Dark Brotherhood" (INFO '
+                   '14927322571589216857) names the mainland; "the mainland" (INFO 2738313961397317087) names Asciene '
+                   'Rane; "Asciene Rane" (INFO 1392327964637821771): Journal TR_DBAttack 50'},
+        {'id': 'chambers', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'asciene', 'kind': 'talk', 'speaker': 'asciene rane', 'map': TR_CHAMBERS, 'approach': True,
+         'steps': (('topic:transport_to_mournhold', 'transport to mournhold'),
+                   ('choice:1', 'transport to mournhold')),
+         'effects': (), 'journal': ('TR_DBAttack', 60),
+         'master': 'NPC asciene rane (Tribunal.esm reference 7404, Ebonheart, Grand Council Chambers): "transport to '
+                   'Mournhold" (INFO 2399717232665011086: Choice 1 or 2); Choice 1 (INFO 25282287292091227193): '
+                   'Journal TR_DBAttack 60, StartScript MHTransportScript, Goodbye'},
+        {'id': 'transport', 'kind': 'moved', 'after': ('TR_DBAttack', 60), 'map': TR_RECEPTION,
+         'script': 'MHTransportScript',
+         'master': 'Tribunal.esm SCPT MHTransportScript: while no menu is open, PlaySound "conjuration hit", '
+                   'Player->PositionCell 2.730 959.274 -105.817 180 "Mournhold, Royal Palace: Reception Area", '
+                   'StopScript'},
+        {'id': 'royalguard', 'kind': 'talk', 'speaker': 'guard_helseth', 'map': TR_RECEPTION, 'approach': True,
+         'steps': (('persuade:bribe10', (40, 10)), ('topic:dark_brotherhood', 'dark brotherhood')),
+         'effects': (), 'paid': 'bribes', 'journal': ('TR_DBAttack', 100),
+         'master': 'DIAL "Dark Brotherhood" (Tribunal.esm), speaker class Guard in a cell of Mournhold, disposition '
+                   '40: INFO 1969313694195622814 (Journal TR_DBAttack 100); the guard: NPC guard_helseth (reference '
+                   '25593, the Reception Area, faction Royal Guard, disposition 40; toward the character 39 by the '
+                   'records, 34 with a weapon drawn, so the weapon put away and one Bribe 10 first)'},
+        {'id': 'mhkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save mournhold_arrived)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(TR_DBAttack\): stage 100 now', 'TR_DBAttack read back at 100'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 3 of the Tribunal ladder (Tribunal.esm, TR_DBHunt 1): from the waypoint save mournhold_arrived, down from the
+# Royal Palace's Reception Area by its door to the Basement, the Basement's trapdoor into Old Mournhold's Palace Sewers,
+# on through the Bazaar Sewers to the Manor District (four doors, each walked to over its room's path grid: every room's
+# grid joins the arrival to the next door), and there the walk to the first of the three hideout markers
+# (active_dbhideout, reference 24794) until its script finds the player within 512 units and writes TR_DBHunt 1; kept
+# over the waypoint save db_hideout. What comes after it in the master (the hideout's assassins and Dandras Vules, level
+# 55, whose script holds him at 50 health or less for his deathbed greeting, TR_DBHunt 100, and the contract on his
+# body, 110) is the next rung's.
+TR_BASEMENT = 'rifc0774a4d2'       # "Mournhold, Royal Palace: Basement" (room_map)
+TR_PALACE_SEWERS = 'ri1b6c02d188'  # "Old Mournhold: Palace Sewers" (room_map)
+TR_BAZAAR_SEWERS = 'riee63a7a381'  # "Old Mournhold: Bazaar Sewers" (room_map)
+TR_MANOR = 'ri4dd2560bad'          # "Old Mournhold: Manor District" (room_map)
+# a step that writes a journal itself (a console Journal or SetJournalIndex, dbg quest with an index): never in a
+# stage whose index a script of the game sets (Verdict.stage_near)
+WRITES_JOURNAL = re.compile(r'^((\S+->)?(journal|setjournalindex)\s|dbg quests? \S+ -?\d+\b)', re.I)
+QUESTS['quests/tribunal/from_mournhold_arrived_to_db_hideout'] = {
+    'title': 'Tribunal\'s main quest from the waypoint save mournhold_arrived: down from the Royal Palace through Old '
+             'Mournhold\'s sewers to the Manor District, where the Dark Brotherhood\'s hideout is found (TR_DBHunt 1)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(TR_RECEPTION), 'the save\'s place, the Royal Palace\'s Reception '
+                                                                  'Area'),
+                   (r'^assert journal TR_DBAttack = 100$', 'the journal TR_DBAttack at 100'),
+                   (r'^assert journal TR_DBHunt = 0$', 'the hunt not begun'),
+                   (r'^waitfor line "Level 1, level progress " timeout [0-9.]+$', 'the character at level 1')),
+         'master': 'the waypoint save mournhold_arrived of quests/tribunal/from_db_guard_word_to_mournhold: TR_DBAttack '
+                   '100, level 1'},
+        {'id': 'sewerroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'hideout', 'kind': 'near', 'object': 'active_dbhideout', 'ref': 24794, 'reach': 512,
+         'script': 'dbHideoutScript', 'map': TR_MANOR, 'journal': ('TR_DBHunt', 1),
+         'master': 'ACTI active_dbhideout (Tribunal.esm references 24793, 24794 and 24795, Old Mournhold: Manor '
+                   'District), script dbHideoutScript: once, with TR_DBHunt below 1 and TR_DBAttack at 100 or more, '
+                   'GetDistance Player at most 512: Journal TR_DBHunt 1'},
+        {'id': 'dbhkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save db_hideout)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(TR_DBHunt\): stage 1 now', 'TR_DBHunt read back at 1'))},
+        _HASPHAT[-1]),
+}
+
+# THE TRIBUNAL CHART (STORYLINE-SMOKE-STACK-73):the Tribunal main quest's journals with every index the master
+# writes (read from Tribunal.esm's DIAL and INFO records on v0.0.76-dev2's base 78d7c9a4e, the indexes of each journal
+# topic, F the finished ones), in the reference's order, and the rungs that play them. The reference by page title and
+# its time only (its revision was not read). The setters of each index (the INFO with its speaker and conditions, the
+# script, the item, the death) are in the stage table of STORYLINE-SMOKE-STACK-73's report. Same form as CHART.
+TRIBUNAL_REFERENCE = ('Tribunal:Main Quest', '2021-08-27 03:26')
+TRIBUNAL_CHART = (
+    {'id': 'dbattack', 'title': 'Dark Brotherhood Attacks', 'order': '1 of 11',
+     'journals': (('TR_DBAttack', (10, 20, 30, 40, 50, 60, 100)),),
+     'rungs': ('quests/tribunal/from_blades_apprentice_to_db_attacked',
+               'quests/tribunal/from_db_attacked_to_guard_word', 'quests/tribunal/from_db_guard_word_to_mournhold'),
+     'master': 'Tribunal.esm: 10 the assassin\'s death (db_assassinScript), 20 his dart carried (db_assassinScript, '
+               'dbdartScript), 30 a guard\'s greeting after the attack (Greeting 0, class Guard), 50 Apelles Matius in '
+               'Ebonheart on Asciene Rane, 60 Asciene Rane\'s transport to Mournhold (Choice 1, MHTransportScript), 100 '
+               'a Royal Guard or a guard in Mournhold on the Dark Brotherhood; no record writes 40'},
+    {'id': 'dbhunt', 'title': 'Hunt the Dark Brotherhood', 'order': '2 of 11',
+     'journals': (('TR_DBHunt', (1, 100, 110)),), 'rungs': ('quests/tribunal/from_mournhold_arrived_to_db_hideout',),
+     'master': 'Tribunal.esm: 1 the hideout\'s script (dbHideoutScript), 100 Dandras Vules\'s deathbed greeting '
+               '(Greeting 1, his Local deathbed 1: dandrasScript holds him at 50 health or less), 110 the contract '
+               '(dbcontractScript, bk_dbcontract carried)'},
+    {'id': 'goblins', 'title': 'The Goblin Army', 'order': '3 of 11',
+     'journals': (('TR_KillGoblins', (10, 20, 30, 40, 50, 57, 58, 100)),), 'rungs': (),
+     'master': 'Tribunal.esm: 50 the goblin chief\'s scripts, 57 armionScript, 58 yarnarScript'},
+    {'id': 'shrine', 'title': 'The Shrine of the Dead', 'order': '4 of 11',
+     'journals': (('TR_ShrineDead', (10, 20, 30, 40, 50, 60, 70, 100, 110, 115, 116, 200)),), 'rungs': (),
+     'master': 'Tribunal.esm: 50 profaneScript, 60 dulniScript'},
+    {'id': 'mazedband', 'title': 'Barilzar\'s Mazed Band', 'order': '5 of 11',
+     'journals': (('TR_MazedBand', (10, 20, 30, 40, 50, 53, 55, 60, 70, 80, 90, 100)),), 'rungs': (),
+     'master': 'Tribunal.esm: 70 mazedbandScript'},
+    {'id': 'mhattack', 'title': 'An Attack on Mournhold', 'order': '6 of 11',
+     'journals': (('TR_MHAttack', (10, 20, 25, 30, 100, 105, 110, 115)),), 'rungs': (),
+     'master': 'Tribunal.esm: 10, 20 and 25 the fabricants\' attack scripts, 30 TribFabAttackCheck'},
+    {'id': 'bamz', 'title': 'Investigate Bamz-Amschend', 'order': '7 of 11',
+     'journals': (('TR_Bamz', (10, 12, 15, 17, 50, 100, 105)),), 'rungs': (),
+     'master': 'Tribunal.esm: 50 fab_cent_fight_watch'},
+    {'id': 'showpower', 'title': 'A Show of Power', 'order': '8 of 11',
+     'journals': (('TR_ShowPower', (10, 20, 30, 40, 50, 55, 60, 70, 80, 90, 95, 100)),), 'rungs': (),
+     'master': 'Tribunal.esm: 90 powerboxScript, 95 tr_weathmachine'},
+    {'id': 'missinghand', 'title': 'The Missing Hand', 'order': '9 of 11',
+     'journals': (('TR_MissingHand_01', (1, 10, 90)), ('TR_MissingHand_02', (1, 10, 90, 100, 110))), 'rungs': (),
+     'master': 'Tribunal.esm: 90 of both SalasDead'},
+    {'id': 'blade', 'title': 'The Blade of Nerevar', 'order': '10 of 11',
+     'journals': (('TR_Blade', (10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 77, 80, 100)),), 'rungs': (),
+     'master': 'Tribunal.esm: its INFO answers'},
+    {'id': 'sothasil', 'title': 'The Mad God', 'order': '11 of 11',
+     'journals': (('TR_SothaSil', (10, 20, 50, 70, 100, 110)),), 'rungs': (),
+     'master': 'Tribunal.esm: 20 SothaSilTeleport, 50 Sotha_SothaSil, 70 and 100 Sotha_Alma, 110 TribEnd'},
+)
+
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74 (the coordinator's brief of 2026-12-23): the side, guild and Bloodmoon escort and
+# follow rows of config/escort-table.json played with real travel and walking, no debug shortcut on the way. Each entry
+# starts from a waypoint save of the main quest near its follower and is judged as the main quest's escorts are: the
+# follower on each leg of the escort (escort: alive, following, in the scene), the arrival where its own script moves
+# the quest (an arrive stage). IL_Damsel (Morrowind.esm, the Imperial Legion's Rescue Dandsa, escort row
+# info:31929212771069814158:1): from the save ilunibi_mouth out of Ilunibi, on foot past Gnaar Mok to Abernanit, Dandsa
+# asked and walked out with her. Its exterior, cell -7,2, is the open world's map vf0427: the first of that cell's four
+# rows in the image's world directory (world/regions.awr), the one the engine loads.
+DANDSA_FOLLOWER = {'id': 'dandsa', 'ref': 268765, 'dies': ()}
+QUESTS['quests/guilds/dandsa_out_of_abernanit'] = {
+    'title': 'the Imperial Legion\'s Rescue Dandsa from the waypoint save ilunibi_mouth: out of Ilunibi and on foot past '
+             'Gnaar Mok to Abernanit, Dandsa asked to travel together (IL_Damsel 50) and walked out with her, her '
+             'script setting IL_Damsel 70 outside the cave and greeting the player',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['carcass']), 'the save\'s place, Ilunibi, Carcass of the Saint'),
+                   (r'^assert journal A2_2_6thHouse = 10$', 'the main quest\'s A2_2_6thHouse at 10'),
+                   (r'^assert journal IL_Damsel = 0$', 'IL_Damsel not begun'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save ilunibi_mouth of quests/main/from_raesa_report_to_ilunibi_mouth: A2_2_6thHouse '
+                   '10, by the way out of Ilunibi, Carcass of the Saint; IL_Damsel not begun (Radd Hard-Heart\'s entry '
+                   'for it needs IL_ScrapMetal at 100; Dandsa\'s own answers carry no journal condition)'},
+        {'id': 'caveout', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'shrine', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'dandsa', 'kind': 'talk', 'speaker': 'dandsa', 'map': MAPS['abernanit'], 'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         'effects': (),
+         'journal': ('IL_Damsel', 50),
+         'master': 'DIAL "travel together", speaker dandsa (reference 268765, in Abernanit; her greeting INFO '
+                   '1170411486772018115, TalkedToPC 0, names the topic): INFO 20630731799031343 (no condition: the '
+                   'Choice); Choice 1: INFO 31929212771069814158 (AIFollow Player 0 -52384 23184 16, Journal IL_Damsel '
+                   '50, no Goodbye); Choice 2: INFO 18867793580671089 (AIWander, she stays)'},
+        {'id': 'escort', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'follower': DANDSA_FOLLOWER},
+        {'id': 'outside', 'kind': 'arrive', 'from_map': MAPS['abernanit'], 'map': 'vf0427', 'follower': 'dandsa',
+         'journal': ('IL_Damsel', 70),
+         'master': 'dandsaScript: while her follow runs (GetCurrentAiPackage 3) and IL_Damsel is 50 to 69, at its end '
+                   '(GetAIPackageDone) or with the player out of Abernanit (GetPCCell "Abernanit" 0): Journal IL_Damsel '
+                   '70, AiWander 256, Say, ForceGreeting, SetHello 30; outside the cave\'s door 287976, cell -7,2 on the '
+                   'open world\'s map vf0427'},
+        {'id': 'damselkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(IL_Damsel\): stage 70 now, active;', 'IL_Damsel read back active at 70'))},
+        _HASPHAT[-1]),
+}
+
+# MG_EscortScholar2 (Morrowind.esm, the Mages Guild's Escort Itermerel, escort row info:12984269792024714940:1, which
+# the Guild's mg_killnecro2 waits on): from the save caius_orders out of Caius's house over the Odai to the Eight Plates
+# (Balmora's own map), Itermerel asked and walked with her at the walking pace over the road of the walk from Seyda Neen
+# to Balmora the other way round (its signposts on the open world's maps vf0940, vf0939 and vf0930) into Pelagiad (cell
+# 0,-7, the map vf1017) to the Halfway Tavern, where her script sets 70 (no ForceGreeting: no window).
+ITERMEREL_FOLLOWER = {'id': 'itermerel', 'ref': 377937, 'dies': ()}
+QUESTS['quests/guilds/itermerel_to_pelagiad'] = {
+    'title': 'the Mages Guild\'s Escort Itermerel from the waypoint save caius_orders: out of Caius\'s house over the '
+             'Odai to the Eight Plates, Itermerel asked to travel together (MG_EscortScholar2 50) and walked with her '
+             'over the road south to Pelagiad, her script setting MG_EscortScholar2 70 in the Halfway Tavern',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, the house of Caius Cosades'),
+                   (r'^assert journal A1_1_FindSpymaster = 18$', 'the main quest\'s A1_1_FindSpymaster at 18'),
+                   (r'^assert journal MG_EscortScholar2 = 0$', 'MG_EscortScholar2 not begun'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save caius_orders of quests/main/opening_seyda_to_caius: A1_1_FindSpymaster 18, in the '
+                   'house of Caius Cosades; MG_EscortScholar2 not begun (Itermerel\'s own answers carry no journal '
+                   'condition below 70)'},
+        {'id': 'platesroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'itermerel', 'kind': 'talk', 'speaker': 'itermerel', 'map': MAPS['eightplates'], 'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         'effects': (),
+         'journal': ('MG_EscortScholar2', 50),
+         'master': 'DIAL "travel together", speaker itermerel (reference 377937, in Balmora, Eight Plates; her greeting '
+                   'INFO 19831170822323217427, TalkedToPC 0, names the topic): INFO 3064612252858131527 (no condition: '
+                   'the Choice); Choice 1: INFO 12984269792024714940 (AiFollowCell Player "Pelagiad, Halfway Tavern" 0 '
+                   '240 -250 0, Journal MG_EscortScholar2 50, no Goodbye); Choice 2: INFO 3148917781602626876 '
+                   '(AiWander, she stays)'},
+        {'id': 'escort', 'kind': 'road', 'legs': 7, 'walk_from': 1, 'follower': ITERMEREL_FOLLOWER},
+        {'id': 'tavern', 'kind': 'arrive', 'from_map': 'vf1017', 'map': MAPS['halfway'], 'follower': 'itermerel',
+         'journal': ('MG_EscortScholar2', 70), 'window': False,
+         'master': 'itermerelScript: while MG_EscortScholar2 is 50 to 69 and her follow runs (GetCurrentAiPackage 3), '
+                   'at its end (GetAIPackageDone) or, every two seconds, with the player in "Pelagiad, Halfway Tavern" '
+                   '(GetPCCell 1): Journal MG_EscortScholar2 70, AiWander 256, Say, SetHello 30, no ForceGreeting; '
+                   'the tavern\'s door 3374, cell 0,-7 on the open world\'s map vf1017'},
+        {'id': 'scholarkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(MG_EscortScholar2\): stage 70 now, active;', 'MG_EscortScholar2 read back active at 70'))},
+        _HASPHAT[-1]),
+}
+
 # THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
 # that what the ladder covers is measured, never remembered. A row holds the journals the master writes for that
 # quest with their indexes (read from Morrowind.esm on v0.0.74-dev7, 3d5e8615b: 104 journals, 366 indexes; Tribunal
@@ -6826,6 +7185,9 @@ AD_PERSUADED = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>persuade:\S+): O
 # window's drink (aw_inventory.c: "inventory: use: done: 1 ID ("NAME") with ..., carried W -> N; ...")
 COUNT_READ = re.compile(r'^getitemcount (?P<id>\S+) -> (?P<n>-?\d+)$')
 TAKE_START = re.compile(r'^interact: start: .*?, reference (?P<ref>\d+),')
+# QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76: the use itself (engine/aga/src/aw_interact.c: "interact: use on LABEL: the
+# focus is it (...), N from the eye...; the use key's command"), the line a take stage's effects follow (spec 'after_use')
+USE_ON = re.compile(r'^interact: use on .+?: the focus is it\b')
 TAKEN = re.compile(r'^interact: done: item taken: .*\((?P<id>[^()\s]+) carried (?P<now>\d+), was (?P<was>\d+)\)')
 DRUNK = re.compile(r'^inventory: use: done: 1 (?P<id>\S+) .*?, carried (?P<was>\d+) -> (?P<now>\d+);')
 # the load carried (aw_inventory.c, dbg inventory kinds) and the player's Strength (aw_mwconsole.c "%s -> %g")
@@ -6887,6 +7249,19 @@ CAST_USE = re.compile(r'^Used (?P<name>.+) \((?P<kind>cast once|when used)\): (?
 WOKEN =re.compile(r'^dbg rest: after: .*; woken after \d+ of \d+ hours ')
 # Tribunal's dbattackScript placed its assassin during a dbg rest (engine/aga/src/aw_mwhost.c, the sleep scripts' lines)
 ASSASSIN = re.compile(r'^sleep scripts: dbAttackScript rolled .*: the assassin comes$')
+# STORYLINE-SMOKE-STACK-73: a rest's end line when a script woke it and placed an actor during it (engine/aga/src/
+# aw_wait.c rest_end_line: "rest: ended: woken by a WakeUpPC from WHO after D of W hours[; the planned wilderness
+# interruption came with it: ...]; placed during the rest: ID (reference N) by VERB from WHO[, ...][ and more]; at
+# PLACE"); PLACED_ONE takes each placement of its list (aw_wait.c AW_RestPlaced, aw_mwhost.c placed_tell)
+PLACED_REST = re.compile(r'^rest: ended: woken by a WakeUpPC from (?P<waker>.+?) after (?P<done>\d+) of (?P<of>\d+) '
+                         r'hours?(?:; the planned wilderness interruption came with it: .*?; creature: [^;]*)?; placed '
+                         r'during the rest: (?P<placed>.+?)(?: and more)?; at (?P<place>.*)$')
+PLACED_ONE = re.compile(r'(?P<id>[^,]+?) \(reference (?P<ref>\d+)\) by (?P<verb>PlaceAtPC|PlaceAtMe) from '
+                        r'(?P<who>[^,]+)')
+# dbg npcloot's lines (engine/aga/src/aw_fight.c): its first line names the body by name, reference and record id; an
+# item named that is not on the body; its OK line
+LOOT_BODY = re.compile(r'^dbg npcloot: (?P<name>.+?) \(reference (?P<ref>\d+), (?P<id>[^)]+)\), \d+ units away')
+LOOT_OK = re.compile(r'^dbg npcloot: OK: (?P<name>.+?) \(reference (?P<ref>\d+)\) looted after ')
 # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what happened on the way, in the game's own lines. Every rest's one end line
 # (engine/aga/src/aw_rest.h: "rest: ended: CAUSE[; placed during the rest: ...]; at PLACE", printed for every rest) and
 # the lines of dbg events box, dialogue and attack (engine/aga/src/aw_events.h: a message box or a notice, who raised it,
@@ -8216,7 +8591,10 @@ class Verdict:
         before it. A declared fallback (spec 'fallback') counts only after the use ended as it names ('when') and its
         step completed after that done line: rungs 2 and 6 are then INTERVENED (the use's effects still checked).
         Spec 'outcome' is the use's done outcome where it is not 'item taken': a note read where it lies ('book
-        opened'), then taken with the reader's own Take (dbg reader take, an effect of its own)."""
+        opened'), then taken with the reader's own Take (dbg reader take, an effect of its own); the courtyard barrel's
+        ring, taken by the opening's own rule at the use, its script's box the use's outcome ('message box'). Spec
+        'after_use' (QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76): each effect's line comes after the use itself, the
+        stage's last "interact: use on" line before the use's done line (aw_interact.c), never one printed before it."""
         lines = texts(st)
         # spec 'outcome' may name more than one: an item whose script takes it after a film the use's watch does not
         # outlast (the Moon-and-Star) ends its use with nothing happened, the item's Event line after it
@@ -8248,9 +8626,20 @@ class Verdict:
         if rung is None or rung > 6:
             if not used and done[-1][1] not in outcomes:
                 return self.no(6, st.id, '%s (expected: %s, %s)' % (done[-1][6], ' or '.join(outcomes), spec['item']))
+            # spec 'after_use': the effects counted only after the use's own line (a box of the same script before
+            # the use, such as one it shows as the player comes near, is not the use's)
+            after = None
+            if spec.get('after_use') and not used:
+                said = max(no for no, t in st.lines if t == done[-1][6])
+                uses = [no for no, t in st.lines if no < said and USE_ON.match(t)]
+                if not uses:
+                    return self.no(6, st.id, 'no use line before its done line ("interact: use on ..."): %s' % (
+                        done[-1][6]))
+                after = uses[-1]
             for rx, what in spec['effects']:
-                if not any(re.search(rx, t, re.I) for t in lines):
-                    return self.no(6, st.id, 'no Event line for %s' % what)
+                if not any((after is None or no > after) and re.search(rx, t, re.I) for no, t in st.lines):
+                    return self.no(6, st.id, 'no Event line for %s%s' % (what, '' if after is None else
+                                                                          ' after the use'))
             # spec 'counted' (QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75): each named reference taken, the count up by one at
             # each take and by their number over the stage, against the counts the run read before and after
             counted = ''
@@ -8266,8 +8655,9 @@ class Verdict:
                     answer[0] if answer else 'no activate answer line', '; '.join(what for _, what in spec['effects']),
                     counted, spec['master']))
             else:
-                self.yes(6, st.id, '%s; %s%s (the master: %s)' % (
-                    done[-1][1], '; '.join(what for _, what in spec['effects']), counted, spec['master']))
+                self.yes(6, st.id, '%s; %s%s%s (the master: %s)' % (
+                    done[-1][1], '; '.join(what for _, what in spec['effects']),
+                    '' if after is None else ', each after the use', counted, spec['master']))
         # an item without a script (the quest asks for it, taking it moves no index): no rungs 7 and 8 in its stage
         if spec.get('journal') and self.journal_rungs(spec, st, rung):
             return
@@ -8909,6 +9299,8 @@ class Verdict:
         (a foe's body searched and what it carried taken, such as the Bonebiter Bow of the wraith of Sul-Senipul)."""
         if failed is not None:
             return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        if spec.get('placed'):
+            return self.fight_placed(spec, st)
         met = []
         for t in texts(st):
             m = ENEMY.match(t)
@@ -8941,6 +9333,225 @@ class Verdict:
             ', '.join('%s (reference %d)' % (spec['foes'][r], r) for r in met), len(spec['foes']),
             ''.join('; %s' % what for _, what in spec.get('lines', ())),
             '; %s %d written' % tuple(spec['journal']) if spec.get('journal') else '', spec['master']))
+
+    def fight_placed(self, spec, st):
+        """A fight stage whose foes a script placed during the run (spec 'placed': record id -> words, in place of
+        'foes': no master reference is theirs; STORYLINE-SMOKE-STACK-73, Tribunal's assassin that dbattackScript places
+        beside the sleeper): each foe engaged by the fight under its record id (the enemy line's last field,
+        engine/aga/src/aw_fight.c enemy_take, id_of), read dead after it by that id (a completed waitfor dead step), and
+        the stage's 'lines' and 'journal' as for the foes of the master."""
+        placed = {i.casefold(): w for i, w in spec['placed'].items()}
+        met = {}
+        for t in texts(st):
+            m = ENEMY.match(t)
+            if m and m.group('kind').casefold() in placed:
+                met.setdefault(m.group('kind').casefold(), int(m.group('ref')))
+        if not met:
+            return self.no(None, st.id, 'none of the %d placed foes fought (%s)' % (len(placed), ', '.join(
+                sorted(spec['placed']))))
+        alive = [i for i in sorted(spec['placed']) if not completed(st, 'waitfor dead "%s"' % i)]
+        if alive:
+            return self.no(None, st.id, 'not read dead after the fight: %s' % ', '.join(alive))
+        missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in texts(st))]
+        if spec.get('journal'):
+            quest, index = spec['journal']
+            if not any(re.match(r'^Event: Journal updated \(id: %s, index %d\)' % (re.escape(quest), index), t, re.I)
+                       for t in texts(st)):
+                missing.append('%s %d (Event: Journal updated)' % (quest, index))
+        if missing:
+            return self.no(None, st.id, 'after the fight, no line for %s' % ', '.join(missing))
+        self.fights.append((st.id, len(met), len(placed)))
+        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s%s (the master: %s)' % (
+            ', '.join('%s (%s, reference %d, placed in the run)' % (spec['placed'][i], i, met[i.casefold()])
+                      for i in sorted(spec['placed']) if i.casefold() in met), len(placed),
+            ''.join('; %s' % what for _, what in spec.get('lines', ())),
+            '; %s %d written' % tuple(spec['journal']) if spec.get('journal') else '', spec['master']))
+
+    def stage_ambush(self, spec, st, failed):
+        """A rest that a global script ends by placing an attacker beside the sleeper (STORYLINE-SMOKE-STACK-73:
+        Tribunal's dbattackScript, the Dark Brotherhood's first attack): the bed rested in by the rest window's own
+        rules, the rest taken again after every one the attacker does not end (a full night, a dream's box answered
+        by the run's handler), at most spec 'most' rests. Rung 0 the journal before the first rest (spec 'before', a
+        completed assert), 1 the place (spec 'map' asserted), 2 every rest by the rest window's own code (dbg rest's
+        report and its OK line each, never its refusal, no more of them than spec 'most'), 6 the script's attack on
+        the stage's last rest: its roll line (the assassin comes), the rest's end line naming the WakeUpPC of spec
+        'script' and the placement of spec 'placed' by it, and the sleep scripts' line with a wake and a placement.
+        Where a step failed, it decides the rung, after the rungs before it."""
+        rung, why = self.classify_rest(spec, st, failed) if failed is not None else (None, '')
+        quest, index = spec['before']
+        lines = texts(st)
+        after = [(no, t) for no, t in st.lines if REST_AFTER.match(t)]
+        rested = after[0][0] if after else None
+        if rung is None or rung > 0:
+            before = [s for s in completed(st, 'assert journal %s = %d' % (quest, index))
+                      if rested is None or s.no < rested]
+            if not before:
+                return self.no(0, st.id, 'no completed assert journal %s = %d before the first rest' % (quest, index))
+            self.yes(0, st.id, before[-1].shown())
+        if rung == 0:
+            return self.no(0, st.id, why)
+        if rung is None or rung > 1:
+            where = completed(st, 'assert map ' + spec['map'])
+            if not where:
+                return self.no(1, st.id, 'no completed assert map %s (the rest\'s place)' % spec['map'])
+            self.yes(1, st.id, '%s (%s)' % (where[-1].shown(), spec['place']))
+        if rung == 1:
+            return self.no(1, st.id, why)
+        ends = [m for m in (REST_END.match(t) for t in lines) if m]
+        causes = [m.group('cause') for m in (REST_ENDED.match(t) for t in lines) if m]
+        if rung is None or rung > 2:
+            refused = [m.group(0) for m in ends if m.group('result') == 'REFUSED']
+            ran = [m for m in ends if m.group('result') == 'OK']
+            if refused or not after or len(ran) < len(after):
+                return self.no(2, st.id, refused[-1] if refused else 'no dbg rest report (its after and OK lines) '
+                               'for each rest: %d after lines, %d OK lines' % (len(after), len(ran)))
+            if len(after) > spec['most']:
+                return self.no(2, st.id, '%d rests, more than the %d the stage allows' % (len(after), spec['most']))
+            self.yes(2, st.id, '%d rest%s by the rest window\'s own code; the last: %s' % (
+                len(after), '' if len(after) == 1 else 's', after[-1][1]))
+        if rung == 2:
+            return self.no(2, st.id, why)
+        rolls = [t for t in lines if ASSASSIN.match(t)]
+        script, who = spec['script'].casefold(), spec['placed'].casefold()
+        attacks = [(m, p) for m in (PLACED_REST.match(t) for t in lines) if m and script in m.group('waker').casefold()
+                   for p in PLACED_ONE.finditer(m.group('placed'))
+                   if p.group('id').strip().casefold() == who and script in p.group('who').casefold()]
+        wakes = [m for m in (SLEEP_WAKES.match(t) for t in lines) if m]
+        if rung is None or rung > 6:
+            earlier = '; the %d rest%s before it ended: %s' % (
+                len(causes) - 1, '' if len(causes) == 2 else 's', ' | '.join(causes[:-1])) if len(causes) > 1 else ''
+            if not rolls:
+                return self.no(6, st.id, 'no roll of %s that brought the attacker in %d rest%s%s' % (
+                    spec['script'], len(after), '' if len(after) == 1 else 's', earlier))
+            if not attacks:
+                return self.no(6, st.id, 'the roll said the attacker comes, but no rest end line names %s placed by '
+                               '%s: %s' % (spec['placed'], spec['script'], causes[-1] if causes else 'no end line'))
+            if not wakes or int(wakes[-1].group('wakes')) < 1 or int(wakes[-1].group('places')) < 1:
+                return self.no(6, st.id, 'no sleep scripts line with a WakeUpPC and a placement on the last rest: %s'
+                               % (wakes[-1].group(0) if wakes else 'none'))
+            m, p = attacks[-1]
+            self.yes(6, st.id, '%s; %s (reference %s) placed by %s from %s after %s of %s hours%s (the master: %s)' % (
+                rolls[-1], p.group('id').strip(), p.group('ref'), p.group('verb'), p.group('who'), m.group('done'),
+                m.group('of'), earlier, spec['master']))
+        if rung is not None:
+            self.no(rung, st.id, why)
+
+    def stage_search(self, spec, st, failed):
+        """A body searched for an item whose script moves a journal once the player carries it, outside the ladder
+        like a fight stage (STORYLINE-SMOKE-STACK-73: the assassin's ebony dart, which db_assassinScript and the dart's
+        own dbdartScript turn into TR_DBAttack 20 while TR_DBAttack is 10). The body (spec 'body', its record id) is
+        opened and emptied by dbg npcloot's Take All (its first line names the body, its OK line says it was looted).
+        The record leaves two outcomes, both played: the item was on the body, its Item added line, the journal's
+        Event line (spec 'journal') and the index read after it; or it was not (thrown in the fight: the Take All took
+        everything else), no journal line for that quest, and the index the stage before left read (spec
+        'without')."""
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        lines, body, item = texts(st), spec['body'].casefold(), spec['item'].casefold()
+        opened = [m for m in (LOOT_BODY.match(t) for t in lines) if m and m.group('id').casefold() == body]
+        if not opened:
+            return self.no(None, st.id, 'no dbg npcloot line names the body of %s' % spec['body'])
+        looted = [t for t in lines if LOOT_OK.match(t) and LOOT_OK.match(t).group('ref') == opened[0].group('ref')]
+        if not looted:
+            return self.no(None, st.id, 'no dbg npcloot OK line for the body of %s (reference %s): %s' % (
+                spec['body'], opened[0].group('ref'), next((t for t in lines if t.startswith('dbg npcloot: FAILED')),
+                                                          'no FAILED line either')))
+        quest, index = spec['journal']
+        taken = [t for t in lines if re.match(r'^Event: Item added \(id: %s, count \d+' % re.escape(item), t, re.I)]
+        moved = [t for t in lines if JOURNAL.match(t) and JOURNAL.match(t).group('quest').casefold() == quest.casefold()]
+        if taken:
+            if not any(int(JOURNAL.match(t).group('index')) == index for t in moved):
+                return self.no(None, st.id, '%s taken (%s), but no Event line for %s %d' % (spec['item'], taken[0],
+                                                                                          quest, index))
+            read = completed(st, 'waitfor journal %s = %d' % (quest, index))
+            if not read:
+                return self.no(None, st.id, 'no completed waitfor journal %s = %d after the item was taken' % (
+                    quest, index))
+            outcome = '%s on the body, taken: %s; %s; %s' % (spec['item'], taken[0], moved[-1], read[-1].shown())
+        else:
+            q, i = spec['without']
+            if moved:
+                return self.no(None, st.id, '%s not on the body, yet the journal moved: %s' % (spec['item'], moved[0]))
+            read = completed(st, 'assert journal %s = %d' % (q, i))
+            if not read:
+                return self.no(None, st.id, 'no completed assert journal %s = %d with %s not on the body' % (
+                    q, i, spec['item']))
+            outcome = '%s not on the body (the Take All took the rest); %s' % (spec['item'], read[-1].shown())
+        self.yes(None, st.id, 'a body searched, outside the ladder: %s (reference %s) emptied: %s; %s (the master: %s)'
+                 % (spec['body'], opened[0].group('ref'), looted[-1], outcome, spec['master']))
+
+    def stage_moved(self, spec, st, failed):
+        """The player moved by a script, no door and no move of the run's own (STORYLINE-SMOKE-STACK-73: Asciene Rane's
+        transport to Mournhold, MHTransportScript's Player->PositionCell into the Royal Palace's Reception Area, started
+        by her answer): rung 6, the script's move. The stage's steps only wait and read: none moves the player or uses
+        anything (MOVER: dbg goto, dbg interact, dbg tp, dbg recall, coc, the movement keys), and no door's use line is
+        in its lines; the index that started the script read first (spec 'after', a completed assert journal), then the
+        room the script puts the player in waited for (spec 'map', a completed waitfor map after it) and its load. Where
+        a step failed, the move did not come or its room did not load: rung 6 with the step's words."""
+        quest, index = spec['after']
+        if failed is not None:
+            return self.no(6, st.id, 'step failed: %s%s (the master: %s)' % (failed.shown(), self.interrupted(failed),
+                                                                            spec['master']))
+        moves = [s for s in st.steps if s.state != 'skipped' and MOVER.match(s.text)]
+        if moves:
+            return self.no(6, st.id, 'a step of the run moves the player in a script\'s move: %s' % moves[0].shown())
+        doors = [t for t in texts(st) if t.startswith('interact: done: door used')]
+        if doors:
+            return self.no(6, st.id, 'a door was used in a script\'s move: %s' % doors[0])
+        before = completed(st, 'assert journal %s = %d' % (quest, index))
+        if not before:
+            return self.no(6, st.id, 'no completed assert journal %s = %d before the move' % (quest, index))
+        there = [s for s in completed(st, 'waitfor map ' + spec['map']) if s.no > before[0].no]
+        if not there:
+            return self.no(6, st.id, 'no completed waitfor map %s after %s' % (spec['map'], before[0].shown()))
+        loaded = [s for s in completed(st, 'waitfor loaded') if s.no > there[0].no]
+        if not loaded:
+            return self.no(6, st.id, 'no completed waitfor loaded after %s' % there[0].shown())
+        self.yes(6, st.id, 'moved by %s, no step of the run\'s own and no door: %s; %s; %s (the master: %s)' % (
+            spec['script'], before[0].shown(), there[0].shown(), loaded[0].shown(), spec['master']))
+
+    def stage_near(self, spec, st, failed):
+        """A journal index a script of the game sets once the player is near an object (STORYLINE-SMOKE-STACK-73: Old
+        Mournhold's hideout markers, active_dbhideout, whose dbHideoutScript writes TR_DBHunt 1 within 512 units): rung
+        1 the object's room (spec 'map', a completed assert map), 2 the player's own walk there (the stage's last goto
+        done line reached, walked or run, never taken over by a teleport), 6 the script's run (the journal's Event line
+        of the index in the stage, no step of the run's writing a journal itself, WRITES_JOURNAL, and a completed
+        waitfor journal of the index), 7 and 8 the journal line and its notice. Where a step failed, it decides the rung:
+        the room's assert 1, the walk and a fight on the way 2, any other (the wait for the index) 6."""
+        quest, index = spec['journal']
+        if failed is not None:
+            t = failed.text
+            rung = 1 if t.startswith('assert map') else 2 if t.startswith((
+                'dbg goto', 'waitfor line "goto: done', 'dbg fightallhostiles', 'waitfor line "killed')) else 6
+            return self.no(rung, st.id, 'step failed: %s%s (the master: %s)' % (failed.shown(), self.interrupted(failed),
+                                                                               spec['master']))
+        where = completed(st, 'assert map ' + spec['map'])
+        if not where:
+            return self.no(1, st.id, 'no completed assert map %s (the room of %s)' % (spec['map'], spec['object']))
+        self.yes(1, st.id, where[-1].shown())
+        walks = [t for t in texts(st) if t.startswith('goto: done: ')]
+        if not walks or not walks[-1].startswith('goto: done: reached: '):
+            return self.no(2, st.id, walks[-1] if walks else 'no goto done line: the player\'s walk to %s' %
+                           spec['object'])
+        if 'teleport-assisted' in walks[-1]:
+            return self.no(2, st.id, 'the walk was taken over by a teleport: %s' % walks[-1])
+        self.yes(2, st.id, walks[-1])
+        own = [s for s in st.steps if s.state != 'skipped' and WRITES_JOURNAL.match(s.text)]
+        if own:
+            return self.no(6, st.id, 'a step of the run writes the journal itself: %s' % own[0].shown())
+        hit = [t for t in texts(st) if JOURNAL.match(t) and JOURNAL.match(t).group('quest').casefold() ==
+               quest.casefold() and int(JOURNAL.match(t).group('index')) == index]
+        read = completed(st, 'waitfor journal %s = %d' % (quest, index))
+        if not hit or not read:
+            return self.no(6, st.id, 'no %s: %s did not find the player near %s (reference %d, within %d units)' % (
+                ' and '.join(w for w, ok in (('Event line for %s index %d' % (quest, index), hit),
+                                             ('completed waitfor journal %s = %d' % (quest, index), read)) if not ok),
+                spec['script'], spec['object'], spec['ref'], spec['reach']))
+        self.yes(6, st.id, 'set by %s on %s (reference %d) with the player within %d units, no step of the run\'s '
+                           'writing it: %s; %s (the master: %s)' % (spec['script'], spec['object'], spec['ref'],
+                                                                    spec['reach'], hit[0], read[-1].shown(),
+                                                                    spec['master']))
+        self.journal_rungs(spec, st, None)
 
     def stage_taunt(self, spec, st, failed):
         """A speaker taunted into a fight on the game's own Persuasion window (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung

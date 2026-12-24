@@ -140,7 +140,7 @@ class Tool(unittest.TestCase):
             self.assertRegex(h, r'#define %s\s+%d\b' % (name, value))
 
     def test_report_marks_never_played_and_pending(self):
-        groups = ['idle', 'walkforward', 'idle3', 'spellcast', 'moonwalk']
+        groups = ['idle', 'walkforward', 'idle3', 'spellcast', 'moonwalk', 'inventoryhandtohand']
         data = awsk(groups, [('spellcast', 'self start')])
         names, keys = anim_coverage.table_groups(data)
         self.assertEqual(names, groups)
@@ -149,8 +149,11 @@ class Tool(unittest.TestCase):
         self.assertEqual(rep['never_played'], ['moonwalk'])
         by = {g['group']: g for g in rep['groups']}
         self.assertTrue(by['idle']['hooked'] and not by['idle']['pending_caller'])
-        self.assertIn('ambient wander tables', by['idle3']['pending_caller'])
-        self.assertIn('AW_AnimPickCast', by['spellcast']['pending_caller'])
+        # ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: a wander idle is the resident's Wander package's to play, no caller to come
+        self.assertTrue(by['idle3']['hooked'] and not by['idle3']['pending_caller'])
+        # ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: an NPC readies the spell, stands, turns and casts in its stance (v0.0.76)
+        self.assertTrue(by['spellcast']['hooked'] and not by['spellcast']['pending_caller'])
+        self.assertIn('inventory picture', by['inventoryhandtohand']['pending_caller'])   # the player's only
         self.assertIn('knockdown', rep['absent_from_tables'])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 't.awsk'

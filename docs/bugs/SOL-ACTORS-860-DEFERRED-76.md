@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75-dev2 |
 | Last checked | 22 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-dev2 (b87c79d and 9f55743 on branch v0.0.76-solactors, after v0.0.76-dev1; not yet gated), 22 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. |
 | Filed | By a tester, on 22 December 2026 at 12:23 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the builder's Solstheim layer (the frame maps' actors) and the run-time actor table that rolls levelled creatures |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on a work branch, not yet gated | v0.0.76-dev2 (b87c79d and 9f55743 on branch v0.0.76-solactors, after v0.0.76-dev1; not yet gated) | 2026-12-22 | A census of the 860 points of the v0.0.76-dev1 image: all have a run-time path (the actor table rolls them when their cell joins); 634 roll creatures, 226 sit on lists that name only people (reavers, archers, smugglers, werewolves, the regions' high-level lists), whose person entries the table wrote as nothing. The table now gives person entries a base, the actor library bakes those people, and tools/chim/levelled_paths.py (run by the actor check) refuses a layer whose deferred points have no run-time path or whose lists hold an entry that gives nothing. Tests: tests/test_levelled_people.py. | The original rolls every levelled point at the player's level when its cell loads, people included. The check fails on the dev1 data (66 person entries that give nothing) and passes on the branch; the expected spawns at level 1 rise from 304 to 333 of the 860. Not yet seen in play. |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commits b87c79d, 9f55743 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.75-dev2
 - 2026-12-22: fixed in source: a commit on a work branch, not yet gated, v0.0.76-dev2 (b87c79d and 9f55743 on branch v0.0.76-solactors, after v0.0.76-dev1; not yet gated); A census of the 860 points of the v0.0.76-dev1 image: all have a run-time path (the actor table rolls them when their cell joins); 634 roll creatures, 226 sit on lists that name only people (reavers, archers, smugglers, werewolves, the regions' high-level lists), whose person entries the table wrote as nothing. The table now gives person entries a base, the actor library bakes those people, and tools/chim/levelled_paths.py (run by the actor check) refuses a layer whose deferred points have no run-time path or whose lists hold an entry that gives nothing. Tests: tests/test_levelled_people.py.: The original rolls every levelled point at the player's level when its cell loads, people included.
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commits b87c79d, 9f55743 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

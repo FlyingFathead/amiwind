@@ -1,6 +1,6 @@
 # The original game's console commands in AmiWind
 
-_Last updated with AmiWind v0.0.68-dev4 (21 November 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 Debug steps written for the original game work in AmiWind's console as typed: an original console command that does not clash with one of AmiWind's runs AmiWind's own command for the same job, or runs through the game's script interpreter as a script line would. The names are matched without regard to case, the short and long forms alike (tgm and ToggleGodMode). A line may name its target first (player->SetStrength 50); arguments are separated by spaces or commas, and an id with spaces goes in quotes. These names are not listed in dbg help; dbg help mw (or dbg mw help) lists them page by page. A line without a target runs on the console target, chosen with dbg mw target from a list of the references on the map (typed to filter by name, id or kind, nearest first; the input line shows it), or on the player when none is chosen. Item and spell ids are found in the actor table (what an actor carries or a script names), so such a line may take a moment.
 
@@ -85,7 +85,7 @@ These names are AmiWind's own commands; AmiWind's meaning is kept.
 | enablestatsmenu |  | Gui | works (run as a script line) | the MWScript host by the compiler's function table (the host's call by number), on any reference by id-> or the console target |
 | enableteleporting |  | Misc | works (run as a script line) | the MWScript host by the compiler's function table (the host's call by number), on any reference by id-> or the console target |
 | enablevanitymode |  | Control | works (run as a script line) | the MWScript host by the compiler's function table (the host's call by number), on any reference by id-> or the console target |
-| equip |  | Container | works (run as a script line) | the MWScript host (aw_mwhost.c the inventory's equip (the player only)), on any reference by id-> or the console target |
+| equip |  | Container | works (run as a script line) | the MWScript host (aw_mwhost.c the inventory window's use: the item script's PCSkipEquip and OnPCEquip, the item's up sound (the player only)), on any reference by id-> or the console target |
 | explodespell |  | Misc | works (run as a script line) | the MWScript host (aw_mwhost.c console_spells: the spell by its id, then the call a compiled ExplodeSpell makes): at the target (id-> or the console target) |
 | face |  | Ai | works (run as a script line) | the MWScript host by the compiler's function table (the host's call by number), on any reference by id-> or the console target |
 | fadein |  | Misc | works (run as a script line) | the MWScript host by the compiler's function table (the host's call by number), on any reference by id-> or the console target |

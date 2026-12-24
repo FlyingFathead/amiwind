@@ -1,0 +1,34 @@
+#% macro 1
+#% what: One swing of what is readied, walking right: the still at its hit, then its line waited for with the attack and the clip it must name (EXPECT), and refused when it says the clip does not follow
+#% feature: melee-ranged
+#% register: ATTACK-TYPE-ANIMS-62
+#% todo: ATTACK-TYPE-ANIMS-62
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 30
+#% last-pass: unrecorded
+#% args: TAG VIEW EXPECT
+#% end
+# A macro: call mechanics/melee-ranged/fp_attack_right TAG VIEW EXPECT (mechanics/melee-ranged/fp_attack_types), as
+# mechanics/melee-ranged/fp_attack_stand but walking sideways to the right (the strafe key held from before the press to
+# the line): the attack is the slash. The still is fp_attack_TAG_VIEW_slash. The walk is walked back after the line.
++moveright
+sleep 0.3
++attack
+sleep 0.2
+-attack
+sleep 0.55
+dbg screenshot fp_attack_$1_$2_slash
+waitfor line "$3" timeout 10
+if line "does NOT follow"
+echo fp attack $1 $2 slash: the clip played is not the attack chosen
+assert map fp_attack_clip_does_not_follow
+end
+-moveright
++moveleft
+sleep 1.3
+-moveleft

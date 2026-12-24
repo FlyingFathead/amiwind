@@ -75,6 +75,9 @@ int AW_AmbientRowValid (const aw_ambient_table_t *t, const aw_ambient_row_t *r, 
  * duration, hour, flags with AW_AMBIENT_LEVELLED, idle profile). */
 void AW_AmbientLevelled (aw_ambient_row_t *routes, const aw_ambient_row_t *package);
 long AW_AmbientProfilesSize (const aw_ambient_table_t *t);
+/* 1 when REF is a reference made in play that takes its record's package row (AW_AMBIENT_LEVELLED_REF, its id hash):
+ * a script's placement or a debug spawn, never a summoned creature (SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69). */
+int AW_AmbientMadeInPlay (unsigned long ref);
 /* FNV-1a 32 of the lower-case id (tools/ambient_lut.py fnv). */
 unsigned long AW_AmbientHash (const char *id);
 /* The row of a placement (reference number and id hash), or -1. */
@@ -248,29 +251,84 @@ int AW_AmbientMapExterior (const char *map);
 #define AW_AMBIENT_TRAVEL_TOLERANCE 16.0f
 #define AW_AMBIENT_TRAVEL_FINISH 2.0f
 int AW_AmbientTravelNear (float dist_xy, float half_height, float step, float dt, float *near_for);
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (v0.0.76): a travel's arrival and its blocked walker, by OpenMW's rules (the
+ * OpenMW 0.53 tree; aitravel.cpp execute, aipackage.cpp pathTo and evadeObstacles, pathfinding.cpp PathFinder::update,
+ * obstacle.cpp ObstacleCheck; our own code):
+ *   AW_AMBIENT_TRAVEL_ARRIVE  arrived: closer to the target than 32 original units (pathfinding.hpp DEFAULT_TOLERANCE:
+ *                             PathFinder::update takes the path's last point off strictly within it), in the plane for
+ *                             a walker, in 3D for a flyer or a swimmer (UpdateFlag_CanMoveByZ). The compiled routes'
+ *                             own points keep the walk's arrival distance (64 original units); before v0.0.76 the
+ *                             target itself was reached at 64 too.
+ *   The obstacle check: a walker that did not come nearer its next point (in 3D) by half its step (distanceSameSpot 0.5
+ *   of its speed times the time) for 1.5 s (durationSameSpot) side-steps for 1 s (durationToEvade) in the next of seven
+ *   ways (evadeDirections: right and forward, right, right and back, back, left and back, left, left and forward; the
+ *   first one taken is the first of the list), still facing its point, and then walks on. Not modelled: a door near
+ *   it is opened first (our routes never cross one), and a way whose animation the actor lacks is skipped.
+ *   AW_AmbientObstacleStart   a travel's check from its start (OpenMW's Initial state, the way index at the last one)
+ *   AW_AmbientObstacleUpdate  one think of DT seconds: POS where the walker stands, DEST its next point (map units),
+ *                             SPEED its walk speed (map units a second); GOAL its distance to the travel's target and
+ *                             LEG its leg (the waypoint it walks to; another number on the straight leg); GIVE_UP the
+ *                             old end rule below. AW_OBSTACLE_WALK: its step this think goes toward its point;
+ *                             AW_OBSTACLE_SIDESTEP: it is the side-step of way O->DIR (AW_AmbientEvadeMove);
+ *                             AW_OBSTACLE_GIVE_UP (GIVE_UP set only): an evasion would start after the run's last one.
+ *   AW_AmbientEvadeMove       the side-step of way DIR for a walker facing FX FY (in the plane, any length): STEP map
+ *                             units into OUT, the way's two parts made one length as the character's movement is
+ *                             (character.cpp).
+ *   AW_AmbientObstacleName    the state's word for the readouts.
+ * A blocked travel's end, "chim actors ambient travelend openmw|old" (dbg travelend; not saved; old is the default until
+ * the maintainer decides): openmw as OpenMW, whose AiTravel ends only at its arrival and by the near rule
+ * (AW_AmbientTravelNear), so a walker that cannot come near walks and side-steps for as long as its travel runs; old
+ * (ours: the end the scripts always had) lets the evasion run first and ends the travel STUCK (GROUND when the walker
+ * waits for unsupported ground) when an evasion would start after AW_AMBIENT_EVADE_ROUNDS in a row that took it neither
+ * to another leg nor 64 original units (AW_AMBIENT_TRAVEL_TOLERANCE) nearer its target than it was at the run's first:
+ * a walker held still from its first think gives up 19.25 s on at thinks of 0.25 s, about 19.1 s at thinks of 0.1 s
+ * (the first evasion after 1.5 s, the next 2.5 s apart; tests/aga_ambient_test.c). Before v0.0.76 ten steps that did
+ * not move ended a travel, one second at thinks of 0.1 s. */
+#define AW_AMBIENT_TRAVEL_ARRIVE 8.0f
+#define AW_AMBIENT_SAME_SPOT 0.5f
+#define AW_AMBIENT_SAME_SPOT_TIME 1.5f
+#define AW_AMBIENT_EVADE_TIME 1.0f
+#define AW_AMBIENT_EVADE_WAYS 7
+#define AW_AMBIENT_EVADE_ROUNDS 7
+enum {AW_OBSTACLE_INITIAL, AW_OBSTACLE_NORM, AW_OBSTACLE_CHECK, AW_OBSTACLE_EVADE, AW_OBSTACLE_STATES};
+enum {AW_OBSTACLE_WALK, AW_OBSTACLE_SIDESTEP, AW_OBSTACLE_GIVE_UP};
+typedef struct {               /* 44 bytes on the 68k, one in each of the 128 actor slots */
+    unsigned char state, dir; /* AW_OBSTACLE_*; the way of the last side-step (AW_AMBIENT_EVADE_WAYS - 1 at the start) */
+    unsigned char rounds;     /* the evasions of this run */
+    short leg;                /* the leg the run began on */
+    unsigned short evasions;  /* every evasion of the travel (held at 65535) */
+    float duration, initial, mark, prev[3], dest[3];   /* the state's time; OpenMW's distances; GOAL at the run's start */
+} aw_ambient_obstacle_t;
+void AW_AmbientObstacleStart (aw_ambient_obstacle_t *o);
+int AW_AmbientObstacleUpdate (aw_ambient_obstacle_t *o, const float pos[3], const float dest[3], float speed, float dt,
+                              float goal, int leg, int give_up);
+void AW_AmbientEvadeMove (int dir, float fx, float fy, float step, float out[2]);
+const char *AW_AmbientObstacleName (int state);
 /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: how a travel, a follow or an escort ended (the trace's "ai end" line and the
  * counters of "chim actors ambient"):
- *   ARRIVED      within the arrival distance at its last point; a follow's or an escort's final point reached
+ *   ARRIVED      a travel within AW_AMBIENT_TRAVEL_ARRIVE of its target; a follow's or an escort's final point reached
  *   PROXIMITY    a travel near its target long enough (AW_AmbientTravelNear above: 2 s within the end tolerance)
- *   STUCK        the stuck steps reached (countBeforeReset), or a flyer blocked on its straight leg
+ *   STUCK        a travel given up by the old end rule (above), its evasion's rounds done
  *   INTERRUPTED  replaced by a new package, its slot let go (its entity freed or its reference changed, a new map, the
  *                residents reset or the module switched off), a pursuit called off
- *   GROUND       a travel's stuck steps reached by its waits for unsupported ground (each wait counts as a step that
- *                did not move)
+ *   GROUND       as STUCK, its walker waiting for unsupported ground at the end
  *   DURATION     a follow's or an escort's game hours ran out
  * A fight, a script's Disable, a death and a followed or escorted actor that is not here end nothing: they hold the
  * package where it is (FOLLOW-DONE-READS-AS-TRAVEL-74: the follow waits for its target, as OpenMW's aifollow.cpp).
- *   AW_AmbientTravelEnd  a travel's walk asks at its point (CAUSE ARRIVED), stopped (STUCK), near long enough
- *                        (PROXIMITY) or out of waits for its ground (GROUND): AW_AMBIENT_GO_ON when it walked its routes
- *                        (STRAIGHT 0) to their last point away from the target (DIST2 the squared distance in the plane,
- *                        ARRIVE the arrival distance) before its stuck steps (STUCK of STUCK_STEPS) ran out: its last
- *                        leg goes straight on to the target; else how it ended, CAUSE.
- *   AW_AmbientEndName    the reason's word as the trace and the counters print it, "?" for any other number. */
+ *   AW_AmbientTravelEnd  a travel's walk asks at its point (CAUSE ARRIVED), given up (STUCK, GROUND) or near long
+ *                        enough (PROXIMITY): AW_AMBIENT_GO_ON when it walked its routes (STRAIGHT 0) to their last point
+ *                        and that is not strictly within ARRIVE of the target (DIST2 its squared distance): its last leg
+ *                        goes straight on to the target; else how it ended, CAUSE.
+ *   AW_AmbientEndName    the reason's word as the trace and the counters print it, "?" for any other number.
+ *   AW_AmbientEndOutcome what the reason means for the travel, as its record prints it: "came to its target" (ARRIVED,
+ *                        PROXIMITY), "gave up" (STUCK, GROUND), "replaced" (INTERRUPTED), "its time ran out" (DURATION),
+ *                        "running" (AW_AMBIENT_NOT_ENDED), "?" for any other number. */
 enum {AW_AMBIENT_END_ARRIVED, AW_AMBIENT_END_PROXIMITY, AW_AMBIENT_END_STUCK, AW_AMBIENT_END_INTERRUPTED,
       AW_AMBIENT_END_GROUND, AW_AMBIENT_END_DURATION, AW_AMBIENT_ENDS};
 #define AW_AMBIENT_GO_ON (-1)
-int AW_AmbientTravelEnd (int cause, int straight, float dist2, float arrive, int stuck, int stuck_steps);
+int AW_AmbientTravelEnd (int cause, int straight, float dist2, float arrive);
 const char *AW_AmbientEndName (int reason);
+const char *AW_AmbientEndOutcome (int reason);
 #define AW_AMBIENT_NOT_ENDED AW_AMBIENT_ENDS   /* a travel without an end yet (its record at the trace's end, a running one) */
 /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: OpenMW 0.51's end of an AiTravel (aitravel.cpp 79-123) applied to OUR walker's
  * own path, a shadow that decides nothing here: OpenMW's ending rule on our trajectory, not OpenMW's navigation (its
@@ -319,7 +377,8 @@ typedef struct {
     float target[3], final[3];          /* the target and where the actor stands, original (game) units */
     float plane, half;                  /* the distance left in the plane and the half height, original units */
     float near_best, openmw_at, greeting, seconds;   /* the shadow's numbers; the travel's own time */
-    int stuck, stuck_steps, reason, openmw;
+    int stuck, stuck_steps;             /* the evasions in a row (AW_AmbientObstacleUpdate) and the old end's rounds */
+    int reason, openmw;
     long before, after;                 /* the quest's journal index at the travel's start and at the record; -1 none */
 } aw_ambient_travel_record_t;
 int AW_AmbientTravelRecordLine (char *out, int size, const aw_ambient_travel_record_t *r);
@@ -404,6 +463,13 @@ int AW_AmbientPackage (struct edict_s *e, struct edict_s *target, int kind, floa
  * (as a saved one) to be applied when the follower is in the next map; the count. One console line per actor that
  * follows or followed the player, with its choice and the reason ("Followers: ..."). */
 int AW_AmbientFollowersOf (struct edict_s *player, struct edict_s **out, int max);
+/* MARK-RECALL-73: the player's followers on this map, READ ONLY (nothing of their packages, fights or the crossing's
+ * counts changes): the count of the actors whose follow, escort or pursuit of the player runs, the dead left out; -1
+ * when the actors of this map are not set up yet. LEFT_BY (a spell's travel that takes nobody: Recall, Divine and
+ * Almsivi Intervention, OpenMW ActionTeleport with teleportFollowers false) prints one line each, "Followers: ID (ref
+ * N), D units away: left behind, LEFT_BY takes nobody (it follows you)"; NULL (dbg mark spell) prints "Followers: ID
+ * (ref N), D units away: follows you on this map". D in the map's units. */
+int AW_AmbientFollowersRead (struct edict_s *player, const char *left_by);
 /* the actor E follows or escorts (its package's target), NULL none (COMBAT-ACTOR-VS-ACTOR-62: the fights' sides) */
 struct edict_s *AW_AmbientLeaderOf (struct edict_s *e);
 /* Saved games (v0.0.57, SAVEGAME-COMPLETE-57): the actors' travel and follow packages as an "AWPK" block (bytes, -1

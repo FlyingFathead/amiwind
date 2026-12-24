@@ -224,8 +224,10 @@ class FollowThroughDoorTests(unittest.TestCase):
                                 'frames 20 0.1', 'pkgsave'])
         block = bytes.fromhex(next(l.split() for l in reversed(lines) if l.startswith('pkgblock '))[3])
         (ref, travel, final, to, target, hours, place), = [r for r in rows(block) if r[0] == FOLLOWER]
-        self.assertEqual((travel, final, target, place), (4, 1, -1.0, 0))
-        self.assertEqual(to, (-2000.0, 0.0, 0.0))
+        # the final point in the original's units (final 2, ESCORT-FOLLOW-QUESTS-IN-PLAY-74: the next map reads it in
+        # its own; tests/test_follow_final_point.py)
+        self.assertEqual((travel, final, target, place), (4, 2, -1.0, 0))
+        self.assertEqual(to, (-8000.0, 0.0, 0.0))
         self.assertGreater(hours, 1.3)          # the hours left, not the whole duration again
         self.assertLess(hours, 1.7)
 

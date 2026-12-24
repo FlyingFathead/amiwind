@@ -86,7 +86,9 @@ typedef struct entity_s
      * ("aw_depth_push" "1": its trunk base stands in a wall or building box).
      * The base of a marked card tests depth about a trunk's width behind its
      * plane so it no longer draws over that wall (SEYDA-WALL-SHAPE-31); an
-     * unmarked card keeps its plane's depth (aw_flora_push, BC-TREE-FLOATING-60). */
+     * unmarked card keeps its plane's depth (aw_flora_push, BC-TREE-FLOATING-60).
+     * AW_FLORA_GROUND / AW_FLORA_STANDS on a placed brush model that stood
+     * near a marked card's base (r_main.c R_NeedsFloraLand, TREE-VIEW-FLOAT-38). */
     int aw_flora;
     /* With AW_EF_ALIAS_SCALE on an alias: the height scale when above 0 (x and y take aw_sprite_scale): the
      * assembled player body's parts at the race's weight and height (aw_player_parts.h); 0 = uniform, as before. */
@@ -116,6 +118,15 @@ extern int aw_flora_push_mode;
  * dist / (dist + push) for a flora card of world width WIDTH whose plane lies
  * DIST in front of the eye; texture mapping keeps the real plane. */
 float R_SpriteDepthScale(const entity_t *ent, float dist, float width);
+/* TREE-VIEW-FLOAT-38: a placed brush model's aw_flora once r_main.c R_NeedsFloraLand has asked about it (r_flora_ground):
+ * GROUND, its model has a flora name by the builder's rule (a rock or a plant: tools/chim/frame_map.py
+ * flora_wall_model), so d_edge.c draws it into the land mask like the ground and a marked card's base hides it where it
+ * stands behind the card's plane; STANDS, any other model (a wall still cuts the base, SEYDA-WALL-SHAPE-31). */
+#define AW_FLORA_GROUND 3
+#define AW_FLORA_STANDS 4
+/* The world box where something behind a marked flora card's plane can show through its base this frame (r_sprite.c):
+ * 0 when the card has no drawn base texel or its sprite cannot be drawn. */
+int R_FloraBaseBox(const entity_t *ent, float mins[3], float maxs[3]);
 
 // !!! if this is changed, it must be changed in asm_draw.h too !!!
 typedef struct

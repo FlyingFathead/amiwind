@@ -368,6 +368,78 @@ int R_SpriteDrawable (const entity_t *ent)
 	return 0;
 }
 
+/* TREE-VIEW-FLOAT-38: the world box where a surface can cut through a marked flora card's base this frame (r_main.c
+ * R_NeedsFloraLand asks the placed models in it whether they are ground). d_sprite.c D_SpriteDrawSpans tests the base
+ * rows (texel rows from basecut down) against the depth of a plane the push behind the card's own: along each eye ray
+ * through a base texel, from the card's plane out to (dist + push) / dist times as far. The box holds those rays'
+ * segments for the base rows between their first and last drawn column, the corners as R_SetupAndDrawSprite places
+ * them for this view. A card of another type than the billboard (every flora card of the builder's is one) gets the
+ * whole world. 0: no drawn base texel, the sprite cannot be drawn (R_DrawSprite reports it) or it lies behind the eye. */
+int R_FloraBaseBox (const entity_t *ent, float mins[3], float maxs[3])
+{
+	const msprite_t *psprite;
+	const mspriteframe_t *f;
+	vec3_t to;
+	float s, dist, grow, u, v, at, p;
+	int frame, row, col, c0, c1, cut, i, k;
+
+	if (!ent || !ent->model || ent->model->type != mod_sprite)
+		return 0;
+	psprite = ent->model->cache.data;
+	if (!R_SpriteValid (psprite))
+		return 0;
+	frame = ent->frame >= 0 && ent->frame < psprite->numframes ? ent->frame : 0;
+	f = psprite->frames[frame].type == SPR_SINGLE ? psprite->frames[frame].frameptr :
+		((const mspritegroup_t *)psprite->frames[frame].frameptr)->frames[0];
+	if (!f || f->width <= 0 || f->height <= 0)
+		return 0;
+	cut = (int)(f->height * (1.0f - AW_FLORA_BASE_SHARE));	/* d_sprite.c basecut */
+	c0 = f->width;
+	c1 = -1;
+	for (row = cut ; row < f->height ; row++)
+		for (col = 0 ; col < f->width ; col++)
+			if (f->pixels[row*f->width + col] != 255)
+			{
+				if (col < c0) c0 = col;
+				if (col > c1) c1 = col;
+			}
+	if (c1 < 0)
+		return 0;
+	if (psprite->type != SPR_VP_PARALLEL)
+	{
+		for (k=0 ; k<3 ; k++)
+		{
+			mins[k] = -1e30f;
+			maxs[k] = 1e30f;
+		}
+		return 1;
+	}
+	s = R_SpriteEntityScale (ent);
+	VectorSubtract (ent->origin, r_origin, to);
+	dist = DotProduct (to, vpn);
+	if (!(dist > 0))
+		return 0;
+	grow = 1 + (f->right - f->left) * s * AW_FLORA_DEPTH_PUSH_FRAC / dist;
+	for (k=0 ; k<3 ; k++)
+	{
+		mins[k] = 1e30f;
+		maxs[k] = -1e30f;
+	}
+	for (i=0 ; i<8 ; i++)
+	{
+		u = (f->left + (i & 1 ? c1 + 1 : c0)) * s;
+		v = (i & 2 ? f->up - cut : f->down) * s;
+		at = i & 4 ? grow : 1;
+		for (k=0 ; k<3 ; k++)
+		{
+			p = r_origin[k] + (to[k] + vright[k]*u + vup[k]*v) * at;
+			if (p - 1 < mins[k]) mins[k] = p - 1;
+			if (p + 1 > maxs[k]) maxs[k] = p + 1;
+		}
+	}
+	return 1;
+}
+
 /*
 ================
 R_DrawSprite

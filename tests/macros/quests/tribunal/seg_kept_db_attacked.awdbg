@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The Dark Brotherhood attack's journal over a quicksave and its load in Caius's house: TR_DBAttack at 10 or 20, the base game's journal and the level kept; the waypoint save db_attacked
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 facing 264 tilt 0 ref 57329 object "active_de_p_bed_04"
+#% expect: loaded; map bmcaius; journal TR_DBAttack >= 10
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+echo ladder attackkept: the journal over a quicksave and its load after the attack, the level kept, the waypoint save db_attacked
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal TR_DBAttack >= 10
+assert journal A1_4_MuzgobInformant = 55
+dbg quest TR_DBAttack
+waitfor line "(TR_DBAttack): stage " timeout 10
+dbg levelup
+waitfor line "Level 1, level progress " timeout 10
+assert health > 0

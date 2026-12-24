@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The werewolf's first-person view: its field of view, the red overlay, the lower eye, the grey claws, the paws while sneaking, and the draw lists of the next frame and the death camera's first frame
+#% title: Werewolf first-person view
 #% feature: player-body
 #% register: WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74, WEREWOLF-FP-CLAWS-NOT-GREY-74, WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73
 #% todo: SEEN-IN-PLAY-SWEEP-73

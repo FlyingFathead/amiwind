@@ -123,6 +123,8 @@ void AW_WeatherAddTransition(aw_weather_state_t *s,int weather);
 void AW_WeatherAdvance(aw_weather_state_t *s,const aw_weather_table_t *table,double seconds);
 int AW_WeatherRegionKeep(aw_weather_state_t *s,int region);
 int AW_WeatherIsArrival(int have_last,double dx,double dy,long hours_passed);
+/* the whole hours of game time from one clock reading (days, milliseconds of the day) to the next, -1 back */
+long AW_WeatherHoursPassed(int days_then,int ms_then,int days_now,int ms_now);
 int AW_WeatherChoose(const unsigned char *chances,int count,int roll);
 int AW_WeatherRoll(int region,int period);
 int AW_WeatherPeriod(int days,int milliseconds,int hours);

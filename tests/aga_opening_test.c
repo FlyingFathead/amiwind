@@ -54,6 +54,9 @@ int AW_CharacterOpen(int kind){menu=kind;return 1;}
 int AW_ReaderActive(void){return 0;}
 int AW_ReaderResult(void){return 0;}
 int AW_ReaderOpen(const char *s,int n){reads++;return 1;}
+/* READER-TITLE-SHOWN-TWICE-76: the release papers are a book record's text, opened without a heading */
+static int record_reads;
+int AW_ReaderOpenRecord(const char *s,int n){(void)n;assert(!strcmp(s,"papers"));reads++;record_reads++;return 1;}
 void AW_UISubtitle(const char *a,const char *b,double t){}
 /* OPENING-CAPTAIN-HINT-SUBTITLE-63: the captain hint is CharGenDialogueMessage's box with its Ok button */
 static char box_text[256];static int box_buttons=-1;
@@ -171,7 +174,7 @@ int main(void)
         /* PROMPT-KEYS-BOUND-75: the opening's prompts as every other, the bound use key first (E by default; before,
          * "Read: E", "Take ring: E", "Talk: E") */
         assert(AW_OpeningHint(&name,&action) && !strcmp(action,"E: Read"));
-        assert(AW_OpeningUse() && reads==1);
+        assert(AW_OpeningUse() && reads==1 && record_reads==1);
         assert(!AW_Papers() && !AW_StoryFighting());
         assert(AW_StoryHudChannels()==(AW_HUD_STATS|AW_HUD_WEAPON));
         cl.viewangles[1]=180;assert(!AW_OpeningHint(&name,&action) && !AW_OpeningUse());cl.viewangles[1]=0;

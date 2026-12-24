@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A guard who joins a fight against the player for a crime he saw, already hurt by a script: the start takes his record's values
+#% title: Hurt guard joins for a crime
 #% feature: crime
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74

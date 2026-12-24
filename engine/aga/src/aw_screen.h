@@ -132,7 +132,23 @@ unsigned long AW_InventoryScreenMark(void);
 void AW_MsgBoxScreen(const aw_screen_sink_t *k);      /* aw_msgbox.c: a box with buttons over play or a window */
 unsigned long AW_MsgBoxScreenMark(void);
 void AW_MsgBoxPointer(int *x,int *y);                 /* its pointer (the middle of the screen before the first move) */
+/* aw_view.c (DBG-SCREEN-NO-DEATH-BOX-74): the death box (load the most recent save, the menu, retry the fight) over play,
+ * under a message box, while it is drawn; its own pointer as the message box's */
+int AW_DeathBoxShown(void);
+void AW_DeathBoxScreen(const aw_screen_sink_t *k);
+unsigned long AW_DeathBoxScreenMark(void);
+void AW_DeathBoxPointer(int *x,int *y);
 const char *AW_UINoticeText(const char **speaker);    /* aw_ui.c: the notice line while its box shows, NULL none */
 unsigned long AW_UINoticeMark(void);
+/* the windows after them: PX PY the world windows' pointer (aw_worldui.c AW_WorldUIPointer), which the list box and
+ * the level-up box are given with every click; the reader and the container strip keep their own */
+void AW_ListBoxScreen(const aw_screen_sink_t *k,int px,int py);   /* aw_listbox.c: the console-font list box */
+unsigned long AW_ListBoxScreenMark(void);
+void AW_LevelupScreen(const aw_screen_sink_t *k,int px,int py);   /* aw_levelup.c: the level-up box */
+unsigned long AW_LevelupScreenMark(void);
+void AW_ReaderScreen(const aw_screen_sink_t *k);      /* aw_reader.c: a book, a scroll or a note open */
+unsigned long AW_ReaderScreenMark(void);
+void AW_CStripScreen(const aw_screen_sink_t *k);      /* aw_cstrip.c: the container strip */
+unsigned long AW_CStripScreenMark(void);
 
 #endif

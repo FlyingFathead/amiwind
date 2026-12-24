@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The gym's kits from a new game as Hors: every one of the fifteen kits given and taken out, one given worn at half condition, then back with every gain
+#% title: Gym tour: every kit
 #% feature: stats-skills
 #% register: none
 #% todo: MACRO-LIBRARY-73

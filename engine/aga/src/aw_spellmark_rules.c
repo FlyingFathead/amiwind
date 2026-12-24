@@ -74,3 +74,49 @@ int AW_SpellMarkAction(int effect,int on_player,int allowed,int has_mark){
     if(effect==AW_EFFECT_MARK)return AW_SPELLMARK_DO_MARK;
     return has_mark?AW_SPELLMARK_DO_RECALL:AW_SPELLMARK_NO_MARK;   /* no mark yet: nothing happens */
 }
+
+/* ---- the last travel spell's verdict (dbg mark spell) ---- */
+int AW_SpellPlaceApart(const aw_spellmark_t *a,const aw_spellmark_t *b,float *across,float *up){
+    double dx,dy;
+    *across=*up=0;
+    if(!a || !b || (a->kind!=AW_SPELLMARK_ROOM && a->kind!=AW_SPELLMARK_OUTDOORS) || a->kind!=b->kind)return 0;
+    if(a->kind==AW_SPELLMARK_ROOM && strcmp(a->map,b->map))return 0;   /* outdoors: one land, whatever map holds it */
+    dx=(double)b->point[0]-a->point[0];dy=(double)b->point[1]-a->point[1];
+    *across=(float)sqrt(dx*dx+dy*dy);*up=b->point[2]-a->point[2];
+    return 1;
+}
+int AW_SpellTripVerdict(const aw_spelltrip_t *t,const aw_spellmark_t *now,float *across,float *up){
+    const aw_spellmark_t *goal;int same;float reach;
+    *across=*up=0;
+    if(!t || !t->effect || !t->result)return AW_SPELLTRIP_V_NONE;
+    goal=t->result==AW_SPELLTRIP_SENT?&t->to:&t->from.at;
+    if(!now || now->kind==AW_SPELLMARK_NONE || goal->kind==AW_SPELLMARK_NONE)return AW_SPELLTRIP_V_UNKNOWN;
+    same=AW_SpellPlaceApart(goal,now,across,up);
+    reach=goal->kind==AW_SPELLMARK_ROOM?AW_SPELLTRIP_REACH_ROOM:AW_SPELLTRIP_REACH_OUTDOORS;
+    if(t->result==AW_SPELLTRIP_SENT)return same && *across<=reach?AW_SPELLTRIP_V_ARRIVED:AW_SPELLTRIP_V_NOT_ARRIVED;
+    return same && *across<=reach?AW_SPELLTRIP_V_STAYED:AW_SPELLTRIP_V_MOVED;
+}
+const char *AW_SpellTripResultWords(int result){
+    switch(result){
+    case AW_SPELLTRIP_KEPT:return "kept as the mark";
+    case AW_SPELLTRIP_NOT_KEPT:return "not kept (the place could not be written)";
+    case AW_SPELLTRIP_SENT:return "sent";
+    case AW_SPELLTRIP_REFUSED:return "refused: a script has disabled teleporting";
+    case AW_SPELLTRIP_NO_MARK:return "no mark: nothing happened";
+    case AW_SPELLTRIP_NO_MARKER:return "no marker reached: nothing happened";
+    case AW_SPELLTRIP_NOT_HELD:return "to a place this image does not hold: nothing happened";
+    case AW_SPELLTRIP_NOT_POSSIBLE:return "not possible then: nothing happened";
+    default:return "";
+    }
+}
+const char *AW_SpellTripVerdictWords(int verdict){
+    switch(verdict){
+    /* each a phrase no other one holds, so a script's line condition (a part of the line) tells them apart */
+    case AW_SPELLTRIP_V_UNKNOWN:return "not judged, a place is not known";
+    case AW_SPELLTRIP_V_ARRIVED:return "arrived, at the destination";
+    case AW_SPELLTRIP_V_NOT_ARRIVED:return "did not arrive, away from the destination";
+    case AW_SPELLTRIP_V_STAYED:return "stayed, where it was cast";
+    case AW_SPELLTRIP_V_MOVED:return "moved away, from where it was cast";
+    default:return "";
+    }
+}

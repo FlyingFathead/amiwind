@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Main quest rung 75 from the save ghostgate: Ghostgate played, seven healing potions and prongs bought, the gear repaired, the Armigers' map, the four fight pillars' blessings bought
+#% title: Ghostgate's services
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73

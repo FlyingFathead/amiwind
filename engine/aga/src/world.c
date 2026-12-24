@@ -1110,6 +1110,11 @@ SV_Move
 /* Every collision sweep, counted (dbg companiontest reports its share). */
 unsigned long aw_sv_move_calls;
 
+/* aw_pathfind.c lr_floor (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): when set, the next SV_Move leaves its trace of the
+ * world's own hull alone there (in a CHIM frame the grafted land; the entities, the placed scenery and the barriers
+ * are clipped after it) and clears it: the land under a floor found on an object's top, no trace more */
+trace_t *sv_move_world;
+
 trace_t SV_Move (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, edict_t *passedict)
 {
 	moveclip_t	clip;
@@ -1120,6 +1125,11 @@ trace_t SV_Move (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, e
 
 // clip to world
 	clip.trace = SV_ClipMoveToEntity ( sv.edicts, start, mins, maxs, end );
+	if (sv_move_world)
+	{
+		*sv_move_world = clip.trace;
+		sv_move_world = NULL;
+	}
 
 	clip.start = start;
 	clip.end = end;

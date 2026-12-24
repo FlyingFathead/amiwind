@@ -28,6 +28,9 @@
  * does not hold it plus LOWMEM_SPARE (the spare the CHIM cache keeps, chim_world.c), only the offsets are held and the
  * labels are read from the file in 4 KB chunks; aw_tp_lowmem 1 forces that path. A chosen row's details (position,
  * map, record id) are read from tp-places.lut into one fixed row buffer.
+ * v0.0.68 (DBG-TP-ALL-NAMED-PLACES-68): every named place of the selected masters is a row, a region by its own name
+ * too (AW_TP_REGION: its main place's arrival); a place whose cells the image does not hold (AW_TP_ABSENT) is not
+ * shown in the box (its category is no button's), and typed it answers that it is not in this build yet, moving nothing.
  * v0.0.73 (DBG-TP-TARGET-SCRIPT-73): dbg tp id <record id> [N] [god|vanish|photo|use], a teleport to any placed person,
  * creature or object by its record id, from the builder's id table id1/tp-ids.lut (tools/tp_places_lut.py id_table:
  * a binary search over its ids, one 40-byte row a step, then the id's placements; nothing allocated, nothing kept). One
@@ -63,7 +66,9 @@
 #include "aw_facetrack.h"     /* the lookups dbg facetrack shares (DBG-FACETRACK-73) */
 #include "aw_interact.h"      /* dbg tp id: a placement's reference in the other numbering (AW_InteractRefOther) */
 #include "aw_inspect.h"       /* dbg tp id ref: the loaded map's own placement of a reference (aw_chim_place_find) */
+#include "aw_hinged_door.h"   /* AW_HingedDoorBox: a hinged door's leaf as it stands now */
 int AW_SceneStarting(void);
+void AW_SceneTpAbsent(const char *place);   /* aw_scene.c: the dbg tp refusal of a place this image does not hold */
 #ifdef AMIGA
 #include <proto/exec.h>
 #include <exec/memory.h>
@@ -104,9 +109,30 @@ static int details(int row,aw_tp_place_t *p){
     AW_TpPlacesRow(one,0,p);
     return 1;
 }
+/* the place's own name of a row's LABEL: without its trailing " (...)" parts (the tags, " (not in this build yet)") */
+static void plain_name(const char *label,char *out,int size){
+    int n,k;
+    if(size<1)return;
+    for(n=0;label[n] && n<size-1;n++)out[n]=label[n];
+    out[n]=0;
+    while(n>2 && out[n-1]==')'){
+        for(k=n-2;k>0 && out[k]!='(';k--);
+        if(k<2 || out[k]!='(' || out[k-1]!=' ')break;
+        n=k-1;out[n]=0;
+    }
+}
 static void chosen(void *ctx,int row){
     aw_tp_place_t p;char command[64];(void)ctx;
     if(!details(row,&p)){Con_Printf("Teleport list: %s unreadable.\n",path);return;}
+    /* a named place of the game whose cells this image does not hold (DBG-TP-ALL-NAMED-PLACES-68; the box never shows
+     * it, a typed name finds it): said, refused through the one dbg tp refusal path, nothing moves (never a teleport
+     * into a cell the image does not hold) */
+    if(p.flags&AW_TP_ABSENT){
+        char plain[AW_TP_NAME];
+        plain_name(p.name,plain,sizeof(plain));
+        Con_Printf("%s is not in this build yet: this image does not hold its cells; you stay where you are.\n",plain);
+        AW_SceneTpAbsent(plain);return;
+    }
     if(p.flags&AW_TP_BEING){AW_TpBeingGo(&p);return;}
     if(AW_TpPlacesCommand(&p,command,sizeof(command))<0)return;
     Con_Printf("Teleport: %s\n",p.name);
@@ -375,6 +401,24 @@ static int nearest_kind(const char *kind,aw_tp_place_t *out){
     free(data);
     return found || n>0;
 }
+/* DBG-TP-ID-NO-FLOOR-STAIRS-73: a being of the loaded exterior far from the player (over BEING_NEAR) with no free spot
+ * beside it from where he stands. The exterior's collision is linked near the player only (chim_chunks.c Linkable:
+ * active, grafted, within the efrag horizon), so on the v0.0.73-dev6 image every one of the 48 spots beside a person
+ * 1,823 units off had "no floor" and the player stayed where he was. He is teleported to where it stands now (LOCAL, the
+ * original's units) and stood beside it on that arrival, as a row's teleport arrives: 1 so; 0 not (near, a free spot
+ * from here, or no teleport there: beside it from here, as before). */
+#define BEING_NEAR 512.0f
+static int far_beside(edict_t *p,edict_t *being,const float *local){
+    vec3_t delta,spot;float d;
+    VectorSubtract(being->v.origin,p->v.origin,delta);delta[2]=0;d=(float)sqrt(DotProduct(delta,delta));
+    if(d<=BEING_NEAR || free_spot(p,being,spot))return 0;
+    VectorCopy(local,want.point);want.active=1;
+    if(!AW_MapTeleportAt(local,1)){want.active=0;return 0;}
+    Con_Printf("Teleport: %s stands %.0f units off, past the ground loaded round you: to where it stands now\n",
+               want.name,d);
+    Cbuf_AddText("aw_tp_being_arrive\n");   /* a teleport inside the loaded map: no spawn follows */
+    return 1;
+}
 void AW_TpBeingGo(const aw_tp_place_t *row){
     aw_tp_place_t r=*row;edict_t *p=player(),*being;float point[3],here[3],local[3];
     if(!p){Con_Printf("dbg tp: start a game first.\n");return;}
@@ -396,7 +440,10 @@ void AW_TpBeingGo(const aw_tp_place_t *row){
             e=EDICT_NUM(i);
             if(!live_actor(e) || Q_strcasecmp((char *)edict_id(e),r.id) ||
                !AW_WorldToSource(sv.name,e->v.origin,local))continue;
-            if(fabs(local[0]-point[0])<2048 && fabs(local[1]-point[1])<2048){place_beside(p,e);return;}
+            if(fabs(local[0]-point[0])<2048 && fabs(local[1]-point[1])<2048){
+                if(!far_beside(p,e,local))place_beside(p,e);   /* far with no spot from here: to it, then beside */
+                return;
+            }
         }
     }
     want.active=1;
@@ -495,10 +542,10 @@ static int tpid_point(float *out){
 }
 /* An object's box (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74), in the running map's units:
  * its middle and three half axes (aw_listbox.h AW_BoxAim), and what it was read from. */
-enum {TPID_BOX_NONE,TPID_BOX_FOCUS,TPID_BOX_ROOM,TPID_BOX_PLACED,TPID_BOX_MAP,TPID_BOX_KINDS};
+enum {TPID_BOX_NONE,TPID_BOX_FOCUS,TPID_BOX_ROOM,TPID_BOX_PLACED,TPID_BOX_MAP,TPID_BOX_LEAF,TPID_BOX_KINDS};
 typedef struct tpid_box_s {float centre[3],axis[3][3];int from;} tpid_box_t;
 static const char *const tpid_box_words[TPID_BOX_KINDS]={"","the use key's own box","its room placement","its drawn model",
-                                                        "its map placement's drawn box"};
+                                                        "its map placement's drawn box","its leaf as it stands now"};
 /* A drawn shape measured by rays (PLACED 0: its room's placement box, aw_room_ray; 1: the model the placed list draws,
  * AW_PlacedRayRef): the ray down and up through the placed point give its top and bottom, then the rays along x and y
  * through the middle height its sides. 0 when one misses (not drawn so, a point outside its own box). */
@@ -527,11 +574,13 @@ static int measure_rays(int placed,unsigned long reference,const float *point,fl
  * room's drawn placement box, the model the placed list draws for it; for dbg tp id ref's placement of the map's own
  * (no row of the id table: a static outdoors), last, its record's drawn box (AW_TpMapBox; DBG-GOTO-REF-ONLY-TP-IDS-
  * PLACEMENTS-76). 0 none of them: then it is aimed at its placed point. Before, only a room's placement box was asked
- * and nothing outdoors. */
+ * and nothing outdoors. A hinged door first, by its leaf as it stands now (AW_HingedDoorBox,
+ * DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74): its room placement's box is the square round its hinge that holds every pose. */
 static int measure_box(const char *map,unsigned long reference,const float *point,tpid_box_t *box){
     float lo[3],hi[3];
     box->from=TPID_BOX_NONE;
     if(!reference)return 0;
+    if(AW_HingedDoorBox((unsigned)reference,box->centre,box->axis)){box->from=TPID_BOX_LEAF;return 1;}
     if(AW_PlacedBoxRef((unsigned)reference,box->centre,box->axis)){box->from=TPID_BOX_FOCUS;return 1;}
     if(map[0] && measure_rays(0,reference,point,lo,hi))box->from=TPID_BOX_ROOM;
     else if(measure_rays(1,reference,point,lo,hi))box->from=TPID_BOX_PLACED;
@@ -593,10 +642,16 @@ static int tpid_focus_here(const float *spot,const float *eye,const float *aim){
     tpid_focus.last=kind;
     return 0;
 }
+/* DBG-TP-DOOR-REACH-MISMATCH-74: the use key's own reach for the target, the one dbg interact judges by (aw_interact.h
+ * AW_InteractUseReach): a person's or creature's the talk reach, a door's the door focus reach (56), anything else the
+ * activation distance (48). Before, a door was stood and reported in the 48 of a thing while dbg interact took 56. */
+static float tpid_reach(void){
+    return AW_InteractUseReach(!tpid.object,tpid.object && tpid.kind==AW_TPI_DOOR,AW_ActivateDistance());
+}
 static int tpid_spot(edict_t *p,const tpid_box_t *box,const float *centre,float half_width,float half_height,int measured,
                      int focus,const float *cand,float *out,float *aim,int *why){
     vec3_t start,down,eye,to;trace_t t;float reach,allow,dist,in;int b;
-    reach=tpid.object?AW_ActivateDistance():(float)TPID_TALK_REACH;
+    reach=tpid_reach();
     *why=TPID_SPOT_BOX;
     for(b=0;b<2;b++){
         start[0]=cand[0];start[1]=cand[1];start[2]=centre[2]+(b?0:half_height+4)-p->v.mins[2];
@@ -716,8 +771,7 @@ static void tpid_arrived(edict_t *p,const float *centre,float half_width,const t
         else from[0]=0;
         Con_Printf("dbg tp id: facing %s %s (reference %lu, %s) at %ld %ld %ld, %.1f from the eye (%s reach %.0f)%s%s\n",
                    kind_word(tpid.kind),tpid.id,tpid.reference,measured?"its box measured":"its placed point",
-                   (long)aim[0],(long)aim[1],(long)aim[2],in,being?"talk":"use",
-                   being?(float)TPID_TALK_REACH:AW_ActivateDistance(),from,
+                   (long)aim[0],(long)aim[1],(long)aim[2],in,being?"talk":"use",tpid_reach(),from,
                    measured?"":"; no box of it in this scene (not the use key's own box, a room placement or a drawn "
                    "model): aimed at its placed point");
     }

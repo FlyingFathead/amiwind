@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The gym's Security station from a new game as Hors: 100 picks at a level 20 lock, 100 probes of a trap, 100 tries of both, then back with every gain
+#% title: Gym tour: Security station
 #% feature: stats-skills
 #% register: none
 #% todo: MACRO-LIBRARY-73

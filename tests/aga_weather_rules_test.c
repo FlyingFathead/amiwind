@@ -100,6 +100,52 @@ int main(void)
         assert(!AW_WeatherIsArrival(1,300.0,-200.0,0));
         assert(!AW_WeatherIsArrival(1,4096.0,0.0,0) && AW_WeatherIsArrival(1,4097.0,0.0,0));
         assert(AW_WeatherIsArrival(1,0,0,1) && AW_WeatherIsArrival(1,0,0,-1) && AW_WeatherIsArrival(1,0,0,8));
+        /* v0.0.76 (SKY-REDMOUNTAIN-BLUE-44): the hours are the game time between the readings, so the clock passing a
+         * full hour in ordinary play is no arrival (08:59:59 to 09:00:00 was one, and switched the weather at once every
+         * game hour); waiting an hour or more, a day's wrap and the clock running back still are */
+        assert(AW_WeatherHoursPassed(0,8*3600000+59*60000+59000,0,9*3600000)==0);
+        assert(!AW_WeatherIsArrival(1,0,0,AW_WeatherHoursPassed(0,8*3600000+59*60000+59000,0,9*3600000)));
+        assert(AW_WeatherHoursPassed(0,8*3600000,0,8*3600000+59*60000)==0);
+        assert(AW_WeatherHoursPassed(0,8*3600000,0,9*3600000)==1 && AW_WeatherHoursPassed(0,8*3600000,0,16*3600000)==8);
+        assert(AW_WeatherHoursPassed(3,23*3600000+59*60000,4,0)==0);
+        assert(AW_WeatherHoursPassed(3,23*3600000,4,30*60000)==1 && AW_WeatherHoursPassed(3,0,5,0)==48);
+        assert(AW_WeatherHoursPassed(4,0,3,23*3600000)==-1 && AW_WeatherIsArrival(1,0,0,AW_WeatherHoursPassed(4,0,3,0)));
+    }
+    {
+        /* v0.0.76 (SKY-REDMOUNTAIN-BLUE-44, seen again with v0.0.75: a blue sky in Red Mountain between blight storms):
+         * from a cloudy Ashlands into Red Mountain, back over the border and in again. The region's weather ends as the
+         * last one asked for: blight, never the Ashlands' cloudy queued on the way (before: the cloudy came in after the
+         * blight and stayed, as Red Mountain's weather did not change again). */
+        aw_weather_state_t s={AW_WEATHER_CLEAR,AW_WEATHER_NONE,AW_WEATHER_NONE,0.0,-1};
+        table.look[1].delta_milli=15;
+        AW_WeatherForce(&s,1);                                   /* the Ashlands' cloudy day */
+        AW_WeatherAddTransition(&s,AW_WEATHER_BLIGHT);           /* into Red Mountain */
+        AW_WeatherAdvance(&s,&table,5.0);
+        AW_WeatherAddTransition(&s,1);                           /* back over the border */
+        assert(s.next==AW_WEATHER_BLIGHT && s.queued==1);
+        AW_WeatherAddTransition(&s,AW_WEATHER_BLIGHT);           /* and in again: the cloudy is no longer asked for */
+        assert(s.current==1 && s.next==AW_WEATHER_BLIGHT && s.queued==AW_WEATHER_NONE);
+        AW_WeatherAdvance(&s,&table,300.0);
+        assert(s.current==AW_WEATHER_BLIGHT && s.next==AW_WEATHER_NONE && s.queued==AW_WEATHER_NONE);
+        /* every walk of a thousand such crossings ends on the weather of the region the player stands in */
+        {
+            int i,want=AW_WEATHER_BLIGHT;unsigned x=12345u;
+            AW_WeatherForce(&s,AW_WEATHER_BLIGHT);
+            for(i=0;i<1000;i++){
+                x=x*1103515245u+12345u;
+                want=(x>>16)&1?AW_WEATHER_BLIGHT:(int)((x>>17)%4);   /* Red Mountain, or one of the Ashlands' weathers */
+                AW_WeatherAddTransition(&s,want);
+                AW_WeatherAdvance(&s,&table,(double)((x>>20)%40));
+            }
+            AW_WeatherAddTransition(&s,AW_WEATHER_BLIGHT);
+            AW_WeatherAdvance(&s,&table,1000.0);
+            assert(s.current==AW_WEATHER_BLIGHT && s.next==AW_WEATHER_NONE && s.queued==AW_WEATHER_NONE);
+        }
+        /* Red Mountain's own roll is blight in every period (its record: blight 100, clear 0) */
+        {
+            int i;
+            for(i=0;i<5000;i++)assert(AW_WeatherOfRegion(&table,1,i*20/24,(i*20%24)*3600000)==AW_WEATHER_BLIGHT);
+        }
     }
     {
         /* AWW2 (WEATHER-AMBIENT-SUN-UNUSED-51): the ambient and sun stops after the fog stops; the land's tone is the

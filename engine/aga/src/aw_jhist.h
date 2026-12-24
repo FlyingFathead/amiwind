@@ -27,7 +27,9 @@ extern aw_jhist_t aw_jhist;
 int AW_JHistAdd(aw_jhist_t *h,uint32_t quest,int32_t stage,int32_t days,int32_t milliseconds);
 /* JOURNAL-LOWER-INDEX-ENTRY-64: a Journal command for QUEST at INDEX, its kept index CURRENT (OpenMW 0.53
  * mwdialogue/journalimp.cpp Journal::addEntry and quest.cpp Quest::addEntry, read, not copied). INDEX above CURRENT:
- * the entry is dated (once) and the kept index rises, with the notice. INDEX at or below CURRENT: the kept index stays;
+ * the entry is dated (once) and the kept index rises, with the notice; without a row for it (EXISTS 0,
+ * JOURNAL-NO-ROW-NOTICE-76: OpenMW's OpJournal sets the index alone) the kept index rises and nothing else happens
+ * (AW_JH_RAISE alone). INDEX at or below CURRENT: the kept index stays;
  * an entry not heard before (EXISTS: the journal table has a row for it) is dated, so the book applies its finished or
  * restart mark, with the notice; an entry already heard, or one without a row, does nothing. Returns AW_JH_RAISE
  * (the caller raises the kept index) and AW_JH_NOTICE ("Your journal has been updated."). SetJournalIndex does not

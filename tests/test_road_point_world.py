@@ -1,0 +1,524 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""A road point stood on counts as reached (GOTO-ROAD-POINT-UNDERFOOT-NOT-REACHED-76), judged on a build's real ground,
+and every road point of the macros read against it (tools/road_point_check.py).
+
+Leg 6 of the main quest's first rung (tests/macros/quests/main/chain_to_puzzle_box.awdbg, its fourth road point,
+`call quests/main/seg_road_point -5648 -45488 323`): on the v0.0.76-dev1 and v0.0.76-dev2 images the walk stood on the
+point and stopped "0 from it, in the way: nothing (it is overhead or underfoot)" four times, the last at map vf0930,
+Exterior, cell -1,-6 (Ascadian Isles Region), local -388 1939 97, global -5648 -45489 389, facing S 190, tilt 0 (the
+four places are STOPS below, from the run's done lines). The streamed
+crossing before it had brought the frame of cell -1,-6 into the CHIM window and kept the running map vf0930, whose
+terrain ends 44 map units short of the point: the walk read the map's terrain alone, took the point for one of another
+map, and a walk toward another map had no arrival but a map border. f42029e1e (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75) made the
+place in play the map's terrain OR a cell whose frame the window holds (aw_pathfind_rules.c AW_RouteInPlay) and gave
+the far walk the point's four checks (aw_interact_rules.c AW_InteractFarAtPoint); the v0.0.76-dev2 image (84e7854)
+was built without it.
+
+LegSixRoadPoint, on the build's baked standing hull (the clipnodes the engine traces the player's box through, read as
+tools/walk_route.py reads them) and with the engine's own rules (tests/aga_road_point_world.c, linked so that a tree
+without them does not build): the map's terrain alone does not hold the point; the window's cell of it is -1,-6, a
+frame of the build's world; with the window holding it the point is in play; under the point there is one floor, the
+land, at the point's own height (the road point's Z is the ground the road is on: tools/walk_route.py writes the floor
+under each point); at each of the four places the run stopped the player stood on that land, GROUND, and the point's
+four checks (aw_pathfind_rules.c AW_RoutePointCredit: its height over his box's middle, his state, its floor by the
+engine's surface probe, at it) count it, and the far walk's arrival takes it. On the dev2 tree's rules this module does
+not build (no AW_RouteInPlay, no AW_InteractFarAtPoint): there the walk had no arrival at this point. Then the rung's
+every road point judged twice, by tools/road_point_check.py and by the engine's rules for a walker standing on it: the
+same verdict.
+
+GatepassLegFour (MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76): the sweep's one point that would not count on the
+v0.0.76-dev2 build, the last road point of the walk through Ghostgate in rungs 76 and 80 (cell 2,5), typed off the
+master's land record and so 40 under the build's ground there (on that slope the floor the player's box rests on stands
+44 over the record's height). On the build its point now stands on the land, the only floor of its column, and both
+the sweep and the engine's rules count it; its old height both refuse.
+
+The units: the macro's (the original's global units, the debug HUD's) and the map's (a quarter of them; vf0930's origin
+z is 0). The point's Z is a floor's height; dbg goto point takes it as the HUD gives a place, the box's middle
+(aw_interact.c point_credit MIDDLE 1), so standing on it the point lies the box's half height (16.625 map units, 66.5
+of the original's) under his middle: "17 above it" in the done line, inside the height check's 33.25.
+
+The world tests are skipped unless AW_LOCALROUTE_WORLD names a build run folder or its chim-world (read only; the run
+folder also gives the region table, image/boot/id1/world/regions.awr). AW_LOCALROUTE_WORLD_REPORT names a file for
+the report:
+
+  AW_LOCALROUTE_WORLD=/vol/ws8/build/RUN PYTHONPATH=src:tools:tests python3 -B tools/run_tests.py -p test_road_point_world.py
+
+The rest runs everywhere: rpw_surface held to the engine's AW_PathfindPointSurface line by line, both ways; the sweep's
+rules on made-up ground (a point on its ground, a step over it, under it past the probe's reach, a bridge over the road,
+a point on the bridge, the water, no floor) and its reading of the macros and of the engine's numbers."""
+import ctypes
+import math
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'engine' / 'aga' / 'src'
+for _p in (ROOT / 'tools', ROOT / 'src'):          # src first: the package mwad, before tools/mwad.py
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+import road_point_check as R  # noqa: E402
+from player_hull import MAXS, MINS  # noqa: E402
+
+SCALE = 0.25                                   # map units per original unit
+CELL = 8192.0                                  # an exterior cell, original units
+MACRO = ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'chain_to_puzzle_box.awdbg'
+POINT = (-5648.0, -45488.0, 323.0)             # MACRO's leg 6, its fourth road point
+MAP = ('vf0930', 930)                          # the running map (its row in world/regions.awr)
+WINDOW_HELD = True                             # the run: "Scene ready: vf0931, 0 ms, streamed crossing (type 1),
+#                                                CHIM frame -1 -6" before the leg's walk (its console line 959)
+STOPS = (('try 1', (-5645.0, -45490.0, 388.0)), ('try 2', (-5649.0, -45486.0, 390.0)),
+         ('try 3', (-5646.0, -45489.0, 389.0)), ('try 4', (-5648.0, -45489.0, 389.0)))   # the run's done lines
+RUN_REACH = 43.0                               # the run's "within 43": AW_RoutePointReach at its speed and frame
+COVER_MARGIN = 24.0                            # aw_world.c AW_WorldContains: the cover less 24
+MARGIN_PAST = 44.0                             # the run's image: the point 44 past vf0930's terrain
+HALF_W = MAXS[0]                               # the box's half width (p->v.maxs[0])
+HALF = -MINS[2]                                # its half height
+GATEPASS_MACROS = tuple(ROOT / 'tests' / 'macros' / 'quests' / 'main' / (name + '.awdbg') for name in (
+    'from_ghostgate_blessed_to_ghostfence', 'from_ghostgate_blessed_to_ghostfence_unmarked',
+    'from_keening_sold_to_facility'))          # rung 76, its fallback without the Mark, rung 80
+GATEPASS_LEG4 = (20848.0, 41290.0)             # their stage gatepass's leg 4 end, x y (MACRO-ROAD-POINT-UNDER-LAND-...)
+GATEPASS_LEG4_WAS = 1316.0                     # its height until v0.0.76: 40 under the build's ground there
+GATEPASS_CELL = (2, 5)                         # north of Ghostgate, inside the Ghostfence (Red Mountain Region)
+
+
+def region_row(run, index):
+    """(name, origin xyz, core, cover) of row INDEX of RUN's world/regions.awr (AWR2, 52-byte rows from 64)"""
+    for cand in (Path(run) / 'image' / 'boot' / 'id1' / 'world' / 'regions.awr',
+                 Path(run).parent / 'image' / 'boot' / 'id1' / 'world' / 'regions.awr'):
+        if cand.is_file():
+            raw = cand.read_bytes()
+            break
+    else:
+        raise unittest.SkipTest('no image/boot/id1/world/regions.awr beside %s' % run)
+    if raw[:4] != b'AWR2' or index >= struct.unpack_from('<I', raw, 4)[0]:
+        raise AssertionError('not a region table with row %d' % index)
+    off = 64 + index * 52
+    v = struct.unpack_from('<11f', raw, off + 8)
+    return raw[off:off + 8].rstrip(b'\0').decode('ascii'), v[0:3], v[3:7], v[7:11]
+
+
+FLOOR_FN = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_float, ctypes.c_float, ctypes.c_float,
+                            ctypes.c_float, ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float),
+                            ctypes.POINTER(ctypes.c_int))
+SWEEP_FN = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_float),
+                            ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_int))
+
+
+def build(tmp):
+    lib = Path(tmp) / 'librpw.so'
+    cmd = ['cc', '-std=gnu89', '-O1', '-fPIC', '-shared', '-Wall', '-Wextra', '-Wno-unused-parameter', '-I' + str(SRC),
+           str(ROOT / 'tests' / 'aga_road_point_world.c'), str(SRC / 'aw_localroute.c'),
+           str(SRC / 'aw_pathfind_rules.c'), str(SRC / 'aw_interact_rules.c'), str(SRC / 'aw_listbox_rules.c'),
+           str(SRC / 'aw_aimpoint_rules.c'), str(SRC / 'mathlib.c'), '-lm', '-Wl,--no-undefined', '-o', str(lib)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        raise AssertionError('the rules this judges by do not build here (a tree before f42029e1e has no '
+                             'AW_RouteInPlay and no AW_InteractFarAtPoint):\n' + r.stdout + r.stderr)
+    lib = ctypes.CDLL(str(lib))
+    lib.rpw_number.restype = ctypes.c_float
+    lib.rpw_number.argtypes = [ctypes.c_char_p]
+    lib.rpw_enum.argtypes = [ctypes.c_char_p]
+    lib.rpw_state.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_float]
+    lib.rpw_credit.argtypes = [ctypes.c_float] * 5 + [ctypes.c_int] * 4
+    for f in (lib.rpw_state_name, lib.rpw_credit_name, lib.rpw_surface_name):
+        f.restype = ctypes.c_char_p
+    lib.rpw_reach.restype = lib.rpw_at.restype = ctypes.c_float
+    lib.rpw_reach.argtypes = [ctypes.c_float] * 3
+    lib.rpw_at.argtypes = [ctypes.c_float]
+    lib.rpw_far_at_point.argtypes = [ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_int]
+    lib.rpw_surface.argtypes = [ctypes.POINTER(ctypes.c_float), ctypes.c_float, ctypes.c_float,
+                                ctypes.POINTER(ctypes.c_float), ctypes.c_int, ctypes.POINTER(ctypes.c_float),
+                                ctypes.POINTER(ctypes.c_int)]
+    return lib
+
+
+class Judge:
+    """The engine's verdict for a walker whose box's middle stands at STAND (map units) on a floor of upright NZ, the
+    point at POINT (map units, a box middle's height as dbg goto point takes it): (state, first, surface, verdict,
+    far) as aw_interact.c point_credit and far_at_point reach them"""
+
+    def __init__(self, lib):
+        self.lib = lib
+        self.at = lib.rpw_at(HALF_W)
+        self.walkable, self.any_valid = lib.rpw_enum(b'expect_walkable'), lib.rpw_enum(b'expect_any_valid')
+
+    def __call__(self, stand, nz, point):
+        lib = self.lib
+        state = lib.rpw_state(1, 0, nz)
+        flat = math.hypot(point[0] - stand[0], point[1] - stand[1])
+        dz = point[2] - stand[2]                               # aw_interact.c point_credit, MIDDLE 1
+        expect = self.walkable if point[2] > R.SEA else self.any_valid   # place_expect: its middle in the water
+        first = lib.rpw_credit(flat, flat, dz, RUN_REACH, self.at, 1, state, expect, lib.rpw_enum(b'surf_unprobed'))
+        floor_z, kind = ctypes.c_float(), ctypes.c_int()
+        surface = lib.rpw_surface((ctypes.c_float * 3)(*stand), HALF, HALF_W, (ctypes.c_float * 3)(*point), 1,
+                                  ctypes.byref(floor_z), ctypes.byref(kind))
+        verdict = lib.rpw_credit(flat, flat, dz, RUN_REACH, self.at, 1, state, expect, surface)
+        far = lib.rpw_far_at_point(1, flat, RUN_REACH, lib.rpw_counts(verdict))
+        return dict(state=lib.rpw_state_name(state).decode(), first=first, surface=surface, verdict=verdict, far=far,
+                    flat=flat, dz=dz, floor=floor_z.value, counts=bool(lib.rpw_counts(verdict)),
+                    words='%s; %.1f from it on the level (at %.2f), %.1f %s it; first %s; the surface probe: %s (its '
+                          'floor %.1f original); the four checks: %s; the far walk\'s arrival: %s' % (
+                              lib.rpw_state_name(state).decode(), flat, self.at, abs(dz),
+                              'above' if dz < 0 else 'below', lib.rpw_credit_name(first).decode(),
+                              lib.rpw_surface_name(surface).decode(), floor_z.value / SCALE,
+                              lib.rpw_credit_name(verdict).decode(), 'reached' if far else 'no'))
+
+
+class WorldCase(unittest.TestCase):
+    """The build's world (AW_LOCALROUTE_WORLD) and the engine's rules over it, read once per class; the class's report
+    printed at its end and written to AW_LOCALROUTE_WORLD_REPORT (the second class's after the first's). No tests of
+    its own: the world classes below take it"""
+    reported = []
+
+    @classmethod
+    def setUpClass(cls):
+        from test_local_route_world import World
+        from walk_route import world_folder
+        cls.run_folder = os.environ['AW_LOCALROUTE_WORLD']
+        cls.world = World(cls.run_folder)
+        cls.folder = Path(world_folder(cls.run_folder))
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.lib = build(cls.tmp.name)
+        cls.callbacks = (FLOOR_FN(cls.world.floor), SWEEP_FN(cls.world.sweep))
+        cls.lib.rpw_probes(*cls.callbacks)
+        cls.judge = Judge(cls.lib)
+        cls.out = []
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+        report = '\n'.join(cls.out)
+        print(report)
+        if os.environ.get('AW_LOCALROUTE_WORLD_REPORT'):
+            with open(os.environ['AW_LOCALROUTE_WORLD_REPORT'], 'a' if WorldCase.reported else 'w',
+                      encoding='utf-8') as f:
+                f.write(report + '\n')
+            WorldCase.reported.append(cls.__name__)
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_WORLD'), 'AW_LOCALROUTE_WORLD names no build (its CHIM world)')
+class LegSixRoadPoint(WorldCase):
+    def test_1_stood_on_it_counts(self):
+        lib, world, out, n = self.lib, self.world, self.out, self.lib.rpw_number
+        self.assertAlmostEqual(n(b'point_floor'), 2 * HALF, places=3)   # the engine's height is the hull's
+        # 1. the place in play: the running map's terrain alone, then the window's cell
+        name, origin, _core, cover = region_row(self.folder, MAP[1])
+        self.assertEqual(name, MAP[0])
+        local = [POINT[k] * SCALE - origin[k] for k in range(3)]
+        in_map = all(cover[k] + COVER_MARGIN <= local[k] < cover[k + 2] - COVER_MARGIN for k in range(2))
+        past = max(cover[0] + COVER_MARGIN - local[0], local[0] - (cover[2] - COVER_MARGIN),
+                   cover[1] + COVER_MARGIN - local[1], local[1] - (cover[3] - COVER_MARGIN))
+        home = (math.floor(origin[0] / SCALE / CELL), math.floor(origin[1] / SCALE / CELL))
+        unit = CELL * SCALE                     # chim_chunks.c ChimChunks_WindowCell: CHIM_CELL_UNITS
+        cell = (home[0] + math.floor((local[0] + unit / 2) / unit), home[1] + math.floor((local[1] + unit / 2) / unit))
+        frames = {c for c, _ in world.baked.frames}
+        in_play = lib.rpw_in_play(int(in_map), 1, int(WINDOW_HELD))
+        out.append('the point global %d %d %d: %s local %.0f %.0f %.0f, %.0f past its terrain (the cover less %g); '
+                   'the window\'s cell of it %d,%d (home %d,%d), a frame of the world: %s; in play: %s' % (
+                       *POINT, MAP[0], *local, past, COVER_MARGIN, *cell, *home, cell in frames,
+                       'yes' if in_play else 'no'))
+        self.assertFalse(in_map, 'the map\'s terrain holds the point: not the run\'s case')
+        self.assertAlmostEqual(past, MARGIN_PAST, delta=1.0)
+        self.assertEqual(cell, (-1, -6))
+        self.assertIn(cell, frames)
+        self.assertEqual(in_play, 1, 'the point is not in play: the walk to it is a walk toward another map')
+        # 2. the ground under the point: one floor, the land, at its height
+        x, y, z = (v * SCALE for v in POINT)
+        col = R.floors(world.baked.trace, x, y, z + R.REACH, z - R.REACH, HALF)
+        out.append('floors under the point (feet, original units): %s' % '; '.join(
+            '%.1f on %s, upright %.3f' % (f[0] / SCALE, f[1], f[2]) for f in col))
+        self.assertEqual(len(col), 1, out[-1])
+        feet, ref, nz = col[0]
+        self.assertTrue(ref.startswith('chunk'), 'the floor under it is no land: %s' % ref)
+        self.assertGreaterEqual(nz, n(b'walkable_z'))
+        self.assertLessEqual(abs(feet - z), n(b'step_height'), 'the road point\'s Z is more than a step off its ground')
+        # 3. at each place the run stopped: standing there, his state, the four checks, the far walk's arrival
+        for label, stop in STOPS:
+            sx, sy = stop[0] * SCALE, stop[1] * SCALE
+            mid = world.stand(sx, sy, stop[2] * SCALE)
+            self.assertIsNotNone(mid, '%s: no place to stand' % label)
+            zz, nn, bb = [0.0], [0.0], [0]
+            kind = world.floor(None, sx, sy, mid + 1, mid - 8, zz, nn, bb)
+            self.assertEqual(kind, lib.rpw_enum(b'lr_open'), '%s: not standing on a floor' % label)
+            self.assertEqual(bb[0], -1, '%s: standing on an object, not the land' % label)
+            j = self.judge((sx, sy, mid), nn[0], (x, y, z))
+            out.append('%s, global %d %d (his middle %.1f, feet %.1f original): %s' % (
+                label, stop[0], stop[1], mid / SCALE, (mid - HALF) / SCALE, j['words']))
+            self.assertEqual(j['state'], 'GROUND', out[-1])
+            self.assertEqual(j['first'], lib.rpw_enum(b'credit_probe'), out[-1])
+            self.assertEqual(lib.rpw_surface_name(j['surface']).decode(), 'its floor', out[-1])
+            self.assertEqual(j['verdict'], lib.rpw_enum(b'credit_reached'), out[-1])
+            self.assertEqual(j['far'], 1, out[-1])
+        # 4. the sweep's verdict at the point is the engine's
+        r = R.judge(world.baked.trace, POINT, R.engine_numbers())
+        out.append('tools/road_point_check.py at it: %s (%s)' % ('counts' if r['counts'] else 'NOT COUNTED', r['why']))
+        self.assertTrue(r['counts'], out[-1])
+
+    def test_2_the_rungs_points_judged_as_the_engine_does(self):
+        """Every road point of the rung (AW_ROAD_POINT_MACROS: of every macro under that folder): the sweep's verdict
+        against the engine's for a walker standing on its ground at its x y (his middle a half height over the floor
+        the sweep takes as its ground)"""
+        n = R.engine_numbers()
+        if os.environ.get('AW_ROAD_POINT_MACROS'):
+            points = [p for _, _, p in R.road_points(os.environ['AW_ROAD_POINT_MACROS'])]
+        else:
+            points = [p for path, _, p in R.road_points(MACRO.parent) if path == MACRO]
+        self.assertGreater(len(points), 100)
+        differ, counted = [], 0
+        for p in sorted(set(points)):
+            r = R.judge(self.world.baked.trace, p, n)
+            if r['ground'] is None or r['counts'] is None:
+                continue
+            x, y, z = (v * SCALE for v in p)
+            feet, _ref, nz = r['ground']
+            j = self.judge((x, y, feet + HALF), nz, (x, y, z))
+            counted += j['counts']
+            if j['counts'] != r['counts']:
+                differ.append('%d %d %d: the sweep %s (%s), the engine %s' % (
+                    *p, r['counts'], r['why'], j['words']))
+        self.out.append('%s: %d road points (%d distinct): %d counted by the engine\'s rules standing on their '
+                        'ground; %d judged otherwise by the sweep%s' % (
+                            os.environ.get('AW_ROAD_POINT_MACROS') or 'the rung', len(points), len(set(points)),
+                            counted, len(differ), ''.join('\n  ' + d for d in differ)))
+        self.assertEqual(differ, [], self.out[-1])
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_WORLD'), 'AW_LOCALROUTE_WORLD names no build (its CHIM world)')
+class GatepassLegFour(WorldCase):
+    """MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76 on a build: the last road point of the walk through Ghostgate (stage
+    gatepass, leg 4 of 4, out north of the gate building: map vf1185, Exterior, cell 2,5, Red Mountain Region) in rung
+    76, its fallback without the Mark and rung 80 is one point; under it the land is the only floor, within a step of
+    it; the sweep and the engine's rules for a walker standing there count it. The height it had until v0.0.76 (1316,
+    typed off the master's land record, 1312 there) lies 40 under that ground on the v0.0.76-dev2 build: neither
+    counts it (the surface probe from its height finds another floor), so the rule this test leans on still refuses
+    the old point."""
+
+    def test_the_point_counts_stood_on_and_its_old_height_does_not(self):
+        n, out = R.engine_numbers(), self.out
+        step = n['AW_LR_STEP_HEIGHT']
+        calls = [(path, i, p) for path, i, p in R.road_points(GATEPASS_MACROS[0].parent)
+                 if path in GATEPASS_MACROS and p[:2] == GATEPASS_LEG4]
+        self.assertEqual(sorted(path.name for path, _, _ in calls), sorted(m.name for m in GATEPASS_MACROS),
+                         'one call of the point in each of the three macros')
+        points = {p for _, _, p in calls}
+        self.assertEqual(len(points), 1, 'the three macros give the point different heights: %s' % sorted(points))
+        point = points.pop()
+        x, y, z = (v * SCALE for v in point)
+        cell = (math.floor(point[0] / CELL), math.floor(point[1] / CELL))
+        self.assertEqual(cell, GATEPASS_CELL)
+        self.assertIn(cell, {c for c, _ in self.world.baked.frames})
+        col = R.floors(self.world.baked.trace, x, y, z + R.REACH, z - R.REACH, HALF)
+        out.append('gatepass leg 4 end, global %d %d %d (%s): floors under it (feet, original units): %s' % (
+            *point, ', '.join('%s:%d' % (path.name, i) for path, i, _ in calls),
+            '; '.join('%.1f on %s, upright %.3f' % (f[0] / SCALE, f[1], f[2]) for f in col)))
+        self.assertEqual(len(col), 1, out[-1])
+        feet, ref, nz = col[0]
+        self.assertTrue(ref.startswith('chunk'), 'the floor under it is no land: %s' % ref)
+        self.assertLessEqual(abs(feet - z), step, 'the point is more than a step off its ground: ' + out[-1])
+        r = R.judge(self.world.baked.trace, point, n)
+        j = self.judge((x, y, feet + HALF), nz, (x, y, z))
+        out.append('  the sweep: %s (%s); the engine standing on it: %s' % (
+            'counts' if r['counts'] else 'NOT COUNTED', r['why'], j['words']))
+        self.assertTrue(r['counts'], out[-1])
+        self.assertTrue(j['counts'], out[-1])
+        old = point[:2] + (GATEPASS_LEG4_WAS,)
+        r = R.judge(self.world.baked.trace, old, n)
+        j = self.judge((x, y, feet + HALF), nz, (x, y, old[2] * SCALE))
+        out.append('  its old height %d, %.0f under that ground: the sweep %s (%s); the engine: %s' % (
+            old[2], feet / SCALE - old[2], 'counts' if r['counts'] else 'NOT COUNTED', r['why'], j['words']))
+        self.assertFalse(r['counts'], out[-1])
+        self.assertIn('FLOOR: the surface probe finds another floor', r['why'])
+        self.assertFalse(j['counts'], out[-1])
+
+
+def body(text, head):
+    start = text.index(head)
+    return text[start:text.index('\n}\n', start) + 3]
+
+
+class SurfaceMirror(unittest.TestCase):
+    """rpw_surface is the engine's AW_PathfindPointSurface over the probes: the same lines, both ways (a change on
+    either side fails here until the other follows); and the sweep's probe takes the same numbers"""
+    MAP = (('lr_floor(&lr_who,', 'io.floor(io.context,'), ('&lr_io,', '&io,'), ('p->v.origin', 'origin'),
+           ('p->v.maxs[0]', 'half_w'), ('VectorCopy(origin,end);', 'memcpy(end,origin,sizeof(end));'))
+
+    @staticmethod
+    def lines(text):
+        keep = []
+        for line in re.sub(r'/\*.*?\*/', '', text, flags=re.S).splitlines():
+            line = line.strip()
+            if line and not line.startswith(('int ', 'float ', '{', '}')) and 'lr_scene_now' not in line and \
+                    'lr_probes' not in line:
+                keep.append(line)
+        return keep
+
+    def test_the_probe_is_the_engines(self):
+        engine = body((SRC / 'aw_pathfind.c').read_text(encoding='latin-1'), 'int AW_PathfindPointSurface(')
+        shim = body((ROOT / 'tests' / 'aga_road_point_world.c').read_text(encoding='utf-8'), 'int rpw_surface(')
+        mine = self.lines(engine)
+        for a, b in self.MAP:
+            mine = [line.replace(a, b) for line in mine]
+        self.assertEqual(mine, self.lines(shim))
+        # the sweep's first part of it (tools/road_point_check.py probe): the same range at the point (MIDDLE 1)
+        self.assertIn('top=o+AW_LR_STEP_HEIGHT+AW_LR_RISE_MARGIN+(middle?half:0);', mine)
+        self.assertIn('bottom=o-AW_PF_POINT_FLOOR-(middle?half:0);', mine)
+        self.assertIn('if(k==AW_LR_SOLID)k=io.floor(io.context,point[0],point[1],o,bottom,&z,&nz,&blocker);', mine)
+        self.assertIn('if(k==AW_LR_SOLID){have=1;z=o;}', mine)
+        tool = (ROOT / 'tools' / 'road_point_check.py').read_text(encoding='utf-8')
+        self.assertIn("top = z + n['AW_LR_STEP_HEIGHT'] + n['AW_LR_RISE_MARGIN'] + half", tool)
+        self.assertIn("bottom = z - n['AW_PF_POINT_FLOOR'] - half", tool)
+        self.assertIn('for start in (top, z):', tool)
+        # a goto point is judged as a box middle's height (point_credit MIDDLE 1 in spot_frame and far_at_point)
+        glue = (SRC / 'aw_interact.c').read_text(encoding='latin-1')
+        self.assertEqual(glue.count('credit=point_credit(p,ix.aim,1,NULL,IX_SPOT_KEY,'), 2)
+        self.assertEqual(glue.count('credit=point_credit(p,at,1,NULL,IX_SPOT_KEY,'), 1)
+
+
+class Ground:
+    """Made-up ground for the sweep (map units, the box already grown in, as the baked standing hull is): the land at
+    LAND under a box middle's HALF, and SOLIDS (x0, y0, x1, y1, z0, z1, reference) in the box middle's space; traced by
+    quarter-unit steps as tests/test_walk_route.py's Scene"""
+
+    def __init__(self, land=80.0, solids=()):
+        self.land, self.solids = land, list(solids)
+
+    def solid(self, p):
+        for b in self.solids:
+            if b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and b[4] <= p[2] <= b[5]:
+                return b
+        return 'chunk 0,0' if p[2] < self.land + HALF else None
+
+    def trace(self, s, e):
+        n = max(1, int(math.dist(s, e) / 0.25))
+        for k in range(n + 1):
+            p = tuple(s[i] + (e[i] - s[i]) * k / n for i in range(3))
+            what = self.solid(p)
+            if what is not None:
+                return {'fraction': (k - 1) / n if k else 0.0, 'normal': (0.0, 0.0, 1.0),
+                        'reference': what if what == 'chunk 0,0' else what[6]}
+        return None
+
+
+class SweepRules(unittest.TestCase):
+    N = R.engine_numbers()
+
+    def verdict(self, ground, z_original):
+        return R.judge(ground.trace, (0.0, 0.0, z_original), self.N)
+
+    def test_the_engines_numbers(self):
+        self.assertAlmostEqual(self.N['AW_PF_POINT_FLOOR'], 2 * HALF, places=3)
+        self.assertEqual(self.N['AW_LR_STEP_HEIGHT'], 8.5)
+        self.assertEqual(self.N['AW_LR_WALKABLE_Z'], 0.69)
+        self.assertEqual(self.N['AW_PF_SURF_SAME_Z'], 2.0)
+        self.assertEqual(self.N['AW_LR_RISE_MARGIN'], 0.5)
+
+    def test_on_its_ground_counts(self):
+        r = self.verdict(Ground(), 320)
+        self.assertTrue(r['counts'], r['why'])
+        self.assertEqual(r['flags'], [])
+        self.assertLess(abs(r['d']), 1.5)
+        self.assertEqual(r['ground'][1], 'chunk 0,0')
+
+    def test_a_step_over_it_counts_and_is_listed(self):
+        r = self.verdict(Ground(), 360)       # 40 over its ground: past a step (34), within the height check
+        self.assertTrue(r['counts'], r['why'])
+        self.assertEqual(r['flags'], ['off a step'])
+        r = self.verdict(Ground(), 386)       # its Z the box's middle standing there (a place off the HUD)
+        self.assertTrue(r['counts'], r['why'])
+        self.assertEqual(r['flags'], ['off a step', 'its Z a box middle (a place off the HUD), not the floor'])
+
+    def test_a_passage_under_the_land(self):
+        """A floor under the land within the probe's reach (a tunnel, a gate's arch): the point on it counts there,
+        and is listed as counted on a floor other than the nearest to its Z"""
+        cave = (-64.0, -64.0, 64.0, 64.0, 60.0, 90.0, None)    # free space, carved out of the land below
+        g = Ground()
+        land = g.solid
+
+        def solid(p):
+            if cave[0] <= p[0] <= cave[2] and cave[1] <= p[1] <= cave[3] and cave[4] <= p[2] <= cave[5]:
+                return None
+            return land(p)
+        g.solid = solid
+        # 60 under the land, 87 over the passage's floor (60 - 16.625 map units): the probe's start over it is in the
+        # land, from its own height it finds the passage; standing on the land it would find another floor
+        r = self.verdict(g, 260)
+        self.assertEqual(len(r['floors']), 2)
+        for got, want in zip([f[0] for f in r['floors']], [80.0, 60.0 - HALF]):
+            self.assertAlmostEqual(got, want, delta=0.3)      # the made-up trace's quarter-unit steps
+        self.assertTrue(r['counts'], r['why'])
+        self.assertAlmostEqual(r['ground'][0], 60.0 - HALF, delta=0.3)
+        self.assertEqual(r['flags'], ['off a step', 'the floor nearest its Z is not the one it counts on'])
+
+    def test_under_it_within_the_probes_reach_counts(self):
+        r = self.verdict(Ground(), 290)       # 30 under: the probe starts over his middle (9 map units' slack)
+        self.assertTrue(r['counts'], r['why'])
+        self.assertEqual(r['flags'], [])
+
+    def test_under_it_past_the_probes_reach_is_not_counted(self):
+        r = self.verdict(Ground(), 260)       # 60 under: the probe starts inside the land, from the point: solid
+        self.assertFalse(r['counts'])
+        self.assertIn('FLOOR: the surface probe finds another floor', r['why'])
+        self.assertIn('off a step', r['flags'])
+
+    def test_a_bridge_over_the_road(self):
+        bridge = (-64.0, -64.0, 64.0, 64.0, 133.375, 171.625, 'bridge 1')   # its deck 150 to 155, 70 over the land
+        r = self.verdict(Ground(solids=[bridge]), 320)
+        self.assertTrue(r['counts'], r['why'])
+        self.assertEqual([f[1] for f in r['floors']], ['bridge 1', 'chunk 0,0'])
+        self.assertEqual(r['ground'][1], 'chunk 0,0')
+        on = self.verdict(Ground(solids=[bridge]), 620)   # a point on the deck: counts, on a placed model
+        self.assertTrue(on['counts'], on['why'])
+        self.assertIn('on a placed model (bridge 1)', on['flags'])
+
+    def test_the_water_and_no_floor(self):
+        r = self.verdict(Ground(land=-40.0), -160)
+        self.assertIsNone(r['counts'])                  # a swim's: not judged by the walk's rules
+        self.assertIn('in the water', r['flags'])
+        r = self.verdict(Ground(land=-5000.0), 320)
+        self.assertFalse(r['counts'])
+        self.assertIn('no floor', r['flags'])
+
+    def test_shipped_with_the_builder(self):
+        listed = (ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8')
+        for name in ('tools/road_point_check.py', 'tests/test_road_point_world.py', 'tests/aga_road_point_world.c'):
+            self.assertIn('"%s"' % name, listed, '%s is not in tools/release-files.json' % name)
+        docs = (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
+        self.assertIn('`tools/road_point_check.py --world BUILD`', docs)
+
+    def test_the_macros_calls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / 'quests'
+            d.mkdir()
+            (d / 'a.awdbg').write_text('# call quests/main/seg_road_point 1 2 3\ncall quests/main/seg_road_point 304 '
+                                       '-60496 1086\n  call quests/main/seg_road_point -5648 -45488 323  # leg 6\n'
+                                       'call quests/main/seg_road_point 1 2\ndbg goto point 1 2 3 run path\n'
+                                       # an escort's point (ESCORT-FOLLOW-QUESTS-IN-PLAY-74): the follower named after
+                                       # it, quoted when it has a space; without one it is no call
+                                       'call quests/side/seg_follower_road_point -1552 -57200 1149 itermerel\n'
+                                       'call quests/side/seg_follower_road_point 5 6 7 "sinnammu mirpal"  # a leg\n'
+                                       'call quests/side/seg_follower_road_point 1 2 3\n',
+                                       encoding='utf-8')
+            got = R.road_points(tmp)
+        self.assertEqual([(p.name, i, xyz) for p, i, xyz in got],
+                         [('a.awdbg', 2, (304.0, -60496.0, 1086.0)), ('a.awdbg', 3, (-5648.0, -45488.0, 323.0)),
+                          ('a.awdbg', 6, (-1552.0, -57200.0, 1149.0)), ('a.awdbg', 7, (5.0, 6.0, 7.0))])
+        # the library's own: the rung's leg 6 point among them (line 259 in the dev2 image, 260 since a menu row), and
+        # every road point of the Mages Guild's escort of Itermerel to Pelagiad
+        lib = R.road_points(ROOT / 'tests' / 'macros')
+        self.assertIn(POINT, [p for path, _, p in lib if path == MACRO])
+        escort = ROOT / 'tests' / 'macros' / 'quests' / 'guilds' / 'itermerel_to_pelagiad.awdbg'
+        said = [x for x in escort.read_text(encoding='utf-8').splitlines()
+                if x.startswith(('call quests/side/seg_follower_road_point ', 'call quests/main/seg_road_point '))]
+        self.assertEqual(len([p for path, _, p in lib if path == escort]), len(said))
+        self.assertGreater(sum(1 for x in said if 'seg_follower_road_point' in x), 70)
+
+
+if __name__ == '__main__':
+    unittest.main()

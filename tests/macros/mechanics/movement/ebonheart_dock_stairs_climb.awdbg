@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Ebonheart's dock stairs run up from the water to the dock by the run key, no jump, the view level: the run ends on the dock's floor within 12 s, by the walk's own checks
+#% title: Run up Ebonheart dock stairs
 #% feature: movement
 #% register: none
 #% todo: GOTO-POINT-COUNTED-WHILE-BLOCKED-75

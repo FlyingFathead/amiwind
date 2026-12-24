@@ -436,7 +436,8 @@ class EngineSmokeTests(unittest.TestCase):
         calls that never finished."""
         source = (ROOT / 'tools/engine_smoke.py').read_text()
         self.assertIn("trace_line = 'aw_loadtrace 1\\\\n' if args.load_trace else ''", source)
-        self.assertIn("printf 'aw_remote 1\\\\n{trace_line}' > /tmp/autoexec.cfg", source)
+        self.assertIn("printf 'aw_remote 1\\\\n{period_line}{trace_line}' > /tmp/autoexec.cfg", source)
+        # (the remote console's look period goes before it when asked: --remote-period, tests/test_remote_period.py)
         self.assertIn("f'LOADTRACE={int(args.load_trace)}'", source)
         self.assertIn("default=os.environ.get('AW_SMOKE_LOAD_TRACE') == '1'", source)
         self.assertIn('trace = load_trace()', engine_smoke.STALL_PY)
@@ -547,7 +548,7 @@ class EngineSmokeTests(unittest.TestCase):
                 self.run_main(*common)
             self.assertNotIn('id1/saves', ' '.join(str(a) for c in calls for a in c))
         src = (ROOT / 'tools/engine_smoke.py').read_text(encoding='utf-8')
-        self.assertIn("macro_library.Library().session_text(args.macro, saves=args.saves_in)", src)
+        self.assertIn("lib.session_text(args.macro, saves=args.saves_in, equiv=args.equiv)", src)
 
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_probe_parses(self):
@@ -1331,6 +1332,121 @@ class ScriptedSessionTests(unittest.TestCase):
                                   text=True, timeout=60, input='')
         self.assertNotIn('finish', done.stdout, done.stdout + done.stderr)
         self.assertTrue(done.stdout.rstrip().endswith('played'), done.stdout + done.stderr)
+
+    # SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76: the in-play wait against a fake game on a fake clock (one sleep = one second)
+    INPLAY_STUBS = ('K=1\nN=0\nsleep(){ N=$((N+1)); }\nalive(){ return 0; }\nlog(){ echo "log $*"; }\n'
+                    'finish(){ echo "finish $1"; exit 0; }\n')
+
+    def run_inplay(self, fake_st, env=None):
+        """The probe's inplay (and its helpers) in sh with the fake state FAKE_ST and a stall stub that names its
+        message, its second word and the clock: the shell's output lines."""
+        text = engine_smoke.PROBE
+        start = text.index('# inplay WHAT')
+        block = text[start:text.index('# stall:', start)]
+        stubs = self.INPLAY_STUBS + 'stall(){ echo "stall $1 [${2:-}] at $N"; exit 0; }\n' + fake_st + '\n'
+        done = subprocess.run(['sh', '-c', stubs + block + 'inplay seyda; echo "returned at $N"\n'], capture_output=True,
+                              text=True, timeout=120, env=dict(os.environ, **(env or {})))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.splitlines()
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_inplay_waits_while_a_slow_signon_moves(self):
+        """SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76: a client signon that reaches 4 after 35 s while the state file's ticks move
+        (the busy heartbeat of a long load frame) is in play: the wait went on past the old fixed 30 s and says so. The
+        old inplay stopped it at 30 s as not in play (the v0.0.76-dev2 main quest session)."""
+        lines = self.run_inplay('st(){ case "$1" in ticks) echo $((1000 + N*20));; signon) [ $N -ge 35 ] && echo 4 || echo 3;;'
+                                ' world_leafs) echo 620;; screen) echo game;; map) echo maps/seyda-chim.chim;;'
+                                ' local) echo "16 44 76";; esac; }')
+        self.assertIn('log in-play wait extended: seyda in play after 35 s, 5 s past the window of 30 s, while the load '
+                      'moved (ticks 1000 -> 1700, signon 3 -> 4, world leaves 620 -> 620)', lines)
+        self.assertIn('log in play: seyda (map maps/seyda-chim.chim, 620 leaves, local 16 44 76)', lines)
+        self.assertEqual(lines[-1], 'returned at 35', lines)
+        self.assertFalse([l for l in lines if l.startswith(('stall', 'finish'))], lines)
+        # a signon that moves (2, then 3 at 20 s, then 4 at 45 s) with the ticks standing still is a moving load too
+        lines = self.run_inplay('st(){ case "$1" in ticks) echo 7;; signon) [ $N -ge 45 ] && echo 4 || { [ $N -ge 20 ] && echo 3 || echo 2; };;'
+                                ' world_leafs) echo 620;; screen) echo game;; map) echo maps/seyda-chim.chim;;'
+                                ' local) echo "16 44 76";; esac; }')
+        self.assertEqual(lines[-1], 'returned at 45', lines)
+        # the ceiling: a load whose ticks move for ever without play stops at 150 s, the smoke's own load limit
+        lines = self.run_inplay('st(){ case "$1" in ticks) echo $N;; signon) echo 3;; world_leafs) echo 620;;'
+                                ' screen) echo game;; map) echo maps/seyda-chim.chim;; esac; }')
+        self.assertEqual(lines[-1], 'stall seyda is not in play: screen game, signon 3, world leaves 620 (map '
+                         'maps/seyda-chim.chim); the wait reached its ceiling of 150 s while the load moved (the last move '
+                         '0 s before) [inplay] at 150', lines)
+        self.assertIn('log in-play wait extended: seyda not in play after 150 s, 120 s past the window of 30 s; the load '
+                      'moved (ticks 0 -> 150, signon 3 -> 3, world leaves 620 -> 620), the last move at 150 s', lines)
+        # INPLAY_CEILING and INPLAY_WAIT set both limits; K (3 for the interpreter) scales them as it scaled the window
+        lines = self.run_inplay('st(){ case "$1" in ticks) echo $N;; signon) echo 3;; world_leafs) echo 620;;'
+                                ' screen) echo game;; map) echo maps/seyda-chim.chim;; esac; }',
+                                env={'INPLAY_CEILING': '50'})
+        self.assertTrue(lines[-1].endswith('ceiling of 50 s while the load moved (the last move 0 s before) [inplay] at 50'),
+                        lines)
+        self.assertIn('ipw=$((${INPLAY_WAIT:-30}*K)); ipc=$((${INPLAY_CEILING:-150}*K))', engine_smoke.PROBE)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_inplay_still_stops_a_load_that_stands_still_at_the_old_window(self):
+        """SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76: a load whose state stands still (ticks fixed, signon 3) is still stopped
+        and examined at 30 s, as before; its stop line now says how the wait ended. One that moved for 10 s and then
+        stood is stopped 30 s after its last move; a map loaded under a menu (signon 4, its world, the screen not the
+        game) is not a moving load: its ticks are the game's frames, and it is stopped at 30 s as before."""
+        lines = self.run_inplay('st(){ case "$1" in ticks) echo 1962;; signon) echo 3;; world_leafs) echo 620;;'
+                                ' screen) echo game;; map) echo maps/seyda-chim.chim;; esac; }')
+        self.assertEqual(lines, ['stall seyda is not in play: screen game, signon 3, world leaves 620 (map '
+                                 'maps/seyda-chim.chim); the load stood still for 30 s (30 s of waiting) [inplay] at 30'])
+        lines = self.run_inplay('st(){ case "$1" in ticks) [ $N -le 10 ] && echo $N || echo 10;; signon) echo 3;;'
+                                ' world_leafs) echo 620;; screen) echo game;; map) echo maps/seyda-chim.chim;; esac; }')
+        self.assertEqual(lines[-1], 'stall seyda is not in play: screen game, signon 3, world leaves 620 (map '
+                         'maps/seyda-chim.chim); the load stood still for 30 s (40 s of waiting) [inplay] at 40', lines)
+        self.assertIn('log in-play wait extended: seyda not in play after 40 s, 10 s past the window of 30 s; the load '
+                      'moved (ticks 0 -> 10, signon 3 -> 3, world leaves 620 -> 620), the last move at 10 s', lines)
+        lines = self.run_inplay('st(){ case "$1" in ticks) echo $((N*50));; signon) echo 4;; world_leafs) echo 620;;'
+                                ' screen) echo menu;; map) echo maps/seyda-chim.chim;; esac; }')
+        self.assertEqual(lines, ['stall seyda is not in play: screen menu, signon 4, world leaves 620 (map '
+                                 'maps/seyda-chim.chim); the load stood still for 30 s (30 s of waiting) [inplay] at 30'])
+
+    @unittest.skipUnless(shutil.which('sh') and shutil.which('python3'), 'a POSIX shell and python3 are required')
+    def test_a_stop_whose_examination_finds_the_map_in_play_passes(self):
+        """SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76: the stop at the end of the in-play wait is examined (stall.py, here a
+        stand-in that ends the load while it runs, as the v0.0.76-dev2 session's did: its reading was screen game,
+        signon 4, world leaves 620); the state read after it has the map in play, so the run goes on with a line that
+        says so, and the examined mark goes (a later stop is examined again). The old probe failed it as not in play.
+        An emulator disk stall is never passed so, and with the map still out of play the stop fails as before."""
+        text = engine_smoke.PROBE
+        start = text.index('# inplay WHAT')
+        block = (text[text.index('st(){ i=0;'):text.index('reads(){')] + text[start:text.index('# loaded SERVER', start)])
+        loading = 'ticks 1962\nsignon 3\nworld_leafs 620\nscreen game\nmap maps/seyda-chim.chim\nlocal 16 44 76\nend\n'
+        in_play = loading.replace('ticks 1962', 'ticks 2555').replace('signon 3', 'signon 4')
+        for verdict, after, want in (
+                ('STALL unknown: the test examination', in_play, None),
+                ('STALL busy: the test examination', in_play, None),
+                ('STALL emulator-disk: the test examination', in_play,
+                 'finish FAIL emulator disk stall (CHIM-SEYDA-BALMORA-LOAD-HANG-43) seyda is not in play'),
+                ('STALL unknown: the test examination', loading, 'finish FAIL seyda is not in play')):
+            with tempfile.TemporaryDirectory() as tmp:
+                r = Path(tmp)
+                (r / 'awctl').mkdir()
+                (r / 'logs').mkdir()
+                (r / 'awctl' / 'state.txt').write_text(loading, encoding='utf-8', newline='\n')
+                # the examination's stand-in: the load ends while it runs (the state file rewritten), then its line
+                (r / 'stall.py').write_text('import sys\nopen(sys.argv[0].rsplit("/", 1)[0] + "/awctl/state.txt", "w")'
+                                            '.write(%r)\nprint(%r)\n' % (after, verdict), encoding='utf-8')
+                stubs = 'R=%s\n' % r.as_posix() + self.INPLAY_STUBS
+                done = subprocess.run(['sh', '-c', stubs + block + 'inplay seyda; echo "returned at $N"\n'],
+                                      capture_output=True, text=True, timeout=120)
+                lines = done.stdout.splitlines()
+                said = done.stdout + done.stderr
+                self.assertIn('log ' + verdict, lines, said)
+                if want is None:
+                    self.assertIn('log in play at the examination: map maps/seyda-chim.chim, 620 leaves, local 16 44 76; '
+                                  'the stop at the end of the in-play wait (seyda is not in play: screen game, signon 3, '
+                                  'world leaves 620 (map maps/seyda-chim.chim); the load stood still for 30 s (30 s of '
+                                  'waiting)) was the load ending as the wait ran out, not a stall', lines, said)
+                    self.assertEqual(lines[-1], 'returned at 30', said)
+                    self.assertFalse([l for l in lines if l.startswith('finish')], said)
+                    self.assertFalse((r / 'examined').exists(), said)
+                else:
+                    self.assertTrue(lines[-1].startswith(want), said)
+                    self.assertTrue((r / 'examined').exists(), said)
 
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_a_quoted_id_with_a_space_reaches_the_command_file_unchanged(self):

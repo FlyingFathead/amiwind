@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.75 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -26,6 +26,7 @@ _Last updated with AmiWind v0.0.75 (21 December 2026)._
 - [Gallery](#gallery)
 - [Live Feed](#live-feed)
 - [Playtest](#playtest)
+- [Dev Tracker](#dev-tracker)
 - [Faces](#faces)
 - [Mesh Compare](#mesh-compare)
 - [Seam Check](#seam-check)
@@ -866,18 +867,60 @@ The **Monitor** tab (`amiwind-toolkit/monitor.html`) follows a build as it runs,
   with a dot at the peak, live from `build-progress.json` and for a finished run from its `build-profile.json`. Hover shows a cursor across every row with the time, the cores, the stage
   and sections running then; click or tap a red stretch to select it (highlighted, with a list of what ran in it),
   arrows step to the next or previous stretch, Esc clears. Wheel zooms the time axis, drag pans, **Reset zoom** shows
-  the whole run, and **Fullscreen** fills the screen (a maximised panel where the browser has no fullscreen). Two
-  checkboxes in the Timeline controls, **Cores used** (blue line) and **RAM usage** (orange line), both on by default,
-  show or hide their line, each shown in its line's colour;
+  the whole run, and **Fullscreen** fills the screen (a maximised panel where the browser has no fullscreen).
+- **Strips** (v0.0.76): the timeline's measures are drawn as strips stacked on the one time axis, each with its own
+  scale, unit and label: **Cores used**, **Memory**, **Disk read**, **Disk write**, **File read** and **File write**,
+  with the stage rows under them. Zoom and pan move every strip together, the hover cursor runs through all of them
+  with each strip's value at that time, and the red low-cores rule stays on the Cores strip. Each strip has a checkbox
+  in the Timeline controls (all on by default) that hides or shows it. The strips are live from `build-progress.json`
+  while the build runs and, for a finished run, from its `build-profile.json`. A run profiled before v0.0.76 has no
+  read or write samples: Cores and Memory are drawn as before, and the four I/O strips are marked "not recorded in
+  this build". Click or tap a stage bar for what that stage read and wrote: its own processes' totals and mean rates of
+  file reads and writes and of storage reads and writes (what they fetched for the page cache or sent to be stored, a
+  disk or a file share), the highest one-sample rate of each and when it came, and the whole build's strips over the
+  time the stage ran, with how many other stages ran then. While a build runs, the Progress
+  panel adds a **Read/write now** line with the current rates. At a phone's width the strips fit the panel.
+- **What each read and write strip measures** (the profiler's counters, sampled every second with the cores; see
+  [Build profile](BUILD_PROFILE.md#how-it-is-measured)):
+  - **File read / File write:** every byte the build's processes read or wrote through the system's read and write
+    calls (`rchar` and `wchar` of `/proc/PID/io`), summed over the build's processes. This counts files on a volume,
+    files on a **file share**, files served from memory (the page cache) and pipes alike. A build that reads its inputs
+    from a file share shows it here and only here. A high File read with a low Disk read means the data came from
+    memory or from a file share, not from the disks.
+  - **Disk read / Disk write:** the bytes the build's container moved on its block devices (its cgroup's `io.stat`):
+    its volumes and disks. A file share never shows here, and neither does a read served from memory. Writes show when
+    the system writes them out, which can come seconds after the write call. A build outside a container has no such
+    counter: these strips then show the bytes its processes made the storage layer read or write (`read_bytes` and
+    `write_bytes`), which do count a file share, and the strip says "from the build's own processes".
+  - None of them is a test read or write: the profiler only reads counters the system already keeps.
 - **Machine:** with `--machine-jobs`, every job using the machine and not only builds: gates, test sessions,
   pregates and master builder jobs (containers named `amiwind-gate-*`, `aw-*` and `aw-pregate-*`), each with its kind,
   cores in use and memory, and the total against the machine's cores, so the core count matches the machine's real
-  load. One `docker stats --no-stream` call, read-only, repeated at most every few seconds;
+  load. One `docker stats --no-stream` call, read-only, repeated at most every few seconds. With `--machine-io` as
+  well (v0.0.76), each job also gets its **read** and **write** rates: the file rate (every byte its processes read or
+  wrote, a file share included) and after it the disk rate (its block devices). Click a job's row for its own strips
+  (Cores used, Memory and the four read and write strips over the time this server has been reading it), so a job
+  without a build profile (a gate, a kit check, a test session) can be followed like a build. The rates come from one
+  fixed command per job, `docker exec NAME sh -c` with a single `grep` over its `/proc` and cgroup counter files, at
+  most every 15 seconds and only while a page has the Monitor open; the panel says how long each reading took. Inside
+  the job's container one reading costs about 6 ms of CPU for a hundred processes;
 - **Recent builds and gates:** the newest master builder results, when the server is given them. A 🔍 on a row whose run
   the monitor can read (and a click on its name) opens that run and highlights the row; gates have no run of their own.
   A build whose stages all passed and whose only failed step is the performance guard shows as **passed, perf guard
   failed** in amber, with the failing sections on hover, not as failed; the result record keeps `status` `failed` and
   adds `outcome` `passed-perf-guard-failed`. A performance-only failure does not block a build.
+- **Step times** (`--step-times FILE`, v0.0.76): `/monitor/steps.json` serves a step-time ledger (JSON lines, one
+  per step start and end, written by the tool that runs the steps) as the newest runs with each step's duration in
+  order, the steps still running with how long they have run, and per kind of step (and its variant, such as the
+  route a step took) the count, median, 90th percentile and last duration, so the steps that take the time show and
+  an estimate comes from recorded times. Only the newest 32 MB of the ledger are read.
+- **Build estimates** (`--build-eta-history FILE` with `--console-logs`, v0.0.76): `/monitor/build-eta.json`
+  estimates each of the newest builds from its own stage plan, what it rebuilds and how many units it bakes, placed
+  on the plan's lanes ([BUILD_ETA.md](BUILD_ETA.md)): the first estimate from the plan alone, with its id and its low
+  and high ends, and while the build runs the estimate from its progress lines with the time left. A finished build
+  shows its real time and how far its first estimate was off. `steps.json` carries the same estimates (`builds`) and
+  the finished builds' errors (`build_errors`). `FILE` is written by `python3 tools/build_eta.py history --runs
+  BUILDS_DIR --out FILE`.
 - **Reload:** the open tab is kept in the address (`#monitor`), so a reload of the Toolkit opens it again.
 - **Build run:** the run list is read again every 15 seconds and with **Refresh**, keeping your choice; runs that
   appeared after the page opened are marked "new", and **follow latest** switches to the newest running build.
@@ -885,7 +928,7 @@ The **Monitor** tab (`amiwind-toolkit/monitor.html`) follows a build as it runs,
 Start it with the Toolkit server:
 
 ```bash
-python3 tools/toolkit_serve.py --builds BUILDS_DIR [--results DIR] [--console-logs DIR] [--machine-jobs] --open
+python3 tools/toolkit_serve.py --builds BUILDS_DIR [--results DIR] [--console-logs DIR] [--step-times FILE] [--build-eta-history FILE] [--machine-jobs [--machine-io]] --open
 ```
 
 `BUILDS_DIR` is the folder holding your build runs. **Docker builds** (`tools/run_docker.py`,
@@ -909,7 +952,9 @@ your build logs), so only do it on a network you trust. It prints a warning when
 Read-only by construction:
 
 - the `/monitor/` endpoints answer GET only; nothing starts, stops or writes anything (only with `--machine-jobs` the
-  server runs two fixed, read-only calls, `docker stats --no-stream` and `docker info`, that no page request can change);
+  server runs two fixed, read-only calls, `docker stats --no-stream` and `docker info`, that no page request can change;
+  with `--machine-io` also the one fixed counter reading per listed job, whose container name comes from that list,
+  never from a page: `/monitor/machine/NAME.json` answers only for a job the list holds);
 - every request names a run and a log (or a stage trace) by a strict name pattern, checked by the server and again by the reader, and
   must resolve inside the builds folder (no `..`, no path separators, no symbolic links); logs are read in capped byte
   ranges; `build-state.json` is summarised (stage names, status, times), never sent whole; a failed run's
@@ -920,7 +965,9 @@ Read-only by construction:
 - the server is bound to this machine (127.0.0.1) unless you choose `--bind`, as for the rest of the Toolkit.
 
 `tests/test_toolkit_monitor.py` checks the reader, the endpoints, traversal and bad input being refused, log offsets,
-the fixed command and the page on a sample run folder.
+the fixed command and the page on a sample run folder, and the strips on synthetic profiles: one with read and write
+samples, one from before v0.0.76 without them, a stage click and a phone's width; and the machine view's readings
+(each byte counted once, one fixed command per job and period, only listed jobs served).
 
 ## Gallery
 
@@ -1067,6 +1114,39 @@ python3 tools/toolkit_serve.py --playtest DIR --live LIVE
   no starter is set up.
 
 The page, the folder's format and what a starter does: [PLAYTEST_PAGE.md](PLAYTEST_PAGE.md).
+
+## Dev Tracker
+
+The **Dev Tracker** tab (`amiwind-toolkit/tracker.html`) shows the bug register as one table: each entry's type (Bug or
+Regression), status and since when, its priority, its area, when it was last updated, how long it has been open, how
+often it was reported (persisting entries carry a warning triangle), when it was last seen and whether it came back
+after a fix. The newest changes come first. View buttons sort and filter at once (last updated, open first, open P0
+first, oldest first, most reported first, recently seen, by area, came back after a fix); the chips 1 and 2 under each
+heading pick the primary and the secondary sort; the status chips above the table show or hide each status (Closed is
+hidden at first); at the left of a row, a small eye opens the entry in a panel (its facts, timeline and report page
+drawn as a page, a fixed or closed entry's report beside its closing, Copy and Save of the page and the record) and the
+clipboard under it copies its ticket line. An entry with a fix that is in no release yet carries a **Fix inbound**
+badge and a small arrow to the version it lands in. The eye button (**What to show**) picks the columns and their
+order, the sort and the filters, kept in the browser, with **Reset to default**. Every server serves it; it reads the
+repository's register, read only.
+
+- `--tracker-register DIR`: another register folder instead of `docs/bugs`.
+- `--tracker-todo FILE`: work items of your own in the same table, a JSON file in the format `aw-dev-tracker-todo-1`,
+  read again whenever it changes. Without it the page shows the bugs alone.
+- `--maintainer-dir DIR`: the maintainer's notes folder; without it the page says it is read only. With it, a wrench
+  under each row's eye opens the entry at the maintainer's comment box: a comment with tags (his own too), saved after
+  one more question, with its full stamp and the latest public version filled in by the server; a finished entry warns
+  first. Each note waits for a reviewer's answer, shown under it, with his reactions on it; a speech bubble in the row's
+  status shows the talk, and his flags (show-stopper, breakage, urgent, needs looking into, why not done yet) show
+  under it, with a Flagged chip and a Flagged first view; a Comments chip and a Commented first view gather the
+  entries he wrote on, those awaiting an answer first. The parchment with the cog beside the eye files a new issue (a
+  bug, regression, TODO, comment or question, with its area picked from the list or typed new, where in the game, and
+  attachments: pictures, clips and text files, also in the comment box), and lists what was filed from there with the
+  answers. Only this machine writes notes, unless
+  `--maintainer-allow NET` lets a network in with the access key (`--maintainer-local`, `--public-version-file`,
+  `--line-version-file`, `--stamp-zone`, `--review-contract`: [DEV_TRACKER.md](DEV_TRACKER.md#the-maintainers-notes)).
+
+The columns, the views, the notes and the work-item format: [DEV_TRACKER.md](DEV_TRACKER.md).
 
 ## Faces
 

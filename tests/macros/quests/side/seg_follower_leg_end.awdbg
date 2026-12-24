@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The end of an escort's walked leg (its target, the map it stands in, the follower): the walk to the target at the walking pace, a fight on the way first, the map asserted and the follower read there
+#% feature: followers
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 1800
+#% last-pass: unrecorded
+#% args: REF MAP FOLLOWER
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74: call quests/side/seg_follower_leg_end REF MAP FOLLOWER after a leg's own echo line and
+# its road points (quests/side/seg_follower_road_point): the walk on foot to the target (never the auto way, which
+# teleports where the walk cannot go on; a target on another map of the open world is walked to over its map borders,
+# each one taking the follower along when it is near), six seconds for the follower to close up, the map asserted and
+# the follower read (quests/side/seg_follower_read: alive, its distance, its AI package). The escort is judged by
+# tools/quest_ladder.py escort on these reads.
+until line "goto: done: reached" tries 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $1 walk path
+waitfor line "goto: done" timeout 1800
+end
+sleep 6
+assert map $2
+call quests/side/seg_follower_read "$3"
+dbg screenshot arrived
+assert health > 0

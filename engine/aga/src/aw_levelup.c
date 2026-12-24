@@ -26,6 +26,7 @@
 #include "aw_mwconsole.h" /* DBG-SET-ATTRIBUTES-73: the original console's SetStrength and the rest */
 #include "aw_events.h"    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the box and its OK to dbg events box */
 #include "aw_effects.h"   /* MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68: the running Fortify Magicka and Fatigue */
+#include "aw_screen.h"    /* DBG-SCREEN-REPORT-73: the box's part of the screen report (AW_LevelupScreen) */
 
 aw_levelup_rules_t aw_levelup_rules;
 extern int aw_stats_level_total;        /* aw_statswin.c: the level progress bar's total (0 = no bar) */
@@ -328,6 +329,38 @@ static int box_key(int key,int mouse_x,int mouse_y)
     return 1;
 }
 int AW_LevelupBoxActive(void){return open_box!=NULL;}
+/* DBG-SCREEN-REPORT-73 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the box's part of the screen report: its frame and
+ * title, the pointer, and its targets from the rectangles box_key() tests: the eight attributes (attribute:NAME, the
+ * keys 1 to 8; on false for one at 100) and OK (button:ok, Enter; on false until every point is placed: then OK only
+ * says so). Its texts are the frame's own (the small letters and the title are recorded as drawn). PX PY: the world
+ * windows' pointer, the one box_key() is given (aw_worldui.c AW_WorldUIPointer, read by the report). */
+static int box_pointer_in(const int r[4],int px,int py){return px>=r[0] && px<r[0]+r[2] && py>=r[1] && py<r[1]+r[3];}
+void AW_LevelupScreen(const aw_screen_sink_t *k,int px,int py)
+{
+    static const int frame[4]={BOX_X,BOX_Y,BOX_W,BOX_H};
+    box_state_t *s=open_box;int i,x,y,r[4];char digit[2];const char *name;
+    if(!s || k->window(k->report,"levelup",s->title[0]?s->title:NULL,1,frame)<0)return;
+    k->pointer(k->report,"levelup",px,py,0);
+    for(i=0;i<8;i++){
+        x=COL_X(i/4);y=ROW_Y+(i%4)*ROW_H;
+        r[0]=x-12;r[1]=y-2;r[2]=118;r[3]=ROW_H;   /* box_key(): x-12 to x+106, y-2 to y+ROW_H-2 */
+        name=AW_StatsAttributeName(i);digit[0]=(char)('1'+i);digit[1]=0;
+        k->target(k->report,"levelup","row","attribute",name,r,name,NULL,aw_character.attributes[i]<100,
+                  box_pointer_in(r,px,py),s->focus==i,digit);
+    }
+    r[0]=OK_X-4;r[1]=OK_Y-2;r[2]=28;r[3]=10;   /* box_key(): OK_X-4 to OK_X+24, OK_Y-2 to OK_Y+8 */
+    k->target(k->report,"levelup","button","button","ok",r,"OK",NULL,AW_LevelupBoxReady(&s->box),
+              box_pointer_in(r,px,py),s->focus==8,"Enter");
+}
+/* its change mark for the push: the points placed and the focus */
+unsigned long AW_LevelupScreenMark(void)
+{
+    unsigned long m=2166136261UL;int i;
+    if(!open_box)return 0;
+    m=(m^(unsigned long)open_box->focus)*16777619UL;m=(m^(unsigned long)open_box->box.count)*16777619UL;
+    for(i=0;i<8;i++)m=(m^(unsigned long)AW_LevelupBoxPicked(&open_box->box,i))*16777619UL;
+    return m|1UL;
+}
 static int box_open(void)
 {
     box_state_t *s;char path[64],key[16];const aw_character_t *c=&aw_character;

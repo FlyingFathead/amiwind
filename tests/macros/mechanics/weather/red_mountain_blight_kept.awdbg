@@ -1,0 +1,69 @@
+#% macro 1
+#% what: Red Mountain keeps its record's blight across border crossings: from a cloudy Ashlands into Red Mountain, back and in again, the weather ends as blight and stays
+#% title: Red Mountain keeps its blight
+#% feature: weather
+#% register: SKY-REDMOUNTAIN-BLUE-44
+#% todo: REGISTER-HOMES-LIGHTING-NIGHT-72
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, god, force-target
+#% start: map vf1184
+#% place: map vf1184 exterior base region "Ashlands Region" global 23034 37761 2075 local 638 224 518 facing 192 tilt 74
+#% place: map vf1185 exterior base region "Red Mountain Region" global 21662 43999 3366 local 295 1783 841 facing 142 tilt 27
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# SKY-REDMOUNTAIN-BLUE-44, seen again with v0.0.75: a pale blue sky in Red Mountain (cell 2,5, the maintainer's HUD:
+# map vf1185, global 21662 43999 3366, local 295 1783 841, facing 142 south-east, tilt 27, 08:49) between blight
+# storms, after Ghostgate (cell 2,4, Ashlands, map vf1184, global 23034 37761 2075). The region record: Red Mountain
+# blight 100, every other weather 0; Ashlands clear 10, cloudy 25, foggy 10, overcast 25, ash 30.
+# The hops below are under half a cell (4096 units), so none is an arrival: each is a walked crossing, a transition
+# (the weather's own speed: blight 25 s, cloudy about 67 s). Expected from 30 s after the last step into Red Mountain
+# on: every `dbg weather` line names blight for the current weather, with no next or queued weather, and every still
+# shows the blight sky. Before v0.0.76 the Ashlands' cloudy, queued on the way back over the border, came in after the
+# blight (about 25 + 67 s) and stayed until the next game hour switched to blight at once: the checks at 90 s and
+# 120 s show it there. The Red Mountain pull (`aw_redmountain`) tints both by distance and is not the subject.
+echo red mountain weather: Ghostgate, the Ashlands side
+waitfor loaded timeout 300
+dbg god on
+dbg hud on
+dbg weather auto
+dbg tp 23034 37761
+waitfor loaded timeout 300
+sleep 5
+dbg pos
+ChangeWeather "Ashlands Region" 1
+sleep 75
+dbg weather
+dbg screenshot rm_ashlands_cloudy
+echo red mountain weather: into Red Mountain, back over the border, in again
+dbg tp 21662 41500
+waitfor loaded timeout 300
+sleep 5
+dbg weather
+dbg tp 21662 40400
+waitfor loaded timeout 300
+sleep 2
+dbg weather
+dbg tp 21662 43999
+waitfor loaded timeout 300
+dbg aim 142 27
+dbg pos
+dbg weather
+sleep 30
+dbg weather
+dbg screenshot rm_after_30s
+sleep 30
+dbg weather
+dbg screenshot rm_after_60s
+sleep 30
+dbg weather
+dbg screenshot rm_after_90s
+sleep 30
+dbg weather
+dbg screenshot rm_after_120s
+sleep 30
+dbg weather
+dbg screenshot rm_after_150s
+echo red mountain weather: done

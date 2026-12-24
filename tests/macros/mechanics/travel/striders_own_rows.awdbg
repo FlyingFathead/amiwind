@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Seyda Neen's and Balmora's silt striders offer their own destinations through the travel window: the ride to Balmora, then north to Ald-ruhn, each by the window's row, fare and arrival
+#% title: Silt striders' own rows
 #% feature: travel
 #% register: BALMORA-STRIDER-TOWN-TABLE-ONLY-75
 #% todo: BALMORA-STRIDER-TOWN-TABLE-ONLY-75, DBG-TRAVEL-SERVICE-75

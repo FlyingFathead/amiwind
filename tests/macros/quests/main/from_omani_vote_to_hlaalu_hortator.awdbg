@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the named save omani_vote in Omani Manor: back over the inlet's swim and the dry legs to Vivec's Hlaalu canton, Crassius Curio's 1000 for his vote and the Belt of the Hortator (B6_HlaaluHort 50)
+#% title: Hlaalu Hortator
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75

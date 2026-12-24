@@ -77,8 +77,12 @@ class WerewolfFightWiring(unittest.TestCase):
         flee = body(combat, 'static int flee_weighs(slot_t *s,edict_t *p,float anti) {')
         self.assertIn('AW_CombatWerewolfFleeMod(&s->f,s->target_num?were_of(p):aw_move_werewolf,were_level,were_flee_mod)',
                       flee)
-        # a fleeing actor runs again when a werewolf comes within the werewolf's attack distance (aicombat.cpp 393)
-        self.assertIn('reach=AW_CombatWerewolfAttackDistance(&aw_combat_settings,1,were_distance_mod)*SCALE;', think)
+        # a fleeing actor runs again when a werewolf comes within the werewolf's attack distance (aicombat.cpp 393):
+        # its pursuer's greatest attack distance, a werewolf's included (COMBAT-FLEE-RULE-PARTIAL-66)
+        self.assertIn('AW_CombatFleeRunsOn(enemy_attack_distance(s,p),gap/SCALE,s->sight)', think)
+        distance = body(combat, 'static float enemy_attack_distance(slot_t *s,edict_t *p) {')
+        self.assertIn('int were=s->target_num?were_of(p):aw_move_werewolf;', distance)
+        self.assertIn('were,were_distance_mod);', distance)
         load = body(combat, 'int AW_CombatSettingsLoad(void) {')
         self.assertIn('if(!Q_strcasecmp(name,"fCombatDistanceWerewolfMod"))were_distance_mod=value;', load)
         self.assertIn('were_distance_mod=AW_WERE_DISTANCE_MOD_DEFAULT;', load)

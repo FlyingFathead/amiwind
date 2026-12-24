@@ -22,7 +22,7 @@
 #include <limits.h>
 server_t sv;server_static_t svs;
 aw_story_t aw_story;aw_character_t aw_character;aw_state_t aw_state;
-static char printed[16384];
+static char printed[65536];
 static edict_t player_edict;static client_t client;
 typedef void (*command_t)(void);
 static struct {const char *name;command_t fn;} commands[8];static int command_count;
@@ -165,6 +165,35 @@ long AW_HudRoomNumber(void){return room;}
 int AW_ListBoxActive(void){return box_active;}
 int AW_ListBoxOpen(const aw_listbox_spec_t *spec){if(!box_open_ok)return 0;box=*spec;box_active=1;return 1;}
 
+/* ---- dbg savecheck list's sources (SAVE-LOAD-EQUIVALENCE-REGRESSION-76): the scripts' live state (aw_mwhost.c), the
+ * place's actors (aw_actors.c), the live records, every owner's effects, the factions */
+static int script_lists[5],here_count;
+int AW_MwhostCheckList(int what,void (*out)(void *user,const char *key,const char *fields),void *user){
+    assert(what>=1 && what<=4);script_lists[what]++;
+    if(what==1){out(user,"global:fargothwalk","v=2");out(user,"global:timer","f=1.500");return 2;}
+    if(what==2){out(user,"index:A1_1_FindSpymaster","v=18");return 1;}
+    if(what==3){out(user,"topic:Report to Caius Cosades","known=1");return 1;}
+    out(user,"481184:ring|script:0","b=00000001 var=1a2b3c4d");out(user,"running:Main","v=0");return 2;
+}
+int AW_ActorsHereEach(void (*fn)(void *user,uint32_t reference,const float *origin,float yaw,int health,int state),
+                      void *user){
+    static const float at[3]={10.4f,-20.6f,30.0f};
+    if(!here_count)return 0;
+    fn(user,129176,at,90.4f,50,2);fn(user,129180,at,0.0f,-1,1);
+    return 2;
+}
+static aw_actor_t records[3];static struct aw_actor_item_s record_items[1];static struct aw_actor_spell_s record_spells[1];
+int AW_ActorRecordSlots(void){return 4;}
+aw_actor_t *AW_ActorRecordAt(int i){return i>=0 && i<3 && (records[i].flags&AWL_USED)?&records[i]:NULL;}
+int AW_ActorItemId(int item,char *out,int capacity){return snprintf(out,(size_t)capacity,"item%d",item)<capacity;}
+int AW_EffectsNext(int *at,aw_effect_info_t *out){if(*at<0 || *at>=effect_count)return 0;*out=effects[(*at)++];return 1;}
+int AW_StandingReputation(void){return 3;}
+int AW_StandingCount(void){return 1;}
+const char *AW_StandingAt(int i){return i==0?"Blades":NULL;}
+int AW_StandingRank(const char *faction){assert(!strcmp(faction,"Blades"));return 0;}
+int AW_StandingExpelled(const char *faction){(void)faction;return 0;}
+int AW_StandingFactionReputation(const char *faction){(void)faction;return 7;}
+int AW_StandingCrimeLast(void){return -1;}
 static void run(const char *a0,const char *a1,const char *a2,const char *a3){
     int i;
     argv_now[0]=a0;argv_now[1]=a1;argv_now[2]=a2;argv_now[3]=a3;argc_now=a3?4:a2?3:a1?2:1;printed[0]=0;
@@ -465,6 +494,89 @@ static void savecheck(void){
     aw_state.items.block=NULL;aw_state.items.count=0;aw_state.count[AW_GLOBAL]=0;
     memset(&aw_ledger,0,sizeof(aw_ledger));
 }
+/* dbg savecheck list (SAVE-LOAD-EQUIVALENCE-REGRESSION-76): every part's entries between the begin and the end line,
+ * the end line's count the lines printed, the parts named only, the refusals; and nothing kept or changed (the mark's
+ * verdict after it is the same) */
+static int entries_said(void){
+    const char *at=strstr(printed,": end, ");int n=-1;
+    if(at && sscanf(at,": end, %d entries",&n)!=1)n=-1;
+    return n;
+}
+static void savecheck_list(void){
+    static aw_jhist_entry_t dated[3];char line[40];
+    savecheck_world(0);clock_ms=(9*60+12)*60000;cell_kind=1;here_count=1;
+    memset(dated,0,sizeof(dated));dated[0].quest=0x1234;dated[0].stage=10;dated[0].days=2;dated[0].milliseconds=500;
+    aw_jhist.entry=dated;
+    memset(records,0,sizeof(records));
+    records[0].reference=129176;records[0].flags=AWL_USED|AWL_CHANGED|AWL_DEAD;records[0].level=5;
+    records[0].dyn_base[0]=40;records[0].ai[1]=30;records[0].disposition=55;
+    records[0].nitems=1;records[0].items=record_items;records[0].nspells=1;records[0].spells=record_spells;
+    record_items[0].item=7;record_items[0].change=-1;record_spells[0].spell=3;record_spells[0].change=1;
+    records[1].reference=129180;records[1].flags=AWL_USED;   /* unchanged: no save keeps it, not listed */
+    records[2].reference=AW_ACTOR_PLAYER_REF;records[2].flags=AWL_USED|AWL_CHANGED;   /* the player's: the character part */
+    effect_count=2;effects[1].owner=129176;effects[1].effect=17;effects[1].magnitude=5.0f;effects[1].left=12.34f;
+    run("aw_savecheck","mark",NULL,NULL);
+    memset(script_lists,0,sizeof(script_lists));
+    run("aw_savecheck","list","before",NULL);
+    assert(has("dbg savecheck list before: begin\n") && has("dbg savecheck list before: end, "));
+    assert(entries_said()==count("\nsc|") && entries_said()>60);
+    assert(has("\nsc|place|player|map=seyda x=1234 y=-567 z=89 yaw=90\n"));
+    assert(has("\nsc|bars|health|cur=50 max=50\n") && has("\nsc|bars|magicka|cur=30 max=60\n"));
+    assert(has("\nsc|character|attribute:0|v=40 mod=0 damage=0 raises=0\n") && has("\nsc|character|skill:5|v=10 progress=0\n"));
+    assert(has("\nsc|inventory|item:gold_001|count=87 ") && has("\nsc|inventory|item:iron dagger|count=1 ") &&
+           has("\nsc|inventory|slot:3|item=iron_dagger serial=0\n"));
+    assert(has("\nsc|journal|dated:00001234:10|days=2 ms=500\n") && has("\nsc|journal|index:A1_1_FindSpymaster|v=18\n"));
+    assert(has("\nsc|globals|state:somevar|v=5\n") && !strstr(printed,"amiwind:clock") &&
+           has("\nsc|globals|global:fargothwalk|v=2\n") && has("\nsc|globals|global:timer|f=1.500\n") &&
+           has("\nsc|globals|topic:Report to Caius Cosades|known=1\n"));
+    assert(has("\nsc|objects|harvest|slots=0 fnv="));
+    assert(has("\nsc|locals|481184:ring_script:0|b=00000001 var=1a2b3c4d\n") && has("\nsc|locals|running:Main|v=0\n"));
+    assert(has("\nsc|actors|row:77|dead=0 moved=1 fight=0 follow=0 pick=0 cleared=0 room=0 x=100 y=0 z=0 health=30 died=0\n"));
+    assert(!strstr(printed,"row:78|") && !strstr(printed,"row:79|"));   /* no save writes them (the part's rule) */
+    assert(has("\nsc|actors|saved:12:129176|fields=3 x=10 y=0 z=0 yaw=0 health=30 hello=1 manual=0 done=0\n"));
+    assert(has("\nsc|actors|here:129176|x=10 y=-21 z=30 yaw=90 health=50 dead=0 fight=1 follow=0\n") &&
+           has("\nsc|actors|here:129180|x=10 y=-21 z=30 yaw=0 health=-1 dead=1 fight=0 follow=0\n"));
+    assert(has("\nsc|actors|record:129176|flags=4 level=5 health=0/40 magicka=0/0 fatigue=0/0 ai=0,30,0,0 disposition=55 "
+               "fight=0 stats=") && has("\nsc|actors|recitem:129176:item7|change=-1\n") &&
+           has("\nsc|actors|recspell:129176:spell3|change=1\n"));
+    assert(!strstr(printed,"record:129180|") && !strstr(printed,"record:4294967295|"));
+    assert(has("\nsc|levelled|point:501|record=0000aaaa\n") && has("\nsc|packages|package:602:3|other=4294967295\n"));
+    assert(has("\nsc|spells|spell:spell3|have=1\n") && has("\nsc|spells|spell:spell7|have=1\n") &&
+           has("\nsc|spells|changes|bytes=8 fnv="));
+    assert(has("\nsc|effects|fx:player:79:0:0|mag=100 left=300 kind=0\n") &&
+           has("\nsc|effects|fx:129176:17:0:0|mag=50 left=123 kind=0\n"));
+    assert(has("\nsc|standing|bounty|v=0\n") && has("\nsc|standing|reputation|v=3\n") &&
+           has("\nsc|standing|faction:Blades|rank=0 expelled=0 reputation=7\n") && has("\nsc|standing|crime|last=-1\n"));
+    assert(has("\nsc|clock|now|minutes=3432\n"));
+    assert(script_lists[1]==1 && script_lists[2]==1 && script_lists[3]==1 && script_lists[4]==1);
+    /* read only: the mark taken before it still holds */
+    run("aw_savecheck",NULL,NULL,NULL);assert(has("dbg savecheck: all 14 parts equal to the mark of dbg savecheck mark; "));
+    /* the parts named: only those */
+    memset(script_lists,0,sizeof(script_lists));
+    run("aw_savecheck","list","at","JOURNAL");
+    assert(has("dbg savecheck list at: begin\n") && has("\nsc|journal|") && !strstr(printed,"sc|place|") &&
+           !strstr(printed,"sc|locals|") && entries_said()==count("\nsc|"));
+    assert(script_lists[2]==1 && !script_lists[1] && !script_lists[4]);
+    run("aw_savecheck","list","later","locals");
+    assert(entries_said()==2 && has("\nsc|locals|running:Main|v=0\n"));
+    /* the refusals */
+    run("aw_savecheck","list",NULL,NULL);assert(has("dbg savecheck: refused: name the list: dbg savecheck list LABEL"));
+    run("aw_savecheck","list","no/slash",NULL);assert(has("dbg savecheck: refused: name the list"));
+    run("aw_savecheck","list","abcdefghijklmnopqrstuvwxy",NULL);assert(has("dbg savecheck: refused: name the list"));
+    run("aw_savecheck","list","abcdefghijklmnopqrstuvwx",NULL);assert(has(": begin\n"));   /* 24: the most */
+    run("aw_savecheck","list","x","bogus");assert(has("dbg savecheck: refused: bogus is no part (place, ") && !strstr(printed,"begin"));
+    sv.active=false;run("aw_savecheck","list","x",NULL);assert(has("dbg savecheck: refused: no game in play\n"));
+    sv.active=true;
+    /* the line's rule: a '|' or a line end in a key or its fields as '_', the line cut at its size */
+    assert(AW_SaveCheckListLine(line,sizeof line,"objects","ref:1|2","a=1\nb=2")==1 && !strcmp(line,"sc|objects|ref:1_2|a=1_b=2"));
+    assert(AW_SaveCheckListLine(line,12,"objects","ref:12","a=1")==0 && strlen(line)==11);
+    assert(AW_SaveCheckListPart("Locals")==AW_SAVECHECK_LIST_LOCALS && AW_SaveCheckListPart("clock")==AW_SAVECHECK_CLOCK &&
+           AW_SaveCheckListPart("")==-1 && AW_SaveCheckListPart("list")==-1 && !AW_SaveCheckListPartName(16)[0]);
+    assert(AW_SaveCheckListLabel("r83-at_2") && !AW_SaveCheckListLabel("") && !AW_SaveCheckListLabel(NULL));
+    here_count=0;effect_count=1;aw_jhist.entry=NULL;
+    aw_state.items.block=NULL;aw_state.items.count=0;aw_state.count[AW_GLOBAL]=0;
+    memset(&aw_ledger,0,sizeof(aw_ledger));
+}
 int main(void){
     int slot,i;void (*chosen)(void *,int);
     rules();
@@ -622,6 +734,7 @@ int main(void){
     assert(file_reads==2 && has("dbg loadgame: refused: the load was refused") && !strstr(printed,"loading file"));
     read_refuse=0;
     savecheck();
+    savecheck_list();
     /* a character with no save */
     for(slot=0;slot<AW_SAVE_SLOTS;slot++)gen[slot]=-1;
     run("aw_loadgame",NULL,NULL,NULL);assert(has("dbg loadgame: refused: this character has no save to load yet\n") && !box_active);

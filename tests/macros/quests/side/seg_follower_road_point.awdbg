@@ -1,0 +1,30 @@
+#% macro 1
+#% what: One point of an escort's road over the open world (X Y Z, the debug HUD's global; the follower): a fight first, then the walk to the point at the walking pace, the follower's distance read there
+#% feature: followers
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 600
+#% last-pass: unrecorded
+#% args: X Y Z FOLLOWER
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74: call quests/side/seg_follower_road_point X Y Z FOLLOWER, a point on the road of an
+# escort's leg in the open world, the form of quests/main/seg_road_point (its points computed by tools/walk_route.py,
+# never guessed) with the walk instead of the run: a follower keeps the player's walking pace and runs only when it has
+# fallen behind (engine/aga/src/aw_npcpath.c AW_PathSpeed: its run beyond twice its follow distance), and a door or a
+# map border takes it along only within 800 of the original's units (aw_ambient.h AW_FOLLOWER_RANGE), so a run would
+# leave it behind. The follower's distance is read at the point (getdistance, the original's units).
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point $1 $2 $3 walk path
+waitfor line "goto: done" timeout 600
+end
+"$4"->getdistance player

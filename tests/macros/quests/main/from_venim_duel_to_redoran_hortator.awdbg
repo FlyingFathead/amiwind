@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From venim_duel: on foot out of Vivec's Arena, paid rides to Balmora and Ald-ruhn, on foot to Sarethi Manor, and Athyn Sarethi names the player Hortator of House Redoran with its ring
+#% title: Redoran Hortator
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

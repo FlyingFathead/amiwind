@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save dagoth_gares: back to Caius in Balmora, the corprus cure orders (Traveller rank, the Dwemer artifact, 1000 gold), Tel Fyr asked, kept over corprus_orders
+#% title: Gares to the corprus orders
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

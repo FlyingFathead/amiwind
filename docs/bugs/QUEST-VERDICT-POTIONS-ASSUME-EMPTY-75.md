@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev11 |
 | Last checked | 21 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev11. |
+| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 21 December 2026 at 03:32 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the quest checker's Ministry key rung (tools/quest_ladder.py, the potions stage) and the flight macro (seg_fly_to); reproduced by the automated run of the macro quests/main/from_caius_recalled_to_ministry_key (tests/macros/quests/main/from_caius_recalled_to_ministry_key.awdbg, the step at line 67; page docs/macros/quest-main.md) |
@@ -27,6 +27,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's branch commit, merged into the v0.0.75-dev12 line | v0.0.75-dev12 (467c460d4) | 2026-12-21 04:32 +0000 | the fix commit 467c460d4 (recorded as this fault's fix in its tracker lines) is in the history of the delivered v0.0.75-dev12 build 193c24b3d (git merge-base --is-ancestor) | the fix was merged and built, but no fixed-in-source step was written for it at the time |
+| shipped | the v0.0.75-dev12 snapshot build | v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b) | 2026-12-21 15:53 +0200 | the delivered build's commit 193c24b3d holds the fix commit 467c460d4 (git merge-base --is-ancestor); it is the first delivered build that does | a numbered build that the master builder passed holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-21: reported in v0.0.75-dev11
+- 2026-12-21 04:32 +0000: fixed in source: a worker's branch commit, merged into the v0.0.75-dev12 line, v0.0.75-dev12 (467c460d4); the fix commit 467c460d4 (recorded as this fault's fix in its tracker lines) is in the history of the delivered v0.0.75-dev12 build 193c24b3d (git merge-base --is-ancestor): the fix was merged and built, but no fixed-in-source step was written for it at the time
+- 2026-12-21 15:53 +0200: shipped: the v0.0.75-dev12 snapshot build, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b); the delivered build's commit 193c24b3d holds the fix commit 467c460d4 (git merge-base --is-ancestor); it is the first delivered build that does: a numbered build that the master builder passed holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -34,6 +53,7 @@
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
 - [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
+- [AUTODIAL-NO-SERVICE-ROW-STEP-76](AUTODIAL-NO-SERVICE-ROW-STEP-76.md): The dialogue automation opens the Training page but has no step that picks one of its rows
 - [AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74](AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74.md): dbg autodialogue refuses every guided step written as topic:NAME: the console splits the colon into a word of its own
 - [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md): dbg autodialogue with a guided step written TOPIC=INFO is refused as an unknown debug command
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
@@ -68,6 +88,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
 - [DBG-SCREEN-NO-DEATH-BOX-74](DBG-SCREEN-NO-DEATH-BOX-74.md): The debug screen report does not list the death box: while it asks whether to load the most recent save, the report says the game is in play
+- [DBG-SCREENSHOT-READING-PALETTE-76](DBG-SCREENSHOT-READING-PALETTE-76.md): A debug screenshot of a book, scroll or journal page shows the paper as coloured speckle, while the screen itself shows it correctly
 - [DBG-SETTING-WORD-SILENT-70](DBG-SETTING-WORD-SILENT-70.md): dbg atmos status printed nothing and turned the falling weather and the smoke off on an image whose debug command list had no atmos status entry: the word reached the setting aw_atmos and was read as 0
 - [DBG-SPAWN-CELL-ZERO-67](DBG-SPAWN-CELL-ZERO-67.md): An actor placed by the debug spawn command is booked in cell 0,0 instead of the player's cell: the focus names it under the crosshair, but nothing is drawn there
 - [DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74](DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74.md): The debug spawn command cannot find people who live only in a room and reports that they have no model
@@ -141,6 +162,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75](INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75.md): The automated walk stops within reach of a barrel or a door with a wall in the line and never presses the use key from there
 - [INTERACT-WALK-BLOCKED-BY-WANDERER-75](INTERACT-WALK-BLOCKED-BY-WANDERER-75.md): The walk to a door stops for good behind a person who wanders on the path grid's link, both sides shut
 - [MACRO-PLACE-EXTERIOR-LOCAL-Z-75](MACRO-PLACE-EXTERIOR-LOCAL-Z-75.md): Some outdoor place rows of the test macros give a wrong town-map position, its height left at the world value
+- [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)
@@ -150,6 +172,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
 - [QUEST-VERDICT-MERCHANT-ID-AS-NAME-75](QUEST-VERDICT-MERCHANT-ID-AS-NAME-75.md): The main quest checker fails a good purchase from Miun-Gei: it compares the name the Barter page prints with the merchant's record id, miun_gei
 - [RECORDER-MACRO-NAME-SLASH-REFUSED-74](RECORDER-MACRO-NAME-SLASH-REFUSED-74.md): Every recorder command that names a recorded macro (type/name) is answered as an unknown debug command, so a recorded macro fails at its first step and the documented repeat and macro commands cannot be typed
+- [RECORDER-PLAYBACK-SAVE-NO-FOLDER-61](RECORDER-PLAYBACK-SAVE-NO-FOLDER-61.md): A save after playing back a recording made on another machine is not written and nothing says so
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields
@@ -167,5 +190,9 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
 - [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 - [WALK-ROUTE-LONG-PLAN-NO-ANSWER-75](WALK-ROUTE-LONG-PLAN-NO-ANSWER-75.md): The offline walk planner, asked for one 47,600-unit stretch over Red Mountain from Ghostgate to Citadel Vemynal, was still searching after 22 minutes with nothing printed, and was stopped
+
+Related bugs in other categories:
+
+- [LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76](LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76.md): A main quest ladder batch started a rung from a save that an older run with shortcuts had kept, so the rung stopped at its start check
 
 <!-- END GENERATED CATEGORY -->

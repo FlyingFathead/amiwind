@@ -150,14 +150,24 @@
   },
   "cellchanged": {
    "effect": "part",
-   "missing": "A global script sees it only when another map loads, and an object's script when its object is attached or comes into range; walking from one outdoor cell into the next within the same map does not set it.",
+   "missing": "A global script sees it only when another map loads, and an object's script when its object is attached or comes into range; walking from one outdoor cell into the next within the same map does not set it. A script started by another script or a dialogue answer reads it as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame.",
    "register": [
+    "MWSCRIPT-CELLCHANGED-ON-LOAD-75",
     "MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68",
-    "MWSCRIPT-CELLCHANGED-VOLATILE-54"
+    "MWSCRIPT-CELLCHANGED-VOLATILE-54",
+    "MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76"
    ],
    "basis": "source",
-   "in_play": [],
-   "checked": {}
+   "in_play": [
+    {
+     "version": "0.0.76-dev2",
+     "date": "2026-12-23",
+     "what": "a loaded save no longer reads as a cell change: the Ring of Azura in Dagoth Ur, Facility Cavern stays where it lies after a save is loaded and after a cell change (the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast)"
+    }
+   ],
+   "checked": {
+    "MWSCRIPT-CELLCHANGED-ON-LOAD-75": "confirmed in play: v0.0.76-dev2 (84e7854)"
+   }
   },
   "changeweather": {
    "effect": "full",
@@ -176,12 +186,12 @@
    "checked": {}
   },
   "clearforcesneak": {
-   "effect": "part",
-   "missing": "On a person or creature the flag counts only for the detection rules: the actor does not take the sneaking stance, animation or speed.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-FORCED-STANCE-ACTORS-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },
@@ -513,12 +523,12 @@
    "checked": {}
   },
   "forcesneak": {
-   "effect": "part",
-   "missing": "On a person or creature the flag counts only for the detection rules: the actor does not take the sneaking stance, animation or speed.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-FORCED-STANCE-ACTORS-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },
@@ -1916,9 +1926,10 @@
   },
   "rotate": {
    "effect": "part",
-   "missing": "Outdoor scenery without its own entity turns about its own axes only when it is the script's own object (the swinging signs and lanterns, the bobbing crates) or a scripted mover (a placement of a room always: the bar counter flaps among them); another such object a script names does not turn. A turned object with its own entity keeps its angle over map loads and saved games (fixed in source, not yet seen in play on this snapshot).",
+   "missing": "Outdoor scenery without its own entity turns about its own axes only when it is the script's own object (the swinging signs and lanterns, the bobbing crates) or a scripted mover (a placement of a room always: the bar counter flaps among them); another such object a script names does not turn. A turned object with its own entity keeps its angle over map loads and saved games (fixed in source, not yet seen in play on this snapshot). A drawn placed item a script turns (the ring of Azura in the Facility Cavern) turns by Rotate (fixed in source, not yet seen in play).",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
+    "MWSCRIPT-ROTATE-PLACED-ITEM-72",
     "WORLD-OBJECT-STATE-NOT-SAVED-59"
    ],
    "basis": "source",
@@ -1931,6 +1942,7 @@
    ],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
+    "MWSCRIPT-ROTATE-PLACED-ITEM-72": "fixed in source: v0.0.72-dev6 (bad0d3c0f)",
     "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
    }
   },

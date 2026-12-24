@@ -1,5 +1,7 @@
 #% macro 1
 #% what: The quick save a macro waits for on any image: dbg quicksave and its saved line where the engine has the console's saves, else aw_quicksave and its Saved Quicksave line
+#% title: Console quick save
+#% menu: no
 #% feature: saves
 #% register: none
 #% todo: DBG-SAVE-LOAD-CONSOLE-75

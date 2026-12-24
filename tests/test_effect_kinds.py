@@ -1085,7 +1085,9 @@ class Wiring(unittest.TestCase):
         see = body('aw_efx_world.c', 'const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level)')
         self.assertIn('for(k=0;k<3;k++){base=host_basepal[i*3+k];c[k]=base+(rgb[k]-base)*mix/256;}', see)
         self.assertIn('s->table[lv][i]=(unsigned char)AW_UIColor(c[0],c[1],c[2]);', see)
-        self.assertIn('while(s->built<512 && see_spent<AW_EFX_SEE_STEPS){', see)
+        # two levels built (512 entries) for every colour; the third, the wide puffs' own (AW_EFX_SEE_44), only when asked
+        self.assertIn('need=level==AW_EFX_SEE_44?768:512;', see)
+        self.assertIn('while(s->built<need && see_spent<AW_EFX_SEE_STEPS){', see)
         self.assertIn('if(sees[i].last<realtime && (oldest<0 || sees[i].last<sees[oldest].last))oldest=i;', see)
         # the storm sprites' see-through levels and their palette search (aw_stormfx.c AW_StormFxColoursStep), the same
         # numbers: that builder takes only the storms' own colours, so the puffs' colours have this cache of their own

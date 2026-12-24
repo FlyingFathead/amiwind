@@ -1,0 +1,146 @@
+#% macro 1
+#% what: In Sotha Sil's Outer Flooded Halls, where a script disables teleporting, Recall, Divine and Almsivi Intervention are each read: each shows the game's notice and leaves the player where he stands
+#% title: No teleport in Sotha Sil
+#% feature: spell-effects
+#% register: none
+#% todo: MARK-RECALL-73, DIVINE-ALMSIVI-INTERVENTION-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, teleport
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map ri60b45e81e3 interior tribunal cell "Sotha Sil, Outer Flooded Halls"
+#% expect: loaded; map ri60b45e81e3; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# MARK-RECALL-73 and DIVINE-ALMSIVI-INTERVENTION-74, a place where teleporting is disabled. Tribunal.esm's global
+# script TribunalMain disables teleporting while the player's cell is one of Sotha Sil's (GetPCCell "Sotha Sil",
+# DisableTeleporting; it enables it again elsewhere); in the original, Recall and both Interventions then show the
+# game's line sTeleportDisabled and move nobody (OpenMW 0.53 apps/openmw/mwmechanics/spelleffects.cpp: the teleport
+# effects check the world's teleporting switch and show that message). Mark is left out here: whether the original
+# keeps a Mark cast in such a place is a question of its own (the tracker's work item on it).
+# The setup is the debug help, before any of the play: the known start, the scrolls given by script (sc_mark,
+# sc_leaguestep, sc_divineintervention, sc_almsiviintervention), and after the Mark (played, at Seyda Neen's centre, so
+# a Recall would have somewhere to go) the player taken to the Outer Flooded Halls by the debug teleport (dbg tp
+# ri60b45e81e3, the room's own map; no door of the game leads there, the original's way in is a script's teleport
+# from Mournhold). Each scroll is then read as the player reads it: selected in the Magic window with its own keys,
+# the magic readied with the R key and cast with the attack key; the HUD is off while casting.
+# THE VERDICT IS THE GAME'S OWN: dbg mark spell first reads "Teleporting disabled by the scripts" in the halls; after
+# each cast the game's notice is seen (dbg events on box prints it as a message box event, with its text; the wait
+# comes straight after the attack key, so it is seen whenever the spell lands), and the last travel spell reads
+# "refused: a script has disabled teleporting" with the verdict "stayed, where it was cast"
+# (engine/aga/src/aw_spellmark.c), the map still the halls'. Each report line is waited for after its own dbg mark
+# spell (a report prints all its lines at once). dbg pos before and after each cast prints the place with the facing.
+# Not run in play yet: no session has run this entry; the room's place in it comes from the run's own dbg pos lines.
+echo no teleport in sotha sil: the Scroll of Mark at Seyda Neen, then Recall, Divine and Almsivi read in the halls
+call smoke/hors_new_game
+dbg logtofile teleport-disabled
+player->AddItem sc_mark 1
+waitfor item sc_mark = 1 timeout 10
+player->AddItem sc_leaguestep 1
+waitfor item sc_leaguestep = 1 timeout 10
+player->AddItem sc_divineintervention 1
+waitfor item sc_divineintervention = 1 timeout 10
+player->AddItem sc_almsiviintervention 1
+waitfor item sc_almsiviintervention = 1 timeout 10
+sleep 1
+echo no teleport in sotha sil step 1: the Scroll of Mark read at Seyda Neen's centre
+dbg pos
+dbg magic select sc_mark
+waitfor line "magic: select: done: sc_mark " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Mark (cast once): " timeout 30
+-attack
+sleep 1
+dbg mark spell
+waitfor line "Last travel spell: Mark from map seyda outdoors, original " timeout 10
+dbg mark spell
+waitfor line ": kept as the mark; the game's mark is that place." timeout 10
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+echo no teleport in sotha sil step 2: to the Outer Flooded Halls
+dbg tp ri60b45e81e3
+waitfor map ri60b45e81e3 timeout 300
+waitfor loaded timeout 300
+sleep 3
+dbg pos
+dbg mark spell
+waitfor line "Teleporting disabled by the scripts" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot sotha_sil_halls
+dbg hud off
+dbg events on box
+sleep 1
+echo no teleport in sotha sil step 3: the Scroll of Leaguestep read in the halls
+dbg magic select sc_leaguestep
+waitfor line "magic: select: done: sc_leaguestep " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Teleportation magic does not work here" timeout 30
+-attack
+sleep 3
+assert map ri60b45e81e3
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Recall from map ri60b45e81e3 room " timeout 10
+dbg mark spell
+waitfor line ": refused: a script has disabled teleporting." timeout 10
+dbg mark spell
+waitfor line "verdict: stayed, where it was cast" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot recall_refused
+dbg hud off
+echo no teleport in sotha sil step 4: Divine Intervention read in the halls
+dbg magic select sc_divineintervention
+waitfor line "magic: select: done: sc_divineintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Teleportation magic does not work here" timeout 30
+-attack
+sleep 3
+assert map ri60b45e81e3
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Divine Intervention from map ri60b45e81e3 room " timeout 10
+dbg mark spell
+waitfor line ": refused: a script has disabled teleporting." timeout 10
+dbg mark spell
+waitfor line "verdict: stayed, where it was cast" timeout 10
+echo no teleport in sotha sil step 5: Almsivi Intervention read in the halls
+dbg magic select sc_almsiviintervention
+waitfor line "magic: select: done: sc_almsiviintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Teleportation magic does not work here" timeout 30
+-attack
+sleep 3
+assert map ri60b45e81e3
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Almsivi Intervention from map ri60b45e81e3 room " timeout 10
+dbg mark spell
+waitfor line ": refused: a script has disabled teleporting." timeout 10
+dbg mark spell
+waitfor line "verdict: stayed, where it was cast" timeout 10
+dbg mark spell
+waitfor line "Since the start: 0 interventions, 2 refused," timeout 10
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg hud on
+sleep 1
+dbg screenshot interventions_refused
+dbg hud off
+assert map ri60b45e81e3
+assert health > 0

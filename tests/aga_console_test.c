@@ -619,11 +619,13 @@ static void every_entry_translates(void){
        !strcmp(bar1+1,"date")?" date":
        !strcmp(bar1+1,"creatures")?" actors creatures":!strcmp(bar1+1,"mwscript")?" about":
        !strcmp(bar1+1,"mwscript stats")?" stats":!strcmp(bar1+1,"mwscript result")?" result":
+       !strcmp(bar1+1,"mwscript global")?" global":   /* the compiled scripts' command's global word, its own row */
        !strcmp(bar1+1,"werewolf")?" werewolf":   /* WEREWOLF-BODY-63: the compiled scripts' command's werewolf words */
        /* DBG-QUEST-STAGES-69: the compiled scripts' command's quest words, dbg quests the same */
        (!strcmp(bar1+1,"quest") || !strcmp(bar1+1,"quests"))?" quest":
        !strcmp(bar1+1,"kill")?" actors killpick":
        !strcmp(bar1+1,"spawn")?" actors spawn":!strcmp(bar1+1,"despawn")?" actors despawnpick":
+       !strcmp(bar1+1,"travelend")?" actors ambient travelend":   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 */
        !strcmp(bar1+1,"weapon")?" box weapon":!strcmp(bar1+1,"gear")?" box gear":
        /* GEAR-DURABILITY-REPAIR-PLAY-73: the inventory command's repair and condition words */
        !strcmp(bar1+1,"repair")?" repair":!strcmp(bar1+1,"condition")?" condition":
@@ -651,7 +653,9 @@ static void every_entry_translates(void){
    if(!strcmp(handler,"aw_cull") && (!strcmp(bar1+1,"fog rule") || !strcmp(bar1+1,"cut groups")))
        snprintf(expect,sizeof expect,"aw_cull %d\n",(int)cull_value|(bar1[1]=='f'?AW_CULL_FOG_RULE:AW_CULL_GROUPS));}
   if(AW_DebugTranslate(argc,argv,output,sizeof(output))!=1 || strcmp(output,expect)){
-   printf("catalogue entry does not reach its handler: dbg %s -> %s (got %s)\n",bar1+1,handler,output);assert(0);
+   /* flushed: assert aborts, and a buffered line never reaches the gate's trace (gate 18216) */
+   printf("catalogue entry does not reach its handler: dbg %s -> %s (got %s)\n",bar1+1,handler,output);fflush(stdout);
+   assert(0);
   }
   checked++;
  }
@@ -813,6 +817,14 @@ int main(int count,char **values){
     assert(AW_DebugTranslate(3,de,output,sizeof(output))==1 && !strcmp(output,"chim actors despawn all\n"));
     assert(!AW_DebugTranslate(4,de,output,sizeof(output)));
     de[2]="fargoth";assert(!AW_DebugTranslate(3,de,output,sizeof(output)));
+  }
+  { /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (v0.0.76): dbg travelend [openmw / old] = chim actors ambient travelend,
+     * one word at most (alone it names the rule) */
+    char *te[]={"dbg","travelend","openmw","more"};
+    assert(AW_DebugTranslate(2,te,output,sizeof(output))==1 && !strcmp(output,"chim actors ambient travelend\n"));
+    assert(AW_DebugTranslate(3,te,output,sizeof(output))==1 && !strcmp(output,"chim actors ambient travelend openmw\n"));
+    te[2]="old";assert(AW_DebugTranslate(3,te,output,sizeof(output))==1 && !strcmp(output,"chim actors ambient travelend old\n"));
+    assert(!AW_DebugTranslate(4,te,output,sizeof(output)));
   }
   { /* DBG-QUEST-STAGES-69: dbg quest [ID or words [N [quiet] / menu] / list [all]] = aw_mwscript_status quest ...; alone
      * the quest box; a word with an apostrophe stays one quoted word; dbg quests the same */
@@ -1149,6 +1161,14 @@ int main(int count,char **values){
   assert(!AW_DebugTranslate(11,nine,output,sizeof(output)));
   place[2]="Mournhold, Royal Palace;quit";assert(!AW_DebugTranslate(3,place,output,sizeof(output)));
   place[2]="Mournhold, \"Royal Palace";assert(!AW_DebugTranslate(3,place,output,sizeof(output)));
+ }
+ /* a room's name with a comma typed as the list shows it, unquoted (DBG-TP-ROOM-NAME-COMMA-67: "dbg tp Bamz-Amschend,
+  * Hall of Wails" was an unknown debug command), and an outdoor place of Solstheim by its words (DBG-TP-ALL-NAMED-PLACES-68) */
+ {
+  char *comma[]={"dbg","tp","Bamz-Amschend,","Hall","of","Wails"};
+  char *karstaag[]={"dbg","tp","Solstheim,","Castle","Karstaag"};
+  assert(AW_DebugTranslate(6,comma,output,sizeof(output))==1 && !strcmp(output,"aw_teleport Bamz-Amschend, Hall of Wails\n"));
+  assert(AW_DebugTranslate(5,karstaag,output,sizeof(output))==1 && !strcmp(output,"aw_teleport Solstheim, Castle Karstaag\n"));
  }
  assert(AW_DebugTranslate(4,fog,output,sizeof(output))==1);assert(!strcmp(output,"aw_fog_distance 400\n"));
  assert(AW_DebugTranslate(4,distance,output,sizeof(output))==1);assert(!strcmp(output,"aw_fog_distance 500\n"));

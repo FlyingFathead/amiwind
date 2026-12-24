@@ -63,6 +63,7 @@ RUN_FILES = {
     'image/stair-walk.json': 'image-stairs',
     'image/world-partitions.json': 'world-partitions',
     'image/heap-watcher.json': 'heap-watcher',
+    'RESOURCE-PLAN.json': 'resource-plan',
 }
 # JSON-lines ledgers, by file name
 LEDGERS = {
@@ -75,7 +76,7 @@ LEDGERS = {
     'aw-trials.jsonl': 'ledger-aw-trials',
 }
 # which origin wins when several files describe the same run / stage / frame (lower = closer to the measurement)
-RANK = {'build-state': 10, 'build-summary': 11, 'build-profile': 12, 'build-progress': 13,
+RANK = {'build-state': 10, 'build-summary': 11, 'build-profile': 12, 'build-progress': 13, 'resource-plan': 14,
         'chim-heap': 20, 'image-heap': 21, 'chim-stairs': 20, 'image-stairs': 21, 'chim-validate': 22,
         'chim-receipt': 23, 'world-partitions': 24, 'chim-timing': 25, 'heap-watcher': 26,
         'aw-result': 30, 'aw-request': 31, 'aw-measure': 35, 'trials': 40, 'ledger-build': 50, 'ledger-gate': 50,
@@ -810,6 +811,23 @@ def parse_build_progress(out, data, entry):
                     expected_s=num(s.get('expected_seconds')), expected_basis=text(s.get('expected_source')))
 
 
+def parse_resource_plan(out, data, entry):
+    """RESOURCE-PLAN.json: per stage the workers it was given and its units (baked, kept in the caches, reused), as
+    metrics of scope 'stage-units': STAGE.to_bake, STAGE.stored, STAGE.reused, STAGE.workers. The build estimate
+    (tools/build_eta.py) times a rebuilt stage by the units it bakes."""
+    plan = load(data)
+    run = entry['run']
+    for row in plan.get('stages') or []:
+        if not isinstance(row, dict) or not isinstance(row.get('stage'), str):
+            continue
+        units = row.get('units') if isinstance(row.get('units'), dict) else {}
+        for name, value in (('to_bake', units.get('to_bake')), ('stored', units.get('held')),
+                            ('reused', units.get('reused')), ('workers', row.get('workers'))):
+            if num(value) is not None:
+                out.add('metrics', 'resource-plan', run=run, scope='stage-units', name='%s.%s' % (row['stage'], name),
+                        value=num(value))
+
+
 def parse_build_summary(out, data, entry):
     sm = load(data)
     run = entry['run']
@@ -1227,6 +1245,7 @@ PARSERS = {'build-state': parse_build_state, 'build-profile': parse_build_profil
            'image-heap': parse_image_heap, 'chim-stairs': parse_stairs, 'image-stairs': parse_stairs,
            'chim-timing': parse_chim_timing, 'chim-validate': parse_chim_validate, 'chim-receipt': parse_chim_receipt,
            'world-partitions': parse_partitions, 'heap-watcher': parse_heap_watcher, 'aw-result': parse_aw_result,
+           'resource-plan': parse_resource_plan,
            'aw-measure': parse_aw_measure}
 PARSERS.update({kind: parse_ledger for kind in LEDGERS.values()})
 

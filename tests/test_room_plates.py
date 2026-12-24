@@ -11,8 +11,22 @@ its triangles, as the room's own meshes/i/ meshes do.
 
 The shape here is a synthetic passage (floor, two walls, a pitched roof, open at both ends, one connected component):
 the standing box walked along it is inside the convex conversion everywhere, and free of the plates everywhere.
+
+The Dwemer bridge (ex_dwrv_bridge10) is the same fault on a floor: the hull of its deck and the raised curbs on either
+side fills the channel between them, so a piece stands up to 29.5 units over the deck, and in Arkngthand's Hall of
+Centrifuge the ramp up onto the bridge met a wall instead of the deck. A synthetic curbed deck shows the rule; the
+bridge itself is measured on a build's room export (HallOfCentrifugeBridge, skipped unless AW_LOCALROUTE_ROOM names a
+build run folder, as test_local_route_world.HallOfFyrDrop):
+
+  AW_LOCALROUTE_ROOM=/vol/ws8/build/RUN PYTHONPATH=src:tools:tests python3 -B tools/run_tests.py -p test_room_plates.py
+
+Two meshes of the room roof survey (ROOM-X-MESH-ROOF-SURVEY-48) are listed the same way, each measured on a build's room
+export (SurveyedMeshes, skipped the same way): the Dwemer ruin (ex_dwrv_ruin00), whose convex pieces leave most of its
+floor without a piece under it, so the standing box falls through it in Arkngthand and Mudan Grotto, and the rope
+bridge (ex_ropebridge_01), whose pieces cover its deck, so none of the deck is the top of a piece.
 """
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -21,12 +35,18 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'src')]
+# src/ ahead of tools/: tools/mwad.py would hide the src/mwad package (BUILD-ACTOR-LIBRARY-MWAD-PATH-47)
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
 import mesh_geometry  # noqa: E402
 from chim.interior import room_plate_meshes, room_plates  # noqa: E402
-from player_hull import MAXS, MINS  # noqa: E402
+from player_hull import MAXS, MINS, STEP_HEIGHT  # noqa: E402
 
 ENTRANCE = 'meshes/x/ex_dwrv_enter00.nif'
+BRIDGE = 'meshes/x/ex_dwrv_bridge10.nif'
+RUIN = 'meshes/x/ex_dwrv_ruin00.nif'
+ROPE_BRIDGE = 'meshes/x/ex_ropebridge_01.nif'
+CENTRIFUGE = 'ri0affe0bf72'     # Arkngthand, Hall of Centrifuge
+ZAINSIPILU = 'ri1ac3a85e8a'     # Zainsipilu
 
 
 def passage(half_width=80., wall=160., apex=192., half_length=256.):
@@ -70,6 +90,70 @@ def walk(pieces):
     return [y for y in range(-48, 49, 4) if blocked(pieces, (0., float(y), stand))]
 
 
+def curbed_deck(rise=64., curb=128., width=256., half=320., wall=64., under=256.):
+    """A bridge (Morrowind units; the converter takes x 0.25): a deck from y -HALF to +HALF whose top rises from z 0 to
+    RISE, its underside UNDER below, and on either side a curb WALL wide standing CURB over the deck; each part a closed
+    solid, every face outward, as an authored collision mesh."""
+    w, points, faces = width / 2, [], []
+
+    def solid(lo, hi, top):
+        (x0, y0, z0), (x1, y1, z1) = lo, hi
+        base = len(points)
+        points.extend([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+                       [x0, y0, z1], [x1, y0, z1], [x1, y1, z1 + top], [x0, y1, z1 + top]])
+        for a, b, c, d in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            faces.extend([(base + a, base + b, base + c, 0), (base + a, base + c, base + d, 0)])
+    solid((-w, -half, -under), (w, half, 0.), rise)
+    solid((-w - wall, -half, -under), (-w, half, curb), rise)
+    solid((w, -half, -under), (w + wall, half, curb), rise)
+    p = np.array(points, float)
+    return np.column_stack([p, p[:, 0] / 64, p[:, 1] / 64]), np.array(faces, int)
+
+
+def roofs(v, f, pieces):
+    """How far each piece's hull stands over a walkable face of its own source triangles (mesh_geometry.piece_roof,
+    converter units)."""
+    tris = v[f[:, :3], :3] * .25
+    return [mesh_geometry.piece_roof(tris[np.asarray(ids, int)], hull) if hull is not None and len(ids) else 0.
+            for _, hull, ids, _ in pieces]
+
+
+def floors(v, f, pieces):
+    """The walkable faces of the source triangles (normal z at least WALKABLE_Z, at least 2 square units; converter
+    units) by what holds them: (held, covered, open), each [count, square units]. Held: a piece holds the point 0.1
+    under the face's centre and none the point 0.5 over it (the face is a piece's top); covered: a piece holds the
+    point over it; open: no piece holds either."""
+    from player_hull import WALKABLE_Z
+    tris = v[f[:, :3], :3] * .25
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    area = np.linalg.norm(n, axis=1) / 2
+    nz = np.where(area > 1e-9, n[:, 2] / np.maximum(2 * area, 1e-12), 0.)
+    walk = (nz >= WALKABLE_Z) & (area >= 2.)
+    centre, area = tris[walk].mean(axis=1), area[walk]
+    under, over = np.zeros(len(centre), bool), np.zeros(len(centre), bool)
+    for _, hull, _, _ in pieces:
+        if hull is not None:
+            eq = hull.equations
+            under |= ((centre - (0., 0., .1)) @ eq[:, :3].T + eq[:, 3] <= 1e-3).all(axis=1)
+            over |= ((centre + (0., 0., .5)) @ eq[:, :3].T + eq[:, 3] <= 1e-3).all(axis=1)
+    return [[int(m.sum()), float(area[m].sum())] for m in (under & ~over, over, ~under & ~over)]
+
+
+def export_collision(room, mesh):
+    """The authored collision (vertices, faces) and the source path of MESH as the room export of ROOM holds it, read
+    from the build run folder AW_LOCALROUTE_ROOM names, and the default profile the CHIM rooms stage gives it
+    (prepare_mesh_bsp.rock_profile)."""
+    from mwad.scene import read_asset, unpack_geometry
+    from prepare_mesh_bsp import rock_profile
+    folder = Path(os.environ['AW_LOCALROUTE_ROOM']) / 'chim-room-batches/scene/area-work' / room / 'source'
+    index = json.loads((folder / 'scenery-index.json').read_text(encoding='utf-8'))
+    model = next(m for m in index['models'] if m['source'].replace(chr(92), '/').casefold() == mesh)
+    with (folder / 'scenery.mwpak').open('rb') as stream:
+        v, f, _ = unpack_geometry(read_asset(stream, model['collision']))
+    return (np.array(v, float), np.array(f), model['source'], model['collision'].get('source'),
+            rock_profile(model['source'], model['triangles']))
+
+
 class RoomPlates(unittest.TestCase):
     def test_the_convex_conversion_fills_a_passage_and_the_plates_keep_it_open(self):
         v, f = passage()
@@ -85,6 +169,16 @@ class RoomPlates(unittest.TestCase):
         self.assertTrue(blocked(plates, (20., 0., -MINS[2] + 1.)), 'in the east wall')
         self.assertTrue(blocked(plates, (-4., 0., 46.4 - MAXS[2])), 'in the roof')
 
+    def test_the_convex_conversion_raises_a_curbed_deck_and_the_plates_keep_it(self):
+        v, f = curbed_deck()
+        built = roofs(v, f, mesh_geometry.collision_pieces(v, f, {})[0])
+        self.assertGreater(max(built), STEP_HEIGHT, 'a convex piece stands more than a step over the deck it holds '
+                                                    '(the old behaviour)')
+        profile = room_plates(BRIDGE, {}, room_plate_meshes())
+        self.assertTrue(profile.get('hollow_collision'), 'the Dwemer bridge is listed')
+        plates = roofs(v, f, mesh_geometry.collision_pieces(v, f, profile)[0])
+        self.assertLess(max(plates), .5, 'no plate stands over the deck (each is 0.2 units to either side of a face)')
+
     def test_the_table_lists_the_dwemer_entrance(self):
         meshes = room_plate_meshes()
         self.assertIn(ENTRANCE, meshes)
@@ -93,6 +187,13 @@ class RoomPlates(unittest.TestCase):
         for mesh, reason in doc['meshes'].items():
             with self.subTest(mesh=mesh):
                 self.assertTrue(reason.strip(), 'every row says what was measured')
+
+    def test_the_table_lists_the_surveyed_ruin_and_rope_bridge(self):
+        meshes = room_plate_meshes()
+        for mesh in (RUIN, ROPE_BRIDGE):
+            with self.subTest(mesh=mesh):
+                self.assertIn(mesh, meshes)
+                self.assertEqual(room_plates(mesh, {}, meshes), {'hollow_collision': True})
 
     def test_only_listed_meshes_change(self):
         meshes = frozenset({ENTRANCE})
@@ -126,6 +227,69 @@ class RoomPlates(unittest.TestCase):
         self.assertLess(rule, recipes)
         # the rule is the CHIM rooms stage's own: the room batches (prepare_area) and their unit keys are not touched
         self.assertNotIn('collision-room-plates', (ROOT / 'tools/prepare_area.py').read_text(encoding='utf-8'))
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_ROOM'), 'AW_LOCALROUTE_ROOM names no build (its room export)')
+class HallOfCentrifugeBridge(unittest.TestCase):
+    """The Dwemer bridge as the Hall of Centrifuge's export holds it (its authored RootCollisionNode, read only from the
+    build run folder AW_LOCALROUTE_ROOM names), converted with the profile the CHIM rooms stage gives it
+    (chim.interior.room_input: the room default, prepare_mesh_bsp.rock_profile, then room_plates): no piece may stand
+    a step over the bridge's own walkable deck. As converted before it was listed, five pieces stood more than a step
+    over it, the highest 29.5 units, and the ramp up onto the bridge met a wall there."""
+
+    def test_no_piece_stands_a_step_over_the_bridge_deck(self):
+        from mwad.scene import read_asset, unpack_geometry
+        from prepare_mesh_bsp import rock_profile
+        folder = Path(os.environ['AW_LOCALROUTE_ROOM']) / 'chim-room-batches/scene/area-work' / CENTRIFUGE / 'source'
+        index = json.loads((folder / 'scenery-index.json').read_text(encoding='utf-8'))
+        model = next(m for m in index['models'] if m['source'].replace(chr(92), '/').casefold() == BRIDGE)
+        self.assertEqual(model['collision'].get('source'), 'NIF RootCollisionNode')
+        with (folder / 'scenery.mwpak').open('rb') as stream:
+            v, f, _ = unpack_geometry(read_asset(stream, model['collision']))
+        v, f = np.array(v, float), np.array(f)
+        default = rock_profile(model['source'], model['triangles'])
+        before = roofs(v, f, mesh_geometry.collision_pieces(v, f, default)[0])
+        self.assertGreater(max(before), STEP_HEIGHT, 'the convex conversion stands over the deck (the old behaviour)')
+        profile = room_plates(model['source'], default, room_plate_meshes())
+        self.assertTrue(profile.get('hollow_collision'))
+        now = roofs(v, f, mesh_geometry.collision_pieces(v, f, profile)[0])
+        self.assertLess(max(now), .5, 'the plates hold the deck where it is authored')
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_ROOM'), 'AW_LOCALROUTE_ROOM names no build (its room export)')
+class SurveyedMeshes(unittest.TestCase):
+    """Two meshes of the room roof survey as a build's room export holds them, converted with the profile the CHIM rooms
+    stage gives them (the room default, then room_plates): every walkable face of their collision is a piece's top and
+    no piece stands a step over it. Before they were listed, the ruin left 21 of its 48 walkable faces (22,341 of
+    31,888 square units) with no piece at them and stood 8 pieces more than a step over its floor (the standing box
+    fell through its floor at 480 to 1,054 points a room); the rope bridge held none of its 36 walkable faces as a top
+    and stood 3 pieces more than a step over its deck (the box met a wall on 1,282 to 1,398 points of it)."""
+
+    def check(self, room, mesh):
+        v, f, source, kind, default = export_collision(room, mesh)
+        self.assertEqual(kind, 'NIF RootCollisionNode')
+        before = mesh_geometry.collision_pieces(v, f, default)[0]
+        held, covered, open_ = floors(v, f, before)
+        self.assertGreater(covered[0] + open_[0], 0, 'as converted before, some floor is not a piece top')
+        self.assertGreater(max(roofs(v, f, before)), STEP_HEIGHT, 'a piece stands a step over the floor (before)')
+        profile = room_plates(source, default, room_plate_meshes())
+        self.assertTrue(profile.get('hollow_collision'), 'the mesh is listed')
+        now = mesh_geometry.collision_pieces(v, f, profile)[0]
+        held, covered, open_ = floors(v, f, now)
+        self.assertEqual((covered[0], open_[0]), (0, 0), 'every walkable face is a plate top')
+        self.assertGreater(held[0], 0)
+        self.assertLess(max(roofs(v, f, now)), .5, 'no plate stands over the floor')
+        return before
+
+    def test_the_dwemer_ruin_floor_is_held(self):
+        before = self.check(CENTRIFUGE, RUIN)
+        v, f, _, _, _ = export_collision(CENTRIFUGE, RUIN)
+        self.assertGreaterEqual(floors(v, f, before)[2][0], 20, 'the ruin floor open as converted before')
+
+    def test_the_rope_bridge_deck_is_held(self):
+        before = self.check(ZAINSIPILU, ROPE_BRIDGE)
+        v, f, _, _, _ = export_collision(ZAINSIPILU, ROPE_BRIDGE)
+        self.assertEqual(floors(v, f, before)[0][0], 0, 'no deck face was a piece top as converted before')
 
 
 if __name__ == '__main__':

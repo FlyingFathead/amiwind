@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A merchant's own clothes are not for sale: Milie Hastien, the Balmora clothier, wears her exquisite shirt and her Barter window never offers it; a spare of her worn shirt is offered, one
+#% title: Merchant's own clothes kept
 #% feature: barter
 #% register: MWSCRIPT-ADDITEM-NO-EQUIP-68
 #% todo: SEEN-IN-PLAY-SWEEP-73

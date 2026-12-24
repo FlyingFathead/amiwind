@@ -1,0 +1,66 @@
+#% macro 1
+#% what: Every animation mode of the original checked in play: the player's body and hands, Fargoth, Creeper the scamp and the Mudcrab merchant, each counted present, falling back or missing
+#% title: Every animation mode checked
+#% feature: animation
+#% register: none
+#% todo: ANIM-ALL-CHARACTERS-57
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 object fargoth
+#% place: map ri1ebda33a37 interior base cell "Caldera, Ghorak Manor" local -247.7 -136.2 97.4 ref 175909 object scamp_creeper
+#% place: map vf1649 exterior base cell "9,-10" region "Azura's Coast Region" local -655.7 87.5 47.4 global 75201.4 -77474.0 189.5 ref 404350 object mudcrab_unique
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# The animation mode check (docs/ANIMKIT.md "Every mode of the original"; config/anim-modes.json): `dbg animkit modes`
+# checks every mode the original has (165 for a humanoid, 61 states for a creature that is not two-legged) against the
+# table of the actor under the crosshair, by the group the game plays for each, and ends with the line
+# "Animation modes: N present, N fall back, N without the key, N missing, of N." The places are the rows above, copied
+# from the entries that walk to them (npc-ai/aitravel_ends_near, barter/sell_to_creeper, barter/sell_to_mudcrab_merchant).
+# 1. The player: the third-person body (`modes player`), then the first-person hands with the fists up (`modes 1p`:
+#    each mode of the original's first-person file, posed by the hands or not).
+# 2. Fargoth in Seyda Neen (a Wood Elf: the common humanoid table; every mode, `modes all`).
+# 3. Creeper in Caldera's Ghorak Manor (a scamp) and the Mudcrab merchant (cell 9,-10): a creature's states on their
+#    own groups; then the scamp's every group in turn (`modes play`, as the cycle) for a still.
+echo animation modes step 1: the player in third and first person
+call smoke/hors_new_game
+dbg camera third
+sleep 2
+dbg animkit modes player
+waitfor line "Animation modes: " timeout 30
+dbg screenshot anim_modes_player_third
+dbg camera first
+sleep 2
+dbg readycombat
+sleep 3
+dbg animkit modes 1p
+waitfor line "Animation modes: " timeout 30
+dbg screenshot anim_modes_player_hands
+echo animation modes step 2: Fargoth, an NPC on the common table
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+sleep 2
+dbg animkit modes all
+waitfor line "Animation modes: " timeout 30
+dbg screenshot anim_modes_fargoth
+echo animation modes step 3: a scamp and a mudcrab, by a creature's states
+dbg tp id scamp_creeper 1
+waitfor line "dbg tp id: facing" timeout 180
+sleep 2
+dbg animkit modes
+waitfor line "Animation modes: " timeout 30
+dbg animkit modes play
+waitfor line "Animation cycle: " timeout 30
+sleep 6
+dbg screenshot anim_modes_scamp_cycle
+dbg animkit stop
+dbg tp id mudcrab_unique 1
+waitfor line "dbg tp id: facing" timeout 180
+sleep 2
+dbg animkit modes
+waitfor line "Animation modes: " timeout 30
+dbg screenshot anim_modes_mudcrab
+echo animation modes: done

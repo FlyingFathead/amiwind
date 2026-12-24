@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From redoran_hortator: six Open scrolls bought in Ald-ruhn, paid rides to Vivec, the Haunted Manor's locked door opened by them, and Dram Bero votes for the player as Hlaalu Hortator
+#% title: Dram Bero's vote
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

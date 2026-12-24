@@ -682,6 +682,8 @@ TRADERS = {'adondasi sadalvel': (50, 'Dark Elf', (33, 40, 37), AUTO), 'ajira': (
            'mebestian ence': (50, 'Breton', (20, 40, 70)), 'nalcarya of white haven': (50, 'High Elf', (15, 50, 53)),
            'navam veran': (50, 'Dark Elf', (29, 40, 28), AUTO), 'nibani maesa': (50, 'Dark Elf', (10, 40, 79)),
            'seldus nerendus': (50, 'Dark Elf', (32, 40, 34), AUTO), 'selvil sareloth': (50, 'Dark Elf', (30, 40, 30), AUTO),
+           # the Tribunal ladder's rung 2: Vivec's shipmaster (no faction, tools/prepare_combat.py autocalc at level 3)
+           'ano andaram': (50, 'Dark Elf', (38, 40, 44), AUTO),
            'sharn gra-muzgob': (50, 'Orc', (10, 40, 45)), 'talmeni drethan': (50, 'Dark Elf', (36, 40, 52), AUTO),
            'thorek': (50, 'Nord', (25, 40, 35)), 'valveli arelas': (50, 'Dark Elf', (40, 40, 57), AUTO),
            'vevrana aryon': (50, 'Dark Elf', (7, 40, 51)), "ra'virr": (50, 'Khajiit', (20, 40, 59)),
@@ -1143,7 +1145,10 @@ BRIBES_PAID = {('quests/main/from_potion_bought_to_ald_daedroth_safe', 'hlireni'
                ('quests/main/from_war_lovers_to_erabenimsun_nerevarine', 'hanammu'): 7,
                ('quests/main/from_erabenimsun_nerevarine_to_dratha_vote', 'dratha'): 3,
                ('quests/main/from_gothren_dead_to_neloth_vote', 'neloth'): 4,
-               ('quests/main/from_neloth_vote_to_telvanni_named', 'therana'): 4, (DREN, 'dren'): 5}
+               ('quests/main/from_neloth_vote_to_telvanni_named', 'therana'): 4, (DREN, 'dren'): 5,
+               # the Tribunal ladder's rung 2: a Royal Guard of the Reception Area from his derived 39 to 40, one
+               # success of one Bribe 10 (MournholdRun in tests/test_quest_ladder_tribunal.py)
+               ('quests/tribunal/from_db_guard_word_to_mournhold', 'royalguard'): 1}
 # The worst case a floor allows for (the coordinator, 2026-12-20, on rung 68: the start's floor is the worst case its
 # header states, never the model's run, so a run that starts with too little stops at the start by name and never
 # halfway through the bribes): (rung, stage): the successful bribes gold_floor counts for that stage in place of the
@@ -6033,6 +6038,10 @@ ERABENIMSUN_TASK = 'quests/main/from_zainab_nerevarine_to_erabenimsun_task'
 WAR_LOVERS = 'quests/main/from_erabenimsun_task_to_war_lovers_dead'
 ERABENIMSUN_NEREVARINE = 'quests/main/from_war_lovers_to_erabenimsun_nerevarine'
 STRIDER_ROWS['Daynas Darys'] = [('Vos', 'vf2052', 19, 4), ('Tel Mora', 'vf2141', 19, 4), ('Dagon Fel', 'unread', 38, 9)]
+# the Tribunal ladder's rung 2: Vivec's shipmaster on the Foreign Quarter's docks (Morrowind.esm, her AI travel records
+# in the master's order; the v0.0.76-dev1 build's image/boot/id1/travel.txt gives the same rows, fares and hours)
+STRIDER_ROWS['Ano Andaram'] = [('Hla Oad', 'vf0513', 22, 5), ('Ebonheart', 'vivec_city', 7, 1),
+                               ('Molag Mar', 'vf2080', 19, 4), ('Tel Branora', 'vf2154', 21, 5)]
 
 
 # the Telvanni Hortator's rungs (60 onward): their models and tests are in tests/test_quest_ladder_telvanni.py (this

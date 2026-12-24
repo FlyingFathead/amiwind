@@ -114,9 +114,12 @@ class PlansOnce(unittest.TestCase):
         self.assertIn('int no_grid;', code('aw_pathfind.h'))
         room = flat(function(engine, 'static int room_rows('))
         self.assertIn('has no path grid; a path walk never guesses through a room without one', room)
-        # a point outside the scene's ground is never walked to
+        # a point outside the scene's ground is never walked to (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the ground in play,
+        # the map's terrain and the frames the CHIM window holds: tests/test_goto_interact.py PastTheRunningMapsTerrain)
         plan = function(engine, 'int AW_PathfindPlan(')
-        self.assertIn('g.ok[k]=AW_SourceToWorld(sv.name,g.at[k],local) && AW_WorldContains(sv.name,local);', plan)
+        self.assertIn('g.ok[k]=AW_SourceToWorld(sv.name,g.at[k],local) && AW_PathfindInPlay(local);', plan)
+        self.assertIn('if(AW_WorldContains(sv.name,local))return AW_RouteInPlay(1,0,0);',
+                      function(engine, 'int AW_PathfindInPlay(const float *local){'))
         # the table and the graph are freed before the walk; only the route's points are kept
         self.assertIn('free(raw);free(block);\n    return kind;\n}', plan)
         # through the engine's allocations that can say no (aw_tryalloc.h; tests/test_engine_allocations.py)

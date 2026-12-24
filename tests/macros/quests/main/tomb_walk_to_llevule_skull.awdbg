@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save sharn_errand: run from the Balmora Mages Guild to Andrano Ancestral Tomb, walked inside, two doors opened, its undead fought, the skull of Llevule Andrano taken, kept over llevule_skull
+#% title: Andrano Tomb walked, skull
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

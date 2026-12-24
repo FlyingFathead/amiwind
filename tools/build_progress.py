@@ -848,6 +848,7 @@ class Tracker:
         recent_build = [cores for t, cores in build_cores if t >= now - CORES_WINDOW]
         memory = self.memory_reading(now, [row['name'] for row in rows if row['status'] == 'running'])
         disk = self.disk_reading(now, [row['name'] for row in rows if row['status'] == 'running'])
+        io = self.io_reading(rows)
         try:
             build_warnings = self.warnings_reading(now)
         except Exception:  # noqa: BLE001 - progress must never fail a build
@@ -865,6 +866,7 @@ class Tracker:
                 'cores_now': round(sum(recent_build) / len(recent_build), 2) if recent_build else None,
                 'memory': memory,
                 'disk': disk,
+                'io': io,
                 'warnings': build_warnings,
                 'stages': rows, 'idle_warnings': warnings, 'build_idle': build_idle, 'host': host,
                 'no_history': result['no_history'], 'fallback_seconds': result['fallback_seconds'],
@@ -889,6 +891,27 @@ class Tracker:
         except Exception:  # noqa: BLE001 - progress must never fail a build
             pass
         return data
+
+    def io_reading(self, rows):
+        """The build's read and write rates now (the Toolkit monitor's Disk and File strips, TOOLKIT-DISK-IO-MONITOR-76):
+        the profiler sampler's means over the last CORES_WINDOW seconds, bytes per second: disk_* (block devices, the
+        container's io.stat), file_* (every byte the stages' processes read or wrote, a file share included) and
+        storage_* (what they fetched for the page cache or sent to be stored); each running stage row gets its own
+        tree's latest rates as 'io_now'. None when the sampler reads no I/O."""
+        sampler = self.sampler
+        if sampler is None or not hasattr(sampler, 'io_now'):
+            return None
+        try:
+            now = sampler.io_now(CORES_WINDOW)
+        except Exception:  # noqa: BLE001 - progress must never fail a build
+            return None
+        if not now:
+            return None
+        stages = now.pop('stages', {}) or {}
+        for row in rows:
+            if row['status'] == 'running' and row['name'] in stages:
+                row['io_now'] = stages[row['name']]
+        return now
 
     def memory_reading(self, now, running):
         """The build's memory now and its peak so far (the Toolkit monitor's memory curve, TOOLKIT-MONITOR-NO-MEMORY-55):
@@ -1157,6 +1180,9 @@ def status_lines(progress, now=None):
                      + (' (HOST BUSY: timings not comparable with a quiet host)' if host.get('host_busy') else ''))
     elif progress.get('cores_now') is not None:
         lines.append(f"Cores in use: {progress['cores_now']} of {progress.get('budget')}")
+    io = progress.get('io')
+    if io and progress.get('status') == 'running':
+        lines.append('Read/write now: ' + io_text(io))
     if progress.get('no_history'):
         lines.append(f"No history ({duration(progress.get('fallback_seconds'))} weight each): "
                      + ', '.join(progress['no_history']))
@@ -1170,6 +1196,24 @@ def status_lines(progress, now=None):
         stamp = progress.get('updated_at') or datetime.fromtimestamp(progress['updated_epoch']).astimezone().isoformat(timespec='seconds')
         lines.append(f"Updated {stamp} ({duration(now - progress['updated_epoch'])} ago)")
     return lines
+
+
+def rate_text(value):
+    """Bytes per second as a short rate ('4.0 MB/s', '512 KB/s', '0 B/s'); '-' when unknown."""
+    if not isinstance(value, (int, float)):
+        return '-'
+    for unit, size in (('GB/s', 1e9), ('MB/s', 1e6), ('KB/s', 1e3)):
+        if value >= size:
+            return f'{value / size:.1f} {unit}'
+    return f'{value:.0f} B/s'
+
+
+def io_text(io):
+    """The read and write rates of build-progress.json `io` on one line: disk (block devices), file (every byte read or
+    written, a file share included)."""
+    return (f"disk read {rate_text(io.get('disk_read_bps'))}, write {rate_text(io.get('disk_write_bps'))}"
+            + ('' if io.get('disk_source') != 'processes' else ' (from the processes: no container counters)')
+            + f"; file read {rate_text(io.get('file_read_bps'))}, write {rate_text(io.get('file_write_bps'))}")
 
 
 def main(argv=None):

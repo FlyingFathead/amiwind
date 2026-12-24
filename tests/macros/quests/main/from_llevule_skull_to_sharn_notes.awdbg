@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save llevule_skull: the skull taken back to Sharn gra-Muzgob, her notes on the Nerevarine cult, the journal kept over the waypoint save sharn_notes
+#% title: Skull back to Sharn
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

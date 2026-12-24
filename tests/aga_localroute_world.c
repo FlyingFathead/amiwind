@@ -2,7 +2,9 @@
  * aga_localroute_world.c: the local route search (engine/aga/src/aw_localroute.c) driven over a build's baked standing
  * hull (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): tests/test_local_route_world.py builds this with aw_localroute.c as a shared
  * library and gives it the probes (the box dropped and swept through the CHIM world's frames, as tools/walk_route.py
- * traces them) through two callbacks. One plan runs to its end with the engine's budget a frame, its frames counted. */
+ * traces them) through two callbacks. One plan runs to its end with the engine's budget a frame, its frames counted.
+ * GOTO-NO-DROP-TO-LOWER-FLOOR-76: lrw_drops sets the drops of the plans after it (aw_localroute.h DROPS, as
+ * aw_pathfind.c AW_PathfindLocalDrops does), lrw_drop reads the last plan's drop and its counts. */
 #include <stdlib.h>
 #include <string.h>
 #include "aw_localroute.h"
@@ -14,6 +16,7 @@ static aw_lr_io_t io;
 static aw_lr_fails_t fails;
 static aw_lr_search_t s;
 static void *block;
+static float drop_most,drop_look,land_lo,land_hi;   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the plans' drops (0 none) */
 
 void lrw_probes(lrw_floor_fn floor_fn,lrw_sweep_fn sweep_fn){io.context=NULL;io.floor=floor_fn;io.sweep=sweep_fn;}
 void lrw_fails_clear(void){AW_LocalFailsClear(&fails);}
@@ -28,6 +31,7 @@ int lrw_plan(const float start[3],const float goal[3],int k,float reach,int goal
     if(!block && !(block=malloc(AW_LocalSearchBytes(AW_LR_SIZE1)>AW_LocalSearchBytes(AW_LR_SIZE2)?
                                 AW_LocalSearchBytes(AW_LR_SIZE1):AW_LocalSearchBytes(AW_LR_SIZE2))))return -1;
     AW_LocalSearchBegin(&s,block,AW_LocalSize(k),AW_LocalSpacing(k),start,goal,goal_level,reach,&io,&fails,now);
+    if(drop_most>0)AW_LocalSearchDrops(&s,drop_most,drop_look,land_lo,land_hi);
     *frames=0;
     do{st=AW_LocalSearchRun(&s,AW_LR_FRAME_TRACES);(*frames)++;}while(st==AW_LR_RUNNING);
     memcpy(route,s.route,sizeof(s.route));
@@ -42,4 +46,14 @@ int lrw_walk(const float a[3],const float dir[2],float distance,float step,float
     return AW_LocalWalk(&io,a,dir,distance,step,end,blocker,traces);
 }
 int lrw_prefer_grid(float checked,float left,float grid){return AW_LocalPreferGrid(checked,left,grid);}
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76 (aw_localroute.h DROPS): the plans from now take drops of at most MOST units (0
+ * none), their floor looked for down to LOOK, the landing's box heights LO to HI; lrw_drop: the last plan's drop (the
+ * index of its top in the route, -1 none; its top and its landing), the drop steps it found open and the shallowest
+ * landing it refused as too deep (0 none) */
+void lrw_drops(float most,float look,float lo,float hi){drop_most=most;drop_look=look;land_lo=lo;land_hi=hi;}
+int lrw_drop(float from[3],float to[3],long *steps,float *least){
+    memcpy(from,s.drop_from,sizeof(s.drop_from));memcpy(to,s.drop_to,sizeof(s.drop_to));
+    *steps=s.drop_steps;*least=s.fall_least;
+    return s.drop_at;
+}
 const char *lrw_kind(int k){return AW_LocalKindName(k);}

@@ -54,6 +54,12 @@ int AW_WorldUIOpenDialoguePanel(void (*draw)(void),int (*key)(int key,int mouse_
 /* MAP-MENU-BLOCKED-COURTYARD-65: the same for a window the opening's scripts can switch on (MENU: aw_story.h AW_MENU_*):
  * it opens while the opening restricts the rest once a script enabled it */
 int AW_WorldUIOpenMenuPanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void),int menu);
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76: a panel at the title, with no game in play (the script browser typed in the title's
+ * console): the world windows' keys, pointer and Escape, nothing to pause and no scene to close on; it closes when a
+ * game starts, and its close gives the keys to RETURN_TO (key_console or key_menu, the title menu). 0 when a window is
+ * open or a game is in play. */
+int AW_WorldUIOpenTitlePanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void),
+                             int return_to);
 /* set after AW_WorldUIOpenPanel: called with the pointer while the left button is held (a scroll bar's drag);
  * cleared on every close */
 extern void (*aw_worldui_panel_drag)(int mouse_x,int mouse_y);

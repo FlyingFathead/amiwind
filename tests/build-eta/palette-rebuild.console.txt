@@ -1,0 +1,312 @@
+# A build console log cut down to the lines the estimate reads: a build that rebuilds every stage a change of the
+# scene palette touches (29 of 55 stages rebuilt, thousands of units each), cut while it was still running.
+Run name: 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854
+  (f) reuse preflight: 27 of 55 stages reusable, 28 rebuilt, 0 unexpected
+Compilation started: 2026-12-22T23:04:25+00:00
+Stage plan (--reuse-all-available), before any stage runs:
+   setup: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   terrain: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   scenery: rebuild: changed: sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   scene: rebuild: changed: dependency scenery, sources (tools/median_cut.py, tools/prepare_quake.py, tools/resample.py, +1 more)
+   bsp: rebuild: changed: dependency scene, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   npcs: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if bsp, scene, scenery write the same files again)
+   hands: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if bsp, scene, scenery write the same files again)
+   interior: rebuild: changed: dependency hands, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   dialogue-lookup: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   talk: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   intro: rebuild: 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 reused it without intro-scene/asset-name-map.json (replaced there by area, balmora-interiors, census), which this build runs again
+   census: rebuild: changed: dependency intro, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   area: rebuild: changed: dependency census, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py) | interior-room: 0 of 197 units from the cache; resident-bake: 0 of 2324 units from the cache; skeletal-table: 2 of 2 units from the cache
+   balmora-interiors: rebuild: changed: dependency area, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py) | interior-room: 0 of 197 units from the cache; resident-bake: 0 of 2324 units from the cache; skeletal-table: 2 of 2 units from the cache
+   door-audio: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, scene, scenery write the same files again)
+   character: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, scene, scenery write the same files again)
+   reading: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, scene, scenery write the same files again)
+   opening-references: rebuild: changed: dependency reading, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   world-survey: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   world-ui: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, opening-references, scene, scenery write the same files again)
+   actor-contact: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, opening-references, scene, scenery write the same files again)
+   world-terrain: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, opening-references, scene, scenery write the same files again)
+   seam-audit: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   world-scenery-assets: rebuild: changed: sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   world-scenery: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, opening-references, scene, scenery, world-scenery-assets write the same files again)
+   media: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   music: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   engine: rebuild: compiles with the Amiga SDK, whose files are not fingerprinted (about 15 s) | actor-ground: 6 of 6 units from the cache; npc-ambient-table: 0 of 1 units from the cache; dialogue-table: 1 of 1 units from the cache; npc-voice-table: 1 of 1 units from the cache; arena-fighter: 4 of 4 units from the cache; guard-torch-skip: 6 of 6 units from the cache; player-fp-parts: 587 of 587 units from the cache; player-parts: 2847 of 2847 units from the cache; player-view: 97 of 97 units from the cache; room-actor: 2596 of 2596 units from the cache; skeletal-table: 2 of 2 units from the cache; tp-places-table: 1 of 1 units from the cache
+   world-flora-assets: rebuild: changed: dependency census, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   world-flora: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if area, balmora-interiors, bsp, census, interior, intro, opening-references, scene, scenery, world-flora-assets, world-scenery-assets write the same files again)
+   actor-library: rebuild: changed: dependency census, chim-town-balmora, chim-town-seyda, chim-town-vivec_city, sources (tools/actor_library.py, tools/chim/actors.py, tools/creature_boxes.py) | creature-model: 96 of 96 units from the cache; npc-appearance: 530 of 530 units from the cache; skeletal-table: 2 of 2 units from the cache
+   actor-methods: rebuild: changed: dependency actor-library, area, census, chim-room-batches, chim-town-balmora, chim-town-seyda, chim-town-vivec_city, opening-references, sources (tools/actor_library.py, tools/chim/actors.py) | creature-model: 96 of 96 units from the cache; npc-appearance: 530 of 530 units from the cache; skeletal-table: 2 of 2 units from the cache
+   harvest: rebuild: changed: dependency census, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py)
+   hand-catalog: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if bsp, census, interior, intro, scene, scenery write the same files again)
+   mwscript: rebuild: changed: sources (tools/cell_numbers.py, tools/prepare_levelup.py) | arena-fighter: 4 of 4 units from the cache
+   focus: rebuild: changed: sources (tools/cell_numbers.py)
+   books: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   items-index: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   chargen: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   item-models: rebuild: changed: dependency census, sources (tools/cell_numbers.py)
+   tribunal-mournhold-data: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   tribunal-mournhold: rebuild: changed: dependency census, sources (engine/aga/src/aw_character.h, tools/median_cut.py, tools/prepare_quake.py, +3 more) | chim-area-source: 0 of 2496 units from the cache
+   bloodmoon-solstheim-data: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+   bloodmoon-solstheim: rebuild: changed: dependency census, sources (engine/aga/src/aw_character.h, tools/median_cut.py, tools/prepare_quake.py, +3 more) | chim-area-source: 0 of 2496 units from the cache
+   bloodmoon-solstheim-sea: rebuild: changed: dependency census, sources (engine/aga/src/aw_character.h, tools/median_cut.py, tools/prepare_quake.py, +3 more) | chim-area-source: 0 of 2496 units from the cache
+   chim: rebuild: changed: dependency census, harvest, world-flora-assets, sources (engine/aga/src/aw_character.h, tools/median_cut.py, tools/prepare_quake.py, +3 more) | chim-area-source: 0 of 2496 units from the cache
+   chim-town-balmora: rebuild: changed: dependency census, chim, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py) | skeletal-table: 2 of 2 units from the cache
+   chim-town-seyda: rebuild: changed: dependency area, census, chim, opening-references, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py) | skeletal-table: 2 of 2 units from the cache
+   chim-town-vivec_city: rebuild: changed: dependency census, chim, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py) | skeletal-table: 2 of 2 units from the cache
+   chim-rooms-vivec_city: rebuild: changed: dependency chim-town-vivec_city, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py) | interior-room: 0 of 197 units from the cache; resident-bake: 0 of 2324 units from the cache; skeletal-table: 2 of 2 units from the cache
+   cell-progress: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if bloodmoon-solstheim, bloodmoon-solstheim-sea, bsp, census, chim, harvest, interior, intro, scene, scenery, tribunal-mournhold, world-flora-assets write the same files again)
+   chim-room-batches: rebuild: changed: dependency census, sources (tools/prepare_scenery.py, tools/resample.py, tools/texture_decode.py) | interior-room-chim: 0 of 1120 units from the cache; resident-bake: 0 of 2324 units from the cache; skeletal-table: 2 of 2 units from the cache
+   chim-interiors: rebuild: changed: dependency area, balmora-interiors, census, chim-room-batches, chim-rooms-vivec_city, harvest, interior, sources (engine/aga/src/aw_character.h, tools/median_cut.py, tools/prepare_quake.py, +3 more)
+   player-view: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 (if bsp, census, interior, intro, scene, scenery write the same files again)
+   image: rebuild: final image: always assembled and verified from the stage outputs | actor-ground: 6 of 6 units from the cache; npc-ambient-table: 0 of 1 units from the cache; dialogue-table: 1 of 1 units from the cache; npc-voice-table: 1 of 1 units from the cache; arena-fighter: 4 of 4 units from the cache; guard-torch-skip: 6 of 6 units from the cache; player-fp-parts: 587 of 587 units from the cache; player-parts: 2847 of 2847 units from the cache; player-view: 97 of 97 units from the cache; room-actor: 2596 of 2596 units from the cache; skeletal-table: 2 of 2 units from the cache; tp-places-table: 1 of 1 units from the cache
+   allowed to rebuild: area: dev2-scene-palette-own-decoder-and-median-cut-rekeys-every-texture
+   allowed to rebuild: engine: always-rebuilt-counts-the-player-fp-parts-cache
+  chim-room-batches: made by this build; its actor frames are checked the moment it has passed
+Resource plan: 29 of 55 stages run; the build gets 49152 MiB (container limit (cgroup memory.max)) and 24 threads (container CPU quota (cgroup cpu.max)); --jobs 24
+  OK            scenery                  24 of 24 workers; about 96 MiB a worker + 105 MiB parent, peak about 2407 MiB, wall about 0m08s [measured in the newest run (the stage's source changed since the 0 older measurements)]
+  OK            scene                    24 of 24 workers; about 66 MiB a worker + 107 MiB parent, peak about 1703 MiB, wall about 0m08s [measured in the newest run (the stage's source changed since the 2 older measurements)]
+  OK            bsp                      24 of 24 workers; about 70 MiB a worker + 291 MiB parent, peak about 1969 MiB, wall about 0m10s [measured in the newest run (the stage's source changed since the 4 older measurements)]
+  OK            interior                 24 of 24 workers; about 89 MiB a worker + 439 MiB parent, peak about 2585 MiB, wall about 0m24s [measured in the newest run (the stage's source changed since the 4 older measurements)]
+  OK            intro                    24 of 24 workers; about 171 MiB a worker + 483 MiB parent, peak about 4592 MiB, wall about 2m12s [measured (3 runs)]
+  OK            census                   24 of 24 workers; about 106 MiB a worker + 400 MiB parent, peak about 2944 MiB, wall about 0m15s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+  OK            area                     24 of 24 workers; about 2 MiB a worker + 1559 MiB parent, peak about 1612 MiB, wall about 2m01s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+                                         units: 2 reused, 2521 to bake (of 2523 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            balmora-interiors        24 of 24 workers; about 608 MiB a worker + 1564 MiB parent, peak about 16168 MiB, wall about 10m58s [measured in the newest run (the stage's source changed since the 4 older measurements)]
+                                         units: 2 reused, 2521 to bake (of 2523 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            opening-references       1 of 1 workers; about 94 MiB a worker + 305 MiB parent, peak about 399 MiB, wall about 0m10s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+  OK            world-scenery-assets     24 of 24 workers; about 47 MiB a worker + 347 MiB parent, peak about 1482 MiB, wall about 0m08s [measured in the newest run (the stage's source changed since the 0 older measurements)]
+  OK            engine                   24 of 24 workers; about 1 MiB a worker + 551 MiB parent, peak about 568 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 10 older measurements)]
+                                         units: 6148 reused, 1 to bake (of 6149 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            world-flora-assets       24 of 24 workers; about 69 MiB a worker + 407 MiB parent, peak about 2066 MiB, wall about 0m26s [measured in the newest run (the stage's source changed since the 3 older measurements)]
+  OK            actor-library            24 of 24 workers; about 1220 MiB a worker + 1413 MiB parent, peak about 30688 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+                                         units: 628 reused, 0 to bake (of 628 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            actor-methods            24 of 24 workers; about 213 MiB a worker + 1100 MiB parent, peak about 6207 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+                                         units: 628 reused, 0 to bake (of 628 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            harvest                  24 of 24 workers; about 26 MiB a worker + 585 MiB parent, peak about 1221 MiB, wall about 0m10s [measured in the newest run (the stage's source changed since the 4 older measurements)]
+  OK            mwscript                 1 of 1 workers; about 0 MiB a worker + 586 MiB parent, peak about 586 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 4 older measurements)]
+                                         units: 4 reused, 0 to bake (of 4 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            focus                    1 of 1 workers; about 0 MiB a worker + 297 MiB parent, peak about 297 MiB, wall about 0m07s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+  OK            item-models              24 of 24 workers; about 132 MiB a worker + 376 MiB parent, peak about 3532 MiB, wall about 0m45s [measured in the newest run (the stage's source changed since the 4 older measurements)]
+  OK            tribunal-mournhold       24 of 24 workers; about 536 MiB a worker + 758 MiB parent, peak about 13612 MiB, wall about 3m04s [measured in the newest run (the stage's source changed since the 6 older measurements)]
+                                         units: 0 reused, 2496 to bake (of 2496 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            bloodmoon-solstheim      24 of 24 workers; about 503 MiB a worker + 1339 MiB parent, peak about 13404 MiB, wall about 14m32s [measured in the newest run (the stage's source changed since the 6 older measurements)]
+                                         units: 0 reused, 2496 to bake (of 2496 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            bloodmoon-solstheim-sea  24 of 24 workers; about 359 MiB a worker + 899 MiB parent, peak about 9513 MiB, wall about 12m23s [measured in the newest run (the stage's source changed since the 6 older measurements)]
+                                         units: 0 reused, 2496 to bake (of 2496 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            chim                     24 of 24 workers; about 801 MiB a worker + 6802 MiB parent, peak about 26016 MiB, wall about 42m11s [measured in the newest run (the stage's source changed since the 6 older measurements)]
+                                         units: 0 reused, 2496 to bake (of 2496 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            chim-town-balmora        24 of 24 workers; about 472 MiB a worker + 747 MiB parent, peak about 12075 MiB, wall about 0m00s: runs alone: beside the 27411 MiB other stages held memory holds 23 workers, with no memory-heavy stage beside it 24; the others wait until it is done [measured in the newest run (the stage's source changed since the 5 older measurements)]
+                                         units: 2 reused, 0 to bake (of 2 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            chim-town-seyda          24 of 24 workers; about 173 MiB a worker + 6620 MiB parent, peak about 10780 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+                                         units: 2 reused, 0 to bake (of 2 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            chim-town-vivec_city     24 of 24 workers; about 425 MiB a worker + 1047 MiB parent, peak about 11242 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+                                         units: 2 reused, 0 to bake (of 2 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            chim-rooms-vivec_city    24 of 24 workers; about 40 MiB a worker + 1590 MiB parent, peak about 2550 MiB, wall about 1m39s [measured in the newest run (the stage's source changed since the 5 older measurements)]
+                                         units: 2 reused, 2521 to bake (of 2523 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            chim-room-batches        24 of 24 workers; about 806 MiB a worker + 2113 MiB parent, peak about 21464 MiB, wall about 3h07m [measured in the newest run (the stage's source changed since the 4 older measurements)]
+                                         units: 2 reused, 3444 to bake (of 3446 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            chim-interiors           24 of 24 workers; about 155 MiB a worker + 3777 MiB parent, peak about 7499 MiB, wall about 3m07s [measured in the newest run (the stage's source changed since the 7 older measurements)]
+  OK            image                    24 of 24 workers; about 592 MiB a worker + 9587 MiB parent, peak about 23785 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 10 older measurements)]
+                                         units: 6148 reused, 1 to bake (of 6149 stored; wall from the units to bake); units new to the cache: counted by the stage
+Resource plan: 2 stage(s) not measured in this workspace are planned from the reference build's measured peaks (the v0.0.72 from-scratch build, config/build-memory.json): media, talk
+Parallel build: 24 total workers; shared scene writes remain ordered.
+Build [1/55]: setup, 1 worker(s).
+Build [9/55]: dialogue-lookup, 1 worker(s).
+Build [10/55]: talk, 3 worker(s).
+Build [19/55]: world-survey, 3 worker(s).
+Build [23/55]: seam-audit, 3 worker(s).
+Build [24/55]: world-scenery-assets, 2 worker(s).
+Build [26/55]: media, 2 worker(s).
+Build [27/55]: music, 2 worker(s).
+Build [28/55]: engine, 2 worker(s).
+Build [37/55]: books, 1 worker(s).
+Build [38/55]: items-index, 1 worker(s).
+Build [39/55]: chargen, 1 worker(s).
+Build [41/55]: tribunal-mournhold-data, 1 worker(s).
+Build [43/55]: bloodmoon-solstheim-data, 1 worker(s).
+Completed setup: 0.5s
+Completed dialogue-lookup: 0.6s
+Completed talk: 0.7s
+Completed seam-audit: 0.8s
+Completed music: 0.8s
+Completed items-index: 0.7s
+Completed chargen: 0.7s
+Completed bloodmoon-solstheim-data: 0.8s
+Build [2/55]: terrain, 1 worker(s).
+Completed books: 1.2s
+Completed tribunal-mournhold-data: 1.2s
+Build [36/55]: focus, 1 worker(s).
+Completed world-survey: 1.9s
+Completed media: 5.8s
+Completed terrain: 8.4s
+Build [3/55]: scenery, 7 worker(s).
+Build [35/55]: mwscript, 1 worker(s).
+Completed mwscript: 0.8s
+Completed focus: 17.8s
+Completed world-scenery-assets: 26.0s
+Completed scenery: 20.6s
+Build [4/55]: scene, 12 worker(s).
+[+5m45s] [heartbeat] engine: (no phase recorded): still working, 34.8s
+Completed scene: 11.2s
+Build [5/55]: bsp, 12 worker(s).
+[+6m15s] [heartbeat] engine: (no phase recorded): still working, 1m04s
+Completed bsp: 24.9s
+Build [6/55]: npcs, 1 worker(s).
+[+7m03s] [heartbeat] npcs: (no phase recorded): still working, 34.6s
+[+7m18s] [heartbeat] engine: (no phase recorded): still working, 2m07s
+[+7m33s] [heartbeat] npcs: (no phase recorded): still working, 1m04s
+Completed engine: 167.8s
+[+8m03s] [heartbeat] npcs: (no phase recorded): still working, 1m34s
+[+8m33s] [heartbeat] npcs: (no phase recorded): still working, 2m04s
+[+9m03s] [heartbeat] npcs: (no phase recorded): still working, 2m34s
+[+9m33s] [heartbeat] npcs: (no phase recorded): still working, 3m04s
+[eta] 4.7 %, ETA 1h18m (at 00:31:11 UTC / 02:31:11 local (+0200)) | npcs: ~22s left (reused)
+[+10m23s] [heartbeat] npcs: (no phase recorded): still working, 3m54s
+[+10m53s] [heartbeat] npcs: (no phase recorded): still working, 4m24s
+[+11m23s] [heartbeat] npcs: (no phase recorded): still working, 4m54s
+Completed npcs: 324.9s
+Build [7/55]: hands, 24 worker(s).
+Completed hands: 12.4s
+Build [8/55]: interior, 24 worker(s).
+Completed interior: 69.4s
+Build [11/55]: intro, 24 worker(s).
+[+13m58s] [heartbeat] intro: (no phase recorded): still working, 40.8s
+[eta] 7.7 %, ETA 1h14m (at 00:31:48 UTC / 02:31:48 local (+0200)) | intro: ~16s left (history (1 run(s)))
+Completed intro: 156.8s
+Build [12/55]: census, 24 worker(s).
+Completed census: 30.5s
+Build [54/55]: player-view, 3 worker(s).
+Build [13/55]: area, 3 worker(s).
+Build [29/55]: world-flora-assets, 3 worker(s).
+Build [33/55]: harvest, 3 worker(s).
+Build [34/55]: hand-catalog, 2 worker(s).
+Build [40/55]: item-models, 2 worker(s).
+Build [42/55]: tribunal-mournhold, 2 worker(s).
+Build [44/55]: bloodmoon-solstheim, 2 worker(s).
+Build [45/55]: bloodmoon-solstheim-sea, 2 worker(s).
+Build [52/55]: chim-room-batches, 2 worker(s).
+Completed item-models: 21.4s
+Completed harvest: 25.2s
+[+16m58s] [heartbeat] player-view: (no phase recorded): still working, 33.3s
+[+16m58s] [heartbeat] hand-catalog: (no phase recorded): still working, 33.2s
+[+16m58s] [heartbeat] tribunal-mournhold: CHIM world: areas side by side: still working, 32.4s
+[+17m28s] [heartbeat] hand-catalog: (no phase recorded): still working, 1m03s
+[+17m28s] [heartbeat] tribunal-mournhold: CHIM world: areas side by side: still working, 1m02s
+[+17m28s] [heartbeat] bloodmoon-solstheim: CHIM world: areas side by side: still working, 1m02s
+[+17m28s] [heartbeat] bloodmoon-solstheim-sea: CHIM world: areas side by side: still working, 1m02s
+[+17m58s] [heartbeat] hand-catalog: (no phase recorded): still working, 1m33s
+Completed world-flora-assets: 99.1s
+Build [46/55]: chim, 3 worker(s).
+[+18m18s] [heartbeat] player-view: (no phase recorded): still working, 1m53s
+[+18m28s] [heartbeat] hand-catalog: (no phase recorded): still working, 2m03s
+[+18m38s] [heartbeat] area: (no phase recorded): still working, 2m13s
+[+18m58s] [heartbeat] player-view: (no phase recorded): still working, 2m33s
+[+18m58s] [heartbeat] hand-catalog: (no phase recorded): still working, 2m33s
+[+19m08s] [heartbeat] area: (no phase recorded): still working, 2m43s
+[+19m08s] [heartbeat] chim: CHIM world: areas side by side: still working, 34.6s
+[+19m28s] [heartbeat] hand-catalog: (no phase recorded): still working, 3m03s
+[+19m38s] [heartbeat] area: (no phase recorded): still working, 3m13s
+[+19m38s] [heartbeat] chim: CHIM world: areas side by side: still working, 1m04s
+[+19m58s] [heartbeat] hand-catalog: (no phase recorded): still working, 3m33s
+Completed player-view: 224.5s
+[+20m28s] [heartbeat] hand-catalog: (no phase recorded): still working, 4m03s
+[+20m48s] [heartbeat] area: (no phase recorded): still working, 4m23s
+[+20m58s] [heartbeat] hand-catalog: (no phase recorded): still working, 4m33s
+[+21m18s] [heartbeat] area: (no phase recorded): still working, 4m53s
+[+21m28s] [heartbeat] hand-catalog: (no phase recorded): still working, 5m03s
+Completed tribunal-mournhold: 315.4s
+[+21m58s] [heartbeat] hand-catalog: (no phase recorded): still working, 5m33s
+[+22m29s] [heartbeat] hand-catalog: (no phase recorded): still working, 6m04s
+[+22m49s] [heartbeat] area: (no phase recorded): still working, 6m24s
+[+22m59s] [heartbeat] hand-catalog: (no phase recorded): still working, 6m34s
+[+23m29s] [heartbeat] hand-catalog: (no phase recorded): still working, 7m04s
+[+23m59s] [heartbeat] hand-catalog: (no phase recorded): still working, 7m34s
+[+24m04s] [heartbeat] area: (no phase recorded): still working, 7m39s
+Completed hand-catalog: 474.6s
+[+24m34s] [heartbeat] area: (no phase recorded): still working, 8m09s
+[+25m44s] [heartbeat] area: (no phase recorded): still working, 9m19s
+[+27m09s] [heartbeat] area: (no phase recorded): still working, 10m44s
+[+28m34s] [heartbeat] area: (no phase recorded): still working, 12m09s
+[+30m34s] [heartbeat] area: (no phase recorded): still working, 14m09s
+Completed bloodmoon-solstheim-sea: 946.6s
+[+32m24s] [heartbeat] area: (no phase recorded): still working, 15m59s
+[+32m55s] [heartbeat] area: (no phase recorded): still working, 16m30s
+[+33m50s] [heartbeat] area: (no phase recorded): still working, 17m25s
+[+35m37s] [heartbeat] area: (no phase recorded): still working, 19m12s
+[+37m27s] [heartbeat] area: (no phase recorded): still working, 21m02s
+[+39m12s] [heartbeat] area: (no phase recorded): still working, 22m47s
+[+40m27s] [heartbeat] area: (no phase recorded): still working, 24m02s
+[eta] 14.3 %, ETA 7h46m (at 07:28:47 UTC / 09:28:47 local (+0200)) | area: ~1m21s left, 30/32 units done, 40.49 s each here (log counter 'Residents'), weight 1.00 against history per unit: 3.80 s each (1 run(s)) x 32 units | bloodmoon-solstheim: ~2m25s left (history (2 run(s))) | chim: ~6h53m left, 78/1893 frames done, 13.67 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~2m25s left (no history)
+[+41m17s] [heartbeat] area: (no phase recorded): still working, 24m52s
+[+43m47s] [heartbeat] area: (no phase recorded): still working, 27m23s
+[+45m48s] [heartbeat] area: (no phase recorded): still working, 29m23s
+[+47m18s] [heartbeat] area: (no phase recorded): still working, 30m53s
+[+48m53s] [heartbeat] area: (no phase recorded): still working, 32m28s
+[+49m53s] [heartbeat] area: (no phase recorded): still working, 33m28s
+Completed area: 2072.5s
+Build [14/55]: balmora-interiors, 6 worker(s).
+[+51m33s] [heartbeat] balmora-interiors: (no phase recorded): still working, 33.2s
+[+55m13s] [heartbeat] balmora-interiors: (no phase recorded): still working, 4m13s
+[eta] 14.6 %, ETA 7h27m (at 07:25:19 UTC / 09:25:19 local (+0200)) | balmora-interiors: ~1m37s left (default table) | bloodmoon-solstheim: ~3m56s left (history (2 run(s))) | chim: ~6h34m left, 146/1893 frames done, 13.56 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~3m56s left (no history)
+[+56m13s] [heartbeat] balmora-interiors: (no phase recorded): still working, 5m13s
+[+56m53s] [heartbeat] bloodmoon-solstheim: [112] CHIM world: pack texture ids: still working, 33.3s
+[+58m38s] [heartbeat] balmora-interiors: (no phase recorded): still working, 7m38s
+[+59m08s] [heartbeat] balmora-interiors: (no phase recorded): still working, 8m08s
+Completed bloodmoon-solstheim: 2627.6s
+[eta] 15.2 %, ETA 7h09m (at 07:12:17 UTC / 09:12:17 local (+0200)) | balmora-interiors: ~58m58s left, 5/83 units done, 45.36 s each here (log counter 'Residents'), weight 1.00 against default table | chim: ~6h16m left, 174/1893 frames done, 13.15 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~4m27s left (no history)
+[+1h05m] [heartbeat] balmora-interiors: (no phase recorded): still working, 14m06s
+[eta] 18.5 %, ETA 6h33m (at 06:41:27 UTC / 08:41:27 local (+0200)) | balmora-interiors: ~34m27s left, 17/83 units done, 31.32 s each here (log counter 'Residents'), weight 1.00 against default table | chim: ~5h40m left, 213/1893 frames done, 12.17 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~4m58s left (no history)
+[+1h06m] [heartbeat] chim-room-batches: (no phase recorded): still working, 49m56s
+[+1h08m] [heartbeat] chim-room-batches: (no phase recorded): still working, 51m56s
+[+1h10m] [heartbeat] chim-room-batches: (no phase recorded): still working, 54m06s
+[+1h12m] [heartbeat] balmora-interiors: (no phase recorded): still working, 21m01s
+[+1h15m] [heartbeat] chim-room-batches: (no phase recorded): still working, 59m27s
+[eta] 14.5 %, ETA 12h50m (at 13:08:59 UTC / 15:08:59 local (+0200)) | balmora-interiors: ~8m11s left, 58/83 units done, 19.64 s each here (log counter 'Residents'), weight 1.00 against default table | chim: ~4h10m left, 332/1893 frames done, 9.63 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~12h15m left, 20/1946 units done, 22.90 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h18m] [heartbeat] balmora-interiors: (no phase recorded): still working, 27m02s
+[+1h21m] [heartbeat] balmora-interiors: (no phase recorded): still working, 30m02s
+[eta] 16.8 %, ETA 11h47m (at 12:10:38 UTC / 14:10:38 local (+0200)) | balmora-interiors: ~2m55s left, 74/83 units done, 19.49 s each here (log counter 'Residents'), weight 1.00 against default table | chim: ~3h44m left, 390/1893 frames done, 8.97 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~11h11m left, 36/1946 units done, 21.10 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h21m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h05m
+[+1h23m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h07m
+[+1h24m] [heartbeat] balmora-interiors: (no phase recorded): still working, 33m15s
+[eta] 18.2 %, ETA 12h05m (at 12:33:56 UTC / 14:33:56 local (+0200)) | balmora-interiors: ~43s left, 81/83 units done, 21.62 s each here (log counter 'Residents'), weight 1.00 against default table | chim: ~3h06m left, 480/1893 frames done, 7.93 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~11h29m left, 49/1946 units done, 21.82 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h27m] [heartbeat] balmora-interiors: (no phase recorded): still working, 36m10s
+Completed balmora-interiors: 2252.9s
+Build [15/55]: door-audio, 1 worker(s).
+Completed door-audio: 27.5s
+Build [16/55]: character, 8 worker(s).
+Completed character: 31.6s
+Build [17/55]: reading, 1 worker(s).
+Completed reading: 9.8s
+Build [18/55]: opening-references, 1 worker(s).
+Completed opening-references: 8.5s
+Build [20/55]: world-ui, 1 worker(s).
+[+1h30m] [heartbeat] world-ui: (no phase recorded): still working, 34.1s
+Completed world-ui: 39.1s
+Build [21/55]: actor-contact, 8 worker(s).
+Completed actor-contact: 17.5s
+Build [22/55]: world-terrain, 8 worker(s).
+[eta] 19.7 %, ETA 9h57m (at 10:30:25 UTC / 12:30:25 local (+0200)) | world-terrain: ~5s left (reused) | chim: ~2h37m left, 574/1893 frames done, 7.16 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~9h21m left, 76/1946 units done, 18.01 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h32m] [heartbeat] world-terrain: (no phase recorded): still working, 1m25s
+[+1h33m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h16m
+[+1h34m] [heartbeat] world-terrain: (no phase recorded): still working, 3m25s
+[+1h34m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h18m
+Completed world-terrain: 215.9s
+Build [25/55]: world-scenery, 8 worker(s).
+Completed world-scenery: 13.8s
+Build [30/55]: world-flora, 8 worker(s).
+Completed world-flora: 18.6s
+[eta] 20.4 %, ETA 10h17m (at 10:56:06 UTC / 12:56:06 local (+0200)) | chim: ~2h20m left, 649/1893 frames done, 6.80 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~9h41m left, 89/1946 units done, 18.80 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h37m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h21m
+[+1h39m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h23m
+[eta] 21.3 %, ETA 10h39m (at 11:23:08 UTC / 13:23:08 local (+0200)) | chim: ~1h56m left, 762/1893 frames done, 6.20 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~10h03m left, 101/1946 units done, 19.63 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h41m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h25m
+[eta] 23.1 %, ETA 10h16m (at 11:05:45 UTC / 13:05:45 local (+0200)) | chim: ~1h35m left, 887/1893 frames done, 5.67 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~9h41m left, 120/1946 units done, 19.10 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h49m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h33m
+[+1h51m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h35m
+[eta] 24.5 %, ETA 10h17m (at 11:12:00 UTC / 13:12:00 local (+0200)) | chim: ~1h13m left, 1043/1893 frames done, 5.16 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~9h41m left, 137/1946 units done, 19.29 s each here (log counter 'Residents'), weight 1.00 against no history
+[eta] 26.0 %, ETA 10h15m (at 11:15:32 UTC / 13:15:32 local (+0200)) | chim: ~51m12s left, 1229/1893 frames done, 4.63 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~9h40m left, 152/1946 units done, 19.40 s each here (log counter 'Residents'), weight 1.00 against no history
+[+1h57m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h41m
+[+2h01m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h45m
+[eta] 28.4 %, ETA 10h13m (at 11:18:33 UTC / 13:18:33 local (+0200)) | chim: ~41s left, 1880/1893 frames done, 3.19 s each here (log counter 'CHIM region frames'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~9h37m left, 167/1946 units done, 19.49 s each here (log counter 'Residents'), weight 1.00 against no history
+[+2h03m] [heartbeat] chim-room-batches: (no phase recorded): still working, 1h47m
+[eta] 28.4 %, ETA 10h19m (at 11:31:28 UTC / 13:31:28 local (+0200)) | chim: ~15m09s left, 350/1893 frames done, 0.59 s each here (log counter 'CHIM visibility rows'), weight 1.00 against history per unit: 0.67 s each (8 run(s)) x 1893 frames | chim-room-batches: ~9h44m left, 184/1946 units done, 19.89 s each here (log counter 'Residents'), weight 1.00 against no history

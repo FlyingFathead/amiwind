@@ -135,9 +135,13 @@ void() aw_npc_idle = {
         } else if (self.frame >= 8) self.frame = 0;
         self.aw_next_pose = time + self.aw_idle_step;
     }
-    if (aw_player == world || self.aw_intro_role) return;
+    /* OPENING-SHIP-DOCK-ACTORS-ROLE-EXCLUDED-69: a person with a part in the opening (aw_intro_role) greets and
+     * speaks idle lines by its record like anyone (the engine holds both back while an opening line plays,
+     * pr_cmds.c); only the use key stays refused for it (aw_interact below), as its own script refuses it in the
+     * original (it reads OnActivate and returns). Before, the role ended this think here. */
+    if (aw_player == world) return;
     delta = aw_player.origin - self.origin;
-    if (time < self.aw_face_until) {
+    if (time < self.aw_face_until && !(self.aw_intro_role && self.aw_moving)) {   /* never against a scripted walk */
         /* Converted NIF characters face local +Y; Quake yaw zero is +X. */
         self.ideal_yaw = vectoyaw(delta) - 90;
         if (self.ideal_yaw < 0) self.ideal_yaw = self.ideal_yaw + 360;

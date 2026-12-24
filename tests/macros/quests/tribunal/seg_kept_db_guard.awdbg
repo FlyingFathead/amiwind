@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The guard's word kept: a quicksave and its load in The Razor Hole, TR_DBAttack read back at 30, the level read, the waypoint save db_guard_word
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 33.9 23.0 -61.1 facing 180 tilt 0 ref 440509 object "hlaalu guard"
+#% expect: map bmrazorhole; journal TR_DBAttack = 30; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage guardkept of quests/tribunal/from_db_attacked_to_guard_word: the journal over a
+# quicksave and its load (JOURNAL-QUEST-SAVE-CHECK-74), read back by dbg quest; the save the run keeps is the
+# waypoint save db_guard_word, the start of the next Tribunal rung (the strider to Vivec and the boat to Ebonheart).
+echo ladder guardkept: the guard's word kept over a quicksave and its load, TR_DBAttack read back at 30
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map bmrazorhole
+assert journal TR_DBAttack = 30
+dbg quest TR_DBAttack
+waitfor line "(TR_DBAttack): stage " timeout 10
+dbg levelup
+waitfor line "Level 1, level progress " timeout 10
+assert health > 0

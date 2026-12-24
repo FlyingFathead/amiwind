@@ -1,0 +1,43 @@
+#% macro 1
+#% what: dbg tp id to the first inner door of Andrano Ancestral Tomb stands the player in that door's own use reach (56) and says so, the reach dbg interact then judges the same door by
+#% title: Teleport in a door's reach
+#% feature: tooling
+#% register: DBG-TP-DOOR-REACH-MISMATCH-74
+#% todo: DBG-TP-DOOR-REACH-MISMATCH-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, waypoint
+#% start: map seyda
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 272 1409 3440 ref 332331
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 220 1430 3456 facing 90 tilt -11
+#% expect: loaded; map ri8c361151ce; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-TP-DOOR-REACH-MISMATCH-74 (engine/aga/src/aw_tpplaces.c tpid_reach). On the v0.0.74-dev5 image dbg tp id stood
+# the player at the first inner door of Andrano Ancestral Tomb on the way to the skull (reference 332331; the second
+# place row is the session's spot, local 220 1430 3456, facing E 090, tilt -11) in the 48 of a thing and said "use
+# reach 48", while dbg interact judged the same door by the door focus reach, 56. dbg tp id now stands and reports
+# every target by the use key's own reach (aw_interact.h AW_InteractUseReach). Before the change the second wait of
+# step 1 timed out ("use reach 48").
+# 1. dbg tp id ref 332331: into the tomb, in the door's reach, the line says 56.
+# 2. dbg interact ref 332331: the same reach in its line; the door used.
+call smoke/hors_new_game
+dbg god on
+dbg tp id ref 332331
+waitfor line "dbg tp id: facing door " timeout 120
+waitfor line "(use reach 56)" timeout 1
+waitfor loaded timeout 60
+waitfor map ri8c361151ce timeout 30
+sleep 1
+dbg pos
+echo door reach step 1: in the door's use reach
+dbg screenshot tp_id_door_reach_stood
+dbg interact ref 332331
+waitfor line "interact: reached door " timeout 60
+waitfor line "(use reach 56)" timeout 1
+waitfor line "interact: done" timeout 60
+sleep 2
+dbg pos
+echo door reach step 2: the door used
+dbg screenshot tp_id_door_reach_used

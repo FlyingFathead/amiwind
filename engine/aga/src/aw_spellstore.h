@@ -56,6 +56,17 @@ int AW_SpellStoreRemove(aw_actor_t *a,int spell);
 /* A cure: every spell of TYPE (2 blight, 3 disease, 4 curse) leaves A's list, each undone first; a Cure Blight leaves
  * Corprus; how many were removed. */
 int AW_SpellStoreRemoveType(aw_actor_t *a,int type);
+/* SPELL-EFFECTS-57: Cure Corprus Disease (effect 71) on A (OpenMW 0.53 spelleffects.cpp 451-453 purgeEffect of the
+ * Corprus effect; activespells.cpp purgeEffect 651-662 and applyPurges 612-628; the Corprus effect's removal
+ * spelleffects.cpp 1208-1228): each always-active spell of A's list with the Corprus effect that still acts has its
+ * effects undone as RemoveSpell undoes them (the harmful ones that act once once more for each worsening, so every
+ * drain comes back and what the worsenings fortified stays), its worsening ends, and it STAYS in the list with nothing
+ * of it acting (aw_actorstate.h AW_ACTOR_SPELL_SPENT): GetSpell and GetSpellEffects read 1 as in the original, a later
+ * RemoveSpell undoes nothing more, and an AddSpell of it changes nothing. How many were cured. The main quest's cure
+ * (Divayth Fyr's potion) does not use this effect: its dialogue result removes the spell (RemoveSpell). */
+#define AW_EFFECT_CURE_CORPRUS 71
+int AW_SpellStoreCureCorprus(aw_actor_t *a);
+unsigned long AW_SpellStoreCorprusCured(void);   /* the Corprus spells cured so, since the start (dbg cast resist) */
 /* GetSpellEffects of a spell of the list (OpenMW ActiveSpells::isSpellActive): 1 when SPELL is in A's list and is
  * of a type that acts always (the base list's and character creation's too). */
 int AW_SpellStoreActive(const aw_actor_t *a,int spell);

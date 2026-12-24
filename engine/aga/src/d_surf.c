@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "d_local.h"
 #include "r_local.h"
 #include "aw_rcount.h"
+#include "aw_surfext.h"
 
 float           surfscale;
 qboolean        r_cache_thrash;         // set if surface cache is thrashing
@@ -149,10 +150,12 @@ surfcache_t     *D_SCAlloc (int width, int size)
 	surfcache_t             *new;
 	qboolean                wrapped_this_time;
 
-	if ((width < 0) || (width > 256))
+	/* a block is one surface at one mip: at most the build's surface extent limit wide and square (aw_surfext.h;
+	 * 256 and 0x10000 by default, as Quake's) */
+	if ((width < 0) || (width > AW_SURF_EXTENT))
 		Sys_Error ("D_SCAlloc: bad cache width %d\n", width);
 
-	if ((size <= 0) || (size > 0x10000))
+	if ((size <= 0) || (size > AW_SURF_BLOCK_BYTES))
 		Sys_Error ("D_SCAlloc: bad cache size %d\n", size);
 
 	size = (int)&((surfcache_t *)0)->data[size];

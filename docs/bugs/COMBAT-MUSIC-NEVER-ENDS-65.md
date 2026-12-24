@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 13:49 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 23 December 2026. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Any fight the player escapes from (seen in Seyda Neen) |
@@ -40,6 +40,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's branch commit, merged into the v0.0.76-dev1 line | v0.0.76-dev1 (f926d53) | 2026-12-22 07:10 +0000 | the fix commit f926d53 (recorded as this fault's fix in its tracker lines) is in the history of the delivered v0.0.76-dev1 build d1be9475e (git merge-base --is-ancestor) | the fix was merged and built, but no fixed-in-source step was written for it at the time |
+| shipped | the v0.0.76-dev1 snapshot build | v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947) | 2026-12-23 00:18 +0200 | the delivered build's commit d1be9475e holds the fix commit f926d53 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -54,8 +61,19 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-13: reported in v0.0.65
 - 2026-11-20 17:24 +0200: seen again in v0.0.67: Seen again in v0.0.67 on the Ascadian Isles shore: the battle music stayed on after the fight because a slaughterfish in the sea stayed hostile without reaching the player; a far debug teleport did not end it, a door did.
 - 2026-12-04 15:49 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on Solstheim: the battle music plays for minutes while two hostile wolves stand still at a distance, reporting that they cannot reach the player.
+- 2026-12-22 07:10 +0000: fixed in source: a worker's branch commit, merged into the v0.0.76-dev1 line, v0.0.76-dev1 (f926d53); the fix commit f926d53 (recorded as this fault's fix in its tracker lines) is in the history of the delivered v0.0.76-dev1 build d1be9475e (git merge-base --is-ancestor): the fix was merged and built, but no fixed-in-source step was written for it at the time
+- 2026-12-23 00:18 +0200: shipped: the v0.0.76-dev1 snapshot build, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947); the delivered build's commit d1be9475e holds the fix commit f926d53 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -64,6 +82,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Music and sound (`audio`). The mixer must stay fed through loads and scene changes; music starts after loads settle. See [families](README.md#families).
 
 - [ACTIVATOR-OWN-SOUND-SILENT-70](ACTIVATOR-OWN-SOUND-SILENT-70.md): Activators that name their own sound, such as the silt striders' call, are silent
+- [ALCHEMY-INGREDIENT-ADD-NO-SOUND-76](ALCHEMY-INGREDIENT-ADD-NO-SOUND-76.md): The alchemy window plays no sound when an ingredient is put into a slot
 - [AUDIO-03](AUDIO-03.md): Audio glitch at the post-movie load into the Jiub opening scene (WinUAE)
 - [AUDIO-APPEARANCE-29](AUDIO-APPEARANCE-29.md): Music pause entering character race selection
 - [AUDIO-CLOCK-29](AUDIO-CLOCK-29.md): Long audio DMA gaps lose elapsed playback time

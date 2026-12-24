@@ -1075,7 +1075,13 @@ class SettingsTests(unittest.TestCase):
         self.assertIn("parts[:2] == ['live', 'feed']", post)
         # and the Playtest page's start and stop, which write request.json and stop.json into the --playtest folder
         self.assertIn("if parts in (['playtest', 'start'], ['playtest', 'stop']):", post)
-        self.assertEqual(post.count('return self.'), 4)
+        # and the Dev Tracker's paths, which take nothing: every POST under /tracker/ answers 404 and writes nothing
+        self.assertIn("if parts and parts[0] == 'tracker':\n            return self.tracker_post(parts[1:])", post)
+        tracker = inspect.getsource(toolkit_serve.Handler.tracker_post)
+        for write in ('write_text', 'write_bytes', "open(", 'os.replace'):
+            self.assertNotIn(write, tracker, 'a POST to the Dev Tracker writes nothing')
+        self.assertIn("return self.send_json({'ok': False, 'error': 'not found'}, 404)", tracker)
+        self.assertEqual(post.count('return self.'), 5)
         take = inspect.getsource(toolkit_serve.Handler.live_feed_take)
         for write in ('write_text', 'write_bytes', "open(", 'os.replace'):
             self.assertNotIn(write, take, 'the live stream is kept in memory, never written to disk')
@@ -1274,12 +1280,12 @@ console.log(JSON.stringify(out));
         self.assertIn("AmiWindToolkitHeader.mount('Game')", game)
         self.assertIn('Not in this version of the Toolkit yet', game)
         for tab, label in (('monitor', 'Build Monitor'), ('gallery', 'Gallery'), ('live', 'Live Feed'), ('seam', 'Seam Check'),
-                           ('game', 'Game'), ('faces', 'Faces'), ('playtest', 'Playtest')):
+                           ('game', 'Game'), ('faces', 'Faces'), ('playtest', 'Playtest'), ('tracker', 'Dev Tracker')):
             self.assertRegex(index, r'<button role="tab" id="tab-%s" aria-selected="false">%s</button>' % (tab, label))
             self.assertIn('<iframe id="%s"' % tab, index)
         header = (KIT / 'header.js').read_text(encoding='utf-8')
         for page in ('index.html', 'map-inspector.html', 'monitor.html', 'mesh-compare.html', 'seam-check.html',
-                     'gallery.html', 'live.html', 'game.html', 'faces.html', 'playtest.html', 'world-map.html'):
+                     'gallery.html', 'live.html', 'game.html', 'faces.html', 'playtest.html', 'tracker.html', 'world-map.html'):
             self.assertTrue((KIT / page).is_file(), page)
             self.assertTrue(page in header or page == 'world-map.html', page)
 

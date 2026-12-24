@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Invisibility holds while the player walks and ends on the player's own act: a cast, a drop, a pick-up and a potion drunk, each read off the cast list's count and last act
+#% title: Invisibility holds, then ends
 #% feature: spell-effects
 #% register: INVISIBILITY-NEVER-BROKEN-75
 #% todo: INVISIBILITY-NEVER-BROKEN-75

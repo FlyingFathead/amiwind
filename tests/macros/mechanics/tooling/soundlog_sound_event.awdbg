@@ -1,0 +1,39 @@
+#% macro 1
+#% what: The sound log names the sounds the game starts: a sound event played on the player, then only the files a filter names, then off again
+#% title: Sound log
+#% feature: tooling
+#% register: none
+#% todo: DBG-SOUND-PLAY-LOG-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-SOUND-PLAY-LOG-74 (docs/AUDIO.md "The sound log"). dbg sound MOMENT plays the voice table's sound of a moment on
+# the actor aimed at, else on the player (docs/COMBAT.md "Sound events"): at Seyda Neen's centre after the new game,
+# facing north, the swish of a weapon plays on him. Its start must give a "Sound log:" line with its file, who started
+# it and its volume (", volume " is in every sound's line and in no status line; the file's name is read from the
+# log, not assumed here); with a filter that no file holds, the next swish gives no line and the status counts 0; off,
+# the status says off.
+call smoke/hors_new_game
+echo soundlog 1: on, every sound
+dbg soundlog on
+waitfor line "Sound log: on, every sound" timeout 5
+dbg sound swish
+waitfor line ", volume " timeout 5
+dbg screenshot soundlog_swish
+echo soundlog 2: a filter no file holds
+dbg soundlog on nosuchsoundfile
+waitfor line "Sound log: on, only the names holding" timeout 5
+dbg sound swish
+sleep 1
+dbg soundlog
+waitfor line "; 0 sounds logged, " timeout 5
+echo soundlog 3: off
+dbg soundlog off
+waitfor line "Sound log: off (the default)" timeout 5
+assert health > 0

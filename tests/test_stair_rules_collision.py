@@ -200,9 +200,13 @@ class StairRulePlumbingTests(unittest.TestCase):
         floor_room.py is the floor-room rule (BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75), run only by its own mesh workers
         (unit kinds 'mesh-floor', 'mesh-stair-floor') for a profile with floor_room: it runs collision_pieces itself
         with the split test judged by the floor under each piece, every stair rule kept, and turns the triangles a
-        split or the pieces would leave open into their authored plates (shell_collision_parts)."""
+        split or the pieces would leave open into their authored plates (shell_collision_parts).
+        room_roof.py is the room roof rule (ROOM-X-MESH-ROOF-SURVEY-48, the Dwemer bridge of the Hall of Centrifuge), run
+        only for a profile with roof_collision_beyond: collision_pieces_roof runs collision_pieces itself with its own
+        roof test in place of mesh_geometry.roof_plates, every stair rule kept, and turns the pieces that take the
+        standing room over a floor of the same mesh into their authored plates (shell_collision_parts)."""
         allowed = {'mesh_geometry.py', 'prepare_bsp.py', 'routed_hull.py', 'stair_mesh.py', 'authored_ramps.py',
-                   'floor_room.py'}
+                   'floor_room.py', 'room_roof.py'}
         offenders = []
         for path in sorted((ROOT / 'tools').glob('*.py')):
             text = path.read_text(encoding='utf-8')
@@ -213,7 +217,8 @@ class StairRulePlumbingTests(unittest.TestCase):
         self.assertEqual(offenders, [])
         users = sorted(p.name for p in (ROOT / 'tools').glob('*.py')
                        if 'collision_pieces(' in p.read_text(encoding='utf-8') and p.name != 'mesh_geometry.py')
-        self.assertEqual(users, ['asset_census.py', 'prepare_mesh_bsp.py', 'stair_mesh.py', 'stair_mesh_calibrate.py',
+        self.assertEqual(users, ['asset_census.py', 'prepare_mesh_bsp.py', 'room_roof.py', 'stair_mesh.py',
+                                 'stair_mesh_calibrate.py',
                                  'stair_mesh_survey.py', 'step_rules_survey.py',
                                  'world_estimate_data.py'])
         # Every map converter (towns, world, interiors, census, prison) assembles through prepare_mesh_bsp.

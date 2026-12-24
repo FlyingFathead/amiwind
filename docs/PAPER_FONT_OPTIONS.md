@@ -1,6 +1,6 @@
 # Paper font conversion options
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -253,6 +253,13 @@ bytes; the three files are 310, 455 and 1,815 bytes from the TrueType font (2,58
 in all) and 255, 353 and 1,645 from the bitmap font (2,253). The body's
 `reading12.awp` is unchanged.
 
+Since v0.0.76-dev3 the size 13 also holds the letters of a scroll's buttons:
+**Take**, **Close**, **Next**, **Prev**, an owned scroll's **Steal**, and the
+opening notes' **Duties** and **Accept** (`SCROLL_BUTTON_WORDS`, see "Books and
+scrolls on the paper" below). Its file has 23 letters instead of 8, 937 bytes from
+the TrueType font and 781 from the bitmap font (3,207 and 2,779 for the three
+files).
+
 The game reads a size's file when a reading screen first asks for it (the journal
 index's first drawing reads all three), each into its own allocation at its own
 length, counted with the screen's paper in `dbg ui palette`, and frees them when
@@ -261,14 +268,15 @@ while no reading screen is open. A word is drawn at its size only when every one
 its letters is in that size's file, and only while font option 2 draws the body;
 otherwise, or when a file is missing, cannot be read or finds no memory (one console
 line for the last two), the whole word is drawn at 12 in the same place. Any reading
-screen may use them; no book does yet. Adding a word means one line in
-`READING_SETS`.
+screen may use them; a book's pages do not, a scroll's buttons do. Adding a word
+means one line in `READING_SETS`.
 
 `tests/test_reading_font.py` checks the files against option 2 at each size and the
 build step's files and report; `tests/aga_reading_font_test.c` draws every letter
 and word with the real renderer (placement, mixing, clipping, the file checks, the
 memory held and freed, each fallback); `tests/test_journal_index_font.py` places the
-game's own letters in the index's cells and boxes. Not yet measured on the target
+game's own letters in the index's cells and boxes, and a scroll's button words in
+their boxes. Not yet measured on the target
 machine: the time to read the three files, and the memory allocator's own cost per
 allocation.
 
@@ -418,8 +426,8 @@ lines, 274 pixels wide, with boxed text buttons.
 
 | Text | Paper | Text area | Lines (baselines) |
 | --- | --- | --- | --- |
-| A book | `spread.awi`, two pages a screen | left page from x 22, 127 pixels wide; right page from x 171, 129 wide | the title at 21 and the text 19 below it; a page's first line at 26; 14 apart, 9 more after a blank line; none below 166 |
-| A scroll, letter or note | `scroll.awi`, one page a screen | from x 25, 271 pixels wide | the title at 26; a page's first line at 31; none below 158 |
+| A book | `spread.awi`, two pages a screen | left page from x 22, 127 pixels wide; right page from x 171, 129 wide | a page's first line at 26, the first page's too; 14 apart, 9 more after a blank line; none below 166 |
+| A scroll, letter or note | `scroll.awi`, one page a screen | from x 25, 271 pixels wide | a page's first line at 31, the first page's too; none below 158 |
 
 A book keeps the journal's margins: 9 pixels inside the left page's paper (x 13
 to 154) and 8 inside the right page's (x 165 to 308). The scroll's paper,
@@ -435,16 +443,68 @@ index entry's length. A `books.awb` written before has the bit clear, so the
 reader shows all of its texts as books. The opening's notes (the generic reader)
 are always scrolls.
 
-The buttons are the word pictures in the journal's places: Prev at x 14 and Next
-at x 270 while there is a page that way, Take at x 60 and Close at x 196. Each
-is centred in its box and lit under the pointer. Steal, Duties and Accept have
-no picture and are drawn as text, Steal in the index's hover red. A missing
-picture is drawn as its word. A line in the console's letters below names the
-screen ("Page 1/2" counts screens, two book pages each), the use key's Take or
-Steal, and Esc's Close. A click on a button is its key. Elsewhere on the page,
-the left half turns back and the right half turns on. The reader's palette hook
-shows the paper's bank while a text is open, and nothing otherwise. Without the
-paper files the same places are drawn on plain pages of the paper's shape.
+Since v0.0.76-dev3 no book or scroll shows its name above its text. The
+original's book and scroll windows draw the record's text only, and many texts
+begin with their own title, so the name was shown twice (for example *Lives of the
+Saints*). Counted on the v0.0.76-dev2 build's `books.awb`, case and markup
+ignored:
+
+| The name in the text | Texts | Books | Scrolls |
+| --- | --- | --- | --- |
+| its first line | 143 | 123 | 20 |
+| the first line starts with it, or with a part of it | 18 | 15 | 3 |
+| a line among the next three | 5 | 3 | 2 |
+| somewhere else | 14 | 12 | 2 |
+| nowhere | 321 | 166 | 155 |
+| all | 501 | 319 | 182 |
+
+A text without its name loses nothing the original shows: the name stays on the
+pointer's prompt, in the inventory and in `dbg reader status`. The same holds for
+the opening's release papers, made from a book record. The old opening's two
+notes of the captain keep his name above his words, as the original's dialogue
+window names its speaker. A first page now starts at its first line's row, so it
+holds one line more than before (two when the name took two lines). The screen
+counts below were measured with the name shown.
+
+The buttons stand in the journal's places: Prev at x 14 and Next at x 270 while
+there is a page that way, Take at x 60 and Close at x 196. On a book they are the
+word pictures, each centred in its box, lit under the pointer and pressed while
+the left button is held on it. Steal, Duties and Accept have no picture and are
+drawn as text, Steal in the index's hover red. A missing picture is drawn as its
+word.
+
+On a scroll the buttons are words since v0.0.76-dev3. The pictures are the same
+on both (Take 27 by 11 pixels with 66 pixels of ink, Close 28 by 12 with 76, Next
+26 by 11 with 74, Prev 26 by 11 with 71), but the scroll's paper ends at row 166
+and its buttons' row lies on its dark back (drawn as 25,23,17; mean luminance 0.009 under
+the four boxes, against 0.49 to 0.54 on the book's pages). Their brown letters
+with light, paper-mixed edges read there as hollow outlines. The original's
+scroll has no such row: its Take and Close sit on the scroll art at the top. So a
+scroll draws each button's word in the reading letters at 13, the journal
+buttons' size, with its ink centred in the same box and its baseline at 183 (rows
+172 to 187, above the line of keys). It uses the dialogue window's golds for text
+on a dark window:
+
+| State | Colour | Contrast on the back |
+| --- | --- | --- |
+| unlit | 202,165,96 (the original's `color_normal`) | 7.7 to 1 |
+| under the pointer | 238,221,170 | 13.3 to 1 |
+| held | 243,237,221 (`color_normal_pressed`) | 15.3 to 1 |
+| Steal, unlit | 200,60,30 (`color_negative`) | 3.5 to 1 |
+
+The old text buttons' brown was 2.0 to 1 and the book's Steal red 2.5 to 1 there.
+The game palette has 238,221,170 (the menus' cream); the other three are window
+inks while a scroll is shown, with the paper's bank or without it. Without the
+reading letters at 13 the word is drawn at 12, centred the same way. The click
+boxes are unchanged. A click acts when pressed, as before, so a held button shows
+only while a page button stays down after its page turned.
+
+A line in the console's letters below names the screen ("Page 1/2" counts screens,
+two book pages each), the use key's Take or Steal, and Esc's Close. A click on a
+button is its key. Elsewhere on the page, the left half turns back and the right
+half turns on. The reader's palette hook shows the paper's bank while a text is
+open, and nothing otherwise. Without the paper files the same places are drawn on
+plain pages of the paper's shape.
 
 A picture in the text is a card ([BOOK_PICTURES.md](BOOK_PICTURES.md)): a frame
 two rows high in its page's text column, as wide as the column, from 2 pixels
@@ -472,10 +532,18 @@ Tested in `tests/aga_reader_paper_test.c` (through
 `tests/test_aga_native_source.py`) with the real reader on synthetic texts:
 
 - each side's place, wrap width and rows, the paragraph gap and the last row;
+- no name above a book's, a scroll's or a book record note's text, a speaker's
+  name above his words, the name in `dbg reader status`;
 - a `books.awb` of before the flag read as books, the flag giving the scroll;
-- the word pictures or their text, Steal's red;
+- a book's word pictures in their three states or their text, Steal's red;
+- a scroll's words at 13 in their boxes in each state's gold, Steal's
+  `color_negative`, the inks in its palette, the fallback at 12;
 - the paper opened on every opening and closed on every closing;
 - the palette hook only while a text is open.
+
+`tests/test_reading_font.py` ties `SCROLL_BUTTON_WORDS` to the reader's own words
+and size; `tests/test_journal_index_font.py` places them, in the game's own
+letters, inside their boxes and above the line of keys.
 
 `tests/aga_reader_cards_test.c` (through `tests/test_book_pictures.py`) checks
 the cards on the paper: a card on a book's left page, one on its right page, one

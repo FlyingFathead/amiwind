@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Armour wear under the Shield effect: the same seeded blows of an armed Hlaalu guard on full medium armour, without and then with Woad's Shield, health lost and wear compared
+#% title: Armour wear under Shield
 #% feature: repair
 #% register: COMBAT-SHIELD-EFFECT-NO-ARMOR-61, ARMOUR-PIECE-NO-WEAR-73
 #% todo: REPAIR-ALL-WORD-75

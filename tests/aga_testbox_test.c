@@ -1,10 +1,12 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Test harness channels (aw_testbox.c): the command mailbox found by its
  * signature, the AWTEST: drive (here a host folder named by AW_TEST_DRIVE) with
- * test.cfg at start-up and the cmd.cfg poll, and the test start-up options.
+ * test.cfg at start-up and the cmd.cfg poll, and the test start-up options; a test
+ * shot in the palette shown (DBG-SCREENSHOT-READING-PALETTE-76).
  * argv[1]: an empty folder for the drive. */
 #include "quakedef.h"
 #include "aw_testbox.h"
+#include "aw_shotlog.h"
 #include <assert.h>
 server_t sv;client_static_t cls;viddef_t vid;int host_framecount;char com_gamedir[MAX_OSPATH];byte *host_basepal;
 static char queued[3*AW_TEST_FILE],inserted[16384];static int miniwind_active,scene_starting,shots;
@@ -28,8 +30,12 @@ void Cbuf_AddText(char *text){strcat(queued,text);}
 void Cbuf_InsertText(char *text){strcat(inserted,text);}
 int AW_MiniwindActive(void){return miniwind_active;}
 int AW_SceneStarting(void){return scene_starting;}
+/* DBG-SCREENSHOT-READING-PALETTE-76: a test shot in the palette shown (aw_shotlog.c AW_ScreenPalette, here a reading
+ * screen's), never the game's own when a window shows its own */
+static byte shown_palette[768];static const byte *shot_palette;
+byte *AW_ScreenPalette(void){return shown_palette;}
 void WritePCXfile(char *filename,byte *data,int width,int height,int rowbytes,byte *palette){
-    char path[256];FILE *f;(void)data;(void)width;(void)height;(void)rowbytes;(void)palette;
+    char path[256];FILE *f;(void)data;(void)width;(void)height;(void)rowbytes;shot_palette=palette;
     sprintf(path,"%s/%s",com_gamedir,filename);f=fopen(path,"wb");assert(f);fputs("PCX",f);fclose(f);shots++;
 }
 void D_EnableBackBufferAccess(void){}
@@ -142,7 +148,7 @@ int main(int argc,char **argv){
     sprintf(path,"%sresults.txt",drive);f=fopen(path,"rb");assert(f);
     { char line[64];assert(fgets(line,sizeof(line),f) && strstr(line," walk ok\n"));fclose(f); }
     { const char *s[]={"aw_test_shot","arrival-1"};run(2,s); }
-    assert(shots==1 && !strcmp(com_gamedir,"id1"));
+    assert(shots==1 && !strcmp(com_gamedir,"id1") && shot_palette==shown_palette);
     sprintf(path,"%sarrival-1.pcx",drive);f=fopen(path,"rb");assert(f);fclose(f);
     { const char *s[]={"aw_test_shot","../x"};run(2,s); }
     assert(shots==1);

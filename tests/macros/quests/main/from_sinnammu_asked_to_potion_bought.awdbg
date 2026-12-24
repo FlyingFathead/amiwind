@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the named save sinnammu_asked: a run to Vos, boats to Tel Mora and back, spare potions and weepings sold to Daynali Dren and her Invisibility potion bought, the margin for Ald Daedroth
+#% title: Invisibility potion bought
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

@@ -980,6 +980,17 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run('aga_jhist_test.c', [Path(SOURCE)/'src'/n for n in
             ('aw_jhist.c','aw_ledger.c','aw_questbook.c','aw_save_codec.c','aw_state.c','mathlib.c')],
             cflags=['-fsanitize=address,undefined','-fno-sanitize-recover=all'])
+        # JOURNAL-NO-ROW-NOTICE-76: the host asks the journal table for a stage above the kept index too (up to
+        # v0.0.76-dev3 only at or below it, so a stage with no row was dated with the notice), and a stage with no row
+        # sets the index alone, as SetJournalIndex does, before the dated 32-slot copy and the notice
+        host = (Path(SOURCE)/'src/aw_mwhost.c').read_text(encoding='utf-8')
+        body = host.split('static void host_journal_set(int topic,int32_t index,int advance){')[1].split('\n}')[0]
+        self.assertIn('aw_journal_entry_exists?aw_journal_entry_exists(name,index):index<=current?0:1', body)
+        self.assertNotIn('index<=current && aw_journal_entry_exists?', body)
+        alone = body.index('if((r&AW_JH_RAISE) && !(r&AW_JH_NOTICE)){')
+        self.assertLess(body.index('AW_StateSet(&aw_state,AW_JOURNAL,name,index);', alone),
+                        body.index('AW_JournalAdd(&aw_state,name,index)'))
+        self.assertLess(body.index('return;', alone), body.index('aw_journal_updated()'))
 
     def test_dialogue_speaker_functions_and_disposition_terms(self):
         # DIALOGUE-COMPLETE-58: SameSex, SameRace, ShouldAttack through the shared evaluator; disease, drawn weapon, Charm
@@ -1318,7 +1329,10 @@ class NativeSourceTests(unittest.TestCase):
         # it draws, on synthetic texts: a book on the open book (x 22 wrapped at 127, x 171 at 129, the journal's
         # rows), a scroll or a note on the scroll (x 25 at 271), a books.awb of before the scroll flag read as books,
         # the word pictures or their text, the paper and its palette hook only while a text is open. Fails on
-        # v0.0.75-dev12 (one white page of 8 lines at 274 pixels, no paper).
+        # v0.0.75-dev12 (one white page of 8 lines at 274 pixels, no paper). READER-TITLE-SHOWN-TWICE-76: no name over
+        # a book's, a scroll's or a book record note's text, a speaker's name kept; READER-BUTTON-WORDS-ILLEGIBLE-76: a
+        # book's pictures in three states, a scroll's words at 13 in the dialogue's golds with its inks shown. Both fail
+        # on v0.0.76-dev2 (the name as page 0's heading, the book's pictures on the scroll's dark back).
         self.compile_run("aga_reader_paper_test.c", [Path(SOURCE)/'src/aw_reader.c'],
             cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 
@@ -1540,7 +1554,7 @@ class NativeSourceTests(unittest.TestCase):
                                                     ROOT/"engine/aga/src/aw_track.c"],
                          defines=['AW_TRACKPLAY_HOST_TEST'],
                          argument_sets=[["table"], ["badtable"], ["door"], ["chim"], ["census"], ["locks"], ["kept"], ["movers"], ["turns"],
-                                        ["way"], ["keyonly"],
+                                        ["way"], ["keyonly"], ["leafbox"],
                                         ["traps"], ["containerlocks"], ["owners"], ["ownerrules"], ["adopt"],
                                         ["touch"], ["telekinesis"]],
                          cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])

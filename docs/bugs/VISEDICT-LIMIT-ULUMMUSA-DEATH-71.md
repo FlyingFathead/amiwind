@@ -25,7 +25,7 @@
 | --- | --- |
 | Status | Open, since 1 December 2026, in v0.0.71-dev2 |
 | Last checked | 21 December 2026 18:49 UTC, in v0.0.75-dev13, a report |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev13. |
+| Status reason | The fix shipped in v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 22 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | Ulummusa, the player dead after a fight with the mine's people |
@@ -49,6 +49,13 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's branch commit, merged into the v0.0.76-dev1 line | v0.0.76-dev1 (2a713dee0) | 2026-12-21 17:25 +0000 | the fix commit 2a713dee0 (recorded as this fault's fix in its tracker lines) is in the history of the delivered v0.0.76-dev1 build d1be9475e (git merge-base --is-ancestor) | the fix was merged and built, but no fixed-in-source step was written for it at the time |
+| shipped | the v0.0.76-dev1 snapshot build | v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947) | 2026-12-22 20:24 +0200 | the delivered build's commit d1be9475e holds the fix commit 2a713dee0 (git merge-base --is-ancestor); it is the first delivered build that does | a numbered build that the master builder passed holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -83,9 +90,20 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-18 03:42 +0200: seen again in v0.0.74: Seen again on v0.0.74 in Urshilaku, Juno Burial, with no death involved: the 1112-entry limit was hit as the wraith of Sul-Senipul's remains were opened for searching, like the Seyda Neen case where a loot window had just opened.
 - 2026-12-18 11:08 +0200: seen again in v0.0.75-dev1: Seen again in v0.0.75-dev1 during a scripted container check: the visible entity limit (1112) was reached on a Balmora street beside a crate and in the store room of the Seyda Neen tradehouse, and some objects were not drawn.
 - 2026-12-18 17:55 +0200: seen again in v0.0.75-dev2: Seen again in a one-room house in Seyda Neen (Draren Thiralas' House) by a journey on the v0.0.75-dev2 image: the visible object list filled (1112) as the use key opened a chest there, with the player standing still in front of it.
+- 2026-12-21 17:25 +0000: fixed in source: a worker's branch commit, merged into the v0.0.76-dev1 line, v0.0.76-dev1 (2a713dee0); the fix commit 2a713dee0 (recorded as this fault's fix in its tracker lines) is in the history of the delivered v0.0.76-dev1 build d1be9475e (git merge-base --is-ancestor): the fix was merged and built, but no fixed-in-source step was written for it at the time
 - 2026-12-21 20:49 +0200: seen again in v0.0.75-dev13: Cause found and seen in play in Seyda Neen: while the question after a death, a container's window or the console is open, every drawn view adds the still objects to the list again, from about 130 entries to the limit of 1,112 within about ...
+- 2026-12-22 20:24 +0200: shipped: the v0.0.76-dev1 snapshot build, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947); the delivered build's commit d1be9475e holds the fix commit 2a713dee0 (git merge-base --is-ancestor); it is the first delivered build that does: a numbered build that the master builder passed holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 12 times; something has to be done](#persisting-reported-12-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From trials_orders: west from the Urshilaku camp to Khuul, the paid strider to Ald-ruhn, the Manor District, and Athyn Sarethi's terms for the Redoran Hortator (HR_RescueSarethi 10)
+#% title: Trials to Athyn Sarethi
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

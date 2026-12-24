@@ -1,6 +1,6 @@
 # Frame waits: disk, screen copy and buffer swap
 
-_Last updated with AmiWind v0.0.61 (6 November 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -30,8 +30,18 @@ Everything else in the frame is the processor's own work (game logic, drawing, s
 
 - **Spike lines** (`chim spikes MS`): after the CHIM counters, `| disk 12.3 ms, c2p 8.1 ms, vbl 0.0 ms`, then the
   frame's file lookups.
-- **Long frame lines**: every frame of 2 seconds or more prints, even with spikes off, for example
+- **Long frame lines**: a frame of half a second (500 ms) or more prints them, even with spikes off: its stage
+  times, its waits and file work, and the order of its file lookups when it made any, for example
   `Long frame 12750 ms f42 seyda (disk 9864.4 ms, c2p 0.4 ms, vbl 0.1 ms): files 89 (1 missed), ...`.
+  A slow frame on its own (an arrival) always prints them in full. When slow frames follow each other (the next
+  one within 2 seconds of the last), the first prints in full and the rest of the run is summed up instead: one
+  line every 5 seconds and one when the run ends (2 seconds without a slow frame), with the count, the worst and
+  mean time, the stage that took the most time and the map, for example
+  `Long frame run from f362516 goes on: 8 more slow frames in 5.0 s, worst 750 ms, mean 625 ms, most in screen 4938 ms, map sl0112`
+  and
+  `Long frame run from f362516 ended: 32 slow frames in 20.0 s, worst 750 ms, mean 625 ms, most in screen 19750 ms, map sl0112`.
+  Inside a run a frame still prints in full when it is on another map, when it takes at least twice the run's
+  worst so far, or when `chim spikes MS` asks for it (the spike lines stay one per frame).
 - **`chim spikes report`**: the longest frame since the last report with its waits, and
   `waits in N frames (T ms): disk ..., c2p ..., vbl ...; the rest R ms` over every frame since the last report.
 

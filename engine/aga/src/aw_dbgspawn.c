@@ -78,6 +78,33 @@ int AW_SpawnDetail(const aw_spawn_facts_t *f,char *out,int size){
     memcpy(out,line,(size_t)n);out[n]=0;
     return n;
 }
+int AW_SpawnMissWords(const char *id,int found,int kind,long places,long rooms,const char *map,char *out,int size){
+    static const char *const kinds[]={"nothing","a person","a creature","a container","a door","an activator","a light",
+                                      "an item","a levelled list"};
+    char line[400];int n;
+    if(size<1)return 0;
+    if(!id)id="";
+    if(found<0)
+        sprintf(line,"dbg spawn: %.63s is not in the spawnable table (the id table could not be read to say where it "
+                "stands).\n",id);
+    else if(!found)
+        sprintf(line,"dbg spawn: %.63s is no person or creature of the selected games: neither the spawnable table nor "
+                "the id table holds it.\n",id);
+    else if(kind!=1 && kind!=2)
+        sprintf(line,"dbg spawn: %.63s is %s by the id table, not a person or creature.\n",id,
+                kind>=0 && kind<(int)(sizeof(kinds)/sizeof(kinds[0]))?kinds[kind]:"no person or creature");
+    else if(rooms>0 && rooms==places)
+        sprintf(line,"dbg spawn: %.63s is not in the spawnable table: %s that lives only in rooms (map %.15s%s, %ld "
+                "placement%s), its model and parts in the room's own map, which dbg spawn does not read yet; dbg tp id "
+                "%.63s goes to it.\n",id,kinds[kind],map,rooms>1?" and others":"",places,places==1?"":"s",id);
+    else
+        sprintf(line,"dbg spawn: %.63s is not in the spawnable table: %s with %ld placement%s (%ld in rooms%s%.15s); dbg "
+                "tp id %.63s goes to it.\n",id,kinds[kind],places,places==1?"":"s",rooms,rooms?", the first ":"",
+                rooms?map:"",id);
+    n=(int)strlen(line);if(n>size-1)n=size-1;
+    memcpy(out,line,(size_t)n);out[n]=0;
+    return n;
+}
 int AW_SpawnHow(const char *word){
     if(!word || !*word)return 1;
     if(!strcmp(word,"full") || !strcmp(word,"attributes"))return 1;

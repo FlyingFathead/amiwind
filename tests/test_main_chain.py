@@ -76,6 +76,28 @@ class ChainTests(unittest.TestCase):
         swap(data)
         self.assertNotEqual(mc.problems(self.lib, data), [])
 
+    def test_rung_1_plays_on_by_its_bridge(self):
+        # rung 1's entry keeps caius_orders; its bridge starts there and keeps puzzle_box, where rung 2 starts
+        r1 = self.data['rungs'][1]
+        self.assertEqual(r1['bridge']['entry'], 'quests/main/from_caius_orders_to_puzzle_box')
+        self.assertIn('quests/main/from_caius_orders_to_puzzle_box', mc.placed(self.data))
+        self.assertEqual(mc.resolve(self.lib, self.data)[1]['bridge']['entry'], r1['bridge']['entry'])
+
+    def test_a_bridge_that_does_not_join_both_ends_is_refused(self):
+        def elsewhere(d):
+            d['rungs'][2]['bridge'] = d['rungs'][1].pop('bridge')
+        self.refused(elsewhere, 'a bridge plays on from where the rung\'s entry ends')
+        self.refused(elsewhere, 'a bridge ends where the next rung starts')
+
+    def test_a_bridge_is_an_entry_and_a_reason(self):
+        def no_why(d):
+            d['rungs'][1]['bridge']['why'] = ''
+        self.refused(no_why, 'a bridge is {entry')
+
+        def outside(d):
+            d['rungs'][1]['bridge'] = {'entry': 'mechanics/saves/console_quicksave', 'why': 'x'}
+        self.refused(outside, 'a bridge is {entry')
+
     def test_an_entry_the_list_leaves_out_is_refused(self):
         def drop(d):
             d['rungs'][20:21] = []
@@ -115,6 +137,9 @@ class PageTests(unittest.TestCase):
 
     def test_the_entries_table_names_each_rung(self):
         self.assertIn('| Rung |', self.text)
+
+    def test_a_bridge_is_drawn_on_its_rung(self):
+        self.assertIn('in one session, then: ', section(self.text))
 
     def test_no_link_is_dead(self):
         anchors = set(re.findall(r'<a id="([^"]+)"></a>', self.text))

@@ -1,0 +1,71 @@
+#% macro 1
+#% what: Seyda Neen: the stuck test finds the player free, a jump and Arrille's door are judged by the landing check, then the console help's find line and index and the click sound switch
+#% title: Stuck test and landing check
+#% feature: tooling
+#% register: none
+#% todo: DBG-STUCK-TEST-75, LANDING-SANITY-75, HELPWIN-SEARCH-TOPICS-73, UI-CLICK-SOUND-TOGGLE-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save seyda_released from quests/main/opening_restart_to_seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
+#% expect: map tradehouse; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# A first run of two development diagnostics in play, from the waypoint save rung 0 keeps (seyda_released, outside
+# the census office door, reference 119659). DBG-STUCK-TEST-75: dbg stucktest now tries a walk, a run and a hop in 8
+# directions by his own keys (engine/aga/src/aw_stucktest.c); in the open the first try frees him ("Stuck test:
+# unstuck by try"), and a "STUCK: " line fails its step. LANDING-SANITY-75: dbg landing on judges each load, jump and
+# fall after it settles (engine/aga/src/aw_landing.c); a normal landing prints nothing, a bad one "Landing: WARNING: "
+# (a warning only, never a failed step: the log is read for it). The jump is the player's own (dbg jump); the walk to
+# Arrille's door (reference 113973, as mechanics/spell-effects/invisibility_activation uses it) and its use are the
+# scripted route on his keys (waypoint). Last, HELPWIN-SEARCH-TOPICS-73 and UI-CLICK-SOUND-TOGGLE-73: the console
+# help window opened with its find line filled and at its index, and the click sound switched off and on again
+# (a saved setting, also on the Options > Audio page); the help window is left open at the end.
+echo proof stuck and landing: the stuck test outside the census office, a jump and Arrille's door under the landing check
+waitfor loaded timeout 300
+assert map seyda
+assert health > 0
+dbg logtofile proof-stuck-landing
+dbg hud on
+dbg landing on
+waitfor line "Landing check: " timeout 10
+dbg stucktest now
+waitfor line "Stuck test: unstuck by try " timeout 90
+dbg pos
+dbg screenshot stucktest-free
+dbg jump
+sleep 3
+dbg landing now
+waitfor line "Landing: now: " timeout 10
+echo proof stuck and landing: the walk to Arrille's door, reference 113973, and its use
+until line "goto: done: reached" tries 3
+dbg goto ref 113973 walk path
+waitfor line "goto: done" timeout 600
+end
+dbg interact ref 113973 walk
+waitfor line "interact: done" timeout 120
+waitfor line "interact: done: door used" timeout 1
+waitfor loaded timeout 300
+waitfor map tradehouse timeout 120
+sleep 3
+dbg landing
+waitfor line "Landing check: " timeout 10
+dbg pos
+dbg screenshot landing-tradehouse
+dbg landing off
+echo proof help and click sound: the click sound switched off and on, the help window's find line and index
+dbg clicksound off
+sleep 1
+dbg clicksound on
+sleep 1
+dbg help find stuck
+sleep 2
+dbg screenshot help-find-stuck
+dbg help index
+sleep 2
+dbg screenshot help-index
+assert map tradehouse
+assert health > 0

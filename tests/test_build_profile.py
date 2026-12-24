@@ -151,7 +151,7 @@ class MeasuredStageTests(unittest.TestCase):
         clock = iter([10.0, 11.0, 12.0, 13.0, 14.0])
         sampler = build_profile.Sampler(1.0, 10.0)
         sampler.add('media', 4242)
-        with patch.object(build_profile, 'tree_usage', lambda pid: next(readings)), \
+        with patch.object(build_profile, 'tree_usage', lambda pid, **_: next(readings)), \
                 patch.object(build_profile.time, 'monotonic', lambda: next(clock)):
             for _ in range(5):
                 sampler.sample()
@@ -182,11 +182,64 @@ class MeasuredStageTests(unittest.TestCase):
                 process.wait()
         per_sample = sampler.cpu_seconds / max(1, sampler.samples)
         print(f'\n[profiler overhead] {sampler.samples} samples, {sampler.cpu_seconds * 1000:.1f} ms CPU, '
-              f'{per_sample * 1000:.3f} ms per sample of 9 process trees; at 1 s: '
+              f'{per_sample * 1000:.3f} ms per sample of 9 process trees (I/O counters '
+              f'{sampler.io_seconds * 1000 / max(1, sampler.samples):.3f} ms of it); at 1 s: '
               f'{per_sample * 100:.4f} % of one core', file=sys.stderr)
+        self.assertTrue(sampler.io)                # the I/O counters are on by default and inside this bound
         self.assertGreater(sampler.samples, 20)
         self.assertLess(per_sample, 0.01)          # under 10 ms per sample of nine trees
         self.assertLess(per_sample / 1.0, 0.01)    # under 1 % of one core at the 1 s default
+
+    def test_a_stage_that_writes_and_reads_shows_in_the_file_series(self):
+        # TOOLKIT-DISK-IO-MONITOR-76: every timeline sample carries the stage trees' read and write rates since the
+        # sample before. A stage whose child writes 8 MB and reads them back: the file series (rchar/wchar) summed over
+        # the samples hold those bytes once (a child reaped by its stage process is not counted again), the run's
+        # overhead names the sampler's cost per sample.
+        size = 8 * 1024 * 1024
+        code = ('import sys, time\n'
+                'path, size = sys.argv[1], int(sys.argv[2])\n'
+                'time.sleep(0.3)\n'
+                'with open(path, "wb") as out:\n'
+                '    for _ in range(size // 65536):\n'
+                '        out.write(b"x" * 65536)\n'
+                'time.sleep(0.3)\n'
+                'with open(path, "rb") as inp:\n'
+                '    while inp.read(65536): pass\n'
+                'time.sleep(0.3)\n')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / 'data.bin'
+            stage_code = ('import subprocess, sys\n'
+                          'subprocess.run([sys.executable, "-c", sys.argv[1], sys.argv[2], sys.argv[3]], check=True)\n')
+            steps = [('media', [sys.executable, '-c', stage_code, code, str(target), str(size)])]
+            with patch.dict(os.environ, {build_profile.INTERVAL_ENV: '0.05'}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                execute_parallel(steps, root / 'run', {'compiler_jobs': 2}, root)
+            profile = json.loads((root / 'run' / build_profile.PROFILE_NAME).read_text())
+        timeline = profile['timeline']
+        times = timeline['t']
+
+        def total(key):
+            return sum(value * (times[i] - times[i - 1]) for i, value in enumerate(timeline[key])
+                       if i > 0 and value is not None)
+        self.assertEqual(timeline['io_source'], 'proc')
+        for key in build_profile.IO_SERIES:
+            self.assertEqual(len(timeline[key]), len(times), key)
+        written, read = total('file_write_bps'), total('file_read_bps')
+        # rates are rounded bytes per second over jittered intervals; the bytes outside the samples' reach are the
+        # interpreter's own start-up reads (a few MB of modules) and the few bytes the stages print
+        self.assertGreater(written, 0.9 * size)
+        self.assertLess(written, 1.3 * size)
+        self.assertGreater(read, 0.9 * size)
+        self.assertLess(read, 1.9 * size)          # counted twice would be 2x
+        row = next(row for row in profile['stages'] if row['name'] == 'media')
+        self.assertGreaterEqual(row['wchar'], size)
+        self.assertGreater(row['io_peak']['file_write_bps'][1], 0)
+        overhead = profile['overhead']
+        self.assertTrue(overhead['sampler_io'])
+        self.assertGreater(overhead['sampler_samples'], 5)
+        self.assertLess(overhead['sampler_cpu_per_sample_seconds'], 0.01)
+        self.assertLessEqual(overhead['sampler_io_cpu_seconds'], overhead['sampler_cpu_seconds'])
 
     def test_wrapper_costs_little_wall_time(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -529,6 +582,91 @@ class AnalysisTests(unittest.TestCase):
                 self.assertEqual(build_profile.main(['report', str(path)]), 0)
             self.assertIn('scan', output.getvalue())
             self.assertIn('4.0', output.getvalue())
+
+
+class SamplerIoTests(unittest.TestCase):
+    """TOOLKIT-DISK-IO-MONITOR-76: the sampler's read and write rates per sample, from synthetic counters."""
+
+    # (read_bytes, write_bytes, rchar, wchar) of the stage tree per sample; the third reading dips (a child ended
+    # between the walk's reads), and the fourth has its bytes back in the parent that reaped it
+    TREE = [(0, 0, 0, 0), (1000, 2000, 4_000_000, 8000), (500, 2000, 1_000_000, 8000), (1500, 3000, 6_000_000, 9000)]
+    BLOCK = [(0, 0), (10_000_000, 0), (10_000_000, 5_000_000), (30_000_000, 5_000_000)]   # cgroup io.stat bytes
+
+    def sampled(self, io=None, env=None, block=True):
+        tree, cgroup, clock = iter(self.TREE), iter(self.BLOCK), iter([10.0, 11.0, 12.0, 13.0])
+
+        def fake_tree(pid, parents=None, io=None):
+            counters = next(tree)
+            if io is not None:
+                io[:] = list(counters) + [0, 0.0002]
+            return 1.0, 1 << 20, 2
+
+        def fake_block():
+            reading = next(cgroup)
+            return {'read_bytes': reading[0], 'write_bytes': reading[1]} if block else None
+        with patch.dict(os.environ, env or {}), patch.object(build_profile, 'tree_usage', fake_tree), \
+                patch.object(build_profile, 'read_cgroup_io', fake_block), \
+                patch.object(build_profile, 'read_cgroup_memory', lambda: None), \
+                patch.object(build_profile.time, 'monotonic', lambda: next(clock)):
+            sampler = build_profile.Sampler(1.0, 10.0, io=io)
+            sampler.add('media', 4242)
+            for _ in range(4):
+                sampler.sample()
+        return sampler
+
+    def test_every_sample_carries_the_rates_since_the_sample_before(self):
+        sampler = self.sampled()
+        line = sampler.timeline()
+        self.assertEqual(line['io_source'], 'proc')
+        self.assertEqual(line['disk_source'], 'cgroup')
+        self.assertEqual(line['file_read_bps'], [0, 4_000_000, 0, 2_000_000])    # the dip is not a negative rate
+        self.assertEqual(line['file_write_bps'], [0, 8000, 0, 1000])
+        self.assertEqual(line['storage_read_bps'], [0, 1000, 0, 500])
+        self.assertEqual(line['storage_write_bps'], [0, 2000, 0, 1000])
+        self.assertEqual(line['disk_read_bps'], [None, 10_000_000, 0, 20_000_000])
+        self.assertEqual(line['disk_write_bps'], [None, 0, 5_000_000, 0])
+        # the reaped child's bytes are counted once: 6 MB read in all, not 6 + 3
+        self.assertEqual(sum(line['file_read_bps']), 6_000_000)
+        self.assertEqual(sampler.io_peak['media']['file_read_bps'], [1.0, 4_000_000])
+        self.assertAlmostEqual(sampler.io_seconds, 4 * 0.0002)
+        json.dumps(line)    # the profile stays plain JSON
+
+    def test_io_now_for_the_progress_file(self):
+        sampler = self.sampled()
+        now = sampler.io_now(window=1.5)      # the last two samples
+        self.assertEqual(now['file_read_bps'], 1_000_000)
+        self.assertEqual(now['disk_read_bps'], 10_000_000)
+        self.assertEqual(now['stages']['media'], {'at': 3.0, 'storage_read_bps': 500, 'storage_write_bps': 1000,
+                                                  'file_read_bps': 2_000_000, 'file_write_bps': 1000})
+        sampler.remove('media')
+        self.assertEqual(sampler.io_now()['stages'], {})
+
+    def test_without_container_counters_the_disk_series_come_from_the_processes(self):
+        line = self.sampled(block=False).timeline()
+        self.assertEqual(line['disk_source'], 'processes')
+        self.assertEqual(line['disk_read_bps'], line['storage_read_bps'])
+
+    def test_switched_off_the_timeline_has_no_io(self):
+        sampler = self.sampled(env={build_profile.IO_ENV: 'off'})
+        self.assertFalse(sampler.io)
+        line = sampler.timeline()
+        for key in build_profile.IO_SERIES + ('io_source', 'disk_source'):
+            self.assertNotIn(key, line)
+        self.assertIsNone(sampler.io_now())
+
+    def test_proc_io_counters_reads_this_process(self):
+        if not build_profile.linux_proc():
+            self.skipTest('needs /proc')
+        read_bytes, write_bytes, rchar, wchar = build_profile.proc_io_counters(os.getpid())
+        self.assertGreater(rchar, 0)
+        self.assertIsNone(build_profile.proc_io_counters(2 ** 22 + 12345))   # no such process
+        io_list = [0, 0, 0, 0, 0, 0.0]
+        cpu, rss, count = build_profile.tree_usage(os.getpid(), io=io_list)
+        self.assertGreaterEqual(io_list[2], rchar)
+        self.assertGreaterEqual(count, 1)
+        self.assertEqual(io_list[4], 0)            # every counter of its own tree was readable
+        self.assertGreaterEqual(io_list[5], 0.0)
+        self.assertEqual(build_profile.tree_usage(os.getpid())[2], count)   # the walk without I/O is unchanged
 
 
 if __name__ == '__main__':

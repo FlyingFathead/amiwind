@@ -1,0 +1,200 @@
+# A build console log cut down to the lines the estimate reads: a build that reused 53 of its 55 stages.
+Run name: 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947
+  (f) reuse preflight: 53 of 55 stages reusable, 2 rebuilt, 0 unexpected
+Compilation started: 2026-12-22T16:04:23+00:00
+Stage plan (--reuse-all-available), before any stage runs:
+   setup: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   terrain: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   scenery: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   scene: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   bsp: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   npcs: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   hands: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   interior: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   dialogue-lookup: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   talk: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   intro: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   census: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   area: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   balmora-interiors: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   door-audio: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   character: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   reading: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   opening-references: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   world-survey: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   world-ui: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   actor-contact: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   world-terrain: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   seam-audit: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   world-scenery-assets: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   world-scenery: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   media: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   music: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   engine: rebuild: compiles with the Amiga SDK, whose files are not fingerprinted (about 15 s) | actor-ground: 6 of 6 units from the cache; npc-ambient-table: 1 of 1 units from the cache; dialogue-table: 1 of 1 units from the cache; npc-voice-table: 1 of 1 units from the cache; arena-fighter: 4 of 4 units from the cache; guard-torch-skip: 6 of 6 units from the cache; player-fp-parts: 587 of 587 units from the cache; player-parts: 2847 of 2847 units from the cache; player-view: 97 of 97 units from the cache; room-actor: 2596 of 2596 units from the cache; skeletal-table: 2 of 2 units from the cache; tp-places-table: 1 of 1 units from the cache
+   world-flora-assets: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   world-flora: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   actor-library: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   actor-methods: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   harvest: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   hand-catalog: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   mwscript: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   focus: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   books: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   items-index: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chargen: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   item-models: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   tribunal-mournhold-data: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   tribunal-mournhold: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   bloodmoon-solstheim-data: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   bloodmoon-solstheim: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   bloodmoon-solstheim-sea: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chim: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chim-town-balmora: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chim-town-seyda: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chim-town-vivec_city: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chim-rooms-vivec_city: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   cell-progress: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chim-room-batches: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   chim-interiors: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   player-view: reused from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b
+   image: rebuild: final image: always assembled and verified from the stage outputs | actor-ground: 6 of 6 units from the cache; npc-ambient-table: 1 of 1 units from the cache; dialogue-table: 1 of 1 units from the cache; npc-voice-table: 1 of 1 units from the cache; arena-fighter: 4 of 4 units from the cache; guard-torch-skip: 6 of 6 units from the cache; player-fp-parts: 587 of 587 units from the cache; player-parts: 2847 of 2847 units from the cache; player-view: 97 of 97 units from the cache; room-actor: 2596 of 2596 units from the cache; skeletal-table: 2 of 2 units from the cache; tp-places-table: 1 of 1 units from the cache
+   allowed to rebuild: engine: always-rebuilt-counts-the-player-fp-parts-cache
+   allowed to rebuild: image: always-assembled-counts-the-player-fp-parts-cache
+  chim-room-batches: the actor frames of its output (from 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b) pass
+Resource plan: 2 of 55 stages run; the build gets 49152 MiB (container limit (cgroup memory.max)) and 24 threads (container CPU quota (cgroup cpu.max)); --jobs 24
+  OK            engine                   24 of 24 workers; about 0 MiB a worker + 550 MiB parent, peak about 560 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 10 older measurements)]
+                                         units: 6149 reused, 0 to bake (of 6149 stored; wall from the units to bake); units new to the cache: counted by the stage
+  OK            image                    24 of 24 workers; about 729 MiB a worker + 9556 MiB parent, peak about 27042 MiB, wall about 0m00s [measured in the newest run (the stage's source changed since the 10 older measurements)]
+                                         units: 6149 reused, 0 to bake (of 6149 stored; wall from the units to bake); units new to the cache: counted by the stage
+Resource plan: 2 stage(s) not measured in this workspace are planned from the reference build's measured peaks (the v0.0.72 from-scratch build, config/build-memory.json): media, talk
+Resource plan: OK (2 OK, 0 WILL THROTTLE, 0 WILL NOT FIT)
+Parallel build: 24 total workers; shared scene writes remain ordered.
+Build [1/55]: setup, 1 worker(s).
+Build [9/55]: dialogue-lookup, 1 worker(s).
+Build [10/55]: talk, 3 worker(s).
+Build [19/55]: world-survey, 3 worker(s).
+Build [23/55]: seam-audit, 3 worker(s).
+Build [24/55]: world-scenery-assets, 2 worker(s).
+Build [26/55]: media, 2 worker(s).
+Build [27/55]: music, 2 worker(s).
+Build [28/55]: engine, 2 worker(s).
+Build [37/55]: books, 1 worker(s).
+Build [38/55]: items-index, 1 worker(s).
+Build [39/55]: chargen, 1 worker(s).
+Build [41/55]: tribunal-mournhold-data, 1 worker(s).
+Build [43/55]: bloodmoon-solstheim-data, 1 worker(s).
+Completed talk: 2.1s
+Completed books: 2.8s
+Completed setup: 3.4s
+Completed dialogue-lookup: 3.5s
+Completed seam-audit: 3.5s
+Completed world-scenery-assets: 3.6s
+Completed music: 3.6s
+Completed items-index: 3.6s
+Completed chargen: 3.7s
+Completed tribunal-mournhold-data: 3.7s
+Completed bloodmoon-solstheim-data: 3.9s
+Build [2/55]: terrain, 1 worker(s).
+Build [36/55]: focus, 1 worker(s).
+Completed world-survey: 4.6s
+Completed media: 6.5s
+Completed terrain: 3.8s
+Completed focus: 3.8s
+Build [3/55]: scenery, 11 worker(s).
+Build [35/55]: mwscript, 1 worker(s).
+Completed scenery: 0.6s
+Completed mwscript: 0.6s
+Build [4/55]: scene, 12 worker(s).
+Completed scene: 0.7s
+Build [5/55]: bsp, 12 worker(s).
+Completed bsp: 0.6s
+Build [6/55]: npcs, 1 worker(s).
+Completed npcs: 0.6s
+Build [7/55]: hands, 12 worker(s).
+Completed hands: 0.5s
+Build [8/55]: interior, 12 worker(s).
+Completed interior: 0.6s
+Build [11/55]: intro, 12 worker(s).
+Completed intro: 0.8s
+Build [12/55]: census, 12 worker(s).
+Completed census: 0.6s
+Build [54/55]: player-view, 3 worker(s).
+Build [13/55]: area, 2 worker(s).
+Build [29/55]: world-flora-assets, 2 worker(s).
+Build [33/55]: harvest, 2 worker(s).
+Build [34/55]: hand-catalog, 2 worker(s).
+Build [40/55]: item-models, 2 worker(s).
+Build [42/55]: tribunal-mournhold, 2 worker(s).
+Build [44/55]: bloodmoon-solstheim, 2 worker(s).
+Build [45/55]: bloodmoon-solstheim-sea, 2 worker(s).
+Build [52/55]: chim-room-batches, 2 worker(s).
+Completed harvest: 0.8s
+Completed area: 1.2s
+Build [14/55]: balmora-interiors, 2 worker(s).
+Completed world-flora-assets: 1.6s
+Completed hand-catalog: 1.7s
+Completed item-models: 2.0s
+Completed tribunal-mournhold: 4.2s
+Completed bloodmoon-solstheim: 4.4s
+Completed bloodmoon-solstheim-sea: 7.8s
+Completed chim-room-batches: 10.3s
+Completed balmora-interiors: 11.4s
+Build [15/55]: door-audio, 1 worker(s).
+Build [46/55]: chim, 7 worker(s).
+Completed player-view: 13.6s
+Completed door-audio: 1.5s
+Build [16/55]: character, 8 worker(s).
+Completed character: 0.8s
+Build [17/55]: reading, 1 worker(s).
+Completed reading: 0.6s
+Build [18/55]: opening-references, 1 worker(s).
+Completed opening-references: 0.5s
+Build [20/55]: world-ui, 1 worker(s).
+Completed world-ui: 0.6s
+Build [21/55]: actor-contact, 8 worker(s).
+[+6m25s] [heartbeat] engine: (no phase recorded): still working, 34.7s, 2.0 cores (no output for 30.1s)
+Completed actor-contact: 1.3s
+Build [22/55]: world-terrain, 8 worker(s).
+Completed world-terrain: 0.8s
+Build [25/55]: world-scenery, 8 worker(s).
+Completed world-scenery: 1.2s
+Build [30/55]: world-flora, 8 worker(s).
+Completed world-flora: 1.2s
+Completed chim: 19.1s
+Build [47/55]: chim-town-balmora, 6 worker(s).
+Build [48/55]: chim-town-seyda, 6 worker(s).
+Build [49/55]: chim-town-vivec_city, 5 worker(s).
+Build [51/55]: cell-progress, 1 worker(s).
+Completed chim-town-balmora: 2.6s
+Completed chim-town-seyda: 2.7s
+Completed chim-town-vivec_city: 2.5s
+Completed cell-progress: 2.5s
+Build [31/55]: actor-library, 8 worker(s).
+Build [50/55]: chim-rooms-vivec_city, 8 worker(s).
+Completed actor-library: 0.9s
+Completed chim-rooms-vivec_city: 2.9s
+Build [32/55]: actor-methods, 8 worker(s).
+Build [53/55]: chim-interiors, 8 worker(s).
+Completed actor-methods: 1.6s
+Completed chim-interiors: 3.9s
+[+7m38s] [heartbeat] engine: (no phase recorded): still working, 1m47s, 2.0 cores (no output for 30.0s)
+Completed engine: 139.1s
+Build [55/55]: image, 24 worker(s).
+[eta] 48.1 %, ETA 9m24s (at 16:22:48 UTC / 18:22:48 local (+0200)) | image: ~9m24s left (history (10 run(s)))
+[+15m08s] [heartbeat] image: Image: actor ground check: still working, 33.3s, 17.9 cores (no output for 30.0s)
+[+15m53s] [heartbeat] image: Image: CHIM world read: still working, 32.5s, 7.0 cores (no output for 30.0s)
+[eta] 75.8 %, ETA 4m24s (at 16:22:47 UTC / 18:22:47 local (+0200)) | image: ~4m24s left (history (10 run(s)))
+[+16m23s] [heartbeat] image: Image: CHIM world read: still working, 1m02s, 17.6 cores (no output for 1m00s)
+[+20m33s] [heartbeat] image: Image: finalize: still working, 7m26s, 1.0 cores (no output for 30.0s)
+[eta] 95.0 %, ETA 59s (at 16:24:27 UTC / 18:24:27 local (+0200)) | image: ~59s left, phase 'Image: finalize' and the phases after it from history (the stage estimate is overrun)
+[+21m03s] [heartbeat] image: Image: finalize: still working, 7m56s, 16.3 cores (no output for 1m00s)
+[+21m48s] [heartbeat] image: Image: finalize: still working, 8m41s, 1.0 cores (no output for 30.0s)
+[eta] 96.7 %, ETA 1m47s (at 16:30:15 UTC / 18:30:15 local (+0200)) | image: ~1m47s left (history (10 run(s)))
+[+26m23s] [heartbeat] image: Image: drives: still working, 39.6s, 1.0 cores (no output for 30.0s)
+[+26m58s] [heartbeat] image: Image: finalize: still working, 13m51s, 1.0 cores (no output for 30.0s)
+Completed image: 1146.7s
+Resource plan: actual peaks recorded for 2 stage(s), 0 over their estimate (RESOURCE-PLAN.json)
+Compilation finished without errors
+Started: 2026-12-22T16:04:23+00:00
+Finished: 2026-12-22T16:41:18+00:00
+Elapsed: 0 hrs 36 mins 54 secs

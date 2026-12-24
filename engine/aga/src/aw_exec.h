@@ -32,6 +32,11 @@ void AW_ExecStuck(const char *line);
  * line is its result), and the batch's end with its "done" line */
 extern void (*AW_ExecStepHook)(const aw_exec_batch_t *b,int step,const char *line);
 extern void (*AW_ExecEndHook)(const aw_exec_batch_t *b,int state,const char *line);
+/* DBGSCRIPT-SAYS-WHICH-SCRIPT-75: dbgscript is told as each step of a batch starts (each try of it too), before its
+ * command runs (the macros the step is in); AW_ExecSay prints a line as the executor prints its own: with the debug
+ * text off too, and never seen by a line condition */
+extern void (*AW_ExecStartHook)(const aw_exec_batch_t *b,int step);
+void AW_ExecSay(const char *text);
 /* SCREEN RECORDS (screen73's form, the coordinator 2026-12-11): the screen report's own hook (aw_screen.c
  * aw_screen_logged, one summary line after every report it prints) is pointed at AW_ExecScreenLine while a batch runs
  * and set back to NULL at its end, so each screen change is one trace record of the step running then:

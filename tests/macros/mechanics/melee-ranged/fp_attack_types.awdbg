@@ -1,0 +1,267 @@
+#% macro 1
+#% what: Each melee weapon kind and the fists swung standing, walking forward and sideways, in both views: the first-person arms and the body play the chop, thrust or slash the movement chose
+#% title: First-person attack types
+#% feature: melee-ranged
+#% register: ATTACK-TYPE-ANIMS-62
+#% todo: ATTACK-TYPE-ANIMS-62
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, set-stats, calm, force-target
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# ATTACK-TYPE-ANIMS-62 (since v0.0.76; docs/COMBAT.md "First-person attacks"): with the best attack off, a swing's
+# attack follows the movement at its start (standing the chop, forward the thrust, sideways the slash; aw_combat.c
+# AW_CombatMovementAttack), and the first-person arms play that attack's group of the weapon's stance, as the
+# third-person body and the damage do. Before v0.0.76 the arms played the chop for every attack.
+# 1. Setup: Hors out of the census office (smoke/hors_new_game), into the stats gym (gym/gym_enter, the teleport), a
+#    mudcrab as the ring's partner 30 map units ahead (gym/ring_partner: the player at local -60 80 17 facing the
+#    HUD's 90), its health 3000 so no blow ends it, the fights kept from starting (dbg combat off: it does not strike
+#    back). The HUD on (the stills carry the place), the swing lines on (dbg camera swings on, one line per swing),
+#    the best attack off (dbg combat bestattack off, the setting Options > Prefs shows).
+# 2. Each weapon of the master, iron and plain, given (player->additem) and put on with the inventory window's own
+#    keys (dbg inventory equip), readied with the player's own key (dbg ready weapon). In first and then third person,
+#    the view set once on the mudcrab (dbg aim actor, the library's aim before a strike), then three swings: standing
+#    (mechanics/melee-ranged/fp_attack_stand), walking forward (fp_attack_forward) and walking right
+#    (fp_attack_right), each a real press of the attack key with real movement, a still at its hit and its line
+#    waited for. First person waits for the arms' group of the attack (the stance's own group for the chop,
+#    STANCE-thrust, STANCE-slash), third person for the body's first key of the same attack, so the two views agree
+#    on every swing or the wait fails; a line saying "does NOT follow" fails at once. The weapons and the arms'
+#    stances: the iron dagger (short blade, 1h), the iron longsword (long blade one-handed, 1h), the iron claymore
+#    (long blade two-handed, 2c), the iron war axe (1h) and the iron battle axe (2c), the iron mace (blunt one-handed,
+#    1h), the iron warhammer (blunt two-handed, 2c), the iron spear (2w); last the fists (dbg ready fists, hh).
+# 3. The first weapon's table read back first (dbg camera swings alone): the image's arms carry all eight slash and
+#    thrust groups; an older image (none) fails there, before any swing.
+# The setting, the lines and the fights are put back at the end.
+call smoke/hors_new_game
+call gym/gym_enter fpattack 76
+dbg logtofile fp-attack-types
+dbg hud on
+call gym/ring_partner mudcrab
+"mudcrab"->sethealth 3000
+"mudcrab"->gethealth
+waitfor line "gethealth -> 3000" timeout 5
+dbg combat off
+dbg camera swings on
+waitfor line "Swing lines: on (dbg camera swings on/off, not saved)." timeout 10
+dbg combat bestattack off
+waitfor line "Always use best attack: off (the attack follows your movement)" timeout 10
+echo fp attack types: the iron dagger, short blade, the one-handed stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron dagger" 1
+dbg inventory equip "iron dagger"
+waitfor line "inventory: equip: done: 1 iron dagger " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg camera swings
+waitfor line "8 slash and thrust groups for 4 of 4 melee stances" timeout 10
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand dagger first "Swing: chop; arms 1h follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward dagger first "Swing: thrust; arms 1h-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right dagger first "Swing: slash; arms 1h-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand dagger third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward dagger third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right dagger third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the iron longsword, long blade one-handed, the one-handed stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron longsword" 1
+dbg inventory equip "iron longsword"
+waitfor line "inventory: equip: done: 1 iron longsword " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand longsword first "Swing: chop; arms 1h follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward longsword first "Swing: thrust; arms 1h-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right longsword first "Swing: slash; arms 1h-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand longsword third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward longsword third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right longsword third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the iron claymore, long blade two-handed, the two-handed close stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron claymore" 1
+dbg inventory equip "iron claymore"
+waitfor line "inventory: equip: done: 1 iron claymore " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand claymore first "Swing: chop; arms 2c follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward claymore first "Swing: thrust; arms 2c-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right claymore first "Swing: slash; arms 2c-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand claymore third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward claymore third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right claymore third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the iron war axe, axe one-handed, the one-handed stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron war axe" 1
+dbg inventory equip "iron war axe"
+waitfor line "inventory: equip: done: 1 iron war axe " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand waraxe first "Swing: chop; arms 1h follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward waraxe first "Swing: thrust; arms 1h-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right waraxe first "Swing: slash; arms 1h-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand waraxe third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward waraxe third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right waraxe third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the iron battle axe, axe two-handed, the two-handed close stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron battle axe" 1
+dbg inventory equip "iron battle axe"
+waitfor line "inventory: equip: done: 1 iron battle axe " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand battleaxe first "Swing: chop; arms 2c follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward battleaxe first "Swing: thrust; arms 2c-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right battleaxe first "Swing: slash; arms 2c-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand battleaxe third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward battleaxe third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right battleaxe third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the iron mace, blunt one-handed, the one-handed stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron mace" 1
+dbg inventory equip "iron mace"
+waitfor line "inventory: equip: done: 1 iron mace " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand mace first "Swing: chop; arms 1h follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward mace first "Swing: thrust; arms 1h-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right mace first "Swing: slash; arms 1h-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand mace third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward mace third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right mace third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the iron warhammer, blunt two-handed, the two-handed close stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron warhammer" 1
+dbg inventory equip "iron warhammer"
+waitfor line "inventory: equip: done: 1 iron warhammer " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand warhammer first "Swing: chop; arms 2c follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward warhammer first "Swing: thrust; arms 2c-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right warhammer first "Swing: slash; arms 2c-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand warhammer third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward warhammer third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right warhammer third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the iron spear, spear, the two-handed wide stance
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->additem "iron spear" 1
+dbg inventory equip "iron spear"
+waitfor line "inventory: equip: done: 1 iron spear " timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand spear first "Swing: chop; arms 2w follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward spear first "Swing: thrust; arms 2w-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right spear first "Swing: slash; arms 2w-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand spear third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward spear third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right spear third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: the fists, hand to hand, the bare hands
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg ready fists
+waitfor line "dbg ready: fists: OK" timeout 30
+dbg camera first
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand fists first "Swing: chop; arms hh follows the attack;"
+call mechanics/melee-ranged/fp_attack_forward fists first "Swing: thrust; arms hh-thrust follows the attack;"
+call mechanics/melee-ranged/fp_attack_right fists first "Swing: slash; arms hh-slash follows the attack;"
+dbg camera third
+sleep 1
+dbg aim actor mudcrab
+sleep 0.5
+call mechanics/melee-ranged/fp_attack_stand fists third "chop start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_forward fists third "thrust start follows the attack; frames: "
+call mechanics/melee-ranged/fp_attack_right fists third "slash start follows the attack; frames: "
+dbg camera first
+echo fp attack types: every weapon kind and the fists played the attack chosen, in both views
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg combat bestattack on
+waitfor line "Always use best attack: on" timeout 10
+dbg camera swings off
+waitfor line "Swing lines: off" timeout 10
+dbg combat on
+call gym/gym_close fpattack
+assert health > 0

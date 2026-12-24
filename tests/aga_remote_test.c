@@ -72,7 +72,7 @@ int main(void){
     snprintf(dir,sizeof dir,"/tmp/aw-remote-%ld/",(long)getpid());
     snprintf(text,sizeof text,"mkdir -p %s",dir);assert(!system(text));
     snprintf(cmd,sizeof cmd,"%scmd.txt",dir);snprintf(state,sizeof state,"%sstate.txt",dir);
-    AW_RemoteInit();assert(nvars==3 && !AW_RemoteLogging());
+    AW_RemoteInit();assert(nvars==4 && !AW_RemoteLogging());
     Cvar_Set("aw_remote_dir",dir);
     f=fopen(cmd,"w");fputs("dbg time 0119",f);fclose(f);
     realtime=1;AW_RemotePoll();assert(!buffer[0] && exists(cmd) && !exists(state)); /* off by default */
@@ -84,6 +84,7 @@ int main(void){
     assert(strstr(text,"daynight on\n") && !strstr(text,"daynight off\n"));
     assert(strstr(text,"errors 1\nerrors_forced 4\nnet_dropped 5\n"));   /* AW-RECOVER: what the engine smoke fails on */
     assert(strstr(text,"scene vf0573\n"));   /* the scene the player stands in (type 1 crossings) */
+    assert(strstr(text,"poll_ms 500\n"));    /* the look's period: the default half second (CONSOLE-HOST-CHANNEL-FAST-73) */
     f=fopen(cmd,"w");fputs("aw_aim 113 -3\n",f);fclose(f);
     realtime=1.2;AW_RemotePoll();assert(exists(cmd)); /* within the period: not yet */
     buffer[0]=0;   /* the game ran the first file's lines */
@@ -202,6 +203,54 @@ int main(void){
     key_dest=key_game;strip_open=0;AW_RemoteBusy(111.2);
     f=fopen(state,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;assert(strstr(text,"screen game\n"));
     aw_cstrip_open_now=NULL;
+    /* CONSOLE-HOST-CHANNEL-FAST-73, the faster look: aw_remote_period sets the seconds between two looks for the command
+     * file, counted from the last look at once; whole milliseconds between 0.05 and 5; 0, below 0 or not a number: the
+     * default half second; the state file names the period in effect; the long-work heartbeat keeps its half second */
+    {
+        double t0;
+        static const struct {const char *set;long ms;} periods[]={
+            {"0.1",100},{"0.25",250},{"0.05",50},{"0.01",50},{"0.0504",50},{"9",5000},{"5",5000},{"0",500},{"-1",500},
+            {"x",500},{"0.5",500}};
+        int i;
+        realtime=200.0;AW_RemotePoll();   /* a look: the period counts from here */
+        for(i=0;i<(int)(sizeof periods/sizeof periods[0]);i++){
+            long ms=periods[i].ms;
+            Cvar_Set("aw_remote_period",(char *)periods[i].set);
+            t0=realtime;buffer[0]=0;
+            f=fopen(cmd,"w");fputs("dbg quick\n",f);fclose(f);
+            realtime=t0+(ms-1)/1000.0;AW_RemotePoll();
+            assert(exists(cmd) && !buffer[0]);                       /* within the period: not yet */
+            realtime=t0+ms/1000.0;AW_RemotePoll();
+            assert(!exists(cmd) && !strcmp(buffer,"aw_remote_asked 1\ndbg quick\naw_remote_asked 0\n"));
+            f=fopen(state,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
+            snprintf(said,sizeof said,"poll_ms %ld\n",ms);assert(strstr(text,said));
+        }
+        /* a shorter period set between two looks counts from the last look: no wait for the old one */
+        Cvar_Set("aw_remote_period","2");t0=realtime;realtime=t0+0.2;AW_RemotePoll();
+        f=fopen(cmd,"w");fputs("dbg sooner\n",f);fclose(f);buffer[0]=0;
+        Cvar_Set("aw_remote_period","0.1");AW_RemotePoll();
+        assert(!exists(cmd) && strstr(buffer,"dbg sooner\n"));
+        /* the heartbeat: still a half second, whatever the poll's period */
+        {
+            unsigned long before;char *p;
+            AW_RemoteBusy(300.0);
+            f=fopen(state,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
+            p=strstr(text,"ticks ");assert(p);before=strtoul(p+6,NULL,10);
+            AW_RemoteBusy(300.2);AW_RemoteBusy(300.4);   /* within the half second: ticks only, no file */
+            f=fopen(state,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
+            p=strstr(text,"ticks ");assert(p && strtoul(p+6,NULL,10)==before);
+            AW_RemoteBusy(300.5);
+            f=fopen(state,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
+            p=strstr(text,"ticks ");assert(p && strtoul(p+6,NULL,10)==before+3);
+        }
+        /* off: no look at all, whatever the period */
+        Cvar_Set("aw_remote_period","0.05");Cvar_Set("aw_remote","0");buffer[0]=0;
+        f=fopen(cmd,"w");fputs("dbg never\n",f);fclose(f);
+        realtime+=1.0;AW_RemotePoll();realtime+=1.0;AW_RemotePoll();
+        assert(exists(cmd) && !buffer[0]);
+        remove(cmd);Cvar_Set("aw_remote_period","0.5");Cvar_Set("aw_remote","1");buffer[0]=0;
+        puts("remote console period: set by aw_remote_period, at once, kept in its range; the heartbeat keeps its own");
+    }
     remove(state);snprintf(text,sizeof text,"rmdir %s",dir);assert(!system(text));
     puts("remote console: off by default, command file once, state file, period");
     return 0;

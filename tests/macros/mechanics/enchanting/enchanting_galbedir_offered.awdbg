@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Enchanting offered: Galbedir in the Balmora Guild of Mages shows the Enchanting row in her conversation (the enchanting window itself is not checked)
+#% title: Galbedir offers Enchanting
 #% feature: enchanting
 #% register: none
 #% todo: MACRO-LIBRARY-73

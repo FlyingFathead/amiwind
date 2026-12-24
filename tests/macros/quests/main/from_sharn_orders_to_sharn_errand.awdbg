@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save sharn_orders: to Sharn gra-Muzgob, her errand and her directions to Andrano Ancestral Tomb, the journal kept over the waypoint save sharn_errand
+#% title: To Sharn gra-Muzgob's errand
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

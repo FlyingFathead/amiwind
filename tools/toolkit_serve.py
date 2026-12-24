@@ -52,9 +52,19 @@ The Monitor (amiwind-toolkit/monitor.html), read-only: follow a build as it runs
                command from what a page asks
   --results DIR      master builder results (aw-result-1 JSON files) shown as recent builds and gates
   --console-logs DIR master builder console logs (<run>.console.log), followed like a stage log
+  --step-times FILE  a step-time ledger (JSON lines, one per step start and end: id, kind, variant, name, start, end,
+               dur_s, exit) served as /monitor/steps.json: the newest runs with each step's time and the steps still
+               running, and the count, median and 90th percentile of every kind of step, so what takes the time shows
+  --build-eta-history FILE  with --console-logs: the stage history of the builds (tools/build_eta.py history --out
+               FILE); /monitor/build-eta.json then estimates each of the newest builds from its own plan (what it
+               rebuilds, the units it bakes, its lanes) and its progress lines, and checks a finished build's first
+               estimate against its real time (docs/BUILD_ETA.md); steps.json carries the same estimates
   --machine-jobs     also list every job using the machine (gates, test sessions, pregates: containers named
                amiwind-gate-*, aw-*, aw-pregate-*) with their cores, so the monitor's core count matches the machine's load
-  --bind ADDRESS     the address to listen on (default 127.0.0.1: this machine only). Another address, such as this
+  --machine-io       with --machine-jobs, also each listed container's read and write rates (file and disk) and its own
+               strips: one fixed read-only command inside each container (a grep of its /proc and cgroup counters), at
+               most every 15 s per container and only while a page shows the machine view
+  --bind ADDRESS    the address to listen on (default 127.0.0.1: this machine only). Another address, such as this
                machine's LAN address, lets a phone on your network open the Toolkit; anyone on that network can then
                read what the server serves (the Toolkit, your data, your build logs), so only do it on a network you trust
 
@@ -89,6 +99,27 @@ Playtest (amiwind-toolkit/playtest.html): start one automated playtest at a time
                written there as request.json and stop.json, taken only as JSON from a page of this server itself and
                only for choices the starter's own list holds and numbers inside their ranges; the starter plays, and
                its state, game log and recording are shown. Without it the page says that no starter is set up
+Dev Tracker (amiwind-toolkit/tracker.html, tools/dev_tracker.py, docs/DEV_TRACKER.md): the bug register as one table
+  that sorts and filters, always served (/tracker/bugs.json, each bug's report page at /tracker/page/ID.md, an entry as
+  a document for the page's entry panel at /tracker/entry/bug/ID.json and /tracker/entry/todo/ID.json), read only.
+  --maintainer-dir DIR  the maintainer's notes folder (tools/tracker_notes.py); without it the page says it is read only
+               and shows no way to file anything, and every POST to /tracker/ answers 404. With it, this machine reads
+               and writes the notes (each one appended to DIR/edits.jsonl, its stamp, who and version filled in here)
+  --maintainer-allow NET  also a network (CIDR) whose browsers may read and write the notes once they give the access
+               key (a file the server makes in DIR on first need; never printed); ten wrong keys in ten minutes lock
+               that address out for ten minutes. Every address (/0) is refused
+  --maintainer-local ADDR  one address that only this machine reaches the server from (for example the host side of a
+               container whose port is published on 127.0.0.1 only): taken as this machine
+  --public-version-file FILE  the latest public version each note records (a VERSION file); without it, this
+               repository's VERSION, else the newest release of docs/CHANGELOG.md
+  --line-version-file FILE  also the version of the line being made (a version file or a JSON file with "version")
+  --stamp-zone NAME  the time zone of the notes' stamps (an IANA name); without it, this machine's
+  --review-contract FILE  the reviews' outcomes and why rule from this file ("outcomes", "why_required_for")
+  --tracker-register DIR  another register folder (bugs.json, families.json, the ID.md report pages) instead of the
+               repository's docs/bugs
+  --tracker-todo FILE  work items of your own beside the bugs (/tracker/todo.json): a JSON file in the format
+               aw-dev-tracker-todo-1 (tools/dev_tracker.py), read again whenever it changes; it need not exist yet
+               when the server starts. Without it there are no work items and the page shows the bugs alone
 Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters, ranked and marked by hand.
   --faces SET        a set folder holding faces.json (tools/face_gallery.py collect) and the stills under it; the page
                ranks each character (good / off / broken, a note) and draws marks on its stills, saved by POST into
@@ -114,7 +145,8 @@ Usage:
   toolkit_serve.py [--build DIR] --data DIR [--maps DIR] [--metrics FILE] [--progress DIR|FILE] [--port 8031] [--open]
 Then open http://127.0.0.1:8031/ (printed).
 """
-import argparse, errno, json, mimetypes, queue, re, shlex, signal, struct, subprocess, sys, threading, time, webbrowser
+import argparse, datetime, errno, hmac, json, mimetypes, queue, re, secrets, shlex, signal, struct, subprocess, sys
+import threading, time, webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -123,6 +155,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import toolkit_supervisor  # noqa: E402  (the start-up helpers and the checkout follower)
 import live_feed  # noqa: E402  (the Live Feed's format and its reader)
 import playtest_folder  # noqa: E402  (the folder the Playtest page and a starter share)
+import dev_tracker  # noqa: E402  (the Dev Tracker's rows: the bug register and the optional work items)
+import tracker_notes  # noqa: E402  (the Dev Tracker's maintainer notes: their folder, their checks, who may write)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILES =('world-progress.json', 'island.png', 'island.json', 'island-world.png', 'island-world.json',
@@ -574,6 +608,212 @@ def machine_jobs(docker='docker', run=subprocess.run):
     return {'ok': True, 'jobs': jobs, 'cores_used': round(sum(j['cores'] for j in jobs), 2), 'machine_cores': cores}
 
 
+# Read and write per container for the machine view (--machine-io, TOOLKIT-DISK-IO-MONITOR-76). One fixed command per
+# container, at most every MACHINE_IO_EVERY seconds and only while a page asks for machine.json: `docker exec NAME sh -c
+# MACHINE_IO_SCRIPT`, a single grep that prints the container's own counters (its cgroup's CPU, memory and block device
+# bytes, and every process's stat and io lines). It reads counters only: no file is opened for reading or writing
+# beyond /proc and the cgroup files, nothing is started besides that one grep, nothing is changed.
+MACHINE_IO_EVERY = 15.0
+MACHINE_IO_KEEP = 240          # readings kept per container: an hour at 15 s
+MACHINE_IO_TIMEOUT = 10
+MACHINE_IO_SCRIPT = ('echo "@self $$"; exec grep -H "" /proc/uptime /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory.current '
+                     '/sys/fs/cgroup/io.stat /proc/[0-9]*/stat /proc/[0-9]*/io 2>/dev/null')
+CONTAINER_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')
+IO_FIELDS = ('read_bytes', 'write_bytes', 'rchar', 'wchar')
+
+
+def parse_container_reading(text):
+    """One reading of MACHINE_IO_SCRIPT: {'self': its own pid, 'uptime': seconds, 'cpu_usec', 'memory', 'block': [read,
+    write] bytes of the cgroup's block devices, 'procs': {pid: {'ppid', 'start', 'state', 'comm', 'io': [read_bytes,
+    write_bytes, rchar, wchar] or None}}}; a counter the container has not is None."""
+    out = {'self': None, 'uptime': None, 'cpu_usec': None, 'memory': None, 'block': None, 'procs': {}}
+    io = {}
+    for line in text.splitlines():
+        if line.startswith('@self '):
+            out['self'] = line[6:].strip()
+            continue
+        path, _, value = line.partition(':')
+        if path == '/proc/uptime':
+            try:
+                out['uptime'] = float(value.split()[0])
+            except (IndexError, ValueError):
+                pass
+        elif path == '/sys/fs/cgroup/cpu.stat':
+            key, _, number = value.partition(' ')
+            if key == 'usage_usec' and number.strip().isdigit():
+                out['cpu_usec'] = int(number)
+        elif path == '/sys/fs/cgroup/memory.current' and value.strip().isdigit():
+            out['memory'] = int(value)
+        elif path == '/sys/fs/cgroup/io.stat':
+            block = out['block'] or [0, 0]
+            for field in value.split()[1:]:
+                key, _, number = field.partition('=')
+                if number.isdigit() and key in ('rbytes', 'wbytes'):
+                    block[0 if key == 'rbytes' else 1] += int(number)
+            out['block'] = block
+        elif path.startswith('/proc/') and path.count('/') == 3:
+            pid, kind = path[6:].split('/')
+            if not pid.isdigit():
+                continue
+            if kind == 'stat':
+                comm_end = value.rfind(')')
+                fields = value[comm_end + 2:].split()
+                if comm_end < 0 or len(fields) < 20:
+                    continue
+                out['procs'][pid] = {'ppid': fields[1], 'start': fields[19], 'state': fields[0],
+                                     'comm': value[value.find('(') + 1:comm_end][:40], 'io': None}
+            elif kind == 'io':
+                key, _, number = value.partition(':')
+                if number.strip().isdigit():
+                    io.setdefault(pid, {})[key.strip()] = int(number)
+    for pid, rows in io.items():
+        if pid in out['procs'] and all(k in rows for k in IO_FIELDS):
+            out['procs'][pid]['io'] = [rows[k] for k in IO_FIELDS]
+    out['procs'].pop(out['self'], None)        # the reading's own grep
+    return out
+
+
+def container_rates(before, after):
+    """The rates between two readings of one container (parse_container_reading), or None when they cannot be compared:
+    {'seconds', 'cores', 'memory', 'disk_read_bps', 'disk_write_bps' (the cgroup's block devices), 'storage_read_bps',
+    'storage_write_bps', 'file_read_bps', 'file_write_bps' (summed over its processes), 'blocked' (processes waiting on
+    I/O, state D), 'top' (the pid that read the most file bytes in the window)}. A process's counters include those of
+    the children it waited for: a process seen in both readings counts its growth, a new one all its counters, and a
+    child gone since BEFORE whose parent is still there has its bytes at BEFORE taken off the parent's growth (they were
+    counted in an earlier window). A process that ended without a parent in the container that waited for it loses its
+    bytes since BEFORE."""
+    if not before or not after or before.get('uptime') is None or after.get('uptime') is None:
+        return None
+    seconds = after['uptime'] - before['uptime']
+    if seconds <= 0:
+        return None
+    old, new = before['procs'], after['procs']
+    same = {pid for pid, p in new.items() if pid in old and old[pid]['start'] == p['start']}
+    growth = {}
+    for pid, p in new.items():
+        if p['io'] is None:
+            continue
+        q = old.get(pid) if pid in same else None
+        growth[pid] = [max(0, a - b) for a, b in zip(p['io'], q['io'])] if q and q['io'] is not None else list(p['io'])
+    for pid, q in old.items():
+        if pid in same or q['io'] is None or q['ppid'] not in same or q['ppid'] not in growth:
+            continue
+        parent = growth[q['ppid']]
+        growth[q['ppid']] = [max(0, a - b) for a, b in zip(parent, q['io'])]
+    total = [sum(g[i] for g in growth.values()) for i in range(4)]
+    out = {'seconds': round(seconds, 3), 'memory': after.get('memory'),
+           'storage_read_bps': round(total[0] / seconds), 'storage_write_bps': round(total[1] / seconds),
+           'file_read_bps': round(total[2] / seconds), 'file_write_bps': round(total[3] / seconds),
+           'blocked': sum(1 for p in new.values() if p['state'] == 'D'),
+           'top': max(growth, key=lambda pid: growth[pid][2]) if growth else None}
+    cpu_a, cpu_b = before.get('cpu_usec'), after.get('cpu_usec')
+    out['cores'] = round(max(0, cpu_b - cpu_a) / 1e6 / seconds, 3) if cpu_a is not None and cpu_b is not None else None
+    blk_a, blk_b = before.get('block'), after.get('block')
+    if blk_a and blk_b:
+        out['disk_read_bps'] = round(max(0, blk_b[0] - blk_a[0]) / seconds)
+        out['disk_write_bps'] = round(max(0, blk_b[1] - blk_a[1]) / seconds)
+    else:
+        out['disk_read_bps'] = out['disk_write_bps'] = None
+    return out
+
+
+class MachineIo:
+    """The machine view's read and write rates per container (--machine-io): one reading of each listed container at
+    most every EVERY seconds, in a thread of its own so a page's request never waits on it, started only by a page's
+    machine.json request; the last KEEP readings of each container are kept for its own strips (machine/NAME.json)."""
+
+    def __init__(self, docker='docker', run=subprocess.run, every=MACHINE_IO_EVERY, keep=MACHINE_IO_KEEP, clock=time.time):
+        self.docker, self.run, self.every, self.keep, self.clock = docker, run, every, keep, clock
+        self.lock = threading.Lock()
+        self.last = {}       # name -> (epoch, reading)
+        self.tried = {}      # name -> epoch of the last attempt (a container that gave no reading waits a period too)
+        self.rates = {}      # name -> (epoch, rates)
+        self.history = {}    # name -> {'kind', 'readings': [[epoch, cores, memory, dr, dw, fr, fw], ...]}
+        self.busy = False
+        self.cost = {'reads': 0, 'seconds': 0.0}   # wall seconds the readings took, for the page's note
+
+    def read(self, name):
+        """One reading of container NAME, or None (not running, no sh, refused)."""
+        if not CONTAINER_NAME.match(name or ''):
+            return None
+        try:
+            out = self.run([self.docker, 'exec', name, 'sh', '-c', MACHINE_IO_SCRIPT], capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', timeout=MACHINE_IO_TIMEOUT)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        reading = parse_container_reading(out.stdout or '')
+        return reading if reading['uptime'] is not None else None
+
+    def round(self, jobs):
+        """Read every job (name, kind) whose last reading is older than EVERY; record the rates and the history."""
+        try:
+            for name, kind in jobs:
+                with self.lock:
+                    tried = self.tried.get(name)
+                    if tried is not None and self.clock() - tried < self.every:
+                        continue
+                    self.tried[name] = self.clock()
+                began = time.monotonic()
+                reading = self.read(name)
+                with self.lock:
+                    self.cost['reads'] += 1
+                    self.cost['seconds'] += time.monotonic() - began
+                if reading is None:
+                    continue
+                now = self.clock()
+                with self.lock:
+                    before = self.last.get(name)
+                    self.last[name] = (now, reading)
+                    rates = container_rates(before[1], reading) if before else None
+                    entry = self.history.setdefault(name, {'kind': kind, 'readings': []})
+                    entry['kind'] = kind
+                    entry['readings'].append([round(now, 1), rates.get('cores') if rates else None, reading.get('memory')]
+                                             + [rates.get(k) if rates else None for k in
+                                                ('disk_read_bps', 'disk_write_bps', 'file_read_bps', 'file_write_bps')])
+                    del entry['readings'][:-self.keep]
+                    if rates:
+                        self.rates[name] = (now, rates)
+        finally:
+            with self.lock:
+                self.busy = False
+
+    def update(self, doc):
+        """Add each job's latest rates to a machine.json DOC and start a reading round when one is due. Containers no
+        longer listed are forgotten."""
+        jobs = [(j['name'], j['kind']) for j in doc.get('jobs') or []]
+        names = {name for name, _ in jobs}
+        now = self.clock()
+        with self.lock:
+            for gone in [n for n in set(self.last) | set(self.tried) | set(self.history) if n not in names]:
+                for table in (self.last, self.tried, self.rates, self.history):
+                    table.pop(gone, None)
+            due = any(n not in self.tried or now - self.tried[n] >= self.every for n in names)
+            start = due and not self.busy
+            if start:
+                self.busy = True
+            for job in doc.get('jobs') or []:
+                at, rates = self.rates.get(job['name'], (None, None))
+                job['io'] = None if rates is None else dict(
+                    {k: rates.get(k) for k in ('disk_read_bps', 'disk_write_bps', 'file_read_bps', 'file_write_bps',
+                                               'storage_read_bps', 'storage_write_bps', 'blocked')},
+                    age_seconds=round(now - at, 1))
+            doc['io'], doc['io_every'] = True, self.every
+            doc['io_cost'] = {'reads': self.cost['reads'], 'seconds_per_read':
+                              round(self.cost['seconds'] / self.cost['reads'], 3) if self.cost['reads'] else None}
+        if start:
+            threading.Thread(target=self.round, args=(jobs,), name='machine-io', daemon=True).start()
+        return doc
+
+    def job(self, name):
+        """{'ok', 'name', 'kind', 'io_every', 'readings'} of one listed container, or None for a name not listed."""
+        with self.lock:
+            entry = self.history.get(name)
+            if entry is None:
+                return None
+            return {'ok': True, 'name': name, 'kind': entry['kind'], 'io_every': self.every,
+                    'readings': [list(row) for row in entry['readings']]}
+
+
 def recent_results(folder, limit=30):
     """The newest master builder results (aw-result-1), a few fields each."""
     out = []
@@ -597,6 +837,186 @@ def recent_results(folder, limit=30):
             row['numbers'] = {k: v for k, v in numbers.items() if isinstance(v, (int, float, str)) and len(str(v)) < 80}
             out.append(row)
     return out
+
+
+STEP_TIMES_MAX = 32 * 1024 * 1024     # the newest part of a step-time ledger that is read (bytes)
+STEP_KIND = re.compile(r'^[a-z0-9][a-z0-9._-]{0,99}$')
+
+
+def _quantile_90(values):
+    """The 90th percentile by nearest rank."""
+    v = sorted(values)
+    return v[max(0, -(-9 * len(v) // 10) - 1)] if v else None
+
+
+def _median(values):
+    v = sorted(values)
+    n = len(v)
+    return None if not n else (v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2)
+
+
+def step_times(path, now=None, runs=20, max_bytes=STEP_TIMES_MAX):
+    """A step-time ledger (JSON lines: a "start" and an "end" line per step sharing an "id", or one "step" line with
+    both ends) as the Monitor's steps view: {'ok', 'runs': the newest RUNS run names with their steps in order,
+    'kinds': count, median, p90 and last duration per kind[variant] of the finished steps, 'open': the steps still
+    running with their elapsed time}. Unreadable or torn lines are skipped; only the last MAX_BYTES are read."""
+    now = time.time() if now is None else now
+    try:
+        with open(path, 'rb') as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - max_bytes))
+            raw = f.read()
+    except OSError:
+        return {'ok': False, 'error': 'unreadable'}
+    if size > max_bytes:
+        raw = raw.split(b'\n', 1)[-1]
+    steps, order = {}, []
+    for line in raw.split(b'\n'):
+        try:
+            r = json.loads(line.decode('utf-8'))
+        except ValueError:
+            continue
+        if not isinstance(r, dict) or not isinstance(r.get('id'), str):
+            continue
+        ev = r.get('ev')
+        if ev in ('start', 'step') and r['id'] not in steps:
+            if not STEP_KIND.match(str(r.get('kind'))) or not isinstance(r.get('start'), (int, float)):
+                continue
+            steps[r['id']] = {'id': r['id'], 'kind': r['kind'], 'variant': r.get('variant'),
+                              'name': str(r.get('name') or '')[:200], 'parent': r.get('parent'), 'start': r['start'],
+                              'end': r.get('end'), 'dur_s': r.get('dur_s'), 'exit': r.get('exit'),
+                              'timing': r.get('timing'), 'open': ev == 'start'}
+            order.append(r['id'])
+        elif ev == 'end' and r['id'] in steps and isinstance(r.get('end'), (int, float)):
+            s = steps[r['id']]
+            s.update(end=r['end'], dur_s=r.get('dur_s'), exit=r.get('exit'), open=False)
+            for k in ('variant',):
+                if r.get(k):
+                    s[k] = r[k]
+    rows = [steps[i] for i in order]
+    groups = {}
+    for s in rows:
+        if not s['open'] and isinstance(s['dur_s'], (int, float)):
+            groups.setdefault(s['kind'] + ('[%s]' % s['variant'] if s['variant'] else ''), []).append(s)
+    kinds = []
+    for key, g in sorted(groups.items()):
+        d = [s['dur_s'] for s in g]
+        last = max(g, key=lambda s: s['end'] or 0)
+        kinds.append({'key': key, 'n': len(d), 'median_s': _median(d), 'p90_s': _quantile_90(d), 'last_s': last['dur_s'],
+                      'last_end': last['end']})
+    for s in rows:
+        if s['open']:
+            s['elapsed_s'] = round(max(0.0, now - s['start']), 1)
+    by_run = {}
+    for s in rows:
+        by_run.setdefault(s['name'], []).append(s)
+    newest = sorted(by_run, key=lambda n: -max(x['end'] or x['start'] for x in by_run[n]))[:runs]
+    out_runs = []
+    for n in newest:
+        g = sorted(by_run[n], key=lambda s: s['start'])
+        out_runs.append({'name': n, 'start': g[0]['start'], 'end': max((s['end'] or 0) for s in g) or None,
+                         'running': any(s['open'] for s in g), 'steps': g})
+    return {'ok': True, 'runs': out_runs, 'kinds': kinds, 'open': [s for s in rows if s['open']], 'now': now}
+
+
+BUILD_ETA_RUNS = 6                  # the newest build console logs with a stage plan that get an estimate
+BUILD_ETA_LOOK = 16                 # the newest console logs looked at for them
+BUILD_ETA_STOPPED_S = 2 * 3600      # a log without its end lines and unwritten this long: the build stopped
+BUILD_ETA_MAX = 256 * 1024 * 1024   # a console log larger than this is not read
+
+
+def _estimate_brief(doc):
+    t = doc['total']
+    return {'id': doc['id'], 'kind': doc['kind'], 'low_s': t['low_s'], 'mid_s': t['mid_s'], 'high_s': t['high_s'],
+            'clock_s': doc['clock_s'], 'plan': doc['plan'], 'critical': doc['critical']}
+
+
+class BuildEstimates:
+    """The build estimates of the newest console logs (tools/build_eta.py, docs/BUILD_ETA.md). Each log is read on
+    from where it stopped; the history file is read again when it changes; an answer is computed again only when its
+    log or the history moved."""
+
+    def __init__(self, console_dir, history_path):
+        self.console_dir, self.history_path = Path(console_dir), Path(history_path)
+        self.logs = {}                 # file name -> build_eta.Log
+        self.history = (None, None)    # ((mtime_ns, size), document)
+        self.memo = {}                 # file name -> (key, row)
+        self.lock = threading.Lock()
+
+    def _history(self):
+        import build_eta
+        st = self.history_path.stat()
+        key = (st.st_mtime_ns, st.st_size)
+        if self.history[0] != key:
+            self.history = (key, build_eta.load_history(self.history_path))
+        return self.history
+
+    def _log(self, path, size):
+        import build_eta
+        log = self.logs.get(path.name)
+        if log is None or size < log.offset:
+            log = build_eta.Log()
+        if size > log.offset:
+            log.read_from(path)
+        self.logs[path.name] = log
+        return log
+
+    def _row(self, name, log, history, mtime, now):
+        import build_eta
+        state = 'ended' if log.ended() else ('stopped' if now - mtime > BUILD_ETA_STOPPED_S else 'running')
+        row = {'run': log.run or name[:-len('.console.log')], 'log': name, 'state': state, 'result': log.result,
+               'updated': round(mtime, 1), 'first': _estimate_brief(build_eta.estimate(log, history))}
+        if state == 'ended':
+            sc = build_eta.score(log, history)
+            row['score'] = {'actual_s': sc['actual_s'], 'first': sc['first'], 'at': sc['at']}
+        elif state == 'running' and log.clock > 0:
+            row['now'] = _estimate_brief(build_eta.estimate(log, history, clock=log.clock))
+        return row
+
+    def doc(self, now=None, run=None):
+        """{'ok', 'builds': newest first, each {run, log, state (running, ended, stopped), first: the estimate from
+        the plan alone, now: the running one with its time left, score: a finished build's check}, 'errors': the
+        finished builds' first-estimate errors}."""
+        import monitor_read
+        now = time.time() if now is None else now
+        with self.lock:
+            try:
+                hkey, history = self._history()
+            except (OSError, ValueError):
+                return {'ok': False, 'error': 'no build estimate history (%s)' % self.history_path.name}
+            try:
+                names = [e for e in self.console_dir.iterdir() if monitor_read.CONSOLE_NAME.match(e.name)
+                         and (run is None or e.name == run + '.console.log')]
+                files = sorted(((e.stat().st_mtime, e.stat().st_size, e) for e in names if e.is_file()),
+                               key=lambda x: -x[0])[:BUILD_ETA_LOOK]
+            except OSError:
+                return {'ok': False, 'error': 'unreadable console logs'}
+            rows = []
+            for mtime, size, path in files:
+                if size > BUILD_ETA_MAX or len(rows) >= BUILD_ETA_RUNS:
+                    continue
+                try:
+                    log = self._log(path, size)
+                except OSError:
+                    continue
+                if not log.has_plan():
+                    continue
+                key = (log.offset, hkey, log.ended(), now - mtime > BUILD_ETA_STOPPED_S)
+                hit = self.memo.get(path.name)
+                if hit is None or hit[0] != key:
+                    hit = (key, self._row(path.name, log, history, mtime, now))
+                    self.memo[path.name] = hit
+                row = dict(hit[1])
+                if row.get('now') and log.compile_started is not None:
+                    elapsed = max(now - log.compile_started, 0.0)
+                    row['elapsed_s'] = round(elapsed, 1)
+                    row['left'] = {k: round(max(row['now'][k] - elapsed, 0.0), 1) for k in ('low_s', 'mid_s', 'high_s')}
+                rows.append(row)
+        errors = [{'run': r['run'], 'id': r['first']['id'], 'error_pct': r['score']['first']['error_pct'],
+                   'inside': r['score']['first']['inside']} for r in rows if r.get('score')]
+        return {'ok': True, 'builds': rows, 'errors': errors, 'now': now,
+                'history': {'made': history.get('made'), 'builds': len(history.get('builds') or [])}}
 
 
 DELIVERED_OUTCOMES = ('passed', PERF_ONLY)       # a build whose stages all passed (the perf guard alone failing still delivers)
@@ -935,6 +1355,32 @@ def page_write_refusal(headers, bound, length, what='a ranking', most=FACES_POST
     return None
 
 
+def upload_refusal(headers, bound, length):
+    """(status, reason) when an attachment POST of the Dev Tracker's notes (/tracker/notes/upload) is not taken, else
+    None: application/octet-stream (another site's page cannot send that type without asking first, and this server
+    never says yes), addressed to this server by its own address, from a page of this server when a browser says where
+    it comes from, with its length, at most tracker_notes.UPLOAD_MAX bytes."""
+    ctype = (headers.get('Content-Type') or '').split(';')[0].strip().lower()
+    if ctype != 'application/octet-stream':
+        return 415, 'an attachment is sent as application/octet-stream'
+    host = headers.get('Host') or ''
+    try:
+        name = urlsplit('//' + host).hostname
+    except ValueError:
+        name = None
+    if not name or name not in LOOPBACK_NAMES + ((bound,) if bound else ()):
+        return 403, 'not addressed to this server by its own address'
+    origin = headers.get('Origin')
+    if origin is not None and origin != 'http://' + host:
+        return 403, 'sent by a page of another site'
+    site = headers.get('Sec-Fetch-Site')
+    if site and site not in ('same-origin', 'none'):
+        return 403, 'sent by a page of another site'
+    if length is None or length <= 0 or length > tracker_notes.UPLOAD_MAX:
+        return 413, 'an attachment is 1 byte to %d MB' % (tracker_notes.UPLOAD_MAX >> 20)
+    return None
+
+
 LIVE_FEED_TYPE = 'video/webm'
 LIVE_FEED_IDLE_S = 30.0       # a feed that sends nothing for this long is ended
 LIVE_RELAY_FRESH_S = 10.0     # a relay that asked for what is wanted within this many seconds is shown as there
@@ -1020,8 +1466,11 @@ class Handler(SimpleHTTPRequestHandler):
     builds = None   # the Monitor's build source (LocalBuilds or CommandBuilds, cached), or None
     results_dir = None   # master builder results for the Monitor, or None
     console_dir = None   # master builder console logs for the Monitor, or None
+    step_times = None   # a step-time ledger for the Monitor's steps view (--step-times), or None
+    build_eta = None    # the build estimates (--build-eta-history with --console-logs): a BuildEstimates, or None
     machine_docker = None   # the docker executable for the Monitor's machine view (--machine-jobs), or None
     machine_cache = (0.0, None)
+    machine_io = None   # MachineIo: read and write per container in the machine view (--machine-io), or None
     mesh_cache = None   # Mesh Compare: the folder of mesh exports, or None
     mesh_exporter = None   # Mesh Compare: a MeshExporter when --mesh-data-files is given, or None
     chim_worlds = {}   # --chim-world NAME=DIR: CHIM world folders served read-only at /chim-world/NAME/
@@ -1057,6 +1506,25 @@ class Handler(SimpleHTTPRequestHandler):
     live_relay_seen = None   # when a relay last asked /live/wanted.json (time.time()), or None
     playtest_dir = None   # --playtest DIR: the folder the Playtest page and a starter share, or None
     playtest_lock = threading.Lock()   # one start or stop at a time: two pages never both get a run
+    tracker_bugs = None   # the Dev Tracker's bug rows (dev_tracker.BugTable of --tracker-register DIR or docs/bugs)
+    tracker_todo = None   # --tracker-todo FILE: the Dev Tracker's work items (dev_tracker.TodoFile), or None
+    tracker_notes = None  # --maintainer-dir DIR: the maintainer's notes folder, or None (the Dev Tracker is read only)
+    tracker_store = None  # its tracker_notes.NoteStore, and who may read and write it (tracker_notes.Access)
+    tracker_access = None
+    tracker_token = None  # the token every write of the notes carries (X-Tracker-Token), made at start, given to a
+                          # page of this server that may write (state.json): another site's page cannot read it
+    tracker_lock = threading.Lock()
+    tracker_media_cache = (None, {})   # (the gallery list's ETag, {entry id: its slim rows, newest first})
+    tracker_media_lock = threading.Lock()
+    TRACKER_MEDIA_SHOWN = 24           # the stills and clips an entry's panel shows; the gallery's page has them all
+
+    @staticmethod
+    def tracker_table():
+        """The bug rows' table: the one main() made, else the repository register's, made on the first ask."""
+        with Handler.tracker_lock:
+            if Handler.tracker_bugs is None:
+                Handler.tracker_bugs = dev_tracker.BugTable(None)
+            return Handler.tracker_bugs
 
     @staticmethod
     def use_gallery(g, files):
@@ -1274,7 +1742,9 @@ class Handler(SimpleHTTPRequestHandler):
         """The Monitor's read-only endpoints (GET only): /monitor/config.json, runs.json, results.json,
         run/<run>/{progress,state,timeline,files,failure}.json, run/<run>/FAILURE.md (a failed run's failure details as
         text), run/<run>/log/<name>?offset=&max=, run/<run>/trace/<name>?offset=&max= (a stage's read/write trace),
-        run/<run>/sections/<NN-stage>.json (a stage's sections), console/<run>?offset=&max=."""
+        run/<run>/sections/<NN-stage>.json (a stage's sections), console/<run>?offset=&max=, steps.json (the step-time
+        ledger's runs, kinds and running steps, with --step-times), build-eta.json?run= (the newest builds' estimates
+        and the finished ones' checks, with --build-eta-history)."""
         import monitor_read
         try:
             offset = int_param(query, 'offset', -1, -(1 << 62), 1 << 62)
@@ -1283,7 +1753,30 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({'ok': False, 'error': 'bad query'}, 400)
         if parts == ['config.json']:
             return self.send_json({'ok': True, 'builds': self.builds is not None, 'results': self.results_dir is not None,
-                                   'console': self.console_dir is not None, 'machine': self.machine_docker is not None})
+                                   'console': self.console_dir is not None, 'machine': self.machine_docker is not None,
+                                   'steps': self.step_times is not None, 'build_eta': self.build_eta is not None})
+        if parts == ['steps.json']:
+            if self.step_times is None:
+                return self.send_json({'ok': False, 'error': 'no step times (start the server with --step-times FILE)'}, 404)
+            doc = step_times(self.step_times)
+            if doc.get('ok') and self.build_eta is not None:
+                builds = self.build_eta.doc()
+                doc['builds'] = builds.get('builds') if builds.get('ok') else None
+                doc['build_errors'] = builds.get('errors') if builds.get('ok') else None
+            return self.send_json(doc, 200 if doc.get('ok') else 404)
+        if parts == ['build-eta.json']:
+            if self.build_eta is None:
+                return self.send_json({'ok': False, 'error': 'no build estimates (start the server with --console-logs '
+                                                             'and --build-eta-history FILE)'}, 404)
+            from urllib.parse import parse_qs
+            run = (parse_qs(query).get('run') or [None])[0]
+            if run is not None:
+                try:
+                    monitor_read.check_name(run, what='run')
+                except monitor_read.Refused as e:
+                    return self.send_json({'ok': False, 'error': str(e)}, 400)
+            doc = self.build_eta.doc(run=run)
+            return self.send_json(doc, 200 if doc.get('ok') else 404)
         if parts == ['machine.json']:
             if self.machine_docker is None:
                 return self.send_json({'ok': False, 'error': 'no machine view (start the server with --machine-jobs)'}, 404)
@@ -1291,7 +1784,17 @@ class Handler(SimpleHTTPRequestHandler):
             if doc is None or time.time() - at > MACHINE_TTL:
                 doc = machine_jobs(self.machine_docker)
                 type(self).machine_cache = (time.time(), doc)
+            if self.machine_io is not None and doc.get('ok'):
+                doc = self.machine_io.update(json.loads(json.dumps(doc)))
             return self.send_json(doc)
+        if len(parts) == 2 and parts[0] == 'machine' and parts[1].endswith('.json'):
+            # one listed container's readings for its own strips (--machine-io); a name the view does not list is refused
+            name = parts[1][:-5]
+            job = self.machine_io.job(name) if self.machine_io is not None and CONTAINER_NAME.match(name) else None
+            if job is None:
+                return self.send_json({'ok': False, 'error': 'no readings of that job (the machine view lists it and '
+                                       'the server runs with --machine-io)'}, 404)
+            return self.send_json(job)
         if parts == ['results.json']:
             return self.send_json({'ok': True, 'results': recent_results(self.results_dir) if self.results_dir else []})
         if len(parts) == 2 and parts[0] == 'console':
@@ -1961,6 +2464,316 @@ class Handler(SimpleHTTPRequestHandler):
                                      ensure_ascii=False) + '\n')
         return self.send_json({'ok': True, 'id': body['id'], 'who': who, 'when': when, 'entry': entry})
 
+    # THE DEV TRACKER (amiwind-toolkit/tracker.html, tools/dev_tracker.py; TOOLKIT-TRACKER-TAB-76): the bug register as
+    # one table, always; the work items of --tracker-todo FILE beside it only with that option. Read only.
+    def tracker_view(self, parts):
+        """/tracker/bugs.json (every register entry as a row; an ETag and gzip, made again when a register file or the
+        day changes), /tracker/todo.json (the work items; 404 "not available" without --tracker-todo),
+        /tracker/page/ID.md (a bug's report page as text, its bytes as the file has them) and
+        /tracker/entry/bug/ID.json, /tracker/entry/todo/ID.json (an entry as a document for the entry panel); with
+        --maintainer-dir also /tracker/notes/... (tracker_notes_get)."""
+        if parts and parts[0] == 'notes':
+            return self.tracker_notes_get(parts[1:])
+        if parts == ['bugs.json']:
+            try:
+                body, packed, etag = Handler.tracker_table().answer(todo=Handler.tracker_todo is not None,
+                                                                    maintainer=Handler.tracker_notes is not None)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                return self.send_json({'ok': False, 'error': 'the register cannot be read (%s)' % e}, 500)
+            return self.send_made(body, packed, etag, 'application/json')
+        if len(parts) == 3 and parts[0] == 'entry' and parts[1] in ('bug', 'todo') and parts[2].endswith('.json'):
+            return self.tracker_entry(parts[1], parts[2][:-len('.json')])
+        if parts == ['todo.json']:
+            if Handler.tracker_todo is None:
+                return self.send_json({'ok': False, 'error': 'not available: this server has no work items (it was '
+                                                             'started without --tracker-todo FILE)'}, 404)
+            doc, status = Handler.tracker_todo.answer()
+            return self.send_json(doc, status)
+        if len(parts) == 2 and parts[0] == 'page' and parts[1].endswith('.md'):
+            raw = Handler.tracker_table().page(parts[1][:-len('.md')])
+            return self.send_bytes(raw, 'text/plain; charset=utf-8') if raw is not None else self.send_error(404)
+        return self.send_error(404)
+
+    def tracker_entry(self, kind, entry_id):
+        """One entry as the entry panel shows it: a register entry, or a work item of --tracker-todo (404 without it)."""
+        table, todo = Handler.tracker_table(), Handler.tracker_todo
+        if not dev_tracker.ITEM_ID.match(entry_id or '') or (kind == 'todo' and todo is None):
+            return self.send_json({'ok': False, 'error': 'no such entry'}, 404)
+        try:
+            links = dev_tracker.Links(table.ids(), todo.ids() if todo else ())
+            doc = table.entry(entry_id, links) if kind == 'bug' else todo.entry(entry_id, links)
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return self.send_json({'ok': False, 'error': 'the entry cannot be read (%s)' % e}, 500)
+        if doc is None:
+            return self.send_json({'ok': False, 'error': 'no such entry'}, 404)
+        media = Handler.tracker_media(entry_id)
+        doc['media'] = media
+        doc['work'] = list(doc.get('work') or []) + Handler.tracker_more_work(entry_id, media)
+        return self.send_json(doc)
+
+    @staticmethod
+    def tracker_media(entry_id):
+        """The gallery's stills and clips whose why names ENTRY_ID (a TODO item or a register id), for the entry panel:
+        {'count', 'stills', 'clips', 'rows' (the newest TRACKER_MEDIA_SHOWN, newest first), 'runs' (the scripted play
+        runs among them: {'count', 'results' {result: runs}, 'newest' epoch}), 'link' (the gallery page with that item
+        filter)}; None without a gallery. Made from the gallery's own list (make_gallery_list: its posters and checks),
+        indexed by id once per version of that list; no worker name, the place or the who of a row is passed on."""
+        if Handler.gallery is None:
+            return None
+        try:
+            etag, body, _ = Handler.make_gallery_list(stale_ok=True)
+        except (OSError, ValueError) as e:
+            return {'count': 0, 'stills': 0, 'clips': 0, 'rows': [], 'runs': None, 'error': str(e),
+                    'link': 'gallery.html?item=' + entry_id}
+        with Handler.tracker_media_lock:
+            key, by_id = Handler.tracker_media_cache
+            if key != etag:
+                by_id = {}
+                for r in json.loads(body.decode('utf-8')).get('entries') or []:
+                    why = r.get('why') or {}
+                    for i in dict.fromkeys(list(why.get('todo') or []) + list(why.get('register') or [])):
+                        by_id.setdefault(i, []).append(r)
+                Handler.tracker_media_cache = (etag, by_id)
+        found = by_id.get(entry_id, [])
+        keep = ('id', 'kind', 'media', 'poster', 'poster_failed', 'thumb', 'description', 'description_cut', 'macro',
+                'result', 'error')
+        rows = [dict({k: r[k] for k in keep if k in r}, when={k: v for k, v in (r.get('when') or {}).items()
+                                                               if k in ('epoch', 'version', 'commit')})
+                for r in found[:Handler.TRACKER_MEDIA_SHOWN]]
+        runs = {}
+        for r in found:                                  # newest first: a run's result is its newest row's
+            if r.get('run'):
+                runs.setdefault(r['run'], (r.get('result') or 'not recorded', (r.get('when') or {}).get('epoch')))
+        results = {}
+        for result, _ in runs.values():
+            results[result] = results.get(result, 0) + 1
+        newest = max((e for _, e in runs.values() if isinstance(e, (int, float))), default=None)
+        return {'count': len(found), 'stills': sum(1 for r in found if r.get('kind') == 'still'),
+                'clips': sum(1 for r in found if r.get('kind') == 'clip'), 'rows': rows,
+                'runs': {'count': len(runs), 'results': results, 'newest': newest},
+                'link': 'gallery.html?item=' + entry_id}
+
+    @staticmethod
+    def tracker_more_work(entry_id, media, now=None):
+        """The entry panel's work rows this server adds (dev_tracker WORK SO FAR): the gallery's stills and clips that
+        name the entry and the scripted play runs among them; with the maintainer's notes on, the workers' spans of the
+        work-item file."""
+        def utc(epoch):
+            return datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+        rows = []
+        if media is None:
+            rows += [dev_tracker._row('media', 'Pictures and clips', None, 'this server shows no gallery'),
+                     dev_tracker._row('plays', 'Scripted play runs', None, 'this server shows no gallery')]
+        else:
+            newest = next((r['when'].get('epoch') for r in media['rows'] if isinstance(r['when'].get('epoch'), (int, float))), None)
+            kinds = ' and '.join(dev_tracker._many(n, word) for n, word in ((media['stills'], 'still'), (media['clips'], 'clip')) if n) \
+                or dev_tracker._many(media['count'], 'shot')
+            text = kinds + (', the newest %s' % utc(newest) if newest is not None else '') if media['count'] else 'none in the gallery'
+            rows.append(dev_tracker._row('media', 'Pictures and clips', text))
+            runs = media.get('runs') or {'count': 0, 'results': {}, 'newest': None}
+            rows.append(dev_tracker._row('plays', 'Scripted play runs', '%s: %s%s' % (
+                dev_tracker._many(runs['count'], 'run'), ', '.join('%d %s' % (n, k) for k, n in sorted(runs['results'].items())),
+                ', the newest %s' % utc(runs['newest']) if runs['newest'] is not None else '') if runs['count'] else 'none in the gallery'))
+        if Handler.tracker_notes is not None:
+            spans = Handler.tracker_todo.spans(entry_id) if Handler.tracker_todo is not None else None
+            rows.append(dev_tracker._row('workers', 'Workers', dev_tracker.span_text(spans, now) if spans is not None else None,
+                                         'this server has no work-item file to read them from'))
+        return rows
+
+    def tracker_post(self, parts):
+        """A POST to /tracker/PARTS. Without --maintainer-dir the Dev Tracker takes nothing (read only), so every one
+        answers 404. With it: /tracker/notes/add (a note), /tracker/notes/upload (an attachment, kept until a note takes
+        it) and /tracker/notes/key (the access key of an allowed network, kept as a cookie); anything else is 404.
+        A body not taken (up to 1 MB) is read and dropped, so the answer reaches the page before the connection closes."""
+        try:
+            length = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            length = 0
+        if Handler.tracker_store is not None and parts in (['notes', 'add'], ['notes', 'upload'], ['notes', 'key']):
+            return self.tracker_notes_post(parts[1], length)
+        if 0 < length <= 1 << 20:
+            self.rfile.read(length)
+        return self.send_json({'ok': False, 'error': 'not found'}, 404)
+
+    # THE MAINTAINER'S NOTES (tools/tracker_notes.py; docs/DEV_TRACKER.md "The maintainer's notes"): only with
+    # --maintainer-dir; read and written from this machine, or from an allowed network with the access key
+    def tracker_peer(self):
+        return self.client_address[0] if self.client_address else ''
+
+    def tracker_may(self):
+        return Handler.tracker_access.may(self.tracker_peer(), self.headers.get('Cookie'))
+
+    def tracker_known(self):
+        """(KNOWN: id -> 'bug', 'todo' or None, BRIEF: (kind, id) -> what a note needs of that entry, or None)."""
+        table, todo = Handler.tracker_table(), Handler.tracker_todo
+        bugs, items = table.ids(), (todo.ids() if todo else set())
+
+        def known(x):
+            return 'bug' if x in bugs else 'todo' if x in items else None
+
+        def brief(kind, entry_id):
+            if kind == 'bug' and entry_id in bugs:
+                data = table.loaded()
+                row = dev_tracker.bug_row(data['by_id'][entry_id], data['rel'], {}, {}, table.folder, datetime.date.today())
+                return tracker_notes.entry_brief(row)
+            if kind == 'todo' and entry_id in items:
+                return tracker_notes.entry_brief(dev_tracker.todo_row(todo.read()[2][entry_id]))
+            return None
+        return known, brief
+
+    def tracker_notes_get(self, parts):
+        """/tracker/notes/state.json (whether this browser may write; with that: the token, the tags, the versions,
+        every entry's notes summary and how many issues were filed from the page), /tracker/notes/thread/ID.json (an
+        entry's notes as threads and its maintainer timeline), /tracker/notes/filed.json (the new issues filed from the
+        page, with their answers) and /tracker/notes/file/NOTE/NAME (an attachment: this machine only). 404 without
+        --maintainer-dir."""
+        store = Handler.tracker_store
+        if store is None:
+            return self.send_json({'ok': False, 'error': 'not found'}, 404)
+        may, why = self.tracker_may()
+        peer = Handler.tracker_access.peer(self.tracker_peer())
+        if parts == ['state.json']:
+            if not may:
+                return self.send_json({'ok': True, 'can_write': False, 'need_key': peer == 'allowed', 'why': why})
+            data = store.read()
+            return self.send_json({'ok': True, 'can_write': True, 'token': Handler.tracker_token, 'tags': data['tags'],
+                                   'flag_levels': [list(f) for f in tracker_notes.FLAG_LEVELS],
+                                   'reactions': list(tracker_notes.REACTIONS), 'outcomes': list(store.outcomes),
+                                   'priorities': list(tracker_notes.PRIORITIES), 'versions': store.versions.now(),
+                                   'attach': {'max_mb': tracker_notes.UPLOAD_MAX >> 20,
+                                              'per_note': tracker_notes.UPLOADS_PER_NOTE},
+                                   'issue_types': list(tracker_notes.ISSUE_TYPES),
+                                   'place_keys': list(tracker_notes.PLACE_KEYS), 'filed': store.filed_summary(),
+                                   'suggest': {k: list(v) for k, v in tracker_notes.SUGGEST.items()},
+                                   'files': peer == 'local', 'index': store.index(), 'problems': data['problems']})
+        if not may:
+            return self.send_json({'ok': False, 'error': why, 'need_key': peer == 'allowed'}, 403)
+        if len(parts) == 2 and parts[0] == 'thread' and parts[1].endswith('.json'):
+            entry_id = parts[1][:-len('.json')]
+            if not tracker_notes.ANY_ID.match(entry_id):
+                return self.send_json({'ok': False, 'error': 'no such entry'}, 404)
+            todo = Handler.tracker_todo
+            links = dev_tracker.Links(Handler.tracker_table().ids(), todo.ids() if todo else ())
+            return self.send_json(store.thread(entry_id, links, dev_tracker.md_html))
+        if parts == ['filed.json']:
+            todo = Handler.tracker_todo
+            links = dev_tracker.Links(Handler.tracker_table().ids(), todo.ids() if todo else ())
+            return self.send_json(store.filed(links, dev_tracker.md_html))
+        if len(parts) == 3 and parts[0] == 'file':
+            if peer != 'local':
+                return self.send_json({'ok': False, 'error': 'attachments are shown on this machine only'}, 403)
+            found = store.attachment(parts[1], parts[2])
+            return self.send_stream(*found) if found else self.send_error(404)
+        return self.send_json({'ok': False, 'error': 'not found'}, 404)
+
+    def send_stream(self, path, ctype):
+        """A file as it is, in pieces (an attachment may be large): never whole in memory."""
+        size = path.stat().st_size
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(size))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        if ctype.startswith('text/') or ctype == 'application/json':
+            self.send_header('Content-Disposition', 'inline; filename="%s"' % path.name)
+        self.end_headers()
+        with open(path, 'rb') as f:
+            while True:
+                piece = f.read(1 << 20)
+                if not piece:
+                    break
+                self.wfile.write(piece)
+
+    def tracker_notes_post(self, what, length):
+        """POST /tracker/notes/WHAT: 'key' (an allowed network's access key, as JSON; right: kept as an HttpOnly cookie),
+        'add' (a note, as JSON) or 'upload' (an attachment's bytes, application/octet-stream, its name in X-File-Name).
+        A write comes from a page of this server only (its own address; JSON or the attachment type; the token of
+        state.json in X-Tracker-Token), from a browser that may write."""
+        bound = self.server.server_address[0]
+        if what == 'upload':
+            refused = upload_refusal(self.headers, bound, length)
+        else:
+            refused = page_write_refusal(self.headers, bound, length, 'a note', 1 << 20)
+        if refused:
+            if length and 0 < length <= 1 << 20:
+                self.rfile.read(length)
+            return self.send_json({'ok': False, 'error': refused[1]}, refused[0])
+        peer = self.tracker_peer()
+        if what == 'key':
+            try:
+                body = json.loads(self.rfile.read(length).decode('utf-8'))
+                right, wrong = Handler.tracker_access.try_key(peer, body.get('key') if isinstance(body, dict) else None)
+            except (ValueError, UnicodeDecodeError):
+                return self.send_json({'ok': False, 'error': 'the key is sent as {"key": "..."}'}, 400)
+            except tracker_notes.NoteError as e:
+                return self.send_json({'ok': False, 'error': str(e)}, e.status)
+            if not right:
+                print('Dev Tracker: a wrong maintainer key from %s (%d in %d minutes)'
+                      % (peer, wrong, tracker_notes.KEY_WINDOW // 60), flush=True)
+                return self.send_json({'ok': False, 'error': 'not the key'}, 403)
+            body = json.dumps({'ok': True}).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Set-Cookie', '%s=%s; HttpOnly; SameSite=Strict; Path=/tracker/; Max-Age=31536000'
+                             % (tracker_notes.KEY_COOKIE, Handler.tracker_access.key()))
+            self.end_headers()
+            self.wfile.write(body)
+            return None
+        may, why = self.tracker_may()
+        token = self.headers.get('X-Tracker-Token') or ''
+        if not may or not hmac.compare_digest(token.encode(), Handler.tracker_token.encode()):
+            if what != 'upload' and 0 < length <= 1 << 20:
+                self.rfile.read(length)
+            return self.send_json({'ok': False, 'error': why or 'this page is older than the server: load it again',
+                                   'need_key': Handler.tracker_access.peer(peer) == 'allowed'}, 403)
+        store = Handler.tracker_store
+        try:
+            if what == 'upload':
+                name = unquote(self.headers.get('X-File-Name') or 'file')
+                info = store.stage(read_body_parts(self.rfile, self.headers), name)
+                return self.send_json({'ok': True, 'upload': info})
+            try:
+                body = json.loads(self.rfile.read(length).decode('utf-8'))
+            except (ValueError, UnicodeDecodeError):
+                return self.send_json({'ok': False, 'error': 'a note is JSON'}, 400)
+            known, brief = self.tracker_known()
+            entry = None
+            if isinstance(body, dict) and body.get('entry_kind') in ('bug', 'todo') and isinstance(body.get('entry_id'), str):
+                entry = brief(body['entry_kind'], body['entry_id'])
+            rec = store.add(body, entry, known)
+        except tracker_notes.NoteError as e:
+            return self.send_json({'ok': False, 'error': str(e)}, e.status)
+        except OSError as e:
+            return self.send_json({'ok': False, 'error': 'the note could not be written (%s)' % e.strerror}, 503)
+        except ValueError as e:
+            return self.send_json({'ok': False, 'error': str(e)}, 400)
+        return self.send_json({'ok': True, 'note': rec})
+
+    def send_made(self, body, packed, etag, ctype):
+        """An answer made once per version (BODY, its gzip PACKED, its ETAG): a 304 for a browser that has it, gzip
+        when the browser takes it."""
+        sent = [t.strip() for t in (self.headers.get('If-None-Match') or '').split(',')]
+        if etag in sent:
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', 'no-cache')
+            self.end_headers()
+            return
+        gzip_ok = 'gzip' in (self.headers.get('Accept-Encoding') or '')
+        out = packed if gzip_ok else body
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(out)))
+        self.send_header('ETag', etag)
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('Vary', 'Accept-Encoding')
+        if gzip_ok:
+            self.send_header('Content-Encoding', 'gzip')
+        self.end_headers()
+        self.wfile.write(out)
+
     # THE PLAYTEST PAGE (amiwind-toolkit/playtest.html, tools/playtest_folder.py; TOOLKIT-PLAYTEST-LAUNCHER-75): the
     # server reads what the starter writes and writes only the two requests of a page, request.json and stop.json
     def playtest_view(self, parts, query=''):
@@ -2028,9 +2841,11 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         """The server's writes: the Faces page's ranking (POST /faces/rankings.json, with --faces) and the Playtest page's
         start and stop (POST /playtest/start and /playtest/stop, with --playtest). Besides them, a relay's live stream
-        (POST /live/feed/<session>), kept in memory only. Any other POST is refused (405); PUT, DELETE and the other
-        methods are not served at all."""
+        (POST /live/feed/<session>), kept in memory only. A POST to /tracker/ answers 404: the Dev Tracker takes nothing
+        (read only). Any other POST is refused (405); PUT, DELETE and the other methods are not served at all."""
         parts = [p for p in unquote(urlsplit(self.path).path).split('/') if p]
+        if parts and parts[0] == 'tracker':
+            return self.tracker_post(parts[1:])
         if parts == ['faces', 'rankings.json']:
             return self.faces_save()
         if len(parts) == 3 and parts[:2] == ['live', 'feed']:
@@ -2060,6 +2875,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.faces_view(parts[1:])
         if parts and parts[0] == 'playtest':
             return self.playtest_view(parts[1:], split.query)
+        if parts and parts[0] == 'tracker':
+            return self.tracker_view(parts[1:])
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1] in INCLUSION_FILES:
             return self.send_inclusion(parts[1])
         if parts == ['amiwind-toolkit', 'version.json']:
@@ -2213,9 +3030,19 @@ def main(argv=None):
     p.add_argument('--bind', default='127.0.0.1', help='listen address (default 127.0.0.1, this machine only)')
     p.add_argument('--results', type=Path, help='Monitor: master builder results (aw-result-1 JSON)')
     p.add_argument('--console-logs', type=Path, help='Monitor: master builder console logs (<run>.console.log)')
+    p.add_argument('--step-times', type=Path, help='Monitor: a step-time ledger (JSON lines, one per step start and end), '
+                                                   'served as /monitor/steps.json')
+    p.add_argument('--build-eta-history', type=Path,
+                   help='Monitor, with --console-logs: the builds\' stage history (tools/build_eta.py history --out '
+                        'FILE); /monitor/build-eta.json estimates each newest build from its own plan and progress and '
+                        'checks a finished one against its real time')
     p.add_argument('--machine-jobs', action='store_true',
                    help='Monitor: also list the gates, test sessions and other jobs using the machine (containers named '
                         'amiwind-gate-*, aw-*, aw-pregate-*) with their cores, read with one `docker stats --no-stream`')
+    p.add_argument('--machine-io', action='store_true',
+                   help='Monitor, with --machine-jobs: also each listed container\'s read and write rates and its own '
+                        'strips, read with one fixed grep of its /proc and cgroup counters inside it (docker exec), at most '
+                        'every %d s per container and only while a page shows the machine view' % MACHINE_IO_EVERY)
     p.add_argument('--mesh-cache', type=Path, help='Mesh Compare: a folder of mesh exports (tools/mesh_export.py --out)')
     p.add_argument('--mesh-data-files', type=Path, help='Mesh Compare: your own Data Files, to export meshes into --mesh-cache')
     p.add_argument('--mesh-docker', metavar='IMAGE', help='Mesh Compare: export in a throwaway container of this image')
@@ -2274,6 +3101,27 @@ def main(argv=None):
                    help='the Playtest page (amiwind-toolkit/playtest.html): the folder it shares with a starter of your own '
                         '(docs/PLAYTEST_PAGE.md); a start and a stop asked for on the page are written there, and the '
                         'starter\'s state, game log and recording are shown')
+    p.add_argument('--tracker-register', type=Path, metavar='DIR',
+                   help='the Dev Tracker (amiwind-toolkit/tracker.html): another register folder (bugs.json, '
+                        'families.json and the ID.md report pages) instead of the repository\'s docs/bugs')
+    p.add_argument('--tracker-todo', type=Path, metavar='FILE',
+                   help='the Dev Tracker: work items of your own beside the bugs, a JSON file in the format '
+                        'aw-dev-tracker-todo-1 (tools/dev_tracker.py; docs/DEV_TRACKER.md), read again whenever it '
+                        'changes; its folder must exist, the file need not exist yet')
+    p.add_argument('--maintainer-dir', type=Path, metavar='DIR',
+                   help='the Dev Tracker: the maintainer\'s notes folder (docs/DEV_TRACKER.md); without it the page is '
+                        'read only')
+    p.add_argument('--maintainer-allow', action='append', default=[], metavar='NET',
+                   help='with --maintainer-dir: a network (CIDR) whose browsers may write notes with the access key')
+    p.add_argument('--maintainer-local', action='append', default=[], metavar='ADDR',
+                   help='with --maintainer-dir: an address only this machine reaches the server from, taken as this machine')
+    p.add_argument('--public-version-file', type=Path, metavar='FILE',
+                   help='with --maintainer-dir: the latest public version every note records (default: VERSION)')
+    p.add_argument('--line-version-file', type=Path, metavar='FILE',
+                   help='with --maintainer-dir: also the version of the line being made, recorded beside it')
+    p.add_argument('--stamp-zone', metavar='NAME', help='with --maintainer-dir: the time zone of the notes\' stamps')
+    p.add_argument('--review-contract', type=Path, metavar='FILE',
+                   help='with --maintainer-dir: the reviews\' outcomes and why rule from this file')
     p.add_argument('--port', type=int, default=8031)
     p.add_argument('--open', action='store_true', help='open the toolkit in your browser')
     p.add_argument('--follow-checkout', action='store_true',
@@ -2304,6 +3152,8 @@ def main(argv=None):
                         'than the newest build result (0: never)')
     argv = list(sys.argv[1:] if argv is None else argv)
     a = p.parse_args(argv)
+    if a.machine_io and not a.machine_jobs:
+        p.error('--machine-io needs --machine-jobs (it reads the containers the machine view lists)')
     if a.follow_checkout:
         if not a.follow:
             p.error('--follow-checkout needs --follow RECORD')
@@ -2355,6 +3205,7 @@ def main(argv=None):
     data = a.data or build_data
     monitor = a.builds or a.builds_command or a.monitor_docker or a.results or a.console_logs or a.machine_jobs
     Handler.machine_docker = a.docker if a.machine_jobs else None
+    Handler.machine_io = MachineIo(a.docker) if a.machine_io else None
     worlds = {}
     for item in a.chim_world:
         name, sep, folder = item.partition('=')
@@ -2377,10 +3228,42 @@ def main(argv=None):
     if a.playtest and not a.playtest.is_dir():
         p.error('--playtest wants an existing folder (the one your starter writes its choices and state into): %s' % a.playtest)
     Handler.playtest_dir = a.playtest.resolve() if a.playtest else None
+    if a.tracker_register and not (a.tracker_register / 'bugs.json').is_file():
+        p.error('--tracker-register wants a register folder holding bugs.json: %s' % a.tracker_register)
+    if a.tracker_todo and (a.tracker_todo.is_dir() or not a.tracker_todo.resolve().parent.is_dir()):
+        p.error('--tracker-todo wants a file in an existing folder (the work-item file of docs/DEV_TRACKER.md): %s'
+                % a.tracker_todo)
+    if a.maintainer_dir and not a.maintainer_dir.is_dir():
+        p.error('--maintainer-dir wants an existing folder (the maintainer\'s notes of docs/DEV_TRACKER.md): %s'
+                % a.maintainer_dir)
+    Handler.tracker_bugs = dev_tracker.BugTable(a.tracker_register) if a.tracker_register else None
+    Handler.tracker_todo = dev_tracker.TodoFile(a.tracker_todo.resolve()) if a.tracker_todo else None
+    Handler.tracker_notes = a.maintainer_dir.resolve() if a.maintainer_dir else None
+    notes_only = [o for o, v in (('--maintainer-allow', a.maintainer_allow), ('--maintainer-local', a.maintainer_local),
+                                 ('--public-version-file', a.public_version_file), ('--line-version-file', a.line_version_file),
+                                 ('--stamp-zone', a.stamp_zone), ('--review-contract', a.review_contract)) if v]
+    if notes_only and not a.maintainer_dir:
+        p.error('%s need --maintainer-dir DIR' % ', '.join(notes_only))
+    if Handler.tracker_notes:
+        for o, f in (('--public-version-file', a.public_version_file), ('--line-version-file', a.line_version_file)):
+            if f and not f.is_file():
+                p.error('%s wants an existing file: %s' % (o, f))
+        try:
+            outcomes, why_for = tracker_notes.read_contract(a.review_contract)
+            Handler.tracker_access = tracker_notes.Access(Handler.tracker_notes, a.maintainer_allow, a.maintainer_local)
+            zone = tracker_notes.zone_named(a.stamp_zone)
+        except (OSError, ValueError) as e:
+            p.error(str(e))
+        Handler.tracker_store = tracker_notes.NoteStore(
+            Handler.tracker_notes, tracker_notes.Versions(a.public_version_file, a.line_version_file), zone, outcomes, why_for)
+        Handler.tracker_token = secrets.token_urlsafe(24)
+        if a.maintainer_allow:
+            Handler.tracker_access.key()          # made now, so it is there to open; never printed
     if (not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
-            and not a.gallery and not a.faces and not a.live and not a.playtest):
+            and not a.gallery and not a.faces and not a.live and not a.playtest and not a.tracker_todo
+            and not a.tracker_register):
         p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
-                '--mesh-cache DIR, --gallery INDEX, --faces SET, --live DIR or --playtest DIR)')
+                '--mesh-cache DIR, --gallery INDEX, --faces SET, --live DIR, --playtest DIR or --tracker-todo FILE)')
     if (a.mesh_data_files or a.mesh_docker) and not a.mesh_cache:
         p.error('--mesh-data-files and --mesh-docker need --mesh-cache DIR (where the exports go)')
     if a.mesh_docker and not a.mesh_data_files:
@@ -2410,6 +3293,11 @@ def main(argv=None):
     Handler.follow_record = a.follow.resolve() if a.follow else None
     Handler.results_dir = a.results.resolve() if a.results else None
     Handler.console_dir = a.console_logs.resolve() if a.console_logs else None
+    Handler.step_times = a.step_times.resolve() if a.step_times else None
+    if a.build_eta_history and not a.console_logs:
+        p.error('--build-eta-history needs --console-logs (the build logs it estimates)')
+    Handler.build_eta = (BuildEstimates(a.console_logs.resolve(), a.build_eta_history.resolve())
+                         if a.build_eta_history else None)
     Handler.reference = (a.reference or REFERENCE_DEFAULT).resolve() if (a.reference or REFERENCE_DEFAULT.is_file()) else None
     Handler.data_dir = data.resolve() if data else None
     Handler.maps_dir = a.maps.resolve() if a.maps else None
@@ -2486,6 +3374,13 @@ def main(argv=None):
     if Handler.playtest_dir:
         print('  Playtest: %samiwind-toolkit/playtest.html  folder: %s  (a start and a stop are written there)' %
               (url, Handler.playtest_dir), flush=True)
+    print('  Dev Tracker: %samiwind-toolkit/tracker.html  bugs: %s  work items: %s  %s' %
+          (url, a.tracker_register or 'the repository register', a.tracker_todo or 'none (--tracker-todo FILE)',
+           'maintainer notes: %s' % Handler.tracker_notes if Handler.tracker_notes else 'read only (--maintainer-dir DIR)'),
+          flush=True)
+    if Handler.tracker_notes and a.maintainer_allow:
+        print('  Maintainer notes also from %s with the access key: open %s yourself (it is never printed)'
+              % (', '.join(a.maintainer_allow), Handler.tracker_access.key_path), flush=True)
     if Handler.faces_dir:
         print('  Faces: %samiwind-toolkit/faces.html  set: %s%s  (ranks and marks saved into its rankings.json as %s)' %
               (url, Handler.faces_dir, '  references: %s' % Handler.faces_reference if Handler.faces_reference else '',

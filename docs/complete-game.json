@@ -111,11 +111,12 @@
     "ref": "vvardenfell/rooms"
    },
    "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
-   "missing": "4 open faults found in play (HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75, OPENING-HATCH-OUT-OF-REACH-DEV1-76, ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
+   "missing": "5 open faults found in play (HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75, OPENING-HATCH-OUT-OF-REACH-DEV1-76, ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76, ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "HEART-CHAMBER-FLOOR-FALL-THROUGH-75",
     "HEART-TAKES-NO-BLOW-75",
     "OPENING-HATCH-OUT-OF-REACH-DEV1-76",
+    "ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76",
     "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
    ],
    "measured": {
@@ -582,7 +583,6 @@
     "NIGHT-WINDOWS-LOST-CHIM-36",
     "ROOM-TOWER-OF-DUSK-HOLES-67",
     "SKY-FOG-OFF-BACKGROUND-25",
-    "SKY-GROUND-28",
     "SKY-MIDNIGHT-29",
     "SKY-REDMOUNTAIN-BLUE-44",
     "SKY-STAR-TWINKLE-LATE-42",
@@ -669,7 +669,6 @@
     "CONVERT-QHULL-FLAT-32",
     "CONVERT-TEXCOORD-RANGE-32",
     "FENCE-PLACED-ORIGIN-68",
-    "FUNGI-FLOATING-62",
     "GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67",
     "INSPECT-CHIM-PLACEMENT-UNNAMED-42",
     "MESH-LOD-TORN-MESHES-33",
@@ -831,7 +830,9 @@
    "evidence": "tests/aga_ambient_test.c, tests/aga_npcpath_test.c, tests/test_ambient_lut.py.",
    "missing": "Schedules by time of day, escort and the other packages are not carried out; compiled wander packages are built but off by default. Since v0.0.70-dev6 a walk starts at the path grid point nearest the walker and a step along a wall counts as stuck, checked by tests, not yet seen in play.",
    "bugs": [
+    "ACTOR-ALWAYS-ACTIVE-PARALYZE-WALKS-76",
     "ACTOR-CONTACT-NEW-BODY-62",
+    "ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76",
     "AIWANDER-DURATION-COUNTED-FROM-SLOT-76",
     "AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74",
     "AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75",
@@ -942,11 +943,15 @@
    "missing": "A follower's fight beside the player is not yet seen in game; a follower whose home is outdoors comes back after a saved game is loaded only once its home area is loaded. Since v0.0.70-dev6 a companion has a Companion Share entry and its share window, checked by tests, not yet seen in play. The other escort and follow quests are still to be played one by one.",
    "bugs": [
     "COMPANION-PICK-RMB-33",
+    "ESCORT-LEFT-AT-REGION-CROSSING-76",
     "FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74",
     "FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76",
+    "FOLLOW-FINAL-POINT-MAP-UNITS-76",
+    "FOLLOW-POINT-ENDS-IN-ROOM-76",
     "FOLLOW-START-SIGHT-FROM-FEET-74",
     "FOLLOWER-ARRIVES-IN-PLAYER-WAY-74",
     "FOLLOWER-FALLS-BEHIND-ON-WALK-74",
+    "FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76",
     "NPC-PATH-FLOOD-SEEN-BEFORE-STEP-75"
    ],
    "measured": {},
@@ -973,11 +978,14 @@
    "evidence": "tests/aga_animkit_test.c, tests/test_animkit.py, tests/test_anim_coverage.py, tests/test_actor_anim_reach.py, tests/test_actor_library.py.",
    "missing": "Not every character plays its full set of sequences; the third-person casting gesture and the attack types are not drawn; walk and run cycles are being made cheaper. Since v0.0.70-dev6 a person's swing shows its strength in its wind-up, release and follow-through, the side step its weapon's stance, a knockout its get-up and a creature the attack its blow is rolled for; checked by tests, not yet seen in play.",
    "bugs": [
+    "ACTOR-ANIM-GROUPS-NEVER-PLAYED-76",
     "ACTOR-ANIM-PICK-SLOTS-RECYCLED-69",
     "ACTOR-HIT-ROOT-TRAVEL-JUMP-71",
     "ACTOR-KNOCKOUT-DRAWN-AWAY-71",
+    "ANIM-TABLE-REUSE-FREEZES-CASTER-76",
     "ANIM-TABLE-SLOTS-RUN-OUT-76",
     "CHIM-ANIM-TEXTURES-33",
+    "CREATURE-ANIM-TABLE-MISSING-76",
     "CREATURE-SCALE-KEYS-54",
     "NPC-ANIMATION-OFFSET-40",
     "NPC-FACE-POINTS-WOBBLE-IN-IDLE-72",
@@ -1109,7 +1117,6 @@
    "bugs": [
     "CHIM-YAW-PLAYER-BOX-TURNS-46",
     "FP-ARMS-CUT-62",
-    "FP-FISTS-LUMP-67",
     "KHAJIIT-STICK-LEGS-73",
     "PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71",
     "PLAYER-3P-GLOVE-PART-OVER-CAP-71",
@@ -1176,7 +1183,6 @@
     "PLAYER-MOVEMENT-FRAME-SKIP-39",
     "PLAYER-READY-MOVEMENT-39",
     "PLAYER-STUCK-BESIDE-NPC-SHACK-72",
-    "PLAYER-WALK-PLAYS-RUN-GROUP-69",
     "SEYDA-BLOCK-31",
     "SEYDA-CROSSROADS-PLAYER-STUCK-72",
     "STAIR-DETECT-POSITION-41",
@@ -1308,6 +1314,7 @@
     "LOAD-FATAL-ERRORS-67",
     "LOAD-JOINS-READ-OLD-LIST-REROLL-75",
     "POWER-COOLDOWN-NOT-SAVED-66",
+    "RECORDER-PLAYBACK-SAVE-NO-FOLDER-61",
     "SAVE-ACTOR-BLOCK-OVERFLOW-59",
     "SAVE-EFFECTS-BLOCK-SIZE-61",
     "SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72",
@@ -1581,7 +1588,9 @@
     "MAGIC-SHELL-ORB-NOT-EGG-67",
     "MAGIC-SHIELD-NOT-IN-FLEE-RATING-72",
     "MAGIC-SOUND-EFFECT-SILENT-73",
+    "MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76",
     "MAGIC-SWIFT-SWIM-NO-EFFECT-72",
+    "MAGIC-TOUCH-AREA-ON-OBJECT-NO-BURST-76",
     "PLAYER-SPELL-CAP-58",
     "PLAYER-SPELLS-NOT-SAVED-70",
     "PLAYER-START-SPELLS-NOT-KNOWN-61",
@@ -1672,7 +1681,10 @@
    },
    "evidence": "tests/test_alchemy.py, tests/aga_alchemy_rules_test.c, tests/aga_alchemy_catalogue_test.c, docs/ALCHEMY.md.",
    "missing": "Several potions at once and a typed potion name; ingredient and apparatus pictures in the window.",
-   "bugs": [],
+   "bugs": [
+    "ALCHEMY-INGREDIENT-ADD-NO-SOUND-76",
+    "ALCHEMY-WINDOW-TEXT-ON-FRAME-EDGE-76"
+   ],
    "measured": {},
    "todo": {
     "P0": 0,
@@ -1999,6 +2011,7 @@
     "JOURNAL-INDEX-LETTERS-OVERLAP-75",
     "JOURNAL-LOOK-NOT-ORIGINAL-75",
     "JOURNAL-LOWER-INDEX-ENTRY-64",
+    "JOURNAL-NO-ROW-NOTICE-76",
     "JOURNAL-NOTICE-EMPTY-ENTRY-67",
     "JOURNAL-QUEST-ENTRIES-NOT-SEEN-67",
     "JOURNAL-TOPIC-LETTER-INDEX-68",
@@ -2142,7 +2155,6 @@
    "evidence": "tests/aga_hud_test.c, tests/aga_msgbox_test.c, docs/HUD.md.",
    "missing": "The breath bar, the opponent's health bar and the type 2 text box are checked by tests and not yet seen in play; the opening's tutorial boxes name the player's own keys in one layout (the inventory's use and drop keys can be rebound, a check refuses fixed key letters), also checked by tests only.",
    "bugs": [
-    "AW25-03",
     "FOCUS-REACH-ITEM-ORIGIN-58",
     "FONT-TTF-COVERAGE-32",
     "HUD-DEBUG-STRIP-OVER-BOXES-42",
@@ -2570,15 +2582,15 @@
     "tracker": "mwscript",
     "ref": "effects"
    },
-   "evidence": "169 of the 259 functions the scripts call have the original's whole effect, 86 a part of it, 4 none yet; 8 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
-   "missing": "86 functions with a part of their effect and 4 with none; most are read from the source, not yet seen in play.",
+   "evidence": "171 of the 259 functions the scripts call have the original's whole effect, 84 a part of it, 4 none yet; 9 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
+   "missing": "84 functions with a part of their effect and 4 with none; most are read from the source, not yet seen in play.",
    "bugs": [],
    "measured": {
-    "full": 169,
-    "part": 86,
+    "full": 171,
+    "part": 84,
     "none": 4,
     "functions": 259,
-    "in_play": 8
+    "in_play": 9
    },
    "todo": {
     "P0": 1,
@@ -3178,7 +3190,7 @@
    "key": "load-doors",
    "area": "interactions",
    "name": "Load doors between places",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "original",
     "openmw"
@@ -3188,7 +3200,7 @@
     "ref": "class 21"
    },
    "evidence": "Every move between cells: tests/test_world_doors.py, tests/test_doors.py and every journey of the dev builds. 200 records, 3,619 placed.",
-   "missing": "",
+   "missing": "One door of Tel Naga Great Hall in Sadrith Mora sets the player down above the ground and cannot be walked to.",
    "bugs": [],
    "measured": {
     "records": 200,
@@ -3648,7 +3660,7 @@
     "ref": "quest-main"
    },
    "evidence": "104 quests with 366 journal stages, from the first orders to the Heart of Lorkhan; every stage is set by the game's own conversations and scripts, which run, and the console's quest command shows where each one is set. The opening, from the prison ship to the first orders, plays in the opening journeys of every dev build.",
-   "missing": "The scripted playthrough is written from the first orders to the end of the quest. How far each rung has been played, and where a run stopped, is on the chain page linked in the first column. The quest is not yet played through to its end on a build.",
+   "missing": "Two steps of the scripted playthrough have not passed on the release build yet: the one from the Blades apprentice to the Vivec informants stops in its debug training ring (a fault of the debug spawn tool, not of the quest), and the one on to Mehra Milo was not run on it. The rest of the quest, to its end, is not yet played.",
    "bugs": [],
    "measured": {
     "quests": 104,

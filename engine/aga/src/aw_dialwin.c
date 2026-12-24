@@ -3159,6 +3159,10 @@ static void pointer_report(void){
     if(AW_MsgBoxActive()){
         AW_MsgBoxPointer(&x,&y);Con_Printf("Pointer at %d %d (window messagebox, key_dest %d)\n",x,y,(int)key_dest);return;
     }
+    /* DBG-SCREEN-NO-DEATH-BOX-74: the death box takes it next (in_amiga.c: aw_death_mouse after the message box's) */
+    if(AW_DeathBoxShown()){
+        AW_DeathBoxPointer(&x,&y);Con_Printf("Pointer at %d %d (window death, key_dest %d)\n",x,y,(int)key_dest);return;
+    }
     if(AW_WorldUIActive())AW_WorldUIPointer(&x,&y);
     Con_Printf("Pointer at %d %d (window %s, key_dest %d)\n",x,y,AW_WorldUIActive()?"open":"none",(int)key_dest);
     if(active)hover_report();
@@ -3197,6 +3201,7 @@ static void pointer_command(void){
         if(AW_ScriptBusy()){Con_Printf("Pointer: FAILED: scripted input still waits (dbg menudelay); wait for its line\n");return;}
         /* DBG-SCREEN-REPORT-73: over a message box (over play or a window), from the box's own pointer */
         if(AW_MsgBoxActive())AW_MsgBoxPointer(&x,&y);
+        else if(AW_DeathBoxShown())AW_DeathBoxPointer(&x,&y);   /* the death box's own (DBG-SCREEN-NO-DEATH-BOX-74) */
         else if(!AW_WorldUIActive()){Con_Printf("Pointer: no window open\n");return;}
         else AW_WorldUIPointer(&x,&y);
         dx=Q_atoi(Cmd_Argv(2))-x;dy=Q_atoi(Cmd_Argv(3))-y;

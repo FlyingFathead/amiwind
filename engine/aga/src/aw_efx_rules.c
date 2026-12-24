@@ -186,8 +186,14 @@ int AW_EfxPuffFrame(float age,int frames)
     return f>frames-1?frames-1:f<0?0:f;
 }
 
+/* the puffs' width (aw_efx.h AW_EfxPuffWidthSet): 1 as before, 2 as the original's particle square */
+static int puff_width=1;
+void AW_EfxPuffWidthSet(int width) {puff_width=width==2?2:1;}
+int AW_EfxPuffWidth(void) {return puff_width;}
+
 int AW_EfxPuffLevel(int frame,int frames,int faint)
 {
+    if(puff_width==2 && faint && frame*2<frames)return AW_EFX_SEE_44;   /* the steam's first half with wide puffs */
     return !faint && frame*2<frames?AW_EFX_SEE_66:AW_EFX_SEE_33;
 }
 
@@ -279,6 +285,7 @@ int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const 
         age=AW_EfxPuffAge(clock,d->life,i,count,seed);
         if(d->look==AW_EFX_PUFFS){
             w=d->width*AW_EFX_LOCAL*scale*(1.0f+age*AW_EFX_PUFF_GROW);
+            if(puff_width==2)w*=2.0f;               /* twice the particle's size across (aw_efx.h AW_EfxPuffWidthSet) */
             for(k=0;k<3;k++)s->org[k]=at[k]+dir[k]*age*rise;
             s->frame=d->frame0+AW_EfxPuffFrame(age,d->frames);
         }else{

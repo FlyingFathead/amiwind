@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the named save yngling_vote in St. Olms: on foot and by one swim to Dren Plantation, Orvas Dren bribed to disposition 70 and his vote by his own row (B6_DrenHortator 50)
+#% title: Orvas Dren's vote
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75

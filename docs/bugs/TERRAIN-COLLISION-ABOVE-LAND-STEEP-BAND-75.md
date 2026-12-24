@@ -1,12 +1,21 @@
 # TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75: West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75 at 2026-12-22 02:03 +0200: Seen again on the v0.0.75 release build, map vf1188 (exterior, cell 2,8), in the crater of Dagoth Ur's citadel: between global 22651 69083 12959 and 21913 70220 12582, where the original path grid runs, the built collision lies about 100 units over the terrain and its slope exceeds what the player can stand on, while the terrain there is 28 to 38 degrees (at global 22576 69200: terrain 12897, collision 13001). The walk reaches the citadel's crank only by dropping down three times (145 to 343 units, one way) and cannot climb back. Read from the collision, not a picture.
+- Reported with v0.0.76-dev2 at 2026-12-23 13:00 +0200: Measured against the original land heights at every road point of the automated runs where the ground is the land (1260 points): the converted ground stands a median of 25 units over the original, more the steeper the slope (about 0 on flat ground, a median of 38 on the steepest, up to 227 in the band west of Citadel Vemynal). The player resting on a slope explains only part of it.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev11 |
-| Last checked | 22 December 2026 00:03 UTC, in v0.0.75, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Last checked | 23 December 2026 11:00 UTC, in v0.0.76-dev2, a report |
+| Status reason | Fixed in source in v0.0.76 (31a39a10d), 23 December 2026; not in a release yet. |
 | Filed | By a worker, on 21 December 2026 at 06:34 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | Vvardenfell exterior, map vf0967, cell -1,9: global y 74416 from x -2850 to -3100 (land 6731 to 6569, converted ground 6931 to 6616), and global -3220 74620 to -3380 74780 (land 6453 to 6290, ground 6606 to 6381); no camera tilt (read from the collision, not a picture) |
@@ -31,6 +40,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker commit, not yet gated | v0.0.76 (31a39a10d) | 2026-12-23 | tests.test_terrain_land_fit (synthetic grounds that fail on the base and pass on the branch) and an offline census of every land region frame laid from the v0.0.76-dev1 build's own terrain inputs | Every terrain tile whose coarse ground stood more than one step off walkable original land now takes original LAND samples, and the build refuses a frame whose ground still does: 244,707 frame tiles off before, none after; at both reported places the ground lies within a step of the land on walkable slopes. Not yet seen in play: it needs a build from the branch and a walk of both places. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -38,11 +53,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-21 | v0.0.75-dev11 | noticed | v0.0.75-dev11 | `vf0967` (exterior, the base game) | - | - | developer | - |
 | 2026-12-21T06:34Z | v0.0.75-dev11 | filed | - | - | - | - | a worker | - |
 | 2026-12-22 02:03 +0200 | v0.0.75 | seen again | 2026_12_22_v0.0.75_full-v0.0.75-release_330a72a | - | - | - | build | Seen again on the v0.0.75 release build, map vf1188 (exterior, cell 2,8), in the crater of Dagoth Ur's citadel: between global 22651 69083 12959 and 21913 70220 12582, where the original path grid runs, the built collision lies about 100 ... |
+| 2026-12-23 13:00 +0200 | v0.0.76-dev2 | seen again | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | `vf1185` (exterior, the base game) | global 20848 41290 1356; local 92 -941.5 339; cell 2,5; from a session report | - | audit | Measured against the original land heights at every road point of the automated runs where the ground is the land (1260 points): the converted ground stands a median of 25 units over the original, more the steeper the slope (about 0 on ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-21: reported in v0.0.75-dev11
 - 2026-12-22 02:03 +0200: seen again in v0.0.75: Seen again on the v0.0.75 release build, map vf1188 (exterior, cell 2,8), in the crater of Dagoth Ur's citadel: between global 22651 69083 12959 and 21913 70220 12582, where the original path grid runs, the built collision lies about 100 ...
+- 2026-12-23: fixed in source: a worker commit, not yet gated, v0.0.76 (31a39a10d); tests.test_terrain_land_fit (synthetic grounds that fail on the base and pass on the branch) and an offline census of every land region frame laid from the v0.0.76-dev1 build's own terrain inputs: Every terrain tile whose coarse ground stood more than one step off walkable original land now takes original LAND samples, and the build refuses a frame whose ground still does: 244,707 frame tiles off before, none after; at both reported ...
+- 2026-12-23 13:00 +0200: seen again in v0.0.76-dev2: Measured against the original land heights at every road point of the automated runs where the ground is the land (1260 points): the converted ground stands a median of 25 units over the original, more the steeper the slope (about 0 on ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -97,6 +115,8 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [RECIPE-ROW-MOVES-COLLISION-57](RECIPE-ROW-MOVES-COLLISION-57.md): A mesh reduction row changed the Imperial ship's collision: the dev4 build stopped at the collision surface gate in Vivec City (64 units)
 - RED-MOUNTAIN-SLOPE-TOO-STEEP-51 (no report page): Red Mountain (cell 2,7): a slope too steep to walk up, the player cannot go forward
 - [ROOM-PYLON-ROOF-48](ROOM-PYLON-ROOF-48.md): Grand Inquisitor and Tamira Vian (Hall of Processing) stand inside collision: a convex piece of ex_stronghold_pylon01 slopes 14 units over the floor they stand on
+- [ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76](ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76.md): The room collision's roof rule misses a convex piece standing over a deck that other triangles of the same mesh make
+- [ROOM-TOOLS-TRACE-TURNED-HULL-76](ROOM-TOOLS-TRACE-TURNED-HULL-76.md): The room-actor bake and the start and arrival checks trace a turned room placement by its rotated stored hull, where the game traces the model's piece table
 - [ROOM-X-MESH-ROOF-SURVEY-48](ROOM-X-MESH-ROOF-SURVEY-48.md): 57 more exterior meshes placed in rooms have a convex collision piece standing more than a step over their own floor
 - [SEYDA-BLOCK-31](SEYDA-BLOCK-31.md): Invisible obstacle blocks the path on a Seyda Neen slope
 - [SEYDA-CROSSROADS-PLAYER-STUCK-72](SEYDA-CROSSROADS-PLAYER-STUCK-72.md): The player stays stuck beside the crossroads signpost north of Seyda Neen after a debug teleport there
@@ -124,5 +144,6 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 Related bugs in other categories:
 
 - [CHIM-DOOR-TERRAIN-COARSE-54](CHIM-DOOR-TERRAIN-COARSE-54.md): The 128-unit terrain tiles bridge the dip a door sits in: two Dwemer doors have ground 170 to 190 units above the threshold
+- [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
 
 <!-- END GENERATED CATEGORY -->

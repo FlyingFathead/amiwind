@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Ald Daedroth's Antechamber: a wait and a bed rest run beyond the golden saint's reach (Fight 90: 2000 units); a wait within it is refused, the console naming her and her distance
+#% title: Rest refused near a foe
 #% feature: rest-wait
 #% register: REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75, WAIT-DURING-COMBAT-36
 #% todo: REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75

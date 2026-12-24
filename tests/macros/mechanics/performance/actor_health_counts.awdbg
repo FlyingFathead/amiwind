@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The one reading's cost on two busy places, Seyda Neen outside and the Foreign Quarter Waistworks of Vivec: its reads and table searches over 600 frames at each
+#% title: Health reading's cost
 #% feature: performance
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74

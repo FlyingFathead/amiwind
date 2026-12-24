@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From councilor_votes: on foot to Miner Arobar in his manor's bedrooms through its hinged door, his vote, and on to Bolvyn Venim, who challenges the player to a duel at the Arena
+#% title: Arobar, Venim's challenge
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

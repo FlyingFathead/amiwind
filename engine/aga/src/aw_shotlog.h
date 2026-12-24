@@ -7,6 +7,7 @@
 #define AW_SHOTLOG_NAME 26
 #define AW_SHOTLOG_BUFFER 8192         /* the open segment's lines, collected for one append (allocated while open) */
 #define AW_SHOTLOG_PERIOD .5           /* seconds between the appends while lines wait */
+#define AW_SHOTLOG_TABLE 2048          /* each of the segment's tables (frames.csv, combat.csv), allocated while open */
 #define AW_SHOTLOG_PLACE 2048          /* the place text with the clicked object's pinned lines */
 #define AW_SHOTLOG_LAST 9999           /* shot0001.pcx .. shot9999.pcx in one folder */
 /* 1 while a segment is open: host.c's frame tests it, the one test a frame while it is off */
@@ -20,4 +21,7 @@ int AW_ShotNameOk(const char *name);   /* 1 when NAME is a valid shot or segment
  * cell, region, global and local XYZ, facing, tilt, game time, the clicked object (every field always named) */
 void AW_ShotPlace(char *out,int size);
 const char *AW_LogToFileSegment(void); /* the open segment's name, "" when none */
+/* the palette the screen is shown in now (a film's, a window's own, else the game's; before the colour shifts and the
+ * gamma): what dbg screenshot and aw_test_shot write into a PCX (DBG-SCREENSHOT-READING-PALETTE-76) */
+byte *AW_ScreenPalette(void);
 #endif

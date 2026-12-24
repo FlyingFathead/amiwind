@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import struct
 import sys
 import tempfile
@@ -151,8 +152,10 @@ class Converter(unittest.TestCase):
         # same way from option 1 at that size), nothing else: each letter's coverage cut to its ink, its left, top
         # (from the baseline, the last ink row of x) and advance as option 2's; a small file; option 2 at 12, a letter
         # twice, a space refused. Fails before (no pack_letters, no READING_SETS).
-        self.assertEqual(aa.READING_SETS, {13: 'BCacekln', 14: 'QTceiopstu', 15: aa.CAPITAL_LETTERS})
-        self.assertEqual(aa.READING_SETS[13], aa.letters_of('Cancel', 'Back'))
+        # READER-BUTTON-WORDS-ILLEGIBLE-76: a scroll's button words at 13 too (engine/aga/src/aw_reader.c scroll_button)
+        self.assertEqual(aa.READING_SETS, {13: 'ABCDNPSTaceiklnoprstuvx', 14: 'QTceiopstu', 15: aa.CAPITAL_LETTERS})
+        self.assertEqual(aa.SCROLL_BUTTON_WORDS, ('Take', 'Close', 'Next', 'Prev', 'Steal', 'Duties', 'Accept'))
+        self.assertEqual(aa.READING_SETS[13], aa.letters_of('Cancel', 'Back', *aa.SCROLL_BUTTON_WORDS))
         self.assertEqual(aa.READING_SETS[14], aa.letters_of('Topics', 'Quests'))
         self.assertEqual(aa.CAPITAL_LETTERS, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
         self.assertEqual(aa.SIZES, (12, 13, 14, 15))
@@ -312,6 +315,17 @@ class Contract(unittest.TestCase):
             self.assertRegex(worldui, r'#define %s %d\b' % (name, size))
         self.assertTrue(set('TopicsQuests') <= set(aa.READING_SETS[14]))
         self.assertTrue(set('CancelBack') <= set(aa.READING_SETS[13]))
+        # READER-BUTTON-WORDS-ILLEGIBLE-76: the scroll's button words are the reader's own, at the size it draws them
+        reader = (ROOT / 'engine/aga/src/aw_reader.c').read_text(encoding='utf-8')
+        self.assertRegex(reader, r'#define SCROLL_BUTTON_SIZE 13\b')
+        boxes = reader[reader.index('reader_buttons[RB_COUNT]={'):]
+        boxes = boxes[:boxes.index('};')]
+        words = re.findall(r'"[a-z]+","([A-Za-z]+)"', boxes)
+        self.assertEqual(words, ['Prev', 'Take', 'Close', 'Next'])
+        acts = reader[reader.index('static const char *reader_button_word('):]
+        acts = re.findall(r'"(Steal|Duties|Accept)"', acts[:acts.index('\n}\n')])
+        self.assertEqual(set(aa.SCROLL_BUTTON_WORDS), set(words) | set(acts))
+        self.assertTrue(set(''.join(aa.SCROLL_BUTTON_WORDS)) <= set(aa.READING_SETS[13]))
         page = (ROOT / 'docs/PAPER_FONT_OPTIONS.md').read_text(encoding='utf-8')
         for words in ('Font option 2', 'gfx/reading12.awp', 'dbg ui readingfont', 'this session only'):
             self.assertIn(words, page)

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the water under Wolverine Hall's dock to its door over the path grid: the plan warns first, the dock's grid point 82 is never counted from the water, and the walk ends short by name
+#% title: Wolverine dock from the water
 #% feature: movement
 #% register: none
 #% todo: GOTO-POINT-COUNTED-WHILE-BLOCKED-75

@@ -46,6 +46,9 @@ MAX_RUNS = 60
 STARTUP = '.startup'            # build.py's start-up progress (tools/build_stall.py), beside the run folders
 STALL_FRESH_S = 3600            # runs list carries the stall block of progress files written this recently
 TIMELINE_POINTS = 600
+# the profile timeline's I/O series (tools/build_profile.py IO_SERIES), bytes per second, and a stage row's I/O fields
+IO_KEYS = ('disk_read_bps', 'disk_write_bps', 'file_read_bps', 'file_write_bps', 'storage_read_bps', 'storage_write_bps')
+STAGE_IO_FIELDS = ('read_bytes', 'write_bytes', 'rchar', 'wchar', 'io_source', 'io_peak', 'io_shared_with')
 
 
 class Refused(ValueError):
@@ -213,6 +216,12 @@ class Reader:
             return {'run': run, 'timeline': None}
         stages = [{k: s.get(k) for k in ('name', 'status', 'start', 'end', 'wall', 'jobs', 'cores_avg')}
                   for s in p.get('stages') or [] if isinstance(s, dict)]
+        # a stage's own I/O totals (its wrapper's task I/O accounting) and its tree's highest rates, for the page's
+        # stage detail (TOOLKIT-DISK-IO-MONITOR-76); only the keys the stage has
+        for row, s in zip(stages, [s for s in p.get('stages') or [] if isinstance(s, dict)]):
+            for key in STAGE_IO_FIELDS:
+                if s.get(key) is not None:
+                    row[key] = s[key]
         t = p.get('timeline') or {}
         times, cores = t.get('t') or [], t.get('cgroup_cores') or t.get('cores') or []
         step = max(1, len(times) // TIMELINE_POINTS)
@@ -229,7 +238,8 @@ class Reader:
                                          'budget': p.get('budget'), 'host_cpus': p.get('host_cpus'),
                                          'stages': stages, 'cores': series, 'memory': memory,
                                          'memory_limit_gib': round(limit / gib, 2) if limit else None,
-                                         'memory_peak': [peak[1], round(peak[0] / gib, 2)] if peak else None}}
+                                         'memory_peak': [peak[1], round(peak[0] / gib, 2)] if peak else None,
+                                         'io': io_timeline(t, step)}}
 
     def failure(self, run):
         """The failure details of a failed run (BUILD-FAILURE-NO-DETAILS-66): its failure.json and FAILURE.md as the
@@ -537,6 +547,41 @@ class Reader:
             return dict(out, ok=True)
         except (Refused, ValueError, TypeError, OSError) as e:
             return {'ok': False, 'error': str(e) if isinstance(e, Refused) else type(e).__name__}
+
+
+def io_buckets(times, values, step):
+    """[[t, bytes/s], ...] of one I/O rate series (bytes per second per sample, aligned with TIMES) in buckets of STEP
+    samples: each value is the bucket's time-weighted mean (a sample's rate covers the time since the sample before),
+    so the bytes under the curve are kept when a run has more samples than the page draws (a picked sample would drop
+    a short burst or make it last a whole bucket); t is the bucket's last sample. None where no sample of the bucket
+    has a value (the first sample, a counter not read)."""
+    out, n = [], min(len(times), len(values))
+    for first in range(0, n, step):
+        last = min(n, first + step)
+        weighted = covered = 0.0
+        for i in range(first, last):
+            value = values[i]
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                continue
+            gap = times[i] - times[i - 1] if i > 0 else (times[1] - times[0] if n > 1 else 1.0)
+            gap = max(float(gap), 1e-6)
+            weighted += value * gap
+            covered += gap
+        out.append([times[last - 1], round(weighted / covered) if covered else None])
+    return out
+
+
+def io_timeline(t, step):
+    """The I/O strips of a finished run's timeline (TOOLKIT-DISK-IO-MONITOR-76): {key: [[t, bytes/s], ...]} for each of
+    IO_KEYS the profile has, with 'disk_source' (cgroup: block devices of the container; processes: the build's own
+    processes, no container counters) and 'io_source'. None for a profile written before the sampler read I/O."""
+    times = t.get('t') or []
+    found = {key: t[key] for key in IO_KEYS if isinstance(t.get(key), list)}
+    if not times or not found:
+        return None
+    out = {key: io_buckets(times, values, step) for key, values in found.items()}
+    out.update(disk_source=t.get('disk_source'), io_source=t.get('io_source'))
+    return out
 
 
 def failure_module():

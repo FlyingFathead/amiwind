@@ -1,0 +1,48 @@
+#% macro 1
+#% what: One walked leg of an escort with its own log (stage, leg, count, target, map, follower, words, log): the follower's distance read every ten seconds on the way, the follower read at the leg's end
+#% feature: followers
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 1800
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP FOLLOWER WHAT LOG
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74: the side and guild escorts' walked leg, the form of the main quest's
+# quests/main/seg_falura_leg with the follower named (its record id, quoted when it has a space): the walk on foot over
+# the path grid (never the auto way, which teleports where the walk cannot go on), stopped to fight back when someone
+# attacks and walked on, the follower's distance read on the way; at the leg's end the map asserted and the follower
+# read (quests/side/seg_follower_read). The escort is judged by tools/quest_ladder.py escort: dead, left behind or out
+# of the scene fails it by name, never a rerun.
+echo ladder $1: leg $2 of $3, $7
+dbg logtofile $8
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 10
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+"$6"->getdistance player
+dbg goto status
+end
+until line "goto: done: reached" tries 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 1800
+end
+sleep 6
+assert map $5
+call quests/side/seg_follower_read "$6"
+dbg screenshot arrived
+assert health > 0

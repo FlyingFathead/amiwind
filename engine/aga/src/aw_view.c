@@ -37,6 +37,7 @@
 #include "aw_animpick.h"
 #include "aw_move.h"       /* the sneak for the body's sneak groups (PLAYER-ANIM-GROUPS-NOT-PLAYED-66) */
 #include "aw_msgbox.h"     /* the death box's button rectangles (MSGBOX-NO-CURSOR-62) */
+#include "aw_screen.h"     /* the death box's part of the screen report (DBG-SCREEN-NO-DEATH-BOX-74) */
 #include "aw_tryalloc.h"   /* dbg camera held's measure, allocated per call (CONFIRMED-LOOKBOOK-67) */
 #include "aw_cam.h"        /* the camera shots' timeline (dbg cam pan, dbg cam track; aw_cam_rules.c) */
 #include "aw_weather.h"    /* the storm and its pose's clock for the body (ACTOR-STORM-POSE-51) */
@@ -586,6 +587,12 @@ static void npc_were_release(void) {
     npc_were.table_name[0]=0;
     npc_were_race_count=npc_were_scale_count=npc_were_asks=0;   /* WEREWOLF-RACE-SCALE-68: read again with the set */
 }
+/* ANIM-ALL-CHARACTERS-57 (aw_animkit.c dbg animkit modes): the table of the player's third-person body and of the
+ * first-person hands as loaded now; NULL while none is */
+const aw_skel_table_t *AW_ViewBodyTable(void);
+const aw_skel_table_t *AW_ViewHandsTable(void);
+const aw_skel_table_t *AW_ViewBodyTable(void) {return body_parts && parts.count?parts_table:NULL;}
+const aw_skel_table_t *AW_ViewHandsTable(void) {return hparts.count?hparts_table:NULL;}
 /* aw_animkit.c AW_AnimPickPreSend: the werewolf's table for the turned NPCs' frames, the set loaded at the first one on
  * the map; NULL: not in this image (said once) */
 const aw_skel_table_t *AW_ViewWereNpcTable(void);
@@ -813,6 +820,9 @@ static int hand_parts_apply(const char *race,int female,int stance,int frame) {
     if(frame<0)frame=0;
     if(frame>=HAND_PART_FRAMES)frame=HAND_PART_FRAMES-1;
     hparts_frame=stance*HAND_PART_FRAMES+frame;
+    /* ATTACK-TYPE-ANIMS-62 (v0.0.76): a melee stance's swing plays the slash or the thrust the fight chose
+     * (hand_swing_frame below; aw_hand_models.h AW_HandSwingFrame); the weapon and every held item ride this frame */
+    if(aw_hand_swing_frame)hparts_frame=aw_hand_swing_frame(stance,frame,hparts_frame);
     cl.viewent.model=hpart_models[0];cl.viewent.frame=hparts_frame;
     hparts_shown=1;return 1;
 }
@@ -862,6 +872,105 @@ static int hand_parts_bone_tag(int hand,float tag[6]) {
     scale[0]=scale[1]=w*.25f;scale[2]=h*.25f;
     AW_SkelBoneTag((const float (*)[4])world[bone],scale,tag);
     return 1;
+}
+/* ---- ATTACK-TYPE-ANIMS-62 (v0.0.76): the arms' slash and thrust, and the swing's line ----
+ * The arms from parts play the attack the fight chose (aw_hand_models.h AW_HandSwingFrame): a melee stance's swing
+ * frames come from its table's slash or thrust group (tools/prepare_player_fp_parts.py SWING_STANCES), looked up by
+ * name once per table (swing_table; forgotten with the table, AW_ViewTableForget), the attack the one the damage and
+ * the body take (aw_combat.c AW_CombatPlayerAttackType, fixed at the swing's start). A table without the group (an
+ * older image, the werewolf's) plays the stance's own chop, as before.
+ * dbg camera swings on (not saved; off by default: one test a frame) prints one line per swing: the attack and what
+ * chose it, the arms' group and table frames drawn (first person) and the body's group, first key and frames (third
+ * person), each with whether it follows the attack (docs/COMBAT.md "First-person attacks"). */
+static const aw_skel_table_t *swing_table;
+static int swing_first[AW_HAND_SWING_STANCES*AW_HAND_SWING_ATTACKS];
+static int swings_on;
+static const char *const swing_attack_names[AW_HAND_SWING_ATTACKS]={"chop","slash","thrust"};
+static struct {
+    int open,attack,arms,arms_from,arms_to,arms_mixed,body,body_from,body_to,body_mixed;float started;
+    char arms_group[AW_SKEL_NAME],body_group[AW_PICK_NAME],body_start[AW_PICK_KEY];
+} swing;
+int AW_CombatSwingChoice(float *fwd,float *side);   /* aw_combat.c (not in aw_combat.h: the CHIM world stage keys it) */
+/* 1 when the body's or the arms' group NAME / start key START plays ATTACK: a slash or thrust group of the arms ends
+ * "-slash" / "-thrust" (a stance's own group: the chop); the body's first key is "<attack> start" */
+static int swing_follows(int attack,const char *arms,const char *start) {
+    const char *dash;
+    if(attack<0 || attack>=AW_HAND_SWING_ATTACKS)return 0;
+    if(start)return !strncmp(start,swing_attack_names[attack],strlen(swing_attack_names[attack])) &&
+                    start[strlen(swing_attack_names[attack])]==' ';
+    dash=strrchr(arms,'-');
+    return dash?attack>0 && !strcmp(dash+1,swing_attack_names[attack]):attack==0;
+}
+/* the line, one Con_Printf (a log or the console stream takes it whole) */
+static void swing_print(void) {
+    char line[512],arms[96],body_text[128],frames[96],why[80];float fwd=0,side=0;int best=AW_CombatSwingChoice(&fwd,&side);
+    const char *name=swing.attack>=0 && swing.attack<AW_HAND_SWING_ATTACKS?swing_attack_names[swing.attack]:"?";
+    if(swing.arms)snprintf(arms,sizeof(arms),"arms %s %s",swing.arms_group,
+                           !swing.arms_mixed && swing_follows(swing.attack,swing.arms_group,NULL)?
+                           "follows the attack":"does NOT follow the attack");
+    else snprintf(arms,sizeof(arms),"arms not drawn");
+    if(swing.body)snprintf(body_text,sizeof(body_text),"body %s %s %s",swing.body_group,swing.body_start,
+                           !swing.body_mixed && swing_follows(swing.attack,NULL,swing.body_start)?
+                           "follows the attack":"does NOT follow the attack");
+    else snprintf(body_text,sizeof(body_text),"body not drawn");
+    snprintf(frames,sizeof(frames),"frames: arms %d..%d (drawn %d times%s), body %d..%d (drawn %d times%s)",
+             swing.arms?swing.arms_from:-1,swing.arms?swing.arms_to:-1,swing.arms,swing.arms_mixed?", two groups":"",
+             swing.body?swing.body_from:-1,swing.body?swing.body_to:-1,swing.body,swing.body_mixed?", two groups":"");
+    if(best)snprintf(why,sizeof(why),"chosen by the best attack (aw_combat_best_attack 1)");
+    else snprintf(why,sizeof(why),"chosen by the movement at its start: forward %.2f, side %.2f",fwd,side);
+    snprintf(line,sizeof(line),"Swing: %s; %s; %s; %s; %s",name,arms,body_text,frames,why);
+    Con_Printf("%s\n",line);
+}
+/* the swing of the hands now (their punch, aw_hands.c state 3, from its start): 1 open; a swing that has ended (or a
+ * new one started) printed first */
+static int swing_track(void) {
+    edict_t *p=local_player();eval_t *v;int state=0;float started=-1;
+    if(p && (v=GetEdictFieldValue(p,"aw_hand_state")))state=(int)v->_float;
+    if(p && (v=GetEdictFieldValue(p,"aw_hand_started")))started=v->_float;
+    if(swing.open && (state!=3 || started!=swing.started)){swing_print();swing.open=0;}
+    if(state==3 && !swing.open){
+        memset(&swing,0,sizeof(swing));swing.open=1;swing.started=started;swing.attack=AW_CombatPlayerAttackType();
+    }
+    return swing.open;
+}
+static void swing_note_arms(int drawn) {
+    aw_skel_group_t gg;int g;char name[AW_SKEL_NAME]="?";
+    if(!swing_track() || !hparts_table)return;
+    for(g=0;g<hparts_table->groups;g++){
+        AW_SkelGroupAt(hparts_table,g,&gg);
+        if((int)gg.first<=drawn && drawn<=(int)gg.last){memcpy(name,gg.name,sizeof(name));name[sizeof(name)-1]=0;break;}
+    }
+    if(!swing.arms++){swing.arms_from=drawn;memcpy(swing.arms_group,name,sizeof(name));}
+    else if(strcmp(swing.arms_group,name))swing.arms_mixed=1;
+    swing.arms_to=drawn;
+}
+static void swing_note_body(const char *group,const char *start,int frame) {
+    if(!swing_track())return;
+    if(!swing.body++){
+        swing.body_from=frame;
+        snprintf(swing.body_group,sizeof(swing.body_group),"%s",group);
+        snprintf(swing.body_start,sizeof(swing.body_start),"%s",start);
+    }else if(strcmp(swing.body_group,group) || strcmp(swing.body_start,start))swing.body_mixed=1;
+    swing.body_to=frame;
+}
+/* aw_hand_models.c (aw_hand_swing_frame): the arms' table frame for the stance's FRAME, AT its own */
+static int hand_swing_frame(int stance,int frame,int at) {
+    int s,a,g,drawn;aw_skel_group_t gg;
+    if(!hparts_table || frame<AW_HAND_SWING_FIRST || frame>=AW_HAND_SWING_FIRST+AW_HAND_SWING_FRAMES)return at;
+    if(swing_table!=hparts_table){
+        for(s=0;s<AW_HAND_SWING_STANCES;s++)for(a=0;a<AW_HAND_SWING_ATTACKS;a++){
+            const char *name=AW_HandSwingGroup(s,a);
+            swing_first[s*AW_HAND_SWING_ATTACKS+a]=-1;
+            if(!name || (g=AW_SkelGroup(hparts_table,name))<0)continue;
+            AW_SkelGroupAt(hparts_table,g,&gg);
+            if(gg.last+1-gg.first==AW_HAND_SWING_FRAMES && (int)gg.last<hparts_table->frames)
+                swing_first[s*AW_HAND_SWING_ATTACKS+a]=(int)gg.first;
+        }
+        swing_table=hparts_table;
+    }
+    drawn=AW_HandSwingFrame(stance,frame,AW_CombatPlayerAttackType(),swing_first);
+    if(swings_on)swing_note_arms(drawn);
+    return drawn;
 }
 static int body_find(const char *race,int female) {
     int i;
@@ -1272,6 +1381,7 @@ static cvar_t stances_cvar={"aw_player_stances","1",true};
 typedef struct {
     aw_pick_state_t last;int picked,ok,gi,from,to,lfrom,lto,loop,ugi,ufrom,uto,ulfrom,ulto;const aw_skel_table_t *table;
     char group[AW_PICK_NAME],upper[AW_PICK_NAME];const char *rule;
+    char start[AW_PICK_KEY];   /* ATTACK-TYPE-ANIMS-62: its first key ("slash start"), for the swing's line */
 } stance_pick_t;
 /* body: the body's state; legs: the legs' own group under a draw, a swing or a put-away (AW_PickPlayerLegs). clock and
  * upper: the clocks of the groups played round (AW_PickLoopStep: one per group, kept across the picks of other groups;
@@ -1313,7 +1423,7 @@ static int stance_key(const aw_skel_table_t *t,int g,const char *key){
 static int stance_pick(stance_pick_t *p,const aw_pick_state_t *s){
     aw_pick_t o;int gi;aw_skel_group_t gg;
     if(p->picked && p->table==parts_table && !memcmp(s,&p->last,sizeof(*s)))return p->ok;
-    p->last=*s;p->picked=1;p->ok=0;p->table=parts_table;p->gi=p->ugi=-1;p->group[0]=p->upper[0]=0;p->rule=NULL;
+    p->last=*s;p->picked=1;p->ok=0;p->table=parts_table;p->gi=p->ugi=-1;p->group[0]=p->upper[0]=p->start[0]=0;p->rule=NULL;
     if(!AW_AnimPick(s,stance_has,(void *)parts_table,&o) || (gi=stance_group(parts_table,o.group))<0)return 0;
     p->gi=gi;stance.changes++;
     p->from=stance_key(parts_table,gi,o.start);p->to=stance_key(parts_table,gi,o.stop);
@@ -1330,6 +1440,7 @@ static int stance_pick(stance_pick_t *p,const aw_pick_state_t *s){
     p->lfrom=o.loop_start[0]?stance_key(parts_table,gi,o.loop_start):-1;
     p->lto=o.loop_stop[0]?stance_key(parts_table,gi,o.loop_stop):-1;
     memcpy(p->group,o.group,sizeof(p->group));p->rule=o.rule;p->loop=o.loop;
+    memcpy(p->start,o.start,sizeof(p->start));p->start[sizeof(p->start)-1]=0;
     if(o.upper[0] && (gi=stance_group(parts_table,o.upper))>=0){
         AW_SkelGroupAt(parts_table,gi,&gg);
         p->ugi=gi;memcpy(p->upper,o.upper,sizeof(p->upper));p->ufrom=(int)gg.first;p->uto=(int)gg.last;
@@ -1492,6 +1603,8 @@ again:
     case AW_PE_EQUIP:case AW_PE_UNEQUIP:case AW_PE_ATTACK:
         frame=sp->from+(int)((s.event==AW_PE_EQUIP?hand_fraction(p,AW_HAND_DRAW):s.event==AW_PE_UNEQUIP?
                               hand_fraction(p,AW_HAND_LOWER):hand_fraction(p,AW_HAND_PUNCH))*(float)(sp->to-sp->from)+.5f);
+        /* ATTACK-TYPE-ANIMS-62: the body's swing for its line (dbg camera swings; one test a frame while off) */
+        if(s.event==AW_PE_ATTACK && swings_on)swing_note_body(sp->group,sp->start,frame);
         /* PLAYER-READY-MOVEMENT-39: over a gait, a turn, a sneak or a jump the draw, swing or put-away is the upper body's;
          * the legs go on with their own group (AW_PickPlayerLegs). Before, the swing posed the whole body: the legs
          * stopped while the body went on */
@@ -1763,6 +1876,7 @@ void AW_ViewTableForget(const void *t) {
     if(!t || (const void *)light_seen_table==t)light_seen_table=NULL;
     if(!t || (const void *)parts_posed_table==t)parts_posed_table=NULL;
     if(!t || (const void *)hparts_left_table==t)hparts_left_table=NULL;
+    if(!t || (const void *)swing_table==t)swing_table=NULL;   /* ATTACK-TYPE-ANIMS-62: its swing groups looked up again */
     if(!t || (const void *)stance.body.table==t){stance.body.picked=0;stance.body.table=NULL;}
     if(!t || (const void *)stance.legs.table==t){stance.legs.picked=0;stance.legs.table=NULL;}
 }
@@ -2384,12 +2498,17 @@ static const char *choice_label(int c) {
     if(death.count==2 && death.choice[0]==AW_DEATH_RETRY)return c==AW_DEATH_RETRY?yes_text:no_text;
     return c==AW_DEATH_LOAD?yes_text:c==AW_DEATH_MENU?no_text:"Retry fight";
 }
+/* the box while it is drawn (AW_ViewDraw's own test), and its frame: centred, AW_DEATHBOX_W x _H */
+int AW_DeathBoxShown(void) {return death.stage==AW_DEATH_ASK && key_dest==key_game;}
+static void death_box_frame(int r[4]) {
+    r[2]=AW_DEATHBOX_W;r[3]=AW_DEATHBOX_H;r[0]=((int)vid.width-r[2])/2;r[1]=((int)vid.height-r[3])/2;
+}
 void AW_ViewDraw(void) {
-    char text[240];const char *at;int i,w=AW_DEATHBOX_W,x=(vid.width-w)/2,y,h=AW_DEATHBOX_H,r[4],gold=AW_UIColor(223,199,144),grey=AW_UIColor(150,130,100);
+    char text[240];const char *at;int i,w,x,y,h,r[4],f[4],gold=AW_UIColor(223,199,144),grey=AW_UIColor(150,130,100);
     extern int scr_copyeverything;
-    if(death.stage!=AW_DEATH_ASK || key_dest!=key_game)return;
+    if(!AW_DeathBoxShown())return;
     scr_copyeverything=1;
-    y=(vid.height-h)/2;
+    death_box_frame(f);x=f[0];y=f[1];w=f[2];h=f[3];
     if(death.choice[0]==AW_DEATH_RETRY)strcpy(text,"Try the fight again?");      /* AmiWind: no save to offer */
     else if((at=strstr(load_text,"%s"))!=NULL){
         int n=(int)(at-load_text);
@@ -2406,6 +2525,36 @@ void AW_ViewDraw(void) {
     if(death_mouse_x<0){death_mouse_x=vid.width/2;death_mouse_y=vid.height/2;}
     if(!AW_UICursor(death_mouse_x,death_mouse_y)){
         AW_UIFill(death_mouse_x,death_mouse_y,2,6,gold);AW_UIFill(death_mouse_x,death_mouse_y,6,2,gold);
+    }
+}
+/* DBG-SCREEN-NO-DEATH-BOX-74 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the death box in the screen report while it is
+ * drawn, as window "death" (before, nothing named it: the report and the state file's screen line read "game", and the
+ * step executor's "in play", while it asked whether to load the most recent save). Its frame, each button with the
+ * rectangle a click takes (AW_DeathBoxButtonRect, the drawing's and death_button_at's), its label as drawn, an id by
+ * what it does (button:load, button:menu, button:retry, whatever the game's words), its key (Y the first choice, N the
+ * menu: AW_DeathKey), lit when the pointer is on it, selected when Enter would press it, off once a choice is made; and
+ * the box's pointer. Its text comes from what the frame drew. Read only when a report is made. */
+extern qboolean keydown[256];
+void AW_DeathBoxPointer(int *x,int *y) {
+    *x=death_mouse_x<0?(int)vid.width/2:death_mouse_x;*y=death_mouse_x<0?(int)vid.height/2:death_mouse_y;
+}
+unsigned long AW_DeathBoxScreenMark(void) {
+    return AW_DeathBoxShown()?1UL|(unsigned long)(acted!=0)<<1|(unsigned long)death.count<<2:0UL;
+}
+void AW_DeathBoxScreen(const aw_screen_sink_t *k) {
+    int r[4],f[4],i,px,py,under,c;const char *name,*key;
+    if(!AW_DeathBoxShown())return;
+    death_box_frame(f);
+    if(k->window(k->report,"death",NULL,1,f)<0)return;
+    AW_DeathBoxPointer(&px,&py);
+    k->pointer(k->report,"death",px,py,keydown[K_MOUSE1]!=0);
+    under=death_button_at(px,py);
+    for(i=0;i<death.count && i<AW_DEATH_CHOICES;i++){
+        c=death.choice[i];
+        name=c==AW_DEATH_LOAD?"load":c==AW_DEATH_MENU?"menu":"retry";
+        key=i==0?"Y":c==AW_DEATH_MENU?"N":NULL;
+        AW_DeathBoxButtonRect(death.count,i,vid.width,vid.height,r);
+        k->target(k->report,"death","button","button",name,r,choice_label(c),NULL,!acted,i==under,i==death.selection,key);
     }
 }
 
@@ -2562,6 +2711,7 @@ void AW_ViewFrame(void) {
     if(dt>.25f)dt=.25f;
     p=local_player();
     if(!p){if(death.stage!=AW_DEATH_NONE)end_death();orbit.active=fight.active=0;set_chase(0);return;}
+    if(swings_on)swing_track();   /* ATTACK-TYPE-ANIMS-62: a swing that has ended prints its line (dbg camera swings) */
     were_eye_frame(p);  /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's eye height in the form, the own one out of it */
     orbit_frame(dt,forced);
     if(orbit.active){if(p->v.health<=0)AW_ViewOrbitEnd(0);else{set_chase(1);return;}}
@@ -3367,6 +3517,27 @@ static void command(void) {
         return;
     }
     if(!Q_strcasecmp(a,"held")){held_report();return;}   /* CONFIRMED-LOOKBOOK-67: the grip by number */
+    /* ATTACK-TYPE-ANIMS-62: the swing's line (swing_print), on/off (not saved); alone it turns the other way
+     * (DBG-SUPERSPEED-62, as every plain debug switch); each answer prints the state and the arms' table's slash and
+     * thrust groups */
+    if(!Q_strcasecmp(a,"swings") && Cmd_Argc()<=3){
+        int s,at,groups=0,stances=0;
+        if(Cmd_Argc()==3){
+            if((on=AW_CompanionToggleWord(Cmd_Argv(2)))<0){Con_Printf("dbg camera swings [on/off]\n");return;}
+        }else on=!swings_on;
+        swings_on=on;if(!on)swing.open=0;
+        for(s=0;s<AW_HAND_SWING_STANCES;s++){
+            int here=0;
+            for(at=1;at<AW_HAND_SWING_ATTACKS;at++)
+                if(hparts_table && AW_SkelGroup(hparts_table,AW_HandSwingGroup(s,at))>=0){groups++;here=1;}
+            stances+=here;
+        }
+        Con_Printf("Swing lines: %s (dbg camera swings on/off, not saved). First-person arms' table: %s, %d slash and "
+                   "thrust groups for %d of %d melee stances%s\n",swings_on?"on":"off",hparts_table?hparts.table:"none drawn yet",
+                   groups,stances,AW_HAND_SWING_STANCES,
+                   !hparts_table?"":groups?"":" (the stances' own chop plays for every attack: an older image or the werewolf's)");
+        return;
+    }
     if((!Q_strcasecmp(a,"first") || !Q_strcasecmp(a,"third") || !Q_strcasecmp(a,"toggle")) && pov_locked_say())return;
     if(!Q_strcasecmp(a,"first")){view.primary=view.mode=AW_VIEW_FIRST;Cvar_SetValue(view_cvar.name,0);last_view=0;return;}
     if(!Q_strcasecmp(a,"third")){Cvar_SetValue(view_cvar.name,1);return;}
@@ -3444,7 +3615,7 @@ static void command(void) {
                    body_restart_on?"on (the default)":"off (the earlier way, for a comparison; not saved)");
         return;
     }
-    Con_Printf("Usage: dbg camera [first | third | toggle | distance N | vanity on/off/now | death on/off | retry on/off | body on/off | parts on/off | stances on/off | hands on/off | fpview on/off | sway 1/2/bench | npcs [on/off] | held | motion restart on/off | die]\n");
+    Con_Printf("Usage: dbg camera [first | third | toggle | distance N | vanity on/off/now | death on/off | retry on/off | body on/off | parts on/off | stances on/off | hands on/off | fpview on/off | sway 1/2/bench | npcs [on/off] | held | swings [on/off] | motion restart on/off | die]\n");
 }
 extern model_t *(*aw_npc_were_model)(int entity);   /* aw_npc_lod.c (NPC-WEREWOLF-NO-MODEL-66) */
 extern int (*aw_npc_were_scale)(int entity,float *weight,float *height);   /* aw_npc_lod.c (WEREWOLF-RACE-SCALE-68) */
@@ -3454,6 +3625,7 @@ void AW_ViewInit(void) {
     Cvar_RegisterVariable(&parts_cvar);Cvar_RegisterVariable(&hand_parts_cvar);Cvar_RegisterVariable(&player_cache_cvar);
     Cvar_RegisterVariable(&stances_cvar);
     aw_hand_weapon_hidden=weapon_hidden;aw_hand_parts_apply=hand_parts_apply;aw_view_hand_part=hand_part;aw_inventory_preview_pending=parts_pending;
+    aw_hand_swing_frame=hand_swing_frame;   /* ATTACK-TYPE-ANIMS-62: the arms' slash and thrust */
     aw_hand_werewolf=hand_werewolf;   /* WEREWOLF-BODY-63: the werewolf's arms, the bare hands' stance */
     aw_hand_were_sneak=hand_were_sneak;   /* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74: its paws while sneaking */
     aw_npc_were_model=npc_were_model;   /* NPC-WEREWOLF-NO-MODEL-66: the turned NPCs drawn with the werewolf set */
@@ -3472,6 +3644,7 @@ void AW_ViewInit(void) {
     aw_death_input_locked=AW_DeathLocked;
     aw_death_mouse=AW_ViewDeathMouse;   /* the death box's pointer (MSGBOX-NO-CURSOR-62) */
     aw_death_prompt_active=death_prompt_active;
+    {extern int (*aw_death_box_up)(void);aw_death_box_up=AW_DeathBoxShown;}   /* the screen line's "death" (aw_remote.c) */
     aw_view_frame=view_frame;aw_view_camera=AW_ViewCamera;aw_view_body=AW_ViewBody;aw_view_hide_hands=AW_ViewThirdPerson;
     aw_view_held=view_held;aw_view_torch_emitter=view_torch_emitter;aw_view_torch_light=view_torch_light;
     /* HELD-LIGHT-OWN-MODEL-61: the held light's place, flames and arm pose in both views */

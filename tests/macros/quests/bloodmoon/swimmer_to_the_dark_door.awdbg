@@ -1,0 +1,70 @@
+#% macro 1
+#% what: The Swimmer met on the Moesring coast at the Ritual of Water's stage 10 leads the player north across the open world to its point above the dark door, its escort ending there and stage 60 set
+#% title: The Swimmer's escort
+#% feature: quest-bloodmoon-main
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, journal-set, teleport, waypoint
+#% start: map seyda
+#% place: exterior bloodmoon cell "-27,24" region "Solstheim, Moesring Mountains" global -216162.7 200699.9 173.6 ref 8420845 object BM_horker_swim_UNIQUE
+#% place: exterior bloodmoon cell "-27,26" region "Solstheim, Moesring Mountains" global -219541.625 217412.188 0
+#% place: exterior bloodmoon cell "-27,26" region "Solstheim, Moesring Mountains" global -219541.6 217412.2 -2099.5 ref 8420566 object BM_KA_door_dark_SG
+#% expect: journal BM_Water = 60; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74: the Bloodmoon main quest's escort, The Ritual of Water (BM_Water), the AIEscort
+# across the open world (docs/FOLLOWERS.md; config/escort-table.json row script:swimmerScript:1). Not run in play yet.
+# THE MASTER'S ROWS (Bloodmoon.esm; ids and numbers, tools/escort_table.py):
+# - The Swimmer (BM_horker_swim_UNIQUE, reference 8420845) is placed in cell -27,24 (Solstheim, Moesring Mountains)
+#   at global -216162.7 200699.9 173.6; its script swimmerScript, at BM_Water 10 with the player within 256 units,
+#   sets stage 50 and starts AIEscort Player 0 -219541.625 217412.188 0 (no cell: the destination is a point of the
+#   open world, in cell -27,26, about 17000 units to the north);
+# - the point lies right above the dark door BM_KA_door_dark_SG (reference 8420566, global -219541.6 217412.2
+#   -2099.5, under the water); the script sets stage 60 when its escort is done (GetAIPackageDone) within 2100 units
+#   of that door.
+# An escort waits while the player is more than 250 units behind it (the original's keep-up distance; OpenMW
+# aiescort.cpp 77-125, engine/aga/src/aw_ambient.c AW_AmbientEscortStep), so the player keeps up with it: dbg goto
+# to the Swimmer again and again (run, the path grid where a cell has one; in the water the player swims), each time
+# GetAIPackageDone asked, until its escort is done. Before v0.0.76 an escort was left in the old area map when the
+# player walked on into the next one (ESCORT-LEFT-AT-REGION-CROSSING-76, filed from this work): whether this way
+# crosses an area map's border depends on a build's cut of the open world, which the run's map lines show.
+# Shortcuts: the known start (smoke/hors_new_game, character-preset); BM_Water set to 10 by the console (journal-set:
+# no kept save of the Bloodmoon line exists; stage 10 is the Skaal's asking); dbg tp id to the Swimmer (teleport: the
+# voyage to Solstheim is not the subject); dbg goto to keep up with it (waypoint: the player's own keys). The exterior
+# rows name no map: which area map holds each cell is a build's region cut (the run's own dbg pos lines name it).
+on death call quests/main/stop_on_event death
+call smoke/hors_new_game
+dbg logtofile swimmer-water
+dbg hud on
+assert journal BM_Water < 10
+echo swimmer: the Ritual of Water set to stage 10 by the console (a declared journal set)
+setjournalindex BM_Water 10
+waitfor journal BM_Water = 10 timeout 10
+echo swimmer: to The Swimmer by dbg tp id (a declared teleport)
+dbg tp id BM_horker_swim_UNIQUE
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+sleep 2
+dbg pos
+dbg screenshot swimmer-met
+waitfor journal BM_Water = 50 timeout 60
+"BM_horker_swim_UNIQUE"->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 2" timeout 10
+echo swimmer: after The Swimmer to its point above the dark door, -219541.625 217412.188 0
+until line "getaipackagedone -> 1" tries 60
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 8420845 run path
+waitfor line "goto: done" timeout 300
+sleep 2
+"BM_horker_swim_UNIQUE"->getaipackagedone
+end
+dbg pos
+dbg screenshot swimmer-arrived
+waitfor journal BM_Water = 60 timeout 60
+assert health > 0

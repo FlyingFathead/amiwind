@@ -42,33 +42,40 @@ static void pkg_of(long row,aw_ambient_pkg_t *p) {
 }
 int main(int argc,char **argv) {
     long size,rows;char line[1024];FILE *x;int checks=0;
+    /* SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69: which references take their record's package row: a script's
+     * placement and a debug spawn; never a summoned creature (it follows its caster), never a game file's reference */
+    assert(AW_AmbientMadeInPlay(0xF00000ul) && AW_AmbientMadeInPlay(0xF12345ul) && AW_AmbientMadeInPlay(0xFFFFFFul));
+    assert(AW_AmbientMadeInPlay(0xE10000ul) && AW_AmbientMadeInPlay(0xE100FFul) && !AW_AmbientMadeInPlay(0xE10100ul));
+    assert(!AW_AmbientMadeInPlay(0xE00000ul) && !AW_AmbientMadeInPlay(0xE000FFul));
+    assert(!AW_AmbientMadeInPlay(0) && !AW_AmbientMadeInPlay(172852ul) && !AW_AmbientMadeInPlay(0xEFFFFFul) &&
+           !AW_AmbientMadeInPlay(0x1000000ul));
     /* a third argument (AMBIENT-WALK-PER-AREA-60): a per-area table, its rows only (the decisions below need the
      * synthetic room's wanderer, which only one table holds) */
     assert(argc==3 || argc==4);
-    {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: a travel's walk ends of each kind as travel_end asks them (the arrival
-         * distance 16 map units, ten stuck steps) */
-        const float a=16.0f;
-        /* ARRIVED: at its point within the arrival distance, on routes (at the line: in) or straight; straight a hair
-         * outside it too (the walk's own length measure said it was in) */
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,15.9f*15.9f,a,0,10)==AW_AMBIENT_END_ARRIVED);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,a*a,a,0,10)==AW_AMBIENT_END_ARRIVED);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,1,16.5f*16.5f,a,0,10)==AW_AMBIENT_END_ARRIVED);
-        /* the routes' last point away from the target: no end, the last leg goes straight on */
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,16.01f*16.01f,a,0,10)==AW_AMBIENT_GO_ON);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,400.0f*400.0f,a,9,10)==AW_AMBIENT_GO_ON);
-        /* STUCK: the stuck steps reached on routes far from the target, or straight 12 units short of it; a flyer
-         * blocked on its straight leg; a flyer blocked on its routes goes straight on */
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,0,400.0f*400.0f,a,10,10)==AW_AMBIENT_END_STUCK);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,1,28.0f*28.0f,a,10,10)==AW_AMBIENT_END_STUCK);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,1,400.0f*400.0f,a,1,10)==AW_AMBIENT_END_STUCK);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,0,400.0f*400.0f,a,1,10)==AW_AMBIENT_GO_ON);
-        /* PROXIMITY and GROUND end where the walk is, on its routes too */
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_PROXIMITY,0,30.0f*30.0f,a,0,10)==AW_AMBIENT_END_PROXIMITY);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_GROUND,0,400.0f*400.0f,a,10,10)==AW_AMBIENT_END_GROUND);
+    {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: a travel's walk ends of each kind as travel_end asks them (v0.0.76: the
+         * arrival strictly within 8 map units, 32 original, OpenMW's PathFinder::update; before, 16 and at the line) */
+        const float a=AW_AMBIENT_TRAVEL_ARRIVE;
+        assert(a==8.0f);
+        /* ARRIVED: under the line, on routes or straight; at the line and over it: not in (strictly within) */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,7.99f*7.99f,a)==AW_AMBIENT_END_ARRIVED);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,a*a,a)==AW_AMBIENT_GO_ON);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,8.01f*8.01f,a)==AW_AMBIENT_GO_ON);
+        /* the straight leg asks only when its walk measured itself in (walk: strictly within, in the plane or in 3D) */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,1,7.99f*7.99f,a)==AW_AMBIENT_END_ARRIVED);
+        /* Mehra Milo in the Library of Vivec (map vpi011, reference 294923; the v0.0.74 release's main quest rung 9,
+         * console line 574): her routes' last point 14.13 map units (56.5 original) from her target. Before v0.0.76 the
+         * travel ended ARRIVED there (16 and at the line); now its last leg goes straight on to the target */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,14.13f*14.13f,a)==AW_AMBIENT_GO_ON);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,400.0f*400.0f,a)==AW_AMBIENT_GO_ON);
+        /* STUCK (the old end rule's give-up), PROXIMITY and GROUND end where the walk is, on its routes too */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,0,400.0f*400.0f,a)==AW_AMBIENT_END_STUCK);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,1,28.0f*28.0f,a)==AW_AMBIENT_END_STUCK);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_PROXIMITY,0,30.0f*30.0f,a)==AW_AMBIENT_END_PROXIMITY);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_GROUND,0,400.0f*400.0f,a)==AW_AMBIENT_END_GROUND);
         /* no reason: nothing ends */
-        assert(AW_AmbientTravelEnd(-1,1,0,a,0,10)==AW_AMBIENT_GO_ON);
-        assert(AW_AmbientTravelEnd(AW_AMBIENT_ENDS,1,0,a,0,10)==AW_AMBIENT_GO_ON);
-        /* the words the trace and the counters print */
+        assert(AW_AmbientTravelEnd(-1,1,0,a)==AW_AMBIENT_GO_ON);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_ENDS,1,0,a)==AW_AMBIENT_GO_ON);
+        /* the words the trace and the counters print, and what each means for the travel */
         assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_ARRIVED),"ARRIVED"));
         assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_PROXIMITY),"PROXIMITY"));
         assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_STUCK),"STUCK"));
@@ -77,7 +84,111 @@ int main(int argc,char **argv) {
         assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_DURATION),"DURATION"));
         assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_NOT_ENDED),"NOT-ENDED"));
         assert(!strcmp(AW_AmbientEndName(-1),"?") && !strcmp(AW_AmbientEndName(AW_AMBIENT_ENDS+1),"?"));
-        checks+=21;
+        assert(!strcmp(AW_AmbientEndOutcome(AW_AMBIENT_END_ARRIVED),"came to its target") &&
+               !strcmp(AW_AmbientEndOutcome(AW_AMBIENT_END_PROXIMITY),"came to its target") &&
+               !strcmp(AW_AmbientEndOutcome(AW_AMBIENT_END_STUCK),"gave up") &&
+               !strcmp(AW_AmbientEndOutcome(AW_AMBIENT_END_GROUND),"gave up") &&
+               !strcmp(AW_AmbientEndOutcome(AW_AMBIENT_END_INTERRUPTED),"replaced") &&
+               !strcmp(AW_AmbientEndOutcome(AW_AMBIENT_END_DURATION),"its time ran out") &&
+               !strcmp(AW_AmbientEndOutcome(AW_AMBIENT_NOT_ENDED),"running") &&
+               !strcmp(AW_AmbientEndOutcome(-1),"?") && !strcmp(AW_AmbientEndOutcome(AW_AMBIENT_ENDS+1),"?"));
+        checks+=24;
+    }
+    {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (v0.0.76): OpenMW's obstacle check on a travel (obstacle.cpp, the
+         * OpenMW 0.53 tree): a walker at 40 map units a second, thinks of 0.25 s (half its step is 5.0 map units) */
+        aw_ambient_obstacle_t o;float pos[3]={0,0,0},dest[3]={100,0,0},t=0,v[2];int i,r,first=-1,second=-1,give=-1,k;
+        AW_AmbientObstacleStart(&o);
+        assert(o.state==AW_OBSTACLE_INITIAL && o.dir==AW_AMBIENT_EVADE_WAYS-1 && o.rounds==0 && o.evasions==0);
+        /* its first think only notes where it stands */
+        assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1)==AW_OBSTACLE_WALK && o.state==AW_OBSTACLE_NORM);
+        /* the same-spot line: under half its step (4.99) is the same spot, at it (5.0) and over it (5.01) progress */
+        pos[0]=4.99f;assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,95,0,1)==AW_OBSTACLE_WALK && o.state==AW_OBSTACLE_CHECK);
+        AW_AmbientObstacleStart(&o);pos[0]=0;AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1);
+        pos[0]=5.0f;assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,95,0,1)==AW_OBSTACLE_WALK && o.state==AW_OBSTACLE_NORM);
+        pos[0]=10.01f;assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,90,0,1)==AW_OBSTACLE_WALK && o.state==AW_OBSTACLE_NORM);
+        /* the progress is measured from where the check began too: back and forth across the line is no progress */
+        pos[0]=4.0f;assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,96,0,1)==AW_OBSTACLE_WALK && o.state==AW_OBSTACLE_CHECK);
+        /* held still from the travel's first think: 1.5 s at the same spot (under it: walking on) */
+        AW_AmbientObstacleStart(&o);pos[0]=0;t=0;
+        for(i=0;i<200 && give<0;i++){
+            t+=.25f;r=AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1);
+            if(r==AW_OBSTACLE_SIDESTEP && o.duration==0){if(first<0)first=i;else if(second<0)second=i;}
+            if(r==AW_OBSTACLE_GIVE_UP)give=i;
+        }
+        /* the first evasion on the 7th think (1.75 s: its first think, then 1.5 s at the same spot), the next 2.5 s on
+         * (1 s side-stepping, then 1.5 s again); the old end rule gives up where the 8th would start: 19.25 s */
+        assert(first==6 && second==16 && give==76 && o.rounds==AW_AMBIENT_EVADE_ROUNDS && o.evasions==7);
+        assert(t==19.25f);
+        /* the timers at their lines: the side-step runs its 1 s (4 thinks), the check its 1.5 s (the think that began it
+         * counts its 0.25 s, then 5 more) */
+        AW_AmbientObstacleStart(&o);pos[0]=0;
+        for(i=0;i<7;i++)r=AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1);
+        assert(r==AW_OBSTACLE_SIDESTEP && o.state==AW_OBSTACLE_EVADE && o.dir==0 && o.duration==0);
+        for(i=0;i<3;i++)assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1)==AW_OBSTACLE_SIDESTEP);
+        assert(o.duration==.75f);
+        assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1)==AW_OBSTACLE_WALK && o.state==AW_OBSTACLE_NORM);
+        assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1)==AW_OBSTACLE_WALK && o.state==AW_OBSTACLE_CHECK);
+        for(i=0;i<4;i++)assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1)==AW_OBSTACLE_WALK);
+        assert(o.duration==1.5f-.25f);
+        assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,1)==AW_OBSTACLE_SIDESTEP && o.dir==1 && o.rounds==2);
+        /* the openmw end rule: never a give-up, the ways round and round (1000 s held still) */
+        AW_AmbientObstacleStart(&o);pos[0]=0;
+        for(i=0;i<4000;i++)assert(AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,100,0,0)!=AW_OBSTACLE_GIVE_UP);
+        assert(o.rounds==AW_AMBIENT_EVADE_ROUNDS && o.evasions==400 && o.dir==(400-1)%AW_AMBIENT_EVADE_WAYS);
+        /* a run starts over nearer its target by 16 map units (64 original) or more, or on another leg: give-up later */
+        for(k=0;k<4;k++){
+            float nearer=k==0?15.99f:k==1?16.0f:k==2?16.01f:0;int leg=k==3?1:0;
+            AW_AmbientObstacleStart(&o);pos[0]=0;give=-1;
+            for(i=0;i<200 && give<0;i++){
+                /* from the 4th evasion on (think 36), it stands NEARER its target (the goal only: it is held) */
+                float goal=i>=36?100-nearer:100;
+                r=AW_AmbientObstacleUpdate(&o,pos,dest,40,.25f,goal,i>=36?leg:0,1);
+                if(r==AW_OBSTACLE_GIVE_UP)give=i;
+            }
+            /* 15.99 nearer: the same run (19.25 s); 16 (at the line) and over it, or another leg: a new run from the
+             * 4th, so 7 more: the give-up where the 11th would start, 26.75 s */
+            assert(give==(k==0?76:106));
+        }
+        /* the seven ways in OpenMW's order (right and forward first), facing +x: right is -y */
+        AW_AmbientEvadeMove(0,1,0,10,v);assert(fabsf(v[0]-7.0710678f)<1e-4f && fabsf(v[1]+7.0710678f)<1e-4f);
+        AW_AmbientEvadeMove(1,1,0,10,v);assert(fabsf(v[0])<1e-6f && fabsf(v[1]+10)<1e-5f);
+        AW_AmbientEvadeMove(2,1,0,10,v);assert(fabsf(v[0]+7.0710678f)<1e-4f && fabsf(v[1]+7.0710678f)<1e-4f);
+        AW_AmbientEvadeMove(3,1,0,10,v);assert(fabsf(v[0]+10)<1e-5f && fabsf(v[1])<1e-6f);
+        AW_AmbientEvadeMove(4,1,0,10,v);assert(fabsf(v[0]+7.0710678f)<1e-4f && fabsf(v[1]-7.0710678f)<1e-4f);
+        AW_AmbientEvadeMove(5,1,0,10,v);assert(fabsf(v[0])<1e-6f && fabsf(v[1]-10)<1e-5f);
+        AW_AmbientEvadeMove(6,1,0,10,v);assert(fabsf(v[0]-7.0710678f)<1e-4f && fabsf(v[1]-7.0710678f)<1e-4f);
+        /* facing +y (any length of the facing): right is +x */
+        AW_AmbientEvadeMove(1,0,3,4,v);assert(fabsf(v[0]-4)<1e-5f && fabsf(v[1])<1e-6f);
+        AW_AmbientEvadeMove(7,1,0,10,v);assert(v[0]==0 && v[1]==0);
+        AW_AmbientEvadeMove(0,0,0,10,v);assert(v[0]==0 && v[1]==0);
+        assert(!strcmp(AW_AmbientObstacleName(AW_OBSTACLE_NORM),"walking") &&
+               !strcmp(AW_AmbientObstacleName(AW_OBSTACLE_CHECK),"same spot") &&
+               !strcmp(AW_AmbientObstacleName(AW_OBSTACLE_EVADE),"side-stepping") &&
+               !strcmp(AW_AmbientObstacleName(AW_OBSTACLE_STATES),"?"));
+        checks+=40;
+    }
+    {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (v0.0.76): Fargoth's walk to the census office's road in Seyda Neen
+         * (the macro mechanics/npc-ai/aitravel_ends_near, v0.0.74 release b4c5ce192: map seyda, exterior, base game):
+         * held 27.55 map units (110.2 original) short of his target, his box 16.625 high on each side of its middle,
+         * near the target for 1.77 s and 1 s at the same spot when the ten stuck steps ended his travel STUCK. Thinks of
+         * 0.1 s, as walk asks them: the near rule first, then the obstacle check. Now his walk goes on and ends PROXIMITY
+         * on the 3rd think, before any evasion. */
+        aw_ambient_obstacle_t o;float near=1.77f,pos[3]={0,0,0},dest[3]={27.55f,0,0};int i,r=AW_OBSTACLE_WALK,end=-1;
+        AW_AmbientObstacleStart(&o);AW_AmbientObstacleUpdate(&o,pos,dest,40,.1f,27.55f,-2,1);
+        for(i=0;i<10;i++)AW_AmbientObstacleUpdate(&o,pos,dest,40,.1f,27.55f,-2,1);
+        assert(o.state==AW_OBSTACLE_CHECK && fabsf(o.duration-1.0f)<1e-5f);
+        for(i=0;i<40 && end<0;i++){
+            if(AW_AmbientTravelNear(27.55f,16.625f,40*.1f,.1f,&near)){end=i;break;}
+            r=AW_AmbientObstacleUpdate(&o,pos,dest,40,.1f,27.55f,-2,1);
+            assert(r!=AW_OBSTACLE_GIVE_UP);
+        }
+        assert(end==2 && o.evasions==0);
+        /* the near line on Mehra Milo's numbers (her box 16.625 on each side of its middle; the end tolerance 16 map
+         * units, 64 original): under, at (near) and over (farther: the time starts over) */
+        near=1.95f;assert(AW_AmbientTravelNear(32.624f,16.625f,4,.1f,&near)==1);
+        near=1.95f;assert(AW_AmbientTravelNear(32.625f,16.625f,4,.1f,&near)==1);
+        near=1.95f;assert(AW_AmbientTravelNear(32.626f,16.625f,4,.1f,&near)==0 && near==0);
+        checks+=5;
     }
     {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: OpenMW's AiTravel end rule (aitravel.cpp 79-123) on a walk, ticks of
          * a quarter second, original units: a walker 30 units half high */
@@ -164,13 +275,22 @@ int main(int argc,char **argv) {
         strcpy(r.dialogue,"latest rumors");r.entry=4321;r.verdict=AW_SHADOW_QUALIFIED;r.left=0;
         r.target[0]=4400.5f;r.target[1]=1730.0f;r.target[2]=-64.0f;r.final[0]=4410.0f;r.final[1]=1781.0f;r.final[2]=-64.0f;
         r.plane=51.9f;r.half=64.0f;r.near_best=3.5f;r.openmw_at=6.25f;r.greeting=2.5f;r.seconds=9.0f;
-        r.stuck=10;r.stuck_steps=10;r.reason=AW_AMBIENT_END_STUCK;r.openmw=1;r.before=10;r.after=10;
+        r.stuck=7;r.stuck_steps=AW_AMBIENT_EVADE_ROUNDS;r.reason=AW_AMBIENT_END_STUCK;r.openmw=1;r.before=10;r.after=10;
         AW_AmbientTravelRecordLine(b,sizeof(b),&r);
-        assert(!strcmp(b,"travel STUCK: reference 294923 (test walker), ordered by the dialogue result of topic latest "
-                          "rumors, table entry 4321, script _dlg_17, journal TEST_quest 10 at the start, 10 now; target "
-                          "4400.5 1730.0 -64.0, at 4410.0 1781.0 -64.0 (original units): 51.9 left in the plane, half height "
-                          "64.0, stuck 10 of 10, near the target 3.50 s at most; OpenMW's end rule on this walk: QUALIFIED, "
-                          "would finish: yes, at 6.25 s (its timer); greeting 2.50 s; after 9.00 s: both done"));
+        assert(!strcmp(b,"travel STUCK (gave up): reference 294923 (test walker), ordered by the dialogue result of topic "
+                          "latest rumors, table entry 4321, script _dlg_17, journal TEST_quest 10 at the start, 10 now; "
+                          "target 4400.5 1730.0 -64.0, at 4410.0 1781.0 -64.0 (original units): 51.9 left in the plane, half "
+                          "height 64.0, 7 evasions in a row (the old end after 7), near the target 3.50 s at most; OpenMW's "
+                          "end rule on this walk: QUALIFIED, would finish: yes, at 6.25 s (its timer); greeting 2.50 s; "
+                          "after 9.00 s: both done"));
+        /* v0.0.76: the macros' verdict reads the outcome word (mechanics/npc-ai/aitravel_ends_near) */
+        r.reason=AW_AMBIENT_END_PROXIMITY;AW_AmbientTravelRecordLine(b,sizeof(b),&r);
+        assert(!strncmp(b,"travel PROXIMITY (came to its target): reference 294923 (",57));
+        r.reason=AW_AMBIENT_END_ARRIVED;AW_AmbientTravelRecordLine(b,sizeof(b),&r);
+        assert(!strncmp(b,"travel ARRIVED (came to its target): reference 294923 (",55));
+        r.reason=AW_AMBIENT_END_GROUND;AW_AmbientTravelRecordLine(b,sizeof(b),&r);
+        assert(!strncmp(b,"travel GROUND (gave up): reference 294923 (",43));
+        r.reason=AW_AMBIENT_END_STUCK;
         r.openmw=0;r.verdict=AW_SHADOW_NEAR_PENDING;r.left=1.25f;
         AW_AmbientTravelRecordLine(b,sizeof(b),&r);
         assert(strstr(b,"on this walk: NEAR_PENDING, 1.25 s of its timer left, would finish: no;") &&
@@ -181,9 +301,9 @@ int main(int argc,char **argv) {
         r.reason=AW_AMBIENT_NOT_ENDED;r.openmw=0;r.quest[0]=0;r.before=-1;r.script[0]=0;r.id[0]=0;r.dialogue[0]=0;r.entry=-1;
         r.verdict=AW_SHADOW_INTERRUPTED;
         AW_AmbientTravelRecordLine(b,sizeof(b),&r);
-        assert(strstr(b,"travel NOT-ENDED: reference 294923 (no record id), ordered by script none, journal none;") &&
+        assert(strstr(b,"travel NOT-ENDED (running): reference 294923 (no record id), ordered by script none, journal none;") &&
                strstr(b,"on this walk: INTERRUPTED, would finish: no;") && strstr(b,": both going"));
-        checks+=4;
+        checks+=7;
     }
     data=slurp(argv[1],&size);
     rows=AW_AmbientRowsSize(data,size);

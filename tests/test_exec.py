@@ -40,7 +40,7 @@ class ExecutorNativeTests(unittest.TestCase):
     def test_batches_run_on_frames_with_every_state_and_their_trace(self):
         native.NativeSourceTests().compile_run('aga_exec_test.c',
                                                [SRC / 'aw_exec.c', SRC / 'aw_exec_rules.c', SRC / 'aw_remote.c',
-                                                SRC / 'aw_script.c'],
+                                                SRC / 'aw_script.c', SRC / 'aw_scriptmenu_rules.c'],
                                                cflags=UBSAN)
 
 
@@ -96,7 +96,8 @@ class ExecutorWiringTests(unittest.TestCase):
         self.assertNotIn('AW_Script', code('host.c'))
         # the remote folder is looked in only while the remote console is on (no "insert volume" request elsewhere)
         body = script[script.index('static int find_file('):script.index('static int check_file(')]
-        self.assertLess(body.index('if(AW_RemoteLogging()){'), body.index('AW_RemotePath(path,size,sub);'))
+        # (IMAGE-SCRIPT-NAMES-OVER-30-76: each of the name and its image name, sub[0] and sub[1], is looked for so)
+        self.assertLess(body.index('if(AW_RemoteLogging()){'), body.index('AW_RemotePath(path,size,sub[i]);'))
         self.assertIn('\nPLAYTESTING|script|dbgscript|', (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8'))
 
     def test_the_executor_runs_after_the_remote_poll_and_before_the_command_buffer(self):

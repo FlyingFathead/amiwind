@@ -8,6 +8,9 @@
 #include "aw_levelup.h"
 #include "aw_iteminfo.h"
 #include "aw_menudelay.h"     /* TOOLKIT-LIVE-TEST-VIEW-73: dbg reader take and close wait dbg watchpace's reading pause */
+#include "aw_dial_links.h"    /* READER-BUTTON-WORDS-ILLEGIBLE-76: the dialogue's three golds, the scroll's buttons' */
+#include "aw_layout.h"       /* DBG-SCREEN-REPORT-73: the line of keys into the frame's record while one is made */
+#include "aw_screen.h"        /* DBG-SCREEN-REPORT-73: the reader's part of the screen report (AW_ReaderScreen) */
 int AW_PlayerInCombat(void);   /* aw_combat.c: a hostile fighter fights the player */
 /* READING-PAPER-BACKGROUNDS-75 (D3): the original's book and scroll paper (aw_ui.c "THE READING SCREENS' PAPER") */
 int AW_UIPaperOpen(void);
@@ -17,10 +20,27 @@ int AW_UIPaperButton(const char *name,int state,int x,int y,int *w,int *h);
 byte *AW_UIPaperPaletteInto(byte *out,const unsigned long *rgb,int n);
 int AW_UIBaseline(void);
 void AW_UIInksShown(const unsigned long *rgb,int n);
+/* READER-BUTTON-WORDS-ILLEGIBLE-76: the window inks and the reading letters at 13 to 15 (aw_ui.c) */
+int AW_UIInk(int k);
+byte *AW_UIInkPaletteInto(byte *out,const unsigned long *rgb,int n);
+int AW_UIReadingMeasure(int size,const char *text,int *ink_left,int *ink_width);
+int AW_UIReadingText(int size,int x,int base,const char *text,int color);
+extern qboolean keydown[256];              /* keys.c: a button held */
 extern byte *(*aw_reader_palette)(void);   /* aw_ui.c AW_UIMenuPalette asks it */
 static char text[8192],title[96];
 static unsigned short pages[512];
 static int page_count,page,active,action,result;
+/* READER-TITLE-SHOWN-TWICE-76: 1 when the first page shows TITLE above the text: only the words of someone speaking
+ * (AW_ReaderOpen: the old opening's two lines of the captain under his name, as the original's dialogue window names
+ * whom it shows). Never for a book or a scroll of the game (books.awb, and a note made from a book record,
+ * AW_ReaderOpenRecord): the original's book and scroll windows draw the text only (OpenMW 0.53 mwgui/bookwindow.cpp
+ * setPtr and scrollwindow.cpp setPtr pass the record's text, never its name), and 143 of the base game's 501 texts
+ * begin with their own name as their first line, so a heading of the name showed it twice (counted on the
+ * v0.0.76-dev2 build's books.awb, case and markup ignored: 123 of its 319 books and 20 of its 182 scrolls; 18 more
+ * begin with the name and more words, or with a part of it; 5 have it as a line among their next three, 14 somewhere
+ * else, and 321 nowhere). A text without its name in it loses nothing the original shows: the name stays on the
+ * pointer's prompt, in the inventory and in dbg reader status. */
+static int title_shown;
 /* READING-PAPER-BACKGROUNDS-75 (D3): the open text's paper: a book's two facing pages on the original's open book
  * (reading/spread.awi), or a scroll's or a note's one page on the original's scroll (reading/scroll.awi): the books.awb
  * entry's scroll flag (AWB_SCROLL, the record's BKDT), and every note of the generic reader (AW_ReaderOpen) */
@@ -46,9 +66,10 @@ static int scroll;
  *    columns; measured as the book's pages were): 3 pixels narrower on the left and 4 on the right than the open book,
  *    so the text keeps the book's margins from its own paper: from x 25 (16 + 9) wrapped at 271 (to 296, 304 - 8), the
  *    rows 5 pixels lower and the last 8 higher than the book's as its paper is (scroll_rows).
- *  - The buttons: the original's word pictures (reading/btn_*.awi) where the journal has them, Prev and Next only when
- *    there is a page that way; their text where the image has no picture, or for a word without one (Steal, Duties,
- *    Accept). The keys under them in the console's letters.
+ *  - The buttons: on a book the original's word pictures (reading/btn_*.awi) where the journal has them, Prev and Next
+ *    only when there is a page that way; their text where the image has no picture, or for a word without one (Steal,
+ *    Duties, Accept). On a scroll their words in the reading letters (scroll_button). The keys under them in the
+ *    console's letters.
  *  - A picture's card (BOOK-PICTURE-MARKER-SHOWN-67) in its page's text column, on either page of a book and on a
  *    scroll (card_draw). */
 #define READER_LEFT_X 22
@@ -68,6 +89,27 @@ enum {RB_PREV,RB_ACT,RB_CLOSE,RB_NEXT,RB_COUNT};
 static const struct {short x,y,w,h;const char *word,*text;} reader_buttons[RB_COUNT]={
     {14,READER_BUTTON_Y,36,16,"prev","Prev"},{60,READER_BUTTON_Y,40,16,"take","Take"},
     {196,READER_BUTTON_Y,36,16,"close","Close"},{270,READER_BUTTON_Y,32,16,"next","Next"}};
+/* READER-BUTTON-WORDS-ILLEGIBLE-76: THE SCROLL'S BUTTONS. The scroll and the book draw the same word pictures at the
+ * same size in the same boxes (btn_take 27x11, 66 pixels of ink; btn_close 28x12, 76; btn_next 26x11, 74; btn_prev
+ * 26x11, 71: v0.0.76-dev2's reading art), but under the scroll's boxes there is no paper: the scroll's paper ends at
+ * row 166 and rows 168 to 199 are its dark back (entry 208, 25,23,17; the boxes' mean luminance 0.009, against 0.49 to
+ * 0.54 for the book's, whose four boxes all lie on its pages). The pictures are the original's brown letters with light
+ * edges mixed toward the book's page, so on the back they read as hollow outlines. The original's scroll has no such
+ * row: its Take and Close lie on the scroll's own art at the top (OpenMW 0.53 openmw_scroll.layout). So on a scroll
+ * each button is its word in the reading letters at 13 (the journal's Cancel and Back), its ink centred in the
+ * unchanged box, its baseline at 183 (every letter at 13 from 11 rows above it to 4 below: rows 172 to 187, above the
+ * keys' line at 188), in the dialogue window's three golds, the maintainer's pick for text on a dark window
+ * (aw_dial_links.h): unlit the original's color_normal 202,165,96, under the pointer 238,221,170, held
+ * color_normal_pressed 243,237,221 (contrast against the back: 7.7, 13.3 and 15.3 to 1; the text buttons' old 103,65,27
+ * was 2.0). Steal, unlit, is the original's color_negative 200,60,30 (3.5 to 1; the book's red 170,32,18 is 2.5
+ * there). Of the four only 238,221,170 is in the game palette (entry 254, the menus' cream); the others' nearest
+ * entries are 41, 54 and 86 units away (a grey, the cream and a brown), so they are the window inks while a scroll is
+ * shown (reader_palette). Without the reading letters at 13 the word is drawn at 12, centred the same way. */
+#define SCROLL_BUTTON_SIZE 13
+#define SCROLL_BUTTON_BASE 183
+#define SCROLL_NEGATIVE_RGB 0xc83c1eUL     /* 200,60,30: Morrowind.ini [FontColor] color_negative */
+enum {SCROLL_INK_UNLIT,SCROLL_INK_PRESSED,SCROLL_INK_STEAL,SCROLL_INKS};
+static const unsigned long scroll_inks[SCROLL_INKS]={AW_DIAL_GOLD_UNLIT,AW_DIAL_GOLD_PRESSED,SCROLL_NEGATIVE_RGB};
 static char *book,book_take[24],book_close[24];
 static char book_id[BOOK_ID+1];   /* the open book's record id, or the generic reader's file stem (dbg reader) */
 static unsigned book_reference;
@@ -110,12 +152,29 @@ static void draw_art(const byte *p,int x,int y,int w,int h)
 #define READER_CARD 28        /* a card line's first byte: tools/book_pictures.py MARK */
 #define CARD_LINES 2          /* the lines a card takes: tools/book_pictures.py CARD_LINES */
 #define CARD_TEXT 40          /* its text, bytes: tools/book_pictures.py CARD_TEXT */
+/* BOOK-PICTURE-MARKER-SHOWN-67, v0.0.76-dev3: a picture small enough for the page at its tag's size is DRAWN IN THE
+ * TEXT, where the original draws it (the maintainer's design of 2026-12-20: the 96x96 seal of the writs drawn as it
+ * is; OpenMW 0.53 formatting.cpp ImageElement: at the tag's width and height, as a block of the text, aligned by the
+ * DIV or P before it). tools/prepare_books.py writes it as an inline line of its own (READER_PICTURE, the number, the
+ * width and the height on the page as three digits each, L, C or R, the card's text: tools/book_pictures.py inline)
+ * only when it fits every page at that size, and tools/build_aga.py install_books writes it for the page as
+ * bookart/NNN.awd (AWI1 at that size, READER_CLEAR where the paper shows through, never the paper's entries). On the
+ * page it takes inline_rows of its page's rows from 2 pixels above its first row's letters, as a card (whose 26 pixels
+ * take 2), keeps a card's 4 pixels to the next line's letters, and one that does not fit below the page's last line
+ * starts the next page, whole (the original's ImageElement::pageSplit); one wider than its column or taller than a page
+ * is a card. It is read when its page is drawn and freed when the page turns, a picture is shown full screen or the
+ * book closes (inline_free): nothing is resident beyond the pictures of the pages shown. Tab and a click on it show
+ * its original art full screen, as a card's. */
+#define READER_PICTURE 29     /* an inline line's first byte: tools/book_pictures.py INLINE_MARK */
+#define READER_CLEAR 255      /* an inline picture's transparent entry: tools/book_pictures.py TRANSPARENT */
 /* READING-PAPER-BACKGROUNDS-75 (D3) with BOOK-PICTURE-MARKER-SHOWN-67: on the paper a card takes CARD_LINES of its
  * page's rows (book_rows, scroll_rows: 14 apart) in its page's text column, the left or right page of a book or a
  * scroll's one (reader_page): its frame from 2 pixels above its first row's letters, CARD_H high (two rows less 2),
  * the column's width. Up to v0.0.75-dev12 a card had one place on the one white page (x 40, 240 wide, from row 37 + 14
  * a line), so on the open book it would have crossed the gutter. A page holds at most 11 rows (a book's 26 to 166, a
- * scroll's 31 to 157, 14 apart), so at most 5 cards; a screen shows at most two pages (SCREEN_CARDS). Every card text
+ * scroll's 31 to 157, 14 apart), so at most 5 cards; a screen shows at most two pages (SCREEN_CARDS: the pictures of a
+ * screen kept for Tab, a click and the inline pictures read; no book of the game has more than 4 on one screen, and a
+ * further inline picture there would be drawn as its frame and text). Every card text
  * the label table writes fits the narrowest column (the left page's 127 pixels): the widest, "Map: Red Mountain", is
  * 95 pixels in the image's book font and the card's longest second line, "No memory to show it", 113 (measured on the
  * v0.0.75-dev12 image). */
@@ -127,31 +186,105 @@ static void draw_art(const byte *p,int x,int y,int w,int h)
                                * original's scroll step (OpenMW mwgui/scrollwindow.cpp, 40 pixels) */
 #define VIEW_HINT 14          /* the keys' line at the foot of the screen */
 #define VIEW_HINT_FRAMES 60   /* frames the lettered view names its keys for when it opens */
-typedef struct{int number,x,y,w;char text[CARD_TEXT+1];}card_t;   /* X, Y, W: the frame's left, top and width */
+/* a picture of the pages shown: X, Y, W, H its card's frame (the column's width, CARD_H high) or, DRAWN, the inline
+ * picture's own place and size */
+typedef struct{int number,x,y,w,h,drawn;char text[CARD_TEXT+1];}card_t;
 static byte *view;            /* the picture shown full screen (AWI1), or NULL: the page is shown */
 static int view_number,view_lettered,view_map,view_card,view_x,view_y,view_frames,view_refused=-1,view_why;
-/* The card line at P: its number into *NUMBER, its text into LABEL (CARD_TEXT+1), the text after it returned; NULL
- * when P is no card line */
-static const char *card_at(const char *p,int *number,char *label)
+/* The picture line at P, a card line or an inline line: its number and text into C, its size on the page into *W and
+ * *H and its alignment ('L', 'C', 'R') into *ALIGN (0, 0 and 'L' for a card); the text after it returned; NULL when P
+ * is no picture line */
+static const char *picture_at(const char *p,card_t *c,int *w,int *h,int *align)
 {
-    int i;
-    if(p[0]!=READER_CARD || p[1]<'0' || p[1]>'9' || p[2]<'0' || p[2]>'9' || p[3]<'0' || p[3]>'9')return NULL;
-    for(i=0;i<CARD_TEXT && p[4+i]>=32 && p[4+i]<=126;i++)label[i]=p[4+i];
-    if(!i || (p[4+i] && p[4+i]!='\n'))return NULL;
-    label[i]=0;*number=(p[1]-'0')*100+(p[2]-'0')*10+(p[3]-'0');
-    return p+4+i+(p[4+i]=='\n');
+    int i,digits=p[0]==READER_CARD?3:p[0]==READER_PICTURE?9:0,v[9];
+    if(!digits)return NULL;
+    for(i=0;i<digits;i++){if(p[1+i]<'0' || p[1+i]>'9')return NULL;v[i]=p[1+i]-'0';}
+    *w=*h=0;*align='L';p+=1+digits;
+    if(digits==9){
+        if(*p!='L' && *p!='C' && *p!='R')return NULL;
+        *w=v[3]*100+v[4]*10+v[5];*h=v[6]*100+v[7]*10+v[8];*align=*p++;
+        if(!*w || !*h)return NULL;
+    }
+    for(i=0;i<CARD_TEXT && p[i]>=32 && p[i]<=126;i++)c->text[i]=p[i];
+    if(!i || (p[i] && p[i]!='\n'))return NULL;
+    c->text[i]=0;c->number=v[0]*100+v[1]*10+v[2];
+    return p+i+(p[i]=='\n');
 }
-/* the information box shows a card as its text in brackets (INVENTORY-ITEM-INFO-67) */
+/* the information box shows a card, and an inline picture, as its text in brackets (INVENTORY-ITEM-INFO-67) */
 static void cards_as_text(char *s)
 {
-    char card[CARD_TEXT+1];int number;size_t n;
-    while((s=strchr(s,READER_CARD))!=NULL){
-        if(!card_at(s,&number,card)){s++;continue;}
-        n=strlen(card);s[0]='[';memcpy(s+1,card,n);s[1+n]=']';
-        memmove(s+2+n,s+4+n,strlen(s+4+n)+1);s+=2+n;
+    card_t c;int w,h,align;size_t n,head;const char *next;
+    for(;*s;s++){
+        if((*s!=READER_CARD && *s!=READER_PICTURE) || !(next=picture_at(s,&c,&w,&h,&align)))continue;
+        n=strlen(c.text);head=(size_t)(next-s)-(next[-1]=='\n');   /* the line but its break */
+        s[0]='[';memcpy(s+1,c.text,n);s[1+n]=']';
+        memmove(s+2+n,s+head,strlen(s+head)+1);s+=1+n;
     }
 }
 static void view_free(void){if(view){free(view);view=NULL;}}
+/* the inline pictures read for the pages shown (bookart/NNN.awd): their numbers, their pictures (NULL: not read) and
+ * why (1 read, 0 not in this image, -1 no memory), in the order the pages draw them */
+static byte *inline_pictures[SCREEN_CARDS];
+static int inline_numbers[SCREEN_CARDS],inline_why[SCREEN_CARDS],inline_count;
+static void inline_free(void)
+{
+    int k;
+    for(k=0;k<inline_count;k++)if(inline_pictures[k]){free(inline_pictures[k]);inline_pictures[k]=NULL;}
+    inline_count=0;
+}
+/* Read inline picture NUMBER, W x H on the page, into a fresh allocation in *OUT: 1; 0 when the image has no such file
+ * or it is not that picture, -1 when there is no memory (*OUT NULL then) */
+static int inline_read(int number,int w,int h,byte **out)
+{
+    FILE *f=NULL;char path[24];byte head[8],*p;int n;
+    *out=NULL;
+    sprintf(path,"bookart/%03d.awd",number%1000);
+    n=COM_FOpenFile(path,&f);
+    if(!f)return 0;
+    if(n!=8+w*h || fread(head,1,8,f)!=8 || memcmp(head,"AWI1",4) || head[4]+(head[5]<<8)!=w ||
+       head[6]+(head[7]<<8)!=h){fclose(f);return 0;}
+    if(!(p=(byte *)AW_TryMalloc((size_t)n))){fclose(f);return -1;}
+    memcpy(p,head,8);
+    if(fread(p+8,1,(size_t)(n-8),f)!=(size_t)(n-8)){fclose(f);free(p);return 0;}
+    fclose(f);*out=p;return 1;
+}
+#define INLINE_UNREAD (-2)    /* inline_picture's why: not read yet (dbg reader status before the page is drawn) */
+#define INLINE_PAST 2         /* past the SCREEN_CARDS pictures a screen keeps: drawn as its frame and text */
+/* the inline picture C of the pages shown, read at its first draw while the pages are shown: its picture or NULL, why
+ * into *WHY (inline_read's, INLINE_UNREAD, INLINE_PAST); READ 0 only looks (dbg reader status) */
+static const byte *inline_picture(const card_t *c,int read,int *why)
+{
+    int k;
+    for(k=0;k<inline_count;k++)if(inline_numbers[k]==c->number){*why=inline_why[k];return inline_pictures[k];}
+    *why=!read?INLINE_UNREAD:INLINE_PAST;
+    if(!read || inline_count>=SCREEN_CARDS)return NULL;
+    inline_numbers[k]=c->number;inline_why[k]=inline_read(c->number,c->w,c->h,&inline_pictures[k]);inline_count++;
+    *why=inline_why[k];return inline_pictures[k];
+}
+/* why an inline picture is not drawn, for its frame and dbg reader status; NULL when it is or it was not tried */
+static const char *inline_refusal(int why){return why==-1?"No memory to show it":!why?"Not in this image":NULL;}
+/* the inline picture C drawn where the page shows it, its READER_CLEAR pixels leaving the paper; one not read is its
+ * card's frame at its place in INK, its text and why */
+static void inline_draw(const card_t *c,int ink)
+{
+    int why,row,col,x,y;const byte *p=inline_picture(c,1,&why),*line;const char *refusal;
+    if(!p){
+        AW_UIFill(c->x,c->y,c->w,1,ink);AW_UIFill(c->x,c->y+c->h-1,c->w,1,ink);
+        AW_UIFill(c->x,c->y,1,c->h,ink);AW_UIFill(c->x+c->w-1,c->y,1,c->h,ink);
+        AW_UITextBox(c->x,c->y+1,c->w,12,c->text,ink);
+        if((refusal=inline_refusal(why))!=NULL && c->h>=CARD_H)AW_UITextBox(c->x,c->y+13,c->w,12,refusal,ink);
+        return;
+    }
+    for(row=0;row<c->h;row++){
+        y=c->y+row;
+        if(y<0 || y>=(int)vid.height)continue;
+        line=p+8+row*c->w;
+        for(col=0;col<c->w;col++){
+            x=c->x+col;
+            if(x>=0 && x<(int)vid.width && line[col]!=READER_CLEAR)vid.buffer[y*vid.rowbytes+x]=line[col];
+        }
+    }
+}
 static int view_width(void){return view[4]+(view[5]<<8);}
 static int view_height(void){return view[6]+(view[7]<<8);}
 /* the screen the picture is shown in: all of it for the lettered view, above the keys' line for the original */
@@ -169,11 +302,12 @@ static void view_move(int dx,int dy)
 }
 /* Read picture NUMBER (LETTERED: its lettered view, else its original art) into a fresh allocation in place of the one
  * shown, centred: 1 when it is shown; 0 when the image has no such file or it is not a picture, -1 when there is no
- * memory (the view is closed then) */
+ * memory (the view is closed then). The inline pictures of the pages go first: the view hides the pages, and they are
+ * read again when the pages are drawn again. */
 static int view_load(int number,int lettered)
 {
     FILE *f=NULL;char path[24];byte head[8],*p;int n,w,h;
-    view_free();
+    view_free();inline_free();
     sprintf(path,"bookart/%03d.%s",number%1000,lettered?"awm":"awi");
     n=COM_FOpenFile(path,&f);
     if(!f)return 0;
@@ -249,7 +383,9 @@ static int book_defines(void)
     free(book);book=filled;
     return 1;
 }
-int AW_ReaderOpen(const char *stem,int on_take)
+/* a note of the generic reader (reading/STEM.txt: its title line, then its text), its first line shown as the first
+ * page's heading when SAID (READER-TITLE-SHOWN-TWICE-76: title_shown) */
+static int note_open(const char *stem,int on_take,int said)
 {
     char path[64],raw[8192],*body;
     int n,i;
@@ -260,15 +396,18 @@ int AW_ReaderOpen(const char *stem,int on_take)
     body=strchr(raw,'\n');if(!body || body-raw>95)return 0;
     *body++=0;book_free();strcpy(title,raw);expand(text,sizeof(text),body);
     scroll=1;   /* D3: a note, on the scroll */
+    title_shown=said;
     if(!paginate(text))return 0;
     strcpy(book_id,stem);book_reference=0;book_owned=0;
     AW_UIPaperOpen();   /* READING-PAPER-BACKGROUNDS-75 (D3): its paper, closed with it (reader_shut) */
     page=0;active=1;action=on_take;result=0;IN_AWClearButtons();return 1;
 }
-static void book_free(void){view_free();view_refused=-1;if(book){free(book);book=NULL;}}
+int AW_ReaderOpen(const char *stem,int on_take){return note_open(stem,on_take,1);}
+int AW_ReaderOpenRecord(const char *stem,int on_take){return note_open(stem,on_take,0);}
+static void book_free(void){view_free();inline_free();view_refused=-1;if(book){free(book);book=NULL;}}
 /* every way the reader closes: the text and a picture shown, the paper (READING-PAPER-BACKGROUNDS-75 D3: its bank, art
  * and letters go with it, and the palette hook gives the game's palette back), the held buttons */
-static void reader_shut(void){active=0;book_free();AW_UIPaperClose();IN_AWClearButtons();}
+static void reader_shut(void){active=0;book_free();AW_UIPaperClose();AW_UIInksShown(NULL,0);IN_AWClearButtons();}
 /* the pages a screen shows: a book's two facing ones, a scroll's one */
 static int reader_step(void){return scroll?1:2;}
 static unsigned long u32le(const byte *p){return (unsigned long)p[0]|((unsigned long)p[1]<<8)|((unsigned long)p[2]<<16)|((unsigned long)p[3]<<24);}
@@ -281,18 +420,24 @@ static void book_word(char *out,int size,const byte *raw,const char *fallback){
 /* READING-PAPER-BACKGROUNDS-75 (D3): page K of the open text from P (its first byte), laid out as it is drawn: its
  * side's place and width (a book's even pages on the left, odd on the right; a scroll's at SCROLL_X), every line at its
  * baseline by the rows (book_rows, scroll_rows, as aw_questbook.c AW_JournalViewLineY places the journal's), the title
- * as the first page's heading; a blank line at the top of a page is left out, one that does not fit ends the page,
+ * as the first page's heading only for a speaker's words (title_shown: READER-TITLE-SHOWN-TWICE-76; every book and scroll
+ * starts at its first line's row); a blank line at the top of a page is left out, one that does not fit ends the page,
  * and a form feed at a line's start ends it too. A card line (BOOK-PICTURE-MARKER-SHOWN-67) takes CARD_LINES rows and
- * is never split: one whose last row does not fit starts the next page, whole (a card first on a page always fits).
- * Draws the lines and cards in INK when INK is 0 or more; adds the page's cards to CARDS (NULL: none kept) at *N, at
- * most SCREEN_CARDS. Where the next page starts; NULL when a line cannot be laid out. */
+ * an inline picture inline_rows (its height), neither ever split: one whose last row does not fit starts the next page,
+ * whole (one first on a page always fits: an inline picture taller than the page, or wider than its column, is laid out
+ * as a card). Draws the lines, cards and inline pictures in INK when INK is 0 or more; adds the page's pictures to
+ * CARDS (NULL: none kept) at *N, at most SCREEN_CARDS. Where the next page starts; NULL when a line cannot be laid
+ * out. */
+/* the rows a picture H pixels high takes on a page of the rows S: tools/book_pictures.py inline_rows */
+static int inline_rows(const reader_rows_t *s,int h){return (h+2+s->text-1)/s->text;}
 static const char *reader_page(const char *p,int k,int ink,card_t *cards,int *n)
 {
     const reader_rows_t *s=scroll?&scroll_rows:&book_rows;
     int left=scroll || !(k&1),x=scroll?SCROLL_X:left?READER_LEFT_X:READER_RIGHT_X,
-        w=scroll?SCROLL_W:left?READER_LEFT_W:READER_RIGHT_W,y=0,top=1,heading=0,blank=0,at,base=AW_UIBaseline();
+        w=scroll?SCROLL_W:left?READER_LEFT_W:READER_RIGHT_W,y=0,top=1,heading=0,blank=0,at,base=AW_UIBaseline(),
+        pw,ph,align,rows;
     char line[160];const char *t,*before,*next;card_t c;
-    if(!k)for(t=title;*t;){   /* the title, wrapped at the page's width */
+    if(!k && title_shown)for(t=title;*t;){   /* a speaker's name, wrapped at the page's width */
         before=t;t=AW_UILine(t,w,line,sizeof(line));
         if(t==before)return NULL;
         at=top?s->first_heading:y+s->text;
@@ -301,13 +446,18 @@ static const char *reader_page(const char *p,int k,int ink,card_t *cards,int *n)
     }
     while(*p){
         if(*p=='\f'){p++;if(top)continue;break;}
-        if((next=card_at(p,&c.number,c.text))!=NULL){
+        if((next=picture_at(p,&c,&pw,&ph,&align))!=NULL){
             at=top?s->first_text:y+(blank?s->blank:heading?s->heading:s->text);
-            if(!top && at+(CARD_LINES-1)*s->text>s->last)break;
-            c.x=x;c.y=at-base-2;c.w=w;
-            if(ink>=0)card_draw(&c,ink);
+            /* drawn in the text when it fits its column and a page; else (or a card line) a card */
+            c.drawn=pw>0 && pw<=w && s->first_text+(inline_rows(s,ph)-1)*s->text<=s->last;
+            rows=c.drawn?inline_rows(s,ph):CARD_LINES;
+            if(!top && at+(rows-1)*s->text>s->last)break;
+            c.y=at-base-2;
+            if(c.drawn){c.w=pw;c.h=ph;c.x=x+(align=='C'?(w-pw)/2:align=='R'?w-pw:0);}
+            else{c.x=x;c.w=w;c.h=CARD_H;}
+            if(ink>=0){if(c.drawn)inline_draw(&c,ink);else card_draw(&c,ink);}
             if(cards && *n<SCREEN_CARDS)cards[(*n)++]=c;
-            y=at+(CARD_LINES-1)*s->text;top=0;heading=0;blank=0;p=next;
+            y=at+(rows-1)*s->text;top=0;heading=0;blank=0;p=next;
             continue;
         }
         before=p;p=AW_UILine(p,w,line,sizeof(line));
@@ -345,12 +495,12 @@ static int page_cards(card_t *cards)
     AW_UIBookEnd();
     return n;
 }
-/* the card of the N CARDS shown under the mouse (to its frame's last pixel), or -1 */
+/* the card or inline picture of the N CARDS shown under the mouse (to its last pixel), or -1 */
 static int card_under(const card_t *cards,int n)
 {
     int k;
     for(k=0;k<n;k++)if(mouse_x>=cards[k].x && mouse_x<cards[k].x+cards[k].w && mouse_y>=cards[k].y &&
-                       mouse_y<cards[k].y+CARD_H)return k;
+                       mouse_y<cards[k].y+cards[k].h)return k;
     return -1;
 }
 /* a key while a picture is shown: Esc, Enter or a click goes back to the pages; Tab switches between a map's
@@ -415,6 +565,7 @@ static int book_load(const char *id)
     fclose(f);book[size]=0;
     if(memchr(book,0,size) || !(nl=strchr(book,'\n')) || nl-book>95){book_free();return 0;}
     *nl=0;strcpy(title,book);memmove(book,nl+1,strlen(nl+1)+1);
+    title_shown=0;   /* READER-TITLE-SHOWN-TWICE-76: the text only, as the original's book and scroll windows */
     return 1;
 }
 /* The aw_book_reader hook (aw_inventory.c): E on a readable placed book. Reading is free; Take or Steal (owned, red)
@@ -466,6 +617,10 @@ static char *book_text(const char *id)
  * book read where it lies is proven by the placement the reader opened, not by a reader being open) */
 unsigned AW_ReaderReference(void);
 unsigned AW_ReaderReference(void){return active?book_reference:0;}
+/* BOOK-PICTURE-MARKER-SHOWN-67: the open book's, note's or scroll's record id, NULL none open (aw_winkeys.h: dbg
+ * inventory use reads a carried book's use by it) */
+const char *AW_ReaderOpenId(void);
+const char *AW_ReaderOpenId(void){return active?book_id:NULL;}
 /* 1, or with TAKE what the placed take answered (0: refused) */
 static int close_reader(int take)
 {
@@ -560,8 +715,21 @@ static void reader_command(void)
                            "Take or Close"):action==1?"Take or Close":action==2?"Duties or Close":
                    action==3?"Accept or Close":"Close only");
         n=page_cards(cards);
-        for(k=0;k<n;k++)Con_Printf("reader: picture %ld of the page: \"%s\" (picture %03ld)\n",(long)k+1,cards[k].text,
-                                   (long)cards[k].number);
+        for(k=0;k<n;k++){
+            int why;
+            if(!cards[k].drawn){
+                Con_Printf("reader: picture %ld of the page: \"%s\" (picture %03ld)\n",(long)k+1,cards[k].text,
+                           (long)cards[k].number);
+                continue;
+            }
+            /* an inline picture: its place and size in the text, and whether it is drawn there */
+            (void)inline_picture(&cards[k],0,&why);
+            Con_Printf("reader: picture %ld of the page: \"%s\" (picture %03ld), in the text %ldx%ld at %ld,%ld, %s\n",
+                       (long)k+1,cards[k].text,(long)cards[k].number,(long)cards[k].w,(long)cards[k].h,(long)cards[k].x,
+                       (long)cards[k].y,why==1?"drawn":why==INLINE_UNREAD?"not drawn yet":
+                       why==-1?"not drawn: no memory to show it":!why?"not drawn: not in this image":
+                       "not drawn: past the pictures a screen keeps");
+        }
         if(view)Con_Printf("reader: shown: picture %03ld, %s %ldx%ld at %ld,%ld\n",(long)view_number,
                            view_lettered?"lettered map":"original art",(long)view_width(),(long)view_height(),
                            (long)view_x,(long)view_y);
@@ -637,19 +805,48 @@ static const char *reader_button_word(int k,const char **words)
     if(k==RB_CLOSE && book_close[0])*words=book_close;
     return reader_buttons[k].word;
 }
-/* draws button K: its picture centred in its box (over while the pointer is on it), else its text in COLOUR (Steal in
- * the journal index's hover red, 170,32,18: a fixed entry of the paper's bank, exact while the paper is shown) */
+/* button K's state: 0 unlit, 1 under the pointer, 2 held there (the left button down: READER-BUTTON-WORDS-ILLEGIBLE-76,
+ * the pictures' third row and the scroll's third gold). A click acts when pressed (AW_ReaderKey), so a page button
+ * shows held while the button stays down after its page turned; Take and Close have closed the reader by then. */
+static int reader_button_state(int k){return !reader_button_at(k)?0:keydown[K_MOUSE1]?2:1;}
+/* draws a book's button K: its picture centred in its box in its state, else its text in COLOUR (Steal in the journal
+ * index's hover red, 170,32,18: a fixed entry of the paper's bank, exact while the paper is shown) */
 static void reader_button(int k,int colour)
 {
     const char *words,*word=reader_button_word(k,&words);int w,h;
     if(word && AW_UIPaperButton(word,-1,0,0,&w,&h)){
-        AW_UIPaperButton(word,reader_button_at(k),reader_buttons[k].x+(reader_buttons[k].w-w)/2,reader_buttons[k].y,NULL,NULL);
+        AW_UIPaperButton(word,reader_button_state(k),reader_buttons[k].x+(reader_buttons[k].w-w)/2,reader_buttons[k].y,
+                         NULL,NULL);
         return;
     }
     AW_UIText(reader_buttons[k].x,reader_buttons[k].y+2,words,k==RB_ACT && action==BOOK_ACTION && book_owned?
               AW_UIColor(170,32,18):colour);
 }
+/* READER-BUTTON-WORDS-ILLEGIBLE-76: draws a scroll's button K, its word in the reading letters at SCROLL_BUTTON_SIZE,
+ * its ink centred in its box, on SCROLL_BUTTON_BASE, in its state's gold (Steal unlit in color_negative); else the word
+ * at 12, centred the same way by its pen width */
+static void scroll_button(int k)
+{
+    const char *words;int state=reader_button_state(k),colour,left,width;
+    (void)reader_button_word(k,&words);
+    colour=state==2?AW_UIInk(SCROLL_INK_PRESSED):
+           state==1?AW_UIColor((int)(AW_DIAL_GOLD_OVER>>16)&255,(int)(AW_DIAL_GOLD_OVER>>8)&255,(int)AW_DIAL_GOLD_OVER&255):
+           AW_UIInk(k==RB_ACT && action==BOOK_ACTION && book_owned?SCROLL_INK_STEAL:SCROLL_INK_UNLIT);
+    if(AW_UIReadingMeasure(SCROLL_BUTTON_SIZE,words,&left,&width) &&
+       AW_UIReadingText(SCROLL_BUTTON_SIZE,reader_buttons[k].x+(reader_buttons[k].w-width)/2-left,SCROLL_BUTTON_BASE,
+                        words,colour))return;
+    AW_UIText(reader_buttons[k].x+(reader_buttons[k].w-AW_UIWidth(words))/2,SCROLL_BUTTON_BASE-AW_UIBaseline(),words,
+              colour);
+}
+static int reader_key(int key);
+/* a key while the reader is open (reader_key); a page turn frees the inline pictures of the pages it leaves */
 int AW_ReaderKey(int key)
+{
+    int was=page,r=reader_key(key);
+    if(page!=was)inline_free();
+    return r;
+}
+static int reader_key(int key)
 {
     card_t cards[SCREEN_CARDS];int n,k;
     if(!active || key_dest!=key_game)return 0;
@@ -697,15 +894,20 @@ int AW_ReaderKey(int key)
     return 1;
 }
 /* READING-PAPER-BACKGROUNDS-75 (D3): the reader's screen palette (aw_ui.c AW_UIMenuPalette, view.c V_UpdatePalette):
- * the palette in use with the paper's bank written in while the reader shows a page in the game, NULL otherwise (an
- * image without the paper, the console, a menu): the game's own palette is never written. A picture shown full screen
- * (BOOK-PICTURE-MARKER-SHOWN-67) is on the game's palette: tools/book_pictures.py original_art may use any entry but
- * the window inks, the bank's 225-253 among them, so under the paper's colours its pixels there would show paper. */
+ * the palette in use with the paper's bank written in while the reader shows a page in the game, NULL otherwise (the
+ * console, a menu; a book in an image without the paper): the game's own palette is never written. A scroll's also has
+ * its buttons' three inks (READER-BUTTON-WORDS-ILLEGIBLE-76: scroll_inks), with the paper or without it. A picture
+ * shown full screen (BOOK-PICTURE-MARKER-SHOWN-67) is on the game's palette: tools/book_pictures.py original_art may use
+ * any entry but the window inks, the bank's 225-253 among them, so under the paper's colours its pixels there would
+ * show paper. */
 static byte reader_palette_bytes[768];
 static byte *reader_palette(void)
 {
-    static const unsigned long no_inks[1]={0};
-    return active && !view && key_dest==key_game?AW_UIPaperPaletteInto(reader_palette_bytes,no_inks,0):NULL;
+    static const unsigned long no_inks[1]={0};byte *p;
+    if(!active || view || key_dest!=key_game)return NULL;
+    if(!scroll)return AW_UIPaperPaletteInto(reader_palette_bytes,no_inks,0);
+    p=AW_UIPaperPaletteInto(reader_palette_bytes,scroll_inks,SCROLL_INKS);
+    return p?p:AW_UIInkPaletteInto(reader_palette_bytes,scroll_inks,SCROLL_INKS);
 }
 /* D3: the paper, else (an image made before it) plain pages of the same shape */
 static void reader_background(void)
@@ -730,11 +932,17 @@ void AW_ReaderDraw(void)
     /* READING-PAPER-BACKGROUNDS-75 (D3): the paper, the page or the two facing pages shown with their cards, the
      * buttons (one book font pair for the screen) */
     reader_background();
-    AW_UIInksShown(NULL,0);   /* no window ink of its own: the letters' edges mix toward the paper as it is shown */
+    /* a book has no window ink of its own: the letters' edges mix toward the paper as it is shown; a scroll's buttons'
+     * golds are its inks (READER-BUTTON-WORDS-ILLEGIBLE-76), set before any letter as the journal sets its own */
+    if(scroll)AW_UIInksShown(scroll_inks,SCROLL_INKS);
+    else AW_UIInksShown(NULL,0);
     ink=AW_UIColor(0,0,0);
     AW_UIBookBegin();
     for(k=page;k<page+reader_step() && k<page_count;k++)reader_page(body_text()+pages[k],k,ink,NULL,NULL);
-    for(k=0;k<RB_COUNT;k++)if(reader_button_shown(k))reader_button(k,AW_UIColor(103,65,27));
+    for(k=0;k<RB_COUNT;k++)if(reader_button_shown(k)){
+        if(scroll)scroll_button(k);
+        else reader_button(k,AW_UIColor(103,65,27));
+    }
     AW_UIBookEnd();
     /* the keys under the buttons in the console's letters (as the journal's line): the screen, Take or Steal by the
      * use key, the action's Enter, Close */
@@ -750,5 +958,50 @@ void AW_ReaderDraw(void)
                (long)(page_count+reader_step()-1)/reader_step(),line[0]?"  ":"",line,book_close[0]?book_close:"Close");
     AW_UIFill(5,188,310,12,AW_UIColor(29,23,17));
     for(k=0;keys[k] && 8+(k+1)*AW_ConsoleCharWidth()<=314;k++)AW_ConsoleCharacter(8+k*AW_ConsoleCharWidth(),190,(unsigned char)keys[k]);
+    /* DBG-SCREEN-REPORT-73: the line as drawn, one text, while the screen report records the frame (NULL in play) */
+    if(AW_LayoutRecording && k){keys[k]=0;AW_LayoutRecord(AW_LAYOUT_TEXT,8,190,k*AW_ConsoleCharWidth(),AW_ConsoleCharHeight(),keys);}
     if(!AW_UICursor(mouse_x,mouse_y)){AW_UIFill(mouse_x,mouse_y,2,6,ink);AW_UIFill(mouse_x,mouse_y,6,2,ink);}
+}
+/* DBG-SCREEN-REPORT-73 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the reader's part of the screen report: the screen
+ * (book, the paper over the whole screen; its title the text's), its pointer, and its targets from the rectangles
+ * AW_ReaderKey tests: the buttons shown (button:prev, the action's button by its word: button:take, button:steal,
+ * button:duties, button:accept; button:close, button:next, with the keys that do the same) and the picture cards of the
+ * pages shown (card:N, N the card's number; Tab opens the first), an inline picture as one at its own place and size
+ * (BOOK-PICTURE-MARKER-SHOWN-67: a click on it shows it full screen as a card's). A click on a page's left or right
+ * half turns the page
+ * as Prev and Next do; those halves are not targets (a card lies on them). While a picture is shown full screen it takes
+ * every key and click back to the pages: no target. The page lines and the buttons' words are the frame's own texts. */
+static int reader_pointer_in(const int r[4]){
+    return mouse_x>=r[0] && mouse_x<r[0]+r[2] && mouse_y>=r[1] && mouse_y<r[1]+r[3];}
+void AW_ReaderScreen(const aw_screen_sink_t *k)
+{
+    static const int full[4]={0,0,320,200};
+    card_t cards[SCREEN_CARDS];int i,n,r[4];const char *words,*key;char id[24],number[8];
+    if(!active || k->window(k->report,"book",title[0]?title:NULL,1,full)<0)return;
+    k->pointer(k->report,"book",mouse_x,mouse_y,0);
+    if(view || key_dest!=key_game)return;
+    for(i=0;i<RB_COUNT;i++){
+        if(!reader_button_shown(i))continue;
+        reader_button_word(i,&words);
+        Q_snprintf(id,sizeof(id),"%s",i==RB_PREV?"prev":i==RB_NEXT?"next":i==RB_CLOSE?"close":words);
+        key=i==RB_PREV?"Left":i==RB_NEXT?"Right":i==RB_CLOSE?"Esc":"Enter";
+        r[0]=reader_buttons[i].x;r[1]=reader_buttons[i].y;r[2]=reader_buttons[i].w;r[3]=reader_buttons[i].h;
+        k->target(k->report,"book","button","button",id,r,words,NULL,1,reader_button_at(i),0,key);
+    }
+    n=page_cards(cards);
+    for(i=0;i<n;i++){
+        r[0]=cards[i].x;r[1]=cards[i].y;r[2]=cards[i].w;r[3]=cards[i].h;   /* card_under: to its last pixel */
+        Q_snprintf(number,sizeof(number),"%d",cards[i].number);
+        k->target(k->report,"book","card","card",number,r,cards[i].text,NULL,1,reader_pointer_in(r),0,i?NULL:"Tab");
+    }
+}
+/* its change mark for the push: the page, the buttons shown, a picture shown */
+unsigned long AW_ReaderScreenMark(void)
+{
+    unsigned long m=2166136261UL;int v[7],i;
+    if(!active)return 0;
+    v[0]=page;v[1]=page_count;v[2]=action;v[3]=view!=NULL;v[4]=view?view_number:0;v[5]=book_owned;
+    v[6]=action==BOOK_ACTION && take_allowed();
+    for(i=0;i<7;i++)m=(m^(unsigned long)v[i])*16777619UL;
+    return m|1UL;
 }

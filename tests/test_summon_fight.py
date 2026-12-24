@@ -71,9 +71,10 @@ class HitAttempts(unittest.TestCase):
         strike = body(combat, 'static void player_strike(edict_t *p) {', 'AW_CombatSwingClaws(')
         self.assertLess(strike.index('if(aw_combat_pc_hit)aw_combat_pc_hit(t);'),
                         strike.index('if(aw_combat_hit_attempt)aw_combat_hit_attempt(p,t);'))
-        # a harmful spell: where it lands, its caster on the one it landed on (spelleffects.cpp 365-368)
-        land = body(code('aw_mwhost.c'), 'int AW_MwscriptLandFrom(edict_t *caster,', 'AW_MwvmStateChanged();\n    return k;')
-        self.assertIn('if(harmful)summon_hit_attempt(caster?caster:sv_player,on_player?sv_player:target);', land)
+        # a harmful spell: where it lands, its caster on the one it landed on (spelleffects.cpp 365-368), never on the
+        # caster itself (367: target != caster; SPELL-EFFECTS-57: its own effects a Reflect sent back)
+        land = body(code('aw_mwhost.c'), 'int AW_MwscriptLandFrom(edict_t *caster,', 'AW_MwvmStateChanged();\n')
+        self.assertIn('if(harmful && !own)summon_hit_attempt(caster?caster:sv_player,on_player?sv_player:target);', land)
 
     def test_the_records(self):
         host = code('aw_mwhost.c')

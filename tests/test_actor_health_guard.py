@@ -178,6 +178,7 @@ src/aw_save.c AW_SaveSpawn health 2 | a role the builder made (no reference, no 
 src/aw_save.c encode_world health 1 | the player
 src/aw_save.c row_of health 1 | a role the builder made (no reference, no record): its own row holds its health
 src/aw_save.c save_not_allowed health 1 | the player
+src/aw_savecmd.c check_list health 1 | the player (dbg savecheck list: the bars part)
 src/aw_savecmd.c check_take health 1 | the player (dbg savecheck: the bars part)
 src/aw_scene.c AW_SceneLoadRoom health 1 | the player
 src/aw_scene.c AW_SceneShot health 1 | the player

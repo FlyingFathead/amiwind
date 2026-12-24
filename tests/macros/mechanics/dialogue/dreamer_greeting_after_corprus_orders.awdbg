@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A Dreamer talked to after Caius's corprus orders: its first greeting and its next are the master's Greeting 1 rows for A2_3_CorprusCure 1 or more
+#% title: Dreamer greets after orders
 #% feature: dialogue
 #% register: NPC-DREAMER-GREETING-DEFAULT-42
 #% todo: SLEEPERS-AWAKE-IN-PLAY-74

@@ -5,11 +5,11 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75-dev13 |
-| Last checked | 22 December 2026, in v0.0.75-dev13, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75-dev13. |
+| Last checked | 23 December 2026, in v0.0.76-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 23 December 2026, in v0.0.76-dev2, in play, the fault not seen (time not recorded). |
 | Filed | By the developer, on 22 December 2026 at 00:11 UTC, in v0.0.75 |
 | Closed | Not closed |
-| Where | Seyda Neen and Balmora, the same camera spot on each visit (no HUD picture: the session's fixed camera marks); the engine's memory over map changes |
+| Where | Seyda Neen and Balmora, the same camera spot on each visit (no HUD picture: the session's fixed camera marks); the engine's memory over map changes; reproduced by the automated run of the macro mechanics/performance/fast_ram_repeat_visits_level (tests/macros/mechanics/performance/fast_ram_repeat_visits_level.session, the step at line 1; page docs/MACROS.md) |
 | Map | `seyda` (exterior, the base game; map file `Morrowind.esm`) |
 | Coordinates | not recorded |
 | First noticed | 22 December 2026, in v0.0.75-dev13 |
@@ -26,6 +26,23 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a session | v0.0.76-dev2 (84e7854) | 2026-12-23 | the macro mechanics/performance/fast_ram_repeat_visits_level at 32 MB Fast: four rounds of Seyda Neen (cell -2,-9) and Balmora, the memory census at the end of each visit | after the first visit the free Fast RAM holds: Seyda Neen 2219 KiB in rounds 2 to 4, Balmora 2220 KiB in rounds 1 to 3 and 2188 KiB in round 4; the largest block stays at 2132 KiB from the end of the first visit on |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-22: reported in v0.0.75-dev13
+- 2026-12-23: confirmed in play: a session, v0.0.76-dev2 (84e7854); the macro mechanics/performance/fast_ram_repeat_visits_level at 32 MB Fast: four rounds of Seyda Neen (cell -2,-9) and Balmora, the memory census at the end of each visit: after the first visit the free Fast RAM holds: Seyda Neen 2219 KiB in rounds 2 to 4, Balmora 2220 KiB in rounds 1 to 3 and 2188 KiB in round 4; the largest block stays at 2132 KiB from the end of the first visit on
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

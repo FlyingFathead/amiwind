@@ -202,13 +202,19 @@ class AmbientTraceSourceTests(unittest.TestCase):
         ambient = code('aw_ambient.c')
         self.assertNotRegex(ambient, r'travel_end\(s\)|follow_done\(s\)')
         walk = function(ambient, 'static void walk(slot_t *s,float dt) {')
-        self.assertEqual(walk.count('travel_end(s,AW_AMBIENT_END_ARRIVED);'), 2)       # a flyer's and a walker's point
-        self.assertEqual(walk.count('travel_end(s,AW_AMBIENT_END_STUCK);'), 2)         # a blocked flyer, the stuck steps
-        # the near end (AW_AmbientTravelNear: 2 s near the target) and a travel's waits for its ground, each by its name
+        # a flyer's and a walker's last route point, and (v0.0.76) the straight leg strictly within its arrival
+        self.assertEqual(walk.count('travel_end(s,AW_AMBIENT_END_ARRIVED);'), 3)
+        # the old end rule's give-up after the obstacle check's rounds (v0.0.76): a flyer's, and a walker's (GROUND when
+        # its last step waited for its ground); the ten stuck steps end no travel any more
+        self.assertEqual(walk.count('travel_end(s,AW_AMBIENT_END_STUCK);'), 1)
+        self.assertEqual(walk.count('travel_end(s,s->waited?AW_AMBIENT_END_GROUND:AW_AMBIENT_END_STUCK);'), 1)
+        self.assertEqual(walk.count('AW_OBSTACLE_GIVE_UP'), 2)
+        # the near end (AW_AmbientTravelNear: 2 s near the target), by its name
         self.assertEqual(walk.count('st.travels_near++;travel_end(s,AW_AMBIENT_END_PROXIMITY);return;}'), 1)
-        self.assertEqual(walk.count('if(++s->stuck>=STUCK_STEPS){st.stuck++;travel_end(s,AW_AMBIENT_END_GROUND);}'), 1)
+        self.assertNotIn('STUCK_STEPS){st.stuck++;travel_end', walk)
         end = function(ambient, 'static void travel_end(slot_t *s,int cause) {')
-        self.assertIn('int why=AW_AmbientTravelEnd(cause,s->manual_walk,dx*dx+dy*dy,ARRIVE,s->stuck,STUCK_STEPS);', end)
+        self.assertIn('int why=AW_AmbientTravelEnd(cause,s->manual_walk,dx*dx+dy*dy+(flyer?dz*dz:0),'
+                      'AW_AMBIENT_TRAVEL_ARRIVE);', end)
         self.assertLess(end.index('package_end(s,why,NULL);'), end.index('s->travel=2;'))
         done = function(ambient, 'static void follow_done(slot_t *s,int reason,const char *how) {')
         self.assertLess(done.index('package_end(s,reason,how);'), done.index('s->travel=2;'))

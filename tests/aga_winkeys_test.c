@@ -4,7 +4,7 @@
  * Tab steps the category tabs, Home and the Down arrow move the selection, the use key does the selected row's one
  * action, Esc closes, a box over the list answers first; aw_statswin.c magic_key: the Up and Down arrows move the cursor,
  * Enter selects the row to cast). The words work them only by their keys: every change below comes from a key the
- * stand-in was given. Checked: a potion drunk COUNT times, a scroll cast and a ring put on, by id and by name; every refusal by kind
+ * stand-in was given. Checked: a potion drunk COUNT times, a scroll cast, a book read and a ring put on, by id and by name; every refusal by kind
  * (not carried, none left, not usable, not equippable, already worn, the window's own refusal, not listed, no casting)
  * with the window closed after it; a key that does not do what it should, a box over the list and a window that will
  * not close fail the word; the Magic window's selection of a scroll and of a spell; the words' arguments. */
@@ -21,6 +21,7 @@ typedef struct {const char *id,*name;long count;int kind;} fake_item_t;
 typedef struct {
     int open,selected,category,box,refuse_use,stuck,close_stuck,keys[256],nkeys;
     const char *cast_refusal,*answer;int script_takes,no_cast;   /* a scroll's use (aw_cast.c inventory_cast) */
+    const char *reading,*other;int in_fight,no_read;              /* a book's use (aw_worldui.c inventory_action) */
     fake_item_t item[ITEMS];char notice[80];
     char said[4096];
 } fake_inv_t;
@@ -57,6 +58,7 @@ static int inv_worn(void *c,const char *id){
 static const char *inv_notice(void *c){return ((fake_inv_t *)c)->notice;}
 static const char *inv_answer(void *c){fake_inv_t *f=(fake_inv_t *)c;const char *a=f->answer;f->answer=NULL;return a;}
 static const char *inv_use_key(void *c){(void)c;return "E";}
+static const char *inv_reading(void *c){return ((fake_inv_t *)c)->reading;}
 static const char *no_use_key(void *c){(void)c;return "";}
 static void inv_press(void *c,int key){
     fake_inv_t *f=(fake_inv_t *)c;int rows[ITEMS],n;fake_item_t *it;
@@ -85,6 +87,12 @@ static void inv_press(void *c,int key){
             if(f->no_cast)break;
             f->answer=f->cast_refusal?f->cast_refusal:"";
             if(!f->cast_refusal)it->count--;
+        }else if(it->kind==AW_WINKEYS_KIND_READ){   /* its script first, no reading in a fight, else the window closes
+                                                       and the reader opens it */
+            if(f->script_takes)break;
+            if(f->in_fight){strcpy(f->notice,"You cannot read during battle.");break;}
+            f->open=0;
+            if(!f->no_read)f->reading=f->other?f->other:it->id;
         }else if(it->kind==AW_WINKEYS_KIND_WORN){it->kind=AW_WINKEYS_KIND_EQUIP;snprintf(f->notice,sizeof(f->notice),"Unequipped %s",it->name);}
         break;
     }
@@ -106,7 +114,7 @@ static void inv_fill(fake_inv_t *f,aw_winkeys_inventory_t *w){
     memset(w,0,sizeof(*w));
     w->ctx=f;w->rows=inv_rows;w->row=inv_row;w->selected=inv_selected;w->category=inv_category;w->kind=inv_kind;
     w->box=inv_box;w->carried=inv_carried;w->worn=inv_worn;w->notice=inv_notice;w->use_key=inv_use_key;
-    w->press=inv_press;w->say=inv_say;w->cast_answer=inv_answer;
+    w->press=inv_press;w->say=inv_say;w->cast_answer=inv_answer;w->reading=inv_reading;
 }
 static int count_keys(const fake_inv_t *f,int key){int i,n=0;for(i=0;i<f->nkeys;i++)n+=f->keys[i]==key;return n;}
 
@@ -138,7 +146,41 @@ static void inventory_tests(void){
     /* not usable: a ring (Equip), an apparatus (a window of its own); no use key pressed */
     inv_fill(&f,&w);
     CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"a_ring",1)==AW_WINKEYS_REFUSED && !f.open && !count_keys(&f,AW_WINKEYS_KEY_USE));
-    CHECK(strstr(f.said,"inventory: use: REFUSED: not usable: a_ring (\"A Ring\")'s action is Equip, not a drink, a meal or a scroll's cast"));
+    CHECK(strstr(f.said,"inventory: use: REFUSED: not usable: a_ring (\"A Ring\")'s action is Equip, not a drink, a meal, a "
+                        "scroll's cast or a read"));
+    /* BOOK-PICTURE-MARKER-SHOWN-67: a book: E once, the window closed by its use, the reader showing it; in a fight the
+     * window's line and nothing opened; its script keeping the window; a key that opened nothing, or another book; one a
+     * word; no reader to ask. Before, every book was refused as not usable. */
+    inv_fill(&f,&w);
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"Progress of Truth",1)==AW_WINKEYS_DONE && !f.open && f.item[3].count==1);
+    CHECK(!strcmp(f.said,"inventory: use: done: 1 bk_progressoftruth (\"Progress of Truth\") with the inventory window's own "
+                         "keys (row 4 of 6, All; E), carried 1 -> 1; the reader opened it; the inventory window closed\n"));
+    CHECK(count_keys(&f,AW_WINKEYS_KEY_USE)==1 && !count_keys(&f,AW_WINKEYS_KEY_CLOSE) && f.reading==f.item[3].id);
+    inv_fill(&f,&w);f.in_fight=1;
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"bk_progressoftruth",1)==AW_WINKEYS_REFUSED && !f.open && !f.reading);
+    CHECK(!strcmp(f.said,"inventory: use: REFUSED: the window refused: bk_progressoftruth (\"Progress of Truth\"): \"You "
+                         "cannot read during battle.\" (the use key E): the inventory window stayed open, nothing was opened "
+                         "in the reader; the inventory window closed\n"));
+    inv_fill(&f,&w);f.script_takes=1;
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"bk_progressoftruth",1)==AW_WINKEYS_REFUSED && !f.reading);
+    CHECK(strstr(f.said,"\"no line\" (the use key E): the inventory window stayed open, nothing was opened in the reader"));
+    inv_fill(&f,&w);f.no_read=1;
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"bk_progressoftruth",1)==AW_WINKEYS_FAILED);
+    CHECK(!strcmp(f.said,"inventory: use: FAILED: the use key E closed the window and the reader opened nothing: "
+                         "bk_progressoftruth (\"Progress of Truth\"), carried 1 -> 1\n"));
+    inv_fill(&f,&w);f.other="bk_firmament";
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"bk_progressoftruth",1)==AW_WINKEYS_FAILED);
+    CHECK(strstr(f.said,"closed the window and the reader shows bk_firmament, not it: bk_progressoftruth"));
+    inv_fill(&f,&w);
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"bk_progressoftruth",2)==AW_WINKEYS_REFUSED && !count_keys(&f,AW_WINKEYS_KEY_USE));
+    CHECK(strstr(f.said,"not usable: bk_progressoftruth (\"Progress of Truth\") is read: one a word (its reading closes the "
+                        "window), not 2"));
+    inv_fill(&f,&w);w.reading=NULL;
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"bk_progressoftruth",1)==AW_WINKEYS_FAILED && !count_keys(&f,AW_WINKEYS_KEY_USE));
+    CHECK(strstr(f.said,"FAILED: the reader cannot be asked what it shows; the inventory window closed"));
+    inv_fill(&f,&w);
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_EQUIP,"bk_progressoftruth",1)==AW_WINKEYS_REFUSED);
+    CHECK(strstr(f.said,"'s action is Read, not Equip"));
     /* DBG-INVENTORY-USE-SCROLL-75: a scroll: E once, the window closed by its use, the cast's own answer: cast; each
      * refusal in its words, nothing used up; its script keeping the window; a key that cast nothing; one a word. An older
      * use's answer is not taken for this key's. Before, every scroll was refused as not usable. */

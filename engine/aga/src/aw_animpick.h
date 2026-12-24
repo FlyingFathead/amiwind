@@ -171,6 +171,42 @@ typedef struct {const char *group;const char *hook;} aw_pick_catalogue_t;
 extern const aw_pick_catalogue_t aw_pick_catalogue[];
 extern const int aw_pick_catalogue_count;
 
+/* ANIM-ALL-CHARACTERS-57: every animation mode a character has in the original, one state each, with the group the
+ * original plays in it (the mode list config/anim-modes.json holds, tools/anim_modes.py checks the tables against).
+ * KIND AW_PK_HUMANOID: the groups of the base game's humanoid file (base_anim.nif, 139 groups; an NPC, the player in
+ * third person, a two-legged creature on the humanoid skeleton), each group's attacks, casts, draws and put-aways
+ * apart; AW_PK_CREATURE: the states OpenMW plays a creature that is not two-legged in (its own files' groups only).
+ * FAMILY AW_PFAM_*; VARIANT the key prefix of a section inside the group ("chop": "chop start"), "" the whole group;
+ * FLAGS AW_PMF_*. VISIT is called once per mode in a fixed order; returns the count. Pure: no table, no memory. */
+enum {AW_PK_HUMANOID,AW_PK_CREATURE,AW_PK_COUNT};
+enum {AW_PFAM_IDLE,AW_PFAM_MOVE,AW_PFAM_SNEAK,AW_PFAM_TURN,AW_PFAM_SWIM,AW_PFAM_JUMP,AW_PFAM_DRAW,AW_PFAM_ATTACK,
+      AW_PFAM_CAST,AW_PFAM_HIT,AW_PFAM_KNOCK,AW_PFAM_DEATH,AW_PFAM_BLOCK,AW_PFAM_USE,AW_PFAM_INVENTORY,AW_PFAM_CARRY,
+      AW_PFAM_COUNT};
+#define AW_PMF_FP 1        /* the original's first-person file (base_anim.1st.nif) has the group too */
+#define AW_PMF_NAMED 2     /* no state of AW_AnimPick names it (the held light's torch group): checked by its name */
+typedef struct {
+    unsigned char kind,family,flags;
+    char group[AW_PICK_NAME];
+    const char *variant;
+    aw_pick_state_t state;
+} aw_pick_mode_t;
+typedef void (*aw_pick_visit_t)(const aw_pick_mode_t *m,void *context);
+int AW_PickModes(int kind,aw_pick_visit_t visit,void *context);
+const char *AW_PickFamilyName(int family);
+/* The verdict on mode M for a table: AW_PV_PRESENT the state plays M's group (and, with a variant, the group has its
+ * "<variant> start" key); AW_PV_FALLBACK the state plays another group of the table, named in PLAYED (the rules'
+ * fallback: runforward -> walkforward, swimhit1 -> hit1); AW_PV_NO_KEY M's group is there without the variant's key;
+ * AW_PV_MISSING the state plays nothing. HAS the table's group lookup, KEY its key lookup (NULL: keys not checked). */
+enum {AW_PV_PRESENT,AW_PV_FALLBACK,AW_PV_NO_KEY,AW_PV_MISSING,AW_PV_COUNT};
+typedef int (*aw_pick_key_t)(void *context,const char *group,const char *key);
+int AW_PickModeVerdict(const aw_pick_mode_t *m,aw_pick_has_t has,aw_pick_key_t key,void *context,char played[AW_PICK_NAME]);
+/* The first-person hands' pose for mode M (the 28-frame stance contract of tools/prepare_hands.py and
+ * tools/prepare_player_fp_parts.py: idle, draw, lower, one swing): 1 with STANCE the hands table's group ("1h", "sps",
+ * "light") and *PART 0 idle, 1 draw, 2 lower, 3 the swing; 0 when the hands have no pose for it (a gait, a turn, a jump,
+ * a hit, a slash or thrust: the swing is the chop's span). */
+#define AW_PICK_STANCE 8
+int AW_PickHandsPose(const aw_pick_mode_t *m,char stance[AW_PICK_STANCE],int *part);
+
 /* Engine part (aw_animkit.c; dbg animkit pick). */
 struct edict_s;
 void AW_AnimPickInit(void);

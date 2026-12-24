@@ -1,0 +1,35 @@
+#% macro 1
+#% what: A debug kill of a calm Seyda Neen resident reaches his record at once: his dead count is 1 and his death line shows within two seconds of the kill, with no script reading him first
+#% title: Debug kill counts at once
+#% feature: death-corpses
+#% register: DEBUG-KILL-DEATH-LATE-TO-RECORD-73
+#% todo: DEBUG-KILL-DEATH-LATE-TO-RECORD-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, kill
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0 ref 128962 object "vodunius nuccius"
+#% expect: loaded; map seyda; dead "vodunius nuccius"; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DEBUG-KILL-DEATH-LATE-TO-RECORD-73. The known start (dbg aw hors 0) puts Hors at Seyda Neen's centre, local 0 0 64,
+# facing north. The target is Vodunius Nuccius (NPC "vodunius nuccius", reference 128962), a resident the Seyda Neen
+# scene places (docs/NPC_GROUND_CONTACT.md), calm after the new game. dbg kill REF kills him by his reference (chim
+# actors kill REF); its reply line ("(ref 128962) at") says he was there. The kill is the mechanic under test here.
+# His death must reach his record in the kill's own frames: waitfor dead reads the record's dead count (GetDeadCount),
+# and dbg events prints its death line where the record dies (aw_actorstate.c AW_ActorKill). Before the fix both came
+# only when a script later read him, so the two-second waits fail on that code.
+call smoke/hors_new_game
+waitfor loaded timeout 300
+echo debugkill 1: the record's deaths shown, he is alive
+dbg events on death
+waitfor alive "vodunius nuccius" timeout 30
+echo debugkill 2: the kill, and his death on his record at once
+dbg kill 128962
+waitfor line "(ref 128962) at" timeout 10
+waitfor dead "vodunius nuccius" timeout 2
+waitfor line "Event: Death (id: vodunius nuccius, reference 128962)" timeout 2
+dbg screenshot debug_kill_counts_at_once
+dbg events off
+assert health > 0

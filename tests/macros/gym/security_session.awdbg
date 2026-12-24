@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Into the stats gym as yourself, one Security workout of 200 tries at a level 20 lock, and back with every gain
+#% title: Gym Security workout
 #% feature: stats-skills
 #% register: none
 #% kind: debug-intervention

@@ -1,6 +1,6 @@
 # The default NPC: stats, behaviour, sounds and movement as data
 
-_Last updated with AmiWind v0.0.54-dev1 (27 October 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -219,7 +219,7 @@ One rule: the builder resolves every name to a sound file of the media pool the 
 
 | Moment | Groups | How it is chosen (rule) | In the engine |
 | --- | --- | --- | --- |
-| Standing | idle, Idle2 to Idle9 | the wander package's idle chances (above; OpenMW mwmechanics/aiwander.cpp) | first idle only ([ACTOR-WANDER-AGGRO-52](bugs/ACTOR-WANDER-AGGRO-52.md)) |
+| Standing | idle, Idle2 to Idle9 | the wander package's idle chances (above; OpenMW mwmechanics/aiwander.cpp) | each idle by the package's roll, the next as one ends; a woman's and a dancer's own first; a turned NPC the werewolf's own since v0.0.76 ([ANIMKIT.md](ANIMKIT.md#the-wander-idles)) |
 | Moving | walk, run, swim (forward; back, left, right) | the package moves the NPC; speed: walk = fMinWalkSpeed 100 + Speed x (fMaxWalkSpeed 200 - 100) / 100, run = walk x (fBaseRunMultiplier 1.75 + Athletics / 100) (OpenMW mwclass/npc.cpp): about 163 and 342 original units a second for the typical NPC | walk and run by speed ([ANIMATION.md](ANIMATION.md#choosing-a-group)) |
 | Fighting | the weapon type's stance and attacks, hand-to-hand, block | the worn weapon's type | see the animation coverage work |
 | Hit, knocked down, dying | hit1 to hit5, knockdown, death1 to death5 | a random variant (OpenMW mwmechanics/character.cpp) | one variant each; the random ones not yet |

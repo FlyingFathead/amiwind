@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A trap probed in the world with the player's own probe: the trapped chest nobody owns in the Ald-ruhn Guild of Mages (trap stormhand, lock 50), one disarm, no crime
+#% title: Probe a trapped chest
 #% feature: door-traps
 #% register: none
 #% todo: MACRO-LIBRARY-73

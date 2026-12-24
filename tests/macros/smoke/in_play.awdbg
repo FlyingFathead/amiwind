@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The game is in play and runs a script by its name: loaded, alive, and its own console line seen
+#% title: In play, runs a script
 #% feature: tooling
 #% register: none
 #% kind: full-gameplay

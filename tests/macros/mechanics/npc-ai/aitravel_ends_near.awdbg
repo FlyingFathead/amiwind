@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A script's travel to a point the walker cannot reach exactly ends once it has stood near it for two seconds: Fargoth sent to the middle of a house door in its wall reports the package done
+#% title: Script travel ends near
 #% feature: npc-ai
 #% register: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74
 #% todo: SEEN-IN-PLAY-SWEEP-73
@@ -22,12 +23,16 @@
 #    him, which he can come near but never stand on.
 # 2. The script function GetAIPackageDone is asked every 2 s; the travel ends near the door and it reads 1. On the old
 #    code it read 0 for ever and the loop fails after its last try.
-# 3. The ambient tables' status counts the travels that ended after 2 s near their target.
+# 3. The ambient tables' status lists the travel's record with its end reason: it passes only on a travel that came
+#    to its target (ARRIVED within 32 units, or PROXIMITY after 2 s near it). A travel given up (STUCK, GROUND) reads
+#    "gave up" and fails it: before v0.0.76 this walk ended STUCK 110 units short, 0.23 s before the near rule would
+#    have ended it, and the old check, which counted the travels done near their target, passed it anyway.
 echo aitravel ends near: Fargoth sent to a point in a house wall
 call smoke/hors_new_game
 dbg tp id fargoth 1
 waitfor line "dbg tp id: facing" timeout 180
 waitfor loaded timeout 120
+chim actors ambient reset
 fargoth->AITravel -10582 -70725 357
 sleep 2
 fargoth->GetAIPackageDone
@@ -40,6 +45,6 @@ fargoth->GetAIPackageDone
 end
 dbg screenshot aitravel_ended_near
 chim actors ambient
-waitfor line "of them after 2 s near the target" timeout 10
+waitfor line "(came to its target): reference 128964" timeout 10
 dbg screenshot aitravel_ended_counted
 assert health > 0

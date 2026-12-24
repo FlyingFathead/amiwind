@@ -11,7 +11,9 @@
  * steps open), from the player's own place to the goal's REGION: within REACH of the goal (its height counted when it
  * is known: another floor above or below is not the goal), or, the goal outside the lattice, every point the plan's
  * PROGRESS nearer to it. The cost of a step: its run, its climb (AW_LR_CLIMB), half again next to something that
- * closed a step (AW_LR_NEAR), up to AW_LR_STEEP_COST more on ground steeper than AW_LR_EASY_RISE; the estimate left:
+ * closed a step (AW_LR_NEAR), up to AW_LR_STEEP_COST more on ground steeper than AW_LR_EASY_RISE, AW_LR_OBJECT_COST
+ * times its run more onto an object's top instead of the land (a rock, a roof: the probes say which); the estimate
+ * left:
  * the level distance to the region, counted AW_LR_GREED times (a weighted A*: the route found costs at most that many
  * times the cheapest, and the search looks along an obstacle for its end instead of filling the ground behind it).
  *
@@ -45,7 +47,36 @@
  * no way there within the plan's traces, the reached point with the least route length plus estimate left that is at
  * least AW_LR_GAIN nearer the goal (PARTIAL: walked, then the next plan from there), else NONE (a larger lattice, then
  * the run stops with the area searched and what closed it). Straightened without a trace: a stretch keeps going
- * straight while the lattice line under it crosses only steps found open. */
+ * straight while the lattice line under it crosses only steps found open.
+ *
+ * THE LAND BEFORE AN OBJECT'S TOP (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75). Off the path grid the walk crosses open land
+ * strewn with rocks and stones; many of them have a walkable side, and the search, heading for a goal far past its
+ * lattice, climbed them: east of Seyda Neen the walk to the crossroads signpost went up the west side of the big rock
+ * east of the town (reference 251586, up to 530 original units over the land) and, its east side a cliff, ended its
+ * partial plans on its top with no way on: two lattices with no way, then the widest one down its far side, or, the
+ * ground loaded 350 units round the plan's start, no way at all (planned on a build's collision as here,
+ * tests/test_local_route_world.py; natively, tests/aga_localroute_test.c seyda_rock). An object's top is a place the
+ * walk must come down from again; the land goes on.
+ * So a step onto an object costs AW_LR_OBJECT_COST times its run more, and a partial plan's end on one counts
+ * AW_LR_OBJECT_END more: the way keeps to the land and goes round the objects in it (as the road there does round that
+ * rock), and an object is still crossed where there is no land (a dock, a bridge, a roof the goal is on).
+ *
+ * DROPS (GOTO-NO-DROP-TO-LOWER-FLOOR-76), only in a plan that asks for them (AW_LocalSearchDrops; every other plan is
+ * as above): for a target that no place on the player's floor can use, on a floor below. A step whose floor probe
+ * finds no floor (a drop) is probed once more from the same top, down by LOOK: a walkable floor there no deeper than
+ * the fall the player survives (MOST, the caller's, from the game's fall rule) makes a DROP STEP, one way, down only.
+ * The box is swept level over the edge at A's height (the walk off the ledge); the fall below B is that probe's own
+ * trace. Its cost is its run, its height (AW_LR_CLIMB) and AW_LR_DROP_COST, so a stair near by is taken instead; the
+ * estimate left of a point stood on above LAND_HI counts its height over it too (a stair down and a drop each cost the
+ * height they go down), so the floor round the goal above it is not searched before its edges (a wide upper floor:
+ * without it the plan's 3000 probes went round the goal over the target). A floor deeper than MOST closes the step as too deep to fall (AW_LR_FALL; the shallowest such landing is kept for the
+ * refusal's words). The region is then the floor the target is used from: any point stood on with the box's middle
+ * between LAND_LO and LAND_HI (the caller's stand rule), reached by a drop or a stair: FOUND. The goal's own reach on
+ * the player's floor is no end (the target is not used from there); a goal outside the lattice still ends a plan part
+ * of the way when the progress region is reached. A lattice point holds one height, so the floor under an overhang is
+ * reached by no plan that stood on the overhang first: the landing ends the plan, and the walk plans on from where he
+ * lands. The route is never straightened across a drop step: its top and its landing are route points (DROP_AT is
+ * the top's index; DROP_FROM and DROP_TO the two points). */
 #ifndef AW_LOCALROUTE_H
 #define AW_LOCALROUTE_H
 
@@ -79,17 +110,25 @@
 #define AW_LR_REPLANS 8            /* plans again after a stall on a local route, for one goal */
 #define AW_LR_OFF_TRACK 24.0f      /* off the route's line this far (level): plan again from where he stands */
 #define AW_LR_LOOK 12.0f           /* the route followed toward a point this far on along it (at least) */
+#define AW_LR_OBJECT_COST 2.0f     /* a step onto an object's top (not the land) costs this many times its run more */
+#define AW_LR_OBJECT_END 128.0f    /* a partial plan's end on an object's top counts this much more: the next plan
+                                    * starts on the land, not on a rock's top with no way down toward the goal */
+#define AW_LR_DROP_COST 64.0f      /* a drop step costs this much more than its run and its height (DROPS above) */
+#define AW_LR_FALL_LOOK 512.0f     /* a drop's floor is looked for this far down at least (2048 original units) */
 
-/* what closed a step (or opened it): the line's counts */
+/* what closed a step (or opened it): the line's counts. AW_LR_FALL: a floor below the edge deeper than the player
+ * survives (DROPS above) */
 enum {AW_LR_OPEN,AW_LR_SOLID,AW_LR_STEEP,AW_LR_DROP,AW_LR_RISE,AW_LR_WATER,AW_LR_UNLOADED,AW_LR_FAILED,AW_LR_CORNER,
-      AW_LR_KINDS};
+      AW_LR_FALL,AW_LR_KINDS};
 const char *AW_LocalKindName(int kind);
 
 /* the engine's probes, in the scene's units, the box's origin (its middle) given and answered:
  * FLOOR: the box dropped at X Y from height TOP to BOTTOM; AW_LR_OPEN with *Z where it stands and *NZ the floor's
  *        normal's upright part, else AW_LR_SOLID (it starts in a solid), AW_LR_DROP (no floor in the range),
  *        AW_LR_WATER (the box's middle under water or lava there), AW_LR_UNLOADED (no collision loaded there);
- *        *BLOCKER what it met: -1 nothing, 0 the map, else an entity number
+ *        *BLOCKER what it met: -1 nothing, 0 the map, else an entity number; on AW_LR_OPEN what the box stands on: -1
+ *        the land (or a map that does not tell the land from its objects), 0 an object of the map's scenery (a
+ *        rock, a house), else the entity (a brush model)
  * SWEEP: the box from A to B; 1 when nothing is met, else 0 with *BLOCKER */
 typedef struct {
     void *context;
@@ -141,6 +180,14 @@ typedef struct {
     int points;
     float length;                 /* the route's level length (all of it, past AW_LR_POINTS too) */
     float left;                   /* the estimate left from its end to the goal, failed approaches counted */
+    /* DROPS (above): MOST the deepest fall taken (0: no drops), LOOK how far down a drop's floor is looked for, the
+     * landing's box heights; the drop steps found open, the shallowest landing refused as too deep (0 none), the
+     * route's drop (DROP_AT the index of its top, -1 none; its two lattice points) */
+    float drop_most,fall_look,land_lo,land_hi;
+    long drop_steps;
+    float fall_least;
+    int drop_at;
+    float drop_from[3],drop_to[3];
 } aw_lr_search_t;
 
 /* bytes of the block for SIZE points a side */
@@ -150,6 +197,10 @@ unsigned long AW_LocalSearchBytes(int size);
  * STEP apart, round START; FAILS (may be NULL) at NOW. The probes are IO's. */
 void AW_LocalSearchBegin(aw_lr_search_t *s,void *block,int size,float step,const float start[3],const float goal[3],
                          int goal_level,float reach,const aw_lr_io_t *io,const aw_lr_fails_t *fails,double now);
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the plan just begun in S takes drop steps (DROPS above): falls of at most MOST units
+ * (above 0; 0 takes none), a drop's floor looked for down to LOOK (at least AW_LR_FALL_LOOK and MOST), its region the
+ * box heights LAND_LO to LAND_HI */
+void AW_LocalSearchDrops(aw_lr_search_t *s,float most,float look,float land_lo,float land_hi);
 /* the search on, BUDGET probes at most (a step's last traces may go past it by two): AW_LR_RUNNING, or its end
  * (AW_LR_FOUND, AW_LR_PARTIAL, AW_LR_NONE), the route then in S->route */
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget);

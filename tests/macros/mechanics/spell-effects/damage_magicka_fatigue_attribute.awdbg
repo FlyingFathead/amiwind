@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Drain and Damage Magicka, Damage Fatigue and a Damage Attribute under 15 a second cast on another character lower its magicka, fatigue and attribute: four casts at the gym's partner, each read twice
+#% title: Drain and Damage effects
 #% feature: spell-effects
 #% register: MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74, MAGIC-DAMAGE-ATTRIBUTE-SHORT-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

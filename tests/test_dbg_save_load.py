@@ -220,5 +220,70 @@ class Wiring(unittest.TestCase):
                 self.assertIn(form, text, doc)
 
 
+class SaveCheckList(unittest.TestCase):
+    """dbg savecheck list LABEL [PART ...] (SAVE-LOAD-EQUIVALENCE-REGRESSION-76): the parts entry by entry, for
+    tools/save_equivalence.py. It reads the live values (the scripts' globals, quest indices, known topics and locals
+    from the interpreter, never the world change list's copies, which only a save's export and a load's import fill),
+    changes nothing (no capture, no record made, no export, no mark) and keeps nothing (no buffer of its own). The lines
+    themselves are tested natively (tests/aga_savecmd_test.c savecheck_list)."""
+
+    def test_the_list_reads_live_and_changes_nothing(self):
+        savecmd = code('aw_savecmd.c')
+        lst = body(savecmd, 'static LIST_APART void check_list(')
+        # kept apart from dbg_savecheck: its buffers are never in the frame of every plain dbg savecheck
+        self.assertIn('#define LIST_APART __attribute__((noinline))', savecmd)
+        self.assertIn('static LIST_APART int list_words(', savecmd)
+        for part in CHECK_PARTS:
+            self.assertIn('ON(AW_SAVECHECK_%s)' % part.upper(), lst, part)
+        self.assertIn('ON(AW_SAVECHECK_LIST_LOCALS)', lst)
+        for live in ('AW_MwhostCheckList(1,', 'AW_MwhostCheckList(2,', 'AW_MwhostCheckList(3,', 'AW_MwhostCheckList(4,',
+                     'AW_ActorsHereEach(', 'AW_ActorRecordAt(', 'AW_EffectsNext('):
+            self.assertIn(live, lst, live)
+        for cached in ('AW_LEDGER_GLOBALS', 'AW_LEDGER_QUESTS', 'AW_LEDGER_TOPICS', 'l->local', 'l->item_local',
+                       'l->script'):
+            self.assertNotIn(cached, lst, cached)   # the save's copies: the last save, not the game now
+        for writes in ('check_take(', 'check_mark', 'Capture', 'Set(', 'AW_ActorGet(', 'Export(&', 'Import('):
+            self.assertNotIn(writes, lst, writes)
+        mwhost = code('aw_mwhost.c')
+        host = body(mwhost, 'int AW_MwhostCheckList(int what,void (*out)(void *user,const char *key,const char *fields),'
+                            'void *user){')
+        each = body(mwhost, 'static void check_list_locals(')
+        for text in (host, each):
+            for writes in ('AW_LedgerValueSet', 'AW_LedgerLocal', 'AW_LedgerScriptSet', 'AW_LedgerLayoutSet',
+                           'AW_MwvmGlobalSetBits', 'AW_MwvmLocalSet', 'AW_MwvmGlobalScriptSet', 'topic_mark'):
+                self.assertNotIn(writes, text, writes)
+        self.assertIn('AW_MwvmLocalsEach(check_list_locals,&c);', host)
+        self.assertIn('script_names_done();', host)   # the LOCN table is let go after it, as after a save
+        self.assertIn('running!=AW_MwvmStartsAtLoad(script)', each)   # as a save keeps it (locals_put)
+        self.assertIn('if(!cells[i].i)continue;', each)
+        here = body(code('aw_actors.c'), 'int AW_ActorsHereEach (void (*fn)')
+        for writes in ('Capture', 'AW_ActorVitals', 'AW_ActorHealthRecord', 'AW_ActorSheetSync', 'Change ('):
+            self.assertNotIn(writes, here, writes)
+        # declared where they are used, never in a header the CHIM world stage keys
+        for header in ('aw_actors.h', 'aw_mwhost.h', 'aw_save.h'):
+            path = SRC / header
+            if path.exists():
+                text = path.read_text(encoding='latin-1')
+                self.assertNotIn('AW_ActorsHereEach', text, header)
+                self.assertNotIn('AW_MwhostCheckList', text, header)
+        # no buffer of its own: the only new static is the entry count
+        new_statics = [s for s in re.findall(r'^static [^(=;]*?(\w+)(?:\[[^\]]*\])?;', savecmd, re.M)
+                       if s.startswith('list_')]
+        self.assertEqual(new_statics, ['list_entries'])
+
+    def test_the_command_row_and_the_docs(self):
+        rows = [line.split('|') for line in
+                (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8').splitlines() if line.count('|') == 3]
+        row = {r[1]: r for r in rows}['savecheck']
+        self.assertIn('list LABEL [PART ...]', row[3])
+        dev = (ROOT / 'docs/FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
+        self.assertIn('dbg savecheck list LABEL', dev)
+        self.assertIn('tools/save_equivalence.py', dev)
+        self.assertIn('dbg savecheck list LABEL', (ROOT / 'tests/macros/README.md').read_text(encoding='utf-8'))
+        header = (SRC / 'aw_savecmd.h').read_text(encoding='latin-1')
+        self.assertIn('sc|PART|KEY|FIELD=VALUE', header)
+        self.assertIn('dbg savecheck list LABEL: end, N entries', header)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A fighter's spell costs it its magicka: the gym's partner with magicka for one Fireball casts it at the player and its magicka falls by the spell's cost, so it casts no second one
+#% title: Fighter's spell costs magicka
 #% feature: casting
 #% register: NPC-CAST-MAGICKA-NOT-PAID-66
 #% todo: SEEN-IN-PLAY-SWEEP-73

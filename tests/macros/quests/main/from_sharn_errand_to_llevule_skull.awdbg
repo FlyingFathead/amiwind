@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save sharn_errand: into Andrano Ancestral Tomb, its undead fought, the skull of Llevule Andrano taken, the state kept over the waypoint save llevule_skull
+#% title: Andrano Tomb, Llevule's skull
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74

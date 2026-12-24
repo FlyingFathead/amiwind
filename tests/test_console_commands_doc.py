@@ -34,6 +34,24 @@ class ConsoleCommandPageTests(unittest.TestCase):
         self.assertIn('| `dbg luma indoor` | `dbg indoor luma` | <0..4> |', page)
         self.assertIn('| `dbg luma` | - | - |', page)
 
+    def test_inventory_lists_are_commands_of_their_own(self):
+        """DBG-GIVE-SPELL-67: the inventory command's spell list, gear and weapon boxes, weapon kit and grant each have
+        their own row with their own help; the debug torch's row is led by dbg torch and lists only its own names. Up
+        to v0.0.76-dev2 the page showed all five as aliases of dbg dbgtorch, with the torch's help."""
+        page = doc.render(doc.CATALOGUE.read_text(encoding='utf-8'))
+        rows = {line.split('|')[1].strip(): line for line in page.splitlines() if line.startswith('| `dbg ')}
+        for words, text in (('give spell', 'spells and powers'), ('gear', 'armour'), ('weapon', 'weapon'),
+                            ('give weapons', 'kit'), ('inventory grant', 'grant')):
+            row = rows.get('`dbg %s`' % words)
+            self.assertIsNotNone(row, 'no row of its own: dbg ' + words)
+            self.assertIn(text, row)
+            self.assertNotIn('debug torch', row)
+        torch = rows['`dbg torch`']
+        self.assertEqual(torch.split('|')[2].strip(),
+                         '`dbg dbgtorch`, `dbg debugtorch`, `dbg give dbgtorch`, `dbg give debugtorch`')
+        self.assertNotIn('`dbg dbgtorch`', rows)
+        self.assertNotIn('give spell', torch)
+
     def test_catalogue_is_sorted_with_each_group_once(self):
         text = doc.CATALOGUE.read_text(encoding='utf-8')
         self.assertEqual(text, doc.sorted_text(text), 'run tools/console_commands_doc.py sort')

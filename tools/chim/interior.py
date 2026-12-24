@@ -446,19 +446,40 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     recipe_used = [mi for mi in used if not index['models'][mi].get('_mover_part')]
     recipes_applied = room_visual_profiles(index['models'], recipe_used, profiles, room_recipe(work.name),
                                            everywhere_in_rooms())
-    from model_method2 import run_mesh_units, unit_kind
+    # The surface route (tools/surface_extent.py, ENGINE-SURFACE-EXTENT-67; EXPERIMENTAL, off by default: a build
+    # takes it with --surface-route own, AMIWIND_SURFACE_ROUTE=own): a model listed in config/surface-extent-models.json
+    # (by path and the NIF's SHA-256) converts with its row's switches (the build's surface extent limit, the texel
+    # density, the repeat bake) on a unit kind of its own ('mesh-extent'), so a cut no longer turns its large or much
+    # repeated faces into many pieces; its route is in its profile, so in its key. With the route off (the default)
+    # apply_route hands every profile back unchanged, so every model's profile, kind and key stay as they were; a
+    # method-2 mesh or an object mover's part is never routed
+    import room_roof
+    import surface_extent
+    route_table = surface_extent.load_table()
+    for mi in recipe_used:
+        model = index['models'][mi]
+        profiles[model['source']] = surface_extent.apply_route(profiles[model['source']], model, route_table)
     models = list(index['models'])
     items = []
     for mi in used:
         model = models[mi]
         profile = profiles[model['source']]
         model['_profile'] = profile
-        # a method-2 mesh (config/model-method-2.json) is a unit of its own kind; every other mesh as before
+        # a method-2 mesh (config/model-method-2.json) is a unit of its own kind, a mesh on the surface route too
+        # (surface_extent.unit_kind: with the route off, model_method2.unit_kind's answer), a mesh with the room roof
+        # rule too (room_roof.unit_kind: config/collision-room-roof.json's meshes, judged against every floor of their
+        # mesh, ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76); every other mesh as before
         # a fine dressing model reads its own export's archive (chim.room_dressing.merge: '_archive')
-        items.append((mesh_fingerprint(model, profile, index['textures'], unit_kind(profile)),
+        items.append((mesh_fingerprint(model, profile, index['textures'],
+                                       room_roof.unit_kind(profile, surface_extent.unit_kind(profile))),
                       (mi, model, profile, model.get('_archive', archive), index['textures'])))
     with timer.section('meshes'):
-        prepared = dict(zip(used, run_mesh_units(items, mesh_unit, jobs, cache)))
+        prepared = dict(zip(used, room_roof.run_mesh_units(items, mesh_unit, jobs, cache)))
+    # the repeat catcher (UV-REPEAT-CATCHER-67): with the route taken, the room's models with a triangle that repeats
+    # its texture more than 16 times, from their source meshes (already read for the conversion); the stage lists them
+    # (build), never fails. With the route off (the default) it does not run, so a default room's record is as before
+    surface_catch = surface_extent.catch_prepared(models, prepared, route_table) if surface_extent.route() == 'own' \
+        else None
     from chim.build import mesh_result_keys
     mesh_fps = mesh_result_keys(items, prepared, used)
     centre = [0.0, 0.0]
@@ -494,6 +515,8 @@ def room_input(work, pal_bytes, qbsp, jobs, cache, timer, collision_cache, harve
     out = {'room': work.name, 'spec': spec, 'levels': levels, 'tints': tints,
            'bounds': (tuple(float(v) for v in lo), tuple(float(v) for v in hi)),
            'cell': index.get('cell'), 'fallbacks': spec['fallbacks']}
+    if surface_catch is not None:
+        out['surface_catch'] = surface_catch
     if dressed:
         # the fine dressing this room places (chim.room_dressing: the stage stores it after measuring the room)
         out['fine_dressing'] = sorted(set(dressed) & {r['number'] for r in selected})
@@ -1361,7 +1384,11 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
     units, timing, failed, typed = {}, {}, [], []
     dress_records = {}    # record name: the dressing part chim.room_dressing.fit stores after measuring
     pending = []          # (record name, room input) of the rooms with end poses (chim.anim_poses.store_poses)
+    catches = {}          # the repeat catcher's numbers per model (with the surface route taken)
     for room in ordered_map(_room_task, tasks, max(1, int(jobs or 1)), cost=room_cost):
+        # the repeat catcher's numbers (never part of a room record): gathered per model, with the rooms it stands in
+        for source, stats in (room.pop('surface_catch', None) or {}).items():
+            catches.setdefault(source, dict(stats, rooms=[]))['rooms'].append(room['room'])
         if room.get('type') is not None and not room['type_default'] and room.get('failed'):
             failed.append({'room': '%s%s%d' % (room['room'], TYPE_SUFFIX, room['type']), 'reason': room['failed']})
             _log('%s type %d: FAILED, not made: %s' % (room['room'], room['type'], room['failed']))
@@ -1490,6 +1517,12 @@ def build(room_works, palette, out, qbsp=None, jobs=1, unit_cache=None, harvest=
                                   len(r.get('effects') or ()) for r in rows))} if effects_report else {}))
     if typed:
         receipt['room_types'] = typed
+    # the repeat catcher's list (OUT/surface-catcher.json and .md, UV-REPEAT-CATCHER-67): a build that takes the
+    # surface route lists the models whose triangles repeat their texture past the threshold, routed or not; it never
+    # fails the build. With the route off (the default) neither the list nor the receipt row is written
+    import surface_extent
+    if surface_extent.route() == 'own':
+        receipt['surface_catcher'] = surface_extent.write_catcher(out, catches)
     if harvest_receipt is not None:
         harvest_receipt['left_out'] = sum(len(r.get('harvest_left_out', ())) for r in rows)
         receipt['harvest'] = harvest_receipt
@@ -1602,7 +1635,12 @@ def main(argv=None):
     ap.add_argument('--sdk', help='the Amiga SDK (target structure sizes): the early room heap check '
                                   '(chim.heap.require_room_store_heap, ROOM-AKULAKHAN-HEAP-52) runs on the store, '
                                   'OUT/%s; absent: recorded as not run' % EARLY_HEAP_REPORT)
+    # the surface route's settings (tools/surface_extent.py): tools/build.py passes only those not at their default,
+    # so a default build's command for this stage is unchanged
+    import surface_extent
+    surface_extent.add_options(ap)
     args = ap.parse_args(argv)
+    surface_extent.apply_args(args)
     works = list(args.room_work)
     for folder in args.rooms_from:
         if Path(folder).is_dir():

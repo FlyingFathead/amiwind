@@ -77,6 +77,7 @@ edict_t	*SV_TestEntityPosition (edict_t *ent);
 
 trace_t SV_Move (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, edict_t *passedict);
 // mins and maxs are reletive
+extern trace_t *sv_move_world;	// set: the next SV_Move's trace of the world's own hull alone goes there (world.c)
 
 // if the entire move stays in a solid volume, trace.allsolid will be set
 

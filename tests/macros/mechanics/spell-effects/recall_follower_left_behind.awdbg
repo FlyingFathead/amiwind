@@ -1,0 +1,127 @@
+#% macro 1
+#% what: Fargoth follows the player into Arrille's Tradehouse, then the Scroll of Leaguestep read inside takes the player back to the mark alone: the follower named left behind, none with the player on arrival
+#% title: Recall leaves a follower
+#% feature: spell-effects
+#% register: none
+#% todo: MARK-RECALL-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, waypoint
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 object fargoth
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -68.1 27.6 60.0 ref 331479 object ex_nord_door_01
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# MARK-RECALL-73, a follower left behind. In the original Recall takes nobody along (OpenMW 0.53
+# apps/openmw/mwmechanics/spelleffects.cpp: the Recall's teleport is made with its followers' teleport off), while a
+# load door takes the followers within 800 of the original's units (apps/openmw/mwworld/actionteleport.cpp
+# getFollowers; mechanics/followers/follow_through_door shows that side, and its steps 1 to 3 are repeated here to
+# bring Fargoth into the room with the player).
+# The setup is the debug help, before any of the play: the known start, the two scrolls given by script, the player
+# put beside Fargoth (dbg tp id fargoth) and Fargoth given the original's script call AIFollow on the player (duration
+# 0: for good); his package is read back (GetCurrentAIPackage 3). Then: the Mark read beside him in Seyda Neen;
+# Arrille's door used at once from the door (dbg interact ... tp, so Fargoth is left behind there as in
+# follow_through_door); back out through the shop's door (reference 331479) with Fargoth coming over; in again
+# through Arrille's door with him along ("comes along"); the Recall read inside. Each scroll is selected in the Magic
+# window with its own keys, the magic readied with the R key and cast with the attack key.
+# THE VERDICT IS THE GAME'S OWN: as the Recall is sent, one line names each follower it leaves behind ("left behind,
+# Recall takes nobody"; waited for straight after the attack key, so it is seen whenever the spell lands); on arrival
+# dbg mark spell's verdict is "arrived, at the destination" with one follower left behind, and its last line counts
+# the followers with the player on the loaded map: none (engine/aga/src/aw_spellmark.c, aw_ambient.c
+# AW_AmbientFollowersRead, which reads the packages and changes nothing). Before the Recall the same line counts
+# Fargoth with the player in the room. Each report line is waited for after its own dbg mark spell. dbg pos before and
+# after each cast prints the place with the facing. Not run in play yet: no session has run this entry.
+echo recall leaves a follower: Fargoth through Arrille's door with the player, the Recall back out without him
+call smoke/hors_new_game
+dbg logtofile recall-follower
+player->AddItem sc_mark 1
+waitfor item sc_mark = 1 timeout 10
+player->AddItem sc_leaguestep 1
+waitfor item sc_leaguestep = 1 timeout 10
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+fargoth->AIFollow player 0 0 0 0
+sleep 3
+fargoth->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 3" timeout 10
+echo recall leaves a follower step 1: the Scroll of Mark read beside Fargoth
+dbg pos
+dbg magic select sc_mark
+waitfor line "magic: select: done: sc_mark " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Mark (cast once): " timeout 30
+-attack
+sleep 1
+dbg mark spell
+waitfor line "Last travel spell: Mark from map seyda outdoors, original " timeout 10
+dbg mark spell
+waitfor line ": kept as the mark; the game's mark is that place." timeout 10
+dbg mark spell
+waitfor line "Followers with you on this map: 1." timeout 10
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg hud on
+sleep 1
+dbg screenshot follower_marked
+dbg hud off
+echo recall leaves a follower step 2: Arrille's door used at once, Fargoth left at the mark
+dbg interact ref 113973 tp
+waitfor line "units away: left behind, farther than 200" timeout 120
+waitfor loaded timeout 120
+echo recall leaves a follower step 3: back out, Fargoth comes over
+dbg interact ref 331479 walk path
+waitfor line "interact: done: door used" timeout 120
+waitfor loaded timeout 120
+sleep 40
+fargoth->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 3" timeout 10
+echo recall leaves a follower step 4: in through Arrille's door, Fargoth along
+dbg interact ref 113973 walk path
+waitfor line "units away: comes along" timeout 300
+waitfor line "started again (started before: it follows at once)" timeout 180
+waitfor line ") arrived at " timeout 60
+waitfor loaded timeout 120
+sleep 4
+dbg mark spell
+waitfor line "Followers with you on this map: 1." timeout 10
+dbg hud on
+sleep 1
+dbg screenshot follower_in_tradehouse
+dbg hud off
+echo recall leaves a follower step 5: the Scroll of Leaguestep read inside, back to the mark alone
+dbg pos
+dbg magic select sc_leaguestep
+waitfor line "magic: select: done: sc_leaguestep " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "units away: left behind, Recall takes nobody (it follows you)" timeout 30
+-attack
+waitfor map seyda timeout 300
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+sleep 4
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Recall from map tradehouse room " timeout 10
+dbg mark spell
+waitfor line "followers left behind: 1." timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg mark spell
+waitfor line "Followers with you on this map: 0." timeout 10
+dbg hud on
+sleep 1
+dbg screenshot recalled_without_follower
+dbg hud off
+assert map seyda
+assert health > 0

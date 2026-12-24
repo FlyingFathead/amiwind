@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75-dev2 |
 | Last checked | 22 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75-dev2. |
+| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. |
 | Filed | By a tester, on 22 December 2026 at 12:28 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the builder: flora (world flora, harvest catalogues, the Solstheim layer) and fauna (frame map actors, levelled creatures, interiors) |
@@ -25,6 +25,34 @@
 | Unknown because | a tester's build report: the build stopped in the image stage, so no image build.json was written |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | the v0.0.76-dev2 line merge | v0.0.76-dev2 (d516a412b) | 2026-12-22 15:37 +0000 | the fix commit d516a412b is in the v0.0.76-dev2 line head 84e7854ae (git merge-base --is-ancestor) | the fix is merged into the v0.0.76-dev2 line; it reaches players with the next snapshot build that holds it |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commit d516a412b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-22: reported in v0.0.75-dev2
+- 2026-12-22 15:37 +0000: fixed in source: the v0.0.76-dev2 line merge, v0.0.76-dev2 (d516a412b); the fix commit d516a412b is in the v0.0.76-dev2 line head 84e7854ae (git merge-base --is-ancestor): the fix is merged into the v0.0.76-dev2 line; it reaches players with the next snapshot build that holds it
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit d516a412b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

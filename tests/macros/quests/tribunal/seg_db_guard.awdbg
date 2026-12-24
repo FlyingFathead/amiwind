@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The Razor Hole's guard walked to and used after the attack, his first greeting picked as the window opens (TR_DBAttack 30), then Goodbye
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 33.9 23.0 -61.1 facing 180 tilt 0 ref 440509 object "hlaalu guard"
+#% expect: map bmrazorhole; journal TR_DBAttack = 30; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage guard of quests/tribunal/from_db_attacked_to_guard_word, a greeting's talk stage
+# (tools/quest_ladder.py greeting_rungs): no topic is asked; the game picks the greeting as the window opens, and its
+# journal line comes between the use's start line and its "dialogue opened" line. What the master says (Tribunal.esm,
+# DIAL Greeting 0): INFO 7817111001232614388 (speaker class Guard, not apelles matius, Global dbattack 1, the dart
+# carried, TR_DBAttack below 30) and INFO 16043312532573123088 (the same without the dart): Journal TR_DBAttack 30.
+# The guard (Morrowind.esm reference 440509, NPC hlaalu guard, master position 135.4 92.0 -244.4, z rotation 180) stands
+# by the shop's door with no wander.
+echo ladder guard: the guard of The Razor Hole, reference 440509, greets the player after the attack, the index 30
+waitfor alive "hlaalu guard" timeout 30
+assert map bmrazorhole
+assert journal TR_DBAttack >= 10
+dbg interact ref 440509 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+waitfor journal TR_DBAttack = 30 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

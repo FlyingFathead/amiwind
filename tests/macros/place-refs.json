@@ -2,10 +2,22 @@
  "about": "The reference of every interior place row of tests/macros that names a ref and a local, read from the masters by tools/place_refs.py: its position where the master places it, or where a PositionCell moves it into the row's room. An interior row's local is this position less its room's recentre, divided by 4 (tests/test_macro_library.py).",
  "format": "AmiWind place refs 1",
  "game_data": {
-  "Morrowind.esm": "5c3c8c2cbd20e25901b59b3ece33d36b7ef0e3d60ad8d11828bcc61a5ead1647"
+  "Morrowind.esm": "5c3c8c2cbd20e25901b59b3ece33d36b7ef0e3d60ad8d11828bcc61a5ead1647",
+  "Tribunal.esm": "2ace511f23cc2a9ddd5f3aa59c7919789b9378cf4b17c8ae3375dd6b782f3f2b"
  },
  "generator": "tools/place_refs.py --data-files DIR --write",
  "refs": [
+  {
+   "ref": 7404,
+   "cell": "Ebonheart, Grand Council Chambers",
+   "position": [
+    1271.1,
+    650.0,
+    -123.4
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
   {
    "ref": 8206,
    "cell": "Ald-ruhn, Guild of Mages",
@@ -29,6 +41,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 9693,
+   "cell": "Old Mournhold: Bazaar Sewers",
+   "position": [
+    -1861.5,
+    4767.8,
+    32.0
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
    "ref": 10650,
    "cell": "Ald-ruhn, Dravasa Andrethi's House",
    "position": [
@@ -38,6 +61,17 @@
    ],
    "from": "placed",
    "master": "Morrowind.esm"
+  },
+  {
+   "ref": 10809,
+   "cell": "Old Mournhold: Palace Sewers",
+   "position": [
+    2366.6,
+    2059.3,
+    96.6
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
   },
   {
    "ref": 13964,
@@ -159,6 +193,50 @@
    ],
    "from": "placed",
    "master": "Morrowind.esm"
+  },
+  {
+   "ref": 17879,
+   "cell": "Mournhold, Royal Palace: Reception Area",
+   "position": [
+    -128.0,
+    -192.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 20967,
+   "cell": "Mournhold, Royal Palace: Basement",
+   "position": [
+    512.0,
+    512.0,
+    -128.1
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 24794,
+   "cell": "Old Mournhold: Manor District",
+   "position": [
+    1536.3,
+    -280.7,
+    762.9
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 25593,
+   "cell": "Mournhold, Royal Palace: Reception Area",
+   "position": [
+    -248.8,
+    750.3,
+    -103.3
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
   },
   {
    "ref": 30026,
@@ -299,6 +377,17 @@
     409.5,
     157.6,
     -245.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67608,
+   "cell": "Balmora, Eight Plates",
+   "position": [
+    -256.0,
+    -320.0,
+    -128.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2174,6 +2263,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 268765,
+   "cell": "Abernanit",
+   "position": [
+    -1508.5,
+    -4452.4,
+    428.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 270603,
    "cell": "Ald-ruhn, Venim Manor Private Quarters",
    "position": [
@@ -2581,6 +2681,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 287976,
+   "cell": "Abernanit",
+   "position": [
+    -448.0,
+    256.0,
+    608.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 290534,
    "cell": "Balmora, Nalcarya of White Haven: Fine Alchemist",
    "position": [
@@ -2950,6 +3061,28 @@
     -444.3,
     -718.8,
     -747.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 332329,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    2624.0,
+    4868.0,
+    13248.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 332331,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    1088.0,
+    5636.0,
+    13760.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -3571,6 +3704,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 377937,
+   "cell": "Balmora, Eight Plates",
+   "position": [
+    350.2,
+    -234.7,
+    -245.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 379836,
    "cell": "Ilunibi, Blackened Heart",
    "position": [
@@ -4022,6 +4166,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 440509,
+   "cell": "Balmora, The Razor Hole",
+   "position": [
+    135.4,
+    92.0,
+    -244.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 466190,
    "cell": "Vivec, Arena Pit",
    "position": [
@@ -4358,6 +4513,17 @@
     520.9,
     -542.2,
     79.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 483189,
+   "cell": "Seyda Neen, Census and Excise Office",
+   "position": [
+    371.4,
+    975.6,
+    298.8
    ],
    "from": "placed",
    "master": "Morrowind.esm"

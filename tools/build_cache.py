@@ -221,6 +221,23 @@ OUTPUT_NEUTRAL = INSTRUMENTATION_MODULES
 #   that can reach the preflight keyed tools/release-files.json and the other files there, and a release file list
 #   edit rebuilt the chim stage (BUILD-REUSE-KEYS-TOO-BROAD-35, v0.0.44-dev1 build try 2).
 OUTPUT_NEUTRAL_UNITS = frozenset({('tools/chim/regions.py', 'converter_note')})
+# Units that name repository scripts only in the command lines they write for someone else to run, never running one:
+# the closure does not follow those names as a run of the script (its main() and everything it reaches). Each holds
+# only while its module cannot start a process or load code by name (runs_no_files, read from the module's text every
+# time: a module that gains a process call has its script names followed again). In every key form, stage keys
+# included; SCRIPT_LABELS below is the other list, a later unit key rule for unit keys only. Explicit list with the
+# reason, tested in tests/test_build_cache.py (ScriptLabelTests).
+# - tools/macro_library.py Library._plan, <top> and lookbook_commands: the run plans of a sweep and of the look book
+#   (Library._plan, a unit of its own in the stage forms, where Library is a plain class; <top> in forms 1 and 2,
+#   where every class is import-time code; lookbook_commands) are command lines for the sweep runner and the person:
+#   tools/engine_smoke.py, journey_smoke.py, lookbook.py. Followed as runs, tools/engine_smoke.py (its import-time code
+#   runs exec) made the closure of tools/build_aga.py uncertain once its image step (stage_script_catalogue,
+#   DBG-SCRIPT-MENU-PLAYTHROUGH-76) imported the macro library, so every stage the script runs read every file and
+#   every AMIWIND_* setting (the v0.0.76-dev3 line, gate 18213). The image step now reads the library through
+#   CatalogueLibrary, which reaches no run plan (BUILD-AGA-KEY-UNCERTAIN-SCRIPT-CATALOGUE-76); the labels keep every
+#   other reader of the Library certain.
+RUN_PLAN_LABELS = frozenset({('tools/macro_library.py', 'Library._plan'), ('tools/macro_library.py', '<top>'),
+                             ('tools/macro_library.py', 'lookbook_commands')})
 # Content-keyed readers (BUILD-UNIT-KEYS-REACH-64): modules whose output is keyed by its content, never by their code.
 # The merging reader (src/mwad/masters.py) hands every reader the base game file itself when only the base game is
 # selected (byte for byte, tests/test_mwad_masters.py) and the merged master of the selected layers otherwise; the
@@ -318,6 +335,88 @@ INPUT_CARRIED_CODE = {
                                 ('tools/creature_tables.py', 'model')}),
     },
 }
+# Nested key code (UNIT-KEY-WHOLE-FILE-63, its v0.0.76-dev2 sighting; BUILD-UNIT-KEYS-BY-INPUT-BYTES-76): a function that
+# only makes the key of a cache nested inside a unit's bake, never anything the unit's bake outputs. npc_lod.code_identity
+# is the key of the resident asset pool (npc_lod._pool hands it to FileCache as its 'code' and does nothing else with
+# it): the source text of sixteen whole modules (inspect.getsource) and two tables. Its bare uses of those modules made
+# the walk take every function of each of them into every resident key, prepare_scenery.export_refs included, though
+# a resident bake runs only what its own calls reach (which the key still follows). In v0.0.76-dev2 an edit to export_refs alone re-keyed every resident: 318 of 318 re-made residents came out
+# byte for byte as stored, from the same inputs (the comparison of the dev2 build's units with the stored ones). A pool
+# hit is what that same code makes, since the pool's own key holds it whole, so the unit key needs only the code the
+# unit runs. {(repository path, unit): the only reached units that may name it}. The rule holds only while no other
+# reached unit names it (nested_key_stop); a unit key leaves it out (forms 1 and 2, SourceIndex nested_keys); a stage key
+# keeps it (form 3), so the code a cache hit names in a stage's trace (pass_cache.covered_lines) and the settings a unit
+# key counts (unit_store.unread_settings) stay as they were. The units stored under the earlier form are found under it
+# (OLDER_UNIT_KEY_FORMS) and stored again under the new key, so no unit is made again for the change. Explicit list,
+# tested (tests/test_nested_key_code.py).
+NESTED_KEY_CODE = {
+    ('tools/npc_lod.py', 'code_identity'): frozenset({('tools/npc_lod.py', '_pool')}),
+}
+# The keys units were stored under while the nested key code was followed, for the builds whose units are still worth
+# finding: {form label: {(repository path, function): (its entry digest now, its entry digest then)}}, the form label as
+# OLDER_UNIT_KEY_FORMS names it (nested_keys=label). An entry whose digest in this checkout (the nested code left out) is
+# the recorded one runs exactly the code it ran then, and its digest in that form is the one it had then; any other
+# entry keeps its digest of this checkout, so the form finds nothing else. Recorded here, in a module that counts in no
+# key, so a row re-keys no stage (a unit_store LEGACY_SOURCES row counts in every stage that reaches unit_store).
+# Worked out in the container with this key code, entry by entry (prepare_area.publish_resident does not reach
+# npc_lod, so it has the same digest in both forms): the resident workers' digests with code_identity left out are the
+# same on the v0.0.76-dev1 build source (d1be9475), the v0.0.76-dev2 build source (84e7854a) and the v0.0.76-dev3 line
+# (03302be95), and with it followed they give the keys the v0.0.76-dev2 build stored its residents under (f03dbaa9,
+# from the build's provenance records) and those the v0.0.73-dev6 builds stored theirs under, which the v0.0.76-dev1
+# build reused (b31fe106). The dev2 build made 318 residents again under its new key, and all 318 came out byte for
+# byte as the ones stored under the dev1 key, from the same inputs.
+NESTED_KEY_RECORDED = {
+    # the keys of the v0.0.76-dev3 line (the nested code left out, as now): no entry had another digest, so the form
+    # gives every unit the key it had there before LATER_UNIT_KEY_RULES (OLDER_UNIT_KEY_FORMS)
+    'recorded v0.0.76-dev3': {},
+    'recorded v0.0.76-dev2': {
+        ('tools/prepare_area.py', 'build_resident'): (
+            '17c03ede296059c839d93fe8f0aa82fc8684b8f49de264895246af6c449b57c9',
+            'fd0b8c65a52328734e1f0dca8616cc8ac9b18238f50c5dcdcb860c3c08af225f'),
+    },
+    'recorded v0.0.76-dev1': {
+        ('tools/prepare_area.py', 'build_resident'): (
+            '17c03ede296059c839d93fe8f0aa82fc8684b8f49de264895246af6c449b57c9',
+            '5932bffb412431b709b91355870733551bebe59a4d5c34d46c32cb0640dacb89'),
+    },
+}
+
+
+def _unit_names_unit(symbols, facts, path, module, unit):
+    """True when a reached unit (FACTS of a unit of PATH, SYMBOLS its module's) names the top-level UNIT of MODULE:
+    by its own name in MODULE itself, by a name bound to it (from MODULE import UNIT, any alias), or as MODULE.UNIT
+    through a module binding. Matched by the module's last name, so a module of that name elsewhere counts too: it can
+    only keep the rule from holding."""
+    stem = module.rsplit('/', 1)[-1][:-3] if module.endswith('.py') else module.rsplit('/', 1)[-1]
+    head = unit.split('.')[0]
+
+    def binding(name):
+        return facts['bindings'].get(name) or symbols['bindings'].get(name) or symbols['fallback'].get(name)
+
+    def is_module(name):
+        return name == stem or name.endswith('.' + stem)
+
+    for name in set(facts.get('names') or ()) | set(facts.get('whole') or ()):
+        if path == module and name == head:
+            return True
+        bound = binding(name)
+        if bound is None:
+            continue
+        if bound[0] == 'module' and is_module(str(bound[1])):
+            return True                 # the module used as a value: any of its units
+        if bound[0] == 'from' and str(bound[3]) == head and is_module(str(bound[1])):
+            return True
+        if bound[0] == 'from' and is_module(str(bound[1]) + '.' + str(bound[3])):
+            return True                 # the module itself bound by a from-import
+    for name, chain in facts.get('attributes') or ():
+        bound = binding(name)
+        if bound is None or not chain:
+            continue
+        if bound[0] == 'module' and is_module(str(bound[1])) and chain[0] == head:
+            return True
+        if bound[0] == 'from' and is_module(str(bound[1]) + '.' + str(bound[3])) and chain[0] == head:
+            return True
+    return False
 
 
 def whole_reach(entries, root=None):
@@ -332,7 +431,9 @@ def whole_reach(entries, root=None):
     from build_scratch import ENV as SCRATCH_ENV
     root = Path(root) if root else pass_cache.ROOT
     exclude = pass_cache.PASS_KEY_NEUTRAL
-    index = SourceIndex(root, top_format=pass_cache.PASS_KEY_FORM)
+    # the key form those entries had then: an engine folder a header reader names counted whole (ENTRY_ENGINE_READ),
+    # and so every later rule as then (a script label followed, SCRIPT_LABELS)
+    index = SourceIndex(root, top_format=pass_cache.PASS_KEY_FORM, entry_engine=False)
     stage = SourceIndex(root, top_format=STAGE_TOP_FORMAT)
     stage._files = index.files            # the same checkout: its file hashes once
     parts, keyed = [], []
@@ -413,10 +514,39 @@ ENTRY_KEYED_TABLES = {
 # counted it by (ENTRY_KEYED_TABLES 'recorded'): a unit found so was made from the code it has now and that table, which
 # no unit of its reach reads but for the rows its inputs carry (a creature model's inputs carry any row that changed
 # since, actor_units.profile_inputs), so one changed profile re-keys only the units whose own row changed, also before
-# any unit was stored under the current key. The list lives here, in a module that counts in no key, so adding a form
-# re-keys no stage.
-OLDER_UNIT_KEY_FORMS = ({'form': 1, 'entry_tables': False}, {'content_keyed': False, 'entry_tables': False},
-                        {'entry_tables': False}, {'entry_tables': 'recorded'})
+# any unit was stored under the current key. The nested key code followed (NESTED_KEY_CODE, nested_keys False) is
+# every key before UNIT-KEY-WHOLE-FILE-63's v0.0.76-dev2 sighting, the forms above it included; the two recorded forms
+# after it are those keys as two builds had them (NESTED_KEY_RECORDED), found while the code the unit runs is the same.
+# The list lives here, in a module that counts in no key, so adding a form re-keys no stage.
+# The rules made after them (LATER_UNIT_KEY_RULES) are read in every form here as its keys had them (SourceIndex resolves
+# them): so each form keeps its digests, and a key that a later rule moves is found under the form that gave its
+# earlier value. The last form is the key of the v0.0.76-dev3 line, the nested key code left out and every later rule
+# as it was then (NESTED_KEY_RECORDED 'recorded v0.0.76-dev3', no entry recorded otherwise): the key a later rule's unit
+# had before it, also where the unit runs nested key code (the residents), which the forms before it do not give.
+OLDER_UNIT_KEY_FORMS = ({'form': 1, 'entry_tables': False, 'nested_keys': False},
+                        {'content_keyed': False, 'entry_tables': False, 'nested_keys': False},
+                        {'entry_tables': False, 'nested_keys': False}, {'entry_tables': 'recorded', 'nested_keys': False},
+                        {'nested_keys': False}, {'nested_keys': 'recorded v0.0.76-dev2'},
+                        {'nested_keys': 'recorded v0.0.76-dev1'}, {'nested_keys': 'recorded v0.0.76-dev3'})
+# The engine files in a unit key (BUILD-UNIT-KEYS-BY-INPUT-BYTES-76, BUILD-ENGINE-SOURCE-KEY-BROAD-36): a unit key of
+# one function's reach (entry_digest, forms 1 and 2) whose reach reaches a header reader that names an engine folder
+# (C_HEADER_READERS: tools/engine_limits.py SOURCE, tools/map_engine_limits.py through it) counts the engine files as
+# a stage key does: the files the readers name and their #include closure, each by its use (tools/engine_facts.py:
+# a file read only for single defines as the values read, a header as the C facts the reached code can use). Before,
+# such a reach keyed the folder whole: the world flora region key (tools/prepare_world_flora.py convert_region, whose
+# module computes its reserves from both readers at import) held all 634 engine files, so a one-line edit of any of
+# them re-keyed every flora region. A reach that names engine files any other way counts them whole, as before, and
+# so does every other key form (whole_reach: the key of before; stage keys read the engine their own way). The units
+# stored under the earlier key are found and stored again under the new key, so no unit is made again for the change:
+# the only key the rule moves, the flora region's, reaches no nested key code and no entry-keyed table, so the older
+# forms, which read the engine whole as then, give its earlier value (the forms from entry_tables False on). Tested
+# (tests/test_unit_key_engine_reads.py).
+ENTRY_ENGINE_READ = True
+# The unit key rules made after the forms of OLDER_UNIT_KEY_FORMS that name content_keyed, entry_tables and
+# nested_keys, in their order. Each is a SourceIndex option whose default (None) is the rule, except in an index of an
+# earlier key form (unit form 1, an earlier value of those three, or an earlier rule of this list given False), which
+# reads it as the keys of that form did: so the forms written before a rule keep the digests they had.
+LATER_UNIT_KEY_RULES = ('entry_engine', 'entry_labels', 'chim_package_label')
 # What makes a module able to run a file or load code by name: a module holding any of them may run a script whose path
 # it names, so that naming is no label (entry_table_left).
 RUNNING_MODULES = frozenset({'subprocess', 'runpy', 'multiprocessing', 'concurrent', 'pty', 'code', 'ctypes'})
@@ -597,6 +727,23 @@ ROW_KEY_ONLY = {
 }
 # Units that name a reader module's file as a label, never run (each in a module that cannot start a process)
 ROW_LABELS = frozenset({('tools/gallery_cache.py', '<top>')})
+# Script labels in a unit key (BUILD-UNIT-KEYS-BY-INPUT-BYTES-76): a unit of SCRIPT_LABELS names script paths only as
+# labels, never to run them. tools/gallery_cache.py's import-time code names the model converter (CONVERTER_ENTRY,
+# tools/prepare_gallery.py) as the entry of the gallery cache's previous key form, whose reach it reads as code
+# (previous_sources), and the module can neither start a process nor load code by name (runs_no_files). Followed as
+# a run of that script, the name took the converter's main() and 14 more of its units into every unit key whose bake
+# imports gallery_cache for its small helpers (the NPC appearance, the residents, the creature models and five more
+# unit caches), so an edit of the converter's command line re-keyed them all. A unit key of one function's reach
+# (forms 1 and 2, entry_digest; SourceIndex entry_labels) does not follow such a label while its module runs no files
+# and the reach came to it from another module; whatever the bake runs of the converter it still follows. The
+# module's own entries keep following it: the gallery cache's converter code key (gallery_cache.CODE_ENTRIES, through
+# tools/code_key.py) is the key of every converted model, which the rule leaves as it was. Stage keys keep following
+# it (form 3), and so do
+# the code a cache hit names in a stage's trace and the settings a unit key counts, which the stage index reads. The
+# units stored under the earlier key are found under it (OLDER_UNIT_KEY_FORMS, which follow the label as then: the
+# v0.0.76-dev3 line's form gives every such key its earlier value) and stored again under the new key, so no unit is
+# made again for the change. Explicit list, tested (tests/test_unit_key_script_labels.py).
+SCRIPT_LABELS = frozenset({('tools/gallery_cache.py', '<top>')})
 _ROW_PURE_PATH_CALLS = frozenset({'Path', 'resolve', 'absolute', 'joinpath', 'join', 'dirname', 'abspath', 'normpath'})
 _MISSING = object()
 _FORWARD = object()
@@ -1947,6 +2094,14 @@ C_HEADER_FOLDERS = ('engine/aga', 'engine/aga/src', 'engine/aga/CDPlayerSDK', 'e
 C_HEADER_READERS = frozenset({'tools/engine_limits.py', 'tools/chim/zone_sim.py', 'tools/check_world_map_heap.py'})
 C_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
 C_SOURCE_SUFFIXES = ('.c', '.h', '.inc')
+
+
+def names_header_folder(text):
+    """True when TEXT (a string constant of the code) names one of C_HEADER_FOLDERS."""
+    folder = posixpath.normpath(text.replace('\\', '/')) if isinstance(text, str) and text else ''
+    return folder in C_HEADER_FOLDERS
+
+
 # The CHIM label in the keys (BUILD-CHIM-LABEL-IN-KEYS-48): a stage that reaches the CHIM_VERSION file counts it as
 # that file with the label replaced by its compatibility line (config/chim-compatibility.json, tools/chim_compat.py),
 # and the table itself counts in no key (the line is all of it a key needs). The x.x.1 label bump of a final release
@@ -1971,6 +2126,21 @@ CHIM_LABEL_SHOWN_UNITS = frozenset({('tools/project_version.py', 'chim_version')
                                     ('tools/miniwind.py', 'logo_lines'),
                                     ('tools/build_aga.py', 'stage_runtime')})
 CHIM_LABEL_HIDDEN_UNITS = frozenset({('tools/chim/zone_sim.py', 'build_library')})
+# The chim package's own read of the label (BUILD-SCENE-KEY-CHIM-VERSION-76): tools/chim/__init__.py reads CHIM_VERSION
+# at import (_chim_version, run by the package's import-time code) only to set the package's CHIM_VERSION name, so
+# importing any module of the package (chim.land_fit for the terrain land fit) reached the file. The scene stage
+# (tools/prepare_quake.py) keyed it since its terrain fit imports chim.land_fit, which never reads the label, so a new
+# CHIM line would have re-run the scene stage and the stages after it for nothing. The file counts in no key whose
+# reach names it only through CHIM_PACKAGE_READ and in which no reached unit outside the package uses the package's
+# CHIM_VERSION name (an import of it, an attribute chain through it, a star import, the module used whole:
+# names_chim_label); a reach that uses the name or reads the file any other way keys its line as before (the CHIM
+# stages import CHIM_VERSION for their world headers). Stage records made before the rule are compared as they hold
+# the file (chim_label_as_recorded), and units stored under the earlier key are found under it (OLDER_UNIT_KEY_FORMS,
+# which key the label as then), so the change runs no stage and makes no unit again. Explicit, tested
+# (tests/test_chim_package_label_key.py).
+CHIM_PACKAGE = 'tools/chim/__init__.py'
+CHIM_PACKAGE_READ = frozenset({(CHIM_PACKAGE, '_chim_version')})
+CHIM_LABEL_NAME = 'CHIM_VERSION'
 # The AmiWind version in the keys (BUILD-CHIM-KEY-VERSION-48; decided for the project, 24 October 2026: a version
 # number change must not rebuild anything but what shows the version): the VERSION file counts in a key only when the reach
 # names it other than through VERSION_HIDDEN_UNITS, the units that read it only for a record's provenance, a refusal
@@ -2424,7 +2594,8 @@ class SourceIndex:
     """
 
     def __init__(self, root=ROOT, scope=DEFAULT_SCOPE, top_format=1, chim_label_keys=False, narrow_headers=None,
-                 engine_facts=None, content_keyed=True, entry_tables=True):
+                 engine_facts=None, content_keyed=True, entry_tables=True, nested_keys=True,
+                 entry_engine=None, entry_labels=None, chim_package_label=None):
         if scope not in SCOPES:
             raise ValueError(f'fingerprint scope must be one of {", ".join(SCOPES)}')
         if top_format not in TOP_FORMATS:
@@ -2472,6 +2643,33 @@ class SourceIndex:
         # form, the table counted whole wherever the reach names it; 'recorded': the earlier form with each table that
         # leaves counted as the value the keys last counted it by (pass_cache.previous_digests looks units up under both)
         self.entry_tables = entry_tables
+        # True: a unit key (forms 1 and 2) leaves out the code that only makes the key of a cache nested in the unit
+        # (NESTED_KEY_CODE, nested_key_stop); False: the earlier form, that code followed like any other
+        # (pass_cache.previous_digests looks units up under it, OLDER_UNIT_KEY_FORMS); a label of NESTED_KEY_RECORDED:
+        # left out, and an entry recorded there with today's digest has the digest it had then (entry_digest). Stage
+        # keys keep that code either way.
+        self.nested_keys = nested_keys
+        # True: a unit key of one function's reach (forms 1 and 2) whose header readers name an engine folder counts
+        # the engine files as a stage key does (ENTRY_ENGINE_READ; tools/engine_facts.py VERSION; an int: that
+        # reading's version); False: the earlier form, the folder whole (OLDER_UNIT_KEY_FORMS). None: the rule, or
+        # False in an index of an earlier key form (LATER_UNIT_KEY_RULES). Stage keys (form 3) read the engine by
+        # narrow_headers and engine_facts either way.
+        earlier = top_format == 1 or content_keyed is not True or entry_tables is not True or nested_keys is not True
+        self.entry_engine = (False if earlier else ENTRY_ENGINE_READ) if entry_engine is None else entry_engine
+        earlier = earlier or self.entry_engine is False
+        # True: a unit key of one function's reach (forms 1 and 2) does not follow a script path a unit of SCRIPT_LABELS
+        # names (while its module runs no files); False: the earlier key, followed as a run (OLDER_UNIT_KEY_FORMS).
+        # None: the rule, or False in an index of an earlier key form (LATER_UNIT_KEY_RULES). Stage keys (form 3)
+        # follow it either way.
+        self.entry_labels = (not earlier) if entry_labels is None else entry_labels
+        earlier = earlier or self.entry_labels is False
+        # True: the CHIM label counts in no key whose reach reads it only through the chim package's import
+        # (CHIM_PACKAGE_READ, names_chim_label); False: the earlier form, its line wherever the reach names it
+        # (OLDER_UNIT_KEY_FORMS; chim_label_as_recorded for stage records). None: the rule, or False in an index of an
+        # earlier key form (LATER_UNIT_KEY_RULES).
+        self.chim_package_label = (not earlier) if chim_package_label is None else chim_package_label
+        # {(repository path, function): the stop of NESTED_KEY_CODE that holds for that entry} (nested_key_stop)
+        self._nested_stop = {}
         # {script: the tables its key leaves out} (_left_tables)
         self._entry_left = {}
         # {(start, function, reach): {row-keyed table: why it stays, or None}} (row_flow)
@@ -2534,6 +2732,53 @@ class SourceIndex:
         units = self._reached.get(key) or {}
         return self._closures[key][2] or any(unit in units.get(path, ()) for path, unit in CHIM_LABEL_SHOWN_UNITS)
 
+    def names_chim_label(self, script, function=None):
+        """True when the reach of SCRIPT (or of its FUNCTION) reads the CHIM label other than through the chim
+        package's import (CHIM_PACKAGE_READ: the file named by another unit), or a reached unit outside the package
+        uses the package's CHIM_VERSION name (BUILD-SCENE-KEY-CHIM-VERSION-76). Uncertain reaches and scope 'modules'
+        read it."""
+        if function is None:
+            python, data, uncertain = self.closure(script)
+        else:
+            python, data, uncertain, _ = self.entry_units(script, function)
+        if uncertain or self.scope != 'units':
+            return True
+        if CHIM_LABEL_FILE not in data:
+            return False
+        script = Path(script).resolve()
+        key = '%s::%s::chim-package' % (script, function or '')
+        if key not in self._closures:
+            start = script.relative_to(self.root.resolve()).as_posix()
+            self._closures[key] = self._closure_symbols(start, key, entry=function, stop=CHIM_PACKAGE_READ)
+        found = self._closures[key]
+        if found[2] or CHIM_LABEL_FILE in found[1]:
+            return True
+        return self._uses_chim_label(self._reached.get(key) or {})
+
+    def _uses_chim_label(self, reached):
+        """True when a unit of REACHED ({module: units}) outside the chim package can use the package's CHIM_VERSION
+        name: it imports the name (or every name), names it, follows an attribute chain through it, or uses a module
+        whole or by a computed name."""
+        for relative, units in reached.items():
+            if relative == CHIM_PACKAGE or not relative.endswith('.py'):
+                continue
+            symbols = self._module_symbols(relative)
+            if symbols['broken']:
+                return True
+            for unit in units:
+                facts = symbols['units'].get(unit) or {}
+                if CHIM_LABEL_NAME in (facts.get('names') or ()) or CHIM_LABEL_NAME in (facts.get('whole') or ()):
+                    return True
+                if any(CHIM_LABEL_NAME in tuple(chain) for _, chain in facts.get('attributes') or ()):
+                    return True
+                if any(names and (CHIM_LABEL_NAME in names or '*' in names) for _, _, names in facts.get('imports') or ()):
+                    return True
+                if facts.get('star') or facts.get('dynamic_imports') or facts.get('globals') or facts.get('uncertain'):
+                    return True
+                if 'chim' in (facts.get('whole') or ()):
+                    return True
+        return False
+
     def names_version(self, script, function=None):
         """True when the reach of SCRIPT (or of its FUNCTION) names the VERSION file other than through
         VERSION_HIDDEN_UNITS (BUILD-CHIM-KEY-VERSION-48). Uncertain reaches and scope 'modules' name it."""
@@ -2569,11 +2814,13 @@ class SourceIndex:
         line = 'release v' + text.lstrip('v').split('-')[0]
         return hashlib.sha256(line.encode('utf-8')).hexdigest()
 
-    def _keyed_source(self, path, shows_label, names_version=None):
+    def _keyed_source(self, path, shows_label, names_version=None, names_label=None):
         """(counts, value) of a whole-file source PATH in a key: the CHIM label as its compatibility line and the table
         in no key (BUILD-CHIM-LABEL-IN-KEYS-48), unless SHOWS_LABEL() (shows_chim_label, asked only for these two
-        files) or the index keys the raw label (chim_label_keys); the VERSION file only when NAMES_VERSION()
-        (names_version: a reach that reads it only through VERSION_HIDDEN_UNITS keys it nowhere)."""
+        files) or the index keys the raw label (chim_label_keys); the label in no key at all when NAMES_LABEL() is
+        False (names_chim_label: a reach that reads it only through the chim package's import, CHIM_PACKAGE_READ); the
+        VERSION file only when NAMES_VERSION() (names_version: a reach that reads it only through
+        VERSION_HIDDEN_UNITS keys it nowhere)."""
         if path == VERSION_FILE and names_version is not None:
             named = names_version()
             if not named:
@@ -2582,6 +2829,8 @@ class SourceIndex:
                 return True, self.release_line_digest()
         if not self.chim_label_keys and path in (CHIM_LABEL_FILE, CHIM_COMPAT_TABLE) and not shows_label():
             if path == CHIM_COMPAT_TABLE:
+                return False, None
+            if self.chim_package_label and names_label is not None and not names_label():
                 return False, None
             return True, self.chim_line_digest()
         return True, self.files[path]
@@ -2954,11 +3203,13 @@ class SourceIndex:
         keyed = set()     # (module, function or None) handed to a cache key (form 3: _analysis adds their reach)
         stopped = frozenset(path for path, unit in stop if unit == '*')
         narrowed = set()  # C_HEADER_FOLDERS a C_HEADER_READERS module named: its named files and their includes
+        # the header readers name only the files they read: stage keys, and a unit key of one function's reach
+        # (entry_engine, ENTRY_ENGINE_READ)
+        narrow = self.narrow_headers or (entry is not None and not self.stage_form and bool(self.entry_engine))
 
         def header_folder(text):
-            folder = posixpath.normpath(text.replace('\\', '/')) if isinstance(text, str) and text else ''
-            if folder in C_HEADER_FOLDERS:
-                narrowed.add(folder)
+            if names_header_folder(text):
+                narrowed.add(posixpath.normpath(text.replace('\\', '/')))
                 return True
             return False
 
@@ -3089,7 +3340,7 @@ class SourceIndex:
             if facts is None:
                 continue
             reach_module(relative)
-            if self.narrow_headers and relative in C_HEADER_READERS:
+            if narrow and relative in C_HEADER_READERS:
                 constants.extend(item for item in facts['constants'] if not header_folder(item[0]))
             else:
                 constants.extend(facts['constants'])
@@ -3126,9 +3377,16 @@ class SourceIndex:
                 if binding is not None:
                     resolve(relative, binding, chain, False, frozenset())
             folder = folder_of(relative)
-            for text, _ in facts['constants']:
+            # a script path a unit of SCRIPT_LABELS names only as a label: not followed in a unit key's entry reach
+            # that came to the module from another one (its own entries keep it: SCRIPT_LABELS)
+            labels = (entry is not None and not self.stage_form and self.entry_labels and relative != start
+                      and (relative, unit) in SCRIPT_LABELS and runs_no_files(self._text(relative)))
+            # A declared run plan unit (RUN_PLAN_LABELS) in a module that cannot run a file names scripts only as
+            # text, in every key form.
+            plans = (relative, unit) in RUN_PLAN_LABELS and runs_no_files(self._text(relative))
+            for text, _ in () if labels else facts['constants']:
                 # Scripts named by path (spec_from_file_location, a repository tool run as a subprocess).
-                if text.endswith('.py') and '\n' not in text and len(text) < 200:
+                if text.endswith('.py') and '\n' not in text and len(text) < 200 and not plans:
                     for base in ('', 'tools/', folder + '/' if folder else ''):
                         candidate = posixpath.normpath(base + text)
                         # A module naming itself ('generator': 'tools/cell_progress.py' in its own output) is a
@@ -3147,7 +3405,7 @@ class SourceIndex:
             self._keyed[key] = keyed
         paths = [path for relative, unit in reached
                  for path in self._module_symbols(relative)['units'].get(unit, {}).get('paths', ())
-                 if not (self.narrow_headers and relative in C_HEADER_READERS and header_folder(path[0]))]
+                 if not (narrow and relative in C_HEADER_READERS and header_folder(path[0]))]
         data = self._match_data(constants, paths)
         if narrowed:
             data |= self.include_closure(path for path in data if path.startswith(tuple(f + '/' for f in narrowed)))
@@ -3369,7 +3627,8 @@ class SourceIndex:
                 selected[path] = self.unit_digest(path, units[path], top_format)
             else:
                 counts, value = self._keyed_source(path, lambda: self.shows_chim_label(script),
-                                                   lambda: self.names_version(script))
+                                                   lambda: self.names_version(script),
+                                                   lambda: self.names_chim_label(script))
                 if counts:
                     selected[path] = value
         if self.engine_facts and self.narrow_headers:
@@ -3400,7 +3659,9 @@ class SourceIndex:
             self._companion = SourceIndex(self.root, scope=self.scope, top_format=2,
                                           chim_label_keys=self.chim_label_keys, narrow_headers=self.narrow_headers,
                                           engine_facts=self.engine_facts, content_keyed=self.content_keyed,
-                                          entry_tables=self.entry_tables)
+                                          entry_tables=self.entry_tables, nested_keys=self.nested_keys,
+                                          entry_engine=self.entry_engine, entry_labels=self.entry_labels,
+                                          chim_package_label=self.chim_package_label)
             self._companion._files = self.files       # the same checkout: its file hashes once
             if self._selections is not None:
                 self._companion._selections = {}      # the pre-flight's memo for both forms
@@ -3422,7 +3683,7 @@ class SourceIndex:
         script = Path(script).resolve()
         stop = frozenset(stop)
         if carried and not stop:
-            stop = self.input_carried(script, function)
+            stop = self.input_carried(script, function) | self.nested_key_stop(script, function)
         key = '%s::%s' % (script, function) + (
             '::stop ' + ' '.join(sorted('%s:%s' % unit for unit in stop)) if stop else '')
         if key not in self._closures:
@@ -3437,7 +3698,8 @@ class SourceIndex:
     def entry_key(self, script, function, carried=True):
         """The closure key entry_units keeps FUNCTION of SCRIPT's reach under (its AMIWIND_* names: _closures[key][3])."""
         script = Path(script).resolve()
-        stop = self.input_carried(script, function) if carried else frozenset()
+        stop = (self.input_carried(script, function) | self.nested_key_stop(script, function)) if carried \
+            else frozenset()
         return '%s::%s' % (script, function) + (
             '::stop ' + ' '.join(sorted('%s:%s' % unit for unit in stop)) if stop else '')
 
@@ -3478,6 +3740,51 @@ class SourceIndex:
                     break
             if holds and not any(table in data for table in rule['tables']):
                 found = found | stop
+        memo[(relative, function)] = found
+        return found
+
+    def nested_key_stop(self, script, function):
+        """The stop {(module, unit)} of NESTED_KEY_CODE for FUNCTION of SCRIPT in a unit key (forms 1 and 2, nested_keys)
+        when it holds for this checkout, else empty: each listed unit that, in the reach with it left out (and the
+        input-carried code left out as usual), no reached unit names but its declared consumers. The reach is then
+        certain and has no broken module. A stage key (form 3) never leaves it out."""
+        if self.stage_form or not self.nested_keys:
+            return frozenset()
+        try:
+            relative = Path(script).resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return frozenset()
+        memo = self._nested_stop
+        if (relative, function) in memo:
+            return memo[(relative, function)]
+        carried = self.input_carried(script, function)
+        # the reach as keyed without this rule (the same closure entry_units keeps): a unit it never reaches needs no stop
+        _, _, _, reached = self.entry_units(script, function, stop=carried, carried=False)
+        found = frozenset()
+        for (module, unit), consumers in sorted(NESTED_KEY_CODE.items()):
+            if unit not in (reached.get(module) or ()) or (relative, function) == (module, unit):
+                continue
+            stop = carried | found | {(module, unit)}
+            python, data, uncertain, units = self.entry_units(script, function, stop=stop)
+            holds = not uncertain
+            for path in sorted(python) if holds else ():
+                if not path.endswith('.py'):
+                    continue
+                symbols = self._module_symbols(path)
+                if symbols.get('broken'):
+                    holds = False
+                    break
+                for name in sorted(units.get(path) or ()):
+                    if (path, name) in consumers:
+                        continue
+                    facts = symbols['units'].get(name)
+                    if facts is not None and _unit_names_unit(symbols, facts, path, module, unit):
+                        holds = False
+                        break
+                if not holds:
+                    break
+            if holds:
+                found = found | {(module, unit)}
         memo[(relative, function)] = found
         return found
 
@@ -3628,13 +3935,32 @@ class SourceIndex:
         the function, and everything they reach (scope 'units' or 'symbols'), not the script's main flow. A per-unit
         cache keyed by its worker function is not rekeyed by an edit elsewhere in the same tool. EXCLUDE: as in
         digest(). CARRIED: without the code the unit's inputs carry (entry_units); False: the whole reach."""
+        found = self._entry_digest(script, function, exclude, carried)
+        recorded = NESTED_KEY_RECORDED.get(self.nested_keys) if isinstance(self.nested_keys, str) else None
+        if recorded and carried and not found[2] and self.scope == 'units':
+            try:
+                relative = Path(script).resolve().relative_to(self.root.resolve()).as_posix()
+            except ValueError:
+                return found
+            now, then = recorded.get((relative, function)) or (None, None)
+            if found[0] == now:
+                return then, found[1], found[2]
+        return found
+
+    def _entry_digest(self, script, function, exclude, carried):
         if self.scope == 'modules':
             return self.digest(script, exclude)
+        selected, uncertain = self.entry_selection(script, function, exclude, carried)
+        return digest_json(selected), len(selected), uncertain
+
+    def entry_selection(self, script, function, exclude=(), carried=True):
+        """({path: digest} the unit key of FUNCTION of SCRIPT counts, uncertain): what _entry_digest hashes (scope
+        'units' or 'symbols'), before the older forms' recorded digests (entry_digest)."""
         python, data, uncertain, units = self.entry_units(script, function, carried=carried)
         files = self.files
         if uncertain:
-            selected = {path: value for path, value in files.items() if path not in exclude}
-            return digest_json(selected), len(selected), True
+            return {path: value for path, value in files.items() if path not in exclude}, True
+        reached = units
         # a table the unit's inputs carry by rows (ROW_CARRIED_TABLES) leaves the key while the reach reads it only so;
         # so does a table no reached unit reads, or only the rows the unit's inputs carry (ENTRY_KEYED_TABLES)
         left = self.entry_keyed(script, function, python, data, units) if self.scope == 'units' else set()
@@ -3652,10 +3978,33 @@ class SourceIndex:
                 selected[path] = self.unit_digest(path, units[path])
             else:
                 counts, value = self._keyed_source(path, lambda: self.shows_chim_label(script, function),
-                                                   lambda: self.names_version(script, function))
+                                                   lambda: self.names_version(script, function),
+                                                   lambda: self.names_chim_label(script, function))
                 if counts:
                     selected[path] = value
-        return digest_json(selected), len(selected), False
+        if self.entry_engine_reach(script, function, carried):
+            import engine_facts
+            version = engine_facts.VERSION if self.entry_engine is True else int(self.entry_engine)
+            selected = engine_facts.narrow(self, script, selected, C_HEADER_FOLDERS, C_HEADER_READERS,
+                                           reached=reached, version=version)
+        return selected, False
+
+    def entry_engine_reach(self, script, function, carried=True):
+        """True when the unit key of FUNCTION of SCRIPT reads its engine files by their use (ENTRY_ENGINE_READ): a
+        unit-form index with entry_engine, scope 'units', and a reach whose header readers named an engine folder."""
+        if not self.entry_engine or self.stage_form or self.scope != 'units':
+            return False
+        python, _, uncertain, reached = self.entry_units(script, function, carried=carried)
+        if uncertain:
+            return False
+        for relative in sorted(C_HEADER_READERS & set(python)):
+            units = self._module_symbols(relative)['units']
+            for unit in reached.get(relative, ()):
+                facts = units.get(unit) or {}
+                if any(names_header_folder(text) for text, _ in facts.get('constants', ())) \
+                        or any(names_header_folder(path[0]) for path in facts.get('paths', ())):
+                    return True
+        return False
 
 
 # --------------------------------------------------------------------------
@@ -4977,8 +5326,22 @@ def comparable(old_components, new_components, run, name):
     of form alone rebuilds nothing (BUILD-UNIT-KEYS-REACH-64). A reuse source keyed before ENTRY_KEYED_TABLES holds
     the whole table where this checkout's reach reads none of it: compared as that source holds it
     (entry_keyed_as_recorded)."""
-    return entry_keyed_as_recorded(old_components, content_keyed_as_recorded(
-        old_components, _comparable_forms(old_components, new_components, run, name)))
+    return chim_label_as_recorded(old_components, entry_keyed_as_recorded(old_components, content_keyed_as_recorded(
+        old_components, _comparable_forms(old_components, new_components, run, name))))
+
+
+def chim_label_as_recorded(old_components, new_components):
+    """NEW_COMPONENTS with the value OLD_COMPONENTS records for the CHIM label when the old record keyed it and this
+    checkout's key leaves it out (a reach that reads it only through the chim package's import, CHIM_PACKAGE_READ), so
+    a record made before that rule is compared without it (BUILD-SCENE-KEY-CHIM-VERSION-76). Only that file: a reach
+    that lost it any other way changed the code that named it, which still differs."""
+    old = (((old_components or {}).get('sources') or {}).get('by_file') or {})
+    new = (((new_components or {}).get('sources') or {}).get('by_file') or {})
+    if CHIM_LABEL_FILE not in old or CHIM_LABEL_FILE in new or not new:
+        return new_components
+    by_file = dict(new, **{CHIM_LABEL_FILE: old[CHIM_LABEL_FILE]})
+    return dict(new_components, sources=dict(new_components['sources'], by_file=by_file, digest=digest_json(by_file),
+                                             files=len(by_file)))
 
 
 def entry_keyed_as_recorded(old_components, new_components):

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A person given clothing or armour by script puts it on by the original's rule: Fargoth his ring, Varus Vatinius the Lord's Mail; taken away, the slot stays empty
+#% title: Script-given clothes worn
 #% feature: mwscript-functions
 #% register: MWSCRIPT-ADDITEM-NO-EQUIP-68
 #% todo: MWSCRIPT-ADDITEM-NO-EQUIP-68

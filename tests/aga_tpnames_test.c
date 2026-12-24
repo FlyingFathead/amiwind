@@ -81,11 +81,18 @@ static FILE *names_file(long *size){
     return f;
 }
 
-/* ---- a typed name (dbg tp TEXT, DBG-TP-EXPANSION-ARRIVALS-66): the row the box would take, read row by row */
+/* ---- a typed name (dbg tp TEXT, DBG-TP-EXPANSION-ARRIVALS-66): the row the box would take, read row by row; since
+ * v0.0.68 (DBG-TP-ALL-NAMED-PLACES-68) also the outdoor places the original names after their land, a place this
+ * image does not hold and a region */
 static const char *const typed[]={"Balmora","Balmora, Hlaalo Manor (interior)",
     "Mournhold, Royal Palace: Reception Area (Tribunal) (interior)",
-    "Mournhold, Royal Palace: Courtyard (Tribunal) (interior)","Seyda Neen","Seyda Neen (interior)","Fargoth"};
-#define TYPED 7
+    "Mournhold, Royal Palace: Courtyard (Tribunal) (interior)","Seyda Neen","Seyda Neen (interior)","Fargoth",
+    "Bamz-Amschend, Hall of Wails (Tribunal) (interior)","Solstheim, Castle Karstaag (Bloodmoon)",
+    "Castle Karstaag, Throne Room (Bloodmoon) (interior)","Alpha, Twin Peak","Beta, Twin Peak",
+    "Solstheim, Mortrag Glacier (Bloodmoon) (not in this build yet)",
+    "Solstheim, Hirstaang Forest (to Raven Rock) (Bloodmoon)","Solstheim, Mortrag Glacier: Hall (Bloodmoon) (interior)"};
+static const int typed_category[]={1,2,2,2,1,2,3,2,1,2,1,1,AW_TP_CAT_UNBUILT,1,2};
+#define TYPED 15
 static FILE *typed_file(long *size){
     FILE *f=tmpfile();unsigned char head[16];long bytes=0;int i;
     assert(f);
@@ -93,7 +100,7 @@ static FILE *typed_file(long *size){
     memset(head,0,sizeof(head));memcpy(head,"AWTN",4);head[5]=1;head[11]=TYPED;
     head[14]=(unsigned char)(bytes>>8);head[15]=(unsigned char)bytes;
     fwrite(head,1,16,f);
-    for(i=0;i<TYPED;i++){fputc(i==6?3:i==0||i==4?1:2,f);fputc((int)strlen(typed[i]),f);fwrite(typed[i],1,strlen(typed[i]),f);}
+    for(i=0;i<TYPED;i++){fputc(typed_category[i],f);fputc((int)strlen(typed[i]),f);fwrite(typed[i],1,strlen(typed[i]),f);}
     fflush(f);
     *size=16+bytes;
     return f;
@@ -106,6 +113,10 @@ static void typed_names(void){
     assert(!AW_ListBoxNames(typed[2],"reception area") && !AW_ListBoxNames(typed[2],"mournhold royal palace"));
     assert(AW_ListBoxNames("Ald-ruhn","aldruhn") && !AW_ListBoxNames("Ald-ruhn","ald") && !AW_ListBoxNames("Ald-ruhn",""));
     assert(!AW_ListBoxNames("Ald-ruhn"," ,:") && !AW_ListBoxNames(NULL,"a") && !AW_ListBoxNames("a",NULL));
+    /* the name after the land (DBG-TP-ALL-NAMED-PLACES-68): the part after the first comma, tags left out */
+    assert(AW_ListBoxNamesAfterLand(typed[8],"castle karstaag") && AW_ListBoxNamesAfterLand(typed[12],"Mortrag Glacier"));
+    assert(!AW_ListBoxNamesAfterLand("Castle Karstaag","castle karstaag") && !AW_ListBoxNamesAfterLand(NULL,"a"));
+    assert(!AW_ListBoxNamesAfterLand("A, B","") && !AW_ListBoxNamesAfterLand(typed[8],"solstheim"));
     f=typed_file(&size);
     /* named exactly: the room by its cell's name (the picker's label carries the tags) */
     assert(AW_TpNamesFind(f,0,size,"Mournhold, Royal Palace: Reception Area",&matches,list,sizeof(list))==2 && matches==1);
@@ -120,6 +131,23 @@ static void typed_names(void){
     assert(!strcmp(list,"Mournhold, Royal Palace: Reception Area (Tribunal) (interior); "
                         "Mournhold, Royal Palace: Courtyard (Tribunal) (interior)"));
     assert(AW_TpNamesFind(f,0,size,"royal palace",&matches,small,sizeof(small))==-2 && matches==2 && !small[0]);
+    /* a name with a comma, as the list writes it (DBG-TP-ROOM-NAME-COMMA-67), and the room it names in part */
+    assert(AW_TpNamesFind(f,0,size,"Bamz-Amschend, Hall of Wails",&matches,list,sizeof(list))==7 && matches==1);
+    assert(AW_TpNamesFind(f,0,size,"hall of wails",&matches,list,sizeof(list))==7 && matches==1);
+    /* an outdoor place by its name after its land (DBG-TP-ALL-NAMED-PLACES-68): before v0.0.68 "castle karstaag" was
+     * held by the castle and its throne room, so it found neither (-2); the room is no outdoor place */
+    assert(AW_TpNamesFind(f,0,size,"castle karstaag",&matches,list,sizeof(list))==8 && matches==1 && !list[0]);
+    assert(AW_TpNamesFind(f,0,size,"Solstheim, Castle Karstaag",&matches,list,sizeof(list))==8 && matches==1);
+    /* two outdoor places of that name after their lands: neither, the list of both */
+    assert(AW_TpNamesFind(f,0,size,"twin peak",&matches,list,sizeof(list))==-2 && matches==2);
+    assert(!strcmp(list,"Alpha, Twin Peak; Beta, Twin Peak"));
+    /* a place not in this build yet (held by its rooms too, of no button's category) and a region are found by their
+     * names (their rows say the rest) */
+    assert(AW_TpNamesFind(f,0,size,"mortrag glacier",&matches,list,sizeof(list))==12 && matches==1);
+    assert(AW_TpNamesFind(f,0,size,"Solstheim, Mortrag Glacier",&matches,list,sizeof(list))==12);
+    assert(AW_TpNamesFind(f,0,size,"glacier hall",&matches,list,sizeof(list))==14);
+    assert(AW_TpNamesFind(f,0,size,"Solstheim, Hirstaang Forest",&matches,list,sizeof(list))==13);
+    assert(AW_TpNamesFind(f,0,size,"hirstaang forest",&matches,list,sizeof(list))==13 && matches==1);
     /* none holds it, no letters, a bad file */
     assert(AW_TpNamesFind(f,0,size,"dagoth",&matches,list,sizeof(list))==-1 && matches==0 && !list[0]);
     assert(AW_TpNamesFind(f,0,size," ,: ",&matches,list,sizeof(list))==-1);

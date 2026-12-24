@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From ghostgate_kit: the road from the Guild of Mages of Balmora to Ghostgate walked and run, north through Balmora and north-east over the West Gash and the Ashlands, into the Tower of Dawn
+#% title: The road to Ghostgate
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75

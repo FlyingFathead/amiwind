@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A resident hurt in a fight that ends without a death: the start from his record, the hurt kept after the end, the next start from it, then the waypoint save actor_health_part1
+#% title: Hurt resident, part 1
 #% feature: melee-ranged
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A signpost board used as the use key uses it: the Balmora board of the post north of Seyda Neen names the place it points to
+#% title: Use the Balmora signpost
 #% feature: signposts
 #% register: none
 #% todo: MACRO-LIBRARY-73

@@ -72,8 +72,13 @@ int (*aw_death_mouse)(int dx,int dy);
 /* HELPWIN-SEARCH-TOPICS-73: the console help window's pointer while it is open and the console is down (aw_console.c
  * sets it; 1 when it took the move): the window covers the screen, so it comes before every other pointer */
 int (*aw_console_help_mouse)(int dx,int dy);
+/* GAME-RECORDER-61, the mouse in windows: the gameplay recorder's look at every move while it records or plays back
+ * (aw_recorder.c sets it then, NULL otherwise): a recording keeps the move; a playback's own moves come through here
+ * as the live ones did, the live mouse's are not the playback's (1: taken) */
+int (*aw_recorder_mouse)(int dx,int dy);
 void IN_AWMouseEvent(int dx, int dy) {
   dx=IN_AWMouseBound(dx);dy=IN_AWMouseBound(dy);
+  if(aw_recorder_mouse && aw_recorder_mouse(dx,dy))return;
   /* UI movement must precede the next button in the SAME Intuition batch.
    * Apply each delta separately so clamping and drag order are preserved. */
   if(key_dest==key_console && aw_console_help_mouse && aw_console_help_mouse(dx,dy)){IN_AWMouseReset();return;}

@@ -1,0 +1,32 @@
+#% macro 1
+#% what: dbg spawn of a person who lives only in a room (Estirdalin of the Balmora Mages Guild) is refused with where she stands by the id table, not as a record with no model
+#% title: Spawn refusal names the room
+#% feature: tooling
+#% register: DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74
+#% todo: DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, state-set
+#% start: map seyda
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -209 -1486 287 global -21318 -18232 1151 facing 52 tilt 5
+#% expect: loaded; map balmora; health > 0
+#% budget: 200
+#% last-pass: unrecorded
+#% end
+# DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74 (engine/aga/src/aw_mwhost.c spawn_miss, aw_listbox_rules.c AW_TpIdsWhere,
+# aw_dbgspawn.c AW_SpawnMissWords). On the v0.0.74-dev9 image the gym tour's dbg gym spawn estirdalin was refused as
+# "no model in this build", while the Balmora Mages Guild's room map (bmmages) carries her and her parts: the actor
+# table that dbg spawn reads holds the outdoor people, the placed rows and the creatures the lists give, and no person
+# who lives only in rooms. The refusal now says where the id table puts her. Spawning a room resident itself is the
+# item's next step; until then this macro checks the refusal's words only. Before the change the first wait timed out.
+# 1. Balmora's exterior, the same spot as tp_id_far_person; dbg spawn estirdalin: the refusal names the room.
+call smoke/hors_new_game
+dbg tp -21318 -18232 1151
+waitfor loaded timeout 120
+waitfor map balmora timeout 30
+sleep 1
+dbg pos
+dbg spawn estirdalin
+waitfor line "dbg spawn: estirdalin is not in the spawnable table:" timeout 10
+waitfor line "lives only in rooms (map bmmages" timeout 1
+echo spawn refusal step 1: the refusal names her room

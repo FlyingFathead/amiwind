@@ -93,7 +93,9 @@ OWN_ROUTES = {('aw_cull', 'fog rule'), ('aw_cull', 'cut groups'), ('aw_teleport'
               ('aw_magicfx', 'cast spell'), ('aw_magicfx', 'cast start'), ('aw_magicfx', 'cast strike'),
               ('aw_camera', 'camera fpview'), ('aw_camera', 'camera hands'), ('aw_camera', 'camera parts'),
               # the look book's grip readout (CONFIRMED-LOOKBOOK-67): a read-only command of its own
-              ('aw_camera', 'camera held')}
+              ('aw_camera', 'camera held'),
+              # the swing's line (ATTACK-TYPE-ANIMS-62): a command of its own
+              ('aw_camera', 'camera swings')}
 # the inventory command's give words (DBG-GIVE-MONEY-62): commands of their own, with their aliases on their row
 OWN_ROUTES |= {('aw_inventory', 'give'), ('aw_inventory', 'give money')}
 ROUTE_ALIASES = {('aw_inventory', 'additem'): 'give', ('aw_inventory', 'give coin'): 'give money',
@@ -138,6 +140,14 @@ OWN_ROUTES |= {('aw_winkeys', 'inventory use'), ('aw_winkeys', 'inventory equip'
 # the repair word (REPAIR-ALL-WORD-75): aw_winkeys repair, every damaged piece with the carried tools, a command of
 # its own
 OWN_ROUTES.add(('aw_winkeys', 'inventory repair'))
+# a blocked travel's end rule (NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, v0.0.76): chim actors ambient travelend, a
+# command of its own beside the other chim words
+OWN_ROUTES.add(('chim', 'travelend'))
+# the inventory command's lists, kits and grants (DBG-GIVE-SPELL-67): dbg give spell, dbg gear, dbg weapon, dbg give
+# weapons and dbg inventory grant are commands of their own (before, all five showed as aliases of dbg dbgtorch, with
+# the debug torch's help); dbg torch leads the debug torch's row, its other names beside it
+OWN_ROUTES |= {('aw_inventory', w) for w in ('give spell', 'gear', 'weapon', 'give weapons', 'inventory grant', 'torch')}
+ROUTE_ALIASES.update({('aw_inventory', w): 'torch' for w in ('dbgtorch', 'debugtorch', 'give dbgtorch', 'give debugtorch')})
 
 
 def render(text, stamp=None):

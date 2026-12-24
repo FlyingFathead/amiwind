@@ -47,6 +47,10 @@ int AW_LevelupBoxActive(void){return 0;}int AW_MsgBoxActive(void){return 0;}int 
 int AW_QuickCharActive(void){return 0;}int AW_CharacterActive(void){return 0;}int AW_SaveMenuActive(void){return 0;}
 int AW_ReaderActive(void){return 0;}
 int (*aw_cstrip_open_now)(void);
+/* the death box (aw_view.c sets the hook aw_remote.c defines, DBG-SCREEN-NO-DEATH-BOX-74): up while death_up */
+extern int (*aw_death_box_up)(void);
+static int death_up;
+static int death_box_up(void){return death_up;}
 int aw_loadtrace_on;
 unsigned long AW_LoadTraceBegin(int op,const void *f,const char *n,long b){(void)op;(void)f;(void)n;(void)b;return 0;}
 void AW_LoadTraceEnd(unsigned long s,long r,const void *f){(void)s;(void)r;(void)f;}
@@ -210,6 +214,18 @@ static void run_line(const char *line)
     if(!strcmp(argv_[0],"goleg")){   /* a road leg: its done line two frames later, blocked the first time */
         snprintf(arrive_text,sizeof arrive_text,"%s",legs_tried++?"leg-done: reached\n":"leg-done: failed: blocked\n");
         arrive_frames=2;return;}
+    if(!strcmp(argv_[0],"dbg") && argc_>=4 && !strcmp(argv_[1],"recorder")){
+        /* DBGSCRIPT-MACRO-CHAIN-73: the replies of a recorded macro's steps as aw_recorder.c prints them; a name
+         * holding "differs" ends with a difference: no "end: match" line */
+        if(!strcmp(argv_[2],"begin"))Con_Printf("Recorder: %s begins from its save in seyda (5 frames, 1 checkpoints).\n",
+                                                argv_[3]);
+        else if(!strcmp(argv_[2],"frames") && argc_==6)Con_Printf("Recorder: %s frames %s-%s done.\n",argv_[3],argv_[4],
+                                                                   argv_[5]);
+        else if(!strcmp(argv_[2],"end") && strstr(argv_[3],"differs"))
+            Con_Printf("RECORDER RESULT differs at checkpoint 1/1 (0:00, frame 4, in seyda): health 30, recorded 40; macro %s\n",
+                       argv_[3]);
+        else if(!strcmp(argv_[2],"end"))Con_Printf("Recorder: %s end: match.\n",argv_[3]);
+        return;}
     AW_ExecUnknown(argv_[0]);
     Con_Printf("Unknown command \"%s\"\n",argv_[0]);
 }
@@ -489,6 +505,61 @@ static void type_line(const char *line)   /* a console line, as typed */
     snprintf(text,sizeof text,"%s\n",line);Cbuf_AddText(text);
 }
 
+/* DBGSCRIPT-MACRO-CHAIN-73: the macro library's recorded sample (tests/macros/mechanics/tooling/recorded_sample.awdbg)
+ * as the recorder's writer made it, line by line; tests/test_dbgscript_macro_chain.py keeps this copy equal to it */
+static const char *const recorded_sample[]={
+    "#% macro 1\n",
+    "#% what: A format sample of a recorded macro, written by the recorder's own code from a test fixture\n",
+    "#% title: Recorded macro sample\n",
+    "#% menu: no\n",
+    "#% feature: tooling\n",
+    "#% register: none\n",
+    "#% kind: recorded\n",
+    "#% recording: recorded_sample.awr\n",
+    "#% level: B\n",
+    "#% shortcuts: none\n",
+    "#% start: in-play\n",
+    "#% place: map seyda exterior base cell \"-2,-9\" region \"Bitter Coast Region\" local 1024 -2048 96 global -11264 -71680 384 facing 270 tilt 0\n",
+    "#% expect: in-play\n",
+    "#% budget: 121\n",
+    "#% last-pass: unrecorded\n",
+    "#% end\n",
+    "# Written by the gameplay recorder with AmiWind v0.0.73 (a test fixture):\n",
+    "# 5 frames, 0:00 of game time, 1 console command. The stretches of play replay the frames of\n",
+    "# recorded_sample.awr beside it; each console command runs where it was typed (docs/GAME_RECORDER.md, macros).\n",
+    "dbg recorder begin mechanics/tooling/recorded_sample\n",
+    "waitfor line Recorder: mechanics/tooling/recorded_sample begins timeout 300\n",
+    "dbg recorder frames mechanics/tooling/recorded_sample 0 3\n",
+    "waitfor line Recorder: mechanics/tooling/recorded_sample frames 0-3 done timeout 61\n",
+    "echo recorded sample\n",
+    "dbg recorder frames mechanics/tooling/recorded_sample 3 5\n",
+    "waitfor line Recorder: mechanics/tooling/recorded_sample frames 3-5 done timeout 61\n",
+    "dbg recorder end mechanics/tooling/recorded_sample\n",
+    "waitfor line Recorder: mechanics/tooling/recorded_sample end: match timeout 60\n",
+    NULL};
+/* the sample under the name NAME (each "recorded_sample" in it replaced) into PATH */
+static void recorded_write(const char *path,const char *name)
+{
+    static char text[4096];char *o=text;const char *p;int i;
+    for(i=0;recorded_sample[i];i++)
+        for(p=recorded_sample[i];*p;){
+            if(!strncmp(p,"recorded_sample",15)){o+=sprintf(o,"%s",name);p+=15;}
+            else *o++=*p++;
+        }
+    *o=0;assert(o<text+sizeof text);
+    write_text(path,text);
+}
+/* DBGSCRIPT-SAYS-WHICH-SCRIPT-75: the console holds each of PARTS (NULL-ended), each after the one before */
+static int in_turn(const char *const *parts)
+{
+    const char *p=console;int i;
+    for(i=0;parts[i];i++){
+        if(!(p=strstr(p,parts[i]))){fprintf(stderr,"not in turn: %s\n",parts[i]);return 0;}
+        p+=strlen(parts[i])-(parts[i][strlen(parts[i])-1]=='\n');   /* its line's end may begin the next */
+    }
+    return 1;
+}
+
 static void scripts(void)
 {
     char big[2400],line[64];const char *r;int i;
@@ -597,6 +668,89 @@ static void scripts(void)
     assert(contains(console,"step 60/60 completed in 0.000 s: echo c60 at t14.awdbg:60\n") &&
            contains(console,"step 1/11 completed in 0.000 s: echo ten1 at t14.awdbg:61\n") &&
            contains(console,"step 11/11 completed in 0.000 s: echo c-last at t14.awdbg:62\n"));
+    /* WHICH MACRO RUNS (DBGSCRIPT-SAYS-WHICH-SCRIPT-75): with the console's level on, a line as each macro begins and
+     * as it ends, a nested one inside its caller's, in the order of the steps, the result file too; dbgscript status
+     * names the running ones, outermost first; at a lower level none; a part that ends inside a macro says it stopped
+     * there; a macro's own lines never end a line condition (the call's words are in its begin line) */
+    write_text(DIR "awdbg/m-out.awdbg","echo out-a $1\ncall m-mid\necho out-b\n");
+    write_text(DIR "awdbg/m-mid.awdbg","echo mid-a\ncall m-in \"in words\"\nsleep 0.5\n");
+    write_text(DIR "awdbg/m-in.awdbg","echo in-a $1\n");
+    write_text(DIR "awdbg/t40.awdbg","echo t40-first\ncall m-out one\ncall m-in last\n");
+    console[0]=0;
+    type_line("dbgscript run t40");
+    run_until_text("dbgscript t40.awdbg: macro m-in.awdbg ends\n",10);
+    type_line("dbgscript status");frame(FRAME);
+    assert(contains(console,"Script t40.awdbg: running, 4 of 7 steps ended, part 1, at line 3, in macro m-out.awdbg > "
+                            "m-mid.awdbg (the call at line 2)\n"));
+    run_until_text("dbgscript t40.awdbg done: ",10);
+    assert(contains(console,"dbgscript t40.awdbg done: completed (7 of 7 steps ended, 0 not completed)"));
+    {static const char *const order[]={"\nt40-first\n",
+        "dbgscript t40.awdbg: macro m-out.awdbg begins (call m-out one, at line 2)\n","\nout-a one\n",
+        "dbgscript t40.awdbg: macro m-mid.awdbg begins (call m-mid in m-out.awdbg, at line 2)\n","\nmid-a\n",
+        "dbgscript t40.awdbg: macro m-in.awdbg begins (call m-in \"in words\" in m-mid.awdbg, at line 2)\n",
+        "\nin-a in words\n","dbgscript t40.awdbg: macro m-in.awdbg ends\n",
+        "Script t40.awdbg: running, 4 of 7 steps ended","dbgscript t40.awdbg: macro m-mid.awdbg ends\n","\nout-b\n",
+        "dbgscript t40.awdbg: macro m-out.awdbg ends\n",
+        "dbgscript t40.awdbg: macro m-in.awdbg begins (call m-in last, at line 3)\n","\nin-a last\n",
+        "dbgscript t40.awdbg: macro m-in.awdbg ends\n","dbgscript t40.awdbg done: completed",NULL};
+     assert(in_turn(order));}
+    assert(count(console,": macro m-")==8);   /* four begin, four end, each once */
+    r=read_file(DIR "t40.awdbg.result");
+    assert(contains(r,"dbgscript t40.awdbg: macro m-mid.awdbg begins (call m-mid in m-out.awdbg, at line 2)\n") &&
+           contains(r,"dbgscript t40.awdbg: macro m-out.awdbg ends\n"));
+    console[0]=0;   /* the console's level off (--quiet): the script's own start and end lines only */
+    type_line("dbgscript run t40 --quiet");
+    run_until_text("dbgscript t40.awdbg done: ",10);
+    assert(contains(console,"dbgscript t40.awdbg started: 7 steps") &&
+           contains(console,"dbgscript t40.awdbg done: completed (7 of 7 steps ended") && !contains(console,": macro m-"));
+    r=read_file(DIR "t40.awdbg.result");
+    assert(!contains(r,": macro m-"));
+    write_text(DIR "awdbg/m-look.awdbg","waitfor line \"$1\" timeout 0.5\n");
+    write_text(DIR "awdbg/t41.awdbg","call m-look zz-only-in-the-call\n");
+    console[0]=0;
+    type_line("dbgscript run t41");
+    run_until_text("dbgscript t41.awdbg done: ",10);
+    assert(contains(console,"dbgscript t41.awdbg: macro m-look.awdbg begins (call m-look zz-only-in-the-call, at line 1)\n"));
+    assert(contains(console,"dbgscript t41.awdbg: macro m-look.awdbg stops with its part: timed-out\n"));
+    assert(contains(console,"dbgscript t41.awdbg done: timed-out (1 of 1 steps ended, 1 not completed)"));
+    /* DBGSCRIPT-MACRO-CHAIN-73: a macro the recorder writes is a script file call takes: its header and notes left
+     * out, its steps in the caller's place; a script chains two recorded segments one after the other, the second
+     * starting once the first's end matched; a segment whose end differs stops the chain there */
+    mkdir(DIR "awdbg/mechanics",0777);mkdir(DIR "awdbg/mechanics/tooling",0777);
+    recorded_write(DIR "awdbg/mechanics/tooling/recorded_sample.awdbg","recorded_sample");
+    recorded_write(DIR "awdbg/mechanics/tooling/recorded_next.awdbg","recorded_next");
+    recorded_write(DIR "awdbg/mechanics/tooling/recorded_differs.awdbg","recorded_differs");
+    write_text(DIR "awdbg/t42.awdbg","echo chain-start\ncall mechanics/tooling/recorded_sample\n"
+                                     "call mechanics/tooling/recorded_next\necho chain-end\n");
+    console[0]=0;
+    type_line("dbgscript run t42");
+    run_until_text("dbgscript t42.awdbg done: ",60);
+    assert(contains(console,"dbgscript t42.awdbg done: completed (20 of 20 steps ended, 0 not completed)"));
+    {static const char *const order[]={"\nchain-start\n",
+        "macro mechanics/tooling/recorded_sample.awdbg begins (call mechanics/tooling/recorded_sample, at line 2)\n",
+        "Recorder: mechanics/tooling/recorded_sample begins from its save",
+        "Recorder: mechanics/tooling/recorded_sample frames 0-3 done.",
+        "\nrecorded sample\n","Recorder: mechanics/tooling/recorded_sample frames 3-5 done.",
+        "Recorder: mechanics/tooling/recorded_sample end: match.","macro mechanics/tooling/recorded_sample.awdbg ends\n",
+        "macro mechanics/tooling/recorded_next.awdbg begins (call mechanics/tooling/recorded_next, at line 3)\n",
+        "Recorder: mechanics/tooling/recorded_next begins from its save",
+        "Recorder: mechanics/tooling/recorded_next end: match.",
+        "\nchain-end\n","dbgscript t42.awdbg done: completed",NULL};
+     assert(in_turn(order));}
+    {static const char *const step[]={"step 10/20 completed in ",
+        "waitfor line Recorder: mechanics/tooling/recorded_sample end: match timeout 60"," at t42.awdbg:2\n",NULL};
+     assert(in_turn(step));}   /* the segment's last step: reported at the call's line */
+    write_text(DIR "awdbg/t43.awdbg","call mechanics/tooling/recorded_differs\ncall mechanics/tooling/recorded_next\n"
+                                     "echo never-chain\n");
+    console[0]=0;
+    type_line("dbgscript run t43");
+    run_until_text("dbgscript t43.awdbg done: ",120);
+    assert(contains(console,"RECORDER RESULT differs at checkpoint 1/1") &&
+           contains(console,"dbgscript t43.awdbg done: timed-out (19 of 19 steps ended, 11 not completed)") &&
+           contains(console,"macro mechanics/tooling/recorded_differs.awdbg stops with its part: timed-out\n"));
+    /* the reply line itself: a step the run did not reach is still listed with its waited text ("... begins") */
+    assert(!contains(console,"Recorder: mechanics/tooling/recorded_next begins from its save") &&
+           !contains(console,"\nnever-chain\n"));
     /* refused before anything runs: a word the call does not give, a macro that calls itself, the script itself, a
      * block left open, an end of its caller's block, a macro not there; and call outside a script file */
     write_text(DIR "awdbg/t9.awdbg","echo never-v\ncall m-greet only\n");
@@ -721,8 +875,18 @@ static void scripts(void)
     assert(contains(console,"dbgscript t4.awdbg done: cancelled") && consolestream.value==2);
     for(i=0;i<8;i++)frame(FRAME);
     assert(!contains(console,"\nnever-c\n"));
+    /* DBG-SCRIPT-MENU-PLAYTHROUGH-76: the list names each file and its title (its "#% title:" row; else its name made
+     * readable); with no script browser in the fixture the library's rows are none */
+    write_text(DIR "awdbg/t30.awdbg","#% title: A titled script\necho titled-30\n");
     type_line("dbgscript list");frame(FRAME);
-    assert(contains(console,"remote: t1.awdbg\n") && contains(console,"remote: t4.awdbg\n"));
+    assert(contains(console,"remote: t1.awdbg ") && contains(console," T1\n") && contains(console,"remote: t4.awdbg "));
+    assert(contains(console,"remote: t30.awdbg ") && contains(console," A titled script\n"));
+    /* --loaded: started in the same line of commands as a place change (the browser's checkpoint), the script's steps
+     * wait for the game in play first, as the harness's "until loaded" does */
+    Cbuf_AddText("tp balmora\ndbgscript loadfile t30 --loaded\n");frame(FRAME);
+    assert(contains(console,"dbgscript t30.awdbg started: 2 steps") && !contains(console,"\ntitled-30\n"));
+    run_until_text("dbgscript t30.awdbg done: completed",10);
+    assert(contains(console,"\ntitled-30\n") && !strcmp(sv.name,"balmora"));
 
     /* the script entry: the console's lines become steps; run runs them */
     AW_ScriptCommand("");
@@ -1290,6 +1454,25 @@ int main(void)
     s=AW_ExecStage("cnd3","script");
     assert(AW_ExecAddStep(s,"if loaded",why,sizeof why) && !AW_ExecSubmit(s));
     assert(contains(console,"batch cnd3 refused: step 1 opens a block (if) that has no end\n"));
+
+    /* DBG-SCREEN-NO-DEATH-BOX-74: while the death box asks, the screen is "death" and the map is not in play (before:
+     * "game", in play, so a run could neither wait for the box nor wait past it for the load it starts) */
+    aw_death_box_up=death_box_up;death_up=1;
+    s=AW_ExecStage("dth1","script");
+    assert(AW_ExecAddStep(s,"assert screen death",why,sizeof why) && AW_ExecAddStep(s,"if loaded",why,sizeof why) &&
+           AW_ExecAddStep(s,"echo in-play",why,sizeof why) && AW_ExecAddStep(s,"else",why,sizeof why) &&
+           AW_ExecAddStep(s,"echo not-in-play",why,sizeof why) && AW_ExecAddStep(s,"end",why,sizeof why) &&
+           AW_ExecSubmit(s));
+    run_until("dth1",5);
+    assert(!strcmp(AW_RemoteScreen(),"death"));
+    assert(contains(console,"batch dth1 step 1/6 completed in 0.000 s: assert screen death (map seyda, scene vivec, "
+                            "screen death, not in play)\n"));
+    assert(contains(console,"batch dth1 step 2/6 completed in 0.000 s: if loaded (false, else: map seyda, scene vivec, "
+                            "screen death, not in play)\n"));
+    assert(contains(console,"\nnot-in-play\n") && !contains(console,"\nin-play\n"));
+    death_up=0;
+    assert(!strcmp(AW_RemoteScreen(),"game"));
+    aw_death_box_up=NULL;
 
     /* retry: a try that fails writes its own end line ("again"); the step starts again in the next frame, its lines
      * "try 2/3: ..."; the last end line is its result */

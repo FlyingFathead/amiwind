@@ -251,7 +251,13 @@ def face_heights(lumps):
     return out
 
 
-def inside_convex_xy(poly, x, y, eps=1e-6):
+def inside_convex_xy(poly, x, y, eps=1e-6, toward=None, band=0.0):
+    """True when the convex polygon POLY (either winding) holds (x, y) in plan, False when not, None when the point
+    lies on one of its edges or corners. toward (dx, dy): a point on an edge is decided as the point moved by an
+    infinitesimal along that direction (an edge parallel to it: then along its perpendicular, (-dy, dx)), so it is
+    never None: of two faces that share the edge exactly one holds it, and on the border of an opening it is held on
+    the polygon's side only (terrain_coverage, SAMPLE_NUDGE). band: a point closer than this (units) to an edge's line
+    counts as on it too (terrain_coverage, sample_edge_band: the stored precision of the faces)."""
     sign = 0
     n = len(poly)
     for i in range(n):
@@ -262,13 +268,49 @@ def inside_convex_xy(poly, x, y, eps=1e-6):
         if ax == bx and ay == by:
             continue
         c = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
-        if abs(c) <= eps:
-            return None          # on an edge: sample points avoid edges
+        if abs(c) <= eps or (band and abs(c) <= band * math.hypot(bx - ax, by - ay)):
+            if toward is None:
+                return None          # on an edge
+            # the cross product's change as the point moves along toward, then along its perpendicular
+            c = (bx - ax) * toward[1] - (by - ay) * toward[0]
+            if abs(c) <= eps:
+                c = (bx - ax) * toward[0] + (by - ay) * toward[1]
+                if abs(c) <= eps:
+                    continue         # an edge too short to have a side: no boundary, as a zero-length one
         s = 1 if c > 0 else -1
         if sign and s != sign:
             return False
         sign = s
     return bool(sign)
+
+
+def edge_offset(poly, x, y, eps=1e-6, band=0.0):
+    """(distance, by_band): the largest distance from (x, y) to an edge line of the convex polygon POLY that counts as
+    through the point for inside_convex_xy (within eps or BAND), and whether one of them counts only by the band;
+    None when none does."""
+    found = []
+    n = len(poly)
+    for i in range(n):
+        ax, ay = poly[i][0], poly[i][1]
+        bx, by = poly[(i + 1) % n][0], poly[(i + 1) % n][1]
+        if ax == bx and ay == by:
+            continue
+        c = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+        length = math.hypot(bx - ax, by - ay)
+        if abs(c) <= eps or (band and abs(c) <= band * length):
+            found.append((abs(c) / length, abs(c) > eps))
+    if not found:
+        return None
+    return max(d for d, _ in found), any(b for _, b in found)
+
+
+def float32_step(value):
+    """The spacing of float32 numbers at the magnitude of VALUE (numpy.spacing of a float32 of it, for a normal
+    number; the smallest normal spacing below)."""
+    m = abs(float(value))
+    if m < 2.0 ** -126:
+        return 2.0 ** -149
+    return 2.0 ** (math.frexp(m)[1] - 24)
 
 
 # ---------------------------------------------------------------- terrain coverage
@@ -277,6 +319,56 @@ SAMPLES = 7
 # Sample fractions per axis differ, so no sample lies on a tile's diagonal (x = y) or edge.
 FRACTIONS_X = [(i + 0.37) / SAMPLES for i in range(SAMPLES)]
 FRACTIONS_Y = [(i + 0.61) / SAMPLES for i in range(SAMPLES)]
+# A sample can still lie on a face edge: the land fit (chim.land_fit) lays edges between any two original samples of
+# a tile, and the lines of direction (1, 3) in 32-unit steps pass through check samples (tile-local 79.9 47.7 lies on
+# 64,0 - 96,96: BUILD-SOLSTHEIM-LAND-FIT-GROUND-HOLE-76). Such a sample is decided on BOTH sides of the edge: moved by
+# an infinitesimal along SAMPLE_NUDGE and against it (inside_convex_xy toward), each side covered exactly once. Two
+# faces sharing the edge then pass; a face missing, an opening or an overlap on either side still fails. Generic: no
+# line through two points of the 32-unit grid of a tile is parallel to it.
+SAMPLE_NUDGE = (1.0, 0.31830988618379067)
+SAMPLE_SIDES = (SAMPLE_NUDGE, (-SAMPLE_NUDGE[0], -SAMPLE_NUDGE[1]))
+# "On the edge" at the precision the faces are stored in (sample_edge_band). A chunk stores float32 vertices, and a
+# vertex the compiler adds on an edge (where it splits the triangle beside it: a T-junction) is rounded off the edge's
+# line: measured on a land-fit tile (frame rcp3_p4, chunk 9,9, tile 18,18), the split vertex 91.42859 82.28571
+# (tile-local; exactly 640/7 576/7, on the edge 64,0 - 96,96) lies 6e-5 below the line, 1.9e-5 across it, so the
+# split face held the sample on the edge strictly while the face across held it on its edge, and the sample counted
+# twice on one side though the two faces meet. A sample within EDGE_BAND_STEPS float32 steps of the frame's largest
+# coordinate (sample_edge_band: 4.9e-4 units in a region frame of 3,840 units, 2e-3 in the largest town frame) of an
+# edge's line is therefore decided on both sides of it; a gap or an overlap wider than the band still fails, and every
+# sample so decided is listed (terrain_coverage DECIDED, edge_sample_text).
+EDGE_BAND_STEPS = 4
+
+
+def sample_edge_band(source):
+    """The band (units) within which terrain_coverage takes a sample as on a face edge: EDGE_BAND_STEPS float32 steps
+    at the largest coordinate of the frame's ground (SOURCE: terrain_low, terrain_size or terrain_heights, terrain_step;
+    the frame-local units its faces are stored in)."""
+    step = source['terrain_step']
+    lx, ly = source['terrain_low']
+    if source.get('terrain_size'):
+        nx, ny = source['terrain_size']
+    else:
+        heights = source['terrain_heights']
+        nx, ny = len(heights[0]) - 1, len(heights) - 1
+    largest = max(abs(lx), abs(ly), abs(lx + nx * step), abs(ly + ny * step), 1.0)
+    return EDGE_BAND_STEPS * float32_step(largest)
+
+
+def edge_sample_text(name, decided, limit=20):
+    """One log line naming the samples terrain_coverage decided on both sides of a face edge (DECIDED, its records),
+    the first LIMIT by place, or None when there are none."""
+    if not decided:
+        return None
+    banded = sum(1 for d in decided if d['band'])
+    far = max(d['off'] for d in decided)
+    places = '; '.join('%schunk %d,%d tile %d,%d at %.3f %.3f, %.2g off the edge%s'
+                       % ('%s ' % d['frame'] if d.get('frame') else '', d['chunk'][0], d['chunk'][1], d['tile'][0],
+                          d['tile'][1], d['local'][0], d['local'][1], d['off'],
+                          ' (within the band of %.2g)' % d['within'] if d['band'] else '')
+                       for d in decided[:limit])
+    more = '; and %d more' % (len(decided) - limit) if len(decided) > limit else ''
+    return ('%s: %d terrain samples on a face edge, decided on both sides of it (%d of them by the stored-precision '
+            'band; the farthest %.2g units off its edge): %s%s' % (name, len(decided), banded, far, places, more))
 
 
 _GROUNDS = {}
@@ -422,8 +514,12 @@ def hull_seams(chunk, box, source, fails):
     return checked
 
 
-def terrain_coverage(chunk, box, source, fails):
-    """Ground and water coverage plus lava coverage at the manifest pool height, checked independently."""
+def terrain_coverage(chunk, box, source, fails, decided=None):
+    """Ground and water coverage plus lava coverage at the manifest pool height, checked independently. A sample on a
+    face edge (or within sample_edge_band of one) is checked on both sides of it; DECIDED (a list) receives one
+    record per such sample: chunk, tile (frame tile index), local (tile-local XY), at (frame XY), off (its distance
+    from the farthest edge it was taken to lie on), band (True when the band, not the exact line, put it there) and
+    within (the band)."""
     from chim.stitch import node_contents
     lumps = F.read_brush_image(chunk['image'])
     polys = face_polygons(lumps)
@@ -448,39 +544,70 @@ def terrain_coverage(chunk, box, source, fails):
             return
         fails.check(lit, label + ': ground face without lightmap')
         fails.check(max(abs(p[2] - z) for p, z in zip(pts, zs)) < 0.01, label + ': ground face off the terrain')
+    water_up = [p for p in liquid_up if abs(float(p[0][0][2]) - level) < 0.01]
+    liquids = list(source.get('terrain_liquids', ()))
+    band = sample_edge_band(source)
+    low = source['terrain_low']
     tiles = 0
     for ty in range(int(box[1]), int(box[3]), step):
         for tx in range(int(box[0]), int(box[2]), step):
             tiles += 1
+            tile = [int(round((tx - low[0]) / step)), int(round((ty - low[1]) / step))]
             for fy in FRACTIONS_Y:
                 for fx in FRACTIONS_X:
                     x, y = tx + fx * step, ty + fy * step
-                    hits = sum(1 for p in ground if inside_convex_xy(p[0], x, y))
-                    if not fails.check(hits == 1, '%s: ground sample %.1f %.1f covered %d times' % (label, x, y, hits)):
-                        return
-                    wet = terrain_height(source, x, y) < level - 1e-6
-                    whits = sum(1 for p in liquid_up if abs(float(p[0][0][2]) - level) < 0.01
-                                and inside_convex_xy(p[0], x, y))
-                    if abs(terrain_height(source, x, y) - level) > 1e-3 and not fails.check(
-                            whits == (1 if wet else 0), '%s: water sample %.1f %.1f covered %d times' % (label, x, y, whits)):
-                        return
-                    pools = [p for p in source.get('terrain_liquids', ()) if inside_convex_xy(p['hull'], x, y)]
-                    lava_top = max((p['top'] for p in pools), default=None)
-                    expected_lava = lava_top is not None and lava_top > terrain_height(source, x, y) + 1e-6
                     zground = terrain_height(source, x, y)
-                    lhits = [p for p in liquid_up if float(p[0][0][2]) > max(zground, level) + 1e-6
-                             and inside_convex_xy(p[0], x, y)]
-                    if not fails.check(len(lhits) == (1 if expected_lava else 0),
-                                       '%s: lava sample %.1f %.1f covered %d times' % (label, x, y, len(lhits))):
-                        return
-                    if expected_lava and not fails.check(abs(float(lhits[0][0][0][2]) - lava_top) < 0.01,
-                                                        '%s: lava sample %.1f %.1f at wrong height' % (label, x, y)):
-                        return
-                    if expected_lava:
-                        bottom = max(zground, level, lava_top - source.get('lava_depth', 8.0))
-                        if not fails.check(node_contents(lumps, root, (x, y, (bottom + lava_top) * 0.5)) == -5,
-                                           '%s: lava sample %.1f %.1f lacks lava contents' % (label, x, y)):
+                    lava_up = [p for p in liquid_up if float(p[0][0][2]) > max(zground, level) + 1e-6]
+                    groups = ([p[0] for p in ground], [p[0] for p in water_up], [p[0] for p in lava_up],
+                              [p['hull'] for p in liquids])
+                    held = [[inside_convex_xy(poly, x, y, band=band) for poly in group] for group in groups]
+                    sides = [(held, '')]
+                    if any(v is None for group in held for v in group):
+                        # on an edge or a corner of a face or pool, at the stored precision: decided on both sides
+                        # of it (SAMPLE_SIDES, sample_edge_band)
+                        sides = [([[inside_convex_xy(poly, x, y, toward=t, band=band) for poly in group]
+                                   for group in groups], ' (on a face edge, side %d of 2)' % (k + 1))
+                                 for k, t in enumerate(SAMPLE_SIDES)]
+                        # named when it lies on the border of a face or pool that holds it on one side (a point
+                        # merely in line with an edge beyond its end is decided the same on both sides)
+                        offs = [edge_offset(poly, x, y, band=band)
+                                for gi, group in enumerate(groups) for pi, poly in enumerate(group)
+                                if held[gi][pi] is None and (sides[0][0][gi][pi] or sides[1][0][gi][pi])]
+                        offs = [o for o in offs if o is not None]
+                        if decided is not None and offs:
+                            decided.append({'chunk': [chunk['cx'], chunk['cy']], 'tile': tile,
+                                            'local': [round(x - tx, 4), round(y - ty, 4)],
+                                            'at': [round(x, 4), round(y, 4)], 'off': max(o[0] for o in offs),
+                                            'band': any(o[1] for o in offs), 'within': band})
+                    for (g_in, w_in, l_in, p_in), where in sides:
+                        hits = sum(1 for v in g_in if v)
+                        if not fails.check(hits == 1, '%s: ground sample %.1f %.1f covered %d times%s'
+                                           % (label, x, y, hits, where)):
                             return
+                        wet = zground < level - 1e-6
+                        whits = sum(1 for v in w_in if v)
+                        if abs(zground - level) > 1e-3 and not fails.check(
+                                whits == (1 if wet else 0),
+                                '%s: water sample %.1f %.1f covered %d times%s' % (label, x, y, whits, where)):
+                            return
+                        pools = [p for p, v in zip(liquids, p_in) if v]
+                        lava_top = max((p['top'] for p in pools), default=None)
+                        expected_lava = lava_top is not None and lava_top > zground + 1e-6
+                        lhits = [p for p, v in zip(lava_up, l_in) if v]
+                        if not fails.check(len(lhits) == (1 if expected_lava else 0),
+                                           '%s: lava sample %.1f %.1f covered %d times%s'
+                                           % (label, x, y, len(lhits), where)):
+                            return
+                        if expected_lava and not fails.check(abs(float(lhits[0][0][0][2]) - lava_top) < 0.01,
+                                                            '%s: lava sample %.1f %.1f at wrong height%s'
+                                                            % (label, x, y, where)):
+                            return
+                        if expected_lava:
+                            bottom = max(zground, level, lava_top - source.get('lava_depth', 8.0))
+                            if not fails.check(node_contents(lumps, root, (x, y, (bottom + lava_top) * 0.5)) == -5,
+                                               '%s: lava sample %.1f %.1f lacks lava contents%s'
+                                               % (label, x, y, where)):
+                                return
     return tiles
 
 
@@ -902,13 +1029,15 @@ def sky_bank_texels(textures, palette, exempt=()):
 
 
 def _early_chunks(args):
-    """Worker of early_frame_failures: the checks of a group of chunks."""
+    """Worker of early_frame_failures: the checks of a group of chunks: (failure lines, the samples terrain_coverage
+    decided on both sides of a face edge)."""
     items, section = args
     fails = Failures()
+    decided = []
     for chunk, box in items:
-        terrain_coverage(chunk, box, section, fails)
+        terrain_coverage(chunk, box, section, fails, decided)
         hull_seams(chunk, box, section, fails)
-    return list(fails)
+    return list(fails), decided
 
 
 def early_frame_failures(spec, section, name, jobs=1):
@@ -942,21 +1071,33 @@ def early_frame_failures(spec, section, name, jobs=1):
         key = h.hexdigest()
         hit = cache.load(key)
         if hit is not None:
-            return ['%s: %s' % (label, f) for f in hit[0]]
+            stored = hit[0]
+            if isinstance(stored, dict):
+                line = edge_sample_text(label, stored.get('edge_samples'))
+                if line:
+                    print('[chim] ' + line, flush=True)
+                stored = stored['fails']
+            return ['%s: %s' % (label, f) for f in stored]
     from build_parallel import completed_map, live_jobs      # the stage's workers now, not its start share
     jobs = max(1, min(int(live_jobs(jobs or 1)), len(items)))
     groups = [(items[k::jobs], section) for k in range(jobs)]
-    found = []
+    found, decided = [], []
     # on the stage's own worker pool, under its allowance and memory guard, with a lost worker's groups sent out again
     # (BUILD-OOM-DEGRADE-NOT-DIE-54); it used to fork a pool of its own from the CHIM main process, outside both, and a
     # tester's build died there after 38 h when the kernel killed one of those workers for memory
     # (BUILD-CHIM-EARLY-CHECK-POOL-55)
-    for lines in completed_map(_early_chunks, groups, jobs, cost=lambda group: len(group[0])):   # chunks per group
+    for lines, edges in completed_map(_early_chunks, groups, jobs, cost=lambda group: len(group[0])):   # per group
         found += lines
+        decided += edges
+    decided.sort(key=lambda d: (d['chunk'], d['tile'], d['local']))
     if key is not None:
         import cache_provenance
         cache_provenance.name_unit(cache, key, lambda: label, lambda: [('section', section)] + [('chunk %d,%d' % (c['cx'], c['cy']), c['image']) for c, _ in items])
-        cache.store(key, sorted(found))
+        cache.store(key, {'fails': sorted(found), 'edge_samples': decided})
+    # every sample decided on both sides of a face edge is named in the log (none is hidden by the band)
+    line = edge_sample_text(label, decided)
+    if line:
+        print('[chim] ' + line, flush=True)
     return ['%s: %s' % (label, f) for f in sorted(found)]
 
 
@@ -986,13 +1127,14 @@ def _chunk_checks(task):
         refs = brush_checks(lumps, ntextures, 'chunk %d,%d terrain' % (c['cx'], c['cy']), bc)
         tf = Failures()
         tree = world_tree(lumps, 'chunk %d,%d' % (c['cx'], c['cy']), tf)
-        cov, seam, tiles, samples = Failures(), Failures(), 0, 0
+        cov, seam, tiles, samples, decided = Failures(), Failures(), 0, 0, []
         if section is not None:
-            tiles = terrain_coverage(c, box, section, cov) or 0
+            tiles = terrain_coverage(c, box, section, cov, decided) or 0
             samples = hull_seams(c, box, section, seam) or 0
         out.append({'faces': len(lumps[7]) // 20, 'texture_refs': F.read_texture_refs(lumps[2]),
                     'brush_fails': list(bc), 'refs': refs, 'tree': _packed_tree(tree), 'tree_fails': list(tf),
-                    'coverage_fails': list(cov), 'tiles': tiles, 'seam_fails': list(seam), 'samples': samples})
+                    'coverage_fails': list(cov), 'tiles': tiles, 'seam_fails': list(seam), 'samples': samples,
+                    'edge_samples': decided})
     if key is not None:
         import cache_provenance
         cache_provenance.name_unit(cache, key, lambda: 'terrain chunks ' + ' '.join('%d,%d' % (c['cx'], c['cy']) for c, _ in chunks), lambda: [('textures', ntextures), ('section', section)] + [('chunk %d,%d' % (c['cx'], c['cy']), c['image']) for c, _ in chunks])
@@ -1400,6 +1542,7 @@ def validate(out, source=None, palette=None, jobs=1, cross_checks='pool'):
     used_models = set()
     terrain_tiles = 0
     seam_samples = 0
+    edge_samples = []           # the terrain samples decided on both sides of a face edge (terrain_coverage DECIDED)
     per_chunk = []
     pids = []
     leaf_counts, chunk_counts, visibility = [], [], []
@@ -1481,6 +1624,7 @@ def validate(out, source=None, palette=None, jobs=1, cross_checks='pool'):
                 terrain_tiles += done['tiles']
                 part1.extend(done['seam_fails'])
                 seam_samples += done['samples']
+                edge_samples += [dict(d, frame=path) for d in done.get('edge_samples', ())]
             for r in c['owned']:
                 owners[r['ref']].append((path, c['index'], r))
                 part1.check(r['owner'] == c['index'], 'placement %d: owner record names another chunk' % r['ref'])
@@ -1567,6 +1711,9 @@ def validate(out, source=None, palette=None, jobs=1, cross_checks='pool'):
                      '%.1fs on the frames in order' % (len(states), waited,
                                                       time.perf_counter() - cross_timer.start - waited))
     cross_timer.__exit__(None, None, None)
+    line = edge_sample_text('CHIM validation', edge_samples)
+    if line:
+        print(line, file=sys.stderr, flush=True)
     part_phase('whole-world checks')
     pids.sort()
     fails.check(pids == list(range(len(pids))) and len(pids) == settings['placements'],

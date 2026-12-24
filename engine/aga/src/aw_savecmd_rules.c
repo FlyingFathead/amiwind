@@ -196,3 +196,58 @@ int AW_SaveCheckVerdict(char *out,int size,const aw_savecheck_t *mark,const aw_s
                   clock);
     return differ;
 }
+/* ---- dbg savecheck list's rules (aw_savecmd.h, SAVE-LOAD-EQUIVALENCE-REGRESSION-76) */
+const char *AW_SaveCheckListPartName(int part)
+{
+    if(part==AW_SAVECHECK_LIST_LOCALS)return "locals";
+    return part>=0 && part<AW_SAVECHECK_PARTS?AW_SaveCheckPartName(part):"";
+}
+static int same_word(const char *a,const char *b)
+{
+    for(;*a && *b;a++,b++){
+        int x=*a>='A' && *a<='Z'?*a+32:*a,y=*b>='A' && *b<='Z'?*b+32:*b;
+        if(x!=y)return 0;
+    }
+    return !*a && !*b;
+}
+int AW_SaveCheckListPart(const char *word)
+{
+    int part;
+    if(!word || !*word)return -1;
+    for(part=0;part<AW_SAVECHECK_LIST_PARTS;part++)if(same_word(word,AW_SaveCheckListPartName(part)))return part;
+    return -1;
+}
+int AW_SaveCheckListLabel(const char *label)
+{
+    int n;
+    if(!label)return 0;
+    for(n=0;label[n];n++){
+        char c=label[n];
+        if(n>=AW_SAVECHECK_LABEL_MAX || !((c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='-' ||
+                                          c=='_'))return 0;
+    }
+    return n>0;
+}
+/* SEP (as it is) and TEXT (a '|' or a control character in it as '_') onto OUT at *AT; 0 when it did not fit (OUT
+ * ended there) */
+static int list_add(char *out,int size,int *at,const char *sep,const char *text)
+{
+    for(;*sep;sep++){
+        if(*at>=size-1){out[size-1]=0;return 0;}
+        out[(*at)++]=*sep;
+    }
+    for(;text && *text;text++){
+        unsigned char c=(unsigned char)*text;
+        if(*at>=size-1){out[size-1]=0;return 0;}
+        out[(*at)++]=c=='|' || c<32 || c==127?'_':(char)c;
+    }
+    out[*at]=0;
+    return 1;
+}
+int AW_SaveCheckListLine(char *out,int size,const char *part,const char *key,const char *fields)
+{
+    int at=0;
+    if(!out || size<=0)return 0;
+    out[0]=0;
+    return list_add(out,size,&at,"sc|",part) && list_add(out,size,&at,"|",key) && list_add(out,size,&at,"|",fields);
+}

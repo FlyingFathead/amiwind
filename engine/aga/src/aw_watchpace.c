@@ -12,7 +12,7 @@
  * - dbg menudelay's entry points ask for the reading pause before a scripted key or button (aw_menudelay_rest);
  * - the step executor starts no step while a turn or scripted input waits (aw_exec.c aw_watchpace_hold).
  * Each part's own rule is the host-tested aw_watchpace_rules.c. Not saved: New Game (the reset registry) and a load
- * (aw_save.c's load hook) set it off. */
+ * (aw_save.c's load hook) set it off; while the script browser's chain runs (aw_watchpace_keep) it stays on. */
 #include <string.h>
 #include <math.h>
 #include "quakedef.h"
@@ -222,17 +222,22 @@ static void command(void)
     if(w[0])watchpace_set(!Q_strcasecmp(w,"on"));
     status();
 }
-/* New Game and dbg restartgame: off (debug state: a fresh start has none) */
-static void watchpace_reset(int new_game){(void)new_game;watchpace_set(0);}
+int aw_watchpace_keep;   /* aw_watchpace.h: the script browser's chain keeps the pace over New Game and loads */
+/* a game ends under the pace the chain keeps: a turn under way ends there (the view the new game or the load sets is
+ * its own), the pace stays on */
+static void watchpace_kept(void){wp.turning=0;}
+/* New Game and dbg restartgame: off (debug state: a fresh start has none), unless the chain keeps it */
+static void watchpace_reset(int new_game){(void)new_game;if(aw_watchpace_keep && wp.on)watchpace_kept();else watchpace_set(0);}
 static unsigned long watchpace_digest(void)
 {
     int s[2];
-    s[0]=wp.on;s[1]=wp.turning;
+    s[0]=aw_watchpace_keep?0:wp.on;s[1]=wp.turning;   /* a pace the chain keeps is no state a game left behind */
     return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
 }
 static void watchpace_load_started(void)
 {
-    if(wp.on){watchpace_set(0);Con_Printf("Watch pace: off (a load)\n");}
+    if(wp.on && aw_watchpace_keep)watchpace_kept();
+    else if(wp.on){watchpace_set(0);Con_Printf("Watch pace: off (a load)\n");}
     if(load_before)load_before();
 }
 void AW_WatchPaceInit(void)

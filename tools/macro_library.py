@@ -24,6 +24,19 @@ session file "session" writes for any harness that takes --script) and from a te
                                            [--saves DIR] for an entry that starts from a save: the saves a run of the
                                            entry it names kept (RUN/saves), its character's quicksave loaded first
   macro_library.py plan NAME               the runs of NAME (JSON): runner, file, start, budget, the commands in order
+  macro_library.py batch NAME [NAME ...] | batch --untried [--lanes N] [--json]
+                                           the batch that tries the entries named (a stack: its entries), or every
+                                           entry with no try in the tries ledger: chains of runs, each by the runner
+                                           its plan names (session, journey, lookbook), an entry that starts from a
+                                           save after the entry that keeps it (that one put in for its saves); the
+                                           entries not run alone with why (a stack, a macro with arguments, an entry
+                                           called in play by others); the batch's time from the run times the ledger
+                                           recorded, the budget where it has none (said so). A runner reads a try only
+                                           from a run that ran: the runs after a rung that failed are not run
+  macro_library.py catalogue [write DIR]   the game's script browser catalogue (awdbg/menu.idx: every entry with a
+                                           title, the whole main quest and its chain in one session) on the output;
+                                           write DIR: it and every library file its entries run, at their names under
+                                           DIR (the image's id1/awdbg; tools/build_aga.py); DBG-SCRIPT-MENU-PLAYTHROUGH-76
   macro_library.py verdict NAME JUDGE_OUT  a journey entry run for some of its steps: PASS or FAIL from the journey
                                            judge's lines of those steps (exit 0 / 1)
   macro_library.py sweep list              the seen-in-play sweep (tests/macros/sweep.json): each row, its entry, its
@@ -127,7 +140,10 @@ TRIES_SCHEMA = LIBRARY + '/tries.schema.json'
 CLAIMS = LIBRARY + '/claims.json'
 CLAIMS_SCHEMA = LIBRARY + '/claims.schema.json'
 LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json', 'tries.json', 'tries.schema.json',
-                'claims.json', 'claims.schema.json', 'reviews.json', 'place-refs.json', 'main-chain.json')
+                'claims.json', 'claims.schema.json', 'reviews.json', 'place-refs.json', 'main-chain.json',
+                'save-equivalence.json')
+# save-equivalence.json: the named allowances of the save and load equivalence check, each with its reason
+# (tools/save_equivalence.py; tests/macros/README.md "Save and load equivalence")
 # main-chain.json: the main quest's chain of rungs in order, each rung's number kept once (tools/main_chain.py)
 # place-refs.json: the masters' position of each interior place row's reference (tools/place_refs.py); an interior
 # row's local is that position less its room's recentre, divided by 4 (tests/test_macro_library.py)
@@ -142,12 +158,36 @@ SWEEP_PLACE_NEEDS = ('type', 'game', 'cell', 'ref', 'object')
 SWEEP_PLACE_LINES = ('dbg tp id: at ', 'dbg tp id: facing ', 'dbg tp id: use on ', 'dbg tp id: used ',
                      'interact: done', 'Autodialogue: done')
 NAME_MAX = 57                    # NAME.awdbg under the executor's 64 characters (aw_script.c SCRIPT_NAME)
+# SAVE AND LOAD EQUIVALENCE (SAVE-LOAD-EQUIVALENCE-REGRESSION-76; tests/macros/README.md "Save and load equivalence"): a
+# rung marks a stage boundary with call mechanics/saves/equiv_point LABEL (and its end with call
+# mechanics/saves/equiv_final LABEL); in a run of the library each prints one echo line and nothing else. A session
+# written with --equiv straight or --equiv reload runs the same entry with those files' bodies replaced by their
+# variants' (EQUIV_SWAPS): the state listed entry by entry (dbg savecheck list) at the point, once the place has
+# settled and ten seconds later, straight or around a save and its load, and at the end. tools/save_equivalence.py
+# compares the two runs' console logs. LABEL is 1 to 17 of a-z 0-9 - _: it names the save file equiv-LABEL and the
+# lists LABEL-before, LABEL-at, LABEL-later and LABEL-final (24 characters at most, the engine's own limits).
+EQUIV_MODES = ('straight', 'reload')
+EQUIV_POINT = 'mechanics/saves/equiv_point'
+EQUIV_FINAL = 'mechanics/saves/equiv_final'
+EQUIV_SWAPS = {EQUIV_POINT: {'straight': 'mechanics/saves/equiv_point_straight',
+                             'reload': 'mechanics/saves/equiv_point_reload'},
+               EQUIV_FINAL: {'straight': 'mechanics/saves/equiv_final_list',
+                             'reload': 'mechanics/saves/equiv_final_list'}}
+EQUIV_LABEL = re.compile(r'^[a-z0-9_-]{1,17}$')
+EQUIV_EXTRA = 900                # seconds an --equiv session adds to the entry's budget: the lists, the save, the load
 HEADER_START = '#% macro 1'
 HEADER_END = '#% end'
 HEADER_LINE = re.compile(r'^#% ([a-z-]+): (\S.*)$')
 LIST_FIELDS = ('register', 'todo', 'shortcuts', 'args', 'saves')
-SINGLE_FIELDS = ('what', 'feature', 'register', 'todo', 'kind', 'level', 'shortcuts', 'start', 'expect', 'budget',
-                 'last-pass', 'file', 'page', 'args', 'saves', 'status', 'recording', 'notify')
+SINGLE_FIELDS = ('what', 'title', 'menu', 'feature', 'register', 'todo', 'kind', 'level', 'shortcuts', 'start',
+                 'expect', 'budget', 'last-pass', 'file', 'page', 'args', 'saves', 'status', 'recording', 'notify')
+# DBG-SCRIPT-MENU-PLAYTHROUGH-76: '#% title: TEXT' is the entry's name in the game's script browser (dbg scriptmenu), a
+# short plain line taken from its what row; '#% menu: no' leaves a runnable entry out of the browser (a helper the
+# others call). Every runnable .awdbg entry (no args row, not a seg_ part) the browser lists has a title; the browser
+# draws a row in 34 characters of the console font, the rung number before it, so a title is at most 30.
+TITLE_MAX = 30
+TITLE_TEXT = re.compile(r'[ -{}~]+')   # printable ASCII but '|', the catalogue's separator (menu.idx)
+MENU_WORDS = ('yes', 'no')
 # MACRO-SHOT-AND-DONE-NOTIFY-74: '#% notify: done, stuck' asks the session harness for an end notice (done: always;
 # stuck: only when a step timed out or hung); the harness reads the line from the session script, which carries the
 # macro's own text
@@ -293,6 +333,10 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     # that focus (force-target), as aw_aim, dbg npcs talk and a console activate do
     (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$)\S|^(dbg |aw_)autodialogue id\b', 'waypoint'),
     (r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b.*\s(tp|auto)\b', 'teleport'),
+    # dbg route play NAME [run] [path] (aw_route play): a recorded way walked again leg by leg by the player's own keys,
+    # as dbg goto walks to its target (engine/aga/src/aw_route.c); it never teleports. record, stop, list and status only
+    # keep or read a way (DBG-INTERACT-ROUTES-73)
+    (r'^(dbg route|aw_route) play\s+\S', 'waypoint'),
     (r'^(dbg |aw_)autodialogue id\b', 'force-target'),
     # the clock set (dbg time, set time, settime, timeofday: aw_set_time, aw_timeofday; dbg date only reads it), stepped
     # through the day (dbg 24hrcycle, daytimecycle) or held (dbg daynight off: held at midday; dbg daynightcycle off:
@@ -915,10 +959,36 @@ def parse_notify(value):
     return [w for w in NOTIFY_WORDS if w in words]
 
 
+def parse_title(value):
+    """'#% title: TEXT' -> TEXT: 3 to 30 characters of printable ASCII, no '|' (DBG-SCRIPT-MENU-PLAYTHROUGH-76)."""
+    text = value.strip()
+    if not 3 <= len(text) <= TITLE_MAX or not TITLE_TEXT.fullmatch(text):
+        raise MacroError('title: 3 to %d characters of plain ASCII without "|" (the script browser\'s row), not %r'
+                         % (TITLE_MAX, text))
+    return text
+
+
+def parse_menu(value):
+    """'#% menu: yes|no' -> the word (DBG-SCRIPT-MENU-PLAYTHROUGH-76)."""
+    word = value.strip()
+    if word not in MENU_WORDS:
+        raise MacroError('menu: yes or no, not %r' % word)
+    return word
+
+
+def menu_listed(e):
+    """True when the script browser lists the entry E (DBG-SCRIPT-MENU-PLAYTHROUGH-76): an .awdbg entry that runs
+    alone (no args row), not a part of one (a seg_ name), not a draft, not left out (menu: no)."""
+    h = e.get('header') or {}
+    return (e.get('format') == 'awdbg' and not h.get('args') and not e['name'].split('/')[-1].startswith('seg_')
+            and h.get('status') != 'draft' and h.get('menu', 'yes') == 'yes')
+
+
 PARSERS = {
     'what': str.strip, 'feature': str.strip, 'kind': str.strip, 'level': str.strip, 'file': str.strip,
     'page': str.strip, 'status': str.strip, 'recording': str.strip, 'start': parse_start, 'expect': parse_expect,
-    'last-pass': parse_last_pass, 'place': parse_place, 'notify': parse_notify,
+    'last-pass': parse_last_pass, 'place': parse_place, 'notify': parse_notify, 'title': parse_title,
+    'menu': parse_menu,
 }
 
 
@@ -1158,35 +1228,85 @@ def body_record(fmt, line, template=False):
     return {'kind': 'session', 'text': line}
 
 
+def read_library(base, root):
+    """(errors, {lower-case name: entry}, {name: recording path}) of the library folder BASE in the tree ROOT: every
+    file read once (read_entry), a file that is no library file and a name twice refused."""
+    errors, entries, recordings = [], {}, {}
+    for p in sorted(x for x in Path(base).rglob('*') if x.is_file()):
+        rel = p.relative_to(base).as_posix()
+        if rel in LIBRARY_DOCS or '__pycache__' in rel:
+            continue
+        if p.suffix == RECORDING:   # a recorded macro's recording: checked with its macro (Library.recorded)
+            recordings[rel[:-len(RECORDING)]] = p
+            continue
+        if p.suffix not in SUFFIXES:
+            errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README, the schemas, the sweep '
+                          'list, the claims list, the tries ledger, the proof records, the place references and the '
+                          'save equivalence allowances)' % (shown(p, root), ', '.join(SUFFIXES), RECORDING))
+            continue
+        e = read_entry(p, base, root)
+        key = e['name'].lower()
+        if key in entries:
+            errors.append('%s: the name %s twice (%s)' % (e['path'], e['name'], entries[key]['path']))
+            continue
+        entries[key] = e
+    return errors, entries, recordings
+
+
+def entry_closure(lib, e):
+    """The .awdbg entries an entry's run needs: itself and every macro it calls (its handlers' too), by lib.get."""
+    out, todo = [], [e]
+    while todo:
+        m = todo.pop(0)
+        if m['name'] in [x['name'] for x in out]:
+            continue
+        out.append(m)
+        for s in m['steps']:
+            if s['kind'] in ('call', 'on'):
+                c = lib.get(s['name'])
+                if c:
+                    todo.append(c)
+    return out
+
+
+class CatalogueLibrary:
+    """The library as the script browser's catalogue reads it (the image step, tools/build_aga.py
+    stage_script_catalogue; catalogue_problems, catalogue, write_catalogue): every entry read as Library reads it
+    (read_library), get() and closure(), and none of the tree's tables (the register, the feature rows, the console
+    tables, the sessions). The rules that read those are Library.check's, run by the gate's library check, so a
+    tracker or docs edit never re-keys or stops the engine and image stage (BUILD-AGA-KEY-UNCERTAIN-SCRIPT-CATALOGUE-76:
+    the image step built a Library, which reaches every rule of the check and every table it reads). Literal defaults
+    only: a class of its own in the stage keys (tools/build_cache.py split_classes)."""
+
+    def __init__(self, root=None, library=None, titles=None):
+        self.root = Path(ROOT if root is None else root)
+        self.base = Path(library) if library else self.root / LIBRARY
+        # the browser's titles: as Library (the tree's own library holds every runnable entry to one)
+        self.titles = (library is None) if titles is None else bool(titles)
+        self.errors, self.entries, self.recordings = read_library(self.base, self.root)
+
+    def get(self, name):
+        return self.entries.get(str(name).lower())
+
+    def closure(self, e):
+        return entry_closure(self, e)
+
+
 class Library:
     """Every entry of the library and the tree's tables the rules read (read once). ROOT is the tree (its register,
     feature rows, sessions, console tables and schema); LIBRARY another folder of entries in place of ROOT's
-    tests/macros (a test's own), which is then not held to the coverage of ROOT's session files."""
+    tests/macros (a test's own), which is then not held to the coverage of ROOT's session files. Literal defaults
+    only (ROOT when ROOT is None): a class of its own in the stage keys (tools/build_cache.py split_classes), so a
+    module that imports this one without naming Library does not reach its rules (CatalogueLibrary)."""
 
-    def __init__(self, root=ROOT, library=None):
-        self.root = Path(root)
+    def __init__(self, root=None, library=None, titles=None):
+        self.root = Path(ROOT if root is None else root)
         self.base = Path(library) if library else self.root / LIBRARY
         self.coverage = library is None
-        self.errors, self.entries, self.recordings = [], {}, {}
-        for p in sorted(x for x in self.base.rglob('*') if x.is_file()):
-            rel = p.relative_to(self.base).as_posix()
-            if rel in LIBRARY_DOCS or '__pycache__' in rel:
-                continue
-            if p.suffix == RECORDING:   # a recorded macro's recording: checked with its macro (Library.recorded)
-                self.recordings[rel[:-len(RECORDING)]] = p
-                continue
-            if p.suffix not in SUFFIXES:
-                self.errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README, the schemas, '
-                                   'the sweep list, the claims list, the tries ledger, the proof records and the '
-                                   'place references)'
-                                   % (shown(p, self.root), ', '.join(SUFFIXES), RECORDING))
-                continue
-            e = read_entry(p, self.base, self.root)
-            key = e['name'].lower()
-            if key in self.entries:
-                self.errors.append('%s: the name %s twice (%s)' % (e['path'], e['name'], self.entries[key]['path']))
-                continue
-            self.entries[key] = e
+        # the script browser's titles (DBG-SCRIPT-MENU-PLAYTHROUGH-76): the tree's own library lists every runnable
+        # entry, so each has one; a test's own library is held to it only when it asks (TITLES True)
+        self.titles = self.coverage if titles is None else bool(titles)
+        self.errors, self.entries, self.recordings = read_library(self.base, self.root)
         self._features = self._register = self._pages = self._names = self._stages = self._parents = None
         self._routes = self._extras = None
 
@@ -1645,7 +1765,7 @@ class Library:
         if not self.console_tables_read():
             errors.append('the console tables (engine/aga/src, config/debug-commands.txt, config/mwscript-console.json) '
                           'cannot be read: no console line can be checked')
-        stems, targets, pagesseen, bodies, claimed = {}, {}, {}, {}, set()
+        stems, targets, pagesseen, bodies, claimed, titles = {}, {}, {}, {}, set(), {}
         called = {}     # each macro with an args row: the console lines its calls run (Library.expand)
         for e in self.entries.values():
             errors += e['errors']
@@ -1701,6 +1821,22 @@ class Library:
                                   'file of it (dbg savegame file %s, e.g. by call mechanics/saves/console_named_save '
                                   '%s): its run would leave nothing to load' % (p, st['save'], st['from'], st['from'],
                                                                               st['save'], st['save']))
+            # the script browser (dbg scriptmenu, DBG-SCRIPT-MENU-PLAYTHROUGH-76): every entry it lists has a title of its
+            # own; a menu row only where it can list one
+            if menu_listed(e):
+                if not h.get('title') and self.titles:
+                    errors.append('%s: the script browser lists it (it runs alone): a title row (#%% title: a short '
+                                  'line from its what row), or menu: no for a helper the others call' % p)
+                elif not h.get('title'):
+                    pass
+                elif h['title'].lower() in titles:
+                    errors.append('%s: the title %r twice (%s): the browser shows one name for one entry'
+                                  % (p, h['title'], titles[h['title'].lower()]))
+                else:
+                    titles[h['title'].lower()] = p
+            elif h.get('menu') == 'yes' or (h.get('menu') and e['format'] != 'awdbg'):
+                errors.append('%s: a menu row, but the browser lists only an .awdbg entry that runs alone (no args '
+                              'row, no seg_ name, not a draft)' % p)
             # the format's own rules
             r = self.runner(e)
             uses, expanded, handled = set(), None, []
@@ -1722,6 +1858,7 @@ class Library:
                     cut = []
                     self.parts(e, steps, errors, cut)
                     errors += part_start_line_waits(p, cut)
+                    errors += self.equiv_problems(e)
                     uses = self.used_shortcuts(e, steps)
                     expanded = steps
                     key = ('awdbg', tuple(r_['text'] for r_, _ in steps), tuple(sorted(h['register'])))
@@ -2036,31 +2173,108 @@ class Library:
 
     def closure(self, e):
         """The .awdbg entries an entry's run needs: itself and every macro it calls (its handlers' too)."""
-        out, todo = [], [e]
-        while todo:
-            m = todo.pop(0)
-            if m['name'] in [x['name'] for x in out]:
-                continue
-            out.append(m)
-            for s in m['steps']:
-                if s['kind'] in ('call', 'on'):
-                    c = self.get(s['name'])
-                    if c:
-                        todo.append(c)
-        return out
+        return entry_closure(self, e)
 
-    def session_text(self, name, saves=None):
+    def equiv_points(self, e):
+        """The equivalence calls of the .awdbg entry E's own steps: [(macro name as EQUIV_SWAPS names it, LABEL, line)],
+        and the refusals of their words and order ([], [] when it calls none)."""
+        found, errors = [], []
+        for s in e['steps']:
+            if s.get('kind') != 'call':
+                continue
+            name = next((n for n in EQUIV_SWAPS if n.lower() == str(s.get('name', '')).lower()), None)
+            if not name:
+                continue
+            words = s.get('words') or []
+            if len(words) != 1 or not EQUIV_LABEL.match(words[0]):
+                errors.append('%s line %d: call %s takes one LABEL, 1 to 17 of a-z 0-9 - _ (it names the save file '
+                              'equiv-LABEL and the lists LABEL-before to LABEL-final)' % (e['path'], s['line'], name))
+                continue
+            found.append((name, words[0], s['line']))
+        points = [x for x in found if x[0] == EQUIV_POINT]
+        finals = [x for x in found if x[0] == EQUIV_FINAL]
+        if found and len(points) != 1:
+            errors.append('%s: %d calls of %s: an entry has one equivalence point (a second is a second run)'
+                          % (e['path'], len(points), EQUIV_POINT))
+        if len(finals) > 1:
+            errors.append('%s: %d calls of %s: one end a point' % (e['path'], len(finals), EQUIV_FINAL))
+        for name, label, line in finals:
+            if not points or label != points[0][1] or line < points[0][2]:
+                errors.append('%s line %d: call %s %s ends no point: it comes after call %s with the same LABEL'
+                              % (e['path'], line, EQUIV_FINAL, label, EQUIV_POINT))
+        if self.get(e['name']) is e and e['format'] == 'awdbg' and not e['header'].get('args'):
+            called = [m['name'] for m in self.closure(e)[1:] if any(
+                (s.get('kind') == 'call' and str(s.get('name', '')).lower() in [n.lower() for n in EQUIV_SWAPS])
+                for s in m['steps'])]
+            for m in called:
+                errors.append('%s: its macro %s calls an equivalence point: call it from the entry itself, where the '
+                              'library checks it with its variants' % (e['path'], m))
+        return found, errors
+
+    def equiv_problems(self, e, modes=None):
+        """The refusals of the .awdbg entry E's equivalence point: its calls' words and order, and, for each of MODES
+        (EQUIV_MODES when None), its steps with the variants' bodies in place of the point's macros (EQUIV_SWAPS), cut
+        into the executor's parts and their line waits judged as check judges the entry's own (aw_script.c fill_part).
+        [] for an entry without one."""
+        modes = EQUIV_MODES if modes is None else modes
+        found, errors = self.equiv_points(e)
+        if not found or errors:
+            return errors
+        for mode in modes:
+            swaps, missing = {}, []
+            for name in sorted(set(x[0] for x in found)):
+                v = self.get(EQUIV_SWAPS[name][mode])
+                if not v or v['format'] != 'awdbg' or not v['header'].get('args'):
+                    missing.append(EQUIV_SWAPS[name][mode])
+                    continue
+                swaps[name.lower()] = v
+            if missing:
+                errors.append('%s: --equiv %s needs the macro %s in the library' % (e['path'], mode,
+                                                                                    ', '.join(missing)))
+                continue
+            keep = {k: self.entries[k] for k in swaps}
+            found_errors = []
+            try:
+                for k, v in swaps.items():
+                    self.entries[k] = dict(v, name=keep[k]['name'])
+                steps = self.expand(e, found_errors)
+                cut = []
+                self.parts(e, steps, found_errors, cut)
+                found_errors += part_start_line_waits(e['path'], cut)
+            finally:
+                self.entries.update(keep)
+            errors += ['%s (with --equiv %s, the variants in place of the point)' % (x, mode) for x in found_errors]
+        return errors
+
+    def session_text(self, name, saves=None, equiv=None):
         """(the harness session that runs NAME, its start map or None). MacroError when NAME is not one session. An
         entry that starts from a save (start: save NAME from ENTRY, or save file NAME from ENTRY) needs SAVES, the
         saves folder a run of ENTRY kept (tools/engine_smoke.py --saves-out writes it as RUN/saves; the same folder
         goes into the run with --saves-in): the session loads its character's quicksave, or for the file form the named
-        file saves/files/NAME.aws by its name, before the script runs."""
+        file saves/files/NAME.aws by its name, before the script runs. EQUIV (straight or reload): the entry's
+        equivalence point and end run their variants' bodies (EQUIV_SWAPS, tests/macros/README.md "Save and load
+        equivalence"), and its budget is EQUIV_EXTRA seconds longer."""
         e = self.get(name)
         if not e:
             raise MacroError('no library entry %s (macro_library.py list)' % name)
         errs = [x for x in self.check() if x.startswith(e['path'])]
         if errs:
             raise MacroError('%s does not pass the library check: %s' % (e['name'], errs[0]))
+        swaps = {}
+        if equiv is not None:
+            if equiv not in EQUIV_MODES:
+                raise MacroError('--equiv takes %s, not %s' % (' or '.join(EQUIV_MODES), equiv))
+            if e['format'] != 'awdbg' or e['header'].get('args'):
+                raise MacroError('%s: --equiv runs an .awdbg entry with an equivalence point (call %s LABEL)'
+                                 % (e['name'], EQUIV_POINT))
+            found, errs = self.equiv_points(e)
+            if not any(x[0] == EQUIV_POINT for x in found):
+                raise MacroError('%s calls no equivalence point: --equiv needs call %s LABEL in its steps (tests/'
+                                 'macros/README.md, "Save and load equivalence")' % (e['name'], EQUIV_POINT))
+            errs += self.equiv_problems(e, (equiv,))
+            if errs:
+                raise MacroError(errs[0])
+            swaps = {n.lower(): self.get(EQUIV_SWAPS[n][equiv]) for n in set(x[0] for x in found)}
         h, r = e['header'], self.runner(e)
         start = h['start'].get('map')
         if h.get('args'):
@@ -2098,6 +2312,10 @@ class Library:
                              % (e['name'], r))
         head = ['# tests/macros/%s%s run by name (generated by tools/macro_library.py session; do not edit: '
                 'regenerate)' % (e['name'], Path(e['path']).suffix)]
+        if swaps:
+            head.append('# --equiv %s: %s (save and load equivalence, tools/save_equivalence.py)' % (
+                equiv, ', '.join('%s runs as %s' % (n, swaps[n.lower()]['name']) for n in sorted(EQUIV_SWAPS)
+                                 if n.lower() in swaps)))
         if r == 'smoke':
             if h.get('file'):
                 return '\n'.join(head) + '\n' + self.target_text(e), start
@@ -2107,7 +2325,8 @@ class Library:
                              % (e['name'], r, e['name']))
         out = head + ['# its files into the remote folder\'s awdbg/, then the run as the console runs it']
         for m in self.closure(e):
-            body = Path(m['abs']).read_text(encoding='utf-8').split('\n')
+            src = swaps.get(m['name'].lower(), m)   # --equiv: the variant's body under the point's own name
+            body = Path(src['abs']).read_text(encoding='utf-8').split('\n')
             if body and body[-1] == '':
                 body.pop()
             out.append('awdbg %s %d' % (m['name'], len(body)))
@@ -2125,7 +2344,8 @@ class Library:
             out += ['until loaded 180', 'mark', 'cmd dbg recorder repeat %s here' % e['name'],
                     'saw %d RECORDER RESULT repeat %s: 1 of 1 passes match' % (h['budget'], e['name'])]
         else:
-            out += ['until loaded 180'] + load + ['script %s timeout %d' % (e['name'], h['budget'])]
+            out += ['until loaded 180'] + load + ['script %s timeout %d' % (e['name'], h['budget'] +
+                                                                            (EQUIV_EXTRA if swaps else 0))]
         if isinstance(h['expect'], list):
             out.append('batch macroexpect timeout 60')
             out += ['assert ' + cond_text(c) for c in h['expect']]
@@ -3162,6 +3382,15 @@ def run_report(run):
     return doc if isinstance(doc, dict) else {}
 
 
+def took_value(reports):
+    """The host seconds the sessions of REPORTS (their SESSION-REPORT.json) took, summed, to a tenth: a try's run
+    time (its took field); None when one of them does not say it (host_s_whole)."""
+    times = [r.get('host_s_whole') for r in reports]
+    if not times or not all(isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0 for t in times):
+        return None
+    return round(float(sum(times)), 1)
+
+
 def run_build(report):
     """The build run the session's image came from (the folder before the image's own), '' when it is not named."""
     parts = [x for x in str(report.get('image') or '').replace('\\', '/').split('/') if x]
@@ -3476,6 +3705,9 @@ def read_try(lib, name, run, version, commit, date=None):
            'stills': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_STILLS],
            'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
            'console': hashlib.sha256(console.read_bytes()).hexdigest()}
+    t = took_value([report])
+    if t is not None:
+        out['took'] = t
     out['seal'] = seal_of(out)
     bad = row_problems(out, tries_schema(lib)['$defs'], 'the try')
     if bad:
@@ -3731,6 +3963,9 @@ def parts_try(lib, e, run, version, commit, date, runner):
            'stills': [p.relative_to(run).as_posix() for p in stills],
            'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
            'console': digest.hexdigest()}
+    t = took_value([run_report(folder) for folder, _, _ in sessions])
+    if t is not None:
+        out['took'] = t
     out['seal'] = seal_of(out)
     bad = row_problems(out, tries_schema(lib)['$defs'], 'the try')
     if bad:
@@ -4330,6 +4565,253 @@ def untried(lib, rows, key):
                                                                      ' '.join(steps)),
                         'listed_by': {'entry': r['entry'], 'run': r['run'], 'version': r['version'],
                                       'date': r['date']}})
+    return out
+
+
+# ---- a batch of runs (PROOF-LEVELS-AUTO-TRIES-75, TRIES-QUEUE-HOLDS-RUNS-NEVER-RUN-76) ----
+#
+# One batch tries every entry that has no try yet and runs alone, each by the runner its plan names: an .awdbg entry
+# or a plain session as one harness session, a journey through its parts, a look book page through the book's session.
+# An entry that starts from a save goes into the chain of the entry that keeps that save, after it (an entry already
+# tried is put in for its saves); the chains are independent of each other and run side by side. A run of the chain
+# after a rung that failed or did not run is not run, and no try is read for it: a try is read only from a run that ran.
+
+BATCH_FORMAT = 'macro-batch 1'
+BATCH_RUNNERS = {'dbgscript': 'session', 'smoke': 'session', 'journey': 'journey', 'lookbook': 'lookbook'}
+BATCH_LANES = 4
+CALL_LINE = re.compile(r'^(?:on +\S+ +)?call +(\S+)')
+
+
+def callers_of(lib):
+    """{entry, lower case: [the entries that call it (a call step or an on handler's call, in the entry or the file
+    its file row points at), or a stack that runs it]}, each list in name order."""
+    out = {}
+    for e in lib.entries.values():
+        if not e['header'] or e['errors']:
+            continue
+        names = {str(s['name']).lower() for s in e['steps'] if s.get('kind') in ('call', 'on', 'run') and s.get('name')}
+        if e['header'].get('file'):
+            names |= {m.group(1).lower() for m in (CALL_LINE.match(x.strip())
+                                                   for x in (lib.target_text(e) or '').splitlines()) if m}
+        for n in names - {e['name'].lower()}:
+            out.setdefault(n, []).append(e['name'])
+    return {k: sorted(v) for k, v in out.items()}
+
+
+LEFT_KINDS = (('called', 'called in play by other entries: each runs inside the entries that call it'),
+              ('macro', 'macros with arguments: each runs when an entry calls it'),
+              ('stack', 'stacks: each runs as its entries, tried by their own names'),
+              ('save', 'a start save that comes from no run of this batch'),
+              ('runner', 'not startable by its runner as it stands'),
+              ('check', 'not passing the library check'),
+              ('unknown', 'no library entry of that name'))
+
+
+def alone_problem(lib, e, callers):
+    """(kind, why) when entry E is not run alone in a batch, else None. A stack is run as its entries; a macro with
+    an args row, and an entry that starts in play and is called by others, run inside the entries that call them."""
+    h = e['header']
+    if not h or e['errors']:
+        return 'check', 'it does not pass the library check'
+    runner = lib.runner(e)
+    if runner == 'stack':
+        return 'stack', ('a stack: its entries are run one by one, each tried by its own name (a stack has no try of '
+                         'its own); name it to run its entries')
+    if h.get('args'):
+        return 'macro', 'a macro with arguments (%s): it runs when an entry calls it, never alone' % ' '.join(h['args'])
+    who = callers.get(e['name'].lower()) or []
+    if h['start'].get('kind') == 'in-play' and who:
+        return 'called', ('called by %d entr%s (%s%s): it runs inside them from where they stand, so it is not run '
+                          'alone' % (len(who), 'y' if len(who) == 1 else 'ies', ', '.join(who[:3]),
+                                     ', ...' if len(who) > 3 else ''))
+    if runner == 'journey' and not h.get('file'):
+        return 'runner', 'a journey without its file row'
+    if runner == 'lookbook' and not h.get('page'):
+        return 'runner', 'a look book entry without its page row'
+    if h['start'].get('kind') == 'save' and runner != 'dbgscript':
+        return 'runner', 'it starts from a save but runs as %s: only an .awdbg entry is run from a save yet' % runner
+    return None
+
+
+def took_of(rows):
+    """{entry, lower case: the host seconds its tries took (the median of the tries that say it)}."""
+    times = {}
+    for r in rows:
+        t = r.get('took')
+        if isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0:
+            times.setdefault(r['entry'].lower(), []).append(float(t))
+    out = {}
+    for k, v in times.items():
+        v = sorted(v)
+        out[k] = v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2
+    return out
+
+
+def batch_item(lib, e, tried, took, for_saves=False):
+    """One run of a batch: the entry, its runner (session, journey, lookbook), its start (a map, or the save it
+    loads and the entry that keeps it), whether it keeps its saves, its journey file or look book page, its budget,
+    its register ids, whether it has a try already, what it is in the batch for and its measured run time."""
+    h, st = e['header'], e['header']['start']
+    return {'name': e['name'], 'runner': BATCH_RUNNERS[lib.runner(e)], 'start': st.get('kind'),
+            'map': st.get('map'), 'saves_in_from': st.get('from') if st.get('kind') == 'save' else None,
+            'save': st.get('save') if st.get('kind') == 'save' else None, 'save_file': bool(st.get('file')),
+            'saves_out': bool(h.get('saves')), 'file': h.get('file'), 'page': h.get('page'), 'budget': h['budget'],
+            'why': [x for x in h['register'] if x != 'none'], 'tried': e['name'].lower() in tried,
+            'for': 'its saves' if for_saves else 'its own try', 'measured': took.get(e['name'].lower())}
+
+
+def batch(lib, names=None, untried_only=False, rows=None, lanes=BATCH_LANES):
+    """The batch that tries NAMES (a stack: its entries), or with UNTRIED_ONLY every entry of the library with no try
+    in the ledger: {format, entries, untried, chains, left, runs, estimate}. Each chain a list of runs in order (a
+    run that starts from a save after the run that keeps it; its saves_in_from names it), the chains longest first;
+    LEFT the entries not run alone, each with its kind (LEFT_KINDS) and why; the estimate from the ledger's recorded
+    run times (took), the budget for an entry with none (its timeout: an upper bound, the session's start not
+    counted), the chains given to LANES lanes longest first."""
+    if rows is None:
+        rows, bad = ledger(lib)
+        if bad:
+            raise MacroError('%s is refused:\n  %s' % (TRIES, '\n  '.join(bad)))
+    tried, took = last_of(rows), took_of(rows)
+    entries = sorted((e for e in lib.entries.values() if e['header'] and not e['errors']), key=lambda e: e['name'])
+    callers = callers_of(lib)
+    left, picked = [], []
+    if names:
+        for n in names:
+            e = lib.get(n)
+            if not e:
+                left.append({'name': n, 'kind': 'unknown', 'why': 'no library entry of that name'})
+            elif e['header'] and not e['errors'] and lib.runner(e) == 'stack':
+                for s in e['steps']:
+                    c = lib.get(s.get('name', ''))
+                    if c and c not in picked:
+                        picked.append(c)
+            elif e not in picked:
+                picked.append(e)
+    elif untried_only:
+        picked = [e for e in entries if e['name'].lower() not in tried]
+    else:
+        raise MacroError('batch NAME [NAME ...] | batch --untried')
+    runs, for_saves = [], set()
+    for e in picked:
+        why = alone_problem(lib, e, {} if names else callers)
+        if why:
+            left.append({'name': e['name'], 'kind': why[0], 'why': why[1]})
+        else:
+            runs.append(e)
+    # the entries the save starts come from, each before the runs that start from it
+    parent, chosen = {}, {e['name'].lower(): e for e in runs}
+    for e in list(runs):
+        path, cur, why = [], e, None
+        while cur['header']['start'].get('kind') == 'save':
+            st = cur['header']['start']
+            src = lib.get(st['from'])
+            if src is None or (alone_problem(lib, src, {}) if src['name'].lower() not in chosen else None):
+                why = 'its start save %s comes from %s, which is no entry that runs alone' % (st['save'], st['from'])
+                break
+            if src['name'].lower() in [p['name'].lower() for p in path] + [e['name'].lower()]:
+                why = 'its start saves go round in a circle (%s)' % src['name']
+                break
+            parent[cur['name'].lower()] = src['name'].lower()
+            path.append(src)
+            cur = src
+        if why:
+            left.append({'name': e['name'], 'kind': 'save', 'why': why})
+            chosen.pop(e['name'].lower(), None)
+            continue
+        for src in path:
+            if src['name'].lower() not in chosen:
+                chosen[src['name'].lower()] = src
+                for_saves.add(src['name'].lower())
+    # a run whose source left the batch leaves it too (its saves would come from nowhere)
+    changed = True
+    while changed:
+        changed = False
+        for k in list(chosen):
+            p = parent.get(k)
+            if p and p not in chosen:
+                left.append({'name': chosen[k]['name'], 'kind': 'save',
+                             'why': 'its start save comes from %s, which is not run in this batch' % lib.get(p)['name']})
+                chosen.pop(k)
+                changed = True
+    # an entry put in for its saves runs by its name, so it gets a try of its own: it is no longer left
+    left = [x for x in left if x['name'].lower() not in chosen]
+    children = {}
+    for k in chosen:
+        if parent.get(k):
+            children.setdefault(parent[k], []).append(k)
+    chains = []
+    for root in sorted(k for k in chosen if not parent.get(k)):
+        chain, todo = [], [root]
+        while todo:
+            k = todo.pop(0)
+            e = chosen[k]
+            item = batch_item(lib, e, tried, took, k in for_saves)
+            item['saves_out'] = item['saves_out'] or bool(children.get(k))
+            chain.append(item)
+            todo[0:0] = sorted(children.get(k, []))
+        chains.append(chain)
+
+    def weight(chain):
+        return sum(x['measured'] if x['measured'] is not None else x['budget'] for x in chain)
+    chains.sort(key=lambda c: (-weight(c), c[0]['name']))
+    loads = [0.0] * max(1, int(lanes))
+    for c in chains:   # the chains to the lanes, longest first, each to the lane that is free first
+        loads[loads.index(min(loads))] += weight(c)
+    items = [x for c in chains for x in c]
+    measured = [x for x in items if x['measured'] is not None]
+    estimate = {'lanes': len(loads), 'runs': len(items), 'measured': len(measured),
+                'measured_s': round(sum(x['measured'] for x in measured), 1),
+                'budget_only': len(items) - len(measured),
+                'budget_s': sum(x['budget'] for x in items if x['measured'] is None),
+                'wall_s': round(max(loads), 1) if items else 0.0}
+    left.sort(key=lambda x: x['name'])
+    return {'format': BATCH_FORMAT, 'entries': len(entries),
+            'untried': sum(1 for e in entries if e['name'].lower() not in tried), 'chains': chains, 'left': left,
+            'runs': len(items), 'estimate': estimate}
+
+
+def estimate_text(est):
+    """The batch's time in words: what the ledger measured and what is only a budget."""
+    if not est['runs']:
+        return 'no run in the batch'
+    head = '%d run%s on %d lane%s' % (est['runs'], '' if est['runs'] == 1 else 's', est['lanes'],
+                                       '' if est['lanes'] == 1 else 's')
+    if not est['budget_only']:
+        return '%s: about %s, from the run times the tries ledger recorded for every run (%s in all)' % (
+            head, duration_text(est['wall_s']), duration_text(est['measured_s']))
+    return ('%s: at most %s. %s; %d not measured (the ledger holds no run time for them), counted at their budget, '
+            'the timeout of the run, %s in all, the session\'s start not counted: an upper bound, not a measured time'
+            % (head, duration_text(est['wall_s']),
+               'the run times the ledger recorded: %d run%s, %s' % (est['measured'], '' if est['measured'] == 1 else 's',
+                                                                   duration_text(est['measured_s']))
+               if est['measured'] else 'no run time in the ledger for any of them',
+               est['budget_only'], duration_text(est['budget_s'])))
+
+
+def duration_text(s):
+    s = int(round(s))
+    return '%d h %02d min' % (s // 3600, s % 3600 // 60) if s >= 3600 else '%d min %02d s' % (s // 60, s % 60)
+
+
+def batch_text(b):
+    out = ['BATCH %d run%s in %d chain%s; the library: %d entries, %d with no try in %s' % (
+        b['runs'], '' if b['runs'] == 1 else 's', len(b['chains']), '' if len(b['chains']) == 1 else 's',
+        b['entries'], b['untried'], TRIES)]
+    for n, c in enumerate(b['chains'], 1):
+        out.append('CHAIN %d (%d run%s)' % (n, len(c), '' if len(c) == 1 else 's'))
+        for i, x in enumerate(c, 1):
+            out.append('  %d. %s, %s%s%s, budget %d s%s' % (
+                i, x['name'], x['runner'], ', from the save %s of %s' % (x['save'], x['saves_in_from'])
+                if x['saves_in_from'] else ', start %s' % (x['map'] or x['start']),
+                ', keeps its saves' if x['saves_out'] else '', x['budget'],
+                '' if x['for'] == 'its own try' else ' (put in for %s%s)' % (x['for'], ', tried before' if x['tried']
+                                                                             else '')))
+    for kind, text in LEFT_KINDS:
+        group = [x for x in b['left'] if x['kind'] == kind]
+        if group:
+            out.append('LEFT %d, %s' % (len(group), text))
+            out += ['  %s: %s' % (x['name'], x['why']) for x in group]
+    out.append('TIME %s' % estimate_text(b['estimate']))
     return out
 
 
@@ -5244,10 +5726,259 @@ def import_recorded(lib, source, kind_type=None, name=None, feature=None, replac
     return report
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# THE SCRIPT BROWSER'S CATALOGUE (dbg scriptmenu, engine/aga/src/aw_scriptmenu.c; DBG-SCRIPT-MENU-PLAYTHROUGH-76)
+#
+# The image ships it as id1/awdbg/menu.idx (tools/build_aga.py stage_script_catalogue), beside every library file its
+# entries run (each listed entry, the macros it and its handlers call, a recorded macro's recording) at its name under
+# awdbg/, so any copy of the game runs them by name, with no host. Text, LF, one row a line, the fields between '|':
+#   AWSM1
+#   # a comment
+#   e|NAME|TITLE|CATEGORY|RUNG|START|LEAVES|KIND   an entry the browser lists
+#   m|TITLE|FROM|TO                                 the whole main quest: the chain's rows from rung FROM to TO
+#   c|RUNG|NAME|ROLE                                the chain in one session, in order: ROLE r the rung's entry, v a
+#                                                   variant played in its place (the rung's entry takes a shortcut the
+#                                                   variant does not), b a bridge played after the rung (main-chain.json)
+# CATEGORY 1 the main quest, 2 the other quests, 3 the tests (mechanics, smoke, routes, sweep, regression), 4 the gym;
+# RUNG the main chain's number, or -; START m:MAP, s:SAVE (its character's quicksave), f:SAVE (the named save file),
+# t (the title menu), p (in play); LEAVES the saves row (a comma list) or -; KIND one letter of KIND_LETTERS (t, x and
+# d are the assisted kinds: a chain step of one is INTERVENED, never a pass). The game reads it whole when the browser
+# opens and frees it when it closes: it stays within CATALOGUE_LIMIT, each row within CATALOGUE_ROW.
+CATALOGUE = 'menu.idx'
+CATALOGUE_MAGIC = 'AWSM1'
+CATALOGUE_LIMIT = 65536           # aw_scriptmenu.c MENU_FILE_MAX
+CATALOGUE_ROW = 255               # a row within the executor's line limit
+KIND_LETTERS = {'full-gameplay': 'f', 'waypoint-assisted': 'w', 'recorded': 'r', 'teleport-assisted': 't',
+                'forced-target': 'x', 'debug-intervention': 'd'}
+WHOLE_MAIN_QUEST = 'The whole main quest'
+# THE IMAGE'S FILE NAMES (IMAGE-SCRIPT-NAMES-OVER-30-76). The image's filesystem holds 30 bytes per name
+# (tools/amiga_fs.py check_payload_names), the library up to NAME_MAX, and the image step's palette overlay stops on an
+# extension it does not declare (tools/sky_palette_overlay.py OPAQUE; that module is in the CHIM ocean units' key,
+# tools/chim/units.py, so it is not edited for this: BUILD-CHIM-KEY-SKY-OVERLAY-TABLE-59). So the image stores each
+# shipped file in its own folder under an extension the overlay declares: .awr for a recording, .txt for the rest
+# (the scripts and menu.idx); and a name still over 30 bytes as h + the FNV-1a 32 hash of the whole name under awdbg/
+# (lower case), 8 hex digits, + that extension. The game looks there when the name itself is not found
+# (engine/aga/src/aw_script.c image_name: the same rule). The catalogue's rows keep the library's names.
+IMAGE_NAME_MAX = 30
+
+
+def fnv1a32(data):
+    """The FNV-1a 32-bit hash of the bytes DATA."""
+    h = 0x811c9dc5
+    for b in data:
+        h = ((h ^ b) * 0x01000193) & 0xffffffff
+    return h
+
+
+def image_name(rel):
+    """REL (a file's name under awdbg/, as the game asks for it) as the image stores it (IMAGE_NAME_MAX)."""
+    folder, _, leaf = rel.rpartition('/')
+    ext = leaf[leaf.rfind('.'):] if '.' in leaf else ''
+    stem = leaf[:len(leaf) - len(ext)]
+    kept = '.awr' if ext.lower() == '.awr' else '.txt'
+    short = stem + kept
+    if len(short.encode('latin-1')) > IMAGE_NAME_MAX:
+        short = 'h%08x%s' % (fnv1a32(rel.lower().encode('latin-1')), kept)
+    return folder + '/' + short if folder else short
+
+
+def catalogue_category(name):
+    """The browser's category of the entry NAME: 1 main quest, 2 other quests, 3 tests, 4 the gym."""
+    segs = name.split('/')
+    if segs[0] == 'quests':
+        return 1 if len(segs) > 2 and segs[1] == 'main' else 2
+    return 4 if segs[0] == 'gym' else 3
+
+
+def catalogue_start(st):
+    """A start row as the catalogue writes it (m:MAP, s:SAVE, f:SAVE, t, p)."""
+    k = (st or {}).get('kind')
+    if k == 'map':
+        return 'm:' + st['map']
+    if k == 'save':
+        return ('f:' if st.get('file') else 's:') + st['save']
+    return 't' if k == 'title' else 'p'
+
+
+def readable_name(name):
+    """The name the browser shows for an entry without a title: its file name made readable (seg_box_ok -> Seg box
+    ok), as the game shows a script of its own folder (aw_scriptmenu.c readable)."""
+    text = name.split('/')[-1].replace('_', ' ').replace('-', ' ').strip() or name
+    return (text[:1].upper() + text[1:])[:TITLE_MAX]
+
+
+def chain_steps(lib, data=None):
+    """The main quest in one session (dbg scripts chain FROM TO; the browser's whole main quest): [(rung, name, role)]
+    in the chain's order. Each rung plays its entry, or, when the entry takes a shortcut (its kind is not one of
+    PLAYED_KINDS), the first variant of it that is played and starts from the same place (role v); then the rung's
+    bridge when main-chain.json gives it one (role b: the part one session plays on to the save the next rung starts
+    from, where another entry keeps the rung's save). The list ends before the first rung whose entry does not read."""
+    import main_chain
+    data = main_chain.load(lib.root) if data is None else data
+    out = []
+    if not data or '_error' in data or not isinstance(data.get('rungs'), list):
+        return out
+    raw = {r.get('rung'): r for r in data['rungs'] if isinstance(r, dict)}
+    for r in main_chain.resolve(lib, data):
+        if not r['e']:
+            break
+        pick, role = r['entry'], 'r'
+        if r['e']['header'].get('kind') not in PLAYED_KINDS:
+            for v in r['variants']:
+                if v['e'] and v['e']['header'].get('kind') in PLAYED_KINDS and \
+                        v['e']['header'].get('start') == r['e']['header'].get('start'):
+                    pick, role = v['entry'], 'v'
+                    break
+        out.append((r['rung'], pick, role))
+        bridge = (raw.get(r['rung']) or {}).get('bridge')
+        if isinstance(bridge, dict) and bridge.get('entry'):
+            out.append((r['rung'], bridge['entry'], 'b'))
+    return out
+
+
+def catalogue_problems(lib):
+    """The refusals of what the script browser's catalogue ships, the image step's own check before write_catalogue
+    (a list of lines; empty = it ships): the library's files (no library file, a name twice), every entry's own
+    errors (its header, schema and steps), the executor's names, the browser's titles and menu rows, and every call
+    or handler in the run of an entry it lists naming an .awdbg entry of the library (the files it ships). Each line
+    is the line Library.check() gives for the same fault. The rules that read the tree's tables (the register, the
+    feature rows, the console tables, the sessions) are Library.check's alone, run by the gate's library check
+    (BUILD-AGA-KEY-UNCERTAIN-SCRIPT-CATALOGUE-76). LIB: a CatalogueLibrary or a Library."""
+    errors = list(lib.errors)
+    stems, titles = {}, {}
+    for e in lib.entries.values():
+        errors += e['errors']
+        h, p, name = e['header'], e['path'], e['name']
+        if e['errors'] or not h:
+            continue
+        if len(name) > NAME_MAX or '.' in name:
+            errors.append('%s: the name %s is over %d characters or has a dot (the executor\'s names)'
+                          % (p, name, NAME_MAX))
+        stem = name.split('/')[-1].lower()
+        if stem in stems:
+            errors.append('%s: the short name %s twice (%s): one name runs one entry' % (p, name.split('/')[-1],
+                                                                                       stems[stem]))
+        stems[stem] = p
+        if not menu_listed(e):
+            if h.get('menu') == 'yes' or (h.get('menu') and e['format'] != 'awdbg'):
+                errors.append('%s: a menu row, but the browser lists only an .awdbg entry that runs alone (no args '
+                              'row, no seg_ name, not a draft)' % p)
+            continue
+        if not h.get('title') and lib.titles:
+            errors.append('%s: the script browser lists it (it runs alone): a title row (#%% title: a short line from '
+                          'its what row), or menu: no for a helper the others call' % p)
+        elif h.get('title') and h['title'].lower() in titles:
+            errors.append('%s: the title %r twice (%s): the browser shows one name for one entry'
+                          % (p, h['title'], titles[h['title'].lower()]))
+        elif h.get('title'):
+            titles[h['title'].lower()] = p
+        for m in entry_closure(lib, e):
+            for s in m['steps']:
+                if s['kind'] not in ('call', 'on') or '$' in str(s.get('name', '')):
+                    continue
+                c = lib.get(s['name'])
+                if '.' in s['name'] or not c or c['format'] != 'awdbg':
+                    errors.append('%s line %d: no macro %s in the library (a call names an .awdbg entry)'
+                                  % (m['path'], s['line'], s['name']))
+    return list(dict.fromkeys(errors))
+
+
+def catalogue(lib, data=None):
+    """(the text of awdbg/menu.idx, [(its path under awdbg/, the source file)] of every library file it ships): the
+    rows of THE SCRIPT BROWSER'S CATALOGUE above, every entry the browser lists (menu_listed, read without errors) in
+    the browser's order (by category; the main quest's rungs by number, then the rest by title). MacroError when it
+    cannot be written: a field holding '|', a row or the file over its limit, a chain entry the browser does not list."""
+    import main_chain
+    data = main_chain.load(lib.root) if data is None else data
+    good = data if data and '_error' not in data and isinstance(data.get('rungs'), list) else {'rungs': []}
+    rung_of = {}
+    for r in good['rungs']:
+        if not isinstance(r, dict):
+            continue
+        bridge = r.get('bridge') if isinstance(r.get('bridge'), dict) else {}
+        for n in [r.get('entry')] + [v.get('entry') for v in r.get('variants', ()) if isinstance(v, dict)] + \
+                [bridge.get('entry')]:
+            if n:
+                rung_of.setdefault(n.lower(), r['rung'])
+    listed = [e for e in lib.entries.values() if menu_listed(e) and e['header'] and not e['errors']]
+
+    def order(e):
+        rung = rung_of.get(e['name'].lower())
+        return (catalogue_category(e['name']), rung if rung is not None else 1 << 30,
+                (e['header'].get('title') or readable_name(e['name'])).lower(), e['name'])
+    lines = [CATALOGUE_MAGIC, '# the script browser (dbg scriptmenu): written by tools/macro_library.py catalogue from '
+                              'tests/macros and tests/macros/main-chain.json; do not edit']
+    steps = chain_steps(lib, data)
+    if steps:
+        lines.append('m|%s|%d|%d' % (WHOLE_MAIN_QUEST, steps[0][0], steps[-1][0]))
+    names = set()
+    for e in sorted(listed, key=order):
+        h = e['header']
+        rung = rung_of.get(e['name'].lower())
+        fields = [e['name'], h.get('title') or readable_name(e['name']), str(catalogue_category(e['name'])),
+                  '-' if rung is None else str(rung), catalogue_start(h.get('start')),
+                  ','.join(h.get('saves') or ()) or '-', KIND_LETTERS.get(h.get('kind'), 'd')]
+        bad = [f for f in fields if '|' in f or '\n' in f or not f]
+        if bad:
+            raise MacroError('%s: the catalogue row cannot hold %r' % (e['path'], bad[0]))
+        lines.append('e|' + '|'.join(fields))
+        names.add(e['name'].lower())
+    for rung, name, role in steps:
+        if name.lower() not in names:
+            raise MacroError('rung %d plays %s, which the script browser does not list (no title, menu: no, or it '
+                             'does not read)' % (rung, name))
+        lines.append('c|%d|%s|%s' % (rung, name, role))
+    for line in lines:
+        if len(line) > CATALOGUE_ROW:
+            raise MacroError('a catalogue row of %d characters, over %d: %s' % (len(line), CATALOGUE_ROW, line[:60]))
+    text = '\n'.join(lines) + '\n'
+    if len(text.encode('ascii')) > CATALOGUE_LIMIT:
+        raise MacroError('the catalogue is %d bytes, over the game\'s %d' % (len(text.encode('ascii')),
+                                                                            CATALOGUE_LIMIT))
+    files = {}
+    for e in sorted(listed, key=lambda x: x['name']):
+        for m in lib.closure(e):
+            files[m['name'] + '.awdbg'] = m['abs']
+            rec = m['header'].get('recording')
+            if m['header'].get('kind') == 'recorded' and rec:
+                files['/'.join(m['name'].split('/')[:-1] + [rec])] = str(Path(m['abs']).with_name(rec))
+    return text, sorted(files.items())
+
+
+def write_catalogue(lib, dest, data=None):
+    """The catalogue and its files into DEST (the image's id1/awdbg), each under its image_name: {rows, chain, files,
+    bytes, catalogue_bytes, hashed} (hashed: the files whose name the image holds only as h + the hash). Two files
+    that would take one stored name are refused."""
+    text, files = catalogue(lib, data)
+    dest = Path(dest)
+    total = 0
+    stored = {image_name(CATALOGUE).lower(): CATALOGUE}
+    hashed = 0
+    for rel, src in files:
+        raw = Path(src).read_bytes()
+        if rel.endswith('.awr'):
+            raw = recording_bytes(raw)          # the library keeps its text form; the game reads the recorder's bytes
+        name = image_name(rel)
+        if name.lower() in stored:
+            raise MacroError('two library files take the image name %s: %s and %s' % (name, stored[name.lower()], rel))
+        stored[name.lower()] = rel
+        hashed += name.rpartition('/')[2].split('.')[0] != rel.rpartition('/')[2].split('.')[0]
+        out = dest / name
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(raw)
+        total += len(raw)
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / image_name(CATALOGUE)).write_bytes(text.encode('ascii'))
+    rows = text.split('\n')
+    return {'rows': sum(1 for r in rows if r.startswith('e|')), 'chain': sum(1 for r in rows if r.startswith('c|')),
+            'files': len(files), 'bytes': total, 'catalogue_bytes': len(text.encode('ascii')), 'hashed': hashed}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('command', choices=('check', 'list', 'show', 'index', 'session', 'plan', 'verdict', 'try',
-                                        'untried', 'record', 'import', 'sweep', 'review', 'approve', 'level'))
+    ap.add_argument('command', choices=('check', 'list', 'show', 'index', 'session', 'plan', 'batch', 'verdict', 'try',
+                                        'untried', 'record', 'import', 'sweep', 'review', 'approve', 'level',
+                                        'catalogue'))
     ap.add_argument('args', nargs='*')
     ap.add_argument('--root', type=Path, default=ROOT)
     ap.add_argument('--type')
@@ -5260,7 +5991,12 @@ def main(argv=None):
     ap.add_argument('--saves', type=Path, help='session: the saves folder of a run the entry starts from (its start: '
                                                'save NAME from ENTRY, or save file NAME from ENTRY; a run of ENTRY '
                                                'kept it as RUN/saves)')
+    ap.add_argument('--equiv', choices=EQUIV_MODES,
+                    help='session: the entry\'s save and load equivalence point run straight or around a save and its '
+                         'load (tests/macros/README.md "Save and load equivalence"; tools/save_equivalence.py)')
     ap.add_argument('--steps', default='')
+    ap.add_argument('--untried', action='store_true', help='batch: every entry with no try in the tries ledger')
+    ap.add_argument('--lanes', type=int, default=BATCH_LANES, help='batch: the runs side by side, for its time')
     ap.add_argument('--version')
     ap.add_argument('--commit')
     ap.add_argument('--date', help='the try\'s date (YYYY-MM-DD) when the run does not say it; default today (UTC); '
@@ -5304,6 +6040,21 @@ def main(argv=None):
                 raise MacroError('no library entry %s' % (a.args[0] if a.args else '(none named)'))
             print(json.dumps({k: e[k] for k in ('name', 'type', 'format', 'header', 'steps', 'errors')}, indent=1))
             return 0
+        if a.command == 'catalogue':
+            if len(a.args) == 2 and a.args[0] == 'write':
+                rec = write_catalogue(lib, a.args[1])
+            elif not a.args:
+                text, files = catalogue(lib)
+                sys.stdout.write(text)
+                rows = text.split('\n')
+                rec = {'rows': sum(1 for r in rows if r.startswith('e|')),
+                       'chain': sum(1 for r in rows if r.startswith('c|')), 'files': len(files),
+                       'bytes': sum(Path(s).stat().st_size for _, s in files), 'catalogue_bytes': len(text)}
+            else:
+                raise MacroError('catalogue [write DIR]')
+            print('script catalogue: %(rows)d entries, %(chain)d chain steps, menu.idx %(catalogue_bytes)d bytes; '
+                  '%(files)d library files of %(bytes)d bytes' % rec, file=sys.stderr if not a.args else sys.stdout)
+            return 0
         if a.command == 'index':
             if a.args not in (['write'], ['check']):
                 raise MacroError('index write|check')
@@ -5320,7 +6071,7 @@ def main(argv=None):
             print('\n'.join(lines))
             return 1 if pages_problems(lib) else 0
         if a.command == 'session':
-            text, start = lib.session_text(a.args[0] if a.args else '', saves=a.saves)
+            text, start = lib.session_text(a.args[0] if a.args else '', saves=a.saves, equiv=a.equiv)
             if a.out:
                 a.out.write_text(text, encoding='utf-8', newline='\n')
                 print('wrote %s%s' % (a.out, ' (start: --map %s)' % start if start else ''))
@@ -5329,6 +6080,12 @@ def main(argv=None):
             return 0
         if a.command == 'plan':
             print(json.dumps(lib.plan(a.args[0] if a.args else ''), indent=1))
+            return 0
+        if a.command == 'batch':
+            if bool(a.args) == a.untried or a.lanes < 1:
+                raise MacroError('batch NAME [NAME ...] | batch --untried, [--lanes N] [--json]')
+            b = batch(lib, a.args, a.untried, lanes=a.lanes)
+            print(json.dumps(b, indent=1, ensure_ascii=False) if a.json else '\n'.join(batch_text(b)))
             return 0
         if a.command == 'verdict':
             if len(a.args) != 2 or not re.fullmatch(r'[0-9]+(,[0-9]+)*', a.steps or ''):

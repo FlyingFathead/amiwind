@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Tel Aruhn's spiral ramp walked from the town's path grid point 51 to point 53 through its great arch, the debug HUD on, a still before and where the walk ends
+#% title: Tel Aruhn ramp through arch
 #% feature: exterior-world
 #% register: COLLISION-CONVEX-LOSS-32
 #% todo: COLLISION-CONVEX-LOSS-32

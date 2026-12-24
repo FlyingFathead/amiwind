@@ -26,8 +26,15 @@ void (*aw_defaults_migrate)(int level);                                /* aw_fog
 extern int (*aw_combat_body_rest)(edict_t *e,const float base[3],int first,float out[3]);
 int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *on);
 static int rest_asks,rest_answer=1,rest_first=-1;static float rest_lift;static vec3_t rest_seen;
+/* CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1: how far the body is laid along the ground at each ask (the
+ * engine's lay reads it from the hook): the first and the last of a death */
+float AW_CombatBodyTilt(edict_t *e);
+static float tilt_first=-2,tilt_last=-2;
 static int test_body_rest(edict_t *e,const float base[3],int first,float out[3]){
-    (void)e;rest_asks++;rest_first=first;VectorCopy(base,rest_seen);
+    float t=AW_CombatBodyTilt(e);
+    if(tilt_first<-1)tilt_first=t;
+    tilt_last=t;
+    rest_asks++;rest_first=first;VectorCopy(base,rest_seen);
     if(rest_answer<0)return -1;
     VectorCopy(base,out);out[2]+=rest_lift;return rest_answer;
 }
@@ -270,6 +277,9 @@ void AW_ItemsHide(edict_t *i[AW_ITEMS_KINDS]){i[0]=i[1]=NULL;items_hidden++;}
 void AW_ItemsMoveSet(edict_t *from[AW_ITEMS_KINDS],edict_t *to[AW_ITEMS_KINDS]){
     to[0]=from[0];to[1]=from[1];from[0]=from[1]=NULL;moved_sets++;}
 int AW_AnimKitDrawing(edict_t *e){(void)e;return kit_drawing;}
+/* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the send bringing the stance round (aw_animkit.c); kit_stance_waits: it is */
+static int kit_stance_waits,kit_stance_asked,kit_stance_spell;
+int AW_AnimKitStanceWaits(edict_t *e,int spell){(void)e;kit_stance_asked++;kit_stance_spell=spell;return kit_stance_waits;}
 int AW_AnimKitSheathes(edict_t *e){(void)e;return kit_sheathes;}
 /* aw_combat.c (not in aw_combat.h); weak as above */
 void AW_CombatItemsInHand(edict_t *e,int in_hand) __attribute__((weak));
@@ -1222,6 +1232,9 @@ int main(void){
      assert(rest_asks>=14 && rest_asks<=16);
      assert(resident->v.origin[2]==fell[2]+7.5f && resident->v.origin[0]==fell[0] && resident->v.origin[1]==fell[1]);
      asks=rest_asks;tick(50);assert(rest_asks==asks);                  /* rested: never asked again */
+     /* v0.0.76: laid along the ground as far as the death has played: upright at its first frame, whole at the end;
+      * none for an actor that is no dead fighter */
+     assert(tilt_first>=0 && tilt_first<.2f && tilt_last==1 && AW_CombatBodyTilt(npc)==-1);
      {float base[3];int first=-1,kind=-2,on=-1;
       assert(AW_CombatBodyRestRecord(resident,base,&first,&kind,&on) && VectorCompare(base,fell) && first==735 &&
              kind==1 && on==1);
@@ -1231,6 +1244,11 @@ int main(void){
      assert(AW_CombatTestEngage(resident,1));tick(150);
      assert(rest_asks==asks && VectorCompare(resident->v.origin,fell));
      run("aw_combat_cmd bodyrest on");
+     /* dbg combat bodytilt off: still rested, never laid along the ground (the hook is told -1) */
+     VectorCopy(fell,resident->v.origin);AW_CombatClear();run("aw_combat_cmd bodytilt off");tilt_first=tilt_last=-2;
+     assert(AW_CombatTestEngage(resident,1));tick(150);
+     assert(rest_asks>asks && tilt_first==-1 && tilt_last==-1 && resident->v.origin[2]==fell[2]+7.5f);
+     run("aw_combat_cmd bodytilt on");asks=rest_asks;
      /* not now: asked again next frame, the origin untouched, then taken */
      VectorCopy(fell,resident->v.origin);AW_CombatClear();rest_answer=-1;asks=rest_asks;
      assert(AW_CombatTestEngage(resident,1));tick(5);
@@ -1631,6 +1649,58 @@ int main(void){
      assert(removed==before+1);                                         /* and it shoots */
      printf("ranged record ok: 1 round shot, 2 taken, its fists, 3 given, the bow again (%ld left)\n",(long)inv[1].count);
      AW_CombatClear();ranged_actor=0;inv_n=0;memset(&spell_record,0,sizeof(spell_record));p->v.health=60;}
+    /* ACTOR-FIGHT-WEAPON-NEVER-RERATED-69 (OpenMW 0.53 aicombataction.cpp prepareNextAction 202-229: every carried weapon
+     * with its best round rated at every decision, the winner equipped, ActionWeapon::prepare): a fighter that comes in
+     * holding its longsword (its sheet's, AITM 42) and carries a short bow (41) and 3 iron arrows (40) stands beyond the
+     * player's reach (the fists: fCombatDistance), where the bow rates with fAIRangeMeleeWeaponMult; at its first decision
+     * it takes up the bow (on its sheet, in its hand, as its ranged weapon) and shoots. Before, its decision rated the
+     * longsword in its hand alone and it walked in to swing. */
+    {aw_fighter_t a;const aw_fighter_t *f;int k;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=2;a.weapon_skill=AW_SK_LONG;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=2;a.damage[0][1]=13;a.damage[1][0]=3;a.damage[1][1]=14;a.damage[2][0]=1;a.damage[2][1]=10;
+     a.reach=1;a.speed=1.35f;a.weight=20;
+     memset(&spell_record,0,sizeof(spell_record));
+     ranged_actor=1;inv_n=3;inv[0].item=42;inv[0].count=1;inv[0].equipped=1;inv[1].item=41;inv[1].count=1;inv[1].equipped=0;
+     inv[2].item=40;inv[2].count=3;inv[2].equipped=0;sheet_right=42;
+     removed=0;wields=0;wield_last=-99;shot_player=p;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<400 && (f=AW_CombatFighter(npc))!=NULL && f->weapon!=10;k++)tick(1);
+     f=AW_CombatFighter(npc);
+     if(!f || f->weapon!=10)fprintf(stderr,"weighing: after %d frames it still holds weapon %d (wields %d)\n",k,f?f->weapon:-1,
+                                    wields);
+     assert(f && f->weapon==10 && f->weapon_skill==AW_SK_MARKSMAN);       /* the bow on its sheet */
+     assert(wields==1 && wield_last==-2 && AW_CombatWieldType(npc)==9);   /* in its hand, its ranged stance */
+     for(k=0;k<3000 && removed==0;k++)tick(1);
+     assert(removed==1 && inv[2].count==2);                               /* and it shoots its first round */
+     printf("weapon weighing ok: the longsword in its hand, the bow taken up at its first decision, a round shot\n");
+     AW_CombatClear();ranged_actor=0;inv_n=0;sheet_right=-1;memset(&spell_record,0,sizeof(spell_record));p->v.health=60;}
+    /* ACTOR-LOAD-NOT-COUNTED-66 (OpenMW 0.53 class.cpp getNormalizedEncumbrance, read at every use: npc.cpp getWalkSpeed,
+     * combat.cpp applyFatigueLoss): a Burden of 125 cast on a fighter in the middle of its fight (Strength 50 x
+     * fEncumbranceStrMult 5 = a capacity of 250) is a load of 0.5 at its next think, and a Feather of the same takes it
+     * off again. Before, the load was read once when the fight began. */
+    {aw_fighter_t a;const aw_fighter_t *f;int k,paid=cast_paid;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     memset(&spell_record,0,sizeof(spell_record));ranged_actor=1;arrows=0;cast_paid=1;
+     aw_combat_effect_magnitude=test_fx;fx_on=npc;fx_effect=AW_EFFECT_BURDEN;fx_size=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<20;k++)tick(1);
+     f=AW_CombatFighter(npc);assert(f && f->encumbrance==0);
+     fx_size=125;
+     for(k=0;k<20;k++)tick(1);
+     f=AW_CombatFighter(npc);
+     if(!f || fabsf(f->encumbrance-.5f)>.001f)fprintf(stderr,"load: %.3f under a Burden of 125\n",f?(double)f->encumbrance:-1.0);
+     assert(f && fabsf(f->encumbrance-.5f)<=.001f);                       /* the Burden counts at once */
+     fx_effect=AW_EFFECT_FEATHER;
+     for(k=0;k<20;k++)tick(1);
+     f=AW_CombatFighter(npc);assert(f && f->encumbrance==0);              /* a Feather of the same lifts it */
+     printf("live load ok: a Burden of 125 mid-fight is a load of 0.5 at once\n");
+     AW_CombatClear();ranged_actor=0;cast_paid=paid;aw_combat_effect_magnitude=NULL;fx_on=NULL;fx_size=0;
+     memset(&spell_record,0,sizeof(spell_record));p->v.health=60;}
     /* NPC-DRINK-POTIONS-74 (OpenMW 0.53 aicombataction.cpp prepareNextAction 178-189, spellpriority.cpp ratePotion,
      * mwclass/actor.cpp consume): a fighter with a live record carrying 2 potions of Restore Health (AITM 44) and a misc
      * item (45), its longsword in hand, 200 units from the player:
@@ -1864,6 +1934,27 @@ int main(void){
      assert(voices[AW_VOICE_SWING]==lines0);
      AW_CombatClear();spell_touch=0;spell_actor=0;cast_paid=0;
      printf("action loop c ok: closed in to %.1f and cast, no swing first, no attack line at the Touch cast\n",(double)gap);
+     /* c2. ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the same fighter in range waits while the send brings its spell stance
+      * round (readyToStartAttack: no cast and no swing before the spell is readied), and casts once it is up */
+     spell_actor=1;cast_paid=1;magicka=100;magicka_changes=0;spell_touch=1;
+     npc->v.origin[0]=355;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a) && a.weapon);
+     a.reach=1.5f;
+     for(k=0;k<3;k++)a.damage[k][0]=a.damage[k][1]=1;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     swings0=AW_CombatStats()->npc_swings;kit_stance_waits=1;kit_stance_asked=0;kit_stance_spell=-1;
+     for(k=0;k<300;k++)tick(1);
+     if(magicka_changes || AW_CombatStats()->npc_swings!=swings0 || !kit_stance_asked || kit_stance_spell!=1)
+         fprintf(stderr,"stance wait: %d casts, %d swings, %d asks (the last for the spell: %d) while the stance comes round\n",
+                 magicka_changes,AW_CombatStats()->npc_swings-swings0,kit_stance_asked,kit_stance_spell);
+     assert(!magicka_changes && AW_CombatStats()->npc_swings==swings0 && kit_stance_asked>0 && kit_stance_spell==1);
+     kit_stance_waits=0;
+     for(k=0;k<500 && !magicka_changes;k++)tick(1);
+     if(magicka_changes!=1)fprintf(stderr,"stance wait: %d casts %d ticks after the stance was up\n",magicka_changes,k);
+     assert(magicka_changes==1);
+     AW_CombatClear();spell_touch=0;spell_actor=0;cast_paid=0;
+     printf("stance wait ok: no cast or swing in 300 ticks while the spell stance came round (%d asks), the cast %d ticks "
+            "after it was up\n",kit_stance_asked,k);
      /* d. */
      npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=100000;
      assert(AW_CombatActorLoad("mevil molor",&a) && a.weapon);

@@ -92,18 +92,33 @@ int AW_CastRanges(const aw_spell_effect_t *e,int n){
     for(i=0;i<n;i++)if(e[i].range<=AW_RANGE_TARGET)bits|=1<<e[i].range;
     return bits;
 }
-/* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (aw_cast.h; rules from OpenMW 0.53 spelleffects.cpp applyProtections 330-363 and
- * absorbSpell 291-321, stat.cpp DynamicStat::setCurrent 69-91, written independently) */
-int AW_CastAbsorbs(const float *chance,int n,int (*roll)(void)){
+/* SPELL-ABSORPTION-NOT-IN-ENGINE-72, SPELL-EFFECTS-57 (aw_cast.h; rules from OpenMW 0.53 spelleffects.cpp
+ * applyProtections 330-363 and absorbSpell 291-321, components/esm3/loadmgef.cpp HardcodedFlags, stat.cpp
+ * DynamicStat::setCurrent 69-91, written independently) */
+int AW_CastUnreflectable(int effect){
+    return effect==12 || effect==13 || (effect>=49 && effect<=56) || effect==58 || effect==101;
+}
+int AW_CastProtection(const float *magnitude,const unsigned char *kind,int n,int can_reflect,int can_absorb,
+                      int (*roll)(void)){
     int i;
-    for(i=0;i<n;i++)if(chance[i]>0 && (float)roll()<chance[i])return 1;   /* each one's roll0to99 below its magnitude */
-    return 0;
+    for(i=0;i<n;i++){   /* each one's roll0to99 below its magnitude, in turn; the first that does decides */
+        if(!(magnitude[i]>0))continue;
+        if(kind[i]==AW_PROTECT_REFLECT){if(can_reflect && (float)roll()<magnitude[i])return AW_PROTECT_REFLECT;}
+        else if(kind[i]==AW_PROTECT_ABSORB){if(can_absorb && (float)roll()<magnitude[i])return AW_PROTECT_ABSORB;}
+    }
+    return AW_PROTECT_NONE;
 }
 float AW_CastRaiseCurrent(float current,float maximum,float amount){
     float v=current+amount;
     if(!(v>current))return current;          /* only an increase here */
     if(v<=maximum)return v;
     return current>maximum?current:maximum;  /* up to the maximum; one already above it stays */
+}
+/* SPELL-EFFECTS-57 (aw_cast.h): Command; the kind is tested as the original tests it, Command Creature against "is a
+ * person" (spelleffects.cpp 541) */
+int AW_CastCommandRule(int effect,int caster_actor,int target_player,int target_npc,float magnitude,int level){
+    if(!caster_actor || target_player || (effect==AW_EFFECT_COMMAND_CREATURE)==(target_npc!=0))return -1;
+    return magnitude>=(float)level?1:0;
 }
 /* COMBAT-BLOW-PASSES-NO-DISEASE-69 (aw_cast.h; rules from OpenMW 0.53 mwmechanics/disease.hpp diseaseContact 45-66,
  * written independently): the Corprus effect first, then the spell's type (ESM::Spell ST_Disease 3, ST_Blight 2) */

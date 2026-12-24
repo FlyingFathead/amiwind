@@ -137,6 +137,38 @@ class AlchemyNativeTests(unittest.TestCase):
                 ('aw_alchemy.c', 'aw_alchemy_rules.c', 'aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c',
                  'mathlib.c')], arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
 
+    def window_folder(self, tmp):
+        """The catalogue and settings of the window tests (the synthetic master with its mortar and its sounds)."""
+        id1, _ = build(tmp, window_master())
+        settings = id1 / 'alchemy/settings.txt'
+        settings.write_text(settings.read_text(encoding='cp1252') +
+                            'sound success alchemy/success.wav\nsound fail alchemy/fail.wav\n', encoding='cp1252')
+        return id1
+
+    def test_window_rules_and_keys_hold_in_the_picture_layout(self):
+        # ALCHEMY-WINDOW-V2-ICONS-74: the window test above, unchanged, in the picture layout (aw_alchemy_layout 1, set
+        # with the engine's two picture parts as checks by tests/aga_alchemy_pictures_on.c before its main): the name
+        # box, the count box, the rolls, the two kinds, the list's pictures and every key as in the text layout. The
+        # engine before it has one layout and no aw_alchemy_layout (does not link).
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = self.window_folder(tmp)
+            native.NativeSourceTests().compile_run('aga_alchemy_window_test.c', [SRC / n for n in
+                ('aw_alchemy.c', 'aw_alchemy_rules.c', 'aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c',
+                 'mathlib.c')] + [ROOT / 'tests/aga_alchemy_pictures_on.c'], arguments=[str(id1)],
+                cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
+    def test_picture_layout_boxes_pictures_counts_and_memory(self):
+        # ALCHEMY-WINDOW-V2-ICONS-74 (tests/aga_alchemy_layout_test.c): the text layout as before (lines, no box, no
+        # picture slot); the picture layout's eight boxes at their places in the left box, each with the apparatus' or
+        # the ingredient's own picture in a slot of the window's own, read once, an empty box empty, the quality and
+        # the count in the corner, the effects below; a click on a slot's box takes it out; a made potion's picture is
+        # its bottle's; the slots freed on close, also when the layout is switched while the window is open.
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = self.window_folder(tmp)
+            native.NativeSourceTests().compile_run('aga_alchemy_layout_test.c', [SRC / n for n in
+                ('aw_alchemy.c', 'aw_alchemy_rules.c', 'aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c',
+                 'mathlib.c')], arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
 
 class AlchemyBuilderTests(unittest.TestCase):
     def test_blocks_flags_and_settings_from_the_master(self):
@@ -304,6 +336,31 @@ class AlchemySourceContracts(unittest.TestCase):
         self.assertIn('m.cast_type=AW_MADE_POTION', glue)
         # nothing resident while closed: the window's state is freed on close
         self.assertIn('free(win->list);free(win->d);free(win);win=NULL;', glue)
+
+    def test_picture_layout_is_a_saved_option_wired_to_the_engines_picture_path(self):
+        # ALCHEMY-WINDOW-V2-ICONS-74: the layout a saved setting, the text layout the default; registered with the
+        # settings and given the engine's picture parts after the alchemy's init; switched in Options > Prefs
+        glue = code('aw_alchemy.c')
+        self.assertIn('cvar_t aw_alchemy_layout={"aw_alchemy_layout","0",true};', glue)
+        self.assertIn('free(pics);pics=NULL;pics_refused=0;', self.body(glue, 'static void closed(void){'))
+        self.assertIn('id=aw_worldui_icon_id?aw_worldui_icon_id(id):id;', self.body(glue, 'static void box(int k,int x,int y){'))
+        debug = code('aw_debug.c')
+        self.assertIn('AW_AlchemyInit();{extern cvar_t aw_alchemy_layout;Cvar_RegisterVariable(&aw_alchemy_layout);'
+                      'aw_alchemy_item_picture=AW_IconItemSlot;aw_alchemy_frame=AW_UIThinBox;}', debug)
+        # the barter cells' picture path, read once per item, off with the inventory's rows (aw_hud_icons 0)
+        slot = self.body(code('aw_icons.c'), 'int AW_IconItemSlot(')
+        self.assertIn('if(!slot || !id || !*id || !hud_icons.value)return 0;', slot)
+        self.assertIn('if(!AW_IconHoldsItem(slot,id))(void)AW_IconLoadItem(slot,id);', slot)
+        self.assertIn('AW_IconDrawFit(slot,x,y,slot_w,slot_h,AW_UIColor(0,0,0));', slot)
+        menu = code('aw_menu.c')
+        self.assertIn('ROW_TOPICS,ROW_ALCHEMY,ROW_AIMED,', menu)
+        self.assertIn('case ROW_ALCHEMY:Cvar_SetValue("aw_alchemy_layout",Cvar_VariableValue("aw_alchemy_layout")?0:1);break;',
+                      menu)
+        self.assertIn('"Alchemy window: Pictures":"Alchemy window: Text"', menu)
+
+    def body(self, text, start):
+        part = text[text.index(start):]
+        return part[:part.index('\n}\n')]
 
 
 class DbgConsumeContracts(unittest.TestCase):

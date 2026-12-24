@@ -1419,6 +1419,29 @@ int AW_ActorSpellApplied(const aw_actor_t *a,int spell){
     for(i=0;i<a->nspells;i++)if(a->spells[i].spell==spell)return a->spells[i].change==AW_ACTOR_SPELL_APPLIED;
     return 0;
 }
+/* SPELL-EFFECTS-57 (aw_actorstate.h): a spell of the list whose effects were taken away; a base list's spell gets a
+ * change of its own for it (it stays in the list: HasSpell reads every change above 0) */
+int AW_ActorSpellSpend(aw_actor_t *a,int spell){
+    int i;void *list;
+    if(!st || !a || !AW_ActorHasSpell(a,spell))return 0;
+    for(i=0;i<a->nspells;i++)if(a->spells[i].spell==spell){a->spells[i].change=AW_ACTOR_SPELL_SPENT;changed(a);return 1;}
+    list=a->spells;
+    if(!change_room(&list,a->nspells,&a->spells_capacity))return 0;
+    a->spells=(struct aw_actor_spell_s *)list;
+    a->spells[i].spell=(uint16_t)spell;a->spells[i].change=AW_ACTOR_SPELL_SPENT;a->nspells++;
+    changed(a);
+    return 1;
+}
+int AW_ActorSpellSpent(const aw_actor_t *a,int spell){
+    int i;
+    if(!a)return 0;
+    for(i=0;i<a->nspells;i++)if(a->spells[i].spell==spell)return a->spells[i].change==AW_ACTOR_SPELL_SPENT;
+    return 0;
+}
+/* a saved change: added 1, removed -1, applied 2, spent 3 (since v0.0.76) */
+static int saved_change(int change){
+    return change==1 || change==-1 || change==AW_ACTOR_SPELL_APPLIED || change==AW_ACTOR_SPELL_SPENT;
+}
 /* PLAYER-SPELLS-NOT-SAVED-70 (aw_actorstate.h): the player's spell changes in a block of their own */
 int AW_ActorPlayerSpellsExport(unsigned char *out,int capacity){
     const aw_actor_t *p;int i,need;
@@ -1446,7 +1469,7 @@ int AW_ActorPlayerSpellsImport(const unsigned char *data,int bytes){
     if(n>AW_ACTOR_SPELLS)return 0;
     for(i=0;i<n;i++){   /* every change checked first: a bad one adds nothing */
         int spell=(data[8+4*i]<<8)|data[9+4*i],change=(int16_t)((data[10+4*i]<<8)|data[11+4*i]);
-        if((uint32_t)spell>=st->aspt.rows || (change!=1 && change!=-1 && change!=AW_ACTOR_SPELL_APPLIED))return 0;
+        if((uint32_t)spell>=st->aspt.rows || !saved_change(change))return 0;
     }
     if(!(p=AW_ActorPlayer()))return 0;
     for(i=0;i<n;i++){
@@ -1619,7 +1642,7 @@ static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t
     for(j=0;j<ns;j++){
         int spell=(int)U16(p),change=(int16_t)U16(p+2);void *list=a->spells;
         p+=4;
-        if(spell>=(int)st->aspt.rows || (change!=1 && change!=-1 && change!=AW_ACTOR_SPELL_APPLIED) ||
+        if(spell>=(int)st->aspt.rows || !saved_change(change) ||
            !change_room(&list,a->nspells,&a->spells_capacity))return 0;
         a->spells=(struct aw_actor_spell_s *)list;
         a->spells[a->nspells].spell=(uint16_t)spell;a->spells[a->nspells].change=(int16_t)change;a->nspells++;

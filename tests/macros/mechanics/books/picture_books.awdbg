@@ -1,0 +1,115 @@
+#% macro 1
+#% what: Book pictures as the reader shows them: The Firmament's Warrior card where the book lies, the Guide to Balmora's lettered map and original, a Morag Tong writ's seal in its text and full screen
+#% title: Pictures in books
+#% feature: books
+#% register: BOOK-PICTURE-MARKER-SHOWN-67
+#% todo: BOOK-PICTURE-MARKER-SHOWN-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, waypoint, give-items
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 76.8 -171.0 70.6 global -10956.7 -72364.2 282.4 ref 113864 object ex_nord_door_01
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" local 92.9 243.9 74.7 ref 483189 object bk_firmament
+#% expect: map census; item bk_guide_to_balmora = 1; item writ_baladas = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# BOOK-PICTURE-MARKER-SHOWN-67: the three kinds of picture a book carries, each shown as the reader shows it, with a
+# still after each view (docs/BOOK_PICTURES.md). It starts from the known start (smoke/hors_new_game: Hors at Seyda
+# Neen's centre, local 0 0 64, facing 0, tilt 0). The other places are the master's (Morrowind.esm): the census office's outer
+# door in Seyda Neen (ex_nord_door_01, reference 113864, at -10956.7 -72364.2 282.4 of cell -2,-9; it leads into
+# "Seyda Neen, Census and Excise Office" at 673.1 896.4 272.0, the room with the book), and The Firmament on its shelf
+# there (bk_firmament, reference 483189, at 371.4 975.6 298.8, no owner, so reading it where it lies is no theft). The
+# local rows are the master's positions as the HUD prints them (the town's origin -11264 -71680 0 taken off outside,
+# divided by 4; the office is not recentred). A placed object's row has no facing or tilt of the game's: the walk's
+# own are written by each still's line.
+# 1. The Firmament, read where it lies with the use key (dbg interact, a scripted walk: waypoint). Its first picture,
+#    The Warrior (picture 000 of the image, 240 x 240 on the page: a card), is a page or two in; the reader's own Next
+#    button is clicked as a mouse does it (dbg pointer, the reader's buttons, engine/aga/src/aw_reader.c: Next at 270,174,
+#    32 by 16, its middle 286,182; the pointer moved to the corner first, as the reader keeps its own pointer) until the
+#    status names the card, then the card is shown full screen and the pages again.
+# 2. The Guide to Balmora: no copy of it is placed in the three masters, so it is given (dbg give:
+#    give-items, the intervention this entry declares) and opened as a player opens a carried book, with the inventory
+#    window's own keys (dbg inventory use). Its map (picture 009) opens lettered, then as the original art (dbg reader
+#    original, the view's Tab).
+# 3. A Morag Tong writ (writ_baladas): no writ is placed in the masters either, so
+#    it is given and opened the same way. Its seal (picture 019, 96 x 96) is drawn in the text on its second page,
+#    centred as the original centres it; the status says where and that it is drawn; then it is shown full screen.
+echo picture books: The Firmament read where it lies in the census office, at The Warrior's picture
+dbg logtofile picture-books
+call smoke/hors_new_game
+dbg interact ref 113864 walk path
+waitfor line "interact: done" timeout 300
+waitfor loaded timeout 120
+assert map census
+dbg interact ref 483189 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: book opened" timeout 1
+dbg screenshot firmament-open
+dbg reader status
+if line "(picture 000)"
+echo picture books: The Warrior's card is on the first pages
+else
+until line "(picture 000)" tries 8
+dbg pointer move -400 -400
+dbg pointer move 286 182
+dbg pointer down
+dbg pointer up
+sleep 1
+dbg reader status
+end
+end
+dbg reader status
+waitfor line "(picture 000)" timeout 1
+dbg screenshot firmament-warrior-card
+dbg reader view 1
+waitfor line "reader: view: done: picture 000, original art" timeout 10
+dbg screenshot firmament-warrior
+dbg reader back
+waitfor line "reader: back: done:" timeout 10
+dbg reader close
+waitfor line "reader: close: done:" timeout 10
+echo picture books: the Guide to Balmora given and read from the inventory, its lettered map and its original
+dbg give bk_guide_to_balmora
+waitfor item bk_guide_to_balmora = 1 timeout 10
+dbg inventory use bk_guide_to_balmora
+waitfor line "inventory: use: done: 1 bk_guide_to_balmora " timeout 60
+dbg reader status
+waitfor line "(picture 009)" timeout 1
+dbg screenshot guide-balmora-card
+dbg reader view 1
+waitfor line "reader: view: done: picture 009, lettered map 320x200" timeout 10
+dbg screenshot guide-balmora-lettered
+dbg reader original
+waitfor line "reader: original: done: picture 009, original art" timeout 10
+dbg screenshot guide-balmora-original
+dbg reader back
+waitfor line "reader: back: done:" timeout 10
+dbg reader close
+waitfor line "reader: close: done:" timeout 10
+echo picture books: a Morag Tong writ given and read from the inventory, its seal in the text and full screen
+dbg give writ_baladas
+waitfor item writ_baladas = 1 timeout 10
+dbg inventory use writ_baladas
+waitfor line "inventory: use: done: 1 writ_baladas " timeout 60
+until line "(picture 019), in the text 96x96 at 112," tries 3
+dbg pointer move -400 -400
+dbg pointer move 286 182
+dbg pointer down
+dbg pointer up
+sleep 1
+dbg reader status
+end
+dbg reader status
+waitfor line "(picture 019), in the text 96x96 at 112," timeout 1
+waitfor line ", drawn" timeout 1
+dbg screenshot writ-seal-in-text
+dbg reader view 1
+waitfor line "reader: view: done: picture 019, original art 128x128" timeout 10
+dbg screenshot writ-seal-full
+dbg reader back
+waitfor line "reader: back: done:" timeout 10
+dbg reader close
+waitfor line "reader: close: done:" timeout 10
+assert health > 0

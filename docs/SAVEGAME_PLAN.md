@@ -33,6 +33,7 @@ _Last updated with AmiWind v0.0.76 (22 December 2026)._
 - [A load holds what its save held (v0.0.75)](#a-load-holds-what-its-save-held-v0075)
 - [A load gives back the creatures its save had (v0.0.75)](#a-load-gives-back-the-creatures-its-save-had-v0075)
 - [Headroom: every count a save holds against the most the game reaches (v0.0.75)](#headroom-every-count-a-save-holds-against-the-most-the-game-reaches-v0075)
+- [The same play with and without a save and its load (v0.0.76)](#the-same-play-with-and-without-a-save-and-its-load-v0076)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -179,6 +180,7 @@ Authoritative values are saved together with what is needed to rebuild the deriv
 | Load and save an unchanged game again and again | Nothing accumulates: no duplicates, rewards or stat changes |
 | Every part at the game's full count (all its NPCs, creatures, quests, topics) | It saves and loads, or the save is refused with a clear message |
 | Save, load, save | The two files are the same bytes |
+| Play a stretch of the game straight, and again with a save and its load in the middle | The same state part by part and entry by entry, right after the load and ten seconds later, apart from the named differences the game makes by itself |
 
 Every change to the save also has to answer one question: what happens when this part fills?
 
@@ -961,6 +963,34 @@ numbers.
 The limits are the engine's own constants (`engine/aga/src/aw_ledger.h`, `aw_save.h`, `aw_actorstate.h`,
 `aw_mapfog.h`, `aw_jhist.h`, `aw_state.h`, `aw_mapmarks.h`, `aw_weather.h`, `aw_crime.h`, `aw_actorstate.c`,
 `aw_ambient.c`, `quakedef.h`); the bound tests of the sections above keep them.
+
+## The same play with and without a save and its load (v0.0.76)
+
+A save is right when the game goes on after its load as it would have gone on without it. `dbg savecheck`'s hashes
+show that a part changed, not which entry; and a part that comes back right at the load can still go wrong a moment
+later, when a script runs its first frame again (the Ring of Azura in the Facility Cavern, ref 481184, disabled by its
+own script after a load, MWSCRIPT-CELLCHANGED-ON-LOAD-75). So the same macro play is run twice, straight and with a
+save and its load at a point between two of its stages, and the two runs are compared entry by entry
+(SAVE-LOAD-EQUIVALENCE-REGRESSION-76):
+
+- **What is listed.** `dbg savecheck list LABEL [PART ...]` prints the game's state as it is now, one line an entry,
+  in the 14 parts of `dbg savecheck` and a 15th, `locals`: the place, the bars, the character, the inventory with each
+  stack's condition and charge, the quest indices, the scripts' globals and known topics read from the interpreter
+  itself, the world objects changed (enabled, disabled, moved, removed), each script's locals, the actors of the place
+  as they stand (position, facing, health, dead, fighting, following) and the changed actor records (disposition, behaviour
+  settings, packages), the levelled points, the spells, every owner's active effects with the time left, the standing
+  and the clock. It keeps nothing and changes nothing; with the command not used it costs nothing.
+- **What is compared.** `tools/save_equivalence.py` reads the two runs' lists: the reloaded run's list just after its
+  save against its list once the load has settled (what the load gave back against what was saved), and the straight
+  run against the reloaded run at the load, ten seconds later and at the end of the macro. A field the two runs
+  already differed in before the save (each run's own pace, a roll before the point) is named as not judged.
+- **What may differ.** Only what is named, part by part, in `tests/macros/save-equivalence.json`, each with its
+  tolerance, the stages where it holds and its reason: the clock and `GameHour` running on, fatigue coming back, the
+  player settling on the ground, the people of the place walking, an effect's time counting down. An allowance never
+  takes a whole part or a whole entry, and anything else that differs fails with its part, its entry and its field.
+- **Where it runs.** Main quest rungs mark the point (tests/macros/README.md, "Save and load equivalence"): the release
+  from the census office in Seyda Neen, the arrival in Caius Cosades' house in Balmora and Azura's ring in the
+  Facility Cavern at the end of the main quest.
 
 ## References inspected
 

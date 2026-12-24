@@ -52,6 +52,10 @@ int AW_ListBoxNames(const char *label,const char *text) {
         any=1;i++;j++;
     }
 }
+int AW_ListBoxNamesAfterLand(const char *label,const char *text) {
+    const char *comma=label?strchr(label,','):NULL;
+    return comma && AW_ListBoxNames(comma+1,text);
+}
 static void keep_visible(aw_listbox_t *b) {
     int range;
     if(b->visible<1)b->visible=1;
@@ -67,7 +71,12 @@ void AW_ListBoxFilter(aw_listbox_t *b) {
     int i,keep=AW_ListBoxSelected(b);
     b->shown_count=0;
     for(i=0;i<b->count;i++){
-        if(b->category && b->chosen>0 && b->category(b->ctx,i)!=b->chosen)continue;
+        /* a row of no button's category is never shown (dbg tp: a place not in this build yet,
+         * DBG-TP-ALL-NAMED-PLACES-68); with a button chosen, only that button's rows */
+        if(b->category){
+            int c=b->category(b->ctx,i);
+            if(c>=b->categories || (b->chosen>0 && c!=b->chosen))continue;
+        }
         if(b->filter && b->filtered>0 && b->filter(b->ctx,i)!=b->filtered)continue;
         if(AW_ListBoxMatches(b->label?b->label(b->ctx,i):"",b->search))b->shown[b->shown_count++]=i;
     }
@@ -166,6 +175,27 @@ void AW_ListBoxScroll(aw_listbox_t *b,int top) {
     if(b->selection<0)b->selection=0;
 }
 void AW_ListBoxSetVisible(aw_listbox_t *b,int visible) {b->visible=visible<1?1:visible;keep_visible(b);}
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76 (aw_listbox.h): the search as typed, the row the box opens on, the box's place */
+void AW_ListBoxSearch(aw_listbox_t *b,const char *text) {
+    int n=0,c;   /* AW_ListBoxType's rules, the rows filtered once */
+    for(;text && *text && n<AW_LISTBOX_SEARCH;text++){
+        c=(unsigned char)*text;
+        if(c<32 || c>126 || (c==' ' && (!n || b->search[n-1]==' ')))continue;
+        b->search[n++]=(char)c;
+    }
+    b->search[n]=0;
+    AW_ListBoxFilter(b);
+}
+int AW_ListBoxSelectRow(aw_listbox_t *b,int row) {
+    int i;
+    for(i=0;i<b->shown_count;i++)
+        if(b->shown[i]==row){b->selection=i;b->top=i-b->visible/2;keep_visible(b);return 1;}
+    return 0;
+}
+void AW_ListBoxFrame(int wide,int *x,int *w) {
+    *x=wide?AW_LISTBOX_WIDE_X:AW_LISTBOX_X;
+    *w=wide?AW_LISTBOX_WIDE_W:AW_LISTBOX_W;
+}
 
 /* --- the settlements table (AWTP1, aw_listbox.h) --- */
 static unsigned long be32(const unsigned char *p) {
@@ -198,6 +228,7 @@ void AW_TpPlacesRow(const unsigned char *data,long i,aw_tp_place_t *p) {
     else p->flags&=~(AW_TP_BEING|AW_TP_NEAREST);
 }
 int AW_TpPlacesCategory(int flags) {
+    if(flags&AW_TP_ABSENT)return AW_TP_CAT_UNBUILT;
     if(flags&AW_TP_BEING)return AW_TP_CAT_BEING;
     if(flags&AW_TP_ROOM)return AW_TP_CAT_INTERIOR;
     return AW_TP_CAT_EXTERIOR;
@@ -303,7 +334,7 @@ long AW_TpNamesHeld(const aw_tp_names_t *n) {
 }
 long AW_TpNamesFind(FILE *f,long base,long size,const char *text,long *matches,char *list,int list_size) {
     unsigned char head[AW_TPN_HEADER],r[2];char label[AW_TP_NAME];unsigned long rows,bytes;
-    long i,at,only=-1,count=0;int used=0,n,any=0,full=0;const char *t;
+    long i,at,only=-1,count=0,after_row=-1,after_count=0;int used=0,n,any=0,full=0;const char *t;
     if(matches)*matches=0;
     if(list && list_size>0)list[0]=0;
     for(t=text;t && *t;t++)if(fold((unsigned char)*t))any=1;
@@ -316,6 +347,10 @@ long AW_TpNamesFind(FILE *f,long base,long size,const char *text,long *matches,c
            fread(label,1,r[1],f)!=(size_t)r[1])return -1;
         label[r[1]]=0;at+=2+r[1];
         if(AW_ListBoxNames(label,text)){if(matches)*matches=1;return i;}
+        /* an outdoor place by its name after its land (DBG-TP-ALL-NAMED-PLACES-68): taken after the scan, when no row
+         * names TEXT and only one outdoor row does so (a place not in this build yet is an outdoor place too) */
+        if((r[0]==AW_TP_CAT_EXTERIOR || r[0]==AW_TP_CAT_UNBUILT) && AW_ListBoxNamesAfterLand(label,text) &&
+           !after_count++)after_row=i;
         if(!AW_ListBoxMatches(label,text))continue;
         if(!count++)only=i;
         n=(int)strlen(label);
@@ -325,6 +360,7 @@ long AW_TpNamesFind(FILE *f,long base,long size,const char *text,long *matches,c
         }
         else full=1;                          /* the first labels only, in the list's order */
     }
+    if(after_count==1){if(matches)*matches=1;if(list && list_size>0)list[0]=0;return after_row;}
     if(matches)*matches=count;
     return count==1?only:count?-2:-1;
 }
@@ -481,6 +517,22 @@ int AW_TpIdsPlace(FILE *f,long base,long size,long n,const char *id,aw_tp_place_
     p->kind=r[2];p->layer=r[3];
     p->x=signed32(r+4);p->y=signed32(r+8);p->z=signed32(r+12);p->reference=be32(r+16);
     p->flags=AW_TP_HAS_Z|(p->map[0]?AW_TP_ROOM:0)|(p->kind==AW_TPI_PERSON || p->kind==AW_TPI_CREATURE?AW_TP_BEING:0);
+    return 1;
+}
+/* DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74 (aw_listbox.h) */
+int AW_TpIdsWhere(FILE *f,long base,long size,const char *id,int *kind,long *places,long *rooms,char *map) {
+    long first,count,k;aw_tp_place_t r;char named[AW_TP_ID];
+    *kind=AW_TPI_NONE;*places=0;*rooms=0;map[0]=0;
+    if((first=AW_TpIdsFind(f,base,size,id,&count,named))<0 || count<1)return 0;
+    *places=count;
+    for(k=0;k<count && k<AW_TPI_WHERE_ROWS;k++){
+        if(!AW_TpIdsPlace(f,base,size,first+k,named,&r))return k>0;
+        if(!k)*kind=r.kind;
+        if(r.map[0]){
+            if(!*rooms){memcpy(map,r.map,AW_TP_MAP);map[AW_TP_MAP-1]=0;}
+            (*rooms)++;
+        }
+    }
     return 1;
 }
 static int same_word(const char *a,const char *b) {

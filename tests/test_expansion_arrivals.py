@@ -232,7 +232,8 @@ class Wiring(unittest.TestCase):
     def test_the_help_line_names_the_arrivals(self):
         catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
         line = next(l for l in catalogue.splitlines() if l.startswith('WORLD / TRAVEL|tp|aw_teleport|'))
-        for name in ('mournhold', 'solstheim', 'ravenrock', 'skaal', 'a map, room or place'):
+        # since v0.0.76 (DBG-TP-ALL-NAMED-PLACES-68) every named place and region of the selected masters
+        for name in ('mournhold', 'solstheim', 'ravenrock', 'skaal', 'lordvivec', 'place/region/room/map'):
             self.assertIn(name, line)
         self.assertLessEqual(len(line.encode('utf-8')), 382)
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')

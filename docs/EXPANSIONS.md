@@ -1,6 +1,6 @@
 # The expansions: Tribunal and Bloodmoon
 
-_Last updated with AmiWind v0.0.68 (24 November 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -87,10 +87,22 @@ builder warns, names the missing expansion and builds the base game alone.
 ## What you can see in the game today
 
 - **The place list.** The `dbg tp` list of places reads the selected expansions as well as the base game. Mournhold's
-  and the other expansion rooms the image holds are listed by name (a search for "Mournhold" finds them), and a
-  Solstheim place is listed only where the build holds its world. With the base game alone the list is as before
-  ([console commands](AMIWIND_CONSOLE_COMMANDS.md)). A place's name typed after `dbg tp` finds it as the list's search
-  does: `dbg tp "Mournhold, Royal Palace: Reception Area"` or `dbg tp reception`.
+  and the other expansion rooms the image holds are listed by name (a search for "Mournhold" finds them; an expansion's
+  own entries carry its name, so a search for "Bloodmoon" lists Solstheim's). Every named outdoor place of the selected
+  games whose land the image holds is listed, Solstheim's included (Thirsk, Castle Karstaag, Lake Fjalding, the
+  barrows' and caves' outsides), each at the original's own arrival there (where a door out of the place puts the
+  player, or, for a place without a door, a placed object on its ground). Since v0.0.76 Mournhold's five districts,
+  which the build presents as outdoor places, are listed as well, each arriving where its console name (`godsreach`
+  and the others) puts the player, and every region is listed too, by
+  its own name, and takes the player to its main named place: `dbg tp hirstaang forest` to Raven Rock, `dbg tp bitter
+  coast` to Seyda Neen. What is listed follows the build's own world: a named place whose land the image does not
+  hold (a build that leaves some of an expansion's land out) is not shown, and its name typed after `dbg tp` answers
+  that it is not in this build yet, and the player stays where he is; the build that brings its land lists it by
+  itself. With the base game alone
+  the list holds the base game's places and regions ([console commands](AMIWIND_CONSOLE_COMMANDS.md)). A place's name
+  typed after `dbg tp` finds it as the list's search does, as the original writes it or the part after its land's
+  name, case ignored: `dbg tp "Mournhold, Royal Palace: Reception Area"`, `dbg tp reception`,
+  `dbg tp Solstheim, Castle Karstaag` or `dbg tp castle karstaag`.
 - **The arrivals.** `dbg tp mournhold` (or `dbg tp tribunal`) puts the player in the Royal Palace's Reception Area, at
   the spot and facing of Asciene Rane's own trip there; `dbg tp solstheim` (or `frostmoth`) at Fort Frostmoth's dock,
   where the boat from Khuul lands; `dbg tp ravenrock` at Raven Rock's dock; `dbg tp skaal` in Skaal Village; and

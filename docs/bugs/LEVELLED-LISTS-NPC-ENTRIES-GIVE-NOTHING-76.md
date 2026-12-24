@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.76-dev1 |
 | Last checked | 22 December 2026 15:58 UTC, in v0.0.76-dev1, a report |
-| Status reason | Fixed in source in v0.0.76-dev2 (b87c79d and 9f55743 on branch v0.0.76-solactors, after v0.0.76-dev1; not yet gated), 22 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 22 December 2026 at 13:18 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the actor table of the image (levelled lists) and the NPC library; Old Mournhold, six vampire lairs, Solstheim caves and barrows |
@@ -47,6 +47,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on a work branch, not yet gated | v0.0.76-dev2 (b87c79d and 9f55743 on branch v0.0.76-solactors, after v0.0.76-dev1; not yet gated) | 2026-12-22 | The actor table writes a base for every person a used levelled list names (66 entries in 23 lists of the three masters, 58 people) instead of the empty entry; the actor library plans and bakes those people (46 appearances); the actor checks refuse a table whose list entries have no base or no model. Tests: tests/test_levelled_people.py (18 tests: they fail on the base and pass on the branch). | A levelled list entry that names a person gave nothing in the game, while the original places that person: the reavers, smugglers and berserkers of Solstheim, the fryse hags, the wild werewolves, the vampires' cattle and the Dark Brotherhood assassins in Old Mournhold were missing. Not yet seen in play. |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commits b87c79d, 9f55743 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -67,6 +68,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 17:45 +0200: seen again in v0.0.76-dev1: Seen in v0.0.76-dev1 in Galom Daeus, Entry: the six actors present are the ones placed in the room; the four levelled points of the vampires' cattle add no one.
 - 2026-12-22 17:51 +0200: seen again in v0.0.76-dev1: Seen in v0.0.76-dev1 in the Bjorn cave on Solstheim: no actor is placed in the room and four are live, fewer than its 16 levelled points; the 11 points of hags add no one.
 - 2026-12-22 17:58 +0200: seen again in v0.0.76-dev1: Seen in v0.0.76-dev1 in the Gronn cave on Solstheim: one actor, the one placed in the room; its 15 levelled points of berserkers add no one.
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commits b87c79d, 9f55743 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

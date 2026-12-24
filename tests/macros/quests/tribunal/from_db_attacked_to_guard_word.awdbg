@@ -1,0 +1,42 @@
+#% macro 1
+#% what: From the save db_attacked: out of Caius's house and across Balmora into The Razor Hole, whose guard's greeting tells of the attack (TR_DBAttack 30), kept over db_guard_word
+#% title: The guard's word
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save db_attacked from quests/tribunal/from_blades_apprentice_to_db_attacked
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 facing 90 tilt 0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -568.0 47.0 160.1 global -22752.1 -12099.9 640.4 facing 268 tilt 0 ref 32815 object "hlaalu_loaddoor_ 02"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 33.9 23.0 -61.1 facing 180 tilt 0 ref 440509 object "hlaalu guard"
+#% expect: map bmrazorhole; journal TR_DBAttack = 30; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% saves: db_guard_word
+#% end
+# STORYLINE-SMOKE-STACK-73: the Tribunal main quest's rung 1 (Tribunal.esm, quest TR_DBAttack). It starts from the
+# save db_attacked that quests/tribunal/from_blades_apprentice_to_db_attacked leaves (the harness loads it first:
+# tests/macros/README.md, "Running one"): Caius's house, the assassin dead, TR_DBAttack 10 or 20, level 1. What the
+# master says: once the attack has come (dbattackScript sets its global DBAttack to 1), every guard's first greeting
+# (DIAL Greeting 0, speaker class Guard, not Apelles Matius, TR_DBAttack below 30) tells the player that the attackers
+# were the Dark Brotherhood and sends them to Ebonheart: INFO 7817111001232614388 with the assassin's dart carried,
+# INFO 16043312532573123088 without it, both Journal TR_DBAttack 30. The nearest guard who stands still indoors is The
+# Razor Hole's (reference 440509, NPC hlaalu guard, class Guard, Hlaalu rank 3, disposition 50, no wander), one
+# street from Caius's house. The stages: start (seg_from_db_attacked, the save's state and the level read after the
+# load); guardroad (two legs: out of the house by its door, reference 57327, walked over its path grid, and across
+# Balmora over the town's path grid to The Razor Hole's door, reference 32815, fought back on the way as rung 2's legs
+# are); guard (seg_db_guard: the guard walked to and used, his greeting picked as the window opens, Goodbye);
+# guardkept (seg_kept_db_guard: the journal over a quicksave and its load, the waypoint save db_guard_word). Every leg
+# is walked: no teleport, no given item, no forced target. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/tribunal/seg_from_db_attacked
+call quests/main/seg_door_leg guardroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327"
+call quests/main/seg_walked_door_leg guardroad 2 2 32815 bmrazorhole "the door of The Razor Hole, reference 32815, cell -3,-2" tr1-razor-in
+call quests/tribunal/seg_db_guard
+call quests/tribunal/seg_kept_db_guard
+call quests/main/seg_end

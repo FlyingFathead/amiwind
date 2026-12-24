@@ -1,6 +1,6 @@
 # Modular NPCs: every body part stored once, assembled per actor
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -599,6 +599,26 @@ The image names 95 tables in all. A slot is 540 bytes on the 68040 build: 64 slo
 21,504 more than the 24 slots (13,056), 0.06 % of the 32 MB Fast RAM the game requires; the in-use list the map
 change reads grew from 32 to 64 table pointers (128 bytes). `dbg memcensus` shows the slots in use, free (never named
 or given back), unreadable, the slots given to another table and the lookups refused.
+
+**Who keeps a table (v0.0.76, ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76).** Anyone moving after the player keeps its
+table. Through a door: the followers that go along (the ones the engine carries) and the player's summons keep theirs
+through the map change. Their models are flushed with the old area before the map change looks for the tables in use,
+and they arrive only after it, so before, each of their tables was given back and read again from its file at the
+arrival. The map change says so: `Animation tables at the map change: N kept for the actors coming along (followers
+and summons)`. In a stay, when no slot is free, the tables of everyone following, escorting or pursuing the player, and
+of everyone fighting him, are kept even while their models are out of the model cache. Who goes through a door is
+unchanged: an escort, a pursuer and anyone fighting the player stay behind, as in OpenMW and the original. An actor
+whose table slot went to another table while it was out of view keeps what it was doing on that table:
+
+- a spell cast plays on to its stop and gives the actor back to its own code (before, the caster stood on its cast's
+  first frame with its think held until the next map change);
+- a script's PlayGroup or LoopGroup goes on (before, it ended);
+- a drawn weapon stays drawn (before, the draw played again).
+
+The same file back on the same body takes up the picks where they were. Walking or running stays the actor's own
+driver's (its behaviour, its fight, a script), as before. On the 68040 build the change costs 1,236 bytes of static memory:
+292 bytes of data (the crossing's 16 table pointers and the longer cast and pick records) and 944 bytes of code. The
+memory emergency before a room's growth still gives every table back.
 
 ### The posed frames' grid (v0.0.72)
 

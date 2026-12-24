@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A follow order with a duration ends and reads as a finished follow to scripts: Fargoth told to follow the player for six game minutes then reads package 3 and done 1, not a finished travel
+#% title: Timed follow order ends
 #% feature: npc-ai
 #% register: FOLLOW-DONE-READS-AS-TRAVEL-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

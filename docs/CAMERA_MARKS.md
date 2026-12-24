@@ -1,6 +1,6 @@
 # Camera marks
 
-_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
+_Last updated with AmiWind v0.0.76 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -312,7 +312,7 @@ spells, and it is independent of them:
 | `dbg mark list` | every mark: its number and name, the place, the map, the position and the view |
 | `dbg mark del N` or `dbg mark del NAME` | removes that mark; the others keep their numbers |
 | `dbg mark clear` | says how many marks there are; `dbg mark clear yes` removes them all, and numbering starts at 1 again |
-| `dbg mark spell` | shows the game's own mark (the one the Mark spell keeps in the saved game), whether the scripts allow teleporting now, the counts of Marks and Recalls since the start, and where Divine and Almsivi Intervention would take the player from where he stands (the marker, its cell, the landing's place and facing, by the ring of cells or the doors) with their counts; it changes nothing |
+| `dbg mark spell` | shows the game's own mark (the one the Mark spell keeps in the saved game), whether the scripts allow teleporting now, the counts of Marks and Recalls since the start, and where Divine and Almsivi Intervention would take the player from where he stands (the marker, its cell, the landing's place and facing, by the ring of cells or the doors) with their counts; then the last travel spell that landed on the player (Mark, Recall or an Intervention: where he stood, where it sent him, what it did, the followers it left behind) with a verdict on where he stands now, and the followers with him on this map ([Magic effects](MAGIC_EFFECTS.md#mark-and-recall-v0073)); it changes nothing |
 | `dbg recall N` or `dbg recall NAME` | back to that mark (alone: the list) |
 
 `NAME` is 1 to 31 letters, digits, `_`, `-` or `.`, starting with a letter, matched without regard to case; `list`,

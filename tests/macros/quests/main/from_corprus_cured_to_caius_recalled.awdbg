@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save corprus_cured: back to Caius Cosades, recalled to the Imperial City; promoted to Operative, his gold, clothes and ring, his last orders, kept over caius_recalled
+#% title: Corprus cured, Caius recalled
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -99,6 +100,16 @@
 # played; Caius's three Levitation potions are spent at Tel Fyr (rungs 24 to 26), so the way down from Divayth Fyr's
 # floor is the player's drop of about 500 units, and the bay is swum: both NOT CHECKED in play; up to v0.0.74 one
 # teleported leg. tools/quest_ladder.py has it in QUESTS.
+# GOTO-NO-DROP-TO-LOWER-FLOOR-76 (since v0.0.76, fixed in source, NOT CHECKED in play): towerout's leg 1 walks from
+# beside Divayth Fyr (map ri7f818982ea, "Tower of Tel Fyr, Hall of Fyr", Interior, base game; local 1033 1183 3724)
+# to the Onyx Hall's door 370712 (its use box 3582 to 3613 high), which no place on his floor can use (the aim point
+# 144 below the eye). Up to v0.0.76-dev2 every plan of the local route kept to his floor and the leg ended out of
+# reach above the door (local 972 1005 3729, facing S 201). Now the plan takes a drop: the walk goes to the edge by the
+# hole in the floor, steps off the ledge with the forward key, lands about 125 below (local 1033 991 3602 on the
+# room's own collision, about 500 of the original's: Acrobatics and fatigue decide the fall damage, the game's own)
+# and plans on from where he landed to the door. The lines to expect, in this order: "path: ...: the local route
+# takes drops", "path: the drop: from local ... to local ...", "path: at the drop's top", "path: stepped off the
+# ledge", "path: landed ... planned on from here", the plan from where he landed, then the leg's done line.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox

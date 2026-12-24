@@ -271,8 +271,9 @@ class EngineWiringTests(unittest.TestCase):
         box = code('aw_listbox.c')
         self.assertIn('free(shown);shown=NULL;active=0;', box)
         self.assertIn('AW_WorldUIOpenPanel(draw,key,closed)', box)
-        # drawn in the console font
-        self.assertIn('AW_ConsoleCharacter(x,y,(unsigned char)*s);', box)
+        # drawn in the console font (letter by letter; since DBG-SCREEN-REPORT-73 the letters drawn are counted, so the
+        # screen report records the line they make)
+        self.assertIn('AW_ConsoleCharacter(x+n*w,y,(unsigned char)s[n]);', box)
         # on top of the game: the view keeps drawing behind the box (aw_modal_black blanks it for other windows)
         self.assertIn('aw_listbox_over_world=over_world;aw_listbox_restore=restore;', box)
         ui = code('aw_ui.c')

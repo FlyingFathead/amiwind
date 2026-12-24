@@ -1,0 +1,26 @@
+{"format": "aw-dev-tracker-todo-1",
+ "written": 1797768000,
+ "items": [
+  {"id": "FIXTURE-WORK-ONE-01", "public": "Make the made-up door open", "title": "The item's own made-up words",
+   "state": "in_progress", "priority": "P0", "owner": "worker-alpha", "running": true, "updated": 1797768000,
+   "pointed_out": 3, "register": ["FIXTURE-DOOR-OPEN-01", "FIXTURE-LAMP-STALE-03"], "file": "plan.json", "area": "doors-travel",
+   "next": "Open the **made-up** door <script>x</script>, then look at FIXTURE-DOOR-OPEN-01 again.\n\n- the hinge\n  - its pin\n- the lock",
+   "branch": "v9.9.4-alpha", "commit": "0123456789", "commits": ["0123456789 gate 7 branch v9.9.4-alpha"], "gate": 7,
+   "shipped_in": ["v9.9.4-dev1"], "trace": {"head": "0123456789", "uncommitted": 0, "checked": "2026-12-20 12:00"}},
+  {"id": "FIXTURE-WORK-TWO-02", "public": "A made-up item that waits <for> something", "state": "waiting", "priority": null,
+   "owner": "worker-beta", "running": false, "updated": 1797669000},
+  {"id": "bad id", "public": "Not an id of the format", "state": "open"},
+  {"id": "FIXTURE-WORK-ONE-01", "public": "The same id once more", "state": "open"}
+ ],
+ "fixes": [
+  {"entry": "FIXTURE-DOOR-OPEN-01", "stage": "line", "version": "v9.9.4-dev3", "workers": ["worker-alpha"], "branch": "v9.9.4-alpha",
+   "head": "0123456789abcdef", "at": 1797760000},
+  {"entry": "FIXTURE-DOOR-OPEN-01", "stage": "line", "version": "v9.9.4-dev2", "workers": ["worker-alpha"], "branch": "v9.9.4-alpha",
+   "head": "0123456789abcdef", "at": 1797750000},
+  {"entry": "FIXTURE-DOOR-OPEN-01", "stage": "sandbox", "workers": ["worker-gamma"], "branch": "v9.9.4-gamma"},
+  {"entry": "FIXTURE-GATE-ONCE-07", "stage": "sandbox", "workers": ["worker-alpha", "worker-beta"]},
+  {"entry": "FIXTURE-LAMP-BACK-04", "stage": "build", "version": "v9.9.4-dev2", "workers": ["worker-beta"], "building": true},
+  {"entry": "FIXTURE-WORK-TWO-02", "stage": "shipped", "version": "v9.9.4-dev1", "workers": ["worker-beta"]},
+  {"entry": "FIXTURE-DOOR-FIXED-02", "stage": "line", "version": "v9.9.4-dev3", "workers": ["worker-alpha"]},
+  {"entry": "FIXTURE-LAMP-STALE-03", "stage": "merged", "version": "v9.9.4-dev3"}
+ ]}

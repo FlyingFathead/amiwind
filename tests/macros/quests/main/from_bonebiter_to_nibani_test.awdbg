@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save bonebiter: the Bonebiter Bow brought to Sul-Matuul, Clanfriend of the Ashlanders, and Nibani Maesa's prophecies and test, kept over nibani_test
+#% title: Bonebiter to Nibani's test
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

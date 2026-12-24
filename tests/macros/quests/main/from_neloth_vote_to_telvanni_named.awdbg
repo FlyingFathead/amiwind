@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save neloth_vote: the boat to Tel Branora, up Therana's Chamber's shaft to Gils Drelas's Levitation, Therana bribed to 80 for her vote, named Hortator, saved as telvanni_named
+#% title: Therana's vote
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_interact.h: dbg goto and dbg interact (DBG-INTERACT-ROUTES-73, DBGSCRIPT-GOTO-NPC-INTERACT-73), the commands a test
  * macro uses to reach a placed person, creature or object and to use it the way a player does:
- *   dbg goto <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit]   dbg goto ref <reference> [walk|run|tp|auto|fly] ...
- *   dbg interact <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] [jump] [magic active|any|NAME]
+ *   dbg goto <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] [usable]   dbg goto ref <reference> [walk|run|tp|auto|fly] ...
+ *   dbg interact <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] [jump] [magic active|any|NAME] [usable]
  *   dbg interact ref <reference> ...
  *   dbg goto stop | status                            (dbg interact stop | status: the same)
  *   dbg goto point X Y Z [walk|run] [path]            (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: a place, no object)
@@ -75,6 +75,7 @@ typedef struct {
     int jump;                  /* jump: the player's own jump for a target above (dbg interact; DBG-INTERACT-FIND-LADDER-75) */
     aw_om_allow_t magic;       /* magic active, magic any or magic NAME (up to AW_OM_NAMES of them): aw_ownmagic.h */
     int magic_said;            /* the word given: 0 no (active), 1 active or any, 2 names */
+    int usable;                /* usable: the walk ends where the use key's focus is it (DBG-USE-WHEN-FOCUS-75) */
     /* point X Y Z (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): a place on the way, no object: walked to and there within a
      * route point's reach; outdoors the original's global units (the debug HUD's "global"), in a room the room's own
      * (its "local") */
@@ -89,7 +90,9 @@ typedef struct {
  * that is no way of getting there, a way, path, noorbit or jump twice, path with tp: a teleport walks no route; path
  * with fly: the path grid is on the ground; a point without its three numbers (a sign, at most 7 digits, at most 3
  * after a point), or with tp, auto, fly, noorbit or jump: a point is walked to, never teleported to, flown to, orbited
- * or jumped at, and no magic). dbg goto refuses jump and magic itself (aw_interact.c command): a goto uses nothing. */
+ * or jumped at, and no magic). dbg goto refuses jump and magic itself (aw_interact.c command): a goto uses nothing.
+ * usable (DBG-USE-WHEN-FOCUS-75, AW_InteractUsableAsk) once, beside the others; never at a point (no target to focus) and
+ * never with tp (a teleport walks nothing on the way). */
 int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out);
 /* dbg goto route [walk|run] [path] X Y Z [X Y Z ...] (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): a list of points walked one
  * after the other, each from where the walk to the one before it ended, as dbg goto point walks it (the first from
@@ -116,6 +119,10 @@ const char *AW_InteractHowName(int how);
  * Interior, cell \"C\", local x y z, facing ..."), into OUT (SIZE bytes): the rest's end line and dbg events' box,
  * dialogue and attack lines. 0 and "no game" when no game runs. */
 int AW_InteractPlaceWords(char *out,int size);
+/* DBG-INTERACT-ROUTES-73 part 2 (aw_interact.c, engine only; dbg route play, aw_route.c): how the last dbg goto or
+ * dbg interact ended, the outcome of its done line ("reached", "door used", "failed: REASON", ...; "" before the
+ * first), and in *COUNT (may be NULL) how many have ended since the boot (a dbg goto route counts once, at its end) */
+const char *AW_InteractLastDone(unsigned long *count);
 /* DBG-STUCK-TEST-75 (aw_interact.c, engine only; dbg stucktest, aw_stucktest.c): the running walk's last refusal of a
  * point ("" none); and the running walk's STUCK: it ends "failed: stuck" with DETAIL and 0 is returned (0 too when
  * none runs), or, in the assisted lane (MSQ-ASSISTED-LANE-75, AW_InteractStuckFallback), it takes the teleport and 1
@@ -316,6 +323,21 @@ int AW_InteractFarWay(int how,int exterior,int outdoors);
 #define AW_IX_CROSS_MOVED 1024.0f
 enum {AW_IX_CROSS_ON,AW_IX_CROSS_ROOM,AW_IX_CROSS_AWAY};
 int AW_InteractCrossVerdict(int outdoors,float moved);
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the walk toward another map of the open world (FAR) at a point (dbg goto point; SPOT
+ * 1): FLAT its level distance, REACH a route point's reach at the player's speed (aw_pathfind.h AW_RoutePointReach),
+ * COUNTS its four checks count where he stands (aw_pathfind.h AW_PF_COUNTS: its height, his body's state, its floor).
+ * 1: reached there, though no map border was crossed and the scene in play never said it holds the point (a type 1
+ * crossing keeps the running map's name; aw_pathfind.h AW_RouteInPlay). Up to v0.0.76-dev1 such a walk ended only by a
+ * map border's handoff or the point found in the scene, and one that stood on its point stopped there "0 from it, in
+ * the way: nothing" (leg 6 of the main quest's first rung, four tries). An object, a person or a creature (SPOT 0) is
+ * never ended so: its face and use need it in the scene. */
+int AW_InteractFarAtPoint(int spot,float flat,float reach,int counts);
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the words for what the ground ahead closes a stalled walk with, when the player's
+ * box swept ahead meets nothing (aw_localroute.h AW_LR_ kinds, judged by his own step rule: aw_pathfind.c
+ * AW_PathfindWayAhead): a slope too steep to walk, a step too high, a drop, water, the ground not loaded yet; NULL for
+ * AW_LR_OPEN, AW_LR_SOLID (its blocker is named by the caller) and any other kind. Up to v0.0.76-dev1 every such stall
+ * read "nothing in the box's way (a step too high, a slope, or the controls held)", whichever it was. */
+const char *AW_InteractGroundWords(int kind);
 
 /* Where the player may stand to use it (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74), judged from where he stands. FLAT: the
  * level distance from the eye to the aim point; HALF: its half width (0 not measured); DZ: the aim point's height over
@@ -358,6 +380,47 @@ int AW_InteractGridToFloor(float half,float dz_here,float half_end,float dz_end,
  * stand band on this floor is empty: ..." with what closes it (the height past the use reach less its margin, or the
  * view's tilt range meeting the reach), or "the stand band on this floor: L to M from it on the level". OUT ended. */
 int AW_InteractBandWords(float half,float dz,float reach,float stop,char *out,int size);
+/* INTERACT-WAISTWORKS-DOOR-NO-WAY-76: how far on the level from a measured object's box a path run's local route to it
+ * may end (aw_interact.c lr_target): the use reach REACH less AW_IX_REACH_MARGIN at the height DZ of the box's point
+ * nearest the eye over the eye (the original's activation distance and OpenMW's use ray: the eye's distance to what it
+ * hits), at least the walk's stop STOP; STOP itself when no place on this floor is in that reach (the height past it:
+ * the stand band's own rule decides there, AW_InteractGridToFloor and no_stand). The walk on from the route's end is
+ * judged as before (aw_interact.c walk_frame: a good place, or stalled within the reach less its margin with a clear
+ * line). Measured to the box, never to its middle: a load door's use box can lie behind the doorway the player's box
+ * meets. Origin, 548ca76b9 (the local route in every path walk, first in the v0.0.75-dev12 line): the last stretch was
+ * planned to within the stop (32) of the use box's middle. The Foreign Quarter's Lower Waistworks door
+ * (ex_velothi_loaddoor_01, reference 186512, Morrowind.esm) has its use box (door bank: x -106.55 to -105.48) behind
+ * the canton's entrance piece ex_vivec_ent_b_01 (reference 196228), which stops the player's box 34.8 from the box
+ * (x -70.7 on the walkway at z 464.8, v0.0.76-dev2 build's collision): no way on any lattice, four tries, and the main
+ * quest's walk stopped at map vivec_city, Exterior, cell 3,-10 (Ascadian Isles Region / Vivec, Foreign Quarter), local
+ * -59 3004 464, global 32531 -80143 1859, facing N 006, tilt 0, 187 from the door (v0.0.76-dev2 image); on the
+ * v0.0.75-dev2 image the walk stalled there and used it, 34 from the eye. A door's reach 56 less 8 at its height: 48. */
+float AW_InteractLocalReach(float dz,float reach,float stop);
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the way down to a target on a floor below by a drop, as the player steps off a ledge
+ * (aw_localroute.h DROPS; aw_interact.c lr_target, drop_frame), never a teleport, a levitation or a debug shortcut.
+ * AW_InteractDropWanted: 1 when no place on the player's floor can use the target (the band of AW_InteractStandBand
+ * empty for DZ_HERE, its aim point's height over his eye now, HALF its half width) and it lies below (DZ_HERE under 0):
+ * a path run's local route then takes drops; 0: as before.
+ * AW_InteractDropWindow: the eye heights from which the band is not empty for an aim point on a box whose upright
+ * bounds are LO to HI (the point nearest the eye: level from an eye between them, at HI from one above, at LO from one
+ * below; LO = HI for a point): *EYE_LO = LO less the most the view tilts up to within the reach, *EYE_HI = HI plus the
+ * most it tilts down to (each to a hundredth, by the same band). 0 when there is none (the reach within its margin).
+ * For a door's use box 31 high (reach 56, stop 32, HALF 0) it is about 45 under its bottom to 47 over its top.
+ * AW_InteractDropMost: the deepest fall in original units, up to LOOK, whose landing leaves at least AW_IX_DROP_SPARE
+ * of HEALTH, LOSS(CTX, H) the game's own health loss landing from H original units (aw_move.c AW_MoveFallLoss from the
+ * player's Acrobatics, Jump and fatigue: fFallDamageDistanceMin, the Acrobatics rule; OpenMW apps/openmw/mwmechanics/
+ * character.cpp); LOSS NULL (god mode: no fall damage) LOOK; 0 when no fall is survived. A drop deeper than it is
+ * refused, by name and with its loss. Origin: on v0.0.76-dev2 the main quest's walk from Divayth Fyr's floor to the
+ * Onyx Hall's door (reference 370712; map ri7f818982ea, Interior, base game, "Tower of Tel Fyr, Hall of Fyr", from
+ * local 1033 1183 3724 beside him to the door's use box round local 964 980 3598, its floor about 129 lower: 516
+ * original units) ended "out of reach" at local 972 1005 3729 on the floor above it, facing S 201, its aim point 144
+ * below the eye: the local route closed every step down past a step's height as a drop, and the upper floor's low
+ * beams (7 to 18 units over the box) closed most of its steps there as solid (aw_localroute.c floor_at). */
+#define AW_IX_DROP_SPARE 1.0f
+#define AW_IX_DROPS_MAX 4        /* drops a run takes, at most */
+int AW_InteractDropWanted(float half,float dz_here,float reach,float stop);
+int AW_InteractDropWindow(float half,float lo,float hi,float reach,float stop,float *eye_lo,float *eye_hi);
+float AW_InteractDropMost(float (*loss)(void *ctx,float height),void *ctx,float health,float look);
 /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the use key's own reach for a target, as its focus measures it (aw_scene.c
  * focus_base): a person or creature (BEING) AW_IX_TALK_REACH (aw_scene.c USE_ACTOR_REACH), a door (DOOR), a load door
  * or a hinged one, AW_IX_DOOR_REACH (aw_scene.c USE_DOOR_REACH, aw_hinged_door.c HD_REACH), anything else ACTIVATE (the
@@ -398,6 +461,16 @@ int AW_InteractRangeWords(int assisted,float distance,float reach,const char *wh
  * rightly), and ended blocked four times at
  * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0 */
 int AW_InteractStallUse(int verdict,float distance,float reach,int focus);
+/* DBG-USE-WHEN-FOCUS-75 (the word usable, dbg goto and dbg interact; the maintainer, 2026-12-21: go somewhere and find
+ * the thing until interacting is possible, and interact when it becomes possible): the walk asks the use key's focus
+ * as it goes, the way the stall's ask above does (from where the player stands, the view turned and tilted to the aim
+ * point, then to the face's aim points over its box, in the use key's own order), and ends the moment the focus is
+ * the target: the face takes it from there (interact: the use; goto: faced). Asked only while DISTANCE (the eye's,
+ * the walk's own measure; below 0 unmeasured) is within REACH, the use key's own, and at most once in
+ * AW_IX_USABLE_FRAMES frames: FRAME the frame now, LAST the frame of the last ask (0: none yet). 1: ask now. Without
+ * the word nothing is asked during a walk, as before. Cost of an ask: up to AW_IX_AIM_TRIES focus traces. */
+#define AW_IX_USABLE_FRAMES 4
+int AW_InteractUsableAsk(float distance,float reach,unsigned long frame,unsigned long last);
 /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: whether the line from the eye to the aim point is blocked: what it meets lies
  * more than ALLOW short of the aim point (SHORT_BY; the aim point lies that far inside its box) and is not the target's
  * own collision (OWN: a being's edict, or an object's own collision box or the map within it: the CHIM frame map keeps

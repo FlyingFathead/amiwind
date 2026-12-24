@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A seeded gym run repeats its fights: the ring's twenty swings at a Hlaalu guard, seed 74, end in the same line twice from two new games, as in the release run of the blocked blow
+#% title: Seeded gym run repeats
 #% feature: tooling
 #% register: GYM-SEED-NOT-COMBAT-DICE-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

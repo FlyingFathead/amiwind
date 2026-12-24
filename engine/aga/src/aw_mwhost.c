@@ -66,6 +66,7 @@ void AW_ActorClipSet(edict_t *e);
 #include "aw_lava.h"           /* HurtStandingActor holds the lava volume's own damage back */
 #include "aw_mwconsole.h"      /* the original's console commands (v0.0.63, MW-CONSOLE-COMMANDS-62) */
 #include "aw_listbox.h"        /* the console target finder */
+#include "aw_dbgspawn.h"       /* AW_SpawnMissWords: why a record is not spawned */
 #include "aw_clock.h"          /* GetCurrentTime, the moons' phases (v0.0.63, MWSCRIPT-GAPS-63) */
 #include "aw_sky.h"
 #include "aw_mapfog.h"      /* the map's explored land (MAP-ORIGINAL-POI-66) */
@@ -547,8 +548,16 @@ static void host_journal_set(int topic,int32_t index,int advance){
         int32_t current=host_journal_get(topic);int r;
         int32_t days=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:days"),ms=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
         if(!AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ready"))ms=32400000;
+        /* the journal table's answer for the stage, above the kept index too (JOURNAL-NO-ROW-NOTICE-76); none known
+         * (the native tests): a rising index has its row */
         r=AW_JHistJournal(&aw_jhist,AW_LedgerNameHash(name),current,index,
-                          index<=current && aw_journal_entry_exists?aw_journal_entry_exists(name,index):index<=current?0:1,days,ms);
+                          aw_journal_entry_exists?aw_journal_entry_exists(name,index):index<=current?0:1,days,ms);
+        if((r&AW_JH_RAISE) && !(r&AW_JH_NOTICE)){
+            /* a stage with no row: the index alone, as SetJournalIndex sets it (no dated entry, no notice) */
+            topic_values[topic]=index;AW_StateSet(&aw_state,AW_JOURNAL,name,index);
+            if(aw_event_journal)aw_event_journal(name,index,current,1);   /* dbg events: "Journal index set" */
+            return;
+        }
         if(r&AW_JH_RAISE){topic_values[topic]=index;AW_JournalAdd(&aw_state,name,index);}   /* the 32-slot copy, for older readers */
         if((r&AW_JH_NOTICE) && aw_journal_updated)aw_journal_updated();   /* "Your journal has been updated." */
         if((r&AW_JH_NOTICE) && aw_event_journal)aw_event_journal(name,index,current,0);   /* dbg events, beside it */
@@ -1531,6 +1540,16 @@ static unsigned long resists_seen,resists_full,resists_part;static float last_re
  * way aw_icons.c reads sSkillHandtohand), read once; data built before it lacks the line: Morrowind.esm's own text. */
 static unsigned long water_walk_casts_refused;
 static unsigned long absorbed_effects;   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72: dbg cast resist prints it */
+static unsigned long reflected_effects,reflected_back;   /* SPELL-EFFECTS-57: the effects a Reflect sent back, landed */
+static unsigned long wear_points,wear_broken,wear_none;   /* SPELL-EFFECTS-57: a Disintegrate's points, pieces broken */
+/* SPELL-EFFECTS-57: Commands that landed and held, landed below the target's level (or no follow could start), were
+ * not valid there; the commanded followers themselves are aw_ambient.c's (declared here, not in aw_ambient.h: the
+ * builder's tools read that header) */
+static unsigned long commands_held,commands_below,commands_invalid;
+int AW_AmbientCommandStart(edict_t *e,edict_t *by);
+edict_t *AW_AmbientCommandedBy(edict_t *e);
+void AW_AmbientCommandCounts(unsigned long out[4]);
+extern edict_t *(*aw_ambient_commander)(edict_t *e);
 static unsigned long dispels,dispelled_effects;   /* MAGIC-DISPEL-NO-EFFECT-72: the same */
 static unsigned long recasts_renewed;   /* MAGIC-STAT-EFFECTS-IN-RULES-72: the same */
 static unsigned long parts_converted;   /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the same (player_parts_loaded) */
@@ -1561,6 +1580,13 @@ void AW_MwscriptResistReport(void){
                resists_seen,resists_full,resists_part,last_resist_effect,(double)last_resist);
     Con_Printf("Water Walking: %lu casts could not land (too deep, or no room up to the surface)\n",water_walk_casts_refused);
     Con_Printf("Spell Absorption: %lu effects absorbed\n",absorbed_effects);   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 */
+    Con_Printf("Reflect: %lu effects sent back, %lu of them landed on their casters\n",reflected_effects,reflected_back);   /* SPELL-EFFECTS-57 */
+    Con_Printf("Disintegrate: %lu condition points taken off worn gear, %lu pieces broken, %lu steps found nothing to wear\n",
+               wear_points,wear_broken,wear_none);   /* SPELL-EFFECTS-57 */
+    {unsigned long c[4];AW_AmbientCommandCounts(c);   /* SPELL-EFFECTS-57 */
+     Con_Printf("Command: %lu landed and held, %lu landed below the level, %lu not valid there; followers: %lu started, "
+                "%lu ended, %lu gave way to another package, %lu refused (8 at once)\n",commands_held,commands_below,
+                commands_invalid,c[0],c[1],c[2],c[3]);}
     {unsigned long g[2];AW_EffectsCasterCounts(g);   /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 */
      Con_Printf("Absorb: %lu gains to the caster, %lu ended by the caster's death\n",g[0],g[1]);}
     Con_Printf("Dispel: %lu landed, %lu effects of spells taken away\n",dispels,dispelled_effects);   /* MAGIC-DISPEL-NO-EFFECT-72 */
@@ -1580,7 +1606,10 @@ void AW_MwscriptResistReport(void){
                 " effects refused %lu\n",c[0],c[1],s[0],s[1],s[2]);
      /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the game data's own lists at the spawn, Corprus, the sun */
      Con_Printf("Own lists: %lu records made, %lu of their spells acting; Corprus: %d kept, %lu worsenings, %lu not kept;"
-                " the sun's share now %.2f\n",g[0],g[1],AW_SpellStoreCorprusCount(),w[0],w[1],(double)sun_share_now(0));}
+                " the sun's share now %.2f\n",g[0],g[1],AW_SpellStoreCorprusCount(),w[0],w[1],(double)sun_share_now(0));
+     /* SPELL-EFFECTS-57: the Corprus spells a Cure Corprus Disease took the effects of (each stays in its list) */
+     Con_Printf("Cure Corprus Disease: %lu Corprus spells cured, kept in their lists with nothing of them acting\n",
+                AW_SpellStoreCorprusCured());}
     /* OWN-LIST-REGEN-NOT-ACTING-70: the kept regenerations, how often they acted, and each loaded one's health now */
     {unsigned long r[3];uint32_t owners[AW_SPELLSTORE_REGEN];float rate[3];int n,i,shown=0;
      AW_SpellStoreRegenCounts(r);n=AW_SpellStoreRegenOwners(owners,AW_SPELLSTORE_REGEN);
@@ -1597,19 +1626,35 @@ void AW_MwscriptResistReport(void){
          shown++;
      }}
 }
-/* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (aw_cast.h AW_CastAbsorbs): the Spell Absorption A (reference WHO) carries, each
- * one rolled on its own as OpenMW 0.53 applyProtections 340-360 rolls each active effect: its active effects' (a cast,
- * a worn item) magnitudes, then its always-active spells' sum (an ability: The Atronach's Wombburn). How many. */
+/* SPELL-ABSORPTION-NOT-IN-ENGINE-72, SPELL-EFFECTS-57 (aw_cast.h AW_CastProtection): the Spell Absorption and the
+ * Reflect A (reference WHO) carries, each one rolled on its own as OpenMW 0.53 applyProtections 340-362 rolls each
+ * active effect in the order of the actor's active spells: first its always-active spells' sums (an ability: The
+ * Atronach's Wombburn, Almalexia's Shield; OpenMW puts an ability among the active spells at the actor's first update,
+ * before what is cast on it later), then its active effects' (a cast, a potion, a worn item) magnitudes. How many, and
+ * each one's kind in KIND. */
 static int absorb_roll(void){return AW_Roll(100);}   /* Misc::Rng::roll0to99 */
 /* MAGIC-DISPEL-NO-EFFECT-72 (aw_effects.h AW_EffectsDispel): a spell row of the plain kind (ESM::Spell::ST_Spell) */
 static int plain_spell(int source){int type=-1;return AW_ActorSpellInfo(source,&type,NULL,0,NULL) && type==AW_SPELL_TYPE_SPELL;}
-static int absorb_chances(const aw_actor_t *a,uint32_t who,float *out,int max){
+#define PROTECTIONS 12
+static int protection_chances(const aw_actor_t *a,uint32_t who,float *out,unsigned char *kind,int max){
     aw_effect_info_t fx[AW_EFFECTS_PLAYER];int i,n=AW_EffectsList(who,fx,AW_EFFECTS_PLAYER),k=0;float passive;
-    for(i=0;i<n && k<max;i++)if(fx[i].effect==AW_EFFECT_SPELL_ABSORPTION && fx[i].magnitude>0)out[k++]=fx[i].magnitude;
     passive=AW_ActorPassiveMagnitude(a,AW_EFFECT_SPELL_ABSORPTION);
-    if(passive>0 && k<max)out[k++]=passive;
+    if(passive>0 && k<max){out[k]=passive;kind[k++]=AW_PROTECT_ABSORB;}
+    passive=AW_ActorPassiveMagnitude(a,AW_EFFECT_REFLECT);
+    if(passive>0 && k<max){out[k]=passive;kind[k++]=AW_PROTECT_REFLECT;}
+    for(i=0;i<n && k<max;i++){
+        if(!(fx[i].magnitude>0))continue;
+        if(fx[i].effect==AW_EFFECT_SPELL_ABSORPTION){out[k]=fx[i].magnitude;kind[k++]=AW_PROTECT_ABSORB;}
+        else if(fx[i].effect==AW_EFFECT_REFLECT){out[k]=fx[i].magnitude;kind[k++]=AW_PROTECT_REFLECT;}
+    }
     return k;
 }
+/* SPELL-EFFECTS-57: a landing of effects a Reflect sent back (OpenMW activespells.cpp 419-432 applies them with
+ * ignoreReflect and ignoreSpellAbsorption): no protection is rolled again, so nothing goes back and forth; the effects
+ * sent back, copied for that landing (the landing that collects them never runs inside it) */
+static int reflecting;
+#define REFLECTED_MAX 16
+static aw_spell_effect_t reflected_e[REFLECTED_MAX];static aw_mgef_t reflected_m[REFLECTED_MAX];
 int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source){
     return AW_MwscriptLandCost(target,e,m,n,range,source,-1);   /* the cost of SOURCE's row, read when it is needed */
 }
@@ -1648,8 +1693,15 @@ static void summon_hit_attempt(edict_t *attacker,edict_t *victim);   /* with the
 void AW_CombatHitAttempt(edict_t *a,edict_t *v);   /* aw_combat.c (not in aw_combat.h: the CHIM world stage keys it) */
 int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
                         int source,int cost){
-    aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player,chances=-1;float health,chance[8];
+    aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player,chances=-1,nr=0;float health,chance[PROTECTIONS];
+    unsigned char kinds[PROTECTIONS],sent[REFLECTED_MAX];
     uint32_t by=caster_ref_of(caster);
+    /* SPELL-EFFECTS-57 (OpenMW 0.53 spelleffects.cpp applyProtections 330 and its onHit 367: target != caster): the one
+     * it lands on is its caster itself (a caster's own Self effects; for a caster this landing does not know, the Self
+     * range says so). Only on another are Reflect and Spell Absorption rolled and a harmful effect a hit attempt; a
+     * Reflect needs a caster to send the effect back to (an object casting takes it and nothing comes of it). */
+    int own=caster && !caster->free?caster==(on_player?sv_player:target):range==AW_RANGE_SELF,
+        protect=!own && !reflecting,can_reflect=caster && !caster->free;
     /* FIGHTALL-ALLY-IN-LINE-STALL-74: an actor's spell on the player (its cast, its bolt, its weapon's enchantment; not
      * the player's own, not a trap's) said by effect while the combat readout is on (its cast's outcome: aw_combat.c
      * cast_release); before, the debug log's summary line alone */
@@ -1685,12 +1737,25 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
         if(e[i].range!=range)continue;
         in_range++;
         /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (OpenMW 0.53 spelleffects.cpp applyProtections 330-363, absorbSpell 304-320):
-         * a Touch or Target effect of a cast spell, scroll or item (never one of the caster's own Self effects) may be
-         * absorbed by the target's Spell Absorption, each effect on its own, before its resistance: it does not land
-         * and the target's magicka rises by the spell's cost (up to its maximum) */
-        if(range!=AW_RANGE_SELF){
-            if(chances<0)chances=absorb_chances(a,on_player?AW_ACTOR_PLAYER_REF:a->reference,chance,8);
-            if(chances>0 && AW_CastAbsorbs(chance,chances,absorb_roll)){
+         * an effect of a cast spell, scroll or item on someone other than its caster (never the caster's own Self
+         * effects) may be absorbed by the target's Spell Absorption, each effect on its own, before its resistance: it
+         * does not land and the target's magicka rises by the spell's cost (up to its maximum). SPELL-EFFECTS-57: or
+         * sent back by its Reflect, rolled in the same turn (aw_cast.h AW_CastProtection): it does not land here and
+         * lands on its caster after this landing, below. */
+        if(protect){
+            int got;
+            if(chances<0)chances=protection_chances(a,on_player?AW_ACTOR_PLAYER_REF:a->reference,chance,kinds,PROTECTIONS);
+            got=chances>0?AW_CastProtection(chance,kinds,chances,can_reflect && !AW_CastUnreflectable(e[i].effect),1,
+                                            absorb_roll):AW_PROTECT_NONE;
+            if(got==AW_PROTECT_REFLECT){
+                if(nr<REFLECTED_MAX)sent[nr++]=(unsigned char)i;
+                reflected_effects++;
+                if(tell)Con_Printf("Combat: %s's %s on you: %s reflected back\n",caster_words,spell_words,
+                                   effect_word(&m[i],e[i].effect,effect_words,sizeof(effect_words)));
+                Con_DPrintf("Spell: effect %d reflected by %s\n",e[i].effect,on_player?"you":"the target");
+                continue;
+            }
+            if(got==AW_PROTECT_ABSORB){
                 /* calcSpellCost of the spell's row; 0 for a source that is none (OpenMW: no spell, no enchantment) */
                 if(cost<0 && (source<0 || source>=AW_EFFECT_SOURCE_ITEM || !AW_ActorSpellInfo(source,NULL,NULL,0,&cost)))cost=0;
                 a->dyn_cur[1]=AW_CastRaiseCurrent(a->dyn_cur[1],a->dyn_base[1],(float)(cost>0?cost:0));
@@ -1702,6 +1767,13 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
             }
         }
         if((m[i].flags&AW_MGEF_HARMFUL) || AW_EffectHarmful(e[i].effect))harmful=1;
+        /* SPELL-EFFECTS-57 (the game setting "classic reflected absorb spells behavior", on by default; OpenMW 0.53
+         * activespells.cpp 430 lands it with the caster as its own caster, spelleffects.cpp 872-930 then takes from and
+         * gives to the same one): an Absorb sent back has no practical effect on its caster; its hit shows */
+        if(reflecting && AW_EffectAbsorb(e[i].effect)){
+            k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));
+            continue;
+        }
         if(e[i].effect==69 || e[i].effect==70 || e[i].effect==100){   /* Cure Common / Blight Disease, Remove Curse: */
             if(AW_SpellStoreRemoveType(a,e[i].effect==69?3:e[i].effect==70?2:4)>0){k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);}   /* those spells go, undone */
             continue;
@@ -1710,6 +1782,18 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
          * the Poison and Paralyze effects on the target (the shrines' Cure Poison) */
         if(e[i].effect==72 || e[i].effect==73){
             if(AW_EffectsEnd(a,a->reference,e[i].effect==72?AW_EFFECT_POISON:AW_EFFECT_PARALYZE)>0){k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);}
+            continue;
+        }
+        /* SPELL-EFFECTS-57 (OpenMW 0.53 spelleffects.cpp 451-453, purgeEffect of the Corprus effect; aw_spellstore.h
+         * AW_SpellStoreCureCorprus): Cure Corprus Disease takes away what every Corprus of the target's list does (its
+         * drains come back, its worsening ends) and leaves the spell in the list, as the original does; a cast spell's
+         * Corprus effect ends with it. Its hit shows and sounds as it lands, cured or not (applyMagicEffect 1351-1358
+         * plays it at the first landing), Restoration's hit by its record. No magnitude, no resistance. */
+        if(e[i].effect==AW_EFFECT_CURE_CORPRUS){
+            int cured=AW_SpellStoreCureCorprus(a),ended=AW_EffectsEnd(a,a->reference,AW_EFFECT_CORPRUS);
+            k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);
+            Con_DPrintf("Spell: Cure Corprus Disease on %s: %d Corprus spells cured (kept in the list), %d cast effects ended\n",
+                        on_player?"you":"the target",cured,ended);
             continue;
         }
         /* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: Water Walking on a target too deep under the water or with no room up
@@ -1760,6 +1844,31 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
             if(self_gone)break;
             continue;
         }
+        /* SPELL-EFFECTS-57 (OpenMW 0.53 spelleffects.cpp 537-548; aw_cast.h AW_CastCommandRule, aw_ambient.c "Command"):
+         * Command Creature and Command Humanoid land only where they are valid (cast by a person or a creature, the
+         * player among them, on another of the effect's kind: never on the player); one whose magnitude reaches the
+         * target's level makes it follow its caster while a Command holds, its own package waiting under it, and its
+         * fight stops (aisequence.cpp stack 391-406). No resistance takes a share (none is named for it); its hit
+         * shows as it lands (the records name no sound or look of their own for the hit: the Conjuration school's). */
+        if(e[i].effect==AW_EFFECT_COMMAND_CREATURE || e[i].effect==AW_EFFECT_COMMAND_HUMANOID){
+            int got=AW_CastCommandRule(e[i].effect,caster && !caster->free && (caster==sv_player || is_actor(caster)),
+                                   on_player,a->kind==0,mag,a->level);
+            if(got<0){
+                commands_invalid++;
+                Con_DPrintf("Spell: effect %d is not valid on %s (no person or creature cast it, or not its kind)\n",
+                            e[i].effect,on_player?"you":"the target");
+                continue;
+            }
+            if(!AW_EffectsLandBy(a,e[i].effect,AW_EFFECT_NO_ARG,mag,AW_CastDuration(&e[i],&m[i]),source,by))continue;
+            k++;AW_MagicHitLook(target,e[i].effect,AW_CastDuration(&e[i],&m[i]));
+            if(got>0 && AW_AmbientCommandStart(target,caster)){
+                commands_held++;
+                if(a->flags&AWL_COMBAT)AW_ActorOrder(a,0);   /* its kept fight order goes too, as a Calm's */
+                if(AW_CombatActorState(target)==1)AW_CombatActorEnd(target);
+                Con_DPrintf("Spell: Command %.0f holds the target (level %d): it follows its caster\n",(double)mag,a->level);
+            }else commands_below++;
+            continue;
+        }
         {   /* RACE-RESIST-NOT-ON-SPELL-DAMAGE-64 (OpenMW 0.53 spellresistance.cpp getEffectMultiplier): the target's
              * resist, shield and weakness (active effects and the always-on abilities of its race, birthsign and
              * list) and its Willpower / Luck roll take their share; the caster's chance counts as 100 (a trap, or a
@@ -1801,12 +1910,13 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
                        k,in_range,
                        (double)health,(double)a->dyn_cur[0]);
     /* SUMMONED-CREATURES-62: a harmful effect is its caster's hit attempt on the one it landed on (OpenMW 0.53
-     * spelleffects.cpp 365-368, onHit; a caster this landing does not know is the player's, as below) */
-    if(harmful)summon_hit_attempt(caster?caster:sv_player,on_player?sv_player:target);
+     * spelleffects.cpp 365-368, onHit; a caster this landing does not know is the player's, as below); never on the
+     * caster itself (367: target != caster; SPELL-EFFECTS-57: its own effects a Reflect sent back) */
+    if(harmful && !own)summon_hit_attempt(caster?caster:sv_player,on_player?sv_player:target);
     /* DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75: and the fight's: an actor's harmful spell is its hit attempt on the one it landed
      * on, so a fighter that cannot fight the player after its spells reached him flees and comes back, as after a blow,
      * and its fight does not end (aw_combat.c fight_check); the player's own counts in AW_CombatSpellHit */
-    if(harmful && caster && caster!=sv_player && !caster->free)AW_CombatHitAttempt(caster,on_player?sv_player:target);
+    if(harmful && !own && caster && caster!=sv_player && !caster->free)AW_CombatHitAttempt(caster,on_player?sv_player:target);
     if(on_player)player_store(a);
     else{
         fx_edict_keep(a->reference,target);
@@ -1830,6 +1940,21 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
         if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(a->reference);}
     }
     AW_MwvmStateChanged();
+    /* SPELL-EFFECTS-57 (OpenMW 0.53 activespells.cpp 389-397 and 419-432): the effects the target's Reflect sent back
+     * land on their caster after this landing, as one spell of the same source: each with its own magnitude range (rolled
+     * again) and duration, the caster's resistances; no Reflect or Spell Absorption is rolled on them (ignoreReflect,
+     * ignoreSpellAbsorption) and they are no hit attempt (the caster is its own target). Each landed effect shows and
+     * sounds its own hit on the caster, as any landing. The model of VFX_Reflect on the reflecting one is not drawn
+     * (not in the looks table). */
+    if(nr>0 && caster && !caster->free){
+        int j,back;
+        for(j=0;j<nr;j++){reflected_e[j]=e[sent[j]];reflected_m[j]=m[sent[j]];}
+        reflecting=1;
+        back=AW_MwscriptLandFrom(caster,caster==sv_player?NULL:caster,reflected_e,reflected_m,nr,range,source,cost);
+        reflecting=0;
+        if(back>0)reflected_back+=(unsigned long)back;
+        Con_DPrintf("Spell: %d effects reflected back onto their caster, %d landed\n",nr,back>0?back:0);
+    }
     return k;
 }
 #ifdef AW_COMBAT_EFFECT_MAGNITUDE
@@ -1856,6 +1981,10 @@ static float effect_magnitude_of(edict_t *e,int effect){
     if(!ref)return 0;
     return AW_EffectsMagnitude(ref,effect,AW_EFFECT_NO_ARG)+passive_of(record_of_edict(e),ref,effect);
 }
+/* SPELL-EFFECTS-57 (aw_crime.c aw_crime_vampire; OpenMW 0.53 mechanicsmanagerimp.cpp canCommitCrimeAgainst 1567): E is a
+ * vampire while a Vampirism (133) magnitude is on it, from its active effects or its always-active spells (the masters'
+ * Vampire Sun Damage ability, the vampire's dust eaten) */
+static int crime_vampire(edict_t *e){return effect_magnitude_of(e,133)>0;}
 #endif
 /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (aw_combat.h AW_CombatAiEffects): the Fight and Flee effects on A now, its Fight and Flee
  * changes in MOD, the flags AW_AI_FX_*. The player has none (modifyAiSetting 59). From the effect pool: a cast, a
@@ -1931,10 +2060,24 @@ static int npc_effects_rest(float seconds){
     }
     return aged;
 }
+/* SPELL-EFFECTS-57 (aw_ambient.c "Command", its aw_ambient_commander): who commands E now (OpenMW 0.53 actors.cpp
+ * isCommanded 70-87): the caster of an active Command of E's own kind (Command Humanoid on a person, Command Creature
+ * on a creature) whose magnitude reaches E's level; NULL none, or that caster is not here */
+static edict_t *command_holder(edict_t *e){
+    uint32_t r=e && e!=sv_player?ref_of_edict(e):0,c;aw_actor_t *a;
+    if(!r || !AW_EffectsCountOn(r) || !(a=AW_ActorGet(r,AW_ACTOR_NONE,0)))return NULL;
+    c=AW_EffectsCommander(r,a->kind==0?AW_EFFECT_COMMAND_HUMANOID:AW_EFFECT_COMMAND_CREATURE,(float)a->level);
+    if(c==AW_EFFECT_NO_CASTER)return NULL;
+    return c==AW_ACTOR_PLAYER_REF?sv_player:fx_edict(c);
+}
+static float command_scan_at;
 /* the NPCs' and creatures' effects on the game clock: only those whose record is in the pool and whose edict is in
  * the loaded world tick (OpenMW updates the actors of the active cells); their health goes to the fight */
 static void npc_effects_tick(float dt){
-    uint32_t owners[16];int n=AW_EffectsOwners(owners,16),i,mod[2];
+    uint32_t owners[16];int n=AW_EffectsOwners(owners,16),i,mod[2],commands_now=sv.time>=command_scan_at;
+    /* SPELL-EFFECTS-57: once a second each one a Command holds follows its commander (aw_ambient.c keeps a command
+     * once started; this starts it again after a load, whose save kept the Command and the package under it) */
+    if(commands_now)command_scan_at=(float)sv.time+1.0f;
     for(i=0;i<n;i++){
         edict_t *e=fx_edict(owners[i]);aw_actor_t *a;
         if(!e || !(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)))continue;
@@ -1952,6 +2095,7 @@ static void npc_effects_tick(float dt){
                                e->v.netname?pr_strings+e->v.netname:"an actor",(int)AW_ActorStat(a,AWA_FIGHT),mod[0]);
             }
         }
+        if(commands_now){edict_t *by=command_holder(e);if(by)AW_AmbientCommandStart(e,by);}
         npc_effects_step(e,a,owners[i],dt);
     }
 }
@@ -2287,6 +2431,47 @@ static void absorb_caster_done(aw_actor_t *a){
     if(a->reference==AW_ACTOR_PLAYER_REF)player_store(a);
     else if((e=fx_edict(a->reference))!=NULL && (f=fighter_of(e))!=NULL)to_fighter(a,f);
     AW_MwvmStateChanged();
+}
+/* SPELL-EFFECTS-57 (aw_effects.h aw_effects_wear; OpenMW 0.53 spelleffects.cpp 931-961, disintegrateSlot 139-174): a
+ * Disintegrate's POINTS off A's gear. The player's: the weapon in the right hand (Disintegrate Weapon; a thrown one
+ * keeps no condition), or the first armour piece worn with a condition in the original's order: the left hand's shield,
+ * the cuirass, the left and right pauldron, the left and right gauntlet, the helmet, the greaves, the boots
+ * (Disintegrate Armor); never below 0, and a piece at 0 is taken off, kept to be repaired (aw_inventory.c
+ * AW_InventoryGearWear, the blows' own route, the fight's sheet kept first and read again after). Another's while it
+ * fights: the weapon or the shield of its sheet, at 0 put away as a swing's break puts it (aw_combat_rules.c wear); its
+ * armour pieces and its gear out of a fight keep no condition here, so nothing is worn there. 1 when a piece lost
+ * points, 0 when none was there. */
+int AW_InventoryGearWear(int hit,int points);   /* aw_inventory.c (declared there, beside aw_combat.c's hook) */
+static int effect_wear(aw_actor_t *a,int effect,int points){
+    static const unsigned char armour[9]={8,0,4,5,6,7,1,2,3};   /* aw_combat.h AW_CombatArmorHitSlot numbers */
+    int i,r=-1;
+    if(!a || points<=0)return 0;
+    if(a->reference==AW_ACTOR_PLAYER_REF){
+        AW_CombatEquipmentStore();
+        if(effect==AW_EFFECT_DISINTEGRATE_WEAPON)r=AW_InventoryGearWear(9,points);
+        else for(i=0;i<9 && r<0;i++)r=AW_InventoryGearWear(armour[i],points);
+        AW_CombatEquipmentChanged();
+    }else{
+        aw_fighter_t *f=fighter_of(fx_edict(a->reference));float *h=NULL;
+        if(f && !f->dead){
+            if(effect==AW_EFFECT_DISINTEGRATE_WEAPON){if(f->weapon && f->weapon_health_max>0)h=&f->weapon_health;}
+            else if(f->shield && f->shield_health_max>0)h=&f->shield_health;
+        }
+        if(h && *h>0){
+            *h-=(float)points<*h?(float)points:*h;r=0;
+            if(*h<=0){
+                *h=0;r=1;
+                if(effect==AW_EFFECT_DISINTEGRATE_WEAPON){f->weapon=0;f->weapon_skill=AW_SK_H2H;}else f->shield=0;
+            }
+        }
+    }
+    if(r<0){wear_none++;return 0;}
+    wear_points+=(unsigned long)points;
+    if(r==1)wear_broken++;
+    Con_DPrintf("Spell: %s took %d points of condition off %s gear%s\n",effect==AW_EFFECT_DISINTEGRATE_WEAPON?
+                "Disintegrate Weapon":"Disintegrate Armor",points,a->reference==AW_ACTOR_PLAYER_REF?"your":"its",
+                r==1?", the piece broke and was taken off":"");
+    return 1;
 }
 static int is_actor(const edict_t *e);
 /* MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66: a script's SetHealth, ModHealth or ModCurrentHealth that takes a living NPC or
@@ -4052,12 +4237,24 @@ static int bound_script(uint32_t h,int *script){
     fclose(f);
     return found;
 }
+/* DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74: the refusal of a record the actor table has no base for says where the id
+ * table puts it (aw_dbgspawn.h AW_SpawnMissWords): one open of tp-ids.lut, its binary search and a row read a placement
+ * (up to 64), only on a refused dbg spawn */
+static void spawn_miss(const char *id){
+    FILE *f=NULL;long size,miss_places=0,miss_rooms=0;int kind=0,found=-1;char map[AW_TP_MAP],line[400];
+    map[0]=0;
+    size=COM_FOpenFile((char *)"tp-ids.lut",&f);
+    if(size>=AW_TPI_HEADER && f)found=AW_TpIdsWhere(f,ftell(f),size,id,&kind,&miss_places,&miss_rooms,map);
+    if(f)fclose(f);
+    AW_SpawnMissWords(id,found,kind,miss_places,miss_rooms,map,line,sizeof(line));
+    Con_Printf("%s",line);
+}
 int AW_MwscriptSpawn(const char *id,int full){
     unsigned long n=0;char *text,*out,tail[40],folded[64];vec3_t base,local;float yaw;edict_t *e;int t,i,slot,script=-1;
     uint32_t key;const char *how="";int script_off;
     if(!sv.active || !sv_player || !id || !*id){Con_Printf("dbg spawn: start the game first.\n");return 0;}
     if(!(text=AW_ActorsBaseText(id,&n))){
-        Con_Printf("dbg spawn: %s has no model in this build (only the people and creatures it makes can be spawned).\n",id);
+        spawn_miss(id);
         spawns_refused++;return 0;
     }
     if((slot=spawn_slot())<0){
@@ -4366,17 +4563,31 @@ static int arrival_spot(edict_t *p,int k,int n,vec3_t taken[],int ntaken,vec3_t 
     }
     return 0;
 }
+/* ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76 (v0.0.76): the animation tables of what goes along through a door are kept
+ * through the map change (aw_skel_release.c AW_SkelCrossing): each follower carried below, and the player's summons,
+ * back at his side after the door (summons_tick); their models are flushed with the old area before the map change
+ * gives back the tables no model uses, and they come only after it, so without this each table was read again from its
+ * file at the arrival. Who goes along is unchanged. Ended at the arrival, or when another map loaded. */
+void AW_SkelCrossing(edict_t *e);
+void AW_SkelCrossingEnd(void);
+static void carry_summons(void){
+    int i;edict_t *e;
+    for(i=0;i<SUMMONS;i++)
+        if(summons[i].used && summons[i].owner==AW_ACTOR_PLAYER_REF && !(summons[i].dead_at>0) &&
+           (e=summon_edict(&summons[i])))AW_SkelCrossing(e);
+}
 /* aw_scene.c: LEAVE 1 the next map loads (the followers' entities and packages kept), 0 the player stands there (they
  * arrive), -1 another map loaded (none come) */
 static void followers(edict_t *p,int leave){
     int i,n,ntaken=0;vec3_t taken[CROSSING];
     if(leave<0){
         if(crossing_count)Con_Printf("Followers: %d carried left behind: another map loaded\n",crossing_count);
-        crossing_count=0;return;
+        crossing_count=0;AW_SkelCrossingEnd();return;
     }
     if(leave>0){
         edict_t *list[CROSSING];
-        crossing_count=0;
+        crossing_count=0;AW_SkelCrossingEnd();
+        carry_summons();
         if(!p || !aw_mwscript_followers || !sv.worldmodel)return;
         n=aw_mwscript_followers(p,list,CROSSING);
         for(i=0;i<n;i++){
@@ -4390,7 +4601,7 @@ static void followers(edict_t *p,int leave){
                 if(text){carry_copy(ref,text,length);free(text);}
             }
             if(carried_of(ref,&length)){
-                crossing[crossing_count++]=ref;
+                crossing[crossing_count++]=ref;AW_SkelCrossing(list[i]);
                 Con_Printf("Followers: ref %lu carried (its entity, %lu bytes)\n",(unsigned long)ref,length);
             }else{crossed_lost++;Con_Printf("Followers: ref %lu lost: no entity of it to carry\n",(unsigned long)ref);}
         }
@@ -4428,7 +4639,7 @@ static void followers(edict_t *p,int leave){
                    e->v.origin[2],no_room?" (the player's spot: no room behind)":"",
                    attach_edicts>attached?"attached":attach_refused>refused?"could not attach":"none here");
     }
-    crossing_count=0;
+    crossing_count=0;AW_SkelCrossingEnd();
 }
 /* The player's control switches (v0.0.62, MWSCRIPT-PLAYER-CONTROL-62; OpenMW 0.51 controlextensions.cpp OpSetControl
  * and OpGetDisabled, miscextensions.cpp OpEnableTeleporting and OpEnableLevitation): the function's switch bit, set
@@ -4622,9 +4833,15 @@ static int actor_like(const edict_t *e){return e==sv_player || is_actor(e);}
 /* ForceSneak / ClearForceSneak / GetForceSneak (v0.0.62, MWSCRIPT-GAP-FUNCTIONS-62; OpenMW controlextensions.cpp
  * OpSetMovementFlag, OpClearMovementFlag, OpGetForceSneak; creaturestats.cpp getStance: the forced flag makes the
  * actor sneak): the player's flag is aw_move.c's (the stance itself), an NPC's a reference in this short list, read by
- * the detection as the NPC sneaking. Not kept in saved games yet (OpenMW keeps the movement flags): a load clears them. */
+ * the detection as the NPC sneaking and, since v0.0.76, by the send (its sneak gaits and idlesneak) and its walk (the
+ * sneak's speed): AW_MwscriptForcedSneak. Kept in saved games (the AWFS block, forced_export), as OpenMW keeps the
+ * movement flags. */
 #define FORCED 32
 static uint32_t forced_sneak[FORCED];
+/* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: how many NPCs the list holds (forced_sneak_count after every change), so the ask
+ * for every actor the send drives (AW_MwscriptForcedSneak) is one test while a script forces none */
+static int forced_sneak_n;
+static void forced_sneak_count(void){int i;for(forced_sneak_n=i=0;i<FORCED;i++)forced_sneak_n+=forced_sneak[i]!=0;}
 static unsigned long forced_calls,forced_refused;
 static unsigned long moon_calls,equipped_calls,equipped_missed;   /* v0.0.63, MWSCRIPT-GAPS-63 */
 /* ForceRun / ClearForceRun / GetForceRun (v0.0.63, MWSCRIPT-GAPS-63; OpenMW controlextensions.cpp OpSetMovementFlag,
@@ -4671,7 +4888,7 @@ static void forced_reset(void){
     memset(&were_last,0,sizeof(were_last));   /* WEREWOLF-BODY-63: a new game reports no change of the last one */
     were_seen_last=0;
     memset(attacked,0,sizeof(attacked));attacked_next=0;
-    memset(forced_sneak,0,sizeof(forced_sneak));aw_move_force_sneak=0;
+    memset(forced_sneak,0,sizeof(forced_sneak));aw_move_force_sneak=0;forced_sneak_n=0;
     memset(forced_run,0,sizeof(forced_run));aw_move_force_run=0;
 }
 static int forced_find(uint32_t ref){int i;for(i=0;ref && i<FORCED;i++)if(forced_sneak[i]==ref)return i;return -1;}
@@ -4690,6 +4907,12 @@ static int forced_run_import(const unsigned char *p,int bytes){
 }
 /* the ambient tables' walk (aw_ambient.c walk_speed): 1 when a script forced E to run */
 int AW_MwscriptForcedRun(struct edict_s *e){return forced_run_find(ref_of_edict(e))>=0;}
+/* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 (aw_animkit.c drive and aw_ambient.c walk_speed, which declare it): 1 when a
+ * script's ForceSneak holds the NPC E sneaking (OpenMW 0.53 creaturestats.cpp getStance: Stance_Sneak is the sneak
+ * flag or Flag_ForceSneak; read, not copied): the send plays its sneak gaits and idlesneak by its motion and weapon,
+ * its walk is the sneak's. Before, only the detection read the flag (detect_thief), so the actor walked upright. */
+int AW_MwscriptForcedSneak(struct edict_s *e);
+int AW_MwscriptForcedSneak(struct edict_s *e){return forced_sneak_n>0 && forced_find(ref_of_edict(e))>=0;}
 static void were_kill_hook(edict_t *e){
     /* OpenMW actors.cpp: the player kills an NPC while he is a werewolf: one more werewolf kill */
     if(were.player && e && !strcmp(pr_strings+e->v.classname,"aw_npc") && were.kills<0xFFFF){were.kills++;AW_MwvmStateChanged();}
@@ -4903,6 +5126,7 @@ static int forced_import(const unsigned char *p,int bytes){
     int player,n,k;float f;
     forced_reset();
     if((k=AW_ForcedUnpack(p,bytes,&player,forced_sneak,FORCED,&n,&f))<0){forced_reset();return -1;}
+    forced_sneak_count();
     aw_move_force_sneak=player;V_ScreenFade(f,0);
     return k;
 }
@@ -5976,8 +6200,8 @@ static int gap_call(int instance,int target,int function,const aw_mwcell_t *numb
         if(set && i<0){
             for(i=0;i<FORCED && forced_sneak[i];i++);
             if(i==FORCED){forced_refused++;Con_DPrintf("MWScript: a ForceSneak not kept (32 at most)\n");return 1;}
-            forced_sneak[i]=ref;AW_MwvmStateChanged();
-        }else if(!set && i>=0){forced_sneak[i]=0;AW_MwvmStateChanged();}
+            forced_sneak[i]=ref;forced_sneak_count();AW_MwvmStateChanged();
+        }else if(!set && i>=0){forced_sneak[i]=0;forced_sneak_count();AW_MwvmStateChanged();}
         forced_calls++;return 1;}
     case AWF_FORCERUN:case AWF_CLEARFORCERUN:case AWF_GETFORCERUN:{
         /* v0.0.63 (MWSCRIPT-GAPS-63): as the sneak above, the run flag (OpenMW OpSetMovementFlag Flag_ForceRun) */
@@ -8319,10 +8543,61 @@ const char *AW_MwscriptQuestId(int i){
 }
 int32_t AW_MwscriptQuestIndex(int i){return host_journal_get(i);}
 void AW_MwscriptQuestSet(int i,int32_t index,int advance){host_journal_set(i,index,advance);AW_MwvmStateChanged();}
+/* DBG-GLOBAL-READOUT-73: "aw_mwscript_status global NAME [NAME ...]" (dbg mwscript global): each global by its id, as
+ * the scripts read it, from the interpreter's own table (its 32 bits, AW_MwvmGlobalBits, read by its type: the GLOB
+ * row's short, long or float), one line each: "dbg mwscript global: NAME = VALUE (TYPE; its start in the game data)",
+ * or "(TYPE; START at the start in the game data)" when it moved; the name as the game data writes it; a name that is
+ * no global gets "NAME: no such global". A float is written with integers (no float formatting in a readout,
+ * ENGINE-FPU-UNIMPL-31): three places at most, trailing zeros left out; past a million its whole part, past four
+ * billion "past 4000000000". Nothing resident: the names are the ones Show and getglobal use (global_names_load, read
+ * once a file). Before it no command printed a global with its type and its start, so no session could show the
+ * global Random100 rolled outside the menus (MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69). */
+static void global_number(int type,uint32_t bits,char *out,int size){
+    aw_mwcell_t c;float v;int neg;unsigned long n;char *z;
+    c.i=(int32_t)bits;
+    if(type!=2){Q_snprintf(out,size,"%ld",(long)c.i);return;}
+    v=c.f;
+    if(v!=v){Q_snprintf(out,size,"not a number");return;}
+    neg=v<0;if(neg)v=-v;
+    if(v>=4000000000.0f){Q_snprintf(out,size,"%spast 4000000000",neg?"-":"");return;}
+    if(v>=1000000.0f){n=(unsigned long)v;Q_snprintf(out,size,"%s%lu",neg && n?"-":"",n);return;}
+    n=(unsigned long)(v*1000.0f+0.5f);
+    Q_snprintf(out,size,"%s%lu.%03lu",neg && n?"-":"",n/1000,n%1000);
+    for(z=out+strlen(out)-1;*z=='0';z--)*z=0;   /* "13.500" -> "13.5", "30.000" -> "30." -> "30" */
+    if(*z=='.')*z=0;
+}
+static void global_readout(void){
+    static const char *const type_word[3]={"short","long","float"};
+    int i,g,found,type;char now[40],start[40];
+    if(Cmd_Argc()<3){
+        Con_Printf("dbg mwscript global NAME [NAME ...]: each global's value and type (short, long, float) as the "
+                   "scripts read it, and whether it moved from its start in the game data\n");
+        return;
+    }
+    if(!load()){Con_Printf("dbg mwscript global: the scripts are not loaded\n");return;}
+    global_names_load();
+    for(i=2;i<Cmd_Argc();i++){
+        for(found=-1,g=0;global_names && global_offsets && g<global_count && found<0;g++)
+            if(global_offsets[g]>=0 && same_id(global_names+global_offsets[g],Cmd_Argv(i)))found=g;
+        if(found<0){Con_Printf("dbg mwscript global: %s: no such global\n",Cmd_Argv(i));continue;}
+        type=0;AW_MwvmGlobalName(found,&type);
+        if(type<0 || type>2)type=1;
+        global_number(type,AW_MwvmGlobalBits(found),now,sizeof(now));
+        if(AW_MwvmGlobalBits(found)==AW_MwvmGlobalStart(found))
+            Con_Printf("dbg mwscript global: %s = %s (%s; its start in the game data)\n",
+                       global_names+global_offsets[found],now,type_word[type]);
+        else{
+            global_number(type,AW_MwvmGlobalStart(found),start,sizeof(start));
+            Con_Printf("dbg mwscript global: %s = %s (%s; %s at the start in the game data)\n",
+                       global_names+global_offsets[found],now,type_word[type],start);
+        }
+    }
+}
 static void status(void){
     char *a=Cmd_Argc()>1?Cmd_Argv(1):"";int k,on=-1;
     if(!Q_strcasecmp(a,"werewolf")){werewolf_command();return;}   /* dbg werewolf (WEREWOLF-BODY-63) */
     if(!Q_strcasecmp(a,"quest")){AW_QuestDbgCommand();return;}     /* dbg quest (DBG-QUEST-STAGES-69) */
+    if(!Q_strcasecmp(a,"global")){global_readout();return;}        /* dbg mwscript global (DBG-GLOBAL-READOUT-73) */
     if(!Q_strcasecmp(a,"on") || !Q_strcasecmp(a,"true") || !Q_strcasecmp(a,"yes") || !strcmp(a,"1"))on=1;
     else if(!Q_strcasecmp(a,"off") || !Q_strcasecmp(a,"false") || !Q_strcasecmp(a,"no") || !strcmp(a,"0"))on=0;
     if(!Q_strcasecmp(a,"stats")){stats_readout();return;}
@@ -9278,6 +9553,76 @@ static void script_import(const aw_ledger_t *l){
     locals_import(l);
     AW_MwvmStateChanged();
 }
+/* SAVE-LOAD-EQUIVALENCE-REGRESSION-76: the scripts' state as it is now, for dbg savecheck list (aw_savecmd.c, which
+ * declares it). The live values, never the world change list's copies: those are filled only by a save's export
+ * (script_export) and a load's import, so between two saves they show the last of them. WHAT: 1 the globals that differ
+ * from their start, by name (a short or long as v=, a float as f= to three places); 2 the quest indices set, by the
+ * quest's name; 3 the known topics, by name; 4 every instance's values that differ from 0 (REFERENCE:SCRIPT:SLOT, a
+ * global script's global:SCRIPT:SLOT; b= the value's bits, var= its variable's name hash of the file's LOCN table, 0
+ * when the file names none) and the global scripts whose running state differs from their start (running:SCRIPT), as
+ * a save keeps them (locals_put). OUT gets each entry's key and fields; the count, -1 when the scripts are not loaded.
+ * Read only: the names come from the file as the console's own reads take them, and the LOCN table is let go after. */
+typedef struct {void (*out)(void *user,const char *key,const char *fields);void *user;int count;} check_list_t;
+static void check_list_locals(void *user,uint32_t reference,int script,int global,int running,const aw_mwcell_t *cells,
+                              int count){
+    check_list_t *c=(check_list_t *)user;char name[64],key[112],fields[48];int i,n=0,first=1;const uint32_t *keys=NULL;
+    if(!read_string(AW_MwvmScriptName(script),name,sizeof(name)))snprintf(name,sizeof(name),"#%d",script);
+    if(global && running!=AW_MwvmStartsAtLoad(script)){
+        snprintf(key,sizeof(key),"running:%.63s",name);snprintf(fields,sizeof(fields),"v=%d",running);
+        c->out(c->user,key,fields);c->count++;
+    }
+    for(i=0;i<count;i++){
+        if(!cells[i].i)continue;
+        if(first){first=0;keys=locn_keys(script,&n);}
+        if(global)snprintf(key,sizeof(key),"global:%.63s:%d",name,i);
+        else snprintf(key,sizeof(key),"%lu:%.63s:%d",(unsigned long)reference,name,i);
+        snprintf(fields,sizeof(fields),"b=%08lx var=%08lx",(unsigned long)(uint32_t)cells[i].i,
+                 (unsigned long)(keys && i<n?keys[i]:0u));
+        c->out(c->user,key,fields);c->count++;
+    }
+}
+int AW_MwhostCheckList(int what,void (*out)(void *user,const char *key,const char *fields),void *user);
+int AW_MwhostCheckList(int what,void (*out)(void *user,const char *key,const char *fields),void *user){
+    check_list_t c;char key[112],fields[48],name[80];int g,i,n,type;
+    if(!out || !resident || !AW_MwvmLoaded())return -1;
+    c.out=out;c.user=user;c.count=0;
+    if(what==1){
+        global_names_load();
+        for(g=0;g<AW_MwvmGlobalCount();g++){
+            uint32_t now=AW_MwvmGlobalBits(g);
+            if(now==AW_MwvmGlobalStart(g))continue;
+            type=0;AW_MwvmGlobalName(g,&type);
+            if(global_names && global_offsets && global_offsets[g]>=0)
+                snprintf(key,sizeof(key),"global:%.100s",global_names+global_offsets[g]);
+            else snprintf(key,sizeof(key),"global:#%d",g);
+            if(type==2){float f;memcpy(&f,&now,sizeof(f));snprintf(fields,sizeof(fields),"f=%.3f",(double)f);}
+            else snprintf(fields,sizeof(fields),"v=%ld",(long)(int32_t)now);
+            out(user,key,fields);c.count++;
+        }
+    }else if(what==2){
+        n=AW_MwvmTopicCount();
+        for(i=0;topic_values && topic_names && topic_offsets && i<n;i++){
+            int32_t v=host_journal_get(i);
+            if(!v)continue;
+            snprintf(key,sizeof(key),"index:%.100s",topic_names+topic_offsets[i]);
+            snprintf(fields,sizeof(fields),"v=%ld",(long)v);
+            out(user,key,fields);c.count++;
+        }
+    }else if(what==3){
+        for(i=0;i<topic_rows;i++){
+            if(!AW_MwscriptTopicKnown(i))continue;
+            if(!AW_MwscriptTopicName(i,name,sizeof(name)))snprintf(name,sizeof(name),"#%d",i);
+            snprintf(key,sizeof(key),"topic:%.100s",name);
+            out(user,key,"known=1");c.count++;
+        }
+    }else if(what==4){
+        locn_now_script=-1;
+        AW_MwvmLocalsEach(check_list_locals,&c);
+        script_names_done();
+        locn_now_script=-1;
+    }
+    return c.count;
+}
 static void put_u32(unsigned char *p,unsigned long v){p[0]=(unsigned char)(v>>24);p[1]=(unsigned char)(v>>16);p[2]=(unsigned char)(v>>8);p[3]=(unsigned char)v;}
 /* MAP-EXPLORED-SAVE-BLOCK-66: the explored map in a section of its own (aw_save.h feature 4096), as long as it needs,
  * so it never refuses a save; an export short of room writes what fits and says what it left out */
@@ -9681,6 +10026,8 @@ void AW_MwscriptInit(void){
     aw_actor_made=AW_SpellStoreSpawn;aw_spellstore_clock=game_minutes;aw_effects_sun=sun_share_now;
     /* an Absorb's caster gains what its target loses (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72) */
     aw_effects_caster=absorb_caster;aw_effects_caster_done=absorb_caster_done;
+    aw_effects_wear=effect_wear;   /* a Disintegrate wears its owner's gear (SPELL-EFFECTS-57) */
+    aw_ambient_commander=command_holder;   /* who commands an actor now (SPELL-EFFECTS-57, aw_ambient.c "Command") */
     aw_companion_despawn=spawn_remove;aw_companion_placeholder=placeholder_edict;   /* dbg despawn (DBG-SPAWN-MENU-67) */
     /* Companion Share (DIALOGUE-COMPANION-SHARE-MISSING-68): the strip's companion side */
     aw_cstrip_share.items=share_items;aw_cstrip_share.move=share_move;aw_cstrip_share.profit=share_profit;
@@ -9753,6 +10100,7 @@ void AW_MwscriptInit(void){
     aw_inventory_made_item=AW_MadeItemAt;   /* enchanted items (aw_made_N) read through the inventory */
 #ifdef AW_COMBAT_EFFECT_MAGNITUDE
     aw_combat_effect_magnitude=effect_magnitude_of;   /* RESIST-NORMAL-WEAPONS-61: the blow's resistance (v0.0.61-weapons) */
+    {extern int (*aw_crime_vampire)(struct edict_s *e);aw_crime_vampire=crime_vampire;}   /* SPELL-EFFECTS-57: a vampire */
 #endif
     Cmd_AddCommand("aw_mwscript_status",status);
     Cmd_AddCommand("aw_dbattack",dbattack_command);   /* dbg dbattack (DBG-DBATTACK-67) */
@@ -11216,10 +11564,27 @@ static int console_command(const char *target,int command,const aw_mwcon_line_t 
         Q_snprintf(answer,capacity,"%s %s -> %d\n",name,l->arg[0],n);
         break;
     case AW_MWCON_EQUIP:{
-        aw_inventory_item_t it;
+        /* CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66 (OpenMW 0.51 mwscript/containerextensions.cpp OpEquip 308-352: the player's
+         * Equip is the inventory window's use of the item, WindowManager::useItem with force set; mwgui/
+         * inventorywindow.cpp useItem 610-703): the item's script around the equipping, as the window's E: its
+         * PCSkipEquip 1 takes it (OnPCEquip 1, nothing worn); else OnPCEquip 0, the item worn with its up sound (the
+         * ActionEquip's, played with force set: mwworld/action.cpp execute 29-31), then OnPCEquip 1. Before, the line
+         * wore the item alone: Wraithguard worn by player->equip left wraithguardEquipped at 0, and Sunder and Keening
+         * still hurt the player. An item worn already is put on again and its script told again, as useItem does;
+         * nothing is taken off. */
+        aw_inventory_item_t it;const char *sound;
         if(who!=AW_MWVM_PLAYER){Q_snprintf(answer,capacity,"%s: the player only for now.\n",name);break;}
-        if(!AW_InventoryRead(l->arg[0],&it) || !AW_InventoryEquip(&aw_state,&it))
-            Q_snprintf(answer,capacity,"%s: %s not equipped (no such item, or not carried).\n",name,l->arg[0]);
+        if(!AW_InventoryRead(l->arg[0],&it) || AW_StateGet(&aw_state,AW_ITEM,it.id)<1){
+            Q_snprintf(answer,capacity,"%s: %s not equipped (no such item, or not carried).\n",name,l->arg[0]);break;}
+        if(equip_script(&it,0)){
+            Q_snprintf(answer,capacity,"%s: %s taken by its script (PCSkipEquip): nothing worn.\n",name,it.id);break;}
+        sound=AW_InventoryItemSound(&it,1);
+        AW_CombatEquipmentStore();
+        if(!AW_InventoryEquip(&aw_state,&it)){
+            Q_snprintf(answer,capacity,"%s: %s not equipped (no such item, or not carried).\n",name,l->arg[0]);break;}
+        equip_script(&it,1);
+        AW_CombatEquipmentChanged();
+        if(sound)ui_sound(sound);
         break;}
     case AW_MWCON_ADDSPELL:case AW_MWCON_REMOVESPELL:
         if((row=console_spell_row(l->arg[0]))<0){Q_snprintf(answer,capacity,"%s: no such spell id: %s\n",name,l->arg[0]);break;}

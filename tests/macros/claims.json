@@ -201,7 +201,7 @@
    "macro": "mechanics/npc-ai/aitravel_ends_near",
    "proof": [
     "waitfor line \"getaipackagedone -> 0\" timeout 10",
-    "waitfor line \"of them after 2 s near the target\" timeout 10"
+    "waitfor line \"(came to its target): reference 128964\" timeout 10"
    ]
   },
   {

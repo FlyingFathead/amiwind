@@ -56,7 +56,8 @@ SCENE_LOAD_CALLERS = {
 }
 # Every engine file that queues a raw "map" command: all reach Host_Map_f (or Host_Changelevel_f), whose
 # AW_SceneMapBegin puts the load in flight, so an error ends that load and the load menu names it.
-RAW_MAP_FILES = {'aw_gallery.c', 'aw_gym.c', 'aw_intro.c', 'aw_save.c', 'aw_scene.c', 'cl_demo.c', 'pr_cmds.c'}
+RAW_MAP_FILES = {'aw_gallery.c', 'aw_gym.c', 'aw_intro.c', 'aw_save.c', 'aw_scene.c', 'cl_demo.c', 'pr_cmds.c',
+                 'aw_scriptmenu_rules.c'}   # the debug script menu's start from a map (AW_SmStartLines)
 
 
 def enclosing_functions(text, call):
@@ -98,6 +99,7 @@ class EveryWayIn(unittest.TestCase):
         files.discard('host_cmd.c')    # Host_Map_f's own test-aid message
         files.discard('aw_macro_rules.c')   # a recorded macro's place row and its words ("map NAME exterior ..."), not a command
         files.discard('aw_shotlog.c')   # a shot's or a log segment's place line ("map NAME; exterior; ..."), not a command
+        files.discard('aw_spellmark.c')   # a travel spell's place words ("map NAME outdoors ..."), not a command
         self.assertEqual(files, RAW_MAP_FILES)
         page = (ROOT / 'docs' / 'LOAD_ERRORS.md').read_text(encoding='utf-8')
         for name in RAW_MAP_FILES:

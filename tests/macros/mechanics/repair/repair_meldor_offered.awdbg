@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Repair offered: Meldor in his armour shop in Balmora shows the Repair row in his conversation (the repair itself is not checked)
+#% title: Meldor offers Repair
 #% feature: repair
 #% register: none
 #% todo: MACRO-LIBRARY-73

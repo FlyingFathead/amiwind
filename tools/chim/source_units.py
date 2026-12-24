@@ -12,10 +12,14 @@ Each area's catalogue is one unit of the unit cache UNIT, keyed on
   - the code collect reaches (pass_cache.source_digest of tools/import_town.py collect) and the AMIWIND_* settings that
     code reads (unit_store.bake_keyed_cache);
   - the area's source receipt (import_town.source_receipt: its geometry, every game file it lists by SHA-256, the
-    conversion's mode and code), the area's settings as the source stage is handed them, and the game data identity of
+    conversion's modes) without the SHA-256 of the whole code files it lists (keyed_receipt: the code collect runs is
+    the key's code part above), the area's settings as the source stage is handed them, and the game data identity of
     the build's input lock (pass_cache.game_data_digest, with the selected expansion layers).
 A new work folder takes the files back when all of that is unchanged: the files collect writes, byte for byte, as
-collect would write them. The receipt file itself is written again from the key's receipt, not stored (1.7 GiB of the
+collect would write them. The receipt listed whole code files (tools/import_town.py, tools/lava.py, the script
+visibility and the collision-source modules), so an edit of any function in them, collect's reach or not, made every
+area's catalogue again (BUILD-UNIT-KEYS-BY-INPUT-BYTES-76); the unit key leaves them to the code part, and a unit
+stored under the earlier inputs (the receipt whole) is found under them and stored again under the new ones. The receipt file itself is written again from the key's receipt, not stored (1.7 GiB of the
 5.6 GiB the source files of the v0.0.66 from-scratch build's 1,351 areas held; the rest, stored once by SHA-256, is
 3.9 GiB). A cache that is off, a build without an input lock, --rebuild-unit UNIT:AREA, or a work folder that already
 holds other bytes at one of the unit's paths: collect runs as before, and its files are stored.
@@ -29,6 +33,10 @@ UNIT = 'chim-area-source'
 FORMAT = 1
 RECEIPT = 'source-receipt.json'
 _OPENED = {}
+# The receipt's whole-file code hashes (import_town.source_receipt): left out of the unit key, whose code part is what
+# collect reaches (open_cache); the receipt the source stage writes keeps them.
+RECEIPT_CODE_FIELDS = (('visibility_code_sha256',), ('conversion', 'code_sha256'),
+                       ('conversion', 'collision_source', 'code_sha256'))
 
 
 def receipt_text(receipt):
@@ -51,8 +59,8 @@ def open_cache():
         import import_town
         from unit_store import WORK_PLACE_SETTINGS, bake_keyed_cache
         from pass_cache import covered_lines, game_data_digest, previous_digests, source_digest
-        # keyed on what collect runs (its reach in every module it calls); the receipt in the inputs still counts
-        # import_town.py and lava.py whole (import_town.source_receipt), as the source stage's own reuse always did
+        # keyed on what collect runs (its reach in every module it calls); the receipt in the inputs without the
+        # whole code files it lists (keyed_receipt), which the source stage's own reuse in a run still compares
         cache = bake_keyed_cache(
             UNIT, {}, source_digest((import_town.__file__, 'collect')),
             previous_digests((import_town.__file__, 'collect')), (import_town.__file__,),
@@ -67,6 +75,18 @@ def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), default=repr).encode()).hexdigest()
 
 
+def keyed_receipt(receipt):
+    """RECEIPT without its whole-file code hashes (RECEIPT_CODE_FIELDS): what the unit key counts of it."""
+    out = json.loads(json.dumps(receipt, default=repr))
+    for field in RECEIPT_CODE_FIELDS:
+        holder = out
+        for name in field[:-1]:
+            holder = holder.get(name) if isinstance(holder, dict) else None
+        if isinstance(holder, dict):
+            holder.pop(field[-1], None)
+    return out
+
+
 def unit(settings, receipt):
     """(unit cache, inputs) of one area's source catalogue, or (None, None) (see open_cache). The inputs: the area (its
     town id, the unit's name in listings and --rebuild-unit), the unit's format, the receipt, the settings and the game
@@ -75,8 +95,8 @@ def unit(settings, receipt):
     if cache is None:
         return None, None
     from town_config import town_field
-    return cache, {'entry': {'name': str(town_field(settings, 'id'))}, 'format': FORMAT, 'receipt': _digest(receipt),
-                   'settings': _digest(settings), 'game_data': identity}
+    return cache, {'entry': {'name': str(town_field(settings, 'id'))}, 'format': FORMAT,
+                   'receipt': _digest(keyed_receipt(receipt)), 'settings': _digest(settings), 'game_data': identity}
 
 
 def files_of(folder):
@@ -95,6 +115,11 @@ def restore(cache, inputs, work, receipt):
     if cache is None or forced(cache.name, unit_label(inputs)):
         return False
     found = cache.load_unit(inputs)
+    earlier = None
+    if found is None:
+        # stored before the receipt's whole code files left the key: the same inputs with the receipt whole
+        earlier = dict(inputs, receipt=_digest(receipt))
+        found = cache.load_unit(earlier) if earlier != inputs else None
     if found is None:
         return False
     row, files = found
@@ -116,6 +141,10 @@ def restore(cache, inputs, work, receipt):
         partial.write_bytes(data)
         os.replace(partial, target)
     (work / RECEIPT).write_text(receipt_text(receipt), encoding='utf-8', newline='\n')
+    if earlier is not None:
+        # found under the earlier inputs: stored again under the current ones (a failed store finds it so next time)
+        from unit_store import stored
+        stored(cache, inputs, row, files)
     return True
 
 

@@ -46,5 +46,8 @@ int AW_WpReadMs(int words);
 
 /* THE ENGINE SIDE (aw_watchpace.c) */
 void AW_WatchPaceInit(void);
+/* > 0 while the script browser's chain runs (aw_scriptmenu.c, DBG-SCRIPT-MENU-PLAYTHROUGH-76): New Game and a load
+ * leave the watch pace on when it is on (a turn under way ends), so a whole main quest in one session keeps its pace */
+extern int aw_watchpace_keep;
 
 #endif

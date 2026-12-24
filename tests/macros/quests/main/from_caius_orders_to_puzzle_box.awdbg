@@ -1,0 +1,234 @@
+#% macro 1
+#% what: From the waypoint save caius_orders: Hasphat's favor taken, an axe and a potion bought, the road walked to Arkngthand, the Dwemer puzzle box taken, the journal kept over the waypoint save puzzle_box
+#% title: Caius's orders to puzzle box
+#% feature: quest-main
+#% register: none
+#% todo: DBG-SCRIPT-MENU-PLAYTHROUGH-76, DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save caius_orders from quests/main/opening_seyda_to_caius
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -351.2 -357.6 165.0 global -21884.8 -13718.5 660.0 ref 32809 object "hlaalu_loaddoor_ 02"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 ref 67614 object "hasphat antabolis"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 80.0 96.0 0.0 ref 56717 object in_hlaalu_door
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -568.0 47.0 160.1 global -22752.1 -12099.9 640.4 ref 32815 object "hlaalu_loaddoor_ 02"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 102.4 39.4 -61.4 ref 67598 object "thorek"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 114.7 -14.8 -29.4 ref 56466 object "iron battle axe"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local -32.0 -32.0 -32.0 ref 56457 object in_hlaalu_door
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -350.0 -433.7 160.8 global -21879.8 -14022.9 643.3 ref 41147 object "hlaalu_loaddoor_ 02"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -128.0 -96.0 -32.0 ref 41910 object in_hlaalu_loaddoor_01
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22352 -14064 504
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22384 -14096 504
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22384 -14192 505
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22256 -14704 492
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -21968 -14960 470
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -21808 -14960 430
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -21776 -14928 461
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18928 -14960 272
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18800 -15024 221
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18192 -15792 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18000 -15824 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17904 -15824 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17776 -15760 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17392 -15760 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -16880 -16272 238
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -16848 -16304 257
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -16752 -16304 308
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -16752 -16336 328
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15920 -16336 767
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15920 -16368 789
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -14416 -16368 1424
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -12720 -16880 1829
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -12144 -16880 1669
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -12112 -16848 1667
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11248 -16848 1342
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11248 -16816 1330
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11184 -16816 1297
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11120 -16848 1245
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11088 -16944 1179
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11056 -16944 1160
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11056 -17008 1113
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11024 -17040 1091
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11024 -17104 1072
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11056 -17168 1053
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11024 -17200 1020
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10992 -17200 1010
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10896 -17104 949
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10640 -17072 901
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -9968 -16624 799
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -6032 -15632 1848
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -5904 -15664 1909
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -5840 -15696 1952
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -2832 -15888 2122
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -2480 -15824 1916
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1968 -15792 1671
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1872 -15696 1578
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1840 -15728 1547
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1776 -15664 1485
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1744 -15696 1453
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1712 -15664 1422
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1616 -15760 1326
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1584 -15792 1294
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1008 -15216 958
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -528 -13840 996
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 48 -13072 1214
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 144 -12976 1295
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 336 -12784 1457
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 368 -12816 1493
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 400 -12784 1520
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 432 -12816 1556
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1008 -12784 1928
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1008 -12816 1945
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1040 -12816 1967
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1040 -12848 1984
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1072 -12848 2006
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1072 -12880 2023
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1136 -12880 2066
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1136 -12912 2084
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1360 -12912 2234
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1360 -13296 2463
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 2192 -13808 2923
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 2416 -13808 3011
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 2864 -14224 3314
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 2960 -14320 3354
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 3216 -14640 3602
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 3184.0 -14484.0 3564.0 ref 210972 object in_dwrv_crank_arkn
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 3360.0 -15807.0 3746.0 ref 83130 object door_dwrv_double00
+#% place: map ri0affe0bf72 interior base cell "Arkngthand, Hall of Centrifuge" local -408.0 580.0 176.0 ref 369436 object door_dwrv_load00
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" local 879.8 694.6 3681.5 ref 369136 object misc_dwrv_ark_cube00
+#% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 7; item misc_dwrv_ark_cube00 = 1; health > 0
+#% budget: 4800
+#% last-pass: unrecorded
+#% saves: puzzle_box
+#% end
+# DBG-SCRIPT-MENU-PLAYTHROUGH-76: the bridge of rung 1 (tests/macros/main-chain.json): rung 1,
+# quests/main/opening_seyda_to_caius, ends at Caius Cosades with his first orders and keeps that place as the
+# waypoint save caius_orders; rung 2 starts at the puzzle box. This entry plays the way between with the lines of
+# quests/main/chain_to_puzzle_box after its own Caius stages, as they stand there (the favor, the shops, the axe
+# readied, the road to Arkngthand by its planned points, the box), from seg_from_caius_orders instead of the
+# opening with a preset character, so the whole main quest plays in one session from a new game
+# (dbg scripts chain, the script browser's whole main quest) and a run alone starts from the save.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_caius_orders
+call quests/main/seg_hasphat_favor
+call quests/main/seg_walked_door_leg shoproad 1 2 56717 balmora "the door out of the Balmora Fighters Guild, reference 56717" r2-guild-out
+call quests/main/seg_walked_door_leg shoproad 2 2 32815 bmrazorhole "the door of The Razor Hole, reference 32815, cell -3,-2" r2-razor-in
+call quests/main/seg_buy_razor_axe
+call quests/main/seg_walked_door_leg healroad 1 2 56457 balmora "the door out of The Razor Hole, reference 56457" r2-razor-out
+call quests/main/seg_walked_door_leg healroad 2 2 41147 bmmages "the door of the Balmora Guild of Mages, reference 41147, cell -3,-2" r2-mages-in
+call quests/main/seg_buy_mages_heal
+call quests/main/seg_arm_axe
+echo ladder ark: leg 1 of 5, the door out of the Balmora Guild of Mages, reference 41910
+until map balmora tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 41910 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+# GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75 (since v0.0.75): the road to Arkngthand (stage ark) written out from its leg 1
+# (out of the Guild of Mages) to its leg 2, the points tools/walk_route.py planned offline on the build's standing hull
+# from the guild's door to the crank of Arkngthand's gate (quests/main/seg_road_point, a real walk, no teleport; the
+# cells east of Balmora have no path grid, and the straight run met the hills), then the crank; legs 3 and 4, the gate
+# opened with the crank and the door used, then the Hall of Centrifuge, are quests/main/seg_ark_road
+echo ladder ark: leg 2 of 5, the crank of Arkngthand's gate, reference 210972, cell 0,-2, over the map borders east of Balmora
+call quests/main/seg_road_point -22352 -14064 504
+call quests/main/seg_road_point -22384 -14096 504
+call quests/main/seg_road_point -22384 -14192 505
+call quests/main/seg_road_point -22256 -14704 492
+call quests/main/seg_road_point -21968 -14960 470
+call quests/main/seg_road_point -21808 -14960 430
+call quests/main/seg_road_point -21776 -14928 461
+call quests/main/seg_road_point -18928 -14960 272
+call quests/main/seg_road_point -18800 -15024 221
+call quests/main/seg_road_point -18192 -15792 168
+call quests/main/seg_road_point -18000 -15824 168
+call quests/main/seg_road_point -17904 -15824 168
+call quests/main/seg_road_point -17776 -15760 168
+call quests/main/seg_road_point -17392 -15760 168
+call quests/main/seg_road_point -16880 -16272 238
+call quests/main/seg_road_point -16848 -16304 257
+call quests/main/seg_road_point -16752 -16304 308
+call quests/main/seg_road_point -16752 -16336 328
+call quests/main/seg_road_point -15920 -16336 767
+call quests/main/seg_road_point -15920 -16368 789
+call quests/main/seg_road_point -14416 -16368 1424
+call quests/main/seg_road_point -12720 -16880 1829
+call quests/main/seg_road_point -12144 -16880 1669
+call quests/main/seg_road_point -12112 -16848 1667
+call quests/main/seg_road_point -11248 -16848 1342
+call quests/main/seg_road_point -11248 -16816 1330
+call quests/main/seg_road_point -11184 -16816 1297
+call quests/main/seg_road_point -11120 -16848 1245
+call quests/main/seg_road_point -11088 -16944 1179
+call quests/main/seg_road_point -11056 -16944 1160
+call quests/main/seg_road_point -11056 -17008 1113
+call quests/main/seg_road_point -11024 -17040 1091
+call quests/main/seg_road_point -11024 -17104 1072
+call quests/main/seg_road_point -11056 -17168 1053
+call quests/main/seg_road_point -11024 -17200 1020
+call quests/main/seg_road_point -10992 -17200 1010
+call quests/main/seg_road_point -10896 -17104 949
+call quests/main/seg_road_point -10640 -17072 901
+call quests/main/seg_road_point -9968 -16624 799
+call quests/main/seg_road_point -8176 -16176 1204
+call quests/main/seg_road_point -6448 -15760 1713
+call quests/main/seg_road_point -6032 -15632 1848
+call quests/main/seg_road_point -5904 -15664 1909
+call quests/main/seg_road_point -5840 -15696 1952
+call quests/main/seg_road_point -2832 -15888 2122
+call quests/main/seg_road_point -2480 -15824 1916
+call quests/main/seg_road_point -1968 -15792 1671
+call quests/main/seg_road_point -1872 -15696 1578
+call quests/main/seg_road_point -1840 -15728 1547
+call quests/main/seg_road_point -1776 -15664 1485
+call quests/main/seg_road_point -1744 -15696 1453
+call quests/main/seg_road_point -1712 -15664 1422
+call quests/main/seg_road_point -1616 -15760 1326
+call quests/main/seg_road_point -1584 -15792 1294
+call quests/main/seg_road_point -1008 -15216 958
+call quests/main/seg_road_point -528 -13840 996
+call quests/main/seg_road_point 48 -13072 1214
+call quests/main/seg_road_point 144 -12976 1295
+call quests/main/seg_road_point 336 -12784 1457
+call quests/main/seg_road_point 368 -12816 1493
+call quests/main/seg_road_point 400 -12784 1520
+call quests/main/seg_road_point 432 -12816 1556
+call quests/main/seg_road_point 1008 -12784 1928
+call quests/main/seg_road_point 1008 -12816 1945
+call quests/main/seg_road_point 1040 -12816 1967
+call quests/main/seg_road_point 1040 -12848 1984
+call quests/main/seg_road_point 1072 -12848 2006
+call quests/main/seg_road_point 1072 -12880 2023
+call quests/main/seg_road_point 1136 -12880 2066
+call quests/main/seg_road_point 1136 -12912 2084
+call quests/main/seg_road_point 1360 -12912 2234
+call quests/main/seg_road_point 1360 -13296 2463
+call quests/main/seg_road_point 2192 -13808 2923
+call quests/main/seg_road_point 2416 -13808 3011
+call quests/main/seg_road_point 2864 -14224 3314
+call quests/main/seg_road_point 2960 -14320 3354
+call quests/main/seg_road_point 3216 -14640 3602
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 210972 run path
+waitfor line "goto: done" timeout 900
+end
+call quests/main/seg_ark_road
+call quests/main/seg_ark_box
+call quests/main/seg_kept_box
+call quests/main/seg_end

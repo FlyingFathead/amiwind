@@ -602,6 +602,122 @@ class FingerprintTests(unittest.TestCase):
         self.assertIn('tools/optimize_world_maps.py', python)   # imported inside a function
 
 
+# A unit that writes command lines naming a script it never runs (a run plan), and the script, whose import-time code
+# runs exec (so a closure that follows it as a run is uncertain).
+PLANS = '''
+def commands(name):
+    return [' '.join(['python3', 'tools/runner.py', '--macro', name])]
+'''
+PLANS_TOP = '''
+ROOT = 'repo'
+class Plans:
+    def __init__(self, root=ROOT):
+        self.root = root
+    def commands(self, name):
+        return [' '.join(['python3', 'tools/runner.py', '--macro', name])]
+def commands(name):
+    return Plans().commands(name)
+'''
+RUNNER = '''
+exec('VALUE = 1')
+'''
+STAGE_PLAN = '''
+from plans import commands
+print(commands('x'))
+'''
+
+
+class ScriptLabelTests(unittest.TestCase):
+    """RUN_PLAN_LABELS: a declared unit names scripts only as the text of the command lines it writes, so the closure does
+    not follow them as runs, while its module cannot start a process (runs_no_files). Origin: the image step reached the
+    macro library's run plans, which name tools/engine_smoke.py, and every stage of tools/build_aga.py read every file
+    and every setting (the v0.0.76-dev3 line, gate 18213)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.repository = Path(self.temp.name) / 'repo'
+        make_repository(self.repository)
+        for name, text in (('plans.py', PLANS), ('runner.py', RUNNER), ('stage_plan.py', STAGE_PLAN)):
+            (self.repository / 'tools' / name).write_text(text)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def closure(self):
+        index = build_cache.SourceIndex(self.repository, top_format=build_cache.STAGE_TOP_FORMAT)
+        script = self.repository / 'tools' / 'stage_plan.py'
+        python, _, uncertain = index.closure(script)
+        return python, uncertain, index.environment_names(script)
+
+    def test_an_undeclared_script_name_is_followed_as_a_run(self):
+        python, uncertain, names = self.closure()
+        self.assertIn('tools/runner.py', python)
+        self.assertTrue(uncertain)
+        self.assertEqual(names, {build_cache.ENV_ANY})
+
+    def test_a_declared_label_is_not_followed(self):
+        with patch.object(build_cache, 'RUN_PLAN_LABELS', frozenset({('tools/plans.py', 'commands')})):
+            python, uncertain, names = self.closure()
+        self.assertIn('tools/plans.py', python)            # the unit's own code still counts
+        self.assertNotIn('tools/runner.py', python)
+        self.assertFalse(uncertain)
+        self.assertNotIn(build_cache.ENV_ANY, names)
+
+    def test_a_declared_import_time_label_is_not_followed(self):
+        """A class whose __init__ default is no literal is import-time code (<top>), as the macro library's Library."""
+        (self.repository / 'tools' / 'plans.py').write_text(PLANS_TOP)
+        python, uncertain, _ = self.closure()
+        self.assertIn('tools/runner.py', python)
+        self.assertTrue(uncertain)
+        with patch.object(build_cache, 'RUN_PLAN_LABELS', frozenset({('tools/plans.py', '<top>')})):
+            python, uncertain, _ = self.closure()
+        self.assertNotIn('tools/runner.py', python)
+        self.assertFalse(uncertain)
+
+    def test_a_label_in_a_module_that_can_run_a_file_is_followed_again(self):
+        for text in ('import subprocess\n' + PLANS, PLANS + 'import sys\nRUN = sys.executable\n'):
+            (self.repository / 'tools' / 'plans.py').write_text(text)
+            with patch.object(build_cache, 'RUN_PLAN_LABELS', frozenset({('tools/plans.py', 'commands')})):
+                python, uncertain, _ = self.closure()
+            self.assertIn('tools/runner.py', python, text)
+            self.assertTrue(uncertain, text)
+
+    def test_the_declared_units_exist_name_scripts_and_run_nothing(self):
+        """Each entry is a unit of its module that names a repository script, in the stage form or in form 1 (where a
+        class is import-time code), in a module that runs no file; a renamed unit or a module that gains a process call
+        fails here, not as an over-wide or under-declared key."""
+        forms = [build_cache.SourceIndex(top_format=build_cache.STAGE_TOP_FORMAT), build_cache.SourceIndex()]
+
+        def named(index, path, unit):
+            facts = index._module_symbols(path)['units'].get(unit)
+            return {text for text, _ in (facts or {}).get('constants') or ()
+                    if isinstance(text, str) and text.endswith('.py') and (ROOT / text).is_file()}
+        for path, unit in sorted(build_cache.RUN_PLAN_LABELS):
+            self.assertTrue(any(named(index, path, unit) for index in forms), (path, unit))
+            self.assertTrue(build_cache.runs_no_files((ROOT / path).read_text(encoding='utf-8')), path)
+        # the reason of the macro library's entries: its Library's run plan writes the harness's command, a unit of
+        # its own in the stage form and import-time code in form 1
+        self.assertIn('tools/engine_smoke.py', named(forms[0], 'tools/macro_library.py', 'Library._plan'))
+        self.assertIn('tools/engine_smoke.py', named(forms[1], 'tools/macro_library.py', '<top>'))
+
+    def test_the_image_step_reads_the_library_as_the_catalogue_does(self):
+        """BUILD-AGA-KEY-UNCERTAIN-SCRIPT-CATALOGUE-76: the image step (tools/build_aga.py stage_script_catalogue)
+        reads the macro library through CatalogueLibrary, so its stage key (the stage form) reaches none of the
+        library's rules that read the register and the feature rows, and of the docs only the walked-cells list."""
+        index = build_cache.SourceIndex(top_format=build_cache.STAGE_TOP_FORMAT)
+        script = ROOT / 'tools' / 'build_aga.py'
+        python, data, uncertain = index.closure(script)
+        self.assertFalse(uncertain)
+        self.assertEqual(sorted(path for path in set(python) | set(data) if path.startswith('docs/')),
+                         ['docs/trackers/checked.json'])
+        units = index.reached_units(script)['tools/macro_library.py']
+        self.assertIn('CatalogueLibrary', units)
+        self.assertIn('catalogue_problems', units)
+        self.assertFalse({unit for unit in units if unit == 'Library' or unit.startswith('Library.')}, units)
+        for path in ('tools/complete_game.py', 'tools/bug_register.py', 'tools/engine_smoke.py', 'tools/lookbook.py'):
+            self.assertNotIn(path, python)
+
+
 class ReuseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -1771,7 +1887,13 @@ class DiagnosticOutputTests(unittest.TestCase):
                                  'session, read-only, to check that the composed camera marks were placed '
                                  '(RENDER-OVERFLOW-GUARD-73)',
             'tools/magic_casting.py': 'the casting tracker (not a builder stage) reads the game console of a finished '
-                                      'casting session, read-only, for its cast and effect reads (MAGIC-CAST-TRACKER-74)'}
+                                      'casting session, read-only, for its cast and effect reads (MAGIC-CAST-TRACKER-74)',
+            'tools/save_equivalence.py': 'the save and load equivalence comparison (not a builder stage) reads the '
+                                         'game console of two finished emulator runs, read-only, for their state '
+                                         'lists (SAVE-LOAD-EQUIVALENCE-REGRESSION-76)',
+            'tools/save_ancestry.py': 'the save ancestry record (not a builder stage) reads the game console of a '
+                                      'finished run, read-only, for the steps its batches completed '
+                                      '(SAVE-ANCESTRY-75)'}
         found = []
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             relative = path.relative_to(ROOT).as_posix()

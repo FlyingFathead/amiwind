@@ -5,6 +5,7 @@
  */
 #include "quakedef.h"
 #include "aw_spike.h"
+#include "aw_longframe.h"
 
 static int		threshold;		/* ms; 0: off */
 int				aw_spike_on;
@@ -51,6 +52,10 @@ static char			longest_line[400];	/* FRAME-WAIT-COUNTERS-59: room for the waits *
 static struct {char name[32]; int ms;} trace[TRACE];
 static int			traced;
 static double		frame_start;
+/* CONSOLE-LONG-FRAME-FLOOD-76: the run of long frames in progress (aw_longframe.h: which frames print their "Long
+ * frame" lines whole, the summary and closing lines of a run); every stage's time fits its sums */
+static aw_longrun_t	longrun;
+typedef char		longrun_slots_fit[AW_SP_SLOTS <= AW_LONGRUN_SLOTS ? 1 : -1];
 
 /* FRAME-WAIT-COUNTERS-59: this frame's waits (aw_spike.h AW_WAIT_*), their sums since the last report */
 double				aw_wait_time[AW_WAITS];
@@ -150,7 +155,7 @@ void AW_SpikeFrame (void)
 	double now = Sys_FloatTime (), dt = last_frame > 0 ? now - last_frame : 0;
 	unsigned long counts[AW_SPIKE_CHIM_COUNTS], d[AW_SPIKE_CHIM_COUNTS];
 	char line[512], files[200], waits[64];
-	int i, used, ms = (int)(dt * 1000 + .5);
+	int i, used, whole = 0, ms = (int)(dt * 1000 + .5);
 
 	/* ARRIVAL-LONG-FRAME-DEV6-59: the stages are timed always (a clock read per stage), so a "Long frame" line names
 	 * where its time went with spikes off too; the spike lines and totals still only with "chim spikes MS" */
@@ -174,7 +179,19 @@ void AW_SpikeFrame (void)
 	aw_disk_depth = 0;		/* never inside a file call here; a Sys_Error longjmp out of one is forgotten */
 	/* ARRIVAL-LONG-FRAME-DEV6-59: the frame's file work, always */
 	FilesText (files, sizeof(files));
-	if (dt > 0 && ms >= AW_SPIKE_LONG_MS)
+	/* CONSOLE-LONG-FRAME-FLOOD-76: an isolated long frame prints its lines whole, as ARRIVAL-LONG-FRAME-DEV6-59 wants;
+	 * a run of them prints its first frame whole, then a summary line every AW_LONGRUN_EVERY_MS and a closing line
+	 * (aw_longframe.h has the rule); a frame "chim spikes MS" asked for prints whole as before */
+	if (dt > 0)
+	{
+		char runline[200];
+		whole = AW_LongFrameRun (&longrun, now, dt, (long)host_framecount, ms >= AW_SPIKE_LONG_MS,
+			threshold > 0 && ms >= threshold, sv.active ? sv.name : "-", frame_time, slot_name, AW_SP_SLOTS,
+			runline, sizeof(runline));
+		if (runline[0])
+			Con_Printf ("%s\n", runline);
+	}
+	if (whole)
 	{
 		char st[200];
 		int u = 0;
@@ -190,10 +207,10 @@ void AW_SpikeFrame (void)
 		snprintf (longest_line, sizeof(longest_line), "%d ms f%ld %s (%s):%s", ms, (long)host_framecount,
 			sv.active ? sv.name : "-", waits, files[0] ? files : " no file work");
 	}
-	if (dt > 0 && ms >= AW_SPIKE_LONG_MS && (threshold <= 0 || ms < threshold))
+	if (whole && (threshold <= 0 || ms < threshold))
 		Con_Printf ("Long frame %d ms f%ld %s (%s):%s\n", ms, (long)host_framecount, sv.active ? sv.name : "-",
 			waits, files[0] ? files : " no file work");
-	if (dt > 0 && ms >= AW_SPIKE_LONG_MS && traced)
+	if (whole && traced)
 	{
 		char t[480];
 		int k, u = 0;

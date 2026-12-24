@@ -417,4 +417,181 @@ int AW_PickWanderIdle(const unsigned char chances[8],int multiplier100,int roll_
     return pick;
 }
 
+/* ANIM-ALL-CHARACTERS-57 (aw_animpick.h): every animation mode of the original, one state each, in a fixed order. The
+ * states are the ones the rules above answer (OpenMW 0.53 mwmechanics/character.cpp refreshIdleAnims,
+ * refreshMovementAnims, refreshJumpAnims, refreshHitRecoilAnims, playRandomDeath, chooseRandomAttackAnimation,
+ * updateWeaponState; aiwander.cpp getRandomIdle; mwrender/characterpreview.cpp; read, not copied); the groups are the
+ * base game's humanoid file's and, for a creature, the names those functions ask a creature's files for. Built from
+ * short parts (no name table: the engine keeps no 1 KiB table, tests/test_resident_registry.py); config/anim-modes.json
+ * is the same list as data (tests/test_anim_modes.py holds the two equal). */
+static const char *const family_names[AW_PFAM_COUNT]={"idle","move","sneak","turn","swim","jump","draw","attack","cast",
+    "hit","knock","death","block","use","inventory","carry"};
+const char *AW_PickFamilyName(int f) {return f>=0 && f<AW_PFAM_COUNT?family_names[f]:"";}
+typedef struct {aw_pick_visit_t visit;void *context;int count;aw_pick_mode_t m;} pick_modes_t;
+static aw_pick_state_t *mode_new(pick_modes_t *v,int family,int flags,const char *a,const char *b,const char *variant) {
+    memset(&v->m.state,0,sizeof(v->m.state));v->m.state.weapon=AW_PW_NONE;
+    v->m.family=(unsigned char)family;v->m.flags=(unsigned char)flags;v->m.variant=variant?variant:"";
+    put(v->m.group,AW_PICK_NAME,a,b);
+    return &v->m.state;
+}
+static void mode_out(pick_modes_t *v) {v->count++;if(v->visit)v->visit(&v->m,v->context);}
+static const char *const mode_dirs[4]={"forward","back","left","right"};
+static const char *const mode_ranges[3]={"self","touch","target"};
+/* the numbered groups PREFIX1..PREFIXN (a hit, a death: the roll that picks number I of a full set) */
+static void mode_numbered(pick_modes_t *v,int family,int fp_upto,const char *prefix,int n,int event,int swim) {
+    int i;char digit[2]={0,0};aw_pick_state_t *s;
+    for(i=1;i<=n;i++){
+        digit[0]=(char)('0'+i);
+        s=mode_new(v,family,i<=fp_upto?AW_PMF_FP:0,prefix,digit,NULL);
+        s->event=(unsigned char)event;s->roll=(unsigned char)(i-1);s->swim=(unsigned char)swim;mode_out(v);
+    }
+}
+/* the moving and turning groups of one stance: walk, run, sneak each way, the two turns (SWIM: in water) */
+static void mode_moves(pick_modes_t *v,int weapon,int flags,int swim) {
+    static const char *const gaits[3]={"walk","run","sneak"};
+    const char *sg=AW_PickShortGroup(weapon);char name[AW_PICK_NAME];int j,k;aw_pick_state_t *s;
+    for(k=0;k<(swim?2:3);k++)for(j=0;j<4;j++){
+        put(name,sizeof(name),swim?(k?"swimrun":"swimwalk"):gaits[k],mode_dirs[j]);
+        s=mode_new(v,swim?AW_PFAM_SWIM:k==2?AW_PFAM_SNEAK:AW_PFAM_MOVE,flags,name,sg,NULL);
+        s->weapon=(signed char)weapon;s->move=(unsigned char)(AW_PM_FORWARD+j);s->run=(unsigned char)(k==1);
+        s->sneak=(unsigned char)(!swim && k==2);s->swim=(unsigned char)swim;mode_out(v);
+    }
+    for(j=0;j<2;j++){
+        s=mode_new(v,swim?AW_PFAM_SWIM:AW_PFAM_TURN,flags,swim?(j?"swimturnright":"swimturnleft"):(j?"turnright":"turnleft"),sg,NULL);
+        s->weapon=(signed char)weapon;s->move=(unsigned char)(AW_PM_TURNLEFT+j);s->swim=(unsigned char)swim;mode_out(v);
+    }
+}
+/* the knockdowns and knockouts, on land and in water, and the deaths: random, after a knockdown or knockout, in water */
+static void mode_falls(pick_modes_t *v) {
+    static const char *const deaths[5]={"deathknockdown","deathknockout","swimdeath","swimdeathknockdown","swimdeathknockout"};
+    int j;aw_pick_state_t *s;
+    for(j=0;j<4;j++){
+        s=mode_new(v,AW_PFAM_KNOCK,v->m.kind==AW_PK_HUMANOID?AW_PMF_FP:0,j&2?"swimknock":"knock",j&1?"out":"down",NULL);
+        s->event=(unsigned char)(j&1?AW_PE_KNOCKOUT:AW_PE_KNOCKDOWN);s->swim=(unsigned char)(j>>1);mode_out(v);
+    }
+    mode_numbered(v,AW_PFAM_DEATH,0,"death",5,AW_PE_DEATH,0);
+    for(j=0;j<5;j++){
+        s=mode_new(v,AW_PFAM_DEATH,0,deaths[j],NULL,NULL);s->event=AW_PE_DEATH;
+        s->swim=(unsigned char)(j>=2);s->knocked=(unsigned char)(j==0 || j==3?1:j==1 || j==4?2:0);mode_out(v);
+    }
+}
+static void mode_casts(pick_modes_t *v,int flags) {
+    int j;aw_pick_state_t *s;
+    for(j=0;j<3;j++){
+        s=mode_new(v,AW_PFAM_CAST,flags,"spellcast",NULL,mode_ranges[j]);s->weapon=AW_PW_SPELL;s->event=AW_PE_CAST;
+        s->range=(unsigned char)j;mode_out(v);
+    }
+}
+static void humanoid_modes(pick_modes_t *v) {
+    /* the five stances with their own moving groups ("", hh, 1h, 2c, 2w); the weapons with their own groups (hand to
+     * hand, long blade one- and two-handed, spear: weapontwowide, bow, crossbow, thrown); the inventory pictures */
+    static const signed char stances[5]={AW_PW_NONE,AW_PW_HANDTOHAND,1,2,6},weapons[7]={AW_PW_HANDTOHAND,1,2,6,9,10,11};
+    static const char *const melee[3]={"chop","slash","thrust"};
+    aw_pick_state_t *s;int i,j;char digit[2]={0,0};
+    for(i=0;i<5;i++){
+        s=mode_new(v,AW_PFAM_IDLE,AW_PMF_FP,"idle",AW_PickShortGroup(stances[i]),NULL);s->weapon=stances[i];mode_out(v);
+        mode_moves(v,stances[i],AW_PMF_FP,0);
+        s=mode_new(v,AW_PFAM_JUMP,AW_PMF_FP,"jump",AW_PickShortGroup(stances[i]),NULL);s->weapon=stances[i];
+        s->event=AW_PE_JUMP;mode_out(v);
+    }
+    for(i=2;i<=9;i++){digit[0]=(char)('0'+i);s=mode_new(v,AW_PFAM_IDLE,0,"idle",digit,NULL);s->idle=(unsigned char)i;mode_out(v);}
+    s=mode_new(v,AW_PFAM_SNEAK,0,"idlesneak",NULL,NULL);s->sneak=1;mode_out(v);
+    s=mode_new(v,AW_PFAM_SWIM,0,"idleswim",NULL,NULL);s->swim=1;mode_out(v);
+    s=mode_new(v,AW_PFAM_IDLE,AW_PMF_FP,"idlestorm",NULL,NULL);s->storm=1;mode_out(v);
+    s=mode_new(v,AW_PFAM_IDLE,AW_PMF_FP,"idlespell",NULL,NULL);s->weapon=AW_PW_SPELL;mode_out(v);
+    s=mode_new(v,AW_PFAM_IDLE,AW_PMF_FP,"idlecrossbow",NULL,NULL);s->weapon=10;mode_out(v);
+    for(j=0;j<2;j++){
+        s=mode_new(v,AW_PFAM_TURN,AW_PMF_FP,j?"spellturnright":"spellturnleft",NULL,NULL);s->weapon=AW_PW_SPELL;
+        s->move=(unsigned char)(AW_PM_TURNLEFT+j);mode_out(v);
+    }
+    mode_moves(v,AW_PW_NONE,0,1);
+    for(i=0;i<7;i++){
+        for(j=0;j<2;j++){
+            s=mode_new(v,AW_PFAM_DRAW,AW_PMF_FP,AW_PickLongGroup(weapons[i]),NULL,j?"unequip":"equip");s->weapon=weapons[i];
+            s->event=(unsigned char)(j?AW_PE_UNEQUIP:AW_PE_EQUIP);mode_out(v);
+        }
+        for(j=0;j<(i>=4?1:3);j++){
+            s=mode_new(v,AW_PFAM_ATTACK,AW_PMF_FP,AW_PickLongGroup(weapons[i]),NULL,i>=4?"shoot":melee[j]);
+            s->weapon=weapons[i];s->event=AW_PE_ATTACK;s->attack=(unsigned char)j;mode_out(v);
+        }
+    }
+    for(j=0;j<2;j++){
+        s=mode_new(v,AW_PFAM_DRAW,AW_PMF_FP,"spellcast",NULL,j?"unequip":"equip");s->weapon=AW_PW_SPELL;
+        s->event=(unsigned char)(j?AW_PE_UNEQUIP:AW_PE_EQUIP);mode_out(v);
+    }
+    mode_casts(v,AW_PMF_FP);
+    s=mode_new(v,AW_PFAM_USE,AW_PMF_FP,"pickprobe",NULL,NULL);s->weapon=AW_PW_PICKPROBE;s->event=AW_PE_USE;mode_out(v);
+    s=mode_new(v,AW_PFAM_BLOCK,AW_PMF_FP,"shield",NULL,"block");s->event=AW_PE_BLOCK;mode_out(v);
+    mode_new(v,AW_PFAM_CARRY,AW_PMF_FP|AW_PMF_NAMED,"torch",NULL,NULL);mode_out(v);
+    mode_numbered(v,AW_PFAM_HIT,3,"hit",5,AW_PE_HIT,0);
+    mode_falls(v);
+    for(i=0;i<4;i++){
+        s=mode_new(v,AW_PFAM_INVENTORY,0,"inventory",AW_PickLongGroup(weapons[i]),NULL);s->weapon=weapons[i];
+        s->event=AW_PE_INVENTORY;mode_out(v);
+    }
+}
+static void creature_modes(pick_modes_t *v) {
+    aw_pick_state_t *s;int i,j;char digit[2]={0,0};
+    s=mode_new(v,AW_PFAM_IDLE,0,"idle",NULL,NULL);mode_out(v);
+    for(i=2;i<=9;i++){digit[0]=(char)('0'+i);s=mode_new(v,AW_PFAM_IDLE,0,"idle",digit,NULL);s->idle=(unsigned char)i;mode_out(v);}
+    s=mode_new(v,AW_PFAM_SWIM,0,"idleswim",NULL,NULL);s->swim=1;mode_out(v);
+    /* walk and run each way and the turns (a creature has no sneak gaits: OpenMW plays its walk), then in water */
+    for(j=0;j<8;j++){
+        s=mode_new(v,AW_PFAM_MOVE,0,j<4?"walk":"run",mode_dirs[j&3],NULL);s->move=(unsigned char)(AW_PM_FORWARD+(j&3));
+        s->run=(unsigned char)(j>=4);mode_out(v);
+    }
+    for(j=0;j<2;j++){s=mode_new(v,AW_PFAM_TURN,0,j?"turnright":"turnleft",NULL,NULL);s->move=(unsigned char)(AW_PM_TURNLEFT+j);mode_out(v);}
+    mode_moves(v,AW_PW_NONE,0,1);
+    for(j=0;j<6;j++){
+        digit[0]=(char)('1'+j%3);
+        s=mode_new(v,AW_PFAM_ATTACK,0,j<3?"attack":"swimattack",digit,NULL);s->event=AW_PE_ATTACK;
+        s->attack=(unsigned char)(j%3);s->swim=(unsigned char)(j>=3);mode_out(v);
+    }
+    mode_casts(v,0);
+    mode_numbered(v,AW_PFAM_HIT,0,"hit",5,AW_PE_HIT,0);
+    mode_numbered(v,AW_PFAM_HIT,0,"swimhit",3,AW_PE_HIT,1);
+    mode_falls(v);
+}
+int AW_PickModes(int kind,aw_pick_visit_t visit,void *context) {
+    pick_modes_t v;
+    memset(&v,0,sizeof(v));v.visit=visit;v.context=context;v.m.kind=(unsigned char)kind;
+    if(kind==AW_PK_HUMANOID)humanoid_modes(&v);
+    else if(kind==AW_PK_CREATURE)creature_modes(&v);
+    return v.count;
+}
+int AW_PickModeVerdict(const aw_pick_mode_t *m,aw_pick_has_t h,aw_pick_key_t k,void *c,char played[AW_PICK_NAME]) {
+    aw_pick_t o;char key[AW_PICK_KEY];
+    played[0]=0;
+    if(m->flags&AW_PMF_NAMED){
+        if(!has(h,c,m->group))return AW_PV_MISSING;
+        put(played,AW_PICK_NAME,m->group,NULL);
+    }else{
+        if(!AW_AnimPick(&m->state,h,c,&o) || !has(h,c,o.group))return AW_PV_MISSING;
+        put(played,AW_PICK_NAME,o.group,NULL);
+        if(strcmp(o.group,m->group))return AW_PV_FALLBACK;
+    }
+    if(k && m->variant && m->variant[0]){put(key,sizeof(key),m->variant," start");if(!k(c,played,key))return AW_PV_NO_KEY;}
+    return AW_PV_PRESENT;
+}
+/* the hands' stances by the original group they are made from (tools/prepare_hands.py STANCES, SPELL_STANCES;
+ * tools/prepare_player_fp_parts.py LIGHT_STANCE, TOOL_STANCES): the idle group, then the weapon's group */
+int AW_PickHandsPose(const aw_pick_mode_t *m,char stance[AW_PICK_STANCE],int *part) {
+    static const char *const stances[]={"idlehh","hh","idle1h","1h","idle2c","2c","idle2w","2w","idlecrossbow","xb",
+        "idlespell","sps","handtohand","hh","weapononehand","1h","weapontwohand","2c","weapontwowide","2w","bowandarrow",
+        "bow","crossbow","xb","throwweapon","1t","pickprobe","pp","torch","light",0};
+    const char *v=m->variant?m->variant:"",*st=NULL;int i;
+    stance[0]=0;*part=0;
+    if(m->kind!=AW_PK_HUMANOID || !(m->flags&AW_PMF_FP))return 0;
+    if(!strcmp(m->group,"spellcast"))st=!strcmp(v,"touch")?"spt":!strcmp(v,"target")?"sp":"sps";
+    for(i=0;!st && stances[i];i+=2)if(!strcmp(m->group,stances[i]))st=stances[i+1];
+    if(!st)return 0;
+    if(m->family==AW_PFAM_IDLE || m->family==AW_PFAM_CARRY)*part=0;
+    else if(!strcmp(v,"equip"))*part=1;
+    else if(!strcmp(v,"unequip"))*part=2;
+    else if(!strcmp(v,"chop") || !strcmp(v,"shoot") || m->family==AW_PFAM_USE || m->family==AW_PFAM_CAST)*part=3;
+    else return 0;                     /* a slash or a thrust: the hands' one swing is the chop's span */
+    put(stance,AW_PICK_STANCE,st,NULL);
+    return 1;
+}
+
 /* The catalogue of every table group and its hook: aw_animpick_catalogue.inc (source data, never in the engine). */

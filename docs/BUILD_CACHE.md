@@ -1,6 +1,6 @@
 # Build cache: resuming and reusing work safely
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -20,6 +20,7 @@ _Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
   - [The gallery quality profiles in the unit keys (v0.0.72 line)](#the-gallery-quality-profiles-in-the-unit-keys-v0072-line)
   - [The per-model face, seam and head floor tables in the unit keys (v0.0.72 line)](#the-per-model-face-seam-and-head-floor-tables-in-the-unit-keys-v0072-line)
   - [Room residents stored as they finish (v0.0.68 line)](#room-residents-stored-as-they-finish-v0068-line)
+  - [Nested key code and the NPC scene's actors (v0.0.76 line)](#nested-key-code-and-the-npc-scenes-actors-v0076-line)
   - [Collision defaults of v0.0.48-dev2: what rebuilds once](#collision-defaults-of-v0048-dev2-what-rebuilds-once)
 - [Narrowed reuse: what a stage really used](#narrowed-reuse-what-a-stage-really-used)
   - [Edits proven to change no output (v0.0.66-dev3)](#edits-proven-to-change-no-output-v0066-dev3)
@@ -88,6 +89,7 @@ A failure forces the builder to rebuild only the minimum, within safe limits:
 | Stage units | one interior room (Balmora interiors, the area rooms, town interiors), one town region (Balmora and the other towns), one character head preview | the room or region record, the game data (the build's input lock), the palette, the map compilers by content, the shared town inputs by content, the sources, the settings | `prepare_area.build_room_cached`, `import_town`, `prepare_character` |
 | Stage units | one batch room (stage `chim-room-batches`, `--room-batches`): its scenery export, kept placements, plant sprites and shell room map, no compiled visual world | the room record (map name, cell, room policy, recentring), the game data (the build's input lock), the palette and colormap, the plant mode, the hand timings, the sources | `tools/chim_room_batches.py` (`interior-room-chim`) |
 | Image step units | one guard torch model; one player view model (body, torch body, water body or inventory poses of one race and sex, 80 in all) | the game data (the build's input lock), the palette, the unit's record (for the player view: race, sex and the body fields a torch or water body reads), the sources, the settings | `prepare_guard_torches`, `player_view_schedule.run_view` (`player-view`; also the fitting try that fitted each body, as a `fit` entry) |
+| Stage units | one idle actor model of the NPC scene (stage `npcs`: Fargoth and the Imperial Guard placed in the Seyda Neen scene) | the appearance the stage resolved, the palette, the root rule and the idle frame count, the game data (the build's input lock and the selected layers), the code `bake_actor` runs and the settings it reads; not the rest of the scene | `tools/npc_scene_bake.py` (`npc-scene-actor`) |
 | Stage units | one NPC appearance of the actor library (one standing model for every record that looks the same); one creature or corpse model of the actor library | the game data (the build's input lock), the palette, the unit's record (for an appearance: the appearance as the bake reads it, its library key and animation profile; for a creature: method, creature, mesh, scale), the code the bake runs (`bake_standing`, `_unit`) and the settings that code reads; never which records the CHIM towns place | `tools/actor_units.py` (`npc-appearance`, `creature-model`); `tools/actor_units_seed.py` imports a finished stage folder once, only for unchanged bake code |
 | Image step units | one CHIM room resident's ground fit (2,342 placements in 761 rooms) | the room map as installed (before the fit writes origins), the store models the room places, the actor's model and layout, the placement (entity, authored origin, angles), the fit code (`_fit_head`, `_fit_search`, `finish`) and its settings | `tools/actor_units.py` (`room-actor`), called by `room_actor_bake._bake`; each placement kept the moment its search settles |
 | Image step units | one actor ground fit of the map bake (every ground-mode actor of the staged maps, one unit per placement) | the bytes of the map that holds the placement, the placement (entity, authored origin, angles), the actor's model and layout, for a town map its directory of core maps and which maps it names exist, the fit code (`_fit_head`, `_fit_search`, `finish`) and the settings it reads (the search mode) | `tools/actor_grounding.py` (`actor-ground`), called by `bake_ground`; each placement kept the moment its search settles; `--rebuild-unit actor-ground:MAP:REF` fits one again |
@@ -582,6 +584,33 @@ worker hands it back, and a pool that loses a worker sends the residents not han
 output does not change with the order they finish in. No resident's unit key moves (`populate` is outside the bake's
 reach); the stages that run `populate` (the room batches, the area, the Balmora interiors, the town rooms) re-key once.
 Tests: `tests/test_resident_completed_order.py`.
+
+### Nested key code and the NPC scene's actors (v0.0.76 line)
+
+**The residents' asset pool.** A room resident's bake (`prepare_area.build_resident`) opens the resident asset pool,
+whose key is `npc_lod.code_identity`: the source of sixteen whole modules and two tables. Through that function the
+reach walk took those sixteen modules whole into every resident's unit key, so in the v0.0.76-dev2 build an edit of
+`prepare_scenery.export_refs` alone gave every resident a new key, although a resident bake does not run it: none of
+the build's 2,324 resident bakes came from the cache, and every one of the 318 re-made residents compared with the
+stored ones came out byte for byte the same. A unit key now leaves out code that only makes the key of a cache nested
+in the unit (`build_cache.NESTED_KEY_CODE`, an explicit list: the pool's `_pool` hands `code_identity` to the pool as
+its key and does nothing else with it). The pool's own key still holds that code whole, so a pool hit is what the same
+code makes. The rule holds only while the walk is certain, no reached module is broken and no other reached code names
+the function; stage keys keep it. The residents stored under the earlier keys are still found: the earlier form is one
+of `build_cache.OLDER_UNIT_KEY_FORMS`, and the keys the v0.0.76-dev1 and v0.0.76-dev2 runs used are recorded pairs
+(`build_cache.NESTED_KEY_RECORDED`), so the first build after the change takes the residents stored by the v0.0.76-dev2
+build and the older ones the v0.0.76-dev1 build used, and stores each again under its new key. Tests:
+`tests/test_nested_key_code.py`, which also fails when any unit key takes a repository module whole other than the
+known cases it lists.
+
+**The NPC scene's actors.** The npcs stage (`tools/prepare_npcs.py`) baked its two actors one after the other on one
+core, about 160 s each on the build's critical path, and baked them again whenever the scene it copies changed: in the
+v0.0.76-dev2 build it ran 325 s after the BSP stage's outputs changed, and made both models byte for byte as the build
+before. Each actor is now a unit on the stage's worker pool (`tools/npc_scene_bake.py`; the stage takes `--jobs`),
+stored in the unit cache `npc-scene-actor` by what its bake reads: the appearance, the palette's bytes, the root rule,
+the idle frame count, the game data, the code `bake_actor` runs and the settings it reads. The rest of the scene keys
+nothing there: a changed scene with the same palette takes both models from the cache, and a changed palette byte bakes
+both again. The stage itself re-keys once for the change. Tests: `tests/test_npc_scene_bake.py`.
 
 ### Collision defaults of v0.0.48-dev2: what rebuilds once
 

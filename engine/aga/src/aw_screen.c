@@ -85,24 +85,28 @@ static void windows(capture_t *c){
         AW_ScreenWindow(s,"console",NULL,key_dest==key_console,r[3]>0?r:NULL);
     }
     AW_MsgBoxScreen(&k);                 /* over play or a window: the top layer (DIALOGUE-MSGBOX-BEHIND-60) */
+    AW_DeathBoxScreen(&k);               /* the death box over play, under a message box (DBG-SCREEN-NO-DEATH-BOX-74) */
     base=s->windows;
+    AW_WorldUIPointer(&px,&py);          /* the world windows' pointer: the one their clicks are given */
     if(AW_WorldUIActive()){
-        /* the level-up box is a world window's panel (aw_levelup.c AW_WorldUIOpenPanel): named for what it is */
-        if(AW_LevelupBoxActive())AW_ScreenWindow(s,"levelup",NULL,1,full);
+        /* the level-up box and the list box are a world window's panel (AW_WorldUIOpenPanel): named for what they are,
+         * each with its own targets (DBG-SCREEN-REPORT-73) */
+        if(AW_LevelupBoxActive())AW_LevelupScreen(&k,px,py);
+        else if(AW_ListBoxActive())AW_ListBoxScreen(&k,px,py);
         else if(AW_DialWindowActive())AW_DialScreen(&k);
         else if(AW_InventoryActive())AW_InventoryScreen(&k);
         else AW_ScreenWindow(s,AW_WorldUIName(),NULL,1,full);
-        if(!s->pointer){AW_WorldUIPointer(&px,&py);AW_ScreenPointer(s,s->windows?s->window[s->windows-1].name:"game",px,py,0);}
+        if(!s->pointer)AW_ScreenPointer(s,s->windows?s->window[s->windows-1].name:"game",px,py,0);
     }
-    if(AW_LevelupBoxActive())AW_ScreenWindow(s,"levelup",NULL,1,NULL);
+    AW_LevelupScreen(&k,px,py);          /* (each gives itself once: a second call finds its window there) */
     name=AW_WaitWindowName();if(name && *name)AW_ScreenWindow(s,name,NULL,1,NULL);
     if(AW_SaveMenuActive())AW_ScreenWindow(s,"save",NULL,1,NULL);
     if(AW_CharacterActive() || AW_QuickCharActive())AW_ScreenWindow(s,"character",NULL,1,NULL);
-    if(AW_ReaderActive())AW_ScreenWindow(s,"book",NULL,1,NULL);
-    if(AW_ListBoxActive())AW_ScreenWindow(s,"listbox",NULL,1,NULL);
+    AW_ReaderScreen(&k);
+    AW_ListBoxScreen(&k,px,py);
     if(AW_GalleryModal())AW_ScreenWindow(s,"gallery",NULL,1,NULL);
-    /* the container window over the game keeps the keys on the game (aw_remote.c's screen line) */
-    if(key_dest==key_game && aw_cstrip_open_now && aw_cstrip_open_now())AW_ScreenWindow(s,"container",NULL,0,NULL);
+    /* the container window over the game (the keys stay on the game, aw_remote.c's screen line; the strip takes them) */
+    if(key_dest==key_game && aw_cstrip_open_now && aw_cstrip_open_now())AW_CStripScreen(&k);
     if(key_dest==key_menu && s->windows==base)AW_ScreenWindow(s,"menu",NULL,1,NULL);   /* the game's menus: no other window */
     c->notice[0]=0;
     if((text=AW_UINoticeText(&who))!=NULL){
@@ -161,9 +165,9 @@ static unsigned long screen_mark(void){
 #define MIX(v) (m=(m^(unsigned long)(v))*16777619UL)
     MIX(key_dest);MIX(scr_con_current>0);MIX(AW_WorldUIActive());MIX(AW_WorldUIActive()?AW_WorldUIName()[0]:0);
     MIX(AW_MsgBoxScreenMark());MIX(AW_DialScreenMark());MIX(AW_InventoryScreenMark());MIX(AW_UINoticeMark());
-    MIX(AW_LevelupBoxActive());MIX(w && *w?w[0]:0);MIX(AW_SaveMenuActive());MIX(AW_CharacterActive());
-    MIX(AW_QuickCharActive());MIX(AW_ReaderActive());MIX(AW_ListBoxActive());MIX(AW_GalleryModal());
-    MIX(aw_cstrip_open_now && aw_cstrip_open_now());
+    MIX(AW_LevelupScreenMark());MIX(w && *w?w[0]:0);MIX(AW_SaveMenuActive());MIX(AW_CharacterActive());
+    MIX(AW_QuickCharActive());MIX(AW_ReaderScreenMark());MIX(AW_ListBoxScreenMark());MIX(AW_GalleryModal());
+    MIX(aw_cstrip_open_now && aw_cstrip_open_now()?AW_CStripScreenMark():0);MIX(AW_DeathBoxScreenMark());
 #undef MIX
     return m;
 }

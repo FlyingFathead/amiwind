@@ -52,13 +52,14 @@ class BookStageTests(unittest.TestCase):
         source = ('<DIV ALIGN="CENTER"><FONT COLOR="000000" SIZE="3" FACE="Magic Cards">Title<BR>by Someone<P>'
                   'First  line &amp; more.<BR>\r\n<IMG SRC="tx_menubook_firmament.dds" WIDTH="200" HEIGHT="100"><BR>End'
                   '</FONT>')
-        # BOOK-PICTURE-MARKER-SHOWN-67: a picture is its card line (tests/test_book_pictures.py), on a line of its own
-        text, pictures = prepare_books.reduce_markup(source, lambda src, w, h: '\x1c000Picture')
+        # BOOK-PICTURE-MARKER-SHOWN-67: a picture is its card line or its inline line (tests/test_book_pictures.py), on
+        # a line of its own
+        text, pictures = prepare_books.reduce_markup(source, lambda src, w, h, align: '\x1c000Picture')
         self.assertEqual(pictures, 1)
         self.assertEqual(text, 'Title\nby Someone\n\nFirst line & more.\n\x1c000Picture\nEnd')
         self.assertNotIn('<', text)
         # a picture whose texture the game data does not have is left out, as the original leaves it out
-        text, pictures = prepare_books.reduce_markup(source, lambda src, w, h: None)
+        text, pictures = prepare_books.reduce_markup(source, lambda src, w, h, align: None)
         self.assertEqual((text, pictures), ('Title\nby Someone\n\nFirst line & more.\n\nEnd', 1))
 
     def test_readable_books_only_sorted_with_words(self):
@@ -104,6 +105,31 @@ class BookStageTests(unittest.TestCase):
         flags = {}
         entries(payload, flags)
         self.assertEqual(flags, {'bk_old': False})
+
+    def test_a_writs_seal_is_drawn_in_its_text(self):
+        # BOOK-PICTURE-MARKER-SHOWN-67 (v0.0.76-dev3): the Morag Tong writs' markup (a scroll: its last lines, the
+        # centred seal at 96 x 96) gives the seal's inline line, centred as its DIV says, on a scroll's paper; up to
+        # v0.0.76-dev2 it was a card line ('\x1c000Picture') and the seal was never drawn on the page
+        import book_pictures
+        import prepare_books
+        art = {'bookart/moragtong.tga': b'seal'}
+
+        class Art:
+            exists = art.__contains__
+
+            @staticmethod
+            def read(path):
+                return art[path]
+        markup = (b'The afore-mentioned personage.<BR>\r\n<BR>\r\n<DIV ALIGN="CENTER">\r\n'
+                  b'<IMG SRC="MoragTong.tga" WIDTH="96" HEIGHT="96"><BR>')
+        raw = record('TES3', sub('HEDR', b'\0' * 300)) + book(b'writ_test', b'Writ', markup, scroll=1)
+        pictures = prepare_books.Pictures(Art, {'maps': []})
+        books, _ = prepare_books.books_of(raw, pictures)
+        self.assertEqual(books[0][2], 'The afore-mentioned personage.\n\n\x1d000096096CPicture')
+        self.assertEqual(book_pictures.inlines_of(books[0][2]), [(0, 'Picture', 96, 96, 'C')])
+        self.assertEqual(book_pictures.cards_of(books[0][2]), [])
+        self.assertEqual((pictures.inline, pictures.papers), ({'bookart/moragtong.tga': (96, 96)},
+                                                              {'bookart/moragtong.tga': {1}}))
 
     def test_overlong_book_is_left_out(self):
         import prepare_books

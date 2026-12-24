@@ -41,6 +41,23 @@ class FrameWaitNativeTests(unittest.TestCase):
             self.assertIn('switch off: 3 seeks reached the library, 3 asked, 0 kept', run.stdout)
             self.assertIn('seek same ok', run.stdout)
 
+    def test_a_run_of_long_frames_is_summed_up(self):
+        """CONSOLE-LONG-FRAME-FLOOD-76: an isolated long frame prints whole and nothing more (ARRIVAL-LONG-FRAME-DEV6-59);
+        a run prints its first frame whole, a summary line every 5 s and a closing line (32 frames of 500 to 750 ms:
+        6 console lines, not 64); another map, a hitch of twice the run's worst and a frame chim spikes asked for
+        print whole."""
+        with tempfile.TemporaryDirectory() as scratch:
+            exe = Path(scratch) / 'long-frame-check'
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Wextra', '-Werror', '-fsanitize=undefined',
+                                    '-fno-sanitize-recover=all', '-I' + str(SOURCE),
+                                    str(ROOT / 'tests/aga_longframe_test.c'), str(SOURCE / 'aw_longframe_rules.c'),
+                                    '-o', str(exe)],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn('long frame runs ok', run.stdout)
+
 
 class FrameWaitSourceTests(unittest.TestCase):
     def read(self, name):
@@ -79,6 +96,31 @@ class FrameWaitSourceTests(unittest.TestCase):
         self.assertIn('"%s | %s%s%s\\n", line, waits', spike)
         self.assertIn('waits in %lu frames', spike)
         self.assertIn('{"disk", "c2p", "vbl"}', spike)
+
+    def test_long_frame_lines_follow_the_run_rule(self):
+        # CONSOLE-LONG-FRAME-FLOOD-76: the three "Long frame" lines print only when the run rule (aw_longframe.h) says
+        # the frame prints whole, after the run's own line; no line prints by the frame's length alone any more; the
+        # spike line of chim spikes MS keeps its own threshold
+        spike = self.read('aw_spike.c')
+        frame = spike[spike.index('void AW_SpikeFrame (void)'):]
+        frame = frame[:frame.index('\n}\n')]
+        self.assertTrue('#include "aw_longframe.h"' in spike, 'aw_spike.c does not include the run rule')
+        self.assertTrue('typedef char\t\tlongrun_slots_fit[AW_SP_SLOTS <= AW_LONGRUN_SLOTS ? 1 : -1];' in spike,
+                        'aw_spike.c does not check that its stages fit the run sums')
+        self.assertTrue('whole = AW_LongFrameRun (&longrun, now, dt, (long)host_framecount, ms >= AW_SPIKE_LONG_MS,\n'
+                        '\t\t\tthreshold > 0 && ms >= threshold, sv.active ? sv.name : "-", frame_time, slot_name, '
+                        'AW_SP_SLOTS,' in frame, 'AW_SpikeFrame does not ask the run rule')
+        self.assertEqual(frame.count('AW_SPIKE_LONG_MS'), 1, 'a "Long frame" line prints by the frame length alone')
+        run_line = frame.index('Con_Printf ("%s\\n", runline);')
+        stages = frame.index('Con_Printf ("Long frame %d ms f%ld stages:%s\\n"')
+        self.assertLess(run_line, stages)
+        for guard in ('if (whole)\n\t{\n\t\tchar st[200];', 'if (whole && (threshold <= 0 || ms < threshold))',
+                      'if (whole && traced)'):
+            self.assertTrue(guard in frame, 'a "Long frame" line without the run rule: ' + guard)
+        spike_line = frame.index('Con_Printf ("%s | %s%s%s\\n", line, waits')
+        self.assertTrue('if (ms >= threshold)' in frame[stages:spike_line], 'the spike line lost its own threshold')
+        make = (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8')
+        self.assertTrue(' aw_longframe_rules.c aw_spike.c ' in make, 'the Makefile does not build the run rule')
 
     def test_host_stubs_in_step(self):
         header = self.read('aw_spike.h')

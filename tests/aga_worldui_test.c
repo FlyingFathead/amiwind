@@ -76,6 +76,9 @@ static int story_menus;
 int AW_StoryMenus(void){return story_menus;}
 int AW_WorldUIOpenPanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void));
 int AW_WorldUIOpenMenuPanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void),int menu);
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76: the panel at the title (aw_statswin.h AW_WorldUIOpenTitlePanel), title_panel_test */
+int AW_WorldUIOpenTitlePanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void),
+                             int return_to);
 void AW_WorldUIClose(void);
 static void menu_panel_draw(void){}
 static int menu_panel_key(int key,int x,int y){(void)key;(void)x;(void)y;return 1;}
@@ -1613,6 +1616,33 @@ static void journal_index_centred(const char *out,const char *layout){
  * number and "of N"; it holds the panel's keys (the arrows, the digits, the first replacing the 1, held at the most),
  * the slider follows the held button, Esc is its Cancel (the panel stays), Enter and OK call the callback with the
  * count after it closed; closing the panel closes it. On the engine before v0.0.74-dev8 there is no such box. */
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76: a panel at the title (the script browser typed in the title's console): refused in
+ * play and over another window; with no game it opens on the world windows' keys; Esc gives the keys back to the
+ * console, or to the title menu; it closes when a game starts; the next panel in play keeps the in-play rule */
+static int title_closes;
+static void title_closed(void){title_closes++;}
+static void title_panel_test(void){
+    char was[sizeof sv.name];int active=sv.active;
+    memcpy(was,sv.name,sizeof was);
+    key_dest=key_game;
+    assert(!AW_WorldUIOpenTitlePanel(menu_panel_draw,menu_panel_key,title_closed,key_console));   /* a game in play */
+    sv.active=0;key_dest=key_console;
+    assert(AW_WorldUIOpenTitlePanel(menu_panel_draw,menu_panel_key,title_closed,key_console) && AW_WorldUIActive());
+    assert(key_dest==key_menu && AW_WorldUIDraw() && AW_WorldUIActive());
+    assert(!AW_WorldUIOpenTitlePanel(menu_panel_draw,menu_panel_key,title_closed,key_console));    /* one at a time */
+    AW_WorldUIKey(K_ESCAPE,1);
+    assert(!AW_WorldUIActive() && title_closes==1 && key_dest==key_console);
+    key_dest=key_menu;
+    assert(AW_WorldUIOpenTitlePanel(menu_panel_draw,menu_panel_key,title_closed,key_menu));
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive() && title_closes==2 && key_dest==key_menu);
+    key_dest=key_console;
+    assert(AW_WorldUIOpenTitlePanel(menu_panel_draw,menu_panel_key,title_closed,key_console));
+    sv.active=1;assert(!AW_WorldUIDraw() && !AW_WorldUIActive() && title_closes==3);              /* a game starts */
+    /* the next panel in play is an ordinary one again: a scene change closes it, its keys go back to the game */
+    key_dest=key_game;assert(AW_WorldUIOpenPanel(menu_panel_draw,menu_panel_key,NULL));
+    strcpy(sv.name,"elsewhere");assert(!AW_WorldUIDraw() && !AW_WorldUIActive() && key_dest==key_game);
+    memcpy(sv.name,was,sizeof was);sv.active=active;key_dest=key_game;
+}
 static void count_box_panel_test(void){
     key_dest=key_game;story_restricted=0;story_menus=0;
     assert(!AW_WorldUICountBox("Create Tonic?",3,count_ok) && !AW_WorldUICountBoxOpen());   /* no panel */
@@ -1982,6 +2012,7 @@ int main(int argc,char **argv){
     AW_WorldUIClose();key_dest=key_game;
     assert(!AW_WorldUIOpenPanel(menu_panel_draw,menu_panel_key,NULL));            /* any other panel: the full rule */
     story_restricted=0;story_menus=0;key_dest=key_game;
+    title_panel_test();
     count_box_panel_test();
     count_box_ask_test();
     count_box_over_test();

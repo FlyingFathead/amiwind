@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save sixth_house_orders: to Raesa Pullia at Fort Buckmoth, the patrol's report, the cave called Ilunibi near Gnaar Mok and Dagoth Gares, kept over raesa_report
+#% title: Raesa Pullia's report
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

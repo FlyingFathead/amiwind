@@ -39,6 +39,11 @@ int AW_IconHoldsItem(const aw_icon_t *slot,const char *id);
  * the equipped backdrop; else the item's own), held apart from its plain picture */
 int AW_IconLoadItemWorn(aw_icon_t *slot,const char *id);
 int AW_IconHoldsItemWorn(const aw_icon_t *slot,const char *id);
+/* ALCHEMY-WINDOW-V2-ICONS-74: an item's picture in a caller's own slot, as the barter window's cells draw theirs: read
+ * once for the item (AW_IconLoadItem; nothing read while the slot holds it), centred on black in the SLOT_W x SLOT_H
+ * place at X, Y (AW_IconDrawFit). 1 drawn; 0 none (no picture, or the pictures off: aw_hud_icons 0, as the inventory's
+ * rows), the place left as it was. */
+int AW_IconItemSlot(aw_icon_t *slot,const char *id,int x,int y,int slot_w,int slot_h);
 /* Statistics for the cost check (dbg/console aw_icons): table lookups and
  * picture reads since start, failed lookups; HUD box time per method
  * (0 placeholders, 1 original icons). */

@@ -289,6 +289,40 @@ int main(int argc,char **argv){
      AW_SpellStoreForget(120);got=AW_SpellStoreRegenRate(120,NULL);P("regen forgotten %d count %d\n",got,AW_SpellStoreRegenCount());
      P("regen none %d\n",AW_SpellStoreRegenRate(107,NULL));
      AW_SpellStoreRegenCounts(rc);P("regen counts %lu %lu %lu\n",rc[0],rc[1],rc[2]);}
+    /* SPELL-EFFECTS-57: Cure Corprus Disease (OpenMW 0.53 spelleffects.cpp 451-453, 1208-1228): after two worsenings
+     * the cure undoes the drains three times and the fortifications once; the spell stays in the list, spent: no more
+     * worsening, an AddSpell changes nothing, a save keeps it, a RemoveSpell undoes nothing more */
+    {aw_actor_t *k=AW_ActorGet(130,row,1),*p2;int cured,ok;static unsigned char pb[4096];
+     minutes=10000;AW_SpellStoreAdd(k,corprus);
+     minutes+=1440;AW_SpellStoreCorprusTick(k,minutes);minutes+=1440;AW_SpellStoreCorprusTick(k,minutes);
+     stats("cc 2",k);
+     cured=AW_SpellStoreCureCorprus(k);
+     P("cc cure %d has %d applied %d spent %d kept %d active %d\n",cured,AW_ActorHasSpell(k,corprus),
+       AW_ActorSpellApplied(k,corprus),AW_ActorSpellSpent(k,corprus),AW_SpellStoreCorprusOf(130,corprus,NULL),
+       AW_SpellStoreActive(k,corprus));
+     stats("cc cured",k);
+     cured=AW_SpellStoreCureCorprus(k);minutes+=3*1440;
+     {int t=AW_SpellStoreCorprusTick(k,minutes);P("cc again %d tick %d\n",cured,t);}
+     ok=AW_SpellStoreAdd(k,corprus);P("cc add %d spent %d\n",ok,AW_ActorSpellSpent(k,corprus));stats("cc added",k);
+     nr=AW_ActorStateExportRecords(rec,sizeof(rec));AW_ActorStateImport(NULL,0);
+     ok=AW_ActorStateImportRecords(rec,nr);k=AW_ActorGet(130,row,0);
+     P("cc loaded %d spent %d has %d\n",ok,AW_ActorSpellSpent(k,corprus),AW_ActorHasSpell(k,corprus));stats("cc after load",k);
+     ok=AW_SpellStoreRemove(k,corprus);P("cc removed %d has %d spent %d\n",ok,AW_ActorHasSpell(k,corprus),AW_ActorSpellSpent(k,corprus));
+     stats("cc gone",k);
+     /* the player's: kept in the AWPL block as spent */
+     p2=AW_ActorPlayer();AW_SpellStoreAdd(p2,corprus);cured=AW_SpellStoreCureCorprus(p2);
+     np=AW_ActorPlayerSpellsExport(pb,sizeof(pb));AW_ActorStateImport(NULL,0);p2=AW_ActorPlayer();
+     ok=AW_ActorPlayerSpellsImport(pb,np);
+     P("cc player %d import %d spent %d has %d applied %d\n",cured,ok,AW_ActorSpellSpent(p2,corprus),
+       AW_ActorHasSpell(p2,corprus),AW_ActorSpellApplied(p2,corprus));
+     /* a base list's Corprus, acting since the spawn: undone once, then spent with a change of its own */
+     {int own=AW_ActorFind("own_npc");aw_actor_t *o=AW_ActorGet(131,own,1);
+      stats("cc own spawn",o);cured=AW_SpellStoreCureCorprus(o);
+      P("cc own cure %d has %d spent %d kept %d\n",cured,AW_ActorHasSpell(o,corprus),AW_ActorSpellSpent(o,corprus),
+        AW_SpellStoreCorprusOf(131,corprus,NULL));
+      stats("cc own cured",o);AW_SpellStoreRemove(o,corprus);P("cc own removed has %d\n",AW_ActorHasSpell(o,corprus));
+      stats("cc own gone",o);}
+     P("cc count %lu\n",AW_SpellStoreCorprusCured());}
     AW_ActorStateClose();free(file);return 0;
 }
 '''
@@ -424,7 +458,10 @@ class EngineTests(unittest.TestCase):
                         'corprus removed', 'corprus gone', 'own flag', 'own spawn', 'own cure', 'own cured',
                         'own removed', 'own back', 'own again', 'block spawn', 'player flag', 'spawn counts',
                         'regen kept', 'regen tick', 'regen upto', 'regen removed', 'regen back', 'regen load',
-                        'regen after load tick', 'regen dead tick', 'regen forgotten', 'regen none', 'regen counts'):
+                        'regen after load tick', 'regen dead tick', 'regen forgotten', 'regen none', 'regen counts',
+                        'cc 2', 'cc cure', 'cc cured', 'cc again', 'cc add', 'cc added', 'cc loaded', 'cc after load',
+                        'cc removed', 'cc gone', 'cc player', 'cc own spawn', 'cc own cure', 'cc own cured',
+                        'cc own removed', 'cc own gone', 'cc count'):
                 if line.startswith(key + ' ') and key not in cls.out:
                     cls.out[key] = line[len(key) + 1:]
                     break
@@ -575,6 +612,58 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.out['regen none'], '0')
         self.assertEqual(self.out['regen counts'], '0 0 1')
 
+    # SPELL-EFFECTS-57: Cure Corprus Disease, by OpenMW 0.53 (spelleffects.cpp 451-453 purgeEffect of the Corprus
+    # effect, 1208-1228 its removal; activespells.cpp 651-662, 612-628: the spell's active entry kept with no effects)
+    def test_cure_corprus_undoes_its_effects_and_keeps_the_spell(self):
+        # two worsenings: Strength 50 + 1 + 2, Intelligence 51 - 3, Willpower 52 - 3, Speed 59 (its own list's Fortify
+        # Speed 5 from its spawn, the hook being set) - 3
+        self.assertEqual(self.out['cc 2'], 'str 53/50 int 48 wil 49 luck 57 spd 56 skill5 15/15 health 50/50 '
+                                           'fatigue 100/100')
+        # the drains come back three times (once and once per worsening), the fortifications once: the worsenings'
+        # Strength stays; the spell stays in the list, spent, its worsening no longer kept; GetSpellEffects still 1
+        self.assertEqual(self.out['cc cure'], '1 has 1 applied 0 spent 1 kept -1 active 1')
+        self.assertEqual(self.out['cc cured'], 'str 52/50 int 51 wil 52 luck 57 spd 59 skill5 15/15 health 50/50 '
+                                               'fatigue 100/100')
+        # cured again: nothing; three game days on: no worsening; an AddSpell of it: nothing changes
+        self.assertEqual(self.out['cc again'], '0 tick 0')
+        self.assertEqual(self.out['cc add'], '1 spent 1')
+        self.assertEqual(self.out['cc added'], self.out['cc cured'])
+
+    def test_cured_corprus_saved_and_removed(self):
+        # the record's block keeps the spent spell (a change value of its own, 3); a RemoveSpell after it takes the
+        # spell out and undoes nothing more; the player's own block keeps it the same
+        self.assertEqual(self.out['cc loaded'], '1 spent 1 has 1')
+        self.assertEqual(self.out['cc after load'], self.out['cc cured'])
+        self.assertEqual(self.out['cc removed'], '1 has 0 spent 0')
+        self.assertEqual(self.out['cc gone'], self.out['cc cured'])
+        self.assertEqual(self.out['cc player'], '1 import 1 spent 1 has 1 applied 0')
+
+    def test_cure_corprus_of_a_base_list(self):
+        # a character whose own list holds Corprus from its spawn: undone once (no worsening yet), spent with a change
+        # of its own, still in the list; a RemoveSpell then undoes nothing more
+        self.assertEqual(self.out['cc own spawn'], self.out['own spawn'])
+        self.assertEqual(self.out['cc own cure'], '1 has 1 spent 1 kept -1')
+        self.assertEqual(self.out['cc own cured'], 'str 50/50 int 51 wil 52 luck 47 spd 59 skill5 15/15 health 50/50 '
+                                                   'fatigue 100/100')
+        self.assertEqual(self.out['cc own removed'], 'has 0')
+        self.assertEqual(self.out['cc own gone'], self.out['cc own cured'])
+        self.assertEqual(self.out['cc count'], '3')
+
+    def test_landing_cures_corprus(self):
+        # the landing carries the effect out at once, before any resistance, with its hit as it lands (OpenMW
+        # applyMagicEffect 1351-1358), and ends a cast Corprus effect too
+        host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8', errors='replace')
+        land = host[host.index('int AW_MwscriptLandFrom('):]
+        land = land[:land.index('\n}\n')]
+        i = land.index('if(e[i].effect==AW_EFFECT_CURE_CORPRUS){')
+        branch = land[i:land.index('continue;', i)]
+        self.assertIn('AW_SpellStoreCureCorprus(a)', branch)
+        self.assertIn('AW_EffectsEnd(a,a->reference,AW_EFFECT_CORPRUS)', branch)
+        self.assertIn('k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);', branch)
+        self.assertLess(i, land.index('AW_CastResistEffects('))
+        self.assertIn('#define AW_EFFECT_CURE_CORPRUS 71', (SRC / 'aw_spellstore.h').read_text(encoding='utf-8'))
+        self.assertIn('AW_SpellStoreCorprusCured()', host[host.index('void AW_MwscriptResistReport(void){'):])
+
     def test_host_ticks_the_regenerations_and_rebuilds_them_at_a_load(self):
         host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8', errors='replace')
         self.assertIn('if(AW_SpellStoreRegenCount())regen_tick(dt);', host)
@@ -590,6 +679,53 @@ class EngineTests(unittest.TestCase):
         combat = (SRC / 'aw_combat.c').read_text(encoding='utf-8')
         self.assertIn('int AW_CombatSlotRestore(edict_t *e,float health,float fatigue,float magicka,float magicka_max) {',
                       combat)
+
+
+class StartSpellsGuard(unittest.TestCase):
+    """PLAYER-START-SPELLS-NOT-KNOWN-61 (SPELL-EFFECTS-57), a guard on what is in source since v0.0.61: the player made
+    at character creation knows what the original gives (OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp buildPlayer
+    and autocalcspell.cpp autoCalcPlayerSpells): the race's powers and abilities, the birthsign's spells, and the
+    class's and the skills' starting spells; a change of race, birthsign or class takes the old ones away, and a loaded
+    game or a New Game applies them again. One difference is kept on purpose: OpenMW empties the whole list first, here
+    only the default player record's own abilities (1) and powers (5) go, so a spell a saved game or a script added
+    stays (PLAYER-SPELLS-NOT-SAVED-70). It passes on the base; it fails when one of those parts goes."""
+
+    def setUp(self):
+        host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8')
+        body = host[host.index('static void creation_spells(aw_actor_t *a){'):]
+        self.spells = body[:body.index('\n}\n')]
+        self.host = host
+
+    def test_race_birthsign_class_and_skills(self):
+        s = self.spells
+        race = s.index('n+=AW_StatRaceSpells(t,tb,AW_StatIdHash(aw_races[aw_character.race].id),want+n,AWS_SPELLS-n);')
+        birth = s.index('n+=AW_StatBirthSpells(t,tb,AW_StatIdHash(aw_births[aw_character.birth].id),want+n,AWS_SPELLS-n);')
+        start = s.index('int k=start_spells(want,nrace,want+n,')
+        self.assertLess(race, birth)
+        self.assertLess(birth, start)
+        self.assertIn('nrace=n;', s[race:birth])   # the race's own spells count apart for the starting spells' rule
+        self.assertIn('for(i=0;i<n;i++)if(!AW_ActorHasSpell(a,want[i]))AW_ActorAddSpell(a,want[i]);', s)
+        # the class and the skills: the original's rule in the pure part (aw_cast_rules.c, its harness in
+        # test_mwscript.py)
+        self.assertIn('AW_CastStartSpells(', c_part(self.host, 'static int start_spells('))
+
+    def test_a_change_takes_the_old_ones_away_and_a_load_applies_again(self):
+        s = self.spells
+        self.assertIn('if(applied_epoch!=AW_ActorStateEpoch()){applied_race=applied_birth=applied_class=-2;applied_n=0;}', s)
+        self.assertIn('}else for(i=0;i<applied_n;i++){for(j=0;j<n && want[j]!=applied[i];j++);'
+                      'if(j==n)AW_ActorRemoveSpell(a,applied[i]);}', s)
+        # the first time: only the default record's own abilities and powers that are not wanted, never a spell the
+        # record's changes hold
+        self.assertIn('for(c=0;c<a->nspells;c++)if(a->spells[c].spell==held[i] && a->spells[c].change>0)added=1;', s)
+        self.assertIn('(type==1 || type==5)', s)
+        # it runs whenever the player's record is read
+        self.assertIn('creation_spells(a);', c_part(self.host, 'static aw_actor_t *player_record(void){'))
+
+
+def c_part(text, head):
+    """The function of TEXT that starts with HEAD, to its closing brace at the start of a line."""
+    body = text[text.index(head):]
+    return body[:body.index('\n}\n')]
 
 
 if __name__ == '__main__':

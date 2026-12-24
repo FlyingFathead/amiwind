@@ -57,6 +57,15 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
     (void)cost;assert(caster==NULL);
     return AW_MwscriptLand(target,e,m,n,range,source);
 }
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: a Touch or Target landing at once bursts its area effects around the one it
+ * reached (aw_cast.c burst), a pass over the server's edicts: the traps here have no area, so no look is asked and no
+ * edict is read (none are here; the burst itself is tests/test_magic_parity.py AreaBurstTests') */
+server_t sv;
+int pr_edict_size;
+eval_t *GetEdictFieldValue(edict_t *ed,char *field){(void)ed;(void)field;return NULL;}
+vec_t Length(vec3_t v){(void)v;return 0;}
+static int area_looks;
+int AW_MagicAreaLook(const float at[3],int mgef,float feet){(void)at;(void)mgef;(void)feet;area_looks++;return 0;}
 static void show(const char *what){
     int i,j;
     printf("%s:",what);
@@ -76,5 +85,6 @@ int main(void){
     /* a spell the table does not hold: nothing lands, the trap is still spent by the caller (AW_TrapSpring) */
     printf("unknown %d\n",trap_cast("no such trap"));show("unknown lands");
     printf("lookups %d\n",lookups);
+    printf("area looks %d\n",area_looks);
     return 0;
 }

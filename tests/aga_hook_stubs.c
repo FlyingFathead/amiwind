@@ -708,6 +708,10 @@ WEAK int AW_DialResultOrigin(char *topic,int size,long *entry){(void)topic;(void
 WEAK int aw_logtofile_open;
 WEAK void AW_LogToFileFrame(void){}
 WEAK void AW_LogToFileQuit(void){}
+/* aw_route.c: dbg route, off in fixtures that link host.c without it (the frame's pointer test, NULL: nothing runs;
+ * DBG-INTERACT-ROUTES-73) */
+#include "aw_route.h"
+WEAK void (*aw_route_frame)(void);
 /* DBG-MENUSPEED-75: dbg menudelay's scripted input (aw_menudelay.c): a fixture without it gives every input at once,
  * as the delay off does, through the same entry points (a fixture without the mouse's entry point moves nothing) */
 #pragma weak IN_AWMouseEvent
@@ -756,6 +760,7 @@ WEAK byte *(*aw_journal_palette)(void);
  * none */
 WEAK byte *(*aw_reader_palette)(void);
 WEAK int AW_ConsoleCharWidth(void){return 8;}
+WEAK int AW_ConsoleCharHeight(void){return 8;}   /* DBG-SCREEN-REPORT-73: the line of keys recorded as drawn */
 WEAK void AW_ConsoleCharacter(int x,int y,int c){(void)x;(void)y;(void)c;}
 WEAK int AW_UIInk(int k){static const int entry[3]={240,236,253};return k>=0 && k<3?entry[k]:-1;}
 WEAK void AW_UIInksShown(const unsigned long *rgb,int n){(void)rgb;(void)n;}
@@ -775,3 +780,7 @@ WEAK int AW_UIReadingMeasure(int size,const char *text,int *ink_left,int *ink_wi
 WEAK int AW_UIReadingText(int size,int x,int base,const char *text,int color)
 {(void)size;(void)x;(void)base;(void)text;(void)color;return 0;}
 WEAK int AW_UIBaseline(void){return 10;}
+/* DBG-SCREEN-REPORT-73: the count box over the loot window (aw_worldui.c): the strip's part of the screen report
+ * (aw_cstrip.c AW_CStripScreen) asks whether one is up; a fixture without aw_worldui.c has none */
+#include "aw_statswin.h"
+WEAK int AW_WorldUICountBoxOverCount(void){return 0;}

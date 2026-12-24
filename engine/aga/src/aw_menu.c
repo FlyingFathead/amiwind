@@ -121,7 +121,7 @@ static int tab,focus;
 enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOGUE,ROW_AIMED,ROW_NPC,ROW_OBJECTS,
     ROW_AUTOSAVE,ROW_FOG,ROW_FOG_AUTO,ROW_FAR,ROW_PHOTO,ROW_AREA,ROW_METHOD,ROW_BUFFER,ROW_MEMORY,ROW_GRAPHICS,ROW_CURSOR,
     ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY,ROW_STREAM,
-    ROW_FOG_ROWS,ROW_CACHE_PEEK};
+    ROW_FOG_ROWS,ROW_CACHE_PEEK,ROW_ALCHEMY};
 /* Mouse cursor (CURSOR-MW-58): Morrowind's own pointer or AmiWind's, beside the crosshair's choices.
  * Always use best attack (BEST-ATTACK-OPTION-62): the original's Preferences setting, the same saved value as the
  * console's aw_combat_best_attack and dbg combat bestattack (aw_combat.c); on by default (an AmiWind default).
@@ -134,14 +134,17 @@ enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOG
  * Console stream (DEBUG-TEXT-STREAM-SWITCH-73), the last row: On (the default), Off or Silent, the same saved value as
  * the console's dbg consolestream (console.c Con_StreamLevel 2/1/0): off, no console text nobody asked for, over the
  * view or in the logs; silent, the replies not shown either, only errors to act on. Enter and Right: the next one
- * down (On, Off, Silent, On); Left: the other way. */
+ * down (On, Off, Silent, On); Left: the other way.
+ * Alchemy window (ALCHEMY-WINDOW-V2-ICONS-74), after Topic colours: Text (0, the default: the apparatus and the chosen
+ * ingredients as lines) or Pictures (1: in boxes with their pictures, as the original's window), the same saved value
+ * as the console's aw_alchemy_layout (aw_alchemy.c); any key switches; the window opened next shows it. */
 int Con_StreamLevel(void);
 void Con_StreamSet(int level);
 /* No reading font row (READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75, the maintainer's decision of 2026-12-21): books, scrolls,
  * notes and the journal always draw font option 2, the reading font at 16 coverage levels; the old font (option 1) is
  * the console's only, for one session (aw_reading_font 1, dbg ui readingfont 1; aw_ui.c), never saved. */
 static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_CURSOR,ROW_FRAME,ROW_FONT,
-    ROW_VOICE,ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,
+    ROW_VOICE,ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_ALCHEMY,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,
     ROW_DIFFICULTY,ROW_STREAM};
 /* Fog in large rooms and the indoor fog distance (LARGE-ROOM-FOG-SETTING-64): aw_fog_large_rooms (on by default) and
  * aw_fog_distance_interior (arrows 10 units, Shift 1; Enter steps 150, 300, 540, 1000), both saved (aw_fog.c); the
@@ -474,6 +477,7 @@ static void prefs_video_change(int id,int direction,int enter){
     case ROW_LABELS:AW_SceneUIOption(3,1);break;   /* two settings: any key switches (INFO-BOX-TEXT-CUT-62) */
     case ROW_BEST:Cvar_SetValue("aw_combat_best_attack",Cvar_VariableValue("aw_combat_best_attack")?0:1);break;
     case ROW_PLANTS:Cvar_SetValue("aw_plant_pick",Cvar_VariableValue("aw_plant_pick")?0:1);break;
+    case ROW_ALCHEMY:Cvar_SetValue("aw_alchemy_layout",Cvar_VariableValue("aw_alchemy_layout")?0:1);break;
     case ROW_AUTOSAVE:if(enter)AW_SetAutosaveCount((AW_AutosaveCount()+1)%17);else AW_SetAutosaveCount(AW_AutosaveCount()+direction);break;
     case ROW_DIFFICULTY:{
         int d=(int)Cvar_VariableValue("aw_difficulty");
@@ -779,6 +783,7 @@ static void prefs_video_line(int id,char *line){
     case ROW_DIALOGUE:sprintf(line,"Dialogue style: %ld",(long)AW_UIDialogueMethod());break;
     case ROW_TEXTBOX:sprintf(line,"Text box: type %ld",(long)AW_UITextBoxType());break;
     case ROW_TOPICS:strcpy(line,AW_DialTopicColours()?"Topic colours: On":"Topic colours: Off");break;
+    case ROW_ALCHEMY:strcpy(line,Cvar_VariableValue("aw_alchemy_layout")?"Alchemy window: Pictures":"Alchemy window: Text");break;
     case ROW_AIMED:strcpy(line,AW_SceneUIOption(0,0)?"Aimed NPC names: On":"Aimed NPC names: Off");break;
     case ROW_NPC:sprintf(line,"NPC: %s",places[AW_SceneUIOption(1,0)-1]);break;
     case ROW_OBJECTS:sprintf(line,"Objects: %s",places[AW_SceneUIOption(2,0)-1]);break;

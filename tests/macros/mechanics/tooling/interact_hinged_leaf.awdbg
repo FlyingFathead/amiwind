@@ -1,0 +1,45 @@
+#% macro 1
+#% what: dbg tp id and dbg interact measure the wooden door to the skull's room in Andrano Ancestral Tomb by its leaf as it stands now, not the square its room keeps round the hinge, and the use opens it
+#% title: A hinged door by its leaf
+#% feature: tooling
+#% register: DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74
+#% todo: DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, waypoint
+#% start: map seyda
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 656 1217 3312 ref 332329 object in_velothismall_ndoor_01
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 678 1243 3328 facing 221 tilt -24
+#% expect: loaded; map ri8c361151ce; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (engine/aga/src/aw_hinged_door.c AW_HingedDoorBox, asked first by
+# aw_interact.c measure and aw_tpplaces.c measure_box). On the v0.0.74-dev5 image dbg interact on the wooden door to the
+# skull's room in Andrano Ancestral Tomb (in_velothismall_ndoor_01, reference 332329, its hinge at local 656 1217 3312)
+# measured it by its room placement's box, the square round the hinge that holds every pose (x 624..688,
+# y 1185..1249), so from beside the doorway, at local 678 1243 3328 (facing SW 221, tilt -24, the second place row),
+# it was judged 0 from the eye, aimed over the square and the use met the wall. Now both commands measure its leaf as
+# it stands now (shut: x 624..656, y 1215..1217, z 3312..3360). Before the fix the second wait of each step below
+# timed out ("the box: its room placement").
+# 1. dbg tp id ref 332329: into the tomb, stood in reach of the leaf, the door's use reach (56).
+# 2. dbg interact ref 332329: faced at the leaf, used; the door turns open.
+call smoke/hors_new_game
+dbg god on
+dbg tp id ref 332329
+waitfor line "dbg tp id: facing door " timeout 120
+waitfor line "the box: its leaf as it stands now" timeout 1
+waitfor loaded timeout 60
+waitfor map ri8c361151ce timeout 30
+sleep 1
+dbg pos
+echo hinged leaf step 1: in reach of the leaf
+dbg screenshot interact_hinged_leaf_reach
+dbg interact ref 332329
+waitfor line "interact: reached door " timeout 60
+waitfor line "the box: its leaf as it stands now" timeout 1
+waitfor line "interact: done" timeout 60
+sleep 2
+dbg pos
+echo hinged leaf step 2: the door used
+dbg screenshot interact_hinged_leaf_used

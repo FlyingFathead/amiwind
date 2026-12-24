@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save bonebiter_orders: into the Urshilaku burial caverns, the wraith of Sul-Senipul fought and the Bonebiter Bow taken from its body, kept over bonebiter
+#% title: The Bonebiter Bow
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

@@ -1,0 +1,23 @@
+#% macro 1
+#% what: A save and load equivalence point of a rung (LABEL): one echo line in a run of the library; a session written with --equiv straight or --equiv reload runs its variant in its place
+#% feature: saves
+#% register: none
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 5
+#% last-pass: unrecorded
+#% args: LABEL
+#% end
+# Called as `call mechanics/saves/equiv_point LABEL` from a rung, at a stage boundary where a player could save, with
+# LABEL 1 to 17 of a-z 0-9 - _ (SAVE-LOAD-EQUIVALENCE-REGRESSION-76; tests/macros/README.md "Save and load
+# equivalence"). In a run of the library it prints one line and changes nothing. A session written with --equiv
+# (tools/macro_library.py session NAME --equiv straight|reload, tools/engine_smoke.py --macro NAME --equiv ...) puts the
+# body of mechanics/saves/equiv_point_straight or mechanics/saves/equiv_point_reload in this file's place: the state
+# listed entry by entry at the point, right after it and a few seconds later, straight or around a save and its load.
+# tools/save_equivalence.py compares the two runs.
+echo save equivalence point $1 off in this run

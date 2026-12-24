@@ -342,6 +342,10 @@ def add_legacy_area_group(p):
                    help='How the engine sends positions (tools/coord_range.py, CHIM-FRAME-COORD-RANGE-33): wide (default '
                         'since v0.0.36) = 24 bits of 1/256 units, +/-32,768 (all of Vivec in one CHIM frame); narrow = '
                         "Quake's 1/8-unit shorts, +/-4,096 (the method before v0.0.36; refuses areas wider than +/-4,000)")
+    # the surface extent limit and the surface route of config/surface-extent-models.json (tools/surface_extent.py,
+    # ENGINE-SURFACE-EXTENT-67): --surface-extent, --surface-route, --surface-density, --repeat-bake
+    import surface_extent
+    surface_extent.add_options(p)
     p.add_argument('--engine-experiment', action='append', choices=('widecoord',), metavar='NAME',
                    help='Engine compile switch of the v0.0.36 spike (docs/EXPERIMENTAL_FLAGS.md): widecoord = wide '
                         'coordinates, the default since v0.0.36 (--coord-range wide); kept so older commands still run')

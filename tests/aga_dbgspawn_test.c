@@ -110,8 +110,33 @@ static void how(void){
     assert(AW_SpawnHow("maybe")==-1);
     puts("how passed");
 }
+/* DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74: on the v0.0.74-dev9 image dbg gym spawn estirdalin was refused as having no
+ * model in the build, while the room map of the Balmora Mages Guild (bmmages) carries her with her parts: the actor
+ * table holds no person who lives only in rooms. The refusal says where the id table puts the record. */
+static void miss(void){
+    char out[400];
+    AW_SpawnMissWords("estirdalin",1,1,1,1,"bmmages",out,sizeof(out));
+    assert(!strcmp(out,"dbg spawn: estirdalin is not in the spawnable table: a person that lives only in rooms (map "
+                       "bmmages, 1 placement), its model and parts in the room's own map, which dbg spawn does not read "
+                       "yet; dbg tp id estirdalin goes to it.\n"));
+    assert(!strstr(out,"no model"));
+    AW_SpawnMissWords("imperial guard",1,1,3,1,"bmcaius",out,sizeof(out));
+    assert(!strcmp(out,"dbg spawn: imperial guard is not in the spawnable table: a person with 3 placements (1 in rooms, "
+                       "the first bmcaius); dbg tp id imperial guard goes to it.\n"));
+    AW_SpawnMissWords("ghost_x",1,2,2,2,"ri39b6e74785",out,sizeof(out));
+    assert(strstr(out,"a creature that lives only in rooms (map ri39b6e74785 and others, 2 placements)"));
+    AW_SpawnMissWords("barrel_01",1,3,1,0,"",out,sizeof(out));
+    assert(!strcmp(out,"dbg spawn: barrel_01 is a container by the id table, not a person or creature.\n"));
+    AW_SpawnMissWords("nobody_here",0,0,0,0,"",out,sizeof(out));
+    assert(!strcmp(out,"dbg spawn: nobody_here is no person or creature of the selected games: neither the spawnable "
+                       "table nor the id table holds it.\n"));
+    AW_SpawnMissWords("estirdalin",-1,0,0,0,"",out,sizeof(out));
+    assert(strstr(out,"the id table could not be read"));
+    assert(AW_SpawnMissWords("estirdalin",1,1,1,1,"bmmages",out,20)==19 && strlen(out)==19);   /* cut to its room */
+    puts("miss passed");
+}
 int main(void){
-    labels();order();details();stances();how();
+    labels();order();details();stances();how();miss();
     puts("dbg spawn rules passed");
     return 0;
 }

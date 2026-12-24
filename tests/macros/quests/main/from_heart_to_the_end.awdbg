@@ -1,8 +1,9 @@
 #% macro 1
 #% what: Main quest rung 83 from the save heart_struck: out of Akulakhan's Chamber to Azura in the Facility Cavern, the ending film, her ring placed, kept as mainquest_end, the ring taken, kept as azura_ring
+#% title: Azura and the end
 #% feature: quest-main
 #% register: AZURA-RING-NOT-IN-WORLD-72
-#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
 #% kind: waypoint-assisted
 #% level: A
 #% shortcuts: waypoint
@@ -42,7 +43,13 @@ on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_heart_struck
 call quests/main/seg_walked_door_leg outroad 1 1 197772 ri71c3339d8b "the chamber's door back to the Facility Cavern, reference 197772" r83-outroad-leg1
 call quests/main/seg_azura_end
+# SAVE-LOAD-EQUIVALENCE-REGRESSION-76: the save and load equivalence point "azura" (tests/macros/README.md, "Save and
+# load equivalence"): Azura's ending played, the Ring of Azura placed and enabled by her script, before the kept save;
+# a reload that lets the ring's own script disable it again (MWSCRIPT-CELLCHANGED-ON-LOAD-75) differs in the objects
+# and locals parts; in a run of the library one echo line
+call mechanics/saves/equiv_point azura
 call quests/main/seg_kept_mainquest_end
 call quests/main/seg_take_azura_ring
 call quests/main/seg_kept_azura_ring
+call mechanics/saves/equiv_final azura
 call quests/main/seg_end

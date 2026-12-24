@@ -35,8 +35,49 @@ class CompanionNativeTests(unittest.TestCase):
             'aga_companion_test.c', [SRC / n for n in ('aw_companion.c', 'aw_npcpath.c', 'mathlib.c', 'aw_anim.c')],
             defines=['AW_ANIM_HOST_TEST'], cflags=UBSAN)
 
+    def test_a_follower_keeps_up_on_the_escort_walk(self):
+        # FOLLOWER-FALLS-BEHIND-ON-WALK-74: the escort's last leg in the Lower Waistworks (two runs' player points,
+        # the room's standing room on both levels and the resident where the runs met it,
+        # tests/aga_follow_walk_test.c): at the door the follower is on the player's level and well within the door's
+        # reach of followers (before: held in the corridor's mouth, or down the stairs on the level below), and a
+        # follower held for good says so, with its place, again and again
+        native.NativeSourceTests().compile_run(
+            'aga_follow_walk_test.c', [SRC / n for n in ('aw_companion.c', 'aw_npcpath.c', 'mathlib.c', 'aw_anim.c')],
+            defines=['AW_ANIM_HOST_TEST'], cflags=UBSAN)
+
 
 class CompanionSourceContractTests(unittest.TestCase):
+    def test_the_walk_fixture_judges_by_the_doors_reach(self):
+        # the walk's check is the door's reach of followers (aw_ambient.h; OpenMW's 800 of the original's)
+        self.assertRegex(text('aw_ambient.h'), r'#define AW_FOLLOWER_RANGE\s+200\.0f')
+        self.assertIn('#define AW_FOLLOWER_RANGE_TEST 200.0f',
+                      (ROOT / 'tests' / 'aga_follow_walk_test.c').read_text(encoding='utf-8'))
+
+    def test_the_follow_walks_the_way_and_evades_as_openmw(self):
+        # FOLLOWER-FALLS-BEHIND-ON-WALK-74: OpenMW's follow walks straight at the followed actor only while the way is
+        # clear, else a path to it (aipackage.cpp pathTo: shortcutPath, buildLimitedPath); ours walks the followed
+        # actor's trail then, keeping to that level, and runs obstacle.cpp's check and evade (its 7 directions, kept
+        # in turn as obstacle.cpp intends); keep trying keeps the search's count of failed detours (the flood fill
+        # comes), and every stuck or evade line carries the place
+        companion = code('aw_companion.c')
+        think = companion[companion.index('int AW_FollowThink(aw_follow_t *f,'):]
+        self.assertLess(think.index('trail_note(f,goal);'), think.index('stuck_response(f,e,p,far_now,gap,r)'))
+        self.assertLess(think.index('straight=way_to(f,e,self,goal,sub);'), think.index('obstacle(f,e,r,self,sub,'))
+        self.assertLess(think.index('obstacle(f,e,r,self,sub,'), think.index('AW_PathThink(&f->path,&io,self,sub,'))
+        self.assertIn('leaves_level(was[2]+e->v.mins[2],e->v.origin[2]+e->v.mins[2],sub[2])', think)
+        self.assertIn('static const signed char evade_turn[7]={-4,-8,-12,16,12,8,4};', companion)
+        for value in ('#define OB_STUCK 1.5f', '#define OB_EVADE 1.0f', '#define OB_SAME_SPOT 2'):
+            self.assertIn(value, companion)
+        response = companion[companion.index('static int stuck_response('):companion.index('static int way_to(')]
+        keep = response[response.index('default:'):]
+        self.assertIn('AW_PathResume(&f->path,', keep)
+        self.assertNotIn('AW_PathReset(', keep)
+        self.assertIn('f->evade_dir=6;', companion[companion.index('void AW_FollowStart('):])
+        self.assertIn('void AW_PathResume(aw_path_t *s, int x, int y);', text('aw_npcpath.h'))
+        for line in ('"%s stuck (%s): %s, %s; at %ld %ld %ld, %d away, its search %s\\n"',
+                     '"%s evades (no nearer for a second and a half, evade %d): %s; at %ld %ld %ld, %d away, its search "'):
+            self.assertIn(line, companion)
+
     def test_no_allocation_and_integer_navigation(self):
         for name in ('aw_npcpath.c', 'aw_companion.c'):
             with self.subTest(name=name):

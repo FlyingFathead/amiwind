@@ -146,6 +146,56 @@ long AW_SaveCheckRound(float value,float step);
  * of differing parts (0 all equal, -1 no mark); OUT holds the text (cut at SIZE) */
 int AW_SaveCheckVerdict(char *out,int size,const aw_savecheck_t *mark,const aw_savecheck_t *now);
 
+/* ---- dbg savecheck list LABEL [PART ...] (SAVE-LOAD-EQUIVALENCE-REGRESSION-76): the same parts entry by entry, so a
+ * difference names its part AND its entry (the quest, the item, the actor's reference, the variable). It prints
+ *   dbg savecheck list LABEL: begin
+ *   sc|PART|KEY|FIELD=VALUE FIELD=VALUE ...      one line per entry
+ *   dbg savecheck list LABEL: end, N entries
+ * LABEL names the snapshot (1 to AW_SAVECHECK_LABEL_MAX letters, digits, - and _); the PARTs after it list only those
+ * (the 14 of dbg savecheck and "locals"; none: all 15). tools/save_equivalence.py reads two runs' logs by these lines
+ * and compares them (tests/macros/README.md, "Save and load equivalence"). Nothing is kept or changed: each line is
+ * printed as it is read. An entry that is at its start value is not printed (a global at its start, a local at 0, a
+ * quest index 0), so a missing entry is that start value. The entries, by part (the keys; the fields in the line):
+ *   place      player (map, x y z to the unit, yaw to the degree)
+ *   bars       health, magicka, fatigue (cur, max, whole points)
+ *   character  body, level, attribute:0-7, skill:0-26 (the original's order), special:0-2, books (a digest)
+ *   inventory  item:ID (count, condition and charge to 0.01), inst:SERIAL, slot:N (what it wears), selected
+ *   journal    stage:QUEST (the state block), entry:N (the journal's entries in order), dated:QUESTHASH:STAGE (the
+ *              dated journal), index:QUEST (the scripts' quest index, live)
+ *   globals    state:ID (the state block's globals, the clock's own left out), global:NAME (the scripts' globals, live:
+ *              v= a short or long, f= a float to 0.001), topic:NAME (known), fact:ID, disposition:REF, rank:REF
+ *   objects    ref:REF (the world change list's row: its fields, lock, where, a moved or dropped thing's place to the
+ *              unit), stolen:ITEM:OWNER:FACTION, content:REF:ITEM, pose:REF, harvest (a digest)
+ *   locals     REF:SCRIPT:SLOT (an object's script's value, live: b= its bits, var= its variable's name hash, 0 when the
+ *              compiled file names none), global:SCRIPT:SLOT (a global script's), running:SCRIPT (a global script
+ *              running against its start); the world change list's copies of these are filled only by a save, so
+ *              between saves only the live values tell
+ *   actors     row:REF (the change list's row, as the part's hash), saved:SCENE:REF (the actor block's saved rows),
+ *              here:REF (each actor of the place as it stands now: x y z to the unit, yaw, its health as a share of its
+ *              maximum, -1 unchanged; dead, fighting, following), record:REF (a changed live record: flags, level,
+ *              health/magicka/fatigue current/base, the four behaviour ratings, disposition, whom it fights, a digest of its
+ *              attributes and skills), recitem:REF:ITEM and recspell:REF:SPELL (its items and spells changed)
+ *   levelled   point:REF (the creature's record)          packages  package:REF:KIND (the actor it follows)
+ *   spells     spell:ID, changes (bytes and a digest)
+ *   effects    fx:OWNER:EFFECT:ARG:SOURCE (every owner's active effects: magnitude and the time LEFT in tenths, kind)
+ *   standing   bounty, reputation, faction:ID (rank, expelled, reputation), crime (the last paid crime's number)
+ *   clock      now (minutes since the start, -1 not started)
+ * The cost: nothing while not typed (no memory of its own); typed, one console line an entry (a late game prints some
+ * thousands) and, for the scripts' parts, the names read from the compiled file as the console's other reads do. */
+#define AW_SAVECHECK_LIST_LOCALS AW_SAVECHECK_PARTS   /* the list's fifteenth part, after the 14 */
+#define AW_SAVECHECK_LIST_PARTS (AW_SAVECHECK_PARTS+1)
+#define AW_SAVECHECK_LABEL_MAX 24
+#define AW_SAVECHECK_LIST_LINE 320                     /* one entry's line, cut there */
+/* a list part's name (the 14 parts' names, then "locals"); "" out of range */
+const char *AW_SaveCheckListPartName(int part);
+/* the part a WORD names (any case), -1 none */
+int AW_SaveCheckListPart(const char *word);
+/* 1 when LABEL is a list's label: 1 to AW_SAVECHECK_LABEL_MAX letters, digits, - and _ */
+int AW_SaveCheckListLabel(const char *label);
+/* an entry's line "sc|PART|KEY|FIELDS" into OUT (SIZE bytes): a '|', a line end or another control character in KEY or
+ * FIELDS becomes '_'; 1 whole, 0 cut at SIZE (always ended) */
+int AW_SaveCheckListLine(char *out,int size,const char *part,const char *key,const char *fields);
+
 /* the engine's side (aw_savecmd.c) */
 void AW_SaveCmdInit(void);
 #endif

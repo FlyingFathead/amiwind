@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The reloaded run's equivalence point (LABEL): a save into the file equiv-LABEL, the game listed entry by entry, the file loaded, then the game listed again once settled and ten seconds later
+#% feature: saves
+#% register: none
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 1400
+#% last-pass: unrecorded
+#% args: LABEL
+#% end
+# The body a session written with --equiv reload runs in place of mechanics/saves/equiv_point (tools/macro_library.py
+# session NAME --equiv reload; tests/macros/README.md "Save and load equivalence"). On the game's screen (no window
+# open), the game's own save goes into the named file saves/files/equiv-LABEL.aws (dbg savegame file); LABEL-before is
+# listed after the save is written, so it holds what the save itself writes (the place's actors as saved rows), as dbg
+# savecheck's mark does; the same file is loaded (dbg loadgame file), "Game restored" comes once its map is in play,
+# and the place settles; dbg savecheck then says the save's own verdict, part by part, and LABEL-at and, ten seconds
+# later, LABEL-later are listed. An image without the console's saves or the list stops at the first wait.
+waitfor screen game timeout 60
+dbg savegame file equiv-$1
+waitfor line "dbg savegame: saved file saves/files/equiv-$1.aws" timeout 120
+dbg savecheck list $1-before
+waitfor line "dbg savecheck list $1-before: end" timeout 300
+dbg loadgame file equiv-$1
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg savecheck
+dbg savecheck list $1-at
+waitfor line "dbg savecheck list $1-at: end" timeout 300
+sleep 10
+dbg savecheck list $1-later
+waitfor line "dbg savecheck list $1-later: end" timeout 300

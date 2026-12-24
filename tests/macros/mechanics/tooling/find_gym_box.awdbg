@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The automated player finds the stats gym's box from three sides of its room, opens it once a use, and leaves it alone locked, trapped, while a station runs or once the visit is over
+#% title: Find the gym's box
 #% feature: tooling
 #% register: none
 #% todo: DBG-INTERACT-FIND-LADDER-75

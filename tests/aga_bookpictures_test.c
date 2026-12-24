@@ -11,7 +11,8 @@
  * information box shows a card as its text in brackets; dbg reader status, view, original and back do the same for a
  * script.
  * READING-PAPER-BACKGROUNDS-75 (D3): since v0.0.75-dev13 the reader lays a book out on two facing pages a screen, in
- * the journal's rows (tests/aga_reader_paper_test.c), its title and lines drawn as lines and its keys in the console's
+ * the journal's rows (tests/aga_reader_paper_test.c), its lines drawn as lines (no title above them since v0.0.76-dev3,
+ * READER-TITLE-SHOWN-TWICE-76) and its keys in the console's
  * letters, so the text boxes recorded here are the cards' and the view's alone; a click on a page outside the cards
  * turns the pages (its left half back). The cards on the paper, case by case: tests/aga_reader_cards_test.c. */
 #include "quakedef.h"
@@ -99,12 +100,12 @@ static void write_file(const char *name,const void *data,size_t size){
 static void put32(unsigned char *p,unsigned long v){p[0]=v&255;p[1]=(v>>8)&255;p[2]=(v>>16)&255;p[3]=(v>>24)&255;}
 /* books.awb: bk_map (a map, then a picture with no lettered view, on page 1; a third card that no longer fits on the
  * page after its lines starts the next page, whole), bk_gone (a card whose picture the image does not have).
- * READING-PAPER-BACKGROUNDS-75 (D3): on the open book page 1 (the left page) ends at Two (156) and page 2 (the right
- * page) holds Three to Twelve (26 to 152), so the third card (its rows 166 and 180, past the last row 166) starts page
- * 3, the next screen's left page, whole: Eight to Twelve were added to fill page 2 as Seven filled it on the one white
- * page of 8 lines */
+ * READING-PAPER-BACKGROUNDS-75 (D3): on the open book page 1 (the left page) ends at Three (156) and page 2 (the right
+ * page) holds Four to Thirteen (26 to 152), so the third card (its rows 166 and 180, past the last row 166) starts
+ * page 3, the next screen's left page, whole: Eight to Twelve were added to fill page 2 as Seven filled it on the one
+ * white page of 8 lines, and Thirteen since no title heads page 1 (READER-TITLE-SHOWN-TWICE-76: Intro line. at 26) */
 static const char map_text[]="A Map\nIntro line.\n\n\x1c" "000Map: The Empire\n\nAfter the map.\n\x1c" "001Picture\n"
-                             "One\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight\nNine\nTen\nEleven\nTwelve\n\x1c"
+                             "One\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight\nNine\nTen\nEleven\nTwelve\nThirteen\n\x1c"
                              "002Map: Balmora\nThe end.";
 static const char gone_text[]="Gone\n\x1c" "007Picture\nBad\n\x1c" "008Picture";
 static void write_books(void){
@@ -203,17 +204,17 @@ int main(void)
     key('v');assert(AW_ReaderActive() && live==before+1);dbg_reader("status",NULL);assert(strstr(said,"picture 2 of"));
     key(K_TAB);key('v');key('V');assert(live==before+2);key(K_MOUSE1);assert(AW_ReaderActive() && live==before+1);
     /* a click on the second card shows it; a click on the page outside the cards does what it did. D3: the second card
-     *    is on the left page, rows 114 and 128 (its frame 22,102 to 148,127 with this fixture's baseline of 10), and
+     *    is on the left page, rows 100 and 114 (its frame 22,88 to 148,113 with this fixture's baseline of 10), and
      *    a click outside the cards on the left page's half turns back, which on page 1 is nothing */
-    mouse_to(80,112);key(K_MOUSE1);dbg_reader("status",NULL);assert(strstr(said,"shown: picture 001"));
+    mouse_to(80,100);key(K_MOUSE1);dbg_reader("status",NULL);assert(strstr(said,"shown: picture 001"));
     key(K_ESCAPE);mouse_to(80,20);key(K_MOUSE1);assert(AW_ReaderActive());
     dbg_reader("status",NULL);assert(!strcmp(said,"reader: picture 2 of the page: \"Picture\" (picture 001)\n"));
     /* closing the book while a picture is shown frees both */
     key(K_TAB);key(K_ESCAPE);key(K_TAB);dbg_reader("close",NULL);assert(!AW_ReaderActive() && live==before);
 
     /* 4. a placed book: E still takes it, a click on a card shows the picture instead of turning the page. D3: the
-     *    first card's rows are 63 and 77 (its frame 22,51 to 148,76) */
-    assert(aw_book_reader(1));mouse_to(80,61);key(K_MOUSE1);
+     *    first card's rows are 49 and 63 (its frame 22,37 to 148,62) */
+    assert(aw_book_reader(1));mouse_to(80,49);key(K_MOUSE1);
     dbg_reader("status",NULL);assert(strstr(said,"shown: picture 000"));
     key('e');assert(AW_ReaderActive() && !taken);       /* a key the view does not use: nothing */
     key(K_ESCAPE);dbg_reader("status",NULL);assert(strstr(said,"\"Picture\" (picture 001)"));

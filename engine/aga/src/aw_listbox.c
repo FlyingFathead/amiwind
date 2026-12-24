@@ -24,12 +24,17 @@
 #include "aw_statswin.h"
 #include "aw_format.h"
 #include "aw_tryalloc.h"
+#include "aw_layout.h"    /* DBG-SCREEN-REPORT-73: the box's lines into the frame's record while one is made */
+#include "aw_screen.h"    /* DBG-SCREEN-REPORT-73: the box's part of the screen report (AW_ListBoxScreen) */
 
 extern qboolean keydown[256];   /* keys.c: Shift held (the filter row's keys) */
 
-#define BOX_X 24
+/* the box's place across the screen (AW_ListBoxFrame): x 24, 272 wide for every box but a wide one
+ * (DBG-SCRIPT-MENU-PLAYTHROUGH-76, the script browser) */
+static int box_x=AW_LISTBOX_X,box_w=AW_LISTBOX_W;
+#define BOX_X box_x
 #define BOX_Y 10
-#define BOX_W 272
+#define BOX_W box_w
 #define BOX_H 180
 #define PAD 6
 #define SCROLL_W 10
@@ -37,11 +42,18 @@ extern qboolean keydown[256];   /* keys.c: Shift held (the filter row's keys) */
 static aw_listbox_t box;
 static aw_listbox_spec_t spec;
 static int *shown,active,opened_count;   /* opened_count: the room of the shown list (the count the box opened with) */
+static int at_title;                     /* DBG-SCRIPT-MENU-PLAYTHROUGH-76: open on the title panel (spec.anywhere) */
 /* DBG-FACETRACK-73: where the keys are in a box with a setting row: 0 the list, 1 the switch row, 2 the setting row */
 enum {BOTTOM_LIST,BOTTOM_CHECK,BOTTOM_SETTING};
 static int bottom;
 
 int AW_ListBoxActive(void){return active;}
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76 (aw_listbox.h): the open box's search and category button */
+int AW_ListBoxActiveSearch(char *search,int size){
+    if(!active)return -1;
+    if(search && size>0)Q_snprintf(search,size,"%s",box.search);
+    return box.chosen;
+}
 /* REPAIR-ALL-WORD-75 (aw_listbox.h): the open box's selected row */
 int AW_ListBoxActiveSelected(void){return active?AW_ListBoxSelected(&box):-1;}
 /* GEAR-DURABILITY-REPAIR-PLAY-73 (aw_listbox.h): the caller's rows changed while the box is open */
@@ -89,7 +101,7 @@ static int buttons_y(void){return BOX_Y+PAD+char_h()+4;}
 /* GYM-MENU-SPAR-PICKER-75: the filter buttons (dbg spawn's Hostile / Not hostile), a row under the category row */
 static int filters_y(void){return buttons_y()+(box.categories?char_h()+8:0);}
 static int search_y(void){return filters_y()+(box.filters?char_h()+8:0);}
-static int list_y(void){return search_y()+char_h()+8;}
+static int list_y(void){return search_y()+(spec.no_search?0:char_h()+8);}   /* a box without search: the rows there */
 static int footer_y(void){return BOX_Y+BOX_H-PAD-char_h();}
 /* DBG-SPAWN-MENU-67: the selected row's detail line and the switch row, over the footer when the box has them */
 static int line_step(void){return char_h()+3;}
@@ -114,27 +126,48 @@ static void step_arrow(int x,int y,int right_way,int colour){
     for(j=0;j<n;j++)AW_UIFill(right_way?x+n-1-j:x+j,y+n-1-j,1,j*2+1,colour);
 }
 
+/* DBG-SCREEN-REPORT-73: the N letters of S drawn at X Y, recorded as one text while the screen report records the
+ * frame (aw_layout.h AW_LayoutRecording, NULL in play: one test a line drawn, nothing else). The console's letters are
+ * drawn one by one, so the recorder saw none of the box's lines before (docs/DEBUG_SCREEN_REPORT.md). */
+static void record(int x,int y,const char *s,int n){
+    char drawn[AW_SCREEN_TEXT];
+    if(!AW_LayoutRecording || n<1)return;
+    if(n>(int)sizeof(drawn)-1)n=(int)sizeof(drawn)-1;
+    memcpy(drawn,s,(size_t)n);drawn[n]=0;
+    AW_LayoutRecord(AW_LAYOUT_TEXT,x,y,n*char_w(),char_h(),drawn);
+}
 static void text(int x,int y,const char *s,int right){
-    int w=char_w();
-    for(;s && *s && x+w<=right;s++,x+=w)AW_ConsoleCharacter(x,y,(unsigned char)*s);
+    int w=char_w(),n=0;
+    for(;s && s[n] && x+(n+1)*w<=right;n++)AW_ConsoleCharacter(x+n*w,y,(unsigned char)s[n]);
+    record(x,y,s,n);
 }
 /* DBG-GIVE-MONEY-62: a row's label up to a tab in the console ink, what follows the tab one space on in the dimmer
  * ink (the item picker's record id beside the name; the large font's coloured half, the small font's muted colour) */
 static void row_text(int x,int y,const char *s,int right){
-    int w=char_w(),dim=AW_UIColor(150,135,104);
-    for(;s && *s && *s!='\t' && x+w<=right;s++,x+=w)AW_ConsoleCharacter(x,y,(unsigned char)*s);
-    if(!s || *s!='\t')return;
-    for(s++,x+=w;*s && x+w<=right;s++,x+=w)AW_ConsoleCharacterRed(x,y,(unsigned char)*s,dim);
+    int w=char_w(),dim=AW_UIColor(150,135,104),n=0;
+    for(;s && s[n] && s[n]!='\t' && x+(n+1)*w<=right;n++)AW_ConsoleCharacter(x+n*w,y,(unsigned char)s[n]);
+    record(x,y,s,n);
+    if(!s || s[n]!='\t')return;
+    for(x+=(n+1)*w,s+=n+1,n=0;s[n] && x+(n+1)*w<=right;n++)AW_ConsoleCharacterRed(x+n*w,y,(unsigned char)s[n],dim);
+    record(x,y,s,n);
 }
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76: a row the box's USABLE says no to, its label up to a tab in the dimmer ink */
+static void dim_text(int x,int y,const char *s,int right){
+    int w=char_w(),dim=AW_UIColor(110,100,80),n=0;
+    for(;s && s[n] && s[n]!='\t' && x+(n+1)*w<=right;n++)AW_ConsoleCharacterRed(x+n*w,y,(unsigned char)s[n],dim);
+    record(x,y,s,n);
+}
+static int usable(int row){return !spec.usable || row<0 || spec.usable(spec.ctx,row);}
 static void centred(int y,const char *s){
     int w=(int)strlen(s)*char_w(),x=BOX_X+(BOX_W-w)/2;
     if(x<BOX_X+PAD)x=BOX_X+PAD;
     text(x,y,s,BOX_X+BOX_W-PAD);
 }
 static void release(void){
-    free(shown);shown=NULL;active=0;
+    free(shown);shown=NULL;active=0;at_title=0;
     free(backdrop);backdrop=NULL;backdrop_bytes=0;backdrop_held=0;
     memset(&box,0,sizeof(box));
+    box_x=AW_LISTBOX_X;box_w=AW_LISTBOX_W;
 }
 static void closed(void){
     aw_listbox_spec_t was=spec;
@@ -145,6 +178,8 @@ static void draw(void){
     char line[80];int i,y,rows,right,bar,dark=AW_UIColor(29,23,17),pick=AW_UIColor(62,53,36);
     keep();                                    /* the first frame's rendered view, before the box covers it */
     AW_ListBoxSetVisible(&box,rows=list_rows());
+    /* at the title (DBG-SCRIPT-MENU-PLAYTHROUGH-76) no view is behind the box: the title's background, as its menu */
+    if(at_title && !AW_UIBackground())AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));
     AW_UIBox(BOX_X,BOX_Y,BOX_W,BOX_H);
     centred(BOX_Y+PAD,spec.title?spec.title:"");
     if(box.categories){
@@ -163,9 +198,11 @@ static void draw(void){
             text(x+(w-(int)strlen(name)*char_w())/2,filters_y(),name,x+w-1);
         }
     }
-    AW_UIFill(BOX_X+PAD,search_y()-2,BOX_W-2*PAD,char_h()+4,dark);
-    Q_snprintf(line,sizeof(line),"Find: %s_",box.search);
-    text(BOX_X+PAD+2,search_y(),line,BOX_X+BOX_W-PAD-2);
+    if(!spec.no_search){
+        AW_UIFill(BOX_X+PAD,search_y()-2,BOX_W-2*PAD,char_h()+4,dark);
+        Q_snprintf(line,sizeof(line),"Find: %s_",box.search);
+        text(BOX_X+PAD+2,search_y(),line,BOX_X+BOX_W-PAD-2);
+    }
     bar=box.shown_count>rows;
     right=bar?scroll_x()-2:BOX_X+BOX_W-PAD;
     for(i=0;i<rows && box.top+i<box.shown_count;i++){
@@ -176,7 +213,9 @@ static void draw(void){
             step_arrow(BOX_X+PAD+1,ay,0,gold);
             step_arrow(right-2-step_depth(),ay,1,gold);
             row_text(step_left_end()+1,y,spec.label(spec.ctx,box.shown[box.top+i]),step_right_start(right)-1);
-        }else row_text(BOX_X+PAD+char_w(),y,spec.label(spec.ctx,box.shown[box.top+i]),right-2);
+        }else if(!usable(box.shown[box.top+i]))
+            dim_text(BOX_X+PAD+char_w(),y,spec.label(spec.ctx,box.shown[box.top+i]),right-2);
+        else row_text(BOX_X+PAD+char_w(),y,spec.label(spec.ctx,box.shown[box.top+i]),right-2);
     }
     if(!box.shown_count)centred(list_y(),"No match");
     if(bar)AW_UIScrollbar(scroll_x(),list_y()-1,rows*row_h(),box.shown_count,rows,box.top);
@@ -185,7 +224,7 @@ static void draw(void){
     if(spec.check){   /* a box drawn in the font's cell, an x in it when on, then the words */
         if(bottom==BOTTOM_CHECK)AW_UIFill(BOX_X+PAD,check_y()-1,BOX_W-2*PAD,char_h()+2,pick);
         AW_UIFill(BOX_X+PAD,check_y()-1,char_w()+1,char_h()+2,dark);
-        if(spec.checked && *spec.checked)AW_ConsoleCharacter(BOX_X+PAD,check_y(),'x');
+        if(spec.checked && *spec.checked){AW_ConsoleCharacter(BOX_X+PAD,check_y(),'x');record(BOX_X+PAD,check_y(),"x",1);}
         text(BOX_X+PAD+char_w()+4,check_y(),spec.check,BOX_X+BOX_W-PAD);
     }
     if(spec.setting){   /* DBG-FACETRACK-73: the setting row, marked while the keys are on it */
@@ -200,6 +239,7 @@ static void draw(void){
 }
 static int choose(void){
     int row=AW_ListBoxSelected(&box);
+    if(!usable(row))return 1;   /* DBG-SCRIPT-MENU-PLAYTHROUGH-76: a dim row is no choice; the box stays */
     if(row>=0 && spec.chosen)spec.chosen(spec.ctx,row);
     /* a box that stays is open for the next choice while it has rows; else the modal closes it (closed() runs) */
     return spec.stays && active && box.count>0;
@@ -278,7 +318,7 @@ static int key(int k,int mouse_x,int mouse_y){
         break;
     default:
         if(k==' ' && spec.check && spec.checked)*spec.checked=!*spec.checked;
-        else if(k>=32 && k<127)AW_ListBoxType(&box,k);
+        else if(k>=32 && k<127 && !spec.no_search)AW_ListBoxType(&box,k);
         break;
     }
     if(r==AW_LB_CHOSEN)return choose();
@@ -289,17 +329,114 @@ int AW_ListBoxOpen(const aw_listbox_spec_t *s){
     if(active || !s || !s->label || s->count<1)return 0;
     if(!(shown=(int *)AW_TryCalloc((size_t)s->count,sizeof(int)))){Con_Printf("List: not enough memory.\n");return 0;}
     spec=*s;active=1;opened_count=s->count;aw_listbox_over_world=over_world;aw_listbox_restore=restore;bottom=BOTTOM_LIST;
-    backdrop_bytes=(long)vid.width*(long)vid.height;backdrop_held=0;
-    if(!(backdrop=(byte *)AW_TryMalloc((unsigned long)backdrop_bytes)))backdrop_bytes=0;
+    AW_ListBoxFrame(s->wide,&box_x,&box_w);
     AW_ListBoxReset(&box,s->count,s->label,s->ctx,shown,list_rows());
     if(s->category && s->categories>1)AW_ListBoxCategories(&box,s->category,s->categories);
     if(s->filter && s->filters>0)AW_ListBoxFilters(&box,s->filter,s->filters);
     AW_ListBoxSetVisible(&box,list_rows());
+    /* DBG-SCRIPT-MENU-PLAYTHROUGH-76: the search, category and row it opens on (the script browser after Back) */
+    if(s->search && s->search[0])AW_ListBoxSearch(&box,s->search);
+    if(s->start_category>0)AW_ListBoxChoose(&box,s->start_category);
+    if(s->start_row>0)AW_ListBoxSelectRow(&box,s->start_row-1);
     /* typed in the console: the box replaces it (as the scene picker does) */
     if(key_dest==key_console)key_dest=key_game;
     if(!AW_WorldUIOpenPanel(draw,key,closed)){
-        key_dest=was;release();memset(&spec,0,sizeof(spec));
-        return 0;
+        key_dest=was;
+        /* no game in play: a box that opens anywhere opens on the title panel, the keys given back to WAS on close */
+        if(!s->anywhere || sv.active || !AW_WorldUIOpenTitlePanel(draw,key,closed,was==key_menu?key_menu:key_console)){
+            release();memset(&spec,0,sizeof(spec));
+            return 0;
+        }
+        at_title=1;
     }
+    /* the copy of the view behind it, in play only (at the title nothing is drawn behind the box) */
+    backdrop_bytes=at_title?0:(long)vid.width*(long)vid.height;backdrop_held=0;
+    if(!backdrop_bytes || !(backdrop=(byte *)AW_TryMalloc((unsigned long)backdrop_bytes)))backdrop_bytes=0;
     return 1;
+}
+
+/* DBG-SCREEN-REPORT-73 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the box's part of the screen report: its frame and
+ * title, the pointer, and its targets from the rectangles key() tests: the category and filter buttons (tab:NAME,
+ * filter:NAME), the rows shown (row:LABEL, the label up to its tab, the record id after the tab as rec; on false for a
+ * row the box's USABLE refuses), a step box's triangles at the ends of each row (down:LABEL, up:LABEL), the scroll bar
+ * (bar:list), the switch row (check:WORDS) and the setting row's halves (setting:down, setting:up). Its lines are the
+ * texts its letters drew (record). Called only while a report is made. PX PY: the world windows' pointer, the one key()
+ * is given (aw_worldui.c AW_WorldUIPointer, read by the report). */
+static int pointer_in(const int r[4],int px,int py){return px>=r[0] && px<r[0]+r[2] && py>=r[1] && py<r[1]+r[3];}
+static void row_ids(const char *label,char *name,int name_size,char *rec,int rec_size){
+    const char *tab=label?strchr(label,'\t'):NULL;
+    int n=label?(tab?(int)(tab-label):(int)strlen(label)):0;
+    if(n>name_size-1)n=name_size-1;
+    if(n>0)memcpy(name,label,(size_t)n);
+    name[n>0?n:0]=0;rec[0]=0;
+    if(tab)Q_snprintf(rec,rec_size,"%s",tab+1);
+}
+void AW_ListBoxScreen(const aw_screen_sink_t *k,int px,int py){
+    int r[4],a[4],i,n,w,right,row;char name[AW_SCREEN_TEXT],rec[AW_SCREEN_ID];const char *label;
+    if(!active)return;
+    r[0]=BOX_X;r[1]=BOX_Y;r[2]=BOX_W;r[3]=BOX_H;
+    if(k->window(k->report,"listbox",spec.title,1,r)<0)return;
+    k->pointer(k->report,"listbox",px,py,keydown[K_MOUSE1]!=0);
+    if(box.categories){   /* key(): the row under the title, (BOX_W-2*PAD)/n wide each */
+        n=box.categories;w=(BOX_W-2*PAD)/n;
+        for(i=0;i<n;i++){
+            label=spec.category_names && spec.category_names[i]?spec.category_names[i]:"";
+            r[0]=BOX_X+PAD+i*w;r[1]=buttons_y()-2;r[2]=w;r[3]=char_h()+4;
+            k->target(k->report,"listbox","tab","tab",label,r,label,NULL,1,pointer_in(r,px,py),i==box.chosen,NULL);
+        }
+    }
+    if(box.filters){
+        n=box.filters;w=(BOX_W-2*PAD)/n;
+        for(i=0;i<n;i++){
+            label=spec.filter_names && spec.filter_names[i]?spec.filter_names[i]:"";
+            r[0]=BOX_X+PAD+i*w;r[1]=filters_y()-2;r[2]=w;r[3]=char_h()+4;
+            k->target(k->report,"listbox","filter","filter",label,r,label,NULL,1,pointer_in(r,px,py),i+1==box.filtered,
+                      NULL);
+        }
+    }
+    right=rows_right();
+    for(i=0;i<box.visible && box.top+i<box.shown_count;i++){   /* key(): (mouse_y-(list_y()-1))/row_h() */
+        row=box.shown[box.top+i];
+        row_ids(spec.label(spec.ctx,row),name,sizeof(name),rec,sizeof(rec));
+        r[0]=BOX_X+PAD;r[1]=list_y()-1+i*row_h();r[2]=right-r[0];r[3]=row_h();
+        k->target(k->report,"listbox","row","row",name,r,name,rec[0]?rec:NULL,usable(row),pointer_in(r,px,py),
+                  box.top+i==box.selection,NULL);
+        if(spec.step){   /* key(): left of step_left_end() a step down, from step_right_start() on a step up */
+            a[0]=BOX_X+PAD;a[1]=r[1];a[2]=step_left_end()-a[0];a[3]=row_h();
+            k->target(k->report,"listbox","step","down",name,a,"",NULL,1,pointer_in(a,px,py),0,NULL);
+            a[0]=step_right_start(right);a[2]=right-a[0];
+            k->target(k->report,"listbox","step","up",name,a,"",NULL,1,pointer_in(a,px,py),0,NULL);
+        }
+    }
+    if(box.shown_count>box.visible){   /* key(): AW_UIScrollHit over the same rectangle */
+        r[0]=scroll_x();r[1]=list_y()-1;r[2]=SCROLL_W;r[3]=box.visible*row_h();
+        k->target(k->report,"listbox","bar","bar","list",r,"",NULL,1,pointer_in(r,px,py),0,NULL);
+    }
+    if(spec.check){
+        r[0]=BOX_X+PAD;r[1]=check_y()-1;r[2]=BOX_W-2*PAD;r[3]=char_h()+3;
+        k->target(k->report,"listbox","check","check",spec.check,r,spec.check,NULL,spec.checked!=NULL,
+                  pointer_in(r,px,py),bottom==BOTTOM_CHECK,spec.checked?"Space":NULL);
+    }
+    if(spec.setting){   /* key(): the row's left half a step down, its right half a step up */
+        label=spec.setting(spec.ctx);
+        r[0]=BOX_X+PAD;r[1]=setting_y()-1;r[2]=BOX_W/2-PAD;r[3]=char_h()+3;
+        k->target(k->report,"listbox","setting","setting","down",r,label,NULL,spec.setting_step!=NULL,
+                  pointer_in(r,px,py),bottom==BOTTOM_SETTING,NULL);
+        r[0]=BOX_X+BOX_W/2;r[2]=BOX_W-PAD-BOX_W/2;
+        k->target(k->report,"listbox","setting","setting","up",r,label,NULL,spec.setting_step!=NULL,
+                  pointer_in(r,px,py),bottom==BOTTOM_SETTING,NULL);
+    }
+}
+/* its change mark for the push: what moves the box's rows, buttons or lines (never the pointer alone) */
+unsigned long AW_ListBoxScreenMark(void){
+    unsigned long m=2166136261UL;int v[11],i;const char *s;
+    if(!active)return 0;
+    v[0]=box.count;v[1]=box.shown_count;v[2]=box.top;v[3]=box.selection;v[4]=box.chosen;v[5]=box.filtered;
+    v[6]=bottom;v[7]=spec.checked?*spec.checked:-1;v[8]=at_title;v[9]=box.visible;v[10]=box_w;
+    for(i=0;i<11;i++)m=(m^(unsigned long)v[i])*16777619UL;
+    for(s=box.search;*s;s++)m=(m^(unsigned char)*s)*16777619UL;
+    /* a step box's step changes its row's label (the attribute menu's value) */
+    if(spec.step && box.shown_count)for(s=spec.label(spec.ctx,AW_ListBoxSelected(&box));s && *s;s++)
+        m=(m^(unsigned char)*s)*16777619UL;
+    return m|1UL;
 }

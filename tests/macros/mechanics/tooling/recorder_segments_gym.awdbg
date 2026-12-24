@@ -1,0 +1,48 @@
+#% macro 1
+#% what: A plain recording in the stats gym with two benchmark segments marked, played back at once: its checkpoints match and one line a segment gives the replayed and the recorded frame times
+#% title: Recorder benchmark segments
+#% feature: tooling
+#% register: none
+#% todo: GAME-RECORDER-61
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map gym interior local -130 -80 17 facing 0 tilt 0
+#% expect: loaded; map gym; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# GAME-RECORDER-61 slice 2 (docs/GAME_RECORDER.md "Recordings as benchmarks"). The gym is entered (a teleport, the
+# gym's own door) and the player walks to the run lane's start. There the recorder records him standing (a fresh save
+# first, as every recording): a segment of about 5 seconds is marked, then a second one, which the stop ends. The
+# recording is played back at once (play last: the one just saved); its result line and its two segment lines are
+# waited for, each with the replayed and the recorded frame times.
+call smoke/hors_new_game
+call gym/gym_enter recsegments 76
+dbg hud on
+dbg goto point -130 -80 17 walk
+waitfor line "goto: done: reached" timeout 120
+dbg pos
+dbg recorder start
+waitfor line "Recorder: recording from frame 0" timeout 60
+wait 2
+dbg recorder mark
+waitfor line "Recorder: segment 1 begins at frame" timeout 5
+wait 5
+dbg recorder mark
+waitfor line "Recorder: segment 1 ends at frame" timeout 5
+wait 2
+dbg recorder mark
+waitfor line "Recorder: segment 2 begins at frame" timeout 5
+wait 5
+dbg recorder stop
+waitfor line "Recorder: the open segment ends at the stop" timeout 10
+waitfor line "Recorder: 2 benchmark segments marked" timeout 1
+dbg recorder play last
+waitfor line "RECORDER RESULT" timeout 300
+waitfor line "RECORDER RESULT match" timeout 1
+waitfor line "RECORDER SEGMENT 1/2 frames" timeout 1
+waitfor line "RECORDER SEGMENT 2/2 frames" timeout 1
+dbg pos
+dbg screenshot recorder-segments-gym

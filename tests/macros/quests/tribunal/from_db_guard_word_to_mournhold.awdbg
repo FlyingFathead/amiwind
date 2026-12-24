@@ -1,0 +1,103 @@
+#% macro 1
+#% what: From the save db_guard_word: the strider to Vivec, the boat to Ebonheart, Apelles Matius and Asciene Rane (TR_DBAttack 50, 60), her transport to Mournhold, a Royal Guard (100)
+#% title: To Mournhold
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save db_guard_word from quests/tribunal/from_db_attacked_to_guard_word
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local -32.0 -32.0 -32.0 facing 90 tilt 0 ref 56457 object in_hlaalu_door
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 facing 0 tilt 0 ref 270749 object "selvil sareloth"
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -140.3 4984.4 251.2 global 32206.9 -72222.4 1004.6 facing 180 tilt 0 object "the ride's arrival at Vivec's silt strider port"
+#% place: map vivec_city exterior base cell "4,-10" region "Ascadian Isles Region" local 731.2 4456.0 25.3 global 35692.9 -74335.9 101.2 facing 180 tilt 0 ref 470781 object "ano andaram"
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local -3097.6 -2561.6 46.9 global 20377.7 -102406.2 187.5 facing 90 tilt 0 object "the voyage's arrival at Ebonheart's docks"
+#% place: map vivec_city exterior tribunal cell "1,-13" region "Ascadian Isles Region" local -4788.8 -2066.0 296.9 global 13612.8 -100424.0 1187.7 facing 263 tilt 0 ref 7294 object "apelles matius"
+#% place: map vivec_city exterior base cell "1,-13" region "Ascadian Isles Region" local -5654.3 -2118.5 369.4 global 10150.8 -100633.9 1477.5 facing 270 tilt 0 ref 125670 object ex_imp_loaddoor_03
+#% place: map ri39916f0eea interior tribunal cell "Ebonheart, Grand Council Chambers" local 317.8 162.5 -30.9 facing 251 tilt 0 ref 7404 object "asciene rane"
+#% place: map rid3587e40b7 interior tribunal cell "Mournhold, Royal Palace: Reception Area" local -62.2 187.6 -25.8 facing 0 tilt 0 ref 25593 object guard_helseth
+#% expect: map rid3587e40b7; journal TR_DBAttack = 100; health > 0
+#% budget: 5400
+#% last-pass: unrecorded
+#% saves: mournhold_arrived
+#% end
+# STORYLINE-SMOKE-STACK-73: the Tribunal main quest's rung 2 (Tribunal.esm, quest TR_DBAttack). It starts from the
+# save db_guard_word that quests/tribunal/from_db_attacked_to_guard_word leaves: The Razor Hole, TR_DBAttack 30, level 1.
+# What the master says: the guard's word sends the player to Ebonheart's Imperial agent Apelles Matius (Tribunal.esm,
+# reference 7294, cell 1,-13); his answers on the Dark Brotherhood and the mainland name Asciene Rane, and his "Asciene
+# Rane" sets TR_DBAttack 50; Asciene Rane (reference 7404, the Grand Council Chambers) answers "transport to Mournhold"
+# with a choice, whose first answer sets TR_DBAttack 60 and starts MHTransportScript; the script, once no menu is open,
+# moves the player by PositionCell into "Mournhold, Royal Palace: Reception Area"; there a guard of Mournhold (class
+# Guard, disposition 40 or more) answers "Dark Brotherhood" with TR_DBAttack 100, the quest finished.
+# The stages: start (seg_from_db_guard_word: the save's state and the level read after the load); portroad and strider
+# (seg_tr_strider_to_vivec: out of The Razor Hole, across Balmora, Selvil Sareloth's strider to Vivec); dockroad (down
+# the shore to the Foreign Quarter's docks, the planner's points below) and boat (seg_tr_boat_to_ebonheart: Ano
+# Andaram's boat to Ebonheart); ebonroad (up from the docks, the planner's points below) and apelles (seg_tr_apelles:
+# Apelles Matius's three answers); chambers (the Grand Council Chambers' door, reference 125670, over the town's path
+# grid: its points 70 and 131 of cell 1,-13 are joined; the offline planner found no way there within its lattice, so
+# this leg is the engine's own walk, not checked in play);
+# asciene (seg_tr_asciene); transport (seg_tr_transport, a stage of kind moved: the script's move, no step of the run's);
+# royalguard (seg_tr_royal_guard: a Royal Guard of the Reception Area persuaded to 40, asked about the Dark Brotherhood);
+# mhkept (seg_kept_mournhold: the journal over a quicksave and its load, the waypoint save mournhold_arrived). Every leg
+# is walked or ridden: no teleport, no given item, no forced target. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/tribunal/seg_from_db_guard_word
+call quests/tribunal/seg_tr_strider_to_vivec
+# stage dockroad (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): from the strider's arrival down the shore to the Foreign
+# Quarter's docks by the 13 points tools/walk_route.py planned offline on the standing hull of the v0.0.76-dev1
+# build's world (6759 units; Vivec's path grid does not reach the docks; a walk over land to Ebonheart found no
+# way within the planner's lattice without swimming), quests/main/seg_road_point, a real walk, no teleport
+echo ladder dockroad: leg 1 of 1, from Vivec's strider port down the shore to Ano Andaram on the Foreign Quarter's docks, cell 4,-10
+call quests/main/seg_road_point 31408 -72208 912
+call quests/main/seg_road_point 31312 -72304 880
+call quests/main/seg_road_point 31312 -72368 866
+call quests/main/seg_road_point 33168 -74096 368
+call quests/main/seg_road_point 33392 -74224 354
+call quests/main/seg_road_point 34768 -75088 180
+call quests/main/seg_road_point 34832 -75024 210
+call quests/main/seg_road_point 35536 -74704 210
+call quests/main/seg_road_point 35600 -74640 213
+call quests/main/seg_road_point 35696 -74640 142
+call quests/main/seg_road_point 35696 -74608 127
+call quests/main/seg_road_point 35728 -74608 103
+call quests/main/seg_road_point 35696 -74352 86
+call quests/tribunal/seg_tr_boat_to_ebonheart
+# stage ebonroad: from the boat's arrival at Ebonheart's docks (cell 2,-13) west and up the castle's ramps to
+# Apelles Matius's place, by the 25 points tools/walk_route.py planned offline the same way (11123 units)
+echo ladder ebonroad: leg 1 of 1, from Ebonheart's docks up to Apelles Matius, Tribunal reference 7294, cell 1,-13
+call quests/main/seg_road_point 18192 -102384 322
+call quests/main/seg_road_point 18000 -102224 322
+call quests/main/seg_road_point 17520 -101936 341
+call quests/main/seg_road_point 15792 -101936 584
+call quests/main/seg_road_point 15376 -101936 625
+call quests/main/seg_road_point 15216 -102096 646
+call quests/main/seg_road_point 15152 -102224 648
+call quests/main/seg_road_point 15088 -102288 648
+call quests/main/seg_road_point 14480 -102480 687
+call quests/main/seg_road_point 13424 -102512 704
+call quests/main/seg_road_point 13296 -102480 704
+call quests/main/seg_road_point 13200 -102416 704
+call quests/main/seg_road_point 13200 -102096 712
+call quests/main/seg_road_point 13776 -101424 728
+call quests/main/seg_road_point 13776 -100752 723
+call quests/main/seg_road_point 13712 -100720 746
+call quests/main/seg_road_point 13616 -100720 726
+call quests/main/seg_road_point 13552 -100912 791
+call quests/main/seg_road_point 13552 -101104 903
+call quests/main/seg_road_point 13456 -101232 912
+call quests/main/seg_road_point 13360 -101232 912
+call quests/main/seg_road_point 13328 -101200 912
+call quests/main/seg_road_point 13328 -101072 976
+call quests/main/seg_road_point 13328 -100656 1167
+call quests/main/seg_road_point 13584 -100432 1170
+call quests/tribunal/seg_tr_apelles
+call quests/main/seg_door_leg chambers 1 1 125670 ri39916f0eea "the door of the Grand Council Chambers, reference 125670, cell 1,-13"
+call quests/tribunal/seg_tr_asciene
+call quests/tribunal/seg_tr_transport
+call quests/tribunal/seg_tr_royal_guard
+call quests/tribunal/seg_kept_mournhold
+call quests/main/seg_end

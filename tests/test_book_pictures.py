@@ -140,14 +140,14 @@ class CardTests(unittest.TestCase):
         import prepare_books
         seen = []
 
-        def picture(src, width, height):
-            seen.append((src, width, height))
+        def picture(src, width, height, align):
+            seen.append((src, width, height, align))
             return bp.card(3, 'Picture') if src != 'gone.tga' else None
         text, count = prepare_books.reduce_markup(
             '<DIV ALIGN="CENTER">Above<BR><IMG SRC="seal.tga" WIDTH="96" HEIGHT="96">Below<BR>'
             '<IMG SRC=\'gone.tga\' WIDTH=10 HEIGHT=10><BR>End', picture)
         self.assertEqual(count, 2)
-        self.assertEqual(seen, [('seal.tga', 96, 96), ('gone.tga', 10, 10)])
+        self.assertEqual(seen, [('seal.tga', 96, 96, 'C'), ('gone.tga', 10, 10, 'C')])
         self.assertEqual(text, 'Above\n\x1c003Picture\nBelow\n\nEnd')
         # inside a line a card still takes a line of its own; a paragraph before it keeps its blank line
         self.assertEqual(prepare_books.reduce_markup('A <IMG SRC="s.tga" WIDTH=1 HEIGHT=1> B<P><IMG SRC="s.tga" '
@@ -156,6 +156,18 @@ class CardTests(unittest.TestCase):
         self.assertEqual(bp.cards_of(text), [(3, 'Picture')])
         # without a lookup every picture is left out (a picture with no file is left out, as the original does)
         self.assertNotIn('\x1c', prepare_books.reduce_markup('A<IMG SRC="seal.tga" WIDTH="9" HEIGHT="9">B')[0])
+
+    def test_a_picture_aligned_as_the_original_aligns_it(self):
+        # v0.0.76-dev3: the alignment of the DIV or P before a picture with an ALIGN, left before any; a DIV without
+        # one, and a closing tag, leave it as it was (OpenMW 0.53 formatting.cpp BookFormatter::handleDiv)
+        import prepare_books
+        seen = []
+        prepare_books.reduce_markup('<IMG SRC="a" WIDTH=1 HEIGHT=1><DIV ALIGN="right">x<IMG SRC="b" WIDTH=1 HEIGHT=1>'
+                                    '</DIV><DIV>y<IMG SRC="c" WIDTH=1 HEIGHT=1><P ALIGN=Left><IMG SRC="d" WIDTH=1 '
+                                    'HEIGHT=1><P align="CENTER"><IMG SRC="e" WIDTH=1 HEIGHT=1><DIV ALIGN="justify">'
+                                    '<IMG SRC="f" WIDTH=1 HEIGHT=1>',
+                                    lambda src, width, height, align: seen.append((src, align)))
+        self.assertEqual(seen, [('a', 'L'), ('b', 'R'), ('c', 'R'), ('d', 'L'), ('e', 'C'), ('f', 'C')])
 
     def test_pictures_numbered_by_texture_and_named_by_the_table(self):
         import prepare_books
@@ -170,15 +182,107 @@ class CardTests(unittest.TestCase):
         tables = {'maps': [{'key': 'map', 'sha256': [bp.digest(b'map')], 'card': 'Map: Somewhere'}]}
         pictures = prepare_books.Pictures(Art, tables)
         one = pictures.for_book('bk_one')
-        self.assertEqual(one('seal.tga', 96, 96), bp.card(0, 'Picture'))
+        # v0.0.76-dev3: the seal fits every page at its tag's size and no table names it: drawn in the text (up to
+        # v0.0.76-dev2 its card, bp.card(0, 'Picture'), and never drawn)
+        self.assertEqual(one('seal.tga', 96, 96), bp.inline(0, 96, 96, 'L', 'Picture'))
         self.assertEqual(one('Map.tga', 377, 253), bp.card(1, 'Map: Somewhere'))
         self.assertIsNone(one('missing.tga', 10, 10))
         self.assertIsNone(one('seal.tga', 0, 96))         # no size: the original skips the tag
+        # a map stays a card at any size (its lettered view), and so does a texture at a second size in the text (the
+        # image holds one inline picture a number) and a picture too large for the page at its tag's size
         self.assertEqual(pictures.for_book('bk_two')('map.tga', 1, 1), bp.card(1, 'Map: Somewhere'))
+        self.assertEqual(pictures.for_book('bk_two')('seal.tga', 64, 64, 'C'), bp.card(0, 'Picture'))
+        self.assertEqual(pictures.for_book('bk_two')('seal.tga', 240, 240, 'C'), bp.card(0, 'Picture'))
+        self.assertEqual(pictures.for_book('sc_three', 1)('seal.tga', 96, 96, 'C'), bp.inline(0, 96, 96, 'C', 'Picture'))
         self.assertEqual(pictures.numbers, {'bookart/seal.dds': 0, 'bookart/map.dds': 1})
         self.assertEqual(pictures.books['bookart/map.dds'], ['bk_one', 'bk_two'])
         self.assertEqual(pictures.missing, {'missing.tga': ['bk_one']})
-        self.assertEqual(pictures.lines, 3)
+        self.assertEqual(pictures.lines, 6)
+        self.assertEqual(pictures.inline, {'bookart/seal.dds': (96, 96)})
+        self.assertEqual(pictures.papers, {'bookart/seal.dds': {0, 1}})     # on a book's page and a scroll's
+
+
+class InlineTests(unittest.TestCase):
+    """BOOK-PICTURE-MARKER-SHOWN-67, v0.0.76-dev3: a picture small enough for the page at its tag's size drawn in the
+    text (the maintainer's design: the 96 x 96 seal drawn as it is)."""
+
+    def test_inline_line_round_trip_and_the_rows(self):
+        line = bp.inline(19, 96, 96, 'C', 'Picture')
+        self.assertEqual(line, '\x1d019096096CPicture')
+        text = 'personage.\n\n' + line + '\n' + bp.card(3, 'Map: Balmora') + '\n' + bp.inline(4, 127, 138, 'R', 'Seal')
+        self.assertEqual(bp.inlines_of(text), [(19, 'Picture', 96, 96, 'C'), (4, 'Seal', 127, 138, 'R')])
+        self.assertEqual(bp.cards_of(text), [(3, 'Map: Balmora')])
+        # the rows: a card's 26 pixels take 2, the seal's 96 take 7 (each keeps 4 pixels to the next line's letters)
+        self.assertEqual([bp.inline_rows(h) for h in (1, 12, 26, 27, 96, 138, 139)], [1, 1, 2, 3, 7, 10, 11])
+        self.assertTrue(bp.fits_inline(127, 138))
+        for width, height in ((128, 10), (127, 139), (0, 5), (5, 0), (240, 240), (377, 253)):
+            self.assertFalse(bp.fits_inline(width, height), (width, height))
+        for bad in ((1000, 9, 9, 'C', 'P'), (1, 128, 9, 'C', 'P'), (1, 9, 139, 'C', 'P'), (1, 9, 9, 'X', 'P'),
+                    (1, 9, 9, 'LC', 'P'), (1, 9, 9, 'C', ''), (1, 9, 9, 'C', 'x' * (bp.CARD_TEXT + 1)),
+                    (1, 9, 9, 'C', 'caf\xe9')):
+            with self.assertRaises(ValueError):
+                bp.inline(*bad)
+
+    def test_the_rules_agree_with_the_reader(self):
+        reader = (SRC / 'aw_reader.c').read_text(encoding='utf-8')
+        self.assertIn('#define READER_PICTURE %d ' % ord(bp.INLINE_MARK), reader)
+        self.assertIn('#define READER_CLEAR %d ' % bp.TRANSPARENT, reader)
+        self.assertIn('#define READER_LEFT_W %d\n' % bp.INLINE_WIDTH, reader)
+        widths = [int(v) for v in re.findall(r'#define (?:READER_LEFT_W|READER_RIGHT_W|SCROLL_W) (\d+)\n', reader)]
+        self.assertEqual(min(widths), bp.INLINE_WIDTH)
+        rows = re.search(r'book_rows=\{(\d+),(\d+),(\d+),(\d+),\d+,\d+\},scroll_rows=\{(\d+),(\d+),(\d+),(\d+),', reader)
+        book_rows, scroll_rows = [int(v) for v in rows.groups()[:4]], [int(v) for v in rows.groups()[4:]]
+        self.assertEqual(book_rows[3], bp.ROW)
+        self.assertEqual(scroll_rows[3], bp.ROW)
+        self.assertEqual(min((r[2] - r[1]) // r[3] + 1 for r in (book_rows, scroll_rows)), bp.INLINE_ROWS)
+        self.assertIn('sprintf(path,"bookart/%03d.awd",number%1000);', reader)
+        # the paper's entries: its bank and the window inks among it (tools/prepare_reading.py)
+        import prepare_reading
+        self.assertEqual(set(bp.PAPER_ENTRIES), set(prepare_reading.PAPER_BANK) | set(bp.INKS))
+
+    def pal(self):
+        # 20 the seal's red laid over the page by half, 21 the same over black (a pick that blended over black), 30
+        # the seal's red, 230 the half red again but a paper entry (shown as paper on the page: never a pick)
+        return palette({20: (216, 124, 100), 21: (100, 15, 10), 30: (200, 30, 20), 230: (216, 124, 100),
+                        236: (200, 30, 20), 255: (200, 30, 20)})
+
+    def test_the_picture_for_the_page(self):
+        # area-averaged in premultiplied alpha: a clear pixel's colour (white here) never bleeds in; a soft edge over
+        # the paper's colour, never over black; a clear part transparent; never the paper's entries or the inks
+        red, clear, white_clear = (200, 30, 20, 255), (0, 0, 0, 0), (255, 255, 255, 0)
+        raw = awr(4, 2, [red, red, red, white_clear, red, red, red, clear])
+        out = bp.inline_art(raw, self.pal(), 2, 1, bp.PLAIN_PAGE)
+        self.assertEqual(out[:8], b'AWI1' + struct.pack('<HH', 2, 1))
+        self.assertEqual(out[8], 30)                      # all red
+        self.assertEqual(out[9], 20)                      # half red over the page (216, 123.5, 99.5)
+        out = bp.inline_art(awr(2, 1, [red, white_clear]), self.pal(), 1, 1)
+        self.assertEqual(list(out[8:]), [20])
+        self.assertEqual(list(bp.inline_art(awr(2, 1, [clear, clear]), self.pal(), 1, 1)[8:]), [bp.TRANSPARENT])
+        # the edge of clear: an average alpha just under CLEAR is transparent, at CLEAR it is drawn
+        faint = (200, 30, 20, 2 * bp.CLEAR - 2)
+        self.assertEqual(bp.inline_art(awr(2, 1, [faint, clear]), self.pal(), 1, 1)[8], bp.TRANSPARENT)
+        faint = (200, 30, 20, 2 * bp.CLEAR)
+        self.assertNotEqual(bp.inline_art(awr(2, 1, [faint, clear]), self.pal(), 1, 1)[8], bp.TRANSPARENT)
+        usable = bp.inline_usable(self.pal())
+        self.assertFalse(set(usable) & (set(bp.PAPER_ENTRIES) | set(bp.INKS) | {bp.TRANSPARENT}))
+        with self.assertRaises(ValueError):
+            bp.inline_art(raw, self.pal(), 128, 1)       # wider than the narrowest column
+
+    def test_the_paper_tone_from_the_images_reading_art(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            id1 = Path(tmp)
+            self.assertEqual(bp.paper_tone(id1, True), bp.PLAIN_PAGE)           # an image without the paper
+            (id1 / 'gfx').mkdir()
+            (id1 / 'reading').mkdir()
+            (id1 / 'gfx/palette.lmp').write_bytes(palette({}))
+            screen = bytearray([227]) * (320 * 200)
+            for y in range(17, 167):
+                screen[y * 320 + 25:y * 320 + 296] = bytes([228]) * 271
+                screen[y * 320 + 25:y * 320 + 60] = bytes([229]) * 35     # a darker part, under half of the column
+            (id1 / 'reading/scroll.awi').write_bytes(b'AWI1' + struct.pack('<HH', 320, 200) + bytes(screen))
+            (id1 / 'reading/paper-bank.txt').write_text('227 0 0 0\n228 207 190 147\n229 100 90 70\n', encoding='ascii')
+            self.assertEqual(bp.paper_tone(id1, True), (207, 190, 147))
+            self.assertEqual(bp.paper_tone(id1, False), bp.PLAIN_PAGE)          # no spread.awi here
 
 
 class MapViewTests(unittest.TestCase):
@@ -541,12 +645,41 @@ class ImageStepTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_aga.install_books(stage, id1)
 
+    def test_an_inline_picture_for_the_page(self):
+        # v0.0.76-dev3: a row the texts draw inline also as id1/bookart/NNN.awd at its size in the text, its clear part
+        # transparent, its soft edges over the paper it lies on (here an image without the paper: the plain page)
+        import build_aga
+        pal = palette({10: (238, 221, 170), 30: (200, 30, 20), 20: (216, 124, 100)})
+        picture = awr(4, 2, [(200, 30, 20, 255)] * 2 + [(200, 30, 20, 255), (0, 0, 0, 0)] + [(200, 30, 20, 255)] * 3 +
+                      [(0, 0, 0, 0)])
+        with tempfile.TemporaryDirectory() as tmp:
+            stage, id1 = Path(tmp) / 'books', Path(tmp) / 'id1'
+            (stage / 'id1').mkdir(parents=True)
+            (stage / 'bookart').mkdir()
+            (id1 / 'gfx').mkdir(parents=True)
+            (id1 / 'gfx/palette.lmp').write_bytes(pal)
+            awb = b'AWB1' + bytes(36)
+            (stage / 'id1/books.awb').write_bytes(awb)
+            (stage / 'bookart/019.awr').write_bytes(picture)
+            row = {'number': 19, 'file': 'bookart/019.awr', 'texture': 'bookart/moragtong.dds',
+                   'texture_sha256': '0' * 64, 'card': 'Picture', 'map': None, 'sha256': bp.digest(picture),
+                   'inline': [2, 1], 'paper': 'scroll'}
+            receipt = {'sha256': bp.digest(awb), 'books': 0, 'picture_files': [row]}
+            (stage / 'books-receipt.json').write_text(json.dumps(receipt), encoding='utf-8')
+            report = build_aga.install_books(stage, id1)
+            self.assertEqual((id1 / 'bookart/019.awd').read_bytes(), b'AWI1' + struct.pack('<HH', 2, 1) + bytes((30, 20)))
+            self.assertTrue((id1 / 'bookart/019.awi').is_file())            # the full view's original art as before
+            self.assertEqual(report['pictures'], [{'number': 19, 'texture': 'bookart/moragtong.dds', 'card': 'Picture',
+                                                   'awi_bytes': 16, 'inline': [2, 1], 'paper': 'scroll',
+                                                   'tone': list(bp.PLAIN_PAGE), 'awd_bytes': 10}])
+            self.assertEqual((report['inline_pictures'], report['picture_bytes']), ([19], 26))
+
     def test_the_release_coverage_knows_the_pictures(self):
         # the image's picture files belong to the books feature (tools/payload_coverage.py: no unexplained file)
         import fnmatch
         table = json.loads((ROOT / 'config/release-features.json').read_text(encoding='utf-8'))
         books = next(f for f in table['features'] + table['new_features'] if f['id'] == 'books')
-        for name in ('id1/bookart/006.awi', 'id1/bookart/006.awm', 'id1/books.awb'):
+        for name in ('id1/bookart/006.awi', 'id1/bookart/006.awm', 'id1/bookart/019.awd', 'id1/books.awb'):
             self.assertTrue(any(fnmatch.fnmatchcase(name, p) for p in books['patterns']), name)
 
 
@@ -588,6 +721,31 @@ class ReaderTests(unittest.TestCase):
         # a click on a card on either page shows it, to its frame's last pixel; one pixel past it, the page half turns
         # the pages; the buttons keep their clicks
         self.paper_case('click')
+
+    # v0.0.76-dev3: a picture small enough for the page at its tag's size drawn in the text (the writs' seal), the real
+    # reader with stubs that record each line, frame and pixel (tests/aga_reader_inline_test.c), one case a test; up to
+    # v0.0.76-dev2 every picture was a card
+    def inline_case(self, case):
+        import test_aga_native_source as native
+        native.NativeSourceTests().compile_run('aga_reader_inline_test.c', [SRC / 'aw_reader.c'],
+                                               cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all',
+                                                       '-Wl,--wrap=malloc', '-Wl,--wrap=free'],
+                                               arguments=[case])
+
+    def test_an_inline_picture_drawn_in_the_text(self):
+        # centred, right- and left-aligned in the column from 2 pixels above its first row's letters, its clear pixels
+        # the paper, its rows kept, one that does not fit below the last line starting the next page; status, the
+        # information box and the screen report
+        self.inline_case('layout')
+
+    def test_an_inline_picture_read_with_its_page(self):
+        # read at its page's first draw, freed on a page turn, a full-screen picture and the close; Tab and a click show
+        # its original art
+        self.inline_case('memory')
+
+    def test_an_inline_picture_refused(self):
+        # no file, the wrong picture, no memory: its frame, text and why at its place; too wide or too tall: a card
+        self.inline_case('refused')
 
     def test_a_held_key_sends_one_press(self):
         # the view takes the key that closes it; the engine drops a held key's repeats before the reader sees them

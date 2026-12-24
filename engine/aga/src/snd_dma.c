@@ -77,6 +77,10 @@ int (*S_AreaUsesHook)(const sfx_t *sfx);
 /* CONSOLE-HOST-CHANNEL-FAST-73: every sound started is named to the step executor while a batch runs (aw_exec.c sets
  * it at a batch's start and clears it at its end; NULL otherwise and in the native mixer tests) */
 void (*S_StartedHook)(const char *name);
+/* DBG-SOUND-PLAY-LOG-74: dbg soundlog (aw_soundlog.c): every sound started and every fixed loop placed, NULL while
+ * the log is off (the default) */
+void (*S_LogHook)(int entnum,int entchannel,const char *name,const float *origin,float fvol,float attenuation,
+                  int fixed);
 
 cvar_t bgmvolume = {"bgmvolume", "1", true};
 cvar_t volume = {"volume", "0.7", true};
@@ -556,6 +560,8 @@ void S_StartSound(int entnum, int entchannel, sfx_t *sfx, vec3_t origin, float f
 		return;
 	if (S_StartedHook)
 		S_StartedHook (sfx->name);	// a batch step's trace names it (aw_exec.c; SFX-ALL-MAPPED-73)
+	if (S_LogHook)
+		S_LogHook (entnum, entchannel, sfx->name, origin, fvol, attenuation, 0);	// dbg soundlog (DBG-SOUND-PLAY-LOG-74)
 
 	if (nosound.value)
 		return;
@@ -744,6 +750,8 @@ void S_StaticSound (sfx_t *sfx, vec3_t origin, float vol, float attenuation)
 
 	if (!sfx)
 		return;
+	if (S_LogHook)	// dbg soundlog: a map's fixed loop, its volume and falloff as the mixer reads them (below)
+		S_LogHook (0, 0, sfx->name, origin, vol / 255.0f, attenuation / 64.0f, 1);
 
 	if (total_channels == MAX_CHANNELS)
 	{

@@ -18,6 +18,8 @@ _Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 
 <!-- contents end -->
 
+What was found out about reducing actor models, and its status: [MESH_REDUCTION_FINDINGS.md](MESH_REDUCTION_FINDINGS.md).
+
 The original game's characters and creatures carry far more triangles than an Amiga can draw at speed, so the
 builder reduces every actor model it bakes. A reduction is only correct when the reduced model still has every
 part, every limb keeps its thickness and every seam between parts stays closed. This page describes how the

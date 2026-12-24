@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A manual save, a change of map, then the save loaded from the console: dbg savecheck names the place as changed before the load and finds every part equal after it
+#% title: Save, map change, load
 #% feature: saves
 #% register: none
 #% todo: DBG-SAVE-LOAD-CONSOLE-75

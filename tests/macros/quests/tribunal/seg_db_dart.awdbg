@@ -1,0 +1,29 @@
+#% macro 1
+#% what: The assassin's body walked to and emptied by its window's Take All (dbg npcloot); his ebony dart, when it was still on him, writes TR_DBAttack 20, else the index stays 10
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 facing 264 tilt 0 ref 57329 object "active_de_p_bed_04"
+#% expect: journal TR_DBAttack >= 10; health > 0
+#% budget: 200
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73, stage dart (tools/quest_ladder.py stage_search). dbg npcloot with no item named walks to
+# the body, opens it by the use key and takes everything with its window's Take All. Tribunal.esm writes TR_DBAttack
+# 20 the moment ebony dart_db_unique is carried at 10 (db_assassinScript and the dart's own dbdartScript). The dart is
+# optional in the record: the guards' greeting that follows writes 30 with it (INFO 7817111001232614388) and without
+# it (INFO 16043312532573123088). So both outcomes are played: the dart's Item added line seen, the journal waited for
+# at 20; or none, and the index read at 10. The if reads the wait's lines, which hold the Take All's Item added lines.
+echo ladder dart: the assassin's body emptied by its window's Take All, his dart, when it was still on him, writing TR_DBAttack 20, else the index staying 10
+dbg npcloot db_assassin1b
+waitfor line "dbg npcloot: at map" timeout 120
+if line "Item added (id: ebony dart_db_unique"
+waitfor journal TR_DBAttack = 20 timeout 10
+else
+assert journal TR_DBAttack = 10
+end
+assert health > 0

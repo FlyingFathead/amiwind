@@ -379,6 +379,11 @@ int AW_CrimeTrespass(const char *owner,int faction,int bed){
 /* aw_combat.c (the script host sets it): a character a script turned into a werewolf; declared here, not in
  * aw_combat.h (the CHIM world stage keys it) */
 extern int (*aw_combat_werewolf)(struct edict_s *e);
+/* SPELL-EFFECTS-57 (canCommitCrimeAgainst 1567): a vampire, a character with a Vampirism (133) magnitude on it, from its
+ * active effects or its always-active spells, is no crime's victim either (the script host sets it, aw_mwhost.c
+ * crime_vampire; NULL in a fixture: no one is). Declared here, not in aw_crime.h, as the werewolf's. Before v0.0.76 the
+ * argument was always 0. */
+int (*aw_crime_vampire)(struct edict_s *e);
 int AW_CrimeCanCommit(edict_t *victim){
     aw_crime_witness_t w;aw_crime_actor_t *row;
     if(!victim || !is_npc(victim) || !aw_crime_witness)return 0;
@@ -388,7 +393,8 @@ int AW_CrimeCanCommit(edict_t *victim){
     /* WEREWOLF-FORM-NO-REACTION-71 (canCommitCrimeAgainst 1566): a character in werewolf form is no crime's victim;
      * before, the werewolf argument was always 0, so a blow on a turned Skaal or a wild werewolf was an assault */
     return AW_CrimeCanCommitAgainst(1,w.aggressive,w.engaged,row && row->pursue,
-                                    aw_combat_werewolf && aw_combat_werewolf(victim),0);
+                                    aw_combat_werewolf && aw_combat_werewolf(victim),
+                                    aw_crime_vampire && aw_crime_vampire(victim));
 }
 int AW_CrimeAssault(edict_t *victim){
     if(!AW_CrimeCanCommit(victim) || !full())return 0;

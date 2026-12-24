@@ -75,6 +75,7 @@ static cast_t last_sync;        /* the last released or failed held cast's frame
 static unsigned long look_starts,look_releases,look_fails;   /* held looks (AW_MagicCastLookStart) */
 static unsigned long hit_looks,hit_covered;   /* landings' looks (AW_MagicHitLook, POISON-HIT-VISUAL-69) */
 static unsigned long soul_trap_looks,soul_trap_none;   /* the soul trap's look (AW_MagicSoulTrapLook, ENCHANTING-61) */
+static unsigned long area_looks;   /* the area bursts' looks (AW_MagicAreaLook, MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76) */
 static unsigned long glows,glow_particles;   /* a door's glow through Telekinesis (AW_MagicGlow, TELEKINESIS-EFFECT-73) */
 static aw_magic_table_t *table;
 static int table_state;         /* 0 not tried, 1 loaded, -1 refused */
@@ -783,6 +784,7 @@ static void status(void) {
     Con_Printf("The soul trap's look (VFX_Soul_Trap): %s; %lu shown, %lu trapped souls with no look in the table\n",
                table_state>0?(AW_MagicSoulTrap(table)>=0?"in the table":"not in the table (the masters have no such static: "
                "the sound alone)"):"the table not loaded",soul_trap_looks,soul_trap_none);
+    Con_Printf("Area bursts of strikes, rounds, Touch spells and landings at once: %lu shown\n",area_looks);
     if(last_sync.f_start)Con_Printf("Last cast frames: animation %d, look %d, cast sound %d, shell %d, release %d (%s)\n",
                                    last_sync.f_anim,last_sync.f_start,last_sync.f_sound,last_sync.f_shell,last_sync.f_release,
                                    AW_MagicInSync(last_sync.f_anim,last_sync.f_sound,last_sync.f_shell)?"in sync":"NOT in sync");
@@ -969,6 +971,34 @@ int AW_MagicSoulTrapLook(const float origin[3]) {
     VectorCopy(c->hit,c->where);
     if(last_world!=cl.worldmodel){last_world=cl.worldmodel;last_time=cl.time;}
     soul_trap_looks++;
+    return slot+1;
+}
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 (aw_cast.h; aw_cast.c burst): the area burst of effect MGEF with an area of FEET
+ * where a strike, a round, a Touch or a landing at once reached (AT). OpenMW 0.53 spellcasting.cpp explodeSpell 63-92
+ * (read, not copied) spawns, for every effect with an area, its record's area model (VFX_DefaultArea without one) at the
+ * hit position scaled by the area times 2, and plays its area sound there (the record's ASND, else its school's), whether
+ * anyone is near or not. Here the table's look of that effect (its school's first when it has none) plays as a landing
+ * at AT: the area phase alone, scaled by AW_MagicAreaScale and with its area sound on the landing frame (the landing's
+ * rule: an area above 0), no hit and no shell (the landings show their own). 0 when the looks are off, the effect has no
+ * look in the table or every slot is in use. Cost: one of the looks' CASTS slots for the area phase's length; nothing
+ * resident. */
+int AW_MagicAreaLook(const float at[3],int mgef,float feet) {
+    int i,fx=-1,slot=-1;cast_t *c;aw_mgef_t m;
+    if(!aw_magic_fx.value || !at || !(feet>0) || mgef<0 || !sv.active || svs.maxclients!=1 || !sv_player || !load_table())
+        return 0;
+    for(i=0;i<table->effects;i++)if(table->fx[i].mgef==mgef){fx=i;break;}
+    if(fx<0 && AW_ActorMagicEffect(mgef,&m))   /* the soul trap's look is never a school's stand-in */
+        for(i=0;i<table->effects;i++)if(table->fx[i].school==m.school && table->fx[i].mgef!=AW_MAGIC_SOUL_TRAP_LOOK){fx=i;break;}
+    if(fx<0 || table->fx[fx].mgef==AW_MAGIC_SOUL_TRAP_LOOK)return 0;
+    for(i=0;i<CASTS;i++)if(!casts[i].used){slot=i;break;}
+    if(slot<0)return 0;
+    c=&casts[slot];memset(c,0,sizeof(*c));
+    c->used=1;c->fx=fx;c->mode=MODE_HIT;c->start=c->land=cl.time;c->shape=-1;c->begun=1;c->landed=1;c->area=feet;
+    AngleVectors(cl.viewangles,c->forward,c->right,c->up);
+    VectorCopy(sv_player->v.origin,c->eye);c->eye[2]+=sv_player->v.view_ofs[2];
+    for(i=0;i<3;i++)c->hit[i]=c->where[i]=at[i];   /* hit_actor 0: no hit phase; the area plays at WHERE */
+    if(last_world!=cl.worldmodel){last_world=cl.worldmodel;last_time=cl.time;}
+    area_looks++;
     return slot+1;
 }
 /* TELEKINESIS-EFFECT-73 (aw_cast.h): the glow of a door used through Telekinesis. OpenMW 0.53 mwclass/door.cpp 125-139

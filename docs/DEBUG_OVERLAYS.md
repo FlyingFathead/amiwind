@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -291,8 +291,10 @@ the console and the logs).
 `dbg logtofile NAME` (v0.0.74) also writes the console's lines into `logs/NAME.log` of the game folder, at the level
 they are printed: what the stream leaves out is not in that log either, and a reply asked for at the silent level is.
 A second NAME closes the first and opens the next, one log a segment of a run; `dbg logtofile off` closes it. Each
-segment opens and closes with a line naming it, its place and the game time. It is off by default and not saved
-([Shots and console logs](FS-UAE-DEVELOPMENT.md#shots-and-console-logs)).
+segment opens and closes with a line naming it, its place and the game time. Beside its log each segment writes
+`logs/NAME/frames.csv` (a row a second: the place, the frames, FPS and frame times, the memory) and
+`logs/NAME/combat.csv` (a row a blow: who struck whom, with what, the outcome and the damage). It is off by default and
+not saved ([Shots and console logs](FS-UAE-DEVELOPMENT.md#shots-and-console-logs)).
 
 ## Compact console in checkpoint-016
 
@@ -337,7 +339,9 @@ overlay/viewport and hand mode for comparisons. Existing maintainer lower-hold v
 it in one line, as the debug HUD shows it: the map id, interior or exterior, the base game, Tribunal or Bloodmoon, the
 cell and region, the global and local XYZ, the facing and tilt, the game time, and the clicked object's pinned lines
 (`dbg hud on`, then a click). The line goes into the report as it stands
-([Shots and console logs](FS-UAE-DEVELOPMENT.md#shots-and-console-logs)).
+([Shots and console logs](FS-UAE-DEVELOPMENT.md#shots-and-console-logs)). Since v0.0.76-dev3 the PCX carries the
+palette shown on the screen (a book's, a scroll's or the journal's paper too), and `tools/pcx_to_png.py` turns the
+pictures into PNG files.
 
 ## Teleport shortcuts and destination menu (v0.0.24-dev4)
 
@@ -393,7 +397,11 @@ people and creatures of the scene; outdoors, where the actors join over the firs
 looked for for up to three seconds. A dead one is not taken, and the console says the being is not in the scene, with
 you at its placed position (since v0.0.69: before, the search passed over every actor, so it said that for every
 being, and the spot test stood the player's size inside the floor, so no spot beside a being was ever free). If its
-area is loaded, that is where it stands now (one that walks about); otherwise its placed position. In a room you first arrive the way a door brings you in, standing on the being's floor at its
+area is loaded, that is where it stands now (one that walks about); otherwise its placed position. Outdoors the ground
+is solid only near you, so a being of the loaded area more than 512 units off with no free spot beside it from where
+you stand is reached by a teleport to where it stands now, and you are put beside it on that arrival (since v0.0.76:
+before, you stayed where you were, up to the whole loaded area away, and every spot beside it was said to have no
+floor). In a room you first arrive the way a door brings you in, standing on the being's floor at its
 placed position, and are then moved beside it (since v0.0.67: before, the arrival was taken at the being's feet, so
 the floor search began inside the floor and could take the floor under the room). `tools/tp_arrivals.py ID1` checks
 every such arrival of an image by number, with the rooms' teleports and every door into a room: it runs the game's
@@ -974,6 +982,28 @@ distance) behind, it is placed beside the player, behind them first, and the
 console says so. Neither blocks the other: the follower is not solid and the
 player is ignored by its own sweeps. After a scene change the test companion
 rejoins you; a picked NPC stays in its own scene.
+
+The same follow moves every follower and escort of the game's scripts (they
+are never placed inside a map: they keep trying), and it walks as OpenMW's
+follow does. Straight at the player only while one sweep of its body finds
+that way clear on its own level; otherwise along the player's own trail (the
+player's feet every 16 units, the last 16 points), so it goes round a corner
+or a person the way the player went, and keeps to the level of the trail: a
+stair the player never took is not taken because it leads nearer on the map
+(before, a follower could go down a stairway beside a walkway to a dead end
+under the player's corridor and stand there). No nearer for a second and a
+half, it evades for a second as OpenMW's obstacle check does: right and
+forward first, then right, right and back, back, left and back, left, left
+and forward in turn, its step sliding along what it meets. Every evade and
+every stuck response is a console line with the follower's place, its
+distance from the player and what its search is doing, for example
+`Follower evades (no nearer for a second and a half, evade 3): to the right
+and back; at 987 999 3360, 417 away, its search on a detour`; a follower that
+stays stuck says so again at least every 5 seconds. Keep trying keeps the
+search's count of failed detours, so a stall that comes back reaches the flood
+fill. None of it costs a trace while the follower stands: the trail is kept
+from positions, the clear-way check is one sweep a walking think, an evade
+uses only its step.
 
 Status line counters: thinks, stuck events, pings and their sweeps, detours,
 flood fills and their cells, routes found and lost, teleports (too far /

@@ -10,7 +10,14 @@
 #include "aw_anim.h"
 
 struct edict_s;
-/* One follower's state: about 100 bytes (the path 48, the animation play state, the stuck counters). */
+/* FOLLOWER-FALLS-BEHIND-ON-WALK-74: the followed actor's trail, the way it walked (its feet every AW_FOLLOW_TRAIL_GAP
+ * units it moved): the follower's path when the straight way to it is shut (aw_companion.c way_to). 16 points: 256
+ * units of its walk, past the reach of a door that takes followers along (aw_ambient.h AW_FOLLOWER_RANGE, 200). */
+#define AW_FOLLOW_TRAIL 16
+#define AW_FOLLOW_TRAIL_GAP 16
+typedef struct {int x, y, z;} aw_follow_point_t;
+/* One follower's state: 320 bytes in the host build (the path 48, the animation play state 8, the stuck counters, the
+ * trail 204 and the obstacle check; 80 before the trail). */
 typedef struct {
     unsigned char walk_frames, idle_frames, near;
     unsigned char teleport;     /* teleport search: next candidate + 1 (0 = none) */
@@ -24,6 +31,15 @@ typedef struct {
     unsigned short stuck;       /* thinks since the anchor */
     aw_path_t path;
     aw_anim_play_t play;        /* animation kit play state (aw_anim.c) */
+    /* the trail (above): TRAIL_N points from TRAIL_AT (the oldest not yet reached), and the newest one noted */
+    aw_follow_point_t trail[AW_FOLLOW_TRAIL], trail_last;
+    unsigned char trail_at, trail_n, trail_noted;
+    /* OpenMW obstacle.cpp's check (aw_companion.c obstacle): its state, the evade direction last taken (0..6, its
+     * evadeDirections), the evades since the follower last stood at its distance */
+    unsigned char obstacle, evade_dir, evades;
+    int obstacle_prev[2], obstacle_dest[2], obstacle_initial;
+    float obstacle_time;        /* seconds in the state */
+    float said_at;              /* the server time of the last stuck line (a stuck follower says so every few seconds) */
 } aw_follow_t;
 /* What one caller asks of the think: the distance to keep (feet to feet, game units), the actor kind (AW_ACTOR_*,
  * its stuck policy), the speed rule (1 match the target's speed, 0 walk and run), whether the stuck response may

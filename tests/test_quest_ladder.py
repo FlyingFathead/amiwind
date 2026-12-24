@@ -353,6 +353,9 @@ class LadderTests(unittest.TestCase):
         self.assertEqual(order, [s['id'] for s in ql.QUESTS[CHAIN]['stages']])
         # the segments hold the opening's own lines in its order; the next rung goes in before the end
         texts, opening = [t for _, t in steps], [t for _, t in chain_lines(MACRO)]   # its save calls expanded
+        # the opening's save and load equivalence point and end (SAVE-LOAD-EQUIVALENCE-REGRESSION-76) are one echo
+        # line each in a run of the library, a mark of that rung alone: the chain does not carry them
+        opening = [t for t in opening if not t.startswith('echo save equivalence ')]
         # (from the road on: the chain starts from the preset character, quests/main/seg_start, the opening from rung
         # 0's save seyda_released since v0.0.75)
         ra = next(i for i, t in enumerate(texts) if t.startswith('echo ladder road:'))
@@ -2246,7 +2249,9 @@ class HuleeyaTests(unittest.TestCase):
                                  path.name)
                 self.assertEqual(steps[end + 1:end + 3], ['waitfor loaded timeout 300',
                                                           'waitfor map %s timeout 300' % x.split()[2]], path.name)
-        self.assertEqual(legs, 50)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        # 51 since the whole main quest's bridge (from_caius_orders_to_puzzle_box, DBG-SCRIPT-MENU-PLAYTHROUGH-76)
+        # plays chain_to_puzzle_box's ark road from Caius's orders: its guild door out, written out once more
+        self.assertEqual(legs, 51)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
         #                             seg_run_door_leg (rung 51: the same leg with the run key),
         #                             seg_escort_door_leg and seg_escort_door_in (rung 52: the same leg with
         #                             Sinnammu Mirpal following, her reads before or after the use),

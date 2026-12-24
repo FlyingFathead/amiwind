@@ -346,6 +346,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
         if(argc-j>1 || (argc>j && Q_strcasecmp(argv[j],"all")) || used+21>capacity)return 0;
         strcpy(out+used,argc==j?" actors despawnpick\n":" actors despawn all\n");return 1;
     }
+    /* dbg travelend [openmw/old] (NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, v0.0.76): "chim actors ambient travelend",
+     * how a blocked travel ends (aw_ambient.c); no resident command or setting of its own; alone it names the rule */
+    if(!strcmp(r->command,"chim") && !strcmp(r->words,"travelend")){
+        if(argc-j>1 || used+27>capacity)return 0;
+        strcpy(out+used," actors ambient travelend");used+=25;
+    }
     /* dbg mwscript alone: what the compiled scripts do and what was loaded (DBG-MWSCRIPT-SILENT-56); dbg mwscript
      * status keeps the counts only */
     if(!strcmp(r->command,"aw_mwscript_status") && !strcmp(r->words,"mwscript") && argc==j){
@@ -374,6 +380,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
     if(!strcmp(r->command,"aw_mwscript_status") && !strcmp(r->words,"mwscript result")){
         if(argc-j>3 || used+8>capacity)return 0;   /* alone or short: the handler prints its usage */
         strcpy(out+used," result");used+=7;
+    }
+    /* dbg mwscript global NAME [NAME ...] (DBG-GLOBAL-READOUT-73): the globals by name, their values, types and starts,
+     * no resident command of its own */
+    if(!strcmp(r->command,"aw_mwscript_status") && !strcmp(r->words,"mwscript global")){
+        if(used+8>capacity)return 0;   /* alone: the handler prints its usage */
+        strcpy(out+used," global");used+=7;
     }
     /* dbg door roulette [SEED]: the teleport command's roulette, no resident command of its own */
     if(!strcmp(r->command,"aw_teleport") && !strcmp(r->words,"door roulette")){

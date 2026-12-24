@@ -396,6 +396,14 @@ static int sample(int argc,char **argv)
     in.feature="tooling";in.version="0.0.73";in.note="a test fixture";in.place=&p;
     n=AW_MacroWrite(&in,stream,used,text,sizeof(text),&left,why,sizeof(why));
     CHECK(n>0 && !left);
+    /* the library's own rows for this entry, which the macro library adds and the recorder does not write (df1b4ec0a8,
+     * DBG-SCRIPT-MENU-PLAYTHROUGH-76): its title in the script browser, and "menu: no" that keeps it out of the list */
+    {static const char rows[]="#% title: Recorded macro sample\n#% menu: no\n";
+     char *what=strstr(text,"#% what: "),*after=what?strchr(what,'\n'):NULL;size_t tail,add=sizeof(rows)-1;
+     CHECK(after!=NULL && strlen(text)+add<sizeof(text));
+     if(after && strlen(text)+add<sizeof(text)){
+         after++;tail=strlen(after);memmove(after+add,after,tail+1);memcpy(after,rows,add);
+     }}
     /* the recording: its head, the place, no save, the frames, two checkpoints */
     AW_MacroHeadPut(rec,1,"0.0.73",12345,0,0,5,2,0,(uint32_t)used);bytes=AW_MACRO_HEAD_BYTES;
     AW_MacroPlacePut(rec+bytes,&p);bytes+=AW_MACRO_PLACE_BYTES;

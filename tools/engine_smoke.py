@@ -318,19 +318,56 @@ play(){ r1=$(stre realtime); t1=$(stre ticks); s=0
   # still no realtime reading after the re-reads, but the ticks moved: the engine runs; the empty value is not a stall
   [ -z "$r2" ] && [ -n "$t2" ] && [ "$t1" != "$t2" ] && { log "no realtime reading during $2 (state file unreadable), ticks $t1 -> $t2: the engine runs"; return 0; }
   [ -n "$r2" ] && [ "$r1" != "$r2" ] || finish "FAIL game stalled during $2 (realtime $r1 -> $r2)"; }
-# inplay WHAT: the map is in play, not only loaded under a menu (SMOKE-PASSES-WITHOUT-MAP-36): within 30 s the
-# client has its world (signon 4, world leaves) and the screen is the game. An engine without these state lines fails.
-inplay(){ s=0; while [ $s -lt $((30*K)) ]; do alive || finish "FAIL emulator exited before $1 was in play"
-    [ "$(st screen)" = game ] && [ "$(st signon)" = 4 ] && [ "$(st world_leafs)" -gt 0 ] 2>/dev/null && { log "in play: $1 (map $(st map), $(st world_leafs) leaves, local $(st local))"; return 0; }
-    sleep 1; s=$((s+1)); done
+# inplay WHAT: the map is in play, not only loaded under a menu (SMOKE-PASSES-WITHOUT-MAP-36): the client has its
+# world (signon 4, world leaves) and the screen is the game. An engine without these state lines fails.
+# SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76: the wait is no longer a fixed 30 s after the server's map. In the v0.0.76-dev2
+# main quest sessions (four run side by side) one client signon took 37 s, 33 s of it one frame of disk reads
+# (its loading bar 44.3 s; the three others were in play 23 to 25 s after the map command), and the fixed 30 s ran out
+# while that load still moved: the stop's own reading was already in play. Now the wait goes on while the load moves:
+# a change of the state file's signon or world leaves, or of its ticks while the client's load is not finished (signon
+# not 4 or no world yet: inside a load's long frame the busy heartbeat moves the ticks, aw_remote.c AW_RemoteBusy; once
+# the world is in, the ticks are only the game's own frames, a map under a menu, and no longer count).
+# INPLAY_WAIT seconds (30) in which none of it moves end the wait, as the fixed window did for a load that stands
+# still. INPLAY_CEILING seconds (150) end it in any case: the smoke's own load limit (loaded() gives the server 150 s,
+# the route's frozen-clock judge FROZEN 150 s), about five times the longest in-play wait measured (about 30 s after
+# the server's map, that session's). The 30 s of standing still are more than that load's longest stretch without a
+# move of its loading bar (22.6 s) and of its heartbeat (8.6 s, the mixer's longest gap in the long frame). An extended
+# wait is logged (how long, what moved), and the stop's line says how the wait ended. The stop is examined (stall,
+# SMOKE-INPLAY-UNSAMPLED-63); when the state read after the examination has the map in play, the stop was the load's
+# end meeting the wait's end, not a stall: logged, and the run goes on (an emulator disk stall never passes so).
+inplay_now(){ [ "$(st screen)" = game ] && [ "$(st signon)" = 4 ] && [ "$(st world_leafs)" -gt 0 ] 2>/dev/null; }
+# inplay_load: the reading whose change is a move of the load ("TICKS SIGNON LEAVES", the ticks "-" once the world is
+# in); nothing when the state file gave no ticks or signon (no reading: neither a move nor a reason to wait longer)
+inplay_load(){ set -- "$(st ticks)" "$(st signon)" "$(st world_leafs)"; [ -n "$1" ] && [ -n "$2" ] || return 0
+  if [ "$2" = 4 ] && [ "${3:-0}" -gt 0 ] 2>/dev/null; then echo "- $2 $3"; else echo "$1 $2 ${3:-0}"; fi; }
+inplay_moved(){ echo "ticks ${ipt:-?} -> $(st ticks), signon ${ipg:-?} -> $(st signon), world leaves ${ipf:-?} -> $(st world_leafs)"; }
+inplay(){ ips=0; ipq=0; ipm=; ipt=$(st ticks); ipg=$(st signon); ipf=$(st world_leafs); ipl=$(inplay_load)
+  ipw=$((${INPLAY_WAIT:-30}*K)); ipc=$((${INPLAY_CEILING:-150}*K))
+  while :; do alive || finish "FAIL emulator exited before $1 was in play"
+    inplay_now && { [ $ips -gt $ipw ] && log "in-play wait extended: $1 in play after $ips s, $((ips-ipw)) s past the window of $ipw s, while the load moved ($(inplay_moved))"
+      log "in play: $1 (map $(st map), $(st world_leafs) leaves, local $(st local))"; return 0; }
+    [ $ipq -lt $ipw ] && [ $ips -lt $ipc ] || break
+    sleep 1; ips=$((ips+1)); ipq=$((ipq+1))
+    ipv=$(inplay_load); [ -n "$ipv" ] && [ "$ipv" != "$ipl" ] && { ipl=$ipv; ipq=0; ipm=$ips; }
+  done
+  if [ $ipq -ge $ipw ]; then ipy="the load stood still for $ipw s ($ips s of waiting)"
+  else ipy="the wait reached its ceiling of $ipc s while the load moved (the last move $((ips-${ipm:-0})) s before)"; fi
+  [ $ips -gt $ipw ] && log "in-play wait extended: $1 not in play after $ips s, $((ips-ipw)) s past the window of $ipw s; the load moved ($(inplay_moved)), the last move at ${ipm:-0} s"
   # SMOKE-INPLAY-UNSAMPLED-63: examined like a load that never finished (gate 9950's stop was not sampled)
-  stall "$1 is not in play: screen $(st screen), signon $(st signon), world leaves $(st world_leafs) (map $(st map))"; }
+  stall "$1 is not in play: screen $(st screen), signon $(st signon), world leaves $(st world_leafs) (map $(st map)); $ipy" inplay; }
 # stall: a load that does not finish is examined with the FS-UAE monitor (stall.py): an emulator disk stall (the
 # processor idle, the game's file request taken by a handler and never answered, CHIM-SEYDA-BALMORA-LOAD-HANG-43)
 # is named as such; the launcher retries such a run once on a fresh play copy.
 # stall.py's stderr (a traceback when the examination fails) is kept in logs/stall-errors.txt, never dropped: the repeat4
 # examination of 15 November 2026 failed after its break-in and nothing said why (STALL-PROBE-PROMPT-LOG-LINE-66)
+# stall WHAT inplay (inplay's stop, SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76): when the state read after the examination has
+# the map in play (screen game, signon 4, world leaves), the load ended as the wait ran out: no stall. It is logged and
+# stall returns; the examined mark goes, so a later stop is examined again. An emulator disk stall is never passed so
+# (the game stopped in a file call; its state file can still hold its last reading). With the live feed the tile showed
+# the examination as stalled; the session's next step moves it on.
 stall(){ : > $R/examined; S=$( (python3 $R/stall.py 5 || echo 'STALL unknown: stall check could not run') 2>>$R/logs/stall-errors.txt | tail -n 1); log "$S"
+  [ "${2:-}" = inplay ] && [ "${S#STALL emulator-disk}" = "$S" ] && inplay_now && { rm -f $R/examined
+    log "in play at the examination: map $(st map), $(st world_leafs) leaves, local $(st local); the stop at the end of the in-play wait ($1) was the load ending as the wait ran out, not a stall"; return 0; }
   case "$S" in "STALL emulator-disk"*) finish "FAIL emulator disk stall (CHIM-SEYDA-BALMORA-LOAD-HANG-43) $1: ${S#STALL emulator-disk: }";;
     "STALL busy"*) finish "FAIL long frame (busy) $1: ${S#STALL busy: }";; esac
   finish "FAIL $1 ($S)"; }
@@ -1917,6 +1954,17 @@ def docker(*args, check=True, capture=True):
                           stdout=subprocess.PIPE if capture else None, stderr=subprocess.STDOUT if capture else None)
 
 
+def remote_period(text):
+    """--remote-period S: seconds from 0.05 to 5, the game's aw_remote_period range (CONSOLE-HOST-CHANNEL-FAST-73)."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError('not a number of seconds: %r' % text) from None
+    if not 0.05 <= value <= 5:   # a NaN is not in it either
+        raise argparse.ArgumentTypeError('must be from 0.05 to 5 seconds, not %r' % text)
+    return value
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--engine', required=True, type=Path)
@@ -1955,6 +2003,13 @@ def main(argv=None):
     ap.add_argument('--ide-trace', action='store_true',
                     help='keep the emulator\'s IDE transfer trace in the saved logs (about a million lines a run; '
                          'left out by default: SMOKE-IDE-TRACE-LOG-63); for a disk investigation')
+    # CONSOLE-HOST-CHANNEL-FAST-73 (the faster look): the game's look for the command file every S seconds instead of
+    # its half second, from the play copy's autoexec; the harness's own waits are unchanged (docs/performance/
+    # CONSOLE-CHANNEL.md "A faster look")
+    ap.add_argument('--remote-period', type=remote_period, default=None, metavar='S',
+                    help='the remote console looks for the command file every S seconds (0.05 to 5; the game\'s '
+                         'default, without it: 0.5): aw_remote_period S in the play copy\'s autoexec, for measuring a '
+                         'faster look against the earlier sessions')
     ap.add_argument('--load-trace', action='store_true', default=os.environ.get('AW_SMOKE_LOAD_TRACE') == '1',
                     help='turn the engine\'s load trace on in the play copy (aw_loadtrace 1; off by default, also '
                          'AW_SMOKE_LOAD_TRACE=1): every file call kept in memory, dumped to the console at each Scene '
@@ -1975,6 +2030,10 @@ def main(argv=None):
                          'in files/, as --saves-out keeps them) written into the play copy\'s id1/saves before the '
                          'boot; with --macro an entry that starts from a save loads its character\'s quicksave, or '
                          'the named file its start row names, from them (tools/macro_library.py session)')
+    ap.add_argument('--equiv', choices=('straight', 'reload'),
+                    help='with --macro: the entry\'s save and load equivalence point run straight or around a save and '
+                         'its load (tools/macro_library.py session NAME --equiv; tests/macros/README.md "Save and load '
+                         'equivalence"); tools/save_equivalence.py compares the two runs\' logs/console.log')
     ap.add_argument('--saves-out', action='store_true',
                     help='the play copy\'s id1/saves read into OUT/saves after the run, its files/ of named saves '
                          'included (the saves another run starts from: a macro entry\'s saves row)')
@@ -2044,12 +2103,15 @@ def main(argv=None):
         raw = args.emu_option if args.emu_option is not None else \
             [x for x in os.environ.get('AW_SMOKE_EMU_OPTION', '').split(';') if x.strip()]
         macro_text = None
+        if args.equiv and not args.macro:
+            raise ValueError('--equiv runs a macro entry\'s equivalence point: with --macro NAME')
         if args.macro:   # the macro library's one run path (tests/macros/README.md)
             if args.script:
                 raise ValueError('--macro NAME writes the session from the library: not with --script')
             import macro_library
             try:
-                macro_text, start_map = macro_library.Library().session_text(args.macro, saves=args.saves_in)
+                lib = macro_library.Library()
+                macro_text, start_map = lib.session_text(args.macro, saves=args.saves_in, equiv=args.equiv)
             except macro_library.MacroError as e:
                 raise ValueError('--macro %s: %s' % (args.macro, e))
             given = list(sys.argv[1:] if argv is None else argv)
@@ -2135,8 +2197,11 @@ def main(argv=None):
     # LOAD-HANG-WATCHDOG-62: --load-trace turns the engine's load trace on from the play copy's autoexec (off in a
     # shipped game); a stop's examination then reads its ring (logs/loadtrace-at-stop.txt)
     trace_line = 'aw_loadtrace 1\\n' if args.load_trace else ''
+    # --remote-period S: the look's period (aw_remote_period, CONSOLE-HOST-CHANNEL-FAST-73), a plain number only
+    period_line = 'aw_remote_period %s\\n' % format(args.remote_period, 'g') if args.remote_period is not None else ''
     # --remote off: the route autoexec written above (OUT/autoexec.cfg), no aw_remote line
-    put_autoexec = ("printf 'aw_remote 1\\n{trace_line}' > /tmp/autoexec.cfg".format(trace_line=trace_line)
+    put_autoexec = ("printf 'aw_remote 1\\n{period_line}{trace_line}' > /tmp/autoexec.cfg".format(
+                        period_line=period_line, trace_line=trace_line)
                     if autoexec is None else 'cp /t/autoexec.cfg /tmp/autoexec.cfg')
     # --saves-in: each character's folder (p and eight hex digits) into the play copy's id1/saves (made when the
     # image has none yet), and the named save files (saves/files, dbg savegame file NAME: engine/aga/src/aw_saveslot.h

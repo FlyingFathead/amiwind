@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -28,8 +28,9 @@ _Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 <!-- contents end -->
 
 The recorder records and replays a session on the emulator (since v0.0.61-dev3; register: GAME-RECORDER-MISSING-61).
-The hotkey for benchmark segments, the mouse in windows, replay on the Raspberry Pi 4B and the gameplay smoke set are
-not built yet ([Not yet covered](#not-yet-covered)). Since v0.0.73 a recording can be kept as a macro: a script of the
+Replay on the Raspberry Pi 4B and the gameplay smoke set are not built yet
+([Not yet covered](#not-yet-covered)); the mouse is recorded, so a session that clicks in a window replays; benchmark segments are marked with Ctrl+B and measured by each playback
+([Recordings as benchmarks](#recordings-as-benchmarks)). Since v0.0.73 a recording can be kept as a macro: a script of the
 macro library, with the console commands typed during it, run by its name and repeated a number of times or until a
 target ([Macros: record, save, repeat](#macros-record-save-repeat); register: GAME-RECORDER-61). The automated tests
 that are run, and how far each has been played, are kept in the [macro library](MACROS.md), not on this page.
@@ -52,7 +53,13 @@ reproduce a problem, to test the game's logic, and to measure frame times in the
   recording starts only in play: with a window open, Ctrl+R says to close it first. The file is written once, at the
   stop, and the screen names it, for example `Saved recordings/001.awr` (the next free number in the `recordings`
   folder of the game folder).
-- `dbg recorder play 001` (or `play 001.awr`) loads the recording's save and plays the session back. While it plays,
+- **Ctrl+B** while recording marks a benchmark segment: the first press begins it at the frame being recorded, the
+  next ends it there, and the stop ends one still open (`dbg recorder mark` does the same from the console). At most
+  16 a recording, one after another. Ctrl+B is the recorder's only while a recording runs, in every window, and is
+  not recorded itself. A macro's recording keeps none yet: Ctrl+B says so ([Recordings as
+  benchmarks](#recordings-as-benchmarks)).
+- `dbg recorder play 001` (or `play 001.awr`, or `play last` for the one saved last since the game started, as a
+  script that records and replays names it) loads the recording's save and plays the session back. While it plays,
   the version line reads `AmiWind v<version> (PLAYBACK)`, the keyboard is taken by the playback (Ctrl+R stops it), and
   the console prints a line for every checkpoint. At the end one line sums it up:
   `RECORDER RESULT match 7/7 checkpoints, ...` or `RECORDER RESULT diverged at checkpoint 3 (0:15, in <place>) ...`,
@@ -68,9 +75,14 @@ One file (`.awr`) holds everything needed to repeat the session:
   day, and the random seed the game's rolls start from;
 - every frame of the session, keyed to the game's frame number, never to the clock: the frame's length, the move
   (forward, side, up) and the view angles the game sent, every key pressed or released (movement, E, attack, menus,
-  console typing) and the command lines of the remote test channel;
+  console typing), every move of the mouse in its order among those keys (since v0.0.76: the pointer of the windows,
+  the inventory, the dialogue, a message box, moves by it as it did; a recording with a move is read as damaged by
+  an older engine) and the command lines of the remote test channel;
 - checkpoints every 5 seconds of game time: the frame, the player's position, health, the place and a hash of the world
-  change list.
+  change list;
+- the benchmark segments marked with Ctrl+B, when there are any: each one's first frame and the frame it ends at, in
+  a block after the checkpoints. A recording without segments is the same file as before; one with segments is read
+  as damaged by an engine older than v0.0.76.
 
 Only what the player does is recorded. The game works out everything else again during playback, which is what makes
 it a test of a build. This differs from the engine's demo recording (`record` / `playdemo`), which stores what the
@@ -103,6 +115,9 @@ at the first frame, after the seed (register: GAME-RECORDER-WORLD-CLOCK-73; befo
 wall clock). The recorded keys go through the game's
 own key handling as if typed, and the recorded move and view replace the live ones. Autosaves are off while
 recording and playing back (a save changes the world change list's tables, and nothing is written during play).
+After a playback the game is the recording's character, with the character folder it had where it was
+recorded: a save then goes into that folder, which is made when this machine does not have it (a recording
+made on another machine; since v0.0.76, before which such a save was not written and nothing said so).
 
 Matching checkpoints mean the route was retraced. The first mismatch is reported with its number, time and place: on
 the same build it is a hole in the determinism to fix; on a new build it is a finding (a bug, or a real change of
@@ -173,6 +188,10 @@ library's checker holds the stretches, their waits and the place rows to what th
 
 - `dbg script run TYPE/NAME` runs it once, from its save, and ends with one `RECORDER RESULT` line:
   `RECORDER RESULT match 7/7 checkpoints, 1830 frames, macro NAME`, or the first difference (below).
+- A recorded macro is a script file like any other, so a script chains recorded segments with `call TYPE/NAME`
+  ([FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md), Scripts): the segments run one after the other, each step of
+  one waiting for its own replay line, and a segment whose end does not match stops the script there, so the next
+  segment never starts (tests/aga_exec_test.c chains the macro library's recorded sample this way).
 - `dbg recorder repeat TYPE/NAME [N | until CONDITION] [here] [max N]` runs it again and again:
   - `N` passes (1 to 1000; one without a count);
   - `until CONDITION`: until the condition holds, looked at on every frame of a pass, at most `max N` passes (100
@@ -288,18 +307,32 @@ than expected ([BUILD-VERSION-HEADER-RACE-61](bugs/BUILD-VERSION-HEADER-RACE-61.
 
 ## Not yet covered
 
-- The mouse pointer in windows (inventory, dialogue) is not recorded yet: the view and the keys are, so a session
-  that uses windows by keyboard replays, one that clicks in them may not.
-- Segment marks, benchmark segments (planned: Ctrl+B) and frame times per segment in [docs/performance](performance/).
+- The segments' frame times kept with the build and the commit in [docs/performance](performance/) (each playback
+  prints them; nothing saves them yet), and segments in a macro's recording.
 - Replay on the Raspberry Pi 4B.
 - Anything that depends on loading speed or wall time rather than game frames (the streaming of the outdoor world,
   some timers) can still make a playback differ; the checkpoints show where.
 
 ## Recordings as benchmarks
 
-Planned. A recording is also a frame-rate benchmark: playback measures frame times over the whole replay and per
-marked segment, so the same places are measured on every build. The results are saved with the build and the commit,
-in the same way as the other measurements in [docs/performance](performance/): measured once, compared later.
+A recording is also a frame-rate benchmark (since v0.0.76; register: GAME-RECORDER-61). While recording, Ctrl+B (or
+`dbg recorder mark`) begins a segment at the frame being recorded and the next press ends it; the screen shows
+`Segment 1 begins` and `Segment 1 ends`. A playback measures each segment on the machine that replays it: every
+played frame inside it, timed by the machine's clock from that frame's start to the next one's, against the length
+the recording kept. At the playback's end, after the `RECORDER RESULT` line, one line a segment:
+
+```
+RECORDER SEGMENT 1/2 frames 120-480: replayed 360 frames in 25.2 s, mean 70.0 ms (14.3 fps), worst 141.0 ms;
+recorded 24.0 s, mean 66.7 ms; file 001.awr
+```
+
+(one line in the console; the numbers here are an example). A playback stopped before a segment's end adds `cut:`
+with the frames played, and a segment that began after a checkpoint differed adds `after the playback differed: not
+comparable`: from there the replay no longer walks the recorded route. The same recording played on every build
+measures the same places, so its lines compare builds. Saving them with the build and the commit, in the same way as
+the other measurements in [docs/performance](performance/) (measured once, compared later), is not built yet.
+Measuring costs nothing in a recording without segments, and nothing while the recorder is off
+([cost](performance/DEBUG_COST.md)).
 
 ## Gameplay journeys
 
@@ -403,7 +436,8 @@ Some checks cannot pass today and are checked as known gaps, each with its regis
 - Four console reads:
   - `player->getitemcount keening`: the console counts only the items of the actor table's list
     ([CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](BUGS.md));
-  - the original's `player->equip`: it wears the item without its script's OnPCEquip
+  - the original's `player->equip`: it wore the item without its script's OnPCEquip; it now runs the item's script
+    as the inventory window does, and the check stays a known gap until a run of the session passes it
     ([CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66](BUGS.md));
   - `dagoth_ur_2->getpos` reads the console's own instance ([CONSOLE-GETPOS-SCRATCH-ORIGIN-66](BUGS.md));
   - `heart_akulakhan->sv` shows the console's own instance ([CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66](BUGS.md)).

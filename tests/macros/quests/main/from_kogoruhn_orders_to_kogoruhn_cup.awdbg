@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From kogoruhn_orders: ten Restore Health potions bought from Nibani Maesa, into Kogoruhn's Dome of Pollock's Eve, Dagoth Girer fought, two tokens taken (the House Dagoth cup, corprus weepings)
+#% title: Kogoruhn: Dagoth Girer
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

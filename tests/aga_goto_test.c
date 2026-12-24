@@ -32,6 +32,7 @@
 #include "aw_interact.h"
 #include "aw_aimpoint.h"
 #include "aw_pathfind.h"
+#include "aw_move.h"
 
 static int near(float a,float b,float e){return fabs(a-b)<=e;}
 
@@ -209,6 +210,48 @@ static void walk_checks(void){
     AW_InteractWalkStart(&w,0);
     for(t=0;t<89.9;t+=1)assert(AW_InteractWalkJudge(&w,(float)(10000-t*10),48,1,t)==AW_IX_GOING);
     assert(AW_InteractWalkJudge(&w,1000,48,1,90)==AW_IX_TOO_LONG);
+}
+
+/* ---- a point of the open world past the running map's terrain (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75) ----
+ * Leg 6 of the main quest's first rung (v0.0.76-dev1): the hop to global -5520 -48048 ended reached; the next one, to
+ * global -5648 -45488 323, stood on it and stopped "0 from it, in the way: nothing" four times, at map vf0930,
+ * Exterior, cell -1,-6 (Ascadian Isles Region), local -387 1939 97, global -5647 -45490 389, facing N 000, tilt 0.
+ * The image's region table: vf0930 (cell -1,-7) and vf0931 (cell -1,-6), each a core of 1024 a side round its origin
+ * and a cover of 1920; the crossing before it streamed cell -1,-6 in (type 1), the map kept vf0930. */
+static int in_cover(float x,float y){return x>=-1920+24 && x<=1920-24 && y>=-1920+24 && y<=1920-24;}
+static int floor_div(float v,float d){float q=v/d;int i=(int)q;return (float)i>q?i-1:i;}
+static void in_play_checks(void){
+    /* the hop before it: vf0930 local -356 1300, inside the map's terrain */
+    assert(in_cover(-356,1300) && AW_RouteInPlay(in_cover(-356,1300),1,0));
+    /* leg 6's point: vf0930 local -388 1940, 44 past the terrain's margin (1896) */
+    assert(!in_cover(-388,1940));
+    /* the window's cell of that place (chim_chunks.c ChimChunks_WindowCell: the home cell plus
+     * floor((v + 1024) / 2048)): -1,-7 plus 0,1 = -1,-6, the frame the window held */
+    assert(-1+floor_div(-388+1024,2048)==-1 && -7+floor_div(1940+1024,2048)==-6);
+    assert(AW_RouteInPlay(0,1,1));    /* in play: the walk to it is the walk to a point of this scene (spot_frame) */
+    /* up to v0.0.76-dev1 the map's terrain alone: not in play, a walk toward another map that never crossed */
+    assert(!AW_RouteInPlay(0,0,0));   /* no window (a room, a type 0 map): past the terrain is another map */
+    assert(!AW_RouteInPlay(0,1,0));   /* a cell the window does not hold: on toward it, its crossing to come */
+    assert(AW_RouteInPlay(1,0,0) && AW_RouteInPlay(1,1,0));
+    /* the backstop at the point (aw_interact.c far_at_point): reached within a route point's reach when its four
+     * checks count; a point only (an object's face and use need it in the scene); never past the reach, never not
+     * counted (another floor plans its floor's way, then ends by name) */
+    assert(AW_InteractFarAtPoint(1,0,43,1));
+    assert(AW_InteractFarAtPoint(1,43,43,1));
+    assert(!AW_InteractFarAtPoint(1,43.01f,43,1));
+    assert(!AW_InteractFarAtPoint(1,0,43,0));
+    assert(!AW_InteractFarAtPoint(0,0,43,1));
+    assert(!AW_InteractFarAtPoint(1,0,0,1) && !AW_InteractFarAtPoint(1,-1,43,1));
+    /* the ground ahead of a stall the box's sweep passes, named by the step rule (aw_pathfind.c AW_PathfindWayAhead);
+     * up to v0.0.76-dev1 every one read "nothing in the box's way (a step too high, a slope, or the controls held)" */
+    assert(!strncmp(AW_InteractGroundWords(AW_LR_STEEP),"a slope too steep to walk",25));
+    assert(!strncmp(AW_InteractGroundWords(AW_LR_RISE),"a step too high",15));
+    assert(!strncmp(AW_InteractGroundWords(AW_LR_DROP),"a drop",6));
+    assert(!strncmp(AW_InteractGroundWords(AW_LR_WATER),"water ahead",11));
+    assert(!strncmp(AW_InteractGroundWords(AW_LR_UNLOADED),"the ground ahead, not loaded",28));
+    assert(!AW_InteractGroundWords(AW_LR_OPEN) && !AW_InteractGroundWords(AW_LR_SOLID));
+    assert(!AW_InteractGroundWords(AW_LR_FAILED) && !AW_InteractGroundWords(-1));
+    assert(!AW_InteractGroundWords(AW_LR_KINDS));
 }
 
 /* ---- over the map borders (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ---- */
@@ -1193,6 +1236,101 @@ static void hatch_floor_checks(void){
     AW_InteractBandWords(0,at[2]-landing_eye[2],AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
     assert(!strcmp(words,"the stand band on this floor: 1 to 32 from it on the level"));
     assert(AW_InteractBandWords(0,78,AW_IX_DOOR_REACH,32,words,8)==7 && strlen(words)==7);
+}
+/* INTERACT-WAISTWORKS-DOOR-NO-WAY-76, the main quest's walk to the Lower Waistworks door of Vivec's Foreign Quarter
+ * (ex_velothi_loaddoor_01, reference 186512) on the v0.0.76-dev2 build's collision, town-local map units: its use box
+ * (the build's door bank) x -106.55 to -105.48, y 2990.62 to 3022.19, z 447.93 to 495.61, middle -106.01 3006.41;
+ * the walkway's floor 448.2 (the box's middle 464.8); the canton's entrance piece ex_vivec_ent_b_01 (reference 196228)
+ * stops the player's box at x -70.7, 34.8 from the box and 35.3 from its middle; the grid route ends at cell 3,-10
+ * point 157, -58 3015, 48.8 from the middle. Since 548ca76b9 (the local route in every path walk) the stretch from
+ * there was planned to within the walk's stop (32) of the middle: no place on the walkway is, no lattice had a way,
+ * and the walk ended blocked at local -59 3004 464, facing N 006, tilt 0 (v0.0.76-dev2 image). The local route to a
+ * measured box ends within the use reach less its margin at the height of its point nearest the eye (the box spans
+ * every eye on the walkway: 0 over it), as the use measures it; the walk on stalls at the entrance piece within it. */
+static void waistworks_door_checks(void){
+    static const float lo[2]={-106.55f,2990.62f},hi[2]={-105.48f,3022.19f},wall_x=-70.7f,p157[2]={-58,3015};
+    float mid[2],door=AW_InteractUseReach(0,1,48),reach,dz,least,most,x;
+    mid[0]=(lo[0]+hi[0])*.5f;mid[1]=(lo[1]+hi[1])*.5f;
+    assert(near(door,56,.001f));
+    reach=AW_InteractLocalReach(0,door,32);
+    assert(near(reach,48,.001f));
+    /* every place on the walkway is at x -70.7 or east of it: more than the stop from the middle, within the reach */
+    assert(wall_x-mid[0]>32 && near(wall_x-mid[0],35.3f,.05f) && wall_x-mid[0]<=reach);
+    assert(near(wall_x-hi[0],34.8f,.05f) && wall_x-hi[0]<=door-AW_IX_REACH_MARGIN);
+    /* the grid route's last point: beyond the reach, so a plan is made, a short one */
+    x=(float)sqrt((p157[0]-mid[0])*(p157[0]-mid[0])+(p157[1]-mid[1])*(p157[1]-mid[1]));
+    assert(near(x,48.8f,.05f) && x>reach);
+    /* where the walk stalls there the stand rule says nearer (beyond the stop on the level), so it ends by its stall
+     * within the use reach less its margin (aw_interact.c walk_frame), or the focus (stall_use) */
+    assert(AW_InteractStand(wall_x-hi[0],0,0,door,32)==AW_IX_STAND_NEARER);
+    assert(AW_InteractStallUse(AW_IX_STALLED,wall_x-hi[0],door,1));
+    /* the same rule over the height: the level part of the reach less its margin, never less than the stop; the stop
+     * where no place on this floor is within it (the hatch, 78 over the eye; 47 up; 45 under a thing's) */
+    assert(near(AW_InteractLocalReach(30,door,32),(float)sqrt(48*48-30*30),.01f));
+    assert(near(AW_InteractLocalReach(-30,door,32),(float)sqrt(48*48-30*30),.01f));
+    assert(near(AW_InteractLocalReach(40,door,32),32,.001f));
+    assert(near(AW_InteractLocalReach(78,door,32),32,.001f));
+    assert(near(AW_InteractLocalReach(47,door,32),32,.001f));
+    assert(near(AW_InteractLocalReach(48,door,32),32,.001f));
+    assert(near(AW_InteractLocalReach(-45,THING_REACH,THING_STOP),THING_STOP,.001f));
+    assert(near(AW_InteractLocalReach(0,THING_REACH,THING_STOP),40,.001f));
+    assert(near(AW_InteractLocalReach(0,AW_IX_TALK_REACH,48),64,.001f));
+    assert(near(AW_InteractLocalReach(0,door,0),48,.001f) && near(AW_InteractLocalReach(90,door,-5),0,.001f));
+    assert(near(AW_InteractLocalReach((float)NAN,door,32),32,.001f) && near(AW_InteractLocalReach(0,(float)NAN,32),32,.001f));
+    /* never nearer than the stand band's own places: each good place on this floor is within the route's end */
+    for(dz=-50;dz<=50;dz+=2.5f)
+        if(AW_InteractStandBand(0,dz,door,32,&least,&most))assert(most<=AW_InteractLocalReach(dz,door,32)+.001f);
+}
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the main quest's walk from Divayth Fyr's floor to the Onyx Hall's door (map
+ * ri7f818982ea, Interior, base game, "Tower of Tel Fyr, Hall of Fyr"; reference 370712, its use box 3582.52 to 3613.48
+ * high), used with a door's reach 56 and the walk's stop 32. On v0.0.76-dev2 the walk ended out of reach on the floor
+ * above it, at local 972 1005 3729 (the box's middle), facing S 201, the eye 28.5 over it and the aim point 144 below
+ * the eye. The fall rule: the original's settings (aw_move_rules.c AW_MoveFallDamage, AW_MoveFallHealthLoss), as
+ * aw_move.c AW_MoveFallLoss gives it the player's Acrobatics, the Jump effect and his fatigue */
+static float fall_loss(void *ctx,float height){
+    const float *who=(const float *)ctx;   /* Acrobatics, the Jump effect, fatigue, its maximum */
+    aw_move_settings_t set;aw_move_inputs_t in;
+    AW_MoveSettingsDefault(&set);memset(&in,0,sizeof(in));in.fatigue=who[2];in.fatigue_max=who[3];
+    return AW_MoveFallHealthLoss(AW_MoveFallDamage(&set,height,who[0],who[1]),AW_MoveFatigueTerm(&set,&in));
+}
+static void drop_checks(void){
+    const float box_lo=3582.52469f,box_hi=3613.47532f,over=28.5f;
+    float lo,hi,least,most,fall,who[4]={15,0,200,200};
+    /* on the floor above no place can use it, and it lies below: the plans take drops; not for a target in the band,
+     * nor one above (the hatch over the hold is the grid route's: floor_grid) */
+    assert(AW_InteractDropWanted(0,-144,AW_IX_DOOR_REACH,32));
+    assert(!AW_InteractDropWanted(0,-20,AW_IX_DOOR_REACH,32));
+    assert(!AW_InteractDropWanted(0,78,AW_IX_DOOR_REACH,32));
+    /* the eye heights it is used from: its bottom less the most the view tilts up to within the reach, its top plus
+     * the most it tilts down to; just inside each edge the band holds a place, just past it none */
+    assert(AW_InteractDropWindow(0,box_lo,box_hi,AW_IX_DOOR_REACH,32,&lo,&hi));
+    printf("aga_goto_test: the Hall of Fyr's door is used from an eye at %.2f to %.2f (the box's middle %.2f to %.2f)\n",
+           lo,hi,lo-over,hi-over);
+    assert(near(lo,3537.42f,.05f) && near(hi,3660.75f,.05f));
+    assert(AW_InteractStandBand(0,box_lo-(lo+0.05f),AW_IX_DOOR_REACH,32,&least,&most));
+    assert(!AW_InteractStandBand(0,box_lo-(lo-0.05f),AW_IX_DOOR_REACH,32,&least,&most));
+    assert(AW_InteractStandBand(0,box_hi-(hi-0.05f),AW_IX_DOOR_REACH,32,&least,&most));
+    assert(!AW_InteractStandBand(0,box_hi-(hi+0.05f),AW_IX_DOOR_REACH,32,&least,&most));
+    /* where the walk stood is out of it, the floor under the overhang (its box's middle at 3599) in it */
+    assert(3729+over>hi && 3599+over>=lo && 3599+over<=hi);
+    /* a point (LO = HI); none when the reach is within its margin */
+    assert(AW_InteractDropWindow(0,100,100,AW_IX_DOOR_REACH,32,&lo,&hi) && lo<100 && hi>100);
+    assert(!AW_InteractDropWindow(0,100,100,AW_IX_REACH_MARGIN,32,&lo,&hi) && lo>hi);
+    /* the deepest fall he survives (original units, a landing leaving 1 health): the drop here, 129 map units (516
+     * of the original's), costs a character of Acrobatics 15 at full fatigue a few points; the ledge's 80 (324) and its
+     * 51 (199) nothing, under fFallDamageDistanceMin (400) */
+    fall=fall_loss(who,129/0.25f);
+    printf("aga_goto_test: a fall of 516 original units costs %.2f health (Acrobatics 15, fatigue full); 324: %.2f\n",
+           fall,fall_loss(who,324));
+    assert(fall>0 && fall<10 && fall_loss(who,324)==0 && fall_loss(who,199)==0);
+    most=AW_InteractDropMost(fall_loss,who,50,2048);
+    printf("aga_goto_test: with 50 health he survives a fall of %.1f original units\n",most);
+    assert(most>516 && most<2048 && near(50-fall_loss(who,most),AW_IX_DROP_SPARE,0.05f));
+    most=AW_InteractDropMost(fall_loss,who,fall+0.5f,2048);   /* that landing would leave him under 1 */
+    assert(most<516 && most>400);
+    assert(AW_InteractDropMost(NULL,who,50,2048)==2048);           /* god mode: no fall damage */
+    assert(AW_InteractDropMost(fall_loss,who,0.5f,2048)==0);       /* under the spare already */
+    assert(AW_InteractDropMost(fall_loss,who,1000,2048)==2048);    /* every fall looked for survived */
 }
 /* DBG-TP-DOOR-REACH-MISMATCH-74, a v0.0.74-dev5 run in Andrano Ancestral Tomb (map ri8c361151ce): after the teleport
  * fallback the player stood at local 220 1430 3456, facing E 090 P:-11, knocked down (his eye near the floor, looking up
@@ -2489,6 +2627,7 @@ int main(void){
     moved_checks();
     facing_checks();
     walk_checks();
+    in_play_checks();
     far_checks();
     fly_checks();
     stand_checks();
@@ -2499,6 +2638,8 @@ int main(void){
     orbit_case_checks();
     high_target_checks();
     hatch_floor_checks();
+    waistworks_door_checks();
+    drop_checks();
     door_reach_checks();
     stall_use_checks();
     door_front_checks();

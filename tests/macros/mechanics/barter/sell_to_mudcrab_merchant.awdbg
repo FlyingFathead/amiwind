@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The Mudcrab merchant in cell 9,-10: its greeting, its own wares only, a weapon, armour, potion, brandy and skooma sold at base value, a pot refused, its gold down by the sum
+#% title: Sell to the Mudcrab merchant
 #% feature: barter
 #% register: none
 #% todo: MUDCRAB-MERCHANT-MARK-RECALL-MONEY-75, DBG-GOLD-TRANSACTION-LOG-75

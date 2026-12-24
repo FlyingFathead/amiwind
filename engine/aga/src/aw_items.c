@@ -1150,6 +1150,18 @@ static int skel_rows(int t,int f,edict_t *actor,float rows[AW_ITEMS_ROW]) {
     return 1;
 }
 
+/* aw_hand_models.c: a tag (origin, Quake angles) placed on a base (origin, alias angles: the pitch negated), alias
+ * angles out; the one composition the player's own held light takes too (aw_view.c parts_draws) */
+void AW_BlockCompose(const float base_origin[3],const float base_angles[3],const float tag[6],float origin[3],float angles[3]);
+/* CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1: a dead body laid along a slope is drawn with a pitch and a
+ * roll (aw_corpse_rest.c lay), and what it holds turns with it (the actor's whole turn composed); an actor drawn upright
+ * (pitch and roll 0) keeps the yaw-only placement exactly as before. */
+static void pose_on(const float *tag6,const edict_t *actor,float out_origin[3],float out_angles[3]) {
+    if(actor->v.angles[0]==0 && actor->v.angles[2]==0)
+        AW_ItemsPose(tag6,actor->v.origin,actor->v.angles[1],out_origin,out_angles);
+    else AW_BlockCompose(actor->v.origin,actor->v.angles,tag6,out_origin,out_angles);
+}
+
 void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {
     int t,k,f;float skel[AW_ITEMS_ROW],scale,tag[6];const float *row;
     if(!actor || actor->free || turned(actor) || !frames_match(model_of(actor),t=entry_of(model_of(actor)))){
@@ -1163,15 +1175,12 @@ void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {
     for(k=0;k<AW_ITEMS_KINDS;k++){
         edict_t *e=items[k];
         if(!e || e->free)continue;
-        AW_ItemsPose(scaled_tag(&row[k*6],scale,tag),actor->v.origin,actor->v.angles[1],e->v.origin,e->v.angles);
+        pose_on(scaled_tag(&row[k*6],scale,tag),actor,e->v.origin,e->v.angles);
         SV_LinkEdict(e,false);
     }
     if((k=shown_of(items))>=0){shown[k].actor=actor;posed_at(actor,&shown[k].frame,shown[k].at);}
 }
 
-/* aw_hand_models.c: a tag (origin, Quake angles) placed on a base (origin, alias angles: the pitch negated), alias
- * angles out; the one composition the player's own held light takes too (aw_view.c parts_draws) */
-void AW_BlockCompose(const float base_origin[3],const float base_angles[3],const float tag[6],float origin[3],float angles[3]);
 /* One carrier's light on its hand at the actor's frame now; what it was posed at is kept (AW_ItemsPreSend). Its own
  * light model is placed on the shield bone at its carried place (the held file's offset, tools/held_lights.py
  * carried_place: the carried-light turn about its mesh's BoneOffset), as the player's own held light; the tag's torch
@@ -1180,7 +1189,7 @@ static void carried_pose(int i) {
     float rows[AW_ITEMS_ROW],tag[6];edict_t *a=carriers[i].actor,*e=carriers[i].light;int t=carriers[i].table,own=carriers[i].own;
     if(!skel_rows(t,(int)a->v.frame<0 || (int)a->v.frame>=table[t].frames?0:(int)a->v.frame,a,rows))return;
     /* CREATURE-SCALE-NOT-HELD-66: in the hand of the body as it is drawn (its reference's scale) */
-    AW_ItemsPose(scaled_tag(&rows[6],actor_scale(a),tag),a->v.origin,a->v.angles[1],e->v.origin,e->v.angles);
+    pose_on(scaled_tag(&rows[6],actor_scale(a),tag),a,e->v.origin,e->v.angles);
     if(own>=0 && own<light_model_count && light_models[own].ok){
         float origin[3],angles[3];
         VectorCopy(e->v.origin,origin);VectorCopy(e->v.angles,angles);

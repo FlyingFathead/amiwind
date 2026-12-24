@@ -695,6 +695,71 @@ static void dispose_body(void){
     memset(&aw_cstrip_share,0,sizeof(aw_cstrip_share));
     AW_LedgerClear(&aw_ledger);
 }
+#ifdef AGA_SCREEN_PART
+/* DBG-SCREEN-REPORT-73: the strip's part of the screen report (aw_cstrip.c AW_CStripScreen) read through the report's
+ * own rules (aw_screen_rules.c, linked for this part: tests/test_screen_report.py): its frame, and targets whose
+ * rectangles are the ones its clicks test, so a click at a target's centre does what the target names: a cell is
+ * selected, a side's name shows that side, a greyed arrow does nothing, Close closes. Before, the strip gave no target
+ * (only its window's name). */
+#include "aw_screen.h"
+static aw_screen_t report;
+static void report_make(void){aw_screen_sink_t k;AW_ScreenReset(&report);AW_ScreenSink(&k,&report);AW_CStripScreen(&k);}
+static const aw_screen_target_t *report_target(const char *id){
+    int i;
+    for(i=0;i<report.targets;i++)if(!strcmp(report.target[i].id,id))return &report.target[i];
+    return NULL;
+}
+static void click_centre(const aw_screen_target_t *t){
+    assert(t);pointer_to(t->rect[0]+t->rect[2]/2,t->rect[1]+t->rect[3]/2);assert(aw_cstrip_key(K_MOUSE1));
+}
+static void screen_part(void){
+    const aw_cstrip_list_t *l;const aw_screen_target_t *t;int i,cells=0,first;char id[40];
+    AW_LedgerClear(&aw_ledger);AW_StateReset();tables();level();
+    vid.width=320;vid.height=200;r_refdef.vrect.width=320;r_refdef.vrect.height=200;
+    assert(AW_InventoryUse() && AW_CStripActive());
+    l=AW_CStripList();
+    draw_picture();pointer_to(160,160);report_make();
+    /* the frame: the strip's own window, modal (it takes every key and click), across the screen */
+    assert(report.windows==1 && !strcmp(report.window[0].name,"container") && report.window[0].modal);
+    assert(report.window[0].rect[0]==0 && report.window[0].rect[2]==320 && report.window[0].rect[3]>0);
+    assert(report.pointer && report.px==160 && report.py==160);
+    /* the buttons with their keys */
+    t=report_target("button:close");assert(t && t->on && !strcmp(t->key,"Esc"));
+    t=report_target("button:take all");assert(t && t->on);
+    /* the cells in view: one a thing of the side shown, its record id, the selected one marked */
+    first=l->first[l->side];
+    for(i=0;i<report.targets;i++){
+        t=&report.target[i];
+        if(strcmp(t->kind,"cell"))continue;
+        snprintf(id,sizeof(id),"item:%s",l->row[l->side][first+cells].id);
+        assert(!strcmp(t->id,id) && !strcmp(t->rec,l->row[l->side][first+cells].id) && t->on);
+        assert(t->sel==(first+cells==l->selected[l->side]) && !t->hover);
+        cells++;
+    }
+    assert(cells==2 && l->count[l->side]==2 && l->selected[l->side]==0);
+    /* the pointer at the second cell's centre: a click selects it; the report then has the pointer on it alone */
+    snprintf(id,sizeof(id),"item:%s",l->row[l->side][1].id);
+    click_centre(report_target(id));assert(l->selected[l->side]==1);
+    report_make();
+    t=report_target(id);assert(t && t->hover && t->sel);
+    snprintf(id,sizeof(id),"item:%s",l->row[l->side][0].id);
+    t=report_target(id);assert(t && !t->hover && !t->sel);
+    /* the side names: a click on one shows that side */
+    t=report_target("side:inventory");assert(t && !t->sel && !strcmp(t->key,"2"));
+    click_centre(t);assert(l->side==AW_CSTRIP_INVENTORY);
+    report_make();assert(report_target("side:inventory")->sel && !report_target("side:container")->sel);
+    click_centre(report_target("side:container"));assert(l->side==AW_CSTRIP_CONTAINER);
+    /* the arrows: greyed with nothing more either way (on false), and a click on one changes nothing */
+    report_make();
+    t=report_target("arrow:left");assert(t && !t->on);
+    t=report_target("arrow:right");assert(t && !t->on);
+    click_centre(t);assert(l->selected[l->side]==1 && l->first[l->side]==0 && l->side==AW_CSTRIP_CONTAINER);
+    /* Close: its centre's click closes the strip; closed, no window */
+    report_make();click_centre(report_target("button:close"));assert(!AW_CStripActive());
+    report_make();assert(report.windows==0 && report.targets==0);
+    AW_LedgerClear(&aw_ledger);
+}
+#endif
 int main(int argc,char **argv){
     aw_ledger_on=1;
     AW_CStripInit();
@@ -702,6 +767,9 @@ int main(int argc,char **argv){
     if(argc>1){
         if(!strcmp(argv[1],"stack"))stacks();
         else if(!strcmp(argv[1],"dispose"))dispose_body();
+#ifdef AGA_SCREEN_PART
+        else if(!strcmp(argv[1],"screen"))screen_part();
+#endif
         else assert(!"unknown part");
         printf("aga_container_strip_open_test %s ok\n",argv[1]);
         return 0;

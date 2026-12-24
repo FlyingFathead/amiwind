@@ -1,6 +1,6 @@
 # Mechanics parity: every actor by its own stats
 
-_Last updated with AmiWind v0.0.66-dev1 (13 November 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 Every character, creature and NPC fights, moves, talks and reacts by its own attributes, skills, Fight, Flee,
 disposition and gear. The reference for each rule is the OpenMW engine (0.51 source), which keeps the original
@@ -18,7 +18,8 @@ time.
 ## Counts (v0.0.66-dev1, 13 November 2026)
 
 25 rows: 16 SAME, 7 DIFFERENT (rows 4, 9, 10, 16, 20 and 25 put right in v0.0.66, row 21 in part), 1 MISSING put
-right in v0.0.66 (row 23), and row 24 not audited yet.
+right in v0.0.66 (row 23), and row 24 not audited yet. Since v0.0.76-dev3: 26 rows; rows 10, 16 and 23 put right
+further and row 26 (the weapon at each decision) put right in source.
 
 ## The table
 
@@ -33,20 +34,21 @@ right in v0.0.66 (row 23), and row 24 not audited yet.
 | 7 | Armour | `files/data-mw/scripts/omw/combat/local.lua` adjustDamageForArmor; `npc.cpp:1025` getArmorRating | `aw_combat_rules.c:227` (armour step), `:125` AW_CombatUnarmoredRating | SAME | armour rating (worn pieces and their skills, Unarmored) |
 | 8 | Block chance | `combat.cpp:71` blockMeleeAttack | `aw_combat_rules.c:158` blocks | SAME | Block, Agility, Luck, fatigue of both; the attacker's weapon skill; swing strength; standing still |
 | 9 | Block fatigue cost | `combat.cpp:157-168` blockMeleeAttack | `aw_combat_rules.c:158` blocks | DIFFERENT, put right in v0.0.66 | the load over the capacity (at most 1) x fFatigueBlockMult was not counted |
-| 10 | Swing fatigue cost | `combat.cpp:532` applyFatigueLoss | `aw_combat_rules.c:227` AW_CombatSwing | DIFFERENT, put right in v0.0.66 | the load over the capacity x fFatigueAttackMult was not counted |
+| 10 | Swing fatigue cost | `combat.cpp:532` applyFatigueLoss | `aw_combat_rules.c` AW_CombatAttackFatigue | DIFFERENT, put right in v0.0.66 and v0.0.76 | the load over the capacity x fFatigueAttackMult was not counted; until v0.0.76 the swings that reached no one and the shots still left it out, and the player's swing in the air cost the base alone |
 | 11 | Fatigue return | `mwmechanics/actors.cpp:939` calculateRestoration | `aw_combat_rules.c:339` AW_CombatRecover | SAME | Endurance |
 | 12 | Knockdown | `local.lua` applyStagger; `npc.cpp:679` onHit | `aw_combat_rules.c:227` AW_CombatSwing | SAME | Agility, health damage |
 | 13 | Knockout | `creaturestats.cpp` (fatigue below 0) | `aw_combat_rules.c:227`, `:339` | SAME | fatigue |
 | 14 | Critical strike, damage to a fallen victim | `npc.cpp:573` Npc::hit | `aw_combat_rules.c:227` | SAME | awareness, knocked down |
 | 15 | Attack on sight | `combat.cpp:623` isAggressive, `:556` getFightTerm, `:577` getFightDistanceBias | `aw_combat_rules.c:311` AW_CombatFightRating | SAME | Fight, disposition (an NPC's derived one, 50 for a creature), distance |
-| 16 | Flee | `aicombataction.cpp:457` vanillaRateFlee, `:490` makeFleeDecision, `:160` prepareNextAction, `weaponpriority.cpp:173`, `spellpriority.cpp` vanillaRateSpell | `aw_combat_rules.c` AW_CombatFleeRatingVs, AW_CombatWerewolfFleeMod, AW_CombatSpellAntiFlee, AW_CombatFleeDecisionVs | DIFFERENT, put right in v0.0.66 | Flee, health, level; the rule was off by default, the werewolf case (iWereWolfFleeMod below iWereWolfLevelToAttack) and a spell as the best action were not counted |
+| 16 | Flee | `aicombataction.cpp:457` vanillaRateFlee, `:490` makeFleeDecision, `:160` prepareNextAction, `weaponpriority.cpp:173`, `spellpriority.cpp` vanillaRateSpell | `aw_combat_rules.c` AW_CombatFleeRatingVs, AW_CombatWerewolfFleeMod, AW_CombatSpellAntiFlee, AW_CombatFleeDecisionVs | DIFFERENT, put right in v0.0.66 | Flee, health, level; the rule was off by default, the werewolf case (iWereWolfFleeMod below iWereWolfLevelToAttack) and a spell as the best action were not counted; until v0.0.76 a ranged weapon rated against fleeing as a melee one (no round, the melee multiplier), and a fleeing fighter ran again by its own reach with no sight test (the reference: its pursuer's greatest attack distance, in sight) |
 | 17 | Disposition | `mechanicsmanagerimp.cpp` getDerivedDisposition | `aw_dial.c` AW_DialDisposition, `tools/dialogue_lut.py` | SAME (by `tests/aga_dial_rules_test.c`) | base disposition, race, Personality, faction rank and reaction, crime, disease, drawn weapon, Charm |
 | 18 | Spell success | `spellutil.cpp:225` calcSpellBaseSuccessChance, `:272` getSpellSuccessChance | `aw_cast_rules.c:13` AW_CastBaseChance, `:31` AW_CastChance | SAME | the school's skill, Willpower, Luck, fatigue, Sound, Silence |
 | 19 | Spell resistance | `spellresistance.cpp:29` getEffectResistance | `aw_cast_rules.c:78` AW_CastResistance | SAME | resist and weakness effects, Willpower, Luck, fatigue |
 | 20 | Chase, flee and flight speed in a fight | `npc.cpp:864` / `creature.cpp:493` getMaxSpeed, `npc.cpp:1370`/`:1388`, `creature.cpp:866`/`:876` | `aw_move_rules.c:97` AW_MoveActorSpeed, `aw_combat.c` fighter_speed | DIFFERENT, put right in v0.0.66 | Speed, Athletics; every fighter used one fixed 200 game units a second |
 | 21 | Wandering speed | the same getWalkSpeed | `aw_ambient.c` walk_speed | DIFFERENT: creatures put right in v0.0.66; an NPC on ForceRun still walks (open) | Speed (Athletics for the run) |
 | 22 | The player's walk, run, swim, flight, jump, movement fatigue, encumbrance | `npc.cpp:864`, `actor.hpp` getSwimSpeedImpl, `character.cpp` | `aw_move_rules.c:58-180` | SAME | Speed, Athletics, Acrobatics, Strength, load, Burden, Feather, Levitate, Jump |
-| 23 | An NPC's or creature's own load | `mwworld/class.cpp` getNormalizedEncumbrance, `npc.cpp:864` / `creature.cpp:493` getMaxSpeed | `aw_actorstate.c` AW_ActorCarriedWeight, `aw_combat.c` actor_load, `aw_move_rules.c` AW_MoveActorLoaded | MISSING, put right in v0.0.66 | the carried weight, Burden and Feather over Strength x fEncumbranceStrMult: in the fatigue of swings and blocks and in the fight's speed (over the limit: no movement; an NPC and a flyer slowed by fEncumberedMoveEffect) |
+| 23 | An NPC's or creature's own load | `mwworld/class.cpp` getNormalizedEncumbrance, `npc.cpp:864` / `creature.cpp:493` getMaxSpeed | `aw_actorstate.c` AW_ActorCarriedWeight, `aw_combat.c` actor_load, `aw_move_rules.c` AW_MoveActorLoaded | MISSING, put right in v0.0.66 | the carried weight, Burden and Feather over Strength x fEncumbranceStrMult: in the fatigue of swings and blocks and in the fight's speed (over the limit: no movement; an NPC and a flyer slowed by fEncumberedMoveEffect); until v0.0.76 read once when the fight began |
+| 26 | The weapon at each decision | `aicombataction.cpp:202-229` prepareNextAction, `weaponpriority.cpp:22` rateWeapon (`:55` the enemy's getMaxAttackDistance, `aicombataction.cpp:265`), `:146` rateAmmo | `aw_combat.c` weapons_weigh, weapons_take, next_action; `aw_combat_rules.c` AW_CombatRateWeapon, AW_CombatMaxAttackDistance | DIFFERENT, put right in source in v0.0.76 | every weapon carried with its best round, the weapon skills, Strength, the enemy's greatest attack distance: until v0.0.76 only the weapon in the hand was rated at a decision (the others only when the rounds ran out), and "beyond the enemy's reach" was its melee reach |
 | 24 | Alarm and reporting a crime | `mechanicsmanagerimp.cpp` commitCrime, reportCrime | `aw_crime_rules.c` | not audited yet | Alarm, disposition, distance, sight |
 | 25 | The weapon taken into a fight | `weaponpriority.cpp:23` rateWeapon, rateAmmo; `combat.cpp` getHitChance; `creature.cpp` getSkill | `tools/prepare_combat.py` equipment, best_weapon, combat_rating | DIFFERENT, put right in v0.0.66 | the weapon skills (a creature's Combat, Magic or Stealth), Agility, Luck: the melee weapon was the one of the highest maximum damage whatever the skill, a weapon of skill 0 was still taken |
 
@@ -76,9 +78,32 @@ right in v0.0.66 (row 23), and row 24 not audited yet.
 - The weapon a fighter takes into a fight is weighed by its own skills (row 25; the table in
   [ACTOR_RECORDS.md](ACTOR_RECORDS.md#combat-styles)).
 
+## What changed in v0.0.76 (in source)
+
+- At each decision a fighter rates every weapon it carries with its best round against its enemy and takes up the
+  winner (row 26): an archer that starts with its blade at range takes up its bow, and an opening choice of the
+  builder is weighed again in the fight. A ranged weapon rates with fAIRangeMeleeWeaponMult only beyond the
+  enemy's greatest attack distance: fProjectileMaxSpeed for an enemy with a bow, 1000 for an actor casting, else
+  its reach. The player's readied magic is not counted there yet. Native tests: `tests/aga_combat_test.c`,
+  `tests/aga_combat_rules_test.c`.
+- A ranged weapon rates against fleeing with its round and fAIRangeMeleeWeaponMult, 0 for the chop without a round
+  or against a swimming enemy (row 16).
+- A fleeing fighter that stopped runs again when its pursuer is in sight and within the pursuer's greatest attack
+  distance, or always in sight when that distance is 1000 or more (row 16).
+- Every attack pays its fatigue by the one rule, the load included: a swing that reaches no one, a shot, the
+  player's swing in the air (row 10; with the original masters the load factor is 0, the player's swing in the air
+  now also pays the weapon's weight x the swing x fWeaponFatigueMult).
+- A fighter's load is read again when Burden or Feather on it, its Strength or its items change (row 23).
+- With the fight readout on (`dbg combat readout on`, the default), a weapon taken up at a decision is named
+  ("Combat: NAME weighs its weapons and takes up its ID to shoot (rating R)"), and so is a load that changed in the
+  fight ("Combat: NAME carries a load of L now (Burden less Feather B, Strength S)").
+
 ## Open
 
 - Row 21: an NPC on ForceRun while wandering.
 - Row 24: the crime rules' audit.
-- Row 16, the rest: a ranged weapon's anti-flee rating is still rated as a melee weapon's; potions and magic items as
-  the best action are not weighed yet.
+- Row 16, the rest: potions and magic items as the best action are weighed since v0.0.74; the flight's run to a
+  path grid point (updateFleeing RunToDestination) is not followed yet.
+- Row 26, the rest: the player's readied magic in the enemy's attack distance; a Cast When Strikes enchantment and
+  the werewolf's silver multiplier in a weapon's rating.
+- A character under Paralyze that is in no fight still walks its route (tracked; the walkers are another part).

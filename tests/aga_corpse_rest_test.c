@@ -184,6 +184,48 @@ static void knock(const char *name, const float base[3], const float travel[2])
            (double)out[1], (double)out[2], (double)place[0], (double)place[1], (double)place[2], sweeps);
 }
 
+/* CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1: the lie along the ground, as aw_corpse_rest.c lay does it
+ * (the engine's AngleVectors and Q_atan2 here the host's): the walk from BASE, then the plane under the footprint LO HI
+ * (model axes), the pitch and roll as far as T of the death has played, whole steps of the network's angles, and the
+ * origin's height so the floor plane passes through the plane's height under the root. Printed: the lie's kind, its
+ * numbers, the angles drawn and the origin; the Python side places a lying body with them. */
+static void drawn_up(const float angles[3], float up[3])
+{
+    double p = -angles[0] * (3.14159265358979323846 / 180.0), y = angles[1] * (3.14159265358979323846 / 180.0),
+           r = angles[2] * (3.14159265358979323846 / 180.0);
+    up[0] = (float)(cos(r) * sin(p) * cos(y) + sin(r) * sin(y));
+    up[1] = (float)(cos(r) * sin(p) * sin(y) - sin(r) * cos(y));
+    up[2] = (float)(cos(r) * cos(p));
+}
+static void lie(const char *name, const float base[3], float yaw, const float travel[2], const float lo[2],
+                const float hi[2], float t)
+{
+    float out[3], angles[3], up[3], a, b, c = (float)cos(yaw * 3.14159265358979323846 / 180.0),
+          s = (float)sin(yaw * 3.14159265358979323846 / 180.0), walk_z, pitch = 0, roll = 0;
+    aw_rest_lie_t plane;
+    int kind, k;
+    sweeps = 0;
+    kind = AW_CorpseRestWalk(&world, base, mins, maxs, travel, out, NULL);
+    walk_z = out[2];
+    angles[0] = angles[2] = 0;
+    angles[1] = yaw;
+    k = AW_CorpseRestLie(&world, out, travel, c, s, lo, hi, mins, maxs, &plane);
+    if (k == AW_LIE_ALONG)
+    {
+        a = t * (plane.slope[0] * c + plane.slope[1] * s);
+        b = t * (plane.slope[1] * c - plane.slope[0] * s);
+        pitch = AW_CorpseRestWireAngle((float)(atan2(a, 1) * 180.0 / 3.14159265358979323846), &angles[0]);
+        roll = AW_CorpseRestWireAngle((float)(atan2(b, sqrt(1 + a * a)) * 180.0 / 3.14159265358979323846), &angles[2]);
+        drawn_up(angles, up);
+        out[2] = AW_CorpseRestLieHeight(up, travel, plane.walk_ground + t * (plane.ground - plane.walk_ground), mins);
+    }
+    printf("lie %s walk %d kind %d samples %d fit %.4f slope %.5f %.5f ground %.4f walk_ground %.4f walk_z %.4f "
+           "pitch %.4f roll %.4f kept %.1f %.1f origin %.4f %.4f %.4f sweeps %lu\n", name, kind, k, plane.samples,
+           (double)plane.fit, (double)plane.slope[0], (double)plane.slope[1], (double)plane.ground,
+           (double)plane.walk_ground, (double)walk_z, (double)angles[0], (double)angles[2], (double)pitch,
+           (double)roll, (double)out[0], (double)out[1], (double)out[2], sweeps);
+}
+
 int main(int argc, char **argv)
 {
     aw_skel_table_t human, creature;
@@ -316,6 +358,66 @@ int main(int argc, char **argv)
         clear_world(); ground(0, 0, -40); liquids[0].lo[0] = -100; liquids[0].lo[1] = -100; liquids[0].lo[2] = -50;
         liquids[0].hi[0] = 100; liquids[0].hi[1] = 100; liquids[0].hi[2] = 2; nliquids = 1;
         knock("water", base, kt);
+    }
+    /* CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1. R the pose's footprint: the posed bones' x y box (the
+     * humanoid's root and its child at the death's end; the creature's file root node at the origin and its root) */
+    {
+        float lo[2], hi[2];
+        for (k = 0; k < 2; k++)
+        {
+            AW_CorpseRestExtent(k ? &creature : &human, 16, lo, hi);
+            printf("extent %s %.3f %.3f %.3f %.3f\n", k ? "creature" : "human", (double)lo[0], (double)lo[1],
+                   (double)hi[0], (double)hi[1]);
+        }
+    }
+    /* S the network's angles: what is kept, and what arrives (common.c MSG_WriteAngle then MSG_ReadAngle) */
+    {
+        static const float deg[] = {0, 0.6f, 0.8f, 2.9f, 10.0f, 16.9f, 17.7f, 20.0f, 45.0f, -0.8f, -2.9f, -17.7f, -45.0f};
+        for (k = 0; k < (int)(sizeof(deg) / sizeof(deg[0])); k++)
+        {
+            float drawn, kept = AW_CorpseRestWireAngle(deg[k], &drawn);
+            float sent = (float)(signed char)((((int)kept * 256 / 360) & 255)) * (360.0f / 256.0f);
+            float before = (float)(signed char)((((int)deg[k] * 256 / 360) & 255)) * (360.0f / 256.0f);
+            printf("wire %.2f kept %.1f drawn %.5f sent %.5f before %.5f\n", (double)deg[k], (double)kept,
+                   (double)drawn, (double)sent, (double)before);
+        }
+    }
+    /* T the lie on the slopes of the reports, the humanoid's death-end travel and a lying body's
+     * footprint (model axes, map units: from beside the origin to past the root, a shoulder's width each side) */
+    {
+        float lo[2] = {-12, -36}, hi[2] = {15, 2}, tr[2], m2[2];
+        static const struct {const char *name; float gx, gy, yaw, t;} slopes[] = {
+            {"flat", 0, 0, 0, 1},
+            {"report-spot-0", 0.062f, 0.312f, 0, 1},          /* the reported spot (cell 0 -9): 17.7 degrees */
+            {"report-spot-135", 0.062f, 0.312f, 135, 1},
+            {"report-spot-250", 0.062f, 0.312f, 250, 1},
+            {"report-spot-half", 0.062f, 0.312f, 0, .5f},     /* halfway through the fall */
+            {"report-spot-start", 0.062f, 0.312f, 0, 0},      /* the fall's first frame: upright */
+            {"november-0", -0.312f, -0.188f, 0, 1},          /* the first report's slope (cell -2 -6): 20 degrees */
+            {"november-200", -0.312f, -0.188f, 200, 1},
+            {"body-place-0", 0.125f, 0.125f, 0, 1},                /* the body's own place: 10 degrees */
+        };
+        AW_CorpseRestRootAt(&human, 16, at);
+        m2[0] = at[0] * 0.25f; m2[1] = at[1] * 0.25f;
+        for (k = 0; k < (int)(sizeof(slopes) / sizeof(slopes[0])); k++)
+        {
+            turn(slopes[k].yaw, m2, tr);
+            clear_world(); ground(slopes[k].gx, slopes[k].gy, 0);
+            lie(slopes[k].name, base, slopes[k].yaw, tr, lo, hi, slopes[k].t);
+        }
+        turn(0, m2, tr);
+        /* steeper than a body lies on (50 degrees): level; the walk cannot climb it, so the lie is asked where it stops */
+        clear_world(); ground(1.2f, 0, 0);
+        lie("steep", base, 90, tr, lo, hi, 1);
+        /* a rock 10 high under one corner of the footprint (not on the walk's way): the ground is no plane, level */
+        clear_world(); ground(0, 0, 0); solid(-20, -44, -100, -10, -32, 10);
+        lie("rock", base, 0, tr, lo, hi, 1);
+        /* a step 6 high under the far half (the root on it): within AW_REST_LIE_FIT, laid across it along the plane */
+        clear_world(); ground(0, 0, 0); solid(-100, -100, -100, 100, -20, 6);
+        lie("step", base, 0, tr, lo, hi, 1);
+        /* a ledge's edge: ground only under a narrow strip along the travel (4 wide): the corners find nothing */
+        clear_world(); solid(-2, -100, -100, 2, 100, 0);
+        lie("strip", base, 0, tr, lo, hi, 1);
     }
     free(h);
     free(c);

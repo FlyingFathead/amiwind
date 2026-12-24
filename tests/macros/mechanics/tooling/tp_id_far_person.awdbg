@@ -1,0 +1,38 @@
+#% macro 1
+#% what: dbg tp id to a person of the loaded exterior far off (Dralsea Arethi by the Balmora canal, about 1,820 units away) brings the player beside her, not left where he stood
+#% title: Teleport to a far person
+#% feature: tooling
+#% register: DBG-TP-ID-NO-FLOOR-STAIRS-73
+#% todo: DBG-TP-ID-NO-FLOOR-STAIRS-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -209 -1486 287 global -21318 -18232 1151 facing 52 tilt 5
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local 1229 -371 116 ref 41612 object "dralcea arethi"
+#% expect: loaded; map balmora; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-TP-ID-NO-FLOOR-STAIRS-73 (engine/aga/src/aw_tpplaces.c far_beside). On the v0.0.73-dev6 image, from Balmora's
+# exterior at local -209 -1486 287 (global -21318 -18232 1151, facing NE 052, tilt 5), dbg tp id dralcea arethi found
+# her in the loaded map 1,823 units from the eye (reference 41612, at local 1229 -371 116, by the canal stairs) and,
+# with no teleport, looked for a spot beside her: every one of the 48 had no floor (the exterior's collision is linked
+# near the player only), so the player stayed where he stood. Now a being of the loaded exterior more than 512 units
+# off with no free spot beside it from where he stands is reached by a teleport to where it stands now, then he is
+# put beside it on that arrival. The places are that run's own console lines. Before the fix the first wait below
+# timed out ("no free spot beside dralcea arethi; you stand where the teleport put you").
+# 1. The start spot of that run: the same global point, the same map.
+# 2. dbg tp id dralcea arethi: the far line, then beside her, in her talk reach, facing her.
+call smoke/hors_new_game
+dbg tp -21318 -18232 1151
+waitfor loaded timeout 120
+waitfor map balmora timeout 30
+sleep 1
+dbg pos
+echo far person step 1: the start spot, about 1,820 units from her
+dbg tp id dralcea arethi
+waitfor line "Teleport: beside dralcea arethi (" timeout 60
+waitfor line "dbg tp id: facing person dralcea arethi" timeout 10
+echo far person step 2: beside her
+dbg screenshot tp_id_far_person_beside

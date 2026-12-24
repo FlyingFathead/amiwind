@@ -17,6 +17,7 @@
 #define AW_ALCHEMY_H
 #include <stdint.h>
 #include "aw_inventory.h"
+#include "aw_icons.h"          /* aw_icon_t, the picture layout's slots */
 
 #define AW_ALCHEMY_SLOTS 4              /* ingredients at once (OpenMW Alchemy::setAlchemist: four) */
 #define AW_ALCHEMY_OUT AW_INV_ALCHEMY_EFFECTS   /* a potion's effects at most (four ingredients share at most 8) */
@@ -112,4 +113,9 @@ void AW_AlchemyMadeLine(char *out,int size,const char *success,const char *name,
 /* ---- engine glue (aw_alchemy.c) ---- */
 void AW_AlchemyInit(void);
 int AW_AlchemyActive(void);
+/* ALCHEMY-WINDOW-V2-ICONS-74: the window's picture layout (the saved setting aw_alchemy_layout 1; aw_alchemy.c) draws
+ * with these two, which aw_debug.c sets (NULL in a fixture): an item's picture in one of the window's own slots, drawn
+ * in the W x H place at X, Y (aw_icons.c AW_IconItemSlot; 1 when drawn), and a box's thin frame (aw_ui.c AW_UIThinBox) */
+extern int (*aw_alchemy_item_picture)(aw_icon_t *slot,const char *id,int x,int y,int w,int h);
+extern void (*aw_alchemy_frame)(int x,int y,int w,int h,int lit);
 #endif

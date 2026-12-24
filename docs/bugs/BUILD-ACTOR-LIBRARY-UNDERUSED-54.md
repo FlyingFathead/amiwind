@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 17 times; something has to be done
+## PERSISTING: reported 18 times; something has to be done
 
 - Reported with v0.0.57-dev1 at 2026-10-30 11:17 +0200: v0.0.57-dev2 full build (2026_10_30_v0.0.57-dev1_full-dev2_2a4027c): actor-library again at 1.6 of 12 cores with 415 units queued and none running, the same start-up stall as the dev1 build
 - Reported with v0.0.57-dev4 at 2026-10-30 19:19 +0200: PERSISTING: dev4 full run 2026_10_30_v0.0.57-dev4_full-...-after-the-collision-fix_c53994d, actor-library at 11.78 of 24 cores with 37 units queued and 23 running (fail_watch UNDERUSED); the resource plan had already throttled it to 19 workers for memory (672 MiB each beside a 741 MiB parent), so part of this is the memory limit, part the slowest unit's tail
@@ -21,6 +21,7 @@
 - Reported with v0.0.72-dev7 at 2026-12-07 10:49 +0200: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
 - Reported with v0.0.72 at 2026-12-09 16:39 +0200: Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each.
 - Reported with v0.0.75-dev4 at 2026-12-19 07:24 +0200: Seen again in the v0.0.75-dev4 build: the actor methods stage baked its five creature models on under two of 24 cores after its reuse was refused.
+- Reported with v0.0.76-dev2 at 2026-12-23 08:20 +0200: In the v0.0.76-dev2 build the actor methods stage again ran on one to three of its twelve cores for over five minutes, with units queued and its pools running fewer than allowed.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -29,7 +30,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 30 October 2026, in v0.0.57 |
-| Last checked | 19 December 2026 05:24 UTC, in v0.0.75-dev4, a report |
+| Last checked | 23 December 2026 06:20 UTC, in v0.0.76-dev2, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.57). |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
@@ -85,6 +86,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 10:49 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on. |
 | 2026-12-09 16:39 +0200 | v0.0.72 | seen again | - | - | - | - | - | Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each. |
 | 2026-12-19 07:24 +0200 | v0.0.75-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev4 build: the actor methods stage baked its five creature models on under two of 24 cores after its reuse was refused. |
+| 2026-12-23 08:20 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | - | In the v0.0.76-dev2 build the actor methods stage again ran on one to three of its twelve cores for over five minutes, with units queued and its pools running fewer than allowed. |
 | unknown | v0.0.54-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 | unknown | v0.0.57 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
@@ -118,6 +120,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 10:49 +0200: seen again in v0.0.72-dev7: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
 - 2026-12-09 16:39 +0200: seen again in v0.0.72: Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each.
 - 2026-12-19 07:24 +0200: seen again in v0.0.75-dev4: Seen again in the v0.0.75-dev4 build: the actor methods stage baked its five creature models on under two of 24 cores after its reuse was refused.
+- 2026-12-23 08:20 +0200: seen again in v0.0.76-dev2: In the v0.0.76-dev2 build the actor methods stage again ran on one to three of its twelve cores for over five minutes, with units queued and its pools running fewer than allowed.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -126,7 +129,7 @@ _Last updated with AmiWind v0.0.57-dev5 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 17 times; something has to be done](#persisting-reported-17-times-something-has-to-be-done)
+- [PERSISTING: reported 18 times; something has to be done](#persisting-reported-18-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 30 October 2026](#status-30-october-2026)
 - [Symptom](#symptom)
@@ -258,6 +261,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-IMAGE-CHIM-MAPS-SERIAL-36](BUILD-IMAGE-CHIM-MAPS-SERIAL-36.md): The image step writes the CHIM region cells' .chim maps one by one on half a core, silently
 - [BUILD-IMAGE-FINALIZE-UNDERUSED-48](BUILD-IMAGE-FINALIZE-UNDERUSED-48.md): The image step ran on about 4 of 24 cores for 85 s after the player view (serial steps, then finalize at 2.6 cores), and the underused warning named no sub-step
 - [BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36](BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36.md): The image step's CHIM frame-map heap check runs on one core: 66 s to 4.5 min per build while 23 cores idle
+- [BUILD-IMAGE-FRAMEMAP-HEAP-SERIAL-76](BUILD-IMAGE-FRAMEMAP-HEAP-SERIAL-76.md): The image stage measures every frame map's heap one after another on one core before its parallel part
 - [BUILD-IMAGE-HASH-UNDERUSED-36](BUILD-IMAGE-HASH-UNDERUSED-36.md): The image step hashes 34,592 payload files on 3 of 24 cores (one file per pool task)
 - [BUILD-IMAGE-HEAP-AUDIT-UNDERUSED-36](BUILD-IMAGE-HEAP-AUDIT-UNDERUSED-36.md): The image step's world map heap audit estimates 170 maps on 5.3 of 24 cores
 - [BUILD-IMAGE-LAYOUT-WRITE-SLOWER-66](BUILD-IMAGE-LAYOUT-WRITE-SLOWER-66.md): The image step of the v0.0.66-dev9 build wrote its partitions in 107 seconds where the earlier build took 67
@@ -284,6 +288,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-MEMPLAN-CHIM-5-OF-22-68](BUILD-MEMPLAN-CHIM-5-OF-22-68.md): The build's memory plan runs the outdoor world stage on 5 of 22 workers, taking about an hour instead of about half that, because it counts a 25 GB parent process
 - [BUILD-MINIWIND-FINGERPRINT-ENGINE-33](BUILD-MINIWIND-FINGERPRINT-ENGINE-33.md): Every build stage's source fingerprint took in the engine sources through the MiniWind module
 - [BUILD-MINIWIND-STAGE-CLOSURE-33](BUILD-MINIWIND-STAGE-CLOSURE-33.md): The MiniWind plan puts the CHIM builder modules into every conversion stage's fingerprint
+- [BUILD-MODEL-CENSUS-WHOLE-FILE-KEY-76](BUILD-MODEL-CENSUS-WHOLE-FILE-KEY-76.md): The model census after the image measures every model again when any line of its fifteen code files changes
 - [BUILD-NESTED-POOL-ALLOWANCE-33](BUILD-NESTED-POOL-ALLOWANCE-33.md): Pool workers open their own pools sized to the whole stage's allowance
 - [BUILD-NEW-WORK-NOT-FIRST-66](BUILD-NEW-WORK-NOT-FIRST-66.md): The builder does not run the work that is new in a build first, so a failure in new content can show hours in
 - [BUILD-NO-STALL-ALERT-66](BUILD-NO-STALL-ALERT-66.md): A build reports no progress before its first stage and has no stall alert: an idle or one-core start-up or a stalled stage goes unnoticed unless someone watches the monitor
@@ -365,6 +370,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-STAIR-WALK-SCOPE-KEY-46](BUILD-STAIR-WALK-SCOPE-KEY-46.md): Development builds walk every step of the island again after any collision change: the CHIM gate ignored the walk scope and keyed each frame by all of its collision
 - [BUILD-STAIR-WALK-SLOW-33](BUILD-STAIR-WALK-SLOW-33.md): The image step's stair walk spent most of its time in interpreted collision traces and brute-force headroom tests (1,751 s of the rc1c image step)
 - [BUILD-START-LOW-CORES-75](BUILD-START-LOW-CORES-75.md): A build that reuses almost every stage spends about fourteen minutes before its first stage, on about a quarter of its cores
+- [BUILD-STARVED-BY-WORKER-SANDBOXES-76](BUILD-STARVED-BY-WORKER-SANDBOXES-76.md): A running build gets about half its cores while development sandboxes run their tests at the same priority
 - [BUILD-STATS-SERIAL-36](BUILD-STATS-SERIAL-36.md): The CHIM stats step runs serially and silently on one core
 - [BUILD-STORAGE-DUPLICATES-33](BUILD-STORAGE-DUPLICATES-33.md): Build storage keeps full duplicate copies of images, stage outputs and packages, and nothing removes them
 - [BUILD-TESTER-32GB-OOM-67](BUILD-TESTER-32GB-OOM-67.md): A tester's build on a machine with 32 GB of memory ran out of memory after about 32 hours
@@ -413,6 +419,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [MINIWIND-NOT-MINUTES-33](MINIWIND-NOT-MINUTES-33.md): A reused MiniWind build took about two hours instead of minutes
 - [MINIWIND-NPCS-ONE-WORKER-64](MINIWIND-NPCS-ONE-WORKER-64.md): The npcs stage of a MiniWind sandbox build runs alone on 1 of its 8 workers
 - [MINIWIND-SCENE-CHAIN-WEIGHT-42](MINIWIND-SCENE-CHAIN-WEIGHT-42.md): Every MiniWind bakes all playable races and the opening rooms, and walks its whole frame stairs
+- [NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76](NPC-BAKE-ROUNDS-REDO-WHOLE-BAKE-76.md): An NPC bake that needs several rounds of trims, regrowth or seam fallbacks rebuilds every part of the model again in every round, so an armoured resident costs several times the CPU of a plain one
 - [NPC-BAKE-STAGES-OVERRUN-62](NPC-BAKE-STAGES-OVERRUN-62.md): The new seam and floor character bake made every stage that bakes characters run far past its history: room batches about 2 h 40 min, actor library about 40 min, player bodies 35+ min
 - [NPC-BAKED-WHOLE-DUPLICATION-33](NPC-BAKED-WHOLE-DUPLICATION-33.md): Every NPC appearance is baked whole: shared body parts are converted again for each actor, and equipment cannot change
 - [NPC-LIBRARY-NO-UNIT-CACHE-63](NPC-LIBRARY-NO-UNIT-CACHE-63.md): The NPC appearance bakes of the actor library stage had no unit cache, so every rebuild of the stage baked all 418 appearances again (about 45 minutes)

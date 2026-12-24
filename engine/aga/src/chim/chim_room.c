@@ -382,6 +382,16 @@ int ChimRoom_DoorClip (unsigned pid, vec3_t start, vec3_t mins, vec3_t maxs, vec
 	return 1;
 }
 
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (chim_local.h): door placement pid of the room as it stands now, the same
+ * placement ChimRoom_DoorClip clips (its drawn box is the square round its hinge that holds every pose, never this) */
+int ChimRoom_DoorModel (unsigned pid, float origin[3], float mins[3], float maxs[3], float rot[3][3])
+{
+	int i;
+	if (!room.on || (i = RoomPid (pid)) < 0 || !room.places[i].linked)
+		return 0;
+	return ChimChunks_PlaceModel (&room.places[i], room.rot + 9*i, origin, mins, maxs, rot);
+}
+
 /* MWSCRIPT-ROTATE-NO-ENTITY-59 / MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): a script names a placement of the
  * loaded room that no M row of the door table lists (aw_hinged_door.c AW_MoverAdopt, AW_PlacementTouches; OpenMW 0.53
  * acts on any reference of the loaded cell): the placement of REFERENCE (the record's own form or its stable id,
@@ -1024,6 +1034,46 @@ static int SightPasses (const chim_place_t *p)
 	return sight_seen[slot].pass > 0;
 }
 
+/* TREE-VIEW-FLOAT-38: is a placed model ground at a marked flora card's foot? r_main.c R_NeedsFloraLand asks through
+ * r_flora_ground (bound in aw_debug.c) about each placed brush model whose box meets a visible marked card's base, once
+ * per entity: 1 when its model's index name is flora by the builder's rule (ChimRoom_SightFlora: a rock or a plant
+ * under f/, a name starting "flora"; the builder marks a card for the push only for the other names, the walls), 0 any
+ * other name or a name that cannot be read, -1 a model that is not a CHIM placement's, or not read yet: at most
+ * GROUND_READS names a frame are read from the index (each opens world.cwi, as SightName does), the rest wait for a
+ * later frame. Each model id's verdict is kept until the map ends (SightForget), in GROUND_SLOTS slots by id. */
+#define GROUND_SLOTS	64
+#define GROUND_READS	2
+static struct {unsigned id; signed char ground;} ground_seen[GROUND_SLOTS];	/* ground: 0 not read, 1 yes, -1 no */
+static int	ground_frame = -0x7fffffff, ground_left;
+
+int ChimRoom_FloraGround (entity_t *ent, int frame);
+int ChimRoom_FloraGround (entity_t *ent, int frame)
+{
+	char name[SIGHT_NAME];
+	const model_t *m = ent ? ent->model : NULL;
+	unsigned id;
+	int slot;
+	/* chim_models.c Begin names every placed model's block "chim:m<id>", its model_t first */
+	if (!m || m->type != mod_brush || strncmp (m->name, "chim:m", 6))
+		return -1;
+	id = ((const chim_model_t *)m)->id;
+	slot = (int)(id % GROUND_SLOTS);
+	if (!ground_seen[slot].ground || ground_seen[slot].id != id)
+	{
+		if (frame != ground_frame)
+		{
+			ground_frame = frame;
+			ground_left = GROUND_READS;
+		}
+		if (ground_left <= 0)
+			return -1;
+		ground_left--;
+		ground_seen[slot].id = id;
+		ground_seen[slot].ground = SightName (id, name) && ChimRoom_SightFlora (name) ? 1 : -1;
+	}
+	return ground_seen[slot].ground > 0;
+}
+
 /* the names read so far, and a fresh start: chim_world.c MapEnd ends every map through ChimRoom_End, and a model id
  * names another model in another store */
 unsigned long ChimRoom_SightReads (void);
@@ -1035,6 +1085,7 @@ unsigned long ChimRoom_SightReads (void)
 static void SightForget (void)
 {
 	memset (sight_seen, 0, sizeof(sight_seen));
+	memset (ground_seen, 0, sizeof(ground_seen));
 }
 
 static void SightClip (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *best)

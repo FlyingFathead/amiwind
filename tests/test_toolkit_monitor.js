@@ -17,7 +17,8 @@ function node(tag) {
 function element(id) {
   if (!elements.has(id)) {
     const e = node(['run', 'logpick'].includes(id) ? 'select' : 'div');
-    if (['follow', 'showcores', 'showram'].includes(id)) e.checked = true;
+    // the boxes the page's HTML marks checked
+    if (['follow', 'showcores', 'showram', 'showdiskr', 'showdiskw', 'showfiler', 'showfilew'].includes(id)) e.checked = true;
     elements.set(id, e);
   }
   return elements.get(id);
@@ -84,6 +85,42 @@ setTimeout(async () => {
   element('showcores').checked = true; element('showram').checked = false; out.linesNoRam = draw();
   element('showcores').checked = false; out.linesNone = draw();
   element('showcores').checked = true; element('showram').checked = true;
+  // TOOLKIT-DISK-IO-MONITOR-76: the live run at load (build-progress.json with `io`): the rates line and the gathered rates
+  out.ioLine = element('ioline').textContent;
+  out.liveIo = JSON.parse(vm.runInContext('JSON.stringify(S.liveIo)', context));
+  // one strip per measure, stacked on the same time axis, each with its own scale and label, from a finished run's timeline
+  const ioTl = '{disk_source:"cgroup",disk_read_bps:[[0,null],[100,4e6],[200,4e6]],disk_write_bps:[[0,null],[100,0],[200,1e6]],' +
+    'file_read_bps:[[0,0],[100,9e7],[200,1e7]],file_write_bps:[[0,0],[100,1e3],[200,1e3]]}';
+  const ioBars = '[{name:"chim",status:"passed",start:0,end:200,cores:5,io:{rchar:9e8,wchar:8e6,read_bytes:5e6,write_bytes:7e6,io_source:"proc",' +
+    'io_peak:{file_read_bps:[100,9e7]}}},{name:"image",status:"passed",start:100,end:200}]';
+  const drawIo = (o) => { vm.runInContext('renderTimeline(' + ioBars + ',{cores:' + cores + ',memory:' + mem + ',memLimit:4,now:200,label:"t"' + (o || ',io:' + ioTl) + '})', context);
+    return element('timelinechart').innerHTML; };
+  const colours = {cores: '#8bd5ff', memory: '#ffb454', disk_read_bps: '#5fd08a', disk_write_bps: '#e07aa8', file_read_bps: '#b48cff', file_write_bps: '#d4d46a'};
+  const strokes = h => Object.fromEntries(Object.entries(colours).map(([k, c]) => [k, h.includes('stroke="' + c + '"')]));
+  let h = drawIo();
+  out.strips = {strokes: strokes(h), order: JSON.parse(vm.runInContext('JSON.stringify(S.tlGeom.bands.map(b => b.key))', context)),
+    bands: JSON.parse(vm.runInContext('JSON.stringify(S.tlGeom.bands)', context)), marked: h.split('not recorded in this build').length - 1,
+    width: Number(/<svg width="(\d+)"/.exec(h)[1]), labels: ['Disk read (scale 5.0 MB/s)', 'File read (scale 100.0 MB/s)', 'peak 90.0 MB/s at 1 min 40 s', 'Cores used (max'].filter(t => h.includes(t))};
+  out.stageDetail = vm.runInContext('stageDetail(0)', context);
+  out.stageDetailText = element('timelinedetail').textContent;
+  out.stageDetailOther = vm.runInContext('stageDetail(1)', context);
+  out.ioHover = vm.runInContext('hoverAt(4 + (S.tlGeom.W - 8) * 150 / 200)', context);
+  element('showfiler').checked = false; out.noFileRead = strokes(drawIo()); element('showfiler').checked = true;
+  // an old profile without I/O: Cores and Memory as before, each I/O strip marked
+  h = drawIo(',io:null');
+  out.oldProfile = {strokes: strokes(h), marked: h.split('not recorded in this build').length - 1, detail: vm.runInContext('stageDetail(1)', context)};
+  // a phone's width: the chart fits the panel
+  element('timelinechart').clientWidth = 340; out.phoneWidth = Number(/<svg width="(\d+)"/.exec(drawIo())[1]); delete element('timelinechart').clientWidth;
+  // the machine view with read and write per container, and one container's own strips (a job without a build profile)
+  vm.runInContext('renderMachine({ok:true,io:true,io_every:15,jobs:[{name:"aw-kitcheck",kind:"job",cpu_pct:13,cores:0.13,mem:"1GiB",' +
+    'io:{file_read_bps:4e6,file_write_bps:0,disk_read_bps:0,disk_write_bps:1e4,age_seconds:3}},{name:"aw-x",kind:"job",cpu_pct:1,cores:0.01}],cores_used:0.14,machine_cores:24,' +
+    'io_cost:{reads:12,seconds_per_read:0.0634}})', context);
+  const mt = element('machinejobs').children[0];
+  out.machineIo = {note: element('machinenote').textContent, head: mt.children[0].children.map(c => c.textContent), row: mt.children[1].children.map(c => c.textContent),
+    unread: mt.children[2].children.map(c => c.textContent), pick: mt.children[1].className};
+  out.machineJob = vm.runInContext('renderMachineJob({ok:true,name:"aw-kitcheck",kind:"job",io_every:15,readings:[[1000,0.1,1073741824,null,null,null,null],' +
+    '[1015,0.13,1610612736,0,10000,4000000,0],[1030,0.12,1610612736,0,0,4000000,0]]})', context);
+  out.machineJobHead = element('machinechart').children[0].textContent;
   // a finished-run timeline with a red stretch: select it, then fullscreen on and off (the overlay fallback)
   vm.runInContext('renderTimeline([{name:"chim",status:"passed",start:0,end:200}],{cores:[[0,1],[10,1],[60,1],[70,9],[200,9]],now:200,label:"t"})', context);
   out.redLine = element('timelinechart').innerHTML.includes('stroke="#ff4040"');

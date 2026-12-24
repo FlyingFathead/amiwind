@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 18 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Status reason | The fix shipped in v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe), 19 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 18 December 2026 at 11:10 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | Ilunibi, Soul's Rattle (map ria8bd10187b, Interior, base game), local 1040 875 3058: Dagoth Gares's death box is answered by the run's message box handler; the fight command prints its result and place lines meanwhile, and the interrupted wait for the place line runs out; reproduced by the automated run of the macro quests/main/from_souls_rattle_to_dagoth_gares (tests/macros/quests/main/from_souls_rattle_to_dagoth_gares.awdbg, the step at line 37; page docs/macros/quest-main.md); macro quests/main/seg_slay_gares (tests/macros/quests/main/seg_slay_gares.awdbg, the step at line 30; page docs/macros/quest-main.md) |
@@ -26,6 +26,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.75-dev3 snapshot build | v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe) | 2026-12-19 03:58 +0200 | the delivered build's commit 02c1afe7b holds the fix commit ed6b96d50 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | a gated commit | v0.0.76-dev2 (ed6b96d50) | 2026-12-23 | the native test aga_exec_test.c part 5b | a step that an event handler interrupts still sees the console lines printed meanwhile (aw_exec.c 819-828) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-18: reported in v0.0.75-dev2
+- 2026-12-19 03:58 +0200: shipped: the v0.0.75-dev3 snapshot build, v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe); the delivered build's commit 02c1afe7b holds the fix commit ed6b96d50 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-23: fixed in source: a gated commit, v0.0.76-dev2 (ed6b96d50); the native test aga_exec_test.c part 5b: a step that an event handler interrupts still sees the console lines printed meanwhile (aw_exec.c 819-828)
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -33,6 +52,7 @@
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
 - [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
+- [AUTODIAL-NO-SERVICE-ROW-STEP-76](AUTODIAL-NO-SERVICE-ROW-STEP-76.md): The dialogue automation opens the Training page but has no step that picks one of its rows
 - [AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74](AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74.md): dbg autodialogue refuses every guided step written as topic:NAME: the console splits the colon into a word of its own
 - [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md): dbg autodialogue with a guided step written TOPIC=INFO is refused as an unknown debug command
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
@@ -67,6 +87,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
 - [DBG-SCREEN-NO-DEATH-BOX-74](DBG-SCREEN-NO-DEATH-BOX-74.md): The debug screen report does not list the death box: while it asks whether to load the most recent save, the report says the game is in play
+- [DBG-SCREENSHOT-READING-PALETTE-76](DBG-SCREENSHOT-READING-PALETTE-76.md): A debug screenshot of a book, scroll or journal page shows the paper as coloured speckle, while the screen itself shows it correctly
 - [DBG-SETTING-WORD-SILENT-70](DBG-SETTING-WORD-SILENT-70.md): dbg atmos status printed nothing and turned the falling weather and the smoke off on an image whose debug command list had no atmos status entry: the word reached the setting aw_atmos and was read as 0
 - [DBG-SPAWN-CELL-ZERO-67](DBG-SPAWN-CELL-ZERO-67.md): An actor placed by the debug spawn command is booked in cell 0,0 instead of the player's cell: the focus names it under the crosshair, but nothing is drawn there
 - [DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74](DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74.md): The debug spawn command cannot find people who live only in a room and reports that they have no model
@@ -139,6 +160,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75](INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75.md): The automated walk stops within reach of a barrel or a door with a wall in the line and never presses the use key from there
 - [INTERACT-WALK-BLOCKED-BY-WANDERER-75](INTERACT-WALK-BLOCKED-BY-WANDERER-75.md): The walk to a door stops for good behind a person who wanders on the path grid's link, both sides shut
 - [MACRO-PLACE-EXTERIOR-LOCAL-Z-75](MACRO-PLACE-EXTERIOR-LOCAL-Z-75.md): Some outdoor place rows of the test macros give a wrong town-map position, its height left at the world value
+- [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)
@@ -149,6 +171,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [QUEST-VERDICT-MERCHANT-ID-AS-NAME-75](QUEST-VERDICT-MERCHANT-ID-AS-NAME-75.md): The main quest checker fails a good purchase from Miun-Gei: it compares the name the Barter page prints with the merchant's record id, miun_gei
 - [QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75](QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75.md): The main quest checker's potions stage expects the Levitation count to end at exactly two, so a player who already carried some fails it falsely, and the verdict then hides the real failure later in the run
 - [RECORDER-MACRO-NAME-SLASH-REFUSED-74](RECORDER-MACRO-NAME-SLASH-REFUSED-74.md): Every recorder command that names a recorded macro (type/name) is answered as an unknown debug command, so a recorded macro fails at its first step and the documented repeat and macro commands cannot be typed
+- [RECORDER-PLAYBACK-SAVE-NO-FOLDER-61](RECORDER-PLAYBACK-SAVE-NO-FOLDER-61.md): A save after playing back a recording made on another machine is not written and nothing says so
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields

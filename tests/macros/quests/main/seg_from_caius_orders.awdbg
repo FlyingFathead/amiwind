@@ -1,0 +1,30 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save caius_orders: the events on, the place and the journal the save holds checked after its load, the package handed over
+#% title: Start from Caius's orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-SCRIPT-MENU-PLAYTHROUGH-76
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-SCRIPT-MENU-PLAYTHROUGH-76: the start stage of an entry that starts from the waypoint save caius_orders (left by
+# quests/main/opening_seyda_to_caius: its quicksave in the house of Caius Cosades after his first orders). Run alone,
+# the harness loads that save first (tests/macros/README.md, "Running one"); in one session (dbg scripts chain) the
+# game is already there. This rung checks the state the save must hold: the map, both quests' journal stages and the
+# package handed over (the purse is the gold ledger's: seg_hasphat_favor and the shops check what they need). The
+# event lines go on first, so every change after it is a line of the log (tools/quest_ladder.py reads them).
+echo ladder start: from the waypoint save caius_orders in the house of Caius Cosades, his first orders taken
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 1
+assert item bk_a1_1_caiuspackage = 0
+assert health > 0
+dbg autoheal 50 any

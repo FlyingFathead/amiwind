@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The use key talks again at once after a conversation window closed: Fargoth's window opened by the use key, Goodbye, and the use key at once opens it again
+#% title: Talk again at once
 #% feature: dialogue
 #% register: TALK-IGNORED-4S-AFTER-WINDOW-74, TALK-USE-LOCKOUT-4S-SILENT-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

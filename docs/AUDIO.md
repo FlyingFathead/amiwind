@@ -1,10 +1,11 @@
 # Streamed music and speech
 
-_Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [The sound log (v0.0.76)](#the-sound-log-v0076)
 - [Tomb ambience and the death music (v0.0.61)](#tomb-ambience-and-the-death-music-v0061)
 - [Sound events and the coverage line: 2 November 2026](#sound-events-and-the-coverage-line-2-november-2026)
 - [The mixer's limits: 31 October 2026](#the-mixers-limits-31-october-2026)
@@ -28,6 +29,30 @@ _Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
 - [RC1 Audio options candidate](#rc1-audio-options-candidate)
 
 <!-- contents end -->
+
+## The sound log (v0.0.76)
+
+`dbg soundlog on [TEXT]` writes one console line for every sound the game starts from then on, so a test can wait
+for a sound by its line and a log tells which sounds played without listening to a clip; `dbg soundlog off` ends
+it and `dbg soundlog` alone gives the status (on or off, the filter, the sounds logged and left out, the last line).
+It is off by default and not saved. TEXT keeps only the files whose name holds it, in either case
+(`dbg soundlog on alchemy`). Each line:
+
+    Sound log: NAME, SOURCE, at X Y Z, D from the listener (within its reach R: heard), volume V%, attenuation A
+
+- NAME is the sound's file as the sound system names it.
+- SOURCE is `local (the interface or the player's own, no place)` for a sound played at the listener's own place
+  (the interface's sounds; such a line has only its volume after it), `the player (entity N)`, `the world (entity
+  0)`, `entity N (NAME)` for any other entity that started it, or `a fixed loop` for an ambient sound a map places.
+- The place is in the engine's units of the map in play, rounded; the reach is where the original's falloff reaches
+  silence (1000 divided by the attenuation; an attenuation of 0 is heard everywhere), and the line says whether the
+  listener is within it. The volume is the start's own, before the falloff.
+
+Every start is logged, before the mixer decides whether it is audible or has a free channel. The area sounds' loops
+are mixed apart (`dbg areasounds status` lists them) and the music is streamed; neither is a start of the sound
+system, so neither is in this log. Its cost: off, one pointer test at each sound's start; on, one console line per
+sound ([DEBUG_COST.md](performance/DEBUG_COST.md)). A script waits for a sound with `waitfor line "Sound log:
+NAME"` after `dbg soundlog on` (tests/macros/mechanics/tooling/soundlog_sound_event.awdbg).
 
 ## Tomb ambience and the death music (v0.0.61)
 

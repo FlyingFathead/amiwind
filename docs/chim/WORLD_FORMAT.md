@@ -1,6 +1,6 @@
 # CHIM world format
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1759,7 +1759,15 @@ corner heights, the doors for the walk):
 - every terrain tile is in exactly one chunk and stored once: 49 sample
   points per tile are each covered by exactly one ground face, every ground
   face lies on the source heights, and every point below the water level is
-  covered by exactly one upward water face (none above it);
+  covered by exactly one upward water face (none above it); a sample that
+  lies on a face edge or corner (the land fit lays edges between any two
+  original samples, and some pass through a sample) is checked on both sides
+  of it, each side covered exactly once by the ground, the water and the lava
+  alike, so a face missing, an opening or an overlap on either side still
+  fails; "on" an edge means within four float32 steps of the frame's largest
+  coordinate (about 0.0005 units in a region frame), the precision a vertex
+  the compiler puts on an edge is stored in, and the log names every sample
+  decided this way with its chunk, tile and tile-local place;
 - the index lists exactly the files on disk with their sizes and CRCs; every
   sector file is tiled exactly by its records (each chunk, model and texture
   stored in exactly one record) in the order chunks, models, textures; the

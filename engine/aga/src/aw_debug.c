@@ -449,9 +449,11 @@ void AW_DebugInit(void) {
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
     AW_GoldLogInit(); /* dbg gold, dbg transactionlog: the commands; the gold hook NULL until on (DBG-GOLD-TRANSACTION-LOG-75) */
     {void AW_InteractInit(void);AW_InteractInit();}   /* dbg goto / interact: nothing runs until asked (DBG-INTERACT-ROUTES-73) */
+    {void AW_DbgRouteInit(void);AW_DbgRouteInit();}   /* dbg route: the command; its frame hook NULL until a recording or a play (DBG-INTERACT-ROUTES-73) */
     AW_FightInit();   /* dbg npcattack, npcloot, fightallhostiles, autoheal: the commands; the frame hook NULL until one is on */
     {void AW_AutodialInit(void);AW_AutodialInit();}   /* dbg autodialogue: the command; the frame hook NULL until a run (DBG-AUTODIALOGUE-73) */
-    AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();AW_GymInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
+    AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();{extern cvar_t aw_alchemy_layout;Cvar_RegisterVariable(&aw_alchemy_layout);aw_alchemy_item_picture=AW_IconItemSlot;aw_alchemy_frame=AW_UIThinBox;}   /* the alchemy window's picture layout: its setting and parts (ALCHEMY-WINDOW-V2-ICONS-74) */
+    AW_DebugTorchInit();AW_CycleItemsInit();AW_GymInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}
     /* OUTDOOR-CREATURES-MISSING-66: a town map's own cells take their creatures from the actor table. */
@@ -464,6 +466,7 @@ void AW_DebugInit(void) {
     {extern void AW_LoadTraceInit(void);AW_LoadTraceInit();}   /* dbg loadtrace, aw_loadtrace (LOAD-HANG-WATCHDOG-62) */
     {extern void AW_ExecInit(void);AW_ExecInit();}   /* dbg batch, aw_batch: the step executor (CONSOLE-HOST-CHANNEL-FAST-73) */
     {extern void AW_ScriptInit(void);AW_ScriptInit();}   /* dbgscript, dbg script: steps on the executor (DBG-SCRIPT-LOADFILE-73) */
+    {extern void AW_ScriptMenuInit(void);AW_ScriptMenuInit();}   /* dbg scriptmenu: the script browser (DBG-SCRIPT-MENU-PLAYTHROUGH-76) */
     AW_ShotLogInit();   /* dbg screenshot, dbg logtofile (MACRO-SHOT-AND-DONE-NOTIFY-74, DBG-LOGTOFILE-SEGMENTS-74) */
     {extern void AW_SaveCmdInit(void);AW_SaveCmdInit();}   /* dbg quicksave, quickload, savegame, loadgame (DBG-SAVE-LOAD-CONSOLE-75) */
     {extern void AW_ReaderInit(void);AW_ReaderInit();}   /* dbg reader: the reader's Take and Close (DBGSCRIPT-READER-CLOSE-TAKE-75) */
@@ -481,10 +484,14 @@ void AW_DebugInit(void) {
     {void AW_WatchPaceInit(void);AW_WatchPaceInit();}   /* dbg watchpace (TOOLKIT-LIVE-TEST-VIEW-73): after dbg menudelay, it chains the load hook */
     {void AW_StuckTestInit(void);AW_StuckTestInit();}   /* dbg stucktest (DBG-STUCK-TEST-75): auto from the start */
     {void AW_LandingInit(void);AW_LandingInit();}   /* dbg landing (LANDING-SANITY-75): off from the start */
+    {void AW_SoundLogInit(void);AW_SoundLogInit();}   /* dbg soundlog (DBG-SOUND-PLAY-LOG-74): off from the start */
     aw_save_entry_refuse=AW_SceneSaveEntryRefuse;   /* a save in a 32 MB place on less Fast RAM (CHIM-32MB-SAVE-ENTRY-48) */
     /* a bad sprite (r_sprite.c) names the CHIM streamed static it belongs to (SPRITE-BAD-TYPE-THREADED-56) */
     {extern const char *(*aw_sprite_describe)(const entity_t *,char *,int);
      extern const char *ChimStatics_Describe(const entity_t *,char *,int);aw_sprite_describe=ChimStatics_Describe;}
+    /* a placed rock or plant at a marked tree card's foot is ground for the card's base (r_main.c, TREE-VIEW-FLOAT-38) */
+    {extern int (*r_flora_ground)(entity_t *,int);extern int ChimRoom_FloraGround(entity_t *,int);
+     r_flora_ground=ChimRoom_FloraGround;}
     Cmd_AddCommand("amiwind_debug_reset_location",reset_location);
     Cmd_AddCommand("aw_hands",hands);Cmd_AddCommand("aw_eyeheight",eyeheight);
     Cmd_AddCommand("aw_dimensions",dimensions);

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 59 times; something has to be done
+## PERSISTING: reported 60 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -63,6 +63,7 @@
 - Reported with v0.0.75-dev3 at 2026-12-18 21:07 +0200: Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded.
 - Reported with v0.0.75-dev11 at 2026-12-20 19:09 +0200: A copy from a shared folder into a work container failed once with an out-of-memory read error while the system's file cache held most of the memory; the copy was repeated and verified.
 - Reported with v0.0.76-dev1 at 2026-12-22 19:06 +0200: Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again.
+- Reported with v0.0.76-dev3 at 2026-12-23 09:55 +0200: Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -71,8 +72,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 22 December 2026 17:06 UTC, in v0.0.76-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
+| Last checked | 23 December 2026 07:55 UTC, in v0.0.76-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 23 December 2026, in v0.0.76-dev3. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -162,6 +163,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-18 21:07 +0200 | v0.0.75-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded. |
 | 2026-12-20 19:09 +0200 | v0.0.75-dev11 | seen again | - | - | - | - | - | A copy from a shared folder into a work container failed once with an out-of-memory read error while the system's file cache held most of the memory; the copy was repeated and verified. |
 | 2026-12-22 19:06 +0200 | v0.0.76-dev1 | seen again | - | - | - | - | - | Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again. |
+| 2026-12-23 09:55 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | - | Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -226,6 +228,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-18 21:07 +0200: seen again in v0.0.75-dev3: Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded.
 - 2026-12-20 19:09 +0200: seen again in v0.0.75-dev11: A copy from a shared folder into a work container failed once with an out-of-memory read error while the system's file cache held most of the memory; the copy was repeated and verified.
 - 2026-12-22 19:06 +0200: seen again in v0.0.76-dev1: Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again.
+- 2026-12-23 09:55 +0200: seen again in v0.0.76-dev3: Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -234,7 +237,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 59 times; something has to be done](#persisting-reported-59-times-something-has-to-be-done)
+- [PERSISTING: reported 60 times; something has to be done](#persisting-reported-60-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -393,6 +396,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GATE-HOSTPARITY-TEMP-RACE-33](GATE-HOSTPARITY-TEMP-RACE-33.md): Two gates running at once share the host-parity step's log file, so one gate can report the other's error
 - [GATE-NODE-MISSING-31](GATE-NODE-MISSING-31.md): The local gate never runs the inspector JavaScript tests (no Node.js in the Docker images)
 - [GATE-NUMPY-PATH-SCRATCH-33](GATE-NUMPY-PATH-SCRATCH-33.md): The gate's NumPy and Pillow import folder lived in a temporary per-session folder, so gates broke once it was removed
+- [GATE-PLUMBING-TEST-MISSED-ROOM-ROOF-PATH-76](GATE-PLUMBING-TEST-MISSED-ROOM-ROOF-PATH-76.md): The collision plumbing test refuses the room roof rule's own collision path, which it was not told about
 - [GATE-PRE-PHASE-ONE-CORE-SLOW-70](GATE-PRE-PHASE-ONE-CORE-SLOW-70.md): A gate's pre-check phase took 11 minutes on about one core for a commit with about 600 changed register pages (4 minutes for the previous gate), repeating the pre-check that had just passed on the same tree, and no watch flagged it
 - GATE-PRIVACY-NAMES-SWEARING-57 (no report page): The gate checked assistant names only in changed lines, never in file or folder names or the whole tree, and swearing in public text not at all
 - [GATE-PRIVACY-SCAN-33](GATE-PRIVACY-SCAN-33.md): The source preflight does not scan file contents for tool or model names and private path prefixes
@@ -403,11 +407,13 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GATE-SOURCE-RACE-33](GATE-SOURCE-RACE-33.md): The local gate copies the working tree after its clean check, so edits during the copy reach the tested source
 - GATE-STAGES-DIRTY-WORKTREE-54 (no report page): A gate copies the worktree as it is when it starts, not the commit it was launched for
 - [GATE-SUITE-WRITABLE-32](GATE-SUITE-WRITABLE-32.md): The test suite needs a writable source copy and an executable /tmp; the documented command does not say so
+- [GATE-UNEXPECTED-SKIPS-ROOF-ESCORT-76](GATE-UNEXPECTED-SKIPS-ROOF-ESCORT-76.md): Three gate tests are skipped unexpectedly because the game data and the room export they read are not there
 - [GYM-HELP-READ-AS-FIXED-KEY-74](GYM-HELP-READ-AS-FIXED-KEY-74.md): The stats gym's help line for the seed read as a fixed key hint to the test that keeps fixed key letters out of the game's texts
 - [GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74](GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74.md): The stats gym's combined lock and trap workout logs a pick try with no chance as a failure instead of impossible, except on a fresh pick
 - [GYM-TOUR-LOG-NOT-KEPT-74](GYM-TOUR-LOG-NOT-KEPT-74.md): The gym tours' runs lose the gym log the reference check reads, and pass on their script steps alone
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
+- [INTAKE-LEAVES-FEATURE-SYNC-FAILING-76](INTAKE-LEAVES-FEATURE-SYNC-FAILING-76.md): Filing a fault against a hand-kept feature that plays as the original leaves the feature pages failing their check until the feature is moved back by hand
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
 - [JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md): The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 - [JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69](JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69.md): The containers journey names the prison ship's shell and an empty crate as the travel lantern and the bottle it checks, so its first step cannot aim at them
@@ -426,6 +432,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - LINUX-VALID-02 (no report page): Linux test fixtures failed to link (missing stubs)
 - [LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68](LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68.md): The look book's journey page is not judged on the delivered development images, and the result still reads as a full pass
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
+- [MACRO-LIBRARY-REFUSES-DEV3-LINE-76](MACRO-LIBRARY-REFUSES-DEV3-LINE-76.md): The macro library check refuses five entries of the current line: each lacks a browser title row, one also takes an undeclared shortcut
 - [MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74](MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74.md): Several actor-health test macros fail on their own steps: a fight length the engine refuses, a target out of sight, a fight too long to win
 - [MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74](MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74.md): The in-play smoke macro waits for a console line that is printed with an extra space, so it always times out
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
@@ -453,6 +460,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74](RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74.md): The macro library runs a recorded macro whose recording holds no save by its own steps, which the recorder refuses without a save
 - [RECORDER-CHECKPOINT-ITEMS-TOTAL-ONLY-75](RECORDER-CHECKPOINT-ITEMS-TOTAL-ONLY-75.md): A recorded macro's checkpoint compared only the total count of carried items, so a different inventory of the same size passed
 - [REGISTER-FIXED-STEP-STALE-PAGES-68](REGISTER-FIXED-STEP-STALE-PAGES-68.md): Recording a fix in both trackers wrote the work list but refused the bug register while another job was writing the register at the same moment
+- [REGISTER-INTAKE-QUEUE-HOUR-LONG-76](REGISTER-INTAKE-QUEUE-HOUR-LONG-76.md): Tracker writes queue for about an hour when several writers file at once, because each write holds the register for several minutes
 - [REGISTER-WRITE-EINVAL-67](REGISTER-WRITE-EINVAL-67.md): The register tool stops now and then with "Invalid argument" while it writes docs/BUGS.md, after it has already saved the entry
 - [REGRESSION-GUARD-MISSING-67](REGRESSION-GUARD-MISSING-67.md): Things the maintainer had confirmed working in play come back broken in later builds: no check kept them proven after their fix
 - [RELEASE-CHECK-NOTES-LATE-66](RELEASE-CHECK-NOTES-LATE-66.md): The release check of the notes' core-use claims ran only when the snapshot package was made, after the build and its play tests, and read a sentence about allowed workers as a claim
@@ -467,7 +475,9 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-PATCH-SIZE-33](RELEASE-PATCH-SIZE-33.md): The release preflight refuses the whitespace baseline of v0.0.33-dev1 as oversized text
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
 - [RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72](RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72.md): The release pre-check stops a release when a failure watcher scan happens to run at the same moment
+- [RELEASE-TEST-GIT-WORKTREE-LINK-76](RELEASE-TEST-GIT-WORKTREE-LINK-76.md): The release file test fails in a linked checkout whose git link uses a Windows drive path when it runs on Linux
 - [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
+- [ROOM-SCENE-TRACES-HULL-NOT-TABLE-76](ROOM-SCENE-TRACES-HULL-NOT-TABLE-76.md): Route tests judge a walk on a tilted room model by its rotated hull, where the game itself uses the model's piece table
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image
 - [SESSION-AIM-STALE-FACE-POINT-70](SESSION-AIM-STALE-FACE-POINT-70.md): A test session's aim step turns to the point of an earlier face step after the script has moved the view or the player elsewhere

@@ -1,6 +1,6 @@
 # The screen report (dbg screen, schema aw-screen 1)
 
-_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,9 +8,15 @@ _Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 - [What it is for](#what-it-is-for)
 - [The commands](#the-commands)
 - [The line format](#the-line-format)
+  - [The five records](#the-five-records)
+  - [Windows and their names](#windows-and-their-names)
+  - [Texts: what is drawn](#texts-what-is-drawn)
+  - [Targets: what can be clicked](#targets-what-can-be-clicked)
+  - [Generations: never a click on a stale layout](#generations-never-a-click-on-a-stale-layout)
 - [Worked example 1: the dialogue window](#worked-example-1-the-dialogue-window)
 - [Worked example 2: the inventory window](#worked-example-2-the-inventory-window)
 - [Worked example 3: a message box with buttons](#worked-example-3-a-message-box-with-buttons)
+- [The other windows' targets](#the-other-windows-targets)
 - [How a scripted run uses it](#how-a-scripted-run-uses-it)
 - [The run log's line](#the-run-logs-line)
 - [What it costs](#what-it-costs)
@@ -65,10 +71,10 @@ drops a report without it.
 
 ### Windows and their names
 
-The names are fixed words: `console`, `messagebox`, `dialogue`, `inventory`, the other world windows by their own names
-(`map`, `journal`, `window` for the panels such as the stats), `levelup`, `wait`, `rest`, `help`, `save`, `character`,
-`book`, `listbox`, `gallery`, `container`, `menu`, `notices` (the timed notice line while one shows) and `game` (the
-view with its HUD, always last). A window without its own target list yet still appears, with the texts drawn in it and
+The names are fixed words: `console`, `messagebox`, `death` (the death box over play, under a message box), `dialogue`,
+`inventory`, the other world windows by their own names (`map`, `journal`, `window` for the panels such as the stats),
+`levelup`, `wait`, `rest`, `help`, `save`, `character`, `book`, `listbox`, `gallery`, `container`, `menu`, `notices`
+(the timed notice line while one shows) and `game` (the view with its HUD, always last). A window without its own target list yet still appears, with the texts drawn in it and
 no targets.
 
 ### Texts: what is drawn
@@ -196,6 +202,33 @@ aw-screen 1 {"r":"end","seq":7,"frame":21007,"gen":18,"windows":2,"texts":4,"tar
 Enter, Space and E press the button whose `sel` is true; the pointer moving onto a button makes it the selection, as
 the original's mouse does. `dbg pointer` moves the box's own pointer while a box is open.
 
+## The other windows' targets
+
+Like the three windows above, these give their targets from the rectangles their own click tests use, so a click at a
+target's centre does what the target names. Ids are in lower case as everywhere.
+
+| Window | Targets | Keys |
+|---|---|---|
+| `listbox` (the console-font list boxes: the debug pickers, the gym's menus, the repair window, the script browser) | `tab:NAME` (the category buttons; `sel` the one chosen), `filter:NAME` (the filter buttons; `sel` the one on), `row:LABEL` (each row shown: the label up to its tab, the record id after the tab as `rec`; `on` false for a row the box refuses, drawn dim; `sel` the selected row), `down:LABEL` and `up:LABEL` (a box that steps a value: the triangles at the ends of its rows), `bar:list` (the scroll bar, while there are more rows than shown), `check:WORDS` (the switch row), `setting:down` and `setting:up` (the halves of the setting row) | `Space` turns the switch |
+| `levelup` (the level-up box) | `attribute:NAME` (the eight attributes; `on` false at 100; `sel` the keyboard's focus), `button:ok` (`on` false until every point is placed: OK then only says so) | `1` to `8`, `Enter` |
+| `book` (a book, a scroll or a note open) | `button:prev`, `button:next` (while there is a page that way), the action's button by its word (`button:take`, `button:steal`, `button:duties`, `button:accept`), `button:close`, and each picture of the pages shown, `card:N` (N the picture's number; its box the card's, or the picture's own for one drawn in the text) | `Left`, `Right`, `Enter`, `Esc`; `Tab` the first picture |
+| `death` (the death box: the most recent save to load, the main menu, or the fight to try again) | `button:load`, `button:menu`, `button:retry` (named by what each does, whatever the game's words on them; `on` false once one is chosen; `sel` the one Enter presses) | `Y` the first button, `N` the menu; `Enter`, `Space` or `E` the selected one; `Left`, `Right`, `A`, `D` and `Tab` move the selection |
+| `container` (the container strip) | `button:close`, `button:take all`, a body's dispose button by its word; `side:container` and `side:inventory` (the side names; `sel` the side shown); `arrow:left` and `arrow:right` (`on` false when the side has no more that way); `item:ID` (each cell in view, its record id as `rec`; clicking the selected cell again takes or puts it) | `Esc`, the take-all and dispose keys as the strip's own line names them, `1`, `2`, `PgUp`, `PgDn`, `Enter` on the selected cell |
+
+The list box and the container strip take every key and click while open, so they are modal in the report (the strip
+although the keys stay with the game). Their lines are drawn letter by letter in the console's letters; each line is
+recorded whole as it is drawn, so their texts are in the report too, as is the reader's line of keys. A page of a book
+turns on a click on its left or right half as Prev and Next do; those halves are not targets, since a picture card can
+lie on them, as can a picture drawn in the text. While a picture is shown full screen it takes every key and click back to the pages, and the reader gives
+no target. While the strip's closing question is up its two buttons are its targets (`button:1`, `button:2`, keys `1`
+and `2`); while the count box over a stack is up the strip gives no target.
+
+The death box comes after the player's death, once the body has fallen, and stays until a button is chosen. It is
+modal: the state file's screen line reads `death` while it is drawn (so `waitfor screen death` waits for it), and the
+step executor does not count the map as in play (`waitfor loaded` waits for the load it starts). Its question (the
+game's own, with the most recent save's name; with no save, whether to try the fight again) is a text of the window. `dbg pointer` moves the box's own pointer, as
+for a message box; a click on a button chooses it.
+
 ## How a scripted run uses it
 
 1. Ask `dbg screen`; take the report whose `end` arrives.
@@ -223,7 +256,7 @@ lines the engine's own rules write (`tests/aga_screen_test.c`).
 While a batch of debug steps runs, each report the engine prints (asked or pushed) is also written to that batch's run
 log as ONE line, tagged there with the step that was running, so the log of a run shows what was on screen at each step
 and a scripted playthrough can react to what interrupts it (an arrest, a guard's greeting, a message box, the level-up
-window). The line never holds a `|`, has no line end and is at most 900 bytes (a longer one is cut and ends in `...`):
+window, the death box). The line never holds a `|`, has no line end and is at most 900 bytes (a longer one is cut and ends in `...`):
 
 ```
 screen seq=9 why=ask gen=1 f=509 top=messagebox input=messagebox stack=messagebox:1,dialogue:1,game:1 title="" texts="Rest here?" / "Yes" / "No" / "Later" targets=button:1,button:2,button:3
@@ -282,10 +315,11 @@ one frame; push adds a report only when a window changes.
 
 ## What is not in it yet
 
-- Target lists of the windows after the dialogue, the inventory and the message box (barter, magic, rest, journal,
-  containers, the map, the menus): they appear with their texts and no targets until their slice gives them.
-- Texts drawn letter by letter in the console's letters outside the dialogue window (the action line under the
-  crosshair's name, the game's own menus): the name is there, those lines are not. The HUD's lines (`dbg hud on`) and
-  the inventory's small letters are drawn whole and are there.
+- Target lists of the other windows (barter, magic, rest and wait, journal, the map, the save menu, the character
+  windows, the gallery, the game's menus), the count box over the container strip and the item information box's own
+  controls: they appear with their texts and no targets until their slice gives them.
+- Texts drawn letter by letter in the console's letters outside the dialogue window, the list box, the reader's line
+  of keys and the container strip (the action line under the crosshair's name, the game's own menus): the name is
+  there, those lines are not. The HUD's lines (`dbg hud on`) and the inventory's small letters are drawn whole and are
+  there.
 - Hover and selection changes alone do not move a generation, so push prints no report for them; ask for one.
-- The item information box's own controls.

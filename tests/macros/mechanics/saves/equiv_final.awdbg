@@ -1,0 +1,20 @@
+#% macro 1
+#% what: A rung's save and load equivalence end (LABEL, its point's): one echo line in a run of the library; a session written with --equiv lists the game's state entry by entry there
+#% feature: saves
+#% register: none
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 5
+#% last-pass: unrecorded
+#% args: LABEL
+#% end
+# Called as `call mechanics/saves/equiv_final LABEL` near a rung's end, after its call mechanics/saves/equiv_point
+# LABEL (SAVE-LOAD-EQUIVALENCE-REGRESSION-76; tests/macros/README.md "Save and load equivalence"). In a run of the
+# library it prints one line and changes nothing; a session written with --equiv straight or --equiv reload runs
+# mechanics/saves/equiv_final_list in its place: LABEL-final, the state the two runs must end in alike.
+echo save equivalence end $1 off in this run

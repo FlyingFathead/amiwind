@@ -1,24 +1,36 @@
 # BUILD-PALETTE-RAMP-PILLOW-VERSION-75: A full build with a newer Pillow stops in the image stage after many hours: the scene palette lacks the ice ramp
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75 at 2026-12-22 14:56 +0200: Reproduced on the v0.0.75 release code: with Pillow 13.0.0 the resized scenery textures differ from Pillow 12.3.0, the sampled palette's fingerprint no longer matches, the two colour ramps are skipped with only a warning, and the image assembly stops at the last stage.
+- Reported with v0.0.76-dev1 at 2026-12-23 01:08 +0200: The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 December 2026, in v0.0.75-dev2 |
-| Last checked | 22 December 2026 12:56 UTC, in v0.0.75, a report |
-| Status reason | The fix shipped in v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 22 December 2026; not confirmed in play yet. |
+| Status | Open, since 22 December 2026, in v0.0.76-dev1 |
+| Last checked | 22 December 2026 23:08 UTC, in v0.0.76-dev1, a report |
+| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.76-dev1 and v0.0.76-dev1. |
 | Filed | By a tester, on 22 December 2026 at 11:50 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
+| Reopened | &bull; 22 December 2026, 23:08 UTC, version v0.0.76-dev1 |
 | Where | the builder: the scene palette (tools/prepare_quake.py) and the image step's palette set check (tools/palette_sets.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 December 2026, in v0.0.75-dev2 |
 | Reproduction | once |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev2 (last seen) |
-| Severity | high: a from-scratch build stopped after 58 hours in its last stage with no image; the same code is in the v0.0.75 builder |
+| Persists in | v0.0.76-dev1 (last seen) |
+| Severity | critical: Regressed in v0.0.76-dev1 (was high): a from-scratch build stopped after 58 hours in its last stage with no image; the same code is in the v0.0.75 builder |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The builder, its caches and the gates (`builder`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.76-dev1 (20e33df) and v0.0.76-dev1 (commit not recorded) |
 | Playtest version | 2026_12_19_v0.0.75-dev2_full-docker_be8e708 |
 | From commit | source be8e708, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -34,8 +46,9 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a worker's sandbox commit | v0.0.76-dev1 (20e33df) | 2026-12-22 | tests/test_scene_palette_ramps.py (18 tests, 14 fail on the base 9c36e5b64) and the palette, preflight, report, release and docs test modules run alone in the worker's sandbox | The builder pins Pillow 12.3.0 and stops a build whose scene palette would lack the ice and dark red ramps before its first stage (a check of six Pillow operations against the reference results) or right after the scene stage (the palette must hold every ramp entry), instead of in the image step at the end; with the reference Pillow no build output changes. A palette independent of the Pillow version is the next step. |
-| shipped | the v0.0.76-dev1 snapshot build | v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947) | 2026-12-22 20:24 +0200 | the delivered build's commit d1be9475e holds the fix commit 20e33df (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | the v0.0.76-dev2 line merge | v0.0.76-dev2 (762e004d3) | 2026-12-22 18:20 +0000 | the fix commit 762e004d3 is in the v0.0.76-dev2 line head 84e7854ae (git merge-base --is-ancestor) | the fix is merged into the v0.0.76-dev2 line; it reaches players with the next snapshot build that holds it |
+| fixed in source | a worker's sandbox commit, merged into the development line | v0.0.76-dev2 line (84e7854aea) | 2026-12-23 | the fix commits 378f5e834f and 762e004d36 are ancestors of the dev2 line head 84e7854aea, which the dev2 image build is building now | the dev1 kit lacked them, which reopened the entry; the dev2 line carries them |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commits 762e004d3, 84e7854ae (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -44,15 +57,38 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-22 | v0.0.75-dev2 | noticed | 2026_12_19_v0.0.75-dev2_full-docker_be8e708 | - | - | - | test | - |
 | 2026-12-22T11:50Z | v0.0.76-dev1 | filed | - | - | - | - | a tester | - |
 | 2026-12-22 14:56 +0200 | v0.0.75 | seen again | - | - | - | - | - | Reproduced on the v0.0.75 release code: with Pillow 13.0.0 the resized scenery textures differ from Pillow 12.3.0, the sampled palette's fingerprint no longer matches, the two colour ramps are skipped with only a warning, and the image ... |
+| 2026-12-23 01:08 +0200 | v0.0.76-dev1 | seen again | - | - | - | - | - | The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does. |
+| 2026-12-22T23:08Z | v0.0.76-dev1 | came back | not recorded | - | - | - | the developer | Came back between v0.0.76-dev1 (20e33df) and v0.0.76-dev1 (commit not recorded). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 22 December 2026, 23:08 UTC | v0.0.76-dev1 | Came back between v0.0.76-dev1 (20e33df) and v0.0.76-dev1 (commit not recorded) | not recorded | The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.75-dev2
-- 2026-12-22: fixed in source: a worker's sandbox commit, v0.0.76-dev1 (20e33df); tests/test_scene_palette_ramps.py (18 tests, 14 fail on the base 9c36e5b64) and the palette, preflight, report, release and docs test modules run alone in the worker's sandbox: The builder pins Pillow 12.3.0 and stops a build whose scene palette would lack the ice and dark red ramps before its first stage (a check of six Pillow operations against the reference results) or right after the scene stage (the palette ...
+- 2026-12-22: Before the regression: fixed in source, v0.0.76-dev1 (20e33df) (a worker's sandbox commit; tests/test_scene_palette_ramps.py (18 tests, 14 fail on the base 9c36e5b64) and the palette, preflight, report, release and docs test modules run ...
 - 2026-12-22 14:56 +0200: seen again in v0.0.75: Reproduced on the v0.0.75 release code: with Pillow 13.0.0 the resized scenery textures differ from Pillow 12.3.0, the sampled palette's fingerprint no longer matches, the two colour ramps are skipped with only a warning, and the image ...
-- 2026-12-22 20:24 +0200: shipped: the v0.0.76-dev1 snapshot build, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947); the delivered build's commit d1be9475e holds the fix commit 20e33df (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-22 18:20 +0000: fixed in source: the v0.0.76-dev2 line merge, v0.0.76-dev2 (762e004d3); the fix commit 762e004d3 is in the v0.0.76-dev2 line head 84e7854ae (git merge-base --is-ancestor): the fix is merged into the v0.0.76-dev2 line; it reaches players with the next snapshot build that holds it
+- 2026-12-22 20:24 +0200: Before the regression: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947) (the v0.0.76-dev1 snapshot build; the delivered build's commit d1be9475e holds the fix commit 20e33df (in its git history) ...
+- 2026-12-22T23:08Z: came back in v0.0.76-dev1 (closed internally in v0.0.76-dev1 before): The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does.
+- 2026-12-23: fixed in source: a worker's sandbox commit, merged into the development line, v0.0.76-dev2 line (84e7854aea); the fix commits 378f5e834f and 762e004d36 are ancestors of the dev2 line head 84e7854aea, which the dev2 image build is building now: the dev1 kit lacked them, which reopened the entry; the dev2 line carries them
+- 2026-12-23 01:08 +0200: seen again in v0.0.76-dev1: The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 does not yet carry the builder's own resampling, which the next snapshot does.
+- 2026-12-23 01:08 +0200: v0.0.76-dev1: Came back in v0.0.76-dev1 after its fix (v0.0.76-dev1, closed internally) did not hold: The palette check run with a newer image library still differs in one of six cases in the v0.0.76-dev1 kit, in the scenery thumbnail resizing: dev1 ...
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commits 762e004d3, 84e7854ae (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -132,12 +168,22 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - [EXPANSION-ARCHIVE-READERS-66](EXPANSION-ARCHIVE-READERS-66.md): With the expansions selected, 24 builder stages that read the merged game data opened the base game archive alone, so a model or texture only an expansion archive holds was missing
 - [EXPANSION-BASE-ONLY-TABLES-66](EXPANSION-BASE-ONLY-TABLES-66.md): With the expansions selected the build stopped at the focus table: activators and containers of Tribunal and Bloodmoon had no measured box, and their rooms had no rows
 - [FRAME-HEAP-PEAK-MODELS-NUMBERING-67](FRAME-HEAP-PEAK-MODELS-NUMBERING-67.md): The frame memory report numbers its peak model lists differently in a build from scratch than in a build that reuses earlier work
+- [GOTO-NO-DROP-TO-LOWER-FLOOR-76](GOTO-NO-DROP-TO-LOWER-FLOOR-76.md): The automated walk cannot drop from an upper floor to a target on the floor below
+- [GOTO-ROAD-POINT-UNDERFOOT-NOT-REACHED-76](GOTO-ROAD-POINT-UNDERFOOT-NOT-REACHED-76.md): The automated walk stands over a road point and never counts it reached
+- [INTERACT-CENTRIFUGE-HALL-DOOR-BLOCKED-76](INTERACT-CENTRIFUGE-HALL-DOOR-BLOCKED-76.md): The automated walk out of Arkngthand stops in the Hall of Centrifuge
+- [INTERACT-WAISTWORKS-DOOR-NO-WAY-76](INTERACT-WAISTWORKS-DOOR-NO-WAY-76.md): The automated walk stops short of the Lower Waistworks door of Vivec's Foreign Quarter
+- [LOCALROUTE-FOLLOW-HELD-AT-SHARP-TURN-76](LOCALROUTE-FOLLOW-HELD-AT-SHARP-TURN-76.md): The room route walk is held at a turn sharper than a right angle until it gives up
+- [LOCALROUTE-LIP-BETWEEN-POINTS-76](LOCALROUTE-LIP-BETWEEN-POINTS-76.md): The local route planner plans across a ledge between two lattice points that the walk cannot step up
+- [LOCALROUTE-SLOPE-THEN-LIP-76](LOCALROUTE-SLOPE-THEN-LIP-76.md): The room route planner refuses a walkable slope ending in a climbable step
 - [MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76](MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76.md): The macro checker does not class the debug console's kill command in its documented form as a shortcut
 - MINIWIND-EXTERIOR-DIRECT-START-CELL-57 (no report page): An exterior MiniWind direct start at cell 0,-7 (the Ascadian Isles creatures recipe) fails in the image step: no map of the build holds the point
 - PREFLIGHT-GUARD-UNSTAMPED-NPCS-48 (no report page): The payload preflight guard count refused census.bsp: its three NPCs get their source identity later in the image step
+- [QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76](QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76.md): The main quest verdict fails the opening's ring stage although the ring is given
 - [RELEASE-FINAL-LINE-STALE-RC-48](RELEASE-FINAL-LINE-STALE-RC-48.md): The v0.0.48 final line was cut from an older rc1 head than the image: it lacked the two layout fixes the shipped image was built with
 - [RELEASE-GUARD-NO-FROMSCRATCH-RULE-54](RELEASE-GUARD-NO-FROMSCRATCH-RULE-54.md): No release guard rule requires a from-scratch build: v0.0.52 and v0.0.53 shipped without one
 - [RELEASE-PREVIOUS-FIXES-MISSING-33](RELEASE-PREVIOUS-FIXES-MISSING-33.md): The next release line did not contain the previous release's last fixes, and no gate checked it
+- [ROOM-WALL40-CONVEX-SINKS-RAMP-TOP-76](ROOM-WALL40-CONVEX-SINKS-RAMP-TOP-76.md): The Dwemer ramp's room collision sits below its drawn top and makes the step onto the bridge too high
+- [SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76](SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76.md): A scripted session is failed while its first map is still loading
 - [TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76](TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76.md): The builder does not check its tools and libraries against the reference versions when it starts
 - TREES-BUILD-001 (no report page): First v0.0.28-rc1 test run lacked presets and optional inputs
 - [TRIES-QUEUE-HOLDS-RUNS-NEVER-RUN-76](TRIES-QUEUE-HOLDS-RUNS-NEVER-RUN-76.md): The tries queue holds runs that never ran: the later rungs of chains that stopped early

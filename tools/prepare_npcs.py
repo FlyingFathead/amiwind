@@ -29,7 +29,7 @@ def display_text(value):
     quote(text)
     return text
 
-def prepare(data,scene,out,ffmpeg='ffmpeg'):
+def prepare(data,scene,out,ffmpeg='ffmpeg',jobs=None):
     data=ensure_external(data,'owned data');scene=ensure_external(scene,'mesh scene');out=ensure_external(out,'NPC scene')
     ready=json.loads((scene/'scene-ready.json').read_text())
     if ready.get('standing_hull_profile')!=PROFILE:raise ValueError('Rebuild matching standing hull first')
@@ -39,14 +39,18 @@ def prepare(data,scene,out,ffmpeg='ffmpeg'):
     skeleton=Skeleton(assets);times,step=skeleton.idle_times(8)
     palette=(scene/'id1/gfx/palette.lmp').read_bytes();models={};actors=[];entities=[]
     target=out/'id1/progs';sounds=out/'id1/sound/npc';sounds.mkdir(parents=True,exist_ok=True)
-    for identifier,limit in [('fargoth',1),('imperial guard',2)]:
-        appearance=outfit(kinds,identifier);greeting=greeting_fixture(topics,appearance)
+    # the actor models: one unit each on the stage's workers, kept in the unit cache by what each bake reads, so a
+    # changed scene with the same palette bakes nothing again (tools/npc_scene_bake.py, BUILD-UNIT-KEYS-BY-INPUT-BYTES-76)
+    from npc_scene_bake import IDLE_FRAMES, bake_all
+    if IDLE_FRAMES!=len(times):raise ValueError('The actor units bake another idle cycle')
+    cast=[('fargoth',1),('imperial guard',2)];appearances={identifier:outfit(kinds,identifier) for identifier,_ in cast}
+    baked=bake_all(data,[(identifier,appearances[identifier]) for identifier,_ in cast],palette,jobs)
+    for (identifier,limit),made in zip(cast,baked):
+        appearance=appearances[identifier];greeting=greeting_fixture(topics,appearance)
         behavior=behavior_record(kinds['NPC_'][identifier],SCALE)
         settings=greeting_settings(kinds,behavior,SCALE)
-        shapes,materials,textures=assemble(assets,appearance,skeleton,times)
-        frames,faces,uv,skin=bake(shapes,materials,textures,palette)
         stem=identifier.replace(' ','_');model='progs/'+stem+'.mdl';voice='npc/'+stem+'.wav'
-        raw=animated_mdl(frames,faces,uv,skin);(out/'id1'/model).write_bytes(raw)
+        raw=made['model'];(out/'id1'/model).write_bytes(raw)
         sound=assets.read('sound/'+greeting['voice'])
         with tempfile.TemporaryDirectory() as td:
             source=Path(td)/'voice.mp3';source.write_bytes(sound)
@@ -55,8 +59,8 @@ def prepare(data,scene,out,ffmpeg='ffmpeg'):
             if wav.getnframes()>11025*15:raise ValueError('Greeting exceeds 15-second budget')
             duration=wav.getnframes()/wav.getframerate()
         models[identifier]={'appearance':appearance,'model':model,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),
-            'frames':len(frames),'vertices':frames.shape[1],'triangles':len(faces),'idle_step':float(step),
-            'bounds':[frames.min((0,1)).tolist(),frames.max((0,1)).tolist()],'greeting':greeting,'voice_seconds':duration,
+            'frames':made['frames'],'vertices':made['vertices'],'triangles':made['triangles'],'idle_step':float(step),
+            'bounds':made['bounds'],'greeting':greeting,'voice_seconds':duration,
             'behavior':behavior,'greeting_settings':settings}
         refs=[ref for cell in cells if (cell['x'],cell['y'])==(-2,-9) for ref in cell['refs'] if ref['id'].casefold()==identifier]
         refs=[ref for ref in refs if all(abs((ref['position'][i]-CENTRE[i])*SCALE)<736 for i in (0,1))]
@@ -87,7 +91,8 @@ def prepare(data,scene,out,ffmpeg='ffmpeg'):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('data-files','scene','out'):p.add_argument('--'+n,type=Path,required=True)
-    p.add_argument('--ffmpeg',default='ffmpeg');add_root_rule_arg(p);a=p.parse_args();apply_root_rule(a)
-    try:print(json.dumps(prepare(a.data_files,a.scene,a.out,a.ffmpeg),indent=2))
+    from build_jobs import add_jobs
+    p.add_argument('--ffmpeg',default='ffmpeg');add_root_rule_arg(p);add_jobs(p);a=p.parse_args();apply_root_rule(a)
+    try:print(json.dumps(prepare(a.data_files,a.scene,a.out,a.ffmpeg,a.jobs),indent=2))
     except (OSError,ValueError,KeyError,subprocess.CalledProcessError) as e:p.exit(1,str(e)+'\n')
 if __name__=='__main__':main()

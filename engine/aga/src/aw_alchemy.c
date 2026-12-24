@@ -24,8 +24,20 @@
  * getRecord, so two names make two kinds) and an Alchemy skill use for each success; one line and one sound for them
  * all ("You created a potion", with the name and the count when more than one: OpenMW createPotions).
  *
+ * Two layouts of the window (ALCHEMY-WINDOW-V2-ICONS-74), the saved setting aw_alchemy_layout (Options > Prefs
+ * "Alchemy window"): 0, the TEXT layout and the default, the apparatus and the four slots as lines of text; 1, the
+ * PICTURE layout, the original's (OpenMW 0.51 files/data/mygui/openmw_alchemy_window.layout: four Apparatus and four
+ * Ingredient item boxes above the effects): each apparatus type and each slot a framed box with the item's own 32 x 32
+ * picture, drawn as the barter window's cells draw theirs (aw_icons.c AW_IconItemSlot: AW_IconLoadItem, AW_IconDrawFit;
+ * the id through aw_worldui_icon_id as every item picture), the apparatus' quality and an ingredient's count (when more
+ * than one, OpenMW ItemWidget::setCount) in the box's corner, an empty box drawn empty; the effects below them. The
+ * list, the selected ingredient's effects, the name box, the hint line and the buttons are the same in both. A click on
+ * a slot's box takes its ingredient out (OpenMW AlchemyWindow::onIngredientSelected). The keys are the same in both.
+ *
  * Cost: nothing resident but this file's few statics; the window's state (the carried ingredients, about 60 bytes
- * each, and the game's lines, about 1.7 KB) is allocated when it opens and freed when it closes; a drink or a meal
+ * each, and the game's lines, about 1.7 KB) is allocated when it opens and freed when it closes; the picture layout adds
+ * its eight picture slots (8 x 1,100 bytes and the carried apparatus' rows, 8,880 bytes), allocated with it and freed
+ * when it closes, the text layout none; a drink or a meal
  * reads alchemy/settings.txt (about 1 KB) once and frees it. The item's alchemy numbers come in its own catalogue row.
  * "aw_inventory alchemy ..." (the test words, aw_inventory's own command): add "ID", remove N, name "TEXT", create,
  * create N, status, close. */
@@ -44,6 +56,7 @@
 #include "aw_tryalloc.h"
 #include "aw_spelllist.h"
 #include "aw_iteminfo.h"
+#include "aw_icons.h"
 
 #define SETTINGS_FILE "alchemy/settings.txt"
 #define SKILL_ALCHEMY 16
@@ -271,6 +284,35 @@ static window_t *win;
 /* the hint line, by where the keys go */
 #define W_HINT_LIST "Enter add  1-4 out  C create  Tab name  Esc close"
 #define W_HINT_NAME "Type the name  Enter create  Tab list  Esc close"
+/* the picture layout's left column (ALCHEMY-WINDOW-V2-ICONS-74), in the left box's inner 148 x 144 pixels (8..155,
+ * 22..165), each text and picture a clear pixel inside its frame (aw_layout.c AW_LayoutCheck's rule): four boxes across
+ * (the barter cells' 32 x 32 picture in a 1-pixel frame, 3 apart), the apparatus row, the slots' row, the effects as many
+ * lines as the text layout's seven */
+#define P_X 9             /* the first box; the labels and the effects */
+#define P_BOX 34          /* a box: its frame and its 32 x 32 picture inside it */
+#define P_PICTURE 32
+#define P_PITCH 37
+#define P_APPARATUS_Y 30
+#define P_SLOT_Y 73
+#define P_EFFECTS_Y 117
+#define P_LINE 7
+#define P_EFFECTS_LAST 159
+#define P_BOXES (AW_APPARATUS_TYPES+AW_ALCHEMY_SLOTS)
+
+/* ALCHEMY-WINDOW-V2-ICONS-74: the layout, a saved setting (registered with the settings by aw_debug.c, kept in
+ * config.cfg; never registered in a fixture: 0), and the picture layout's two parts from the engine, set by aw_debug.c
+ * (aw_icons.c AW_IconItemSlot, aw_ui.c AW_UIThinBox; NULL in a fixture: a box is then a black field and holds no
+ * picture). The picture slots are the window's own: allocated with it in the picture layout (or when the layout is
+ * switched while it is open), freed when it closes; the text layout holds none. */
+cvar_t aw_alchemy_layout={"aw_alchemy_layout","0",true};
+int (*aw_alchemy_item_picture)(aw_icon_t *slot,const char *id,int x,int y,int w,int h);
+void (*aw_alchemy_frame)(int x,int y,int w,int h,int lit);
+typedef struct {
+    aw_icon_t slot[P_BOXES];                            /* the apparatus types' pictures, then the slots' */
+    int tool_row[16],best_row[AW_APPARATUS_TYPES];      /* the carried apparatus' item rows; the best of each type's */
+} pictures_t;
+static pictures_t *pics;static int pics_refused;
+static int pictures(void){return aw_alchemy_layout.value!=0;}
 
 int AW_AlchemyActive(void){return win!=NULL;}
 static void collect(void *ctx,int row,const aw_inventory_item_t *it,int file_row){
@@ -278,6 +320,7 @@ static void collect(void *ctx,int row,const aw_inventory_item_t *it,int file_row
     if(!win || !it || !(it->flags&AW_INV_ALCHEMY))return;
     if(it->alchemy_kind==AW_ALCHEMY_APPARATUS){
         if(win->tools<16 && it->subtype>=0 && it->subtype<AW_APPARATUS_TYPES){
+            if(pics)pics->tool_row[win->tools]=row;
             win->tool_type[win->tools]=it->subtype;win->tool_quality[win->tools]=it->apparatus_quality;
             Q_strcpy_bounded(win->tool_name[win->tools],it->name,sizeof(win->tool_name[0]));win->tools++;
         }
@@ -330,9 +373,11 @@ static void refresh(void){
     AW_InventoryCarried(collect,NULL);win->reads++;
     if(win->n>1)qsort(win->list,(size_t)win->n,sizeof(*win->list),by_name);
     AW_AlchemyBestTools(win->tool_type,win->tool_quality,win->tools,win->quality,best);
-    for(i=0;i<AW_APPARATUS_TYPES;i++)
+    for(i=0;i<AW_APPARATUS_TYPES;i++){
         if(best[i]>=0)Q_strcpy_bounded(win->tool[i],win->tool_name[best[i]],sizeof(win->tool[i]));
         else win->tool[i][0]=0;
+        if(pics)pics->best_row[i]=best[i]>=0?pics->tool_row[best[i]]:-1;   /* the picture layout's apparatus boxes */
+    }
     for(i=0;i<AW_ALCHEMY_SLOTS;i++)if(win->slot[i]>=0 && (AW_ItemCount(&aw_state)<=win->slot[i] ||
                                      AW_ITEM_ROW(&aw_state,win->slot[i])->value<1))win->slot[i]=-1;
     if(win->sel>=win->n)win->sel=win->n?win->n-1:0;
@@ -493,6 +538,83 @@ static void small(int x,int y,int width,const char *value,int color){
     AW_SmallStringColor(x,y,width,clipped,color);
 }
 extern int (*aw_title_bar)(int x,int y,int w,const char *title);
+/* ---- the picture layout (ALCHEMY-WINDOW-V2-ICONS-74) ---- */
+/* its picture slots, once: none without the engine's picture part (a fixture) or when the memory says no (the boxes then
+ * stay empty, said once on the console) */
+static void pictures_open(void){
+    if(pics || pics_refused || !aw_alchemy_item_picture)return;
+    if(!(pics=(pictures_t *)AW_TryCalloc(1,sizeof(*pics)))){
+        pics_refused=1;Con_Printf("Alchemy: not enough memory for the window's pictures (%lu bytes); its boxes stay empty.\n",
+                                  (unsigned long)sizeof(*pics));
+    }
+}
+static int box_x(int i){return P_X+i*P_PITCH;}
+/* what box K shows (0..3 the apparatus types, 4..7 the slots): the item's id, NULL empty; *COUNT its count carried */
+static const char *box_id(int k,long *count){
+    int row;
+    if(count)*count=0;
+    if(k<AW_APPARATUS_TYPES){
+        row=pics && win->tool[k][0]?pics->best_row[k]:-1;
+        return row>=0 && row<AW_ItemCount(&aw_state)?AW_ITEM_ID(&aw_state,row):NULL;
+    }
+    row=win->slot[k-AW_APPARATUS_TYPES];
+    if(!of_row(row))return NULL;
+    if(count)*count=(long)AW_ITEM_ROW(&aw_state,row)->value;
+    return AW_ITEM_ID(&aw_state,row);
+}
+/* a box: its thin frame (the box pipeline's, aw_ui.c AW_UIThinBox, black inside), the item's picture a pixel inside it
+ * through the same id map as every item picture (MADE-ITEM-NO-PICTURE-62: aw_worldui_icon_id); an empty one stays empty
+ * (OpenMW ItemWidget::setItem with no item: nothing drawn) */
+static void box(int k,int x,int y){
+    const char *id=box_id(k,NULL);
+    if(aw_alchemy_frame)aw_alchemy_frame(x,y,P_BOX,P_BOX,0);
+    else AW_UIFill(x,y,P_BOX,P_BOX,AW_UIColor(0,0,0));
+    if(!id || !pics || !aw_alchemy_item_picture)return;
+    id=aw_worldui_icon_id?aw_worldui_icon_id(id):id;
+    (void)aw_alchemy_item_picture(&pics->slot[k],id,x+1,y+1,P_PICTURE,P_PICTURE);
+}
+/* a short value in a box's bottom right corner, on black, a clear pixel inside the frame (the barter cells' count) */
+static void corner(int x,int y,const char *value,int color){
+    int n=(int)strlen(value),w;
+    if(n>7)n=7;
+    w=4*n-1;
+    AW_UIFill(x+P_BOX-3-w,y+P_BOX-9,w+2,7,AW_UIColor(0,0,0));
+    small(x+P_BOX-2-w,y+P_BOX-8,4*n,value,color);
+}
+/* the apparatus' quality as the original's information box writes it (OpenMW ToolTips::toString: two decimals, the
+ * trailing zeros dropped: 1, 1.2, 0.25) */
+static void quality_text(float q,char *out,int size){
+    int n;
+    Q_snprintf(out,size,"%.2f",q);n=(int)strlen(out);
+    while(n>0 && out[n-1]=='0')out[--n]=0;
+    if(n>0 && out[n-1]=='.')out[--n]=0;
+}
+static void draw_boxes(int gold,int muted){
+    int i,y;char line[96];long count;
+    if(!pics && !pics_refused && aw_alchemy_item_picture){pictures_open();if(pics)refresh();}   /* switched while open */
+    small(P_X,P_APPARATUS_Y-7,146,win->d->text[T_APPARATUS],muted);
+    for(i=0;i<AW_APPARATUS_TYPES;i++){
+        box(i,box_x(i),P_APPARATUS_Y);
+        if(win->tool[i][0]){quality_text(win->quality[i],line,sizeof(line));corner(box_x(i),P_APPARATUS_Y,line,gold);}
+    }
+    small(P_X,P_SLOT_Y-7,146,win->d->text[T_INGREDIENTS],muted);
+    for(i=0;i<AW_ALCHEMY_SLOTS;i++){
+        box(AW_APPARATUS_TYPES+i,box_x(i),P_SLOT_Y);
+        if(box_id(AW_APPARATUS_TYPES+i,&count) && count>1){
+            Q_snprintf(line,sizeof(line),"%ld",count);corner(box_x(i),P_SLOT_Y,line,gold);
+        }
+    }
+    /* the potion's effects, as the skill reveals them (the text layout's lines, as many) */
+    small(P_X,P_EFFECTS_Y-8,146,win->d->text[T_EFFECTS],muted);
+    for(i=0,y=P_EFFECTS_Y;i<win->nfx && y<=P_EFFECTS_LAST;i++){
+        char name[48];
+        if(!AW_AlchemyPotionVisible(win->skill,win->d->set.wort,i))continue;
+        effect_name(win->d,&win->fx[i],name,sizeof(name));
+        Q_snprintf(line,sizeof(line),"%s %u for %us",name,(unsigned)win->fx[i].magnitude,(unsigned)win->fx[i].duration);
+        small(P_X+4,y,142,line,gold);y+=P_LINE;
+    }
+    if(!win->nfx && win->nkeys)small(P_X+4,P_EFFECTS_Y,142,"(too weak to keep an effect)",muted);
+}
 static void draw(void){
     int gold=AW_UIColor(223,199,144),muted=AW_UIColor(150,135,104),bright=AW_UIColor(255,244,214),i,y;char line[96];
     if(!win)return;
@@ -501,6 +623,9 @@ static void draw(void){
     if(!aw_title_bar || !aw_title_bar(6,6,308,AW_StatsSkillName(SKILL_ALCHEMY)))AW_UITextCentred(6,6,308,12,AW_StatsSkillName(SKILL_ALCHEMY),gold);
     AW_UISmallEnd();
     AW_UIBox(4,18,156,152);AW_UIBox(160,18,156,152);
+    if(pictures())draw_boxes(gold,muted);
+    else{
+    /* THE TEXT LAYOUT (the default) */
     /* the apparatus, best of each type */
     small(8,22,148,win->d->text[T_APPARATUS],muted);
     for(i=0;i<AW_APPARATUS_TYPES;i++){
@@ -525,6 +650,8 @@ static void draw(void){
         small(12,y,144,line,gold);y+=8;
     }
     if(!win->nfx && win->nkeys)small(12,116,144,"(too weak to keep an effect)",muted);
+    }
+    /* BOTH LAYOUTS from here */
     /* the carried ingredients, each with its picture as the inventory's rows draw theirs (ALCHEMY-NAME-AND-REPEAT-74) */
     small(W_LIST_X,22,140,win->d->text[T_INGREDIENTS],muted);
     if(!win->n)small(W_LIST_X+4,W_LIST_Y,136,"None carried.",muted);
@@ -603,7 +730,13 @@ static int key(int k,int mouse_x,int mouse_y){
             int r=win->top+(mouse_y-W_LIST_Y)/W_ROW;
             if(r<win->n){win->sel=r;add(r);}
         }
-        if(mouse_x>=8 && mouse_x<156 && mouse_y>=W_SLOT_Y && mouse_y<W_SLOT_Y+AW_ALCHEMY_SLOTS*8)take_out((mouse_y-W_SLOT_Y)/8);
+        if(pictures()){
+            /* the picture layout: a slot's box (OpenMW onIngredientSelected); the apparatus boxes take no click, as the
+             * text layout's lines (the best carried of each type is always the one used; OpenMW onApparatusSelected
+             * takes a piece out, or offers the carried ones of the type for an empty box: not built) */
+            int b=mouse_x>=P_X?(mouse_x-P_X)/P_PITCH:-1;
+            if(b>=0 && b<AW_ALCHEMY_SLOTS && mouse_x<box_x(b)+P_BOX && mouse_y>=P_SLOT_Y && mouse_y<P_SLOT_Y+P_BOX)take_out(b);
+        }else if(mouse_x>=8 && mouse_x<156 && mouse_y>=W_SLOT_Y && mouse_y<W_SLOT_Y+AW_ALCHEMY_SLOTS*8)take_out((mouse_y-W_SLOT_Y)/8);
     }
     if(win->focus)return 1;
     if(win->sel>=win->n)win->sel=win->n-1;
@@ -614,25 +747,32 @@ static int key(int k,int mouse_x,int mouse_y){
 }
 static void closed(void){
     if(!win)return;
+    free(pics);pics=NULL;pics_refused=0;   /* the picture layout's slots (ALCHEMY-WINDOW-V2-ICONS-74) */
     free(win->list);free(win->d);free(win);win=NULL;
 }
 static void open_window(void){
-    double t0=Sys_FloatTime();int i;
+    double t0=Sys_FloatTime();int i;unsigned long bytes;
     if(win)return;
     if(!(win=(window_t *)AW_TryCalloc(1,sizeof(*win))) || !(win->d=data_load())){
         closed();Con_Printf("Alchemy: not enough memory for the window.\n");return;
     }
     for(i=0;i<AW_ALCHEMY_SLOTS;i++)win->slot[i]=-1;
+    if(pictures())pictures_open();   /* before the read, which notes the carried apparatus' rows in it */
     refresh();
     if(!AW_WorldUIOpenPanel(draw,key,closed)){
         Con_Printf("Alchemy: the window cannot open now (close the console or other window first).\n");closed();return;
     }
     win->open_ms=(Sys_FloatTime()-t0)*1000;
-    /* the pictures cost nothing more: they are drawn from the inventory's own row slots (aw_icons.c, resident) */
-    Con_Printf("Alchemy window: %d ingredients, %d apparatus carried; %lu bytes while open (the pictures in the "
+    bytes=(unsigned long)(sizeof(*win)+sizeof(*win->d)+(unsigned long)win->capacity*sizeof(*win->list));
+    /* the list's pictures cost nothing more: they are drawn from the inventory's own row slots (aw_icons.c, resident);
+     * the picture layout's boxes hold their pictures in the window's own slots */
+    if(!pics)Con_Printf("Alchemy window: %d ingredients, %d apparatus carried; %lu bytes while open (the pictures in the "
                "inventory's row slots); opened in %.0f ms.\n",
-               win->n,win->tools,(unsigned long)(sizeof(*win)+sizeof(*win->d)+(unsigned long)win->capacity*sizeof(*win->list)),
+               win->n,win->tools,bytes,
                win->open_ms);
+    else Con_Printf("Alchemy window: %d ingredients, %d apparatus carried; %lu bytes while open, the picture layout (the "
+                    "list's pictures in the inventory's row slots, the %d boxes' in %lu bytes of its own); opened in %.0f ms.\n",
+                    win->n,win->tools,bytes+(unsigned long)sizeof(*pics),P_BOXES,(unsigned long)sizeof(*pics),win->open_ms);
 }
 static int use_item(const aw_inventory_item_t *it){
     double t0=Sys_FloatTime();int r=0;
@@ -679,6 +819,13 @@ static int command(void){
         Con_Printf("  name %s, value %d\n",win->name[0]?win->name:"-",win->value);
         Con_Printf("  name box: %s, %s; most %d\n",win->focus?"typing":"not typing",win->fresh?"as suggested":"typed",
                    most_now());
+        /* ALCHEMY-WINDOW-V2-ICONS-74: the layout, and in the picture layout what each box shows */
+        if(!pictures())Con_Printf("  layout: text\n");
+        else{
+            Con_Printf("  layout: pictures, %s",pics?"the boxes":"no picture slots; the boxes");
+            for(i=0;i<P_BOXES;i++){const char *id=box_id(i,NULL);Con_Printf("%s %s",i==AW_APPARATUS_TYPES?";":"",id?id:"-");}
+            Con_Printf("\n");
+        }
         return 1;
     }
     if(!win){Con_Printf("Alchemy: the window is not open (aw_inventory use an apparatus first).\n");return 1;}

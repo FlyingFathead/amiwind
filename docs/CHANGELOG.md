@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.76-dev2 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.76-dev3: third snapshot of v0.0.76, 23 December 2026](#v0076-dev3-third-snapshot-of-v0076-23-december-2026)
 - [v0.0.76-dev2: second snapshot of v0.0.76, 22 December 2026](#v0076-dev2-second-snapshot-of-v0076-22-december-2026)
 - [v0.0.76-dev1: first snapshot of v0.0.76, 22 December 2026](#v0076-dev1-first-snapshot-of-v0076-22-december-2026)
 - [v0.0.75: Waiting For The Nerevarine, 21 December 2026](#v0075-waiting-for-the-nerevarine-21-december-2026)
@@ -295,6 +296,25 @@ _Last updated with AmiWind v0.0.76-dev2 (22 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.76-dev3: third snapshot of v0.0.76, 23 December 2026
+
+The third development snapshot of v0.0.76 ([release notes](releases/notes/RELEASE-v0.0.76-dev3.md)). Emulator presets:
+`AmiWind-v0.0.76-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.76-dev3-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **First-person arms play the chosen chop, slash or thrust,** as the third-person body does.
+- **More of the original's magic:** Command Creature and Command Humanoid, Cure Corprus Disease, Reflect, Disintegrate
+  Weapon and Armor, and the burst of an area effect around a hit.
+- **Every fighter weighs its weapons, its flight and its load by its own stats.**
+- **A follower walks the player's trail** and keeps the level; a blocked traveller side-steps as in the original.
+- **A dead body lies along the ground on a slope,** and Red Mountain keeps its blight.
+- **The automated play reaches the last road point through Ghostgate on the ground** and drops to a lower floor by the
+  fall rule, with keys only.
+- **Debug tools:** routes and the mouse recorded and played, chains of macros, a script browser, a sound log, a
+  readout of the compiled scripts' globals, and a comparison of the state before a save and after its load.
+- **The Toolkit has a Dev Tracker page,** the bug register as one table, and the build monitor has a steps view.
+- **The creature and character models are not repaired yet.**
 
 ## v0.0.76-dev2: second snapshot of v0.0.76, 22 December 2026
 

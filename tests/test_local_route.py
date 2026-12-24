@@ -9,8 +9,10 @@ hillside, a rope between two posts with one side open, a big rock, a narrow pass
 refused from below and reached by a ramp, a goal on another floor, the goal past the lattice, ground with no collision
 loaded, deep water, a failed approach not walked again (by its heading; a person's expires), the grid route weighed
 against the checked way over the whole journey left, and the route followed round its corners. The probes of a frame
-and of a plan stay within their budget. Here: the engine's half (aw_interact.c's LOCAL stage, aw_pathfind.c's probes),
-its build and release lists, and its cost row."""
+and of a plan stay within their budget. And one real ground (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): the land and rocks
+east of Seyda Neen as a build's collision stands on them (tests/aga_localroute_seyda.h), walked plan after plan round
+the big rock on the land, never over its top. Here: the engine's half (aw_interact.c's LOCAL stage, aw_pathfind.c's
+probes, the land told from an object's top), its build and release lists, and its cost row."""
 import os
 import re
 import subprocess
@@ -62,6 +64,17 @@ class Search(unittest.TestCase):
             Path(report).write_text(out, encoding='utf-8')
         self.assertEqual(rc, 0, out)
         self.assertIn('aga_localroute_test: ok', out)
+        # the real ground east of Seyda Neen: past the big rock on the land (before: 11 of 13 route points on its top
+        # and two plans with no way there)
+        row = [l for l in out.splitlines() if 'the rock east of Seyda Neen' in l]
+        self.assertEqual(len(row), 1, out)
+        self.assertIn(' past at global ', row[0])
+        self.assertIn('(0 with no way)', row[0])
+        self.assertIn('; 0 of ', row[0])
+        native = (ROOT / 'tests' / 'aga_localroute_test.c').read_text(encoding='utf-8')
+        for words in ('    seyda_rock();\n', 'assert(on==0);', 'assert(nones==0);', 'assert(at[0]/0.25f>SEYDA_PAST);',
+                      '#include "aga_localroute_seyda.h"'):
+            self.assertIn(words, native, words)
 
     def test_no_allocation_and_no_engine_in_the_search(self):
         core = uncommented(code('aw_localroute.c'))
@@ -73,7 +86,29 @@ class Search(unittest.TestCase):
         # a step refused from one neighbour never closes the point (aw_npcpath.c's flood marks it seen first)
         judge = function(core, 'static int judge(aw_lr_search_t *s,int n,int d){')
         self.assertNotIn('F_CLOSED', judge)
-        self.assertNotIn('F_STOOD;', judge.split('kind=s->io->floor(')[0])
+        self.assertNotIn('F_STOOD;', judge.split('kind=floor_at(')[0])
+
+    def test_the_land_before_an_objects_top(self):
+        # GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: a point stood on an object's top (the floor probe's blocker on an open
+        # floor) costs more to step onto and to end a partial plan on; nothing more is kept or traced for it
+        core = uncommented(code('aw_localroute.c'))
+        judge = function(core, 'static int judge(aw_lr_search_t *s,int n,int d){')
+        self.assertIn('if(blocker>=0)s->flags[m]|=F_OBJECT;', judge)
+        cleared = judge.index('\n        blocker=-1;', judge.index('s->flags[m]|=F_OBJECT;'))
+        self.assertLess(cleared, judge.index('s->io->sweep('))   # what the floor stood on is never a sweep's blocker
+        cost = function(core, 'static unsigned long step_cost(const aw_lr_search_t *s,int n,int d,int m){')
+        self.assertIn('if(s->flags[m]&F_OBJECT)c+=run*AW_LR_OBJECT_COST;', cost)
+        consider = function(core, 'static void consider(aw_lr_search_t *s,int n){')
+        self.assertIn('if(s->flags[n]&F_OBJECT)score+=AW_LR_OBJECT_END;', consider)
+        step = function(core, 'int AW_LocalStep(const aw_lr_io_t *io,const float a[3],float bx,float by,float b[3],'
+                              'int *blocker,long *traces){')
+        self.assertLess(step.index('if(kind!=AW_LR_OPEN)return kind;\n    *blocker=-1;'), step.index('io->sweep('))
+        header = code('aw_localroute.h')
+        self.assertRegex(header, r'#define AW_LR_OBJECT_COST 2\.0f\b')
+        self.assertRegex(header, r'#define AW_LR_OBJECT_END 128\.0f\b')
+        self.assertIn('on AW_LR_OPEN what the box stands on', header)
+        # the block's bytes unchanged: the flag lives in the point's flags byte
+        self.assertIn('#define F_OBJECT 8', core)
 
 
 class Engine(unittest.TestCase):
@@ -148,6 +183,30 @@ class Engine(unittest.TestCase):
         self.assertIn('&ix.lr_best_at', function(self.glue, 'void AW_InteractHold(double seconds){'))
         self.assertIn('ix.stage!=IX_LOCAL', function(self.glue, 'static int down_hold(usercmd_t *cmd){'))
         self.assertIn('ix.stage==IX_LOCAL', function(self.glue, 'static int box_hold(usercmd_t *cmd){'))
+
+    def test_the_floor_probe_tells_the_land_from_an_objects_top(self):
+        # GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: the floor probe's own SV_Move hands back its trace of the world's own hull
+        # (in an exterior frame the grafted land), no trace more; a floor above it is an object's, in a CHIM frame only
+        floor = function(self.pf, 'static int lr_floor(void *context,float x,float y,float top,float bottom,float *z,'
+                                  'float *nz,int *blocker){')
+        move = floor.index('tr=SV_Move(a,e->v.mins,e->v.maxs,b,w->type,e);')
+        self.assertLess(floor.index('sv_move_world=&land;'), move)
+        self.assertLess(move, floor.index('sv_move_world=NULL;'))
+        self.assertEqual(floor.count('SV_Move('), 1)
+        self.assertNotIn('SV_ClipMoveToEntity(', floor)
+        self.assertIn('if(aw_chim_ground_span && aw_chim_ground_span(a,&lo,&hi) &&\n'
+                      '       (land.fraction>=1 || land.endpos[2]<tr.endpos[2]-LR_ON_LAND))*blocker=lr_blocker(&tr);',
+                      floor)
+        self.assertLess(floor.index('return AW_LR_WATER;'), floor.index('aw_chim_ground_span('))
+        world = uncommented(code('world.c'))
+        sv_move = function(world, 'trace_t SV_Move (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, '
+                                  'edict_t *passedict)\n{')
+        clip = 'clip.trace = SV_ClipMoveToEntity ( sv.edicts, start, mins, maxs, end );'
+        self.assertIn(clip + '\n\tif (sv_move_world)\n\t{\n\t\t*sv_move_world = clip.trace;\n\t\tsv_move_world = NULL;'
+                             '\n\t}', sv_move)
+        self.assertLess(sv_move.index('sv_move_world = NULL;'), sv_move.index('SV_ClipToLinks'))
+        self.assertIn('trace_t *sv_move_world;', world)
+        self.assertIn('extern trace_t *sv_move_world;', code('world.h'))
 
     def test_the_probes_within_their_budget(self):
         self.assertIn('return AW_LocalSearchRun(&lr->s,AW_LR_FRAME_TRACES);',
@@ -234,7 +293,9 @@ class OverheadTarget(unittest.TestCase):
         self.assertIn('AW_InteractBandWords(ix.half,ix.aim[2]-eye[2],use_reach(),stop_distance(),band,'
                       '(int)sizeof(band));', stand)
         self.assertLess(stand.index('AW_InteractBandWords('), stand.index('fail("out of reach",'))
-        self.assertIn('"the view tilted at most %d down or %d up (%s)"', stand)
+        self.assertIn('"the view tilted at most %d down or %d up (%s)%s"', stand)
+        # GOTO-NO-DROP-TO-LOWER-FLOOR-76: and why the drops did not take him down (their plan's words), when they did not
+        self.assertIn('AW_IX_TILT_DOWN,AW_IX_TILT_UP,band,ix.lr_drop_said);', stand)
 
     def test_the_rows_and_the_page_say_it(self):
         rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
@@ -261,6 +322,149 @@ class OverheadTarget(unittest.TestCase):
                       aim)
 
 
+class UseBoxBehindItsDoorway(unittest.TestCase):
+    """INTERACT-WAISTWORKS-DOOR-NO-WAY-76: since 548ca76b9 (the local route in every path walk, first in the
+    v0.0.75-dev12 line) the stretch from the grid route's last point to the target, and the walk toward a target nearer
+    than the grid's points, are local routes, which ended within the walk's stop (32) of the target's goal on the level.
+    The main quest's walk to the Lower Waistworks door of Vivec's Foreign Quarter (ex_velothi_loaddoor_01, reference
+    186512) found no way on any lattice: its use box lies 34.8 behind where the canton's entrance piece (reference
+    196228) stops the player's box, and the walk ended blocked at map vivec_city, Exterior, cell 3,-10, local -59 3004
+    464, facing N 006, tilt 0 (v0.0.76-dev2 image; on v0.0.75-dev2 the straight walk stalled there and used it, 34 from
+    the eye). A measured object's box: the route ends within the use reach less its margin at its height over the eye
+    (natively: tests/aga_goto_test.c waistworks_door_checks; on the build's ground: tests/test_local_route_world.py
+    WaistworksDoor)."""
+
+    def setUp(self):
+        self.glue = uncommented(code('aw_interact.c'))
+
+    def test_the_route_to_a_measured_box_ends_within_its_use_reach(self):
+        target = function(self.glue, 'static void lr_target(edict_t *p,const char *why){')
+        self.assertIn('lr_start(p,goal,ix.spot && ix.lr_floor,lr_target_reach(p),LR_END_TARGET,why);', target)
+        reach = function(self.glue, 'static float lr_target_reach(edict_t *p){')
+        self.assertIn('if(ix.spot)return AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);', reach)
+        self.assertIn('if(ix.far || ix.window)return AW_PF_REACH_MIN*2;', reach)
+        # a person or creature, an unmeasured target and a stalled walk's way round keep the walk's stop
+        kept = 'if(ix.being || !ix.measured || ix.stage==IX_WALK)return stop_distance();'
+        self.assertIn(kept, reach)
+        rule = 'return AW_InteractLocalReach(ix.aim[2]-eye[2],use_reach(),stop_distance());'
+        self.assertIn(rule, reach)
+        self.assertLess(reach.index(kept), reach.index(rule))
+        self.assertEqual(self.glue.count('lr_target_reach(p)'), 1)
+        # the stall's way round is planned from the WALK stage (the local route's and the grid route's have their own)
+        local = function(self.glue, 'static int local_stall(edict_t *p,const float *to,const char *what,int being){')
+        self.assertLess(local.index('if(ix.stage==IX_ROUTE){lr_leg(p,'), local.index('lr_target(p,"a stalled walk");'))
+        # the route's end walked on by the WALK stage, which ends stalled within the reach less its margin
+        self.assertIn('lr_walk_again();stage(IX_WALK);', function(self.glue, 'static void lr_end_reached(edict_t *p){'))
+        walk = function(self.glue, 'static void walk_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('if(verdict==AW_IX_STALLED && !blocker && distance<=use_reach()-AW_IX_REACH_MARGIN)'
+                      'verdict=AW_IX_ARRIVED;', walk)
+        rules = uncommented(code('aw_interact_rules.c'))
+        local_reach = function(rules, 'float AW_InteractLocalReach(float dz,float reach,float stop){')
+        self.assertIn('float room=reach-AW_IX_REACH_MARGIN,height=(float)fabs(dz),level;', local_reach)
+        self.assertIn('if(!(room>height))return stop;', local_reach)
+        self.assertIn('return level>stop?level:stop;', local_reach)
+        self.assertIn('float AW_InteractLocalReach(float dz,float reach,float stop);', code('aw_interact.h'))
+
+    def test_the_page_says_it(self):
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('within the use reach less its margin of a measured object\'s box (since v0.0.76', doc)
+        self.assertIn('the Lower Waistworks door of Vivec\'s Foreign Quarter', doc)
+
+
+class Drops(unittest.TestCase):
+    """GOTO-NO-DROP-TO-LOWER-FLOOR-76: on v0.0.76-dev2 the main quest's walk from Divayth Fyr's floor to the Onyx Hall's
+    door (map ri7f818982ea, "Tower of Tel Fyr, Hall of Fyr", Interior, base game; door reference 370712, its use box
+    3582.5 to 3613.5 high) ended out of reach on the floor above it, at local 972 1005 3729, facing S 201, the aim point
+    144 below the eye: every plan of the local route kept to the player's floor, the floor under the overhang reached
+    only by a drop, and the upper floor's low beams (7 to 18 over the box) closed its steps as solid. A target that no
+    place on his floor can use, on a floor below, now takes drops: the walk goes to an edge, steps off it by the forward
+    key, lands, and plans on from where he landed; a fall he would not survive (the game's fall rule) is refused by
+    name. Natively: tests/aga_localroute_test.c (cases 21 and 22), tests/aga_goto_test.c drop_checks; on the room's own
+    collision: tests/test_local_route_world.py HallOfFyrDrop. Here: the engine's half."""
+
+    def setUp(self):
+        self.core = uncommented(code('aw_localroute.c'))
+        self.glue = uncommented(code('aw_interact.c'))
+        self.pf = uncommented(code('aw_pathfind.c'))
+
+    def test_the_search_probes_a_drop_and_a_low_ceiling(self):
+        judge = self.core[self.core.index('kind=floor_at(s->io,b[0],b[1],a,limit,&top,&z,&nz,&blocker,&s->traces);') - 400:]
+        self.assertIn('if(kind==AW_LR_DROP && s->drop_most>0)return drop_step(s,n,d,m,a,b,top);', judge)
+        floor = function(self.core, 'static int floor_at(')
+        self.assertIn('const float over[3]={limit+AW_LR_RISE_MARGIN,limit*.5f,AW_LR_LIFT};', floor)
+        self.assertIn('for(k=0;k<3 && kind==AW_LR_SOLID;k++){', floor)
+        drop = function(self.core, 'static int drop_step(')
+        for words in ('s->fall_look', 'AW_LR_FALL', 's->fall_least', 'drop_steps++', 'AW_LR_LIFT'):
+            self.assertIn(words, drop, words)
+        cost = function(self.core, 'static unsigned long step_cost(')
+        self.assertIn('return (unsigned long)((c+dz*AW_LR_CLIMB+AW_LR_DROP_COST)*COST_UNIT+0.5f);', cost)
+        self.assertIn('if(z>s->land_hi)left+=(z-s->land_hi)*AW_LR_CLIMB;', function(self.core, 'static unsigned long '
+                                                                                         'estimate('))
+        self.assertIn('void AW_LocalSearchDrops(aw_lr_search_t *s,float most,float look,float land_lo,float land_hi){',
+                      self.core)
+        native = (ROOT / 'tests' / 'aga_localroute_test.c').read_text(encoding='latin-1')
+        for case in ('    low_beams();\n', '    floor_below();\n'):
+            self.assertIn(case, native)
+
+    def test_the_plans_to_a_target_below_take_drops(self):
+        target = function(self.glue, 'static void lr_target(edict_t *p,const char *why){')
+        self.assertLess(target.index('drop_setup(p,goal);'), target.index('lr_start(p,goal,'))
+        start = function(self.glue, 'static void lr_start(edict_t *p,const float *goal,int level,float reach,int end,'
+                                    'const char *why){')
+        self.assertIn('if(end!=LR_END_TARGET)ix.lr_drop=0;', start)
+        self.assertLess(start.index('AW_PathfindLocalDrops('), start.index('lr_plan(p);'))
+        wanted = function(self.glue, 'static int drop_wanted(edict_t *p,const float *goal,float *lo,float *hi){')
+        self.assertIn('if(!ix.path || ix.far || ix.window || ix.lr_drops>=AW_IX_DROPS_MAX)return 0;', wanted)
+        self.assertIn('if(!AW_InteractDropWanted(ix.half,ix.aim[2]-eye[2],use_reach(),stop_distance()))return 0;', wanted)
+        setup = function(self.glue, 'static void drop_setup(edict_t *p,const float *goal){')
+        self.assertIn('ix.lr_drop_most=AW_InteractDropMost(god?NULL:drop_loss,&in,AW_ActorHealth(p),', setup)
+        self.assertIn('AW_MovePlayerInputs(&in);', setup)
+        self.assertIn('the local route takes drops, stepping off a ledge as the player does', setup)
+        # the fall's cost is the game's own rule (aw_move.c player_fall), none in god mode
+        self.assertIn('return AW_MoveFallLoss(height,in->acrobatics,in->jump,in->fatigue,in->fatigue_max,NULL);',
+                      function(self.glue, 'static float drop_loss(void *ctx,float height){'))
+        self.assertIn('static int no_fall_damage(edict_t *p){return ((int)p->v.flags&FL_GODMODE)!=0;}', self.glue)
+        planned = function(self.glue, 'static void lr_planned(edict_t *p,int st){')
+        self.assertIn('ix.lr_drop_route=AW_PathfindLocalDrop(ix.lr_drop_from,ix.lr_drop_to);', planned)
+        self.assertIn('"%s: path: the drop: from local', planned)
+        self.assertIn('drop_refused(', planned)
+        self.assertIn('int AW_PathfindLocalDrop(float from[3],float to[3]){', self.pf)
+        self.assertIn('AW_LocalSearchDrops(&lr->s,lr_drop_most,lr_drop_look,lr_land_lo,lr_land_hi);', self.pf)
+
+    def test_the_drop_is_walked_by_the_keys_only(self):
+        frame = function(self.glue, 'static int drop_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('face_way(p,ix.lr_drop_to);cmd->forwardmove=walk_speed();', frame)
+        self.assertIn('face_way(p,to);cmd->forwardmove=walk_speed();', frame)
+        self.assertIn('lr_target(p,"from where he landed");', frame)
+        self.assertIn('"%s: path: stepped off the ledge', frame)
+        self.assertIn('"%s: path: landed %ld below where he stepped off', frame)
+        # nothing but the keys and the view: no teleport, no levitation, no velocity or place written
+        for words in ('v.velocity', 'v.origin[0]=', 'v.origin[1]=', 'v.origin[2]=', 'VectorCopy(ix.lr_drop_to,p->v.origin',
+                      'to_teleport', 'SV_LinkEdict', 'levitat', 'Levitat', 'AW_OwnMagic', 'FL_GODMODE'):
+            self.assertNotIn(words, frame, words)
+        local = function(self.glue, 'static void local_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('if(drop_frame(p,cmd))return;', local)
+        self.assertIn('if(ix.lr_drop_route>=0){drop_begin(p);return;}', local)
+        self.assertIn('if(ix.lr_drop_route>=0 && ix.lr_drop_route<n)n=ix.lr_drop_route+1;', local)
+
+    def test_the_help_rows_and_page_say_it(self):
+        usage = function(self.glue, 'static void usage(int use){')
+        self.assertIn('drops: with path, a target below that no place on his floor', usage)
+        rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
+        # the goto row says it (dbg interact's row holds its own words up to the line's limit; its help line and the
+        # developer page say it for both)
+        row = [l for l in rows.splitlines() if l.startswith('PLAYTESTING|goto|aw_goto|')][0]
+        self.assertIn('and path+drops [noorbit]', row)
+        self.assertLessEqual(len(row.encode('utf-8')), 382)   # tools/console_commands_doc.py LINE_MAX
+        self.assertIn('and path+drops [noorbit]', page)
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('Drops to a floor below (since v0.0.76)', doc)
+        rung = (ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'from_corprus_cured_to_caius_recalled.awdbg').read_text(
+            encoding='utf-8')
+        self.assertIn('steps off the ledge', rung)
+
+
 class Lists(unittest.TestCase):
     def test_the_build_and_release_lists(self):
         makefile = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')
@@ -268,7 +472,8 @@ class Lists(unittest.TestCase):
                         'aw_localroute.c is not in the Makefile beside aw_pathfind.c')
         files = (ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8')
         for name in ('engine/aga/src/aw_localroute.c', 'engine/aga/src/aw_localroute.h', 'tests/aga_localroute_test.c',
-                     'tests/test_local_route.py', 'tests/aga_localroute_world.c', 'tests/test_local_route_world.py'):
+                     'tests/aga_localroute_seyda.h', 'tests/test_local_route.py', 'tests/aga_localroute_world.c',
+                     'tests/test_local_route_world.py'):
             self.assertTrue('"%s"' % name in files, '%s is not in tools/release-files.json' % name)
 
 

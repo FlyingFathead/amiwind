@@ -362,6 +362,15 @@ int AW_ActorRemoveSpell(aw_actor_t *a,int spell);
 #define AW_ACTOR_SPELL_APPLIED 2
 int AW_ActorSpellMark(aw_actor_t *a,int spell,int applied);
 int AW_ActorSpellApplied(const aw_actor_t *a,int spell);
+/* SPELL-EFFECTS-57 (aw_spellstore.h AW_SpellStoreCureCorprus): a spell of A's list whose effects a Cure Corprus Disease
+ * took away stays in the list (GetSpell, GetSpellEffects still 1) with nothing of it acting, as OpenMW 0.53 keeps its
+ * active spell with no effects (spelleffects.cpp 1223-1227): its change is AW_ACTOR_SPELL_SPENT, kept and saved with
+ * the record (the player's in AWPL; a save before v0.0.76 holds none, and loads as before). Spend: SPELL, in A's list
+ * (its base list's too: a change is added for it), becomes spent, 1 when it is in the list; Spent: 1 when it is. A
+ * RemoveSpell takes it out as any other; an AddSpell of it while it is in the list changes nothing. */
+#define AW_ACTOR_SPELL_SPENT 3
+int AW_ActorSpellSpend(aw_actor_t *a,int spell);
+int AW_ActorSpellSpent(const aw_actor_t *a,int spell);
 /* PLAYER-SPELLS-NOT-SAVED-70: the player's spell changes (bought, given by a script, a disease caught; the race's and
  * the birthsign's too) as a block of the saved game: "AWPL" u8 version 1, u8 0, u16 changes, then u16 spell (ASPT row)
  * i16 change each, big-endian. Before, the player's record was not in any block, so a load (and a New Game) left only

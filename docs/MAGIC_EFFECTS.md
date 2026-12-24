@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.76 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -21,6 +21,9 @@ _Last updated with AmiWind v0.0.76 (22 December 2026)._
   - [Mark and Recall (v0.0.73)](#mark-and-recall-v0073)
   - [What ends Invisibility (v0.0.75)](#what-ends-invisibility-v0075)
   - [What reads the effects, and what stacks (v0.0.76)](#what-reads-the-effects-and-what-stacks-v0076)
+  - [Reflect, Disintegrate and Command (v0.0.76)](#reflect-disintegrate-and-command-v0076)
+  - [Areas around the hit (v0.0.76)](#areas-around-the-hit-v0076)
+  - [Vampirism (v0.0.76)](#vampirism-v0076)
 - [Every effect](#every-effect)
 
 <!-- contents end -->
@@ -268,7 +271,8 @@ creature's own attacks rate nothing, so a creature or an unarmed caster casts wh
 action wins. A spell is cast from its range (Touch within a blow's reach, the rest from up to 256 map units) with its
 enemy in sight and faced (out of range the caster closes in to that range, without swinging its weapon meanwhile;
 [COMBAT.md](COMBAT.md), "One decision per reaction"): the magicka is paid, the character's spellcast group plays
-(self, touch or target by the first effect), the look starts with it as for the player, and on the release key the
+(self, touch or target by the first effect; since v0.0.76 from the spell stance, readied before the cast:
+[ANIMKIT.md](ANIMKIT.md#an-npcs-spell-stance)), the look starts with it as for the player, and on the release key the
 roll decides and the spell leaves as the player's do: its Self effects on the caster, Touch on its enemy in reach,
 Target as a bolt from the caster's eye that lands on its enemy. `dbg combat spells off` keeps fighters to their
 weapons (the earlier rule); `dbg combat` shows the choices and casts. Also rated as OpenMW rates them: Burden on a
@@ -518,6 +522,13 @@ and spell effects code), written independently:
   told with the game's own line. A long wait or rest is caught up one worsening at a time. Cure Blight Disease does
   not cure it, as in the original. When it leaves the list, every drain comes back and what the worsenings added to
   Strength and Endurance stays. A saved game keeps each Corprus' worsenings and when the next one is due.
+- Cure Corprus Disease (v0.0.76), by OpenMW 0.53's rule (it purges the Corprus effect), written independently: every
+  Corprus in the character's list has its effects taken away as a removal takes them (every drain comes back, what
+  the worsenings added to Strength and Endurance stays) and stops worsening, but the spell itself stays in the list:
+  `GetSpell` and `GetSpellEffects` still read 1, a later `RemoveSpell` takes it out with nothing more to undo, and an
+  `AddSpell` of it changes nothing. A saved game keeps it so. The effect's hit shows and sounds as it lands, whether
+  there was a Corprus or not. The main quest's cure does not use this effect: Divayth Fyr's potion removes the spell
+  (its dialogue result), as before. `dbg cast resist` counts the Corprus spells cured this way.
 - The abilities, diseases, blights and curses in a character's own spell list in the game data act on it from the
   moment it is made: a quest character's fortified skills, a vampire's gains, a blighted creature's drains. A cure of
   such a disease or blight, or a `RemoveSpell` of such an ability, takes it away again, and an `AddSpell` of it brings
@@ -578,6 +589,40 @@ code), written independently:
 `dbg mark spell` shows the game's mark, whether the scripts allow teleporting now, and the counts of Marks and Recalls
 since the start (docs/CAMERA_MARKS.md; the debug marks of `dbg mark` and `dbg recall` are a separate tool with no
 counterpart in the game). `dbg cast spell mark` selects a known spell by its record id.
+
+Since v0.0.76 it also names the last travel spell that landed on the player (Mark, Recall, Divine or Almsivi
+Intervention) and judges where he stands now against it, so a test reads one line instead of comparing coordinates.
+Its last three lines take these forms:
+
+```
+Last travel spell: EFFECT from PLACE: RESULT ...
+Last travel spell, the place now: PLACE: verdict: VERDICT (A across, U up, within R).
+Followers with you on this map: N.
+```
+
+- PLACE is the map, then outdoors the original coordinates of the feet with the map's own units after them as
+  `local`, in a room (Mournhold's districts included) the origin in the room's units; then the facing, the tilt and
+  the cell in words as the debug HUD shows it (`CELL -2,-9 Bitter Coast Region`, `INT Seyda Neen, Arrille's
+  Tradehouse`).
+- RESULT is `kept as the mark` (then whether the game's mark is still that place), `sent to the mark` or `sent to`
+  the marker's cell with its reference (then the destination and the number of followers left behind), `refused: a
+  script has disabled teleporting`, `no mark: nothing happened`, `no marker reached: nothing happened`, `to a place
+  this image does not hold: nothing happened` or `not possible then: nothing happened`.
+- VERDICT: a Recall or an Intervention that was sent is judged against the place it sent the player to:
+  `arrived, at the destination` within R across (16 of a room's units, which is 64 of the original's; outdoors 64 of
+  the original's, whatever map holds the point), else `did not arrive, away from the destination`. Everything else
+  is judged against the place it was cast: `stayed, where it was cast` or `moved away, from where it was cast`. A
+  different room, or a room against an outdoor place, is never at the place. The height U is shown, not judged: an
+  arrival in a room settles onto the floor below the kept point. When a place cannot be read the verdict is
+  `not judged, a place is not known`.
+- Recall and the Interventions take nobody along, as in the original (OpenMW's teleport for them leaves the followers
+  behind). As one is sent, one line names each follower it leaves: `Followers: ID (ref N), D units away: left behind,
+  Recall takes nobody (it follows you)`. The last line counts the actors whose follow, escort or pursuit of the player
+  runs on the loaded map, each named on a line of its own, so after the arrival it shows whether anyone came along.
+
+The record is held from the start of the program, like the counts: a newer travel spell replaces it, and New Game
+and loading a saved game keep it. It takes a few hundred bytes, is written only when one of these spells lands on
+the player, and costs nothing on the frames.
 
 ### What ends Invisibility (v0.0.75)
 
@@ -660,6 +705,83 @@ their record, not by the copy: two copies of the same item used one after the ot
 keeps each copy's effects apart. `dbg cast spell list` counts the casts that renewed an earlier one (its `Recast:`
 line).
 
+### Reflect, Disintegrate and Command (v0.0.76)
+
+These effects did nothing before v0.0.76. They now follow OpenMW 0.53's rules, written independently:
+
+- **Reflect.** A spell, scroll or item effect cast on someone else first meets the target's Spell Absorption and
+  Reflect in turn: first the sums of the target's always-active spells, then its active effects in order. Each one
+  rolls once against its magnitude, and the first that succeeds decides. A reflected effect lands on its caster
+  instead, and is not rolled against the caster's own Reflect or Spell Absorption again. Lock, Open, Calm, Frenzy,
+  Demoralize, Rally, Soultrap and Turn Undead are never reflected. A reflected Absorb takes nothing, as the original
+  game's classic setting has it. The reflect look is not drawn yet.
+- **Disintegrate Weapon and Disintegrate Armor.** Each second of the effect, its magnitude in condition points comes
+  off the target's gear. The part below a point builds up and comes off with the next whole point. An effect without
+  a duration takes all its magnitude at once.
+  - Disintegrate Weapon wears the weapon in the right hand.
+  - Disintegrate Armor wears the first piece worn, in this order: the shield, the cuirass, the left and right
+    pauldron, the left and right gauntlet, the helmet, the greaves, the boots.
+  - The player's piece wears the way a blow wears it: it never goes below 0, and at 0 it is taken off and kept to be
+    repaired.
+  - Another character's or creature's weapon or shield wears while it fights, and is put away at 0. Its armour
+    pieces, and its gear out of a fight, keep no condition yet.
+- **Command Creature and Command Humanoid.**
+  - They land only when a character or creature cast them, the player among them, and never on the player.
+    Command Creature lands only on a creature, and Command Humanoid only on a person.
+  - When the magnitude reaches the target's level, the target follows its caster as long as a Command holds it.
+    Its fight stops. It does not attack the player it follows, and it goes through doors with him.
+  - The target's own package waits under the command: its wander, a script's travel or follow, or its record's
+    list. That package goes on from where the target stands once no Command of its kind on it reaches its level any
+    more, whether the time ran out, a Dispel took the command, or the command ended in some other way.
+  - A script's own package given meanwhile takes the command's place for good.
+  - A saved game keeps the package under the command. After the load the target follows again while its Command
+    holds.
+  - At most eight characters are commanded at once. Their allies and the caster's keep their own fights.
+
+`dbg cast resist` counts the reflected effects and how many of them landed on their casters. It also counts the
+condition points Disintegrate took, the pieces it broke and the steps that found nothing to wear. For Command it
+counts the casts that held, the ones that landed below the target's level and the ones that were not valid where they
+landed, and the followers that started, ended and gave way to another package.
+
+### Areas around the hit (v0.0.76)
+
+An effect with an area now reaches everyone in that area around the hit, not only the one struck. This follows OpenMW
+0.53's rules, written independently. It covers:
+
+- a Touch spell, the player's or another character's;
+- an enchanted item used on Touch;
+- a Cast When Strikes weapon, with its Touch and Target effects;
+- an enchanted arrow, bolt or thrown weapon, with all its effects;
+- a trap's spell, and a script's cast that lands at once.
+
+How it lands:
+
+- Each effect with an area shows its area look and plays its area sound at the hit: the effect's own sound, else its
+  school's. It does so whether anyone is near or not.
+- The effect then lands on every person and creature within its own area of the one struck, the player among them
+  when another character cast it.
+- It never lands on its caster, and never again on the one already struck.
+- Someone in the reach of several effects gets them together, as one landing.
+- A bolt bursts where it lands, as before.
+
+Before v0.0.76, such effects landed on the one struck alone. That covered a dozen weapons and rounds, the Tribunal
+artifacts among them, and over forty Touch spells, traps and mines. Not yet covered: a Touch on a door or a
+container, and a round that strikes a wall. `dbg cast spell list` counts the bursts and the others they reached.
+
+### Vampirism (v0.0.76)
+
+Vampirism marks a vampire while its magnitude is on someone. It comes from the Vampire Sun Damage ability a vampire
+gets, or from vampire dust eaten, for the dust's duration. This follows OpenMW 0.53's rules, written independently:
+
+- The dialogue's PcVampire condition reads it among the player's effects, as before.
+- From v0.0.76 a character with it on is no crime's victim: a blow against it, or its death, is no assault and no
+  murder, as for a werewolf.
+- A fighter never casts it.
+- Resist and Weakness to Common Disease work against it.
+
+Not yet: a character with it on does not take its race's vampire head (the masters' vampires have theirs in their
+records).
+
 ## Every effect
 
 One row for each of the game's 143 magic effects (the base game's, Tribunal's and Bloodmoon's), so that the count of
@@ -693,7 +815,7 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 
 <!-- every effect start -->
 
-**Works: 4 of 143.** In the engine, not checked in play: 84. Partial: 47. Missing: 8.
+**Works: 4 of 143.** In the engine, not checked in play: 85. Partial: 53. Missing: 1.
 
 | # | Effect | School, cost | What the engine does | OpenMW | In the game data | Tests | Seen in play | State |
 |---|---|---|---|---|---|---|---|---|
@@ -704,8 +826,8 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 4 | Fire Shield (`FireShield`) | Alteration, 3 | a resistance (aw_cast_rules.c `AW_CastResistEffects`) | combat.cpp `applyElementalShields`; spellresistance.cpp `getEffectResistanceAttribute`; statsextensions.cpp `execute` | spell 5, scroll 1, used 9, constant 1, potion 5, ingredient 5, ability 1 | aga_combat_rules_test.c, test_magic_parity.py, test_mwscript.py | no | partial: 1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Fire Barrier (fire_fathasa_unique), batch spells-self-14 try 2 in v0.0.74-dev6 (2026-12-15): it never showed among the active effects after the cast |
 | 5 | Lightning Shield (`LightningShield`) | Alteration, 3 | a resistance (aw_cast_rules.c `AW_CastResistEffects`) | combat.cpp `applyElementalShields`; spellresistance.cpp `getEffectResistanceAttribute`; statsextensions.cpp `execute` | spell 5, scroll 1, used 11, strike 1, potion 5, ingredient 3, ability 2 | aga_combat_rules_test.c, test_magic_parity.py, test_mwscript.py | no | in the engine, not checked in play |
 | 6 | Frost Shield (`FrostShield`) | Alteration, 3 | a resistance (aw_cast_rules.c `AW_CastResistEffects`) | combat.cpp `applyElementalShields`; spellresistance.cpp `getEffectResistanceAttribute`; statsextensions.cpp `execute` | spell 6, scroll 2, used 4, potion 5, ingredient 6, ability 1 | aga_combat_rules_test.c, test_magic_parity.py, test_mwscript.py | no | in the engine, not checked in play |
-| 7 | Burden (`Burden`) | Alteration, 1 | aw_cast.c `AW_CastFrame`; aw_combat.c `fighter_load` | actor.cpp `getEncumbrance`; spellpriority.cpp `rateEffect` | spell 18, scroll 2, used 2, strike 2, potion 5, ingredient 5 | none | no | in the engine, not checked in play |
-| 8 | Feather (`Feather`) | Alteration, 1 | aw_cast.c `AW_CastFrame`; aw_combat.c `fighter_load` | actor.cpp `getEncumbrance`; spellpriority.cpp `rateEffect` | spell 5, scroll 1, used 3, strike 1, constant 3, potion 4, ingredient 4 | none | no | in the engine, not checked in play |
+| 7 | Burden (`Burden`) | Alteration, 1 | aw_cast.c `AW_CastFrame`; aw_combat.c `load_effects` | actor.cpp `getEncumbrance`; spellpriority.cpp `rateEffect` | spell 18, scroll 2, used 2, strike 2, potion 5, ingredient 5 | none | no | in the engine, not checked in play |
+| 8 | Feather (`Feather`) | Alteration, 1 | aw_cast.c `AW_CastFrame`; aw_combat.c `load_effects` | actor.cpp `getEncumbrance`; spellpriority.cpp `rateEffect` | spell 5, scroll 1, used 3, strike 1, constant 3, potion 4, ingredient 4 | none | no | in the engine, not checked in play |
 | 9 | Jump (`Jump`) | Alteration, 3 | aw_fall.c `landed`; aw_move.c `AW_MovePlayerInputs`, `player_fall` | npc.cpp `getJump`; character.cpp `getFallDamage`; spellpriority.cpp `rateEffect`; 1 more | spell 2, scroll 1, used 1, potion 5 | aga_jump_test.c, test_aga_native_source.py | no | in the engine, not checked in play |
 | 10 | Levitate (`Levitate`) | Alteration, 3 | aw_interact.c `levitate_words`; aw_move.c `AW_MoveLevitating`, `AW_MovePlayerInputs`, `levitating`, `levitation_forbidden`, `player_fall` | creature.cpp `getMaxSpeed`; npc.cpp `getMaxSpeed`; aicombataction.cpp `canFight`; 4 more | spell 6, scroll 4, used 7, potion 5, ingredient 4 | test_aga_native_source.py, test_mwscript.py | v0.0.72-dev7 (2026-12-07, by hand): a cast of Levitate (10 for 30 s) in Seyda Neen: the player rose about 540 units looking up, flew about 590 units along the view in 3 s, held the height with no input (the same height read 4 s apart), sank looking down, and fell when it ended, from about 315 units with no damage; magicka 45 a cast | partial: 2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Stop the Moon Blessings (shrine_stopmoon_sp), batch spells-partner-4 try 24 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast |
 | 11 | SlowFall (`SlowFall`) | Alteration, 3 | aw_fall.c `step`; aw_move.c `AW_MovePlayerInputs`, `player_fall`, `walk_fall` | spellpriority.cpp `rateEffect`; physicssystem.cpp `prepareSimulation`; worldimp.cpp `isSlowFalling` | spell 1, scroll 1, used 2, potion 3 | none | no | in the engine, not checked in play |
@@ -734,8 +856,8 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 34 | Weakness to Corprus Disease (`WeaknessToCorprusDisease`) | Destruction, 4 | a resistance (aw_cast_rules.c `AW_CastResistEffects`); the chance a blow passes on a Corprus Disease (aw_cast_rules.c `AW_CastDiseaseEffects`) | spellpriority.cpp `rateEffect`; statsextensions.cpp `installOpcodes` | spell 2 | test_magic_parity.py | no | in the engine, not checked in play |
 | 35 | Weakness to Poison (`WeaknessToPoison`) | Destruction, 2 | a resistance (aw_cast_rules.c `AW_CastResistEffects`) | statsextensions.cpp `installOpcodes` | spell 2, used 1, strike 4, ingredient 1, ability 1 | test_mwscript.py | no | in the engine, not checked in play |
 | 36 | Weakness to Normal Weapons (`WeaknessToNormalWeapons`) | Destruction, 2 | aw_combat.c `normal_resistance` | combat.cpp `resistNormalWeapon`; statsextensions.cpp `installOpcodes` | constant 1 | test_mwscript.py | no | partial: another character's weapon always counts as an ordinary weapon against it |
-| 37 | Disintegrate Weapon (`DisintegrateWeapon`) | Destruction, 6 | not in the engine | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 6, scroll 1, used 2 | none | no | missing |
-| 38 | Disintegrate Armor (`DisintegrateArmor`) | Destruction, 6 | not in the engine | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 6, scroll 1, used 2, strike 6 | none | no | missing |
+| 37 | Disintegrate Weapon (`DisintegrateWeapon`) | Destruction, 6 | aw_effects.c `wears`; aw_mwhost.c `effect_wear` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 6, scroll 1, used 2 | test_magic_parity.py | no | partial: on a person or creature other than the player only while it fights (its weapon keeps no condition out of a fight here), and one that breaks is not replaced by another at once |
+| 38 | Disintegrate Armor (`DisintegrateArmor`) | Destruction, 6 | aw_effects.c `wears` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 6, scroll 1, used 2, strike 6 | test_magic_parity.py | no | partial: on a person or creature other than the player only its shield while it fights: its armour pieces keep no condition here |
 | 39 | Invisibility (`Invisibility`) | Illusion, 20 | aw_combat.c `hit_effects`; aw_mwhost.c `crime_thief`, `detect_thief` | activespells.cpp `update`; actorutil.cpp `isTargetMagicallyHidden`; character.cpp `setVisibility`; 6 more | spell 5, power 1, scroll 4, used 5, potion 5, ingredient 6 | none | no | partial: 1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Sanil's Murdrum (sanil's murdrum), batch spells-self-8 try 20 in v0.0.74-dev6 (2026-12-15): up by 1 expected while it ran |
 | 40 | Chameleon (`Chameleon`) | Illusion, 1 | aw_combat.c `hit_effects`; aw_mwhost.c `crime_thief`, `detect_thief` | actorutil.cpp `isTargetMagicallyHidden`; character.cpp `setVisibility`; combat.cpp `getHitChance`; 3 more | spell 9, scroll 2, used 12, strike 2, constant 1, potion 6, ability 4 | none | no | partial: 2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Gaenor's Escape (gaenor_spell), batch spells-partner-5 try 13 in v0.0.74-dev6 (2026-12-16): up by 1 expected while it ran |
 | 41 | Light (`Light`) | Illusion, 0.2 | aw_cast.c `AW_CastFrame` | character.cpp `updateMagicEffects`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 1, strike 1, potion 5, ingredient 3 | test_mwscript.py | no | in the engine, not checked in play |
@@ -757,18 +879,18 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 57 | Dispel (`Dispel`) | Mysticism, 5 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 7, scroll 3, used 5, strike 2, potion 1, ingredient 5 | test_magic_parity.py | no | in the engine, not checked in play |
 | 58 | Soultrap (`Soultrap`) | Mysticism, 2 | aw_effects.c `AW_EffectsImport`, `AW_EffectsLandBy`, `AW_EffectsTrapCasters`; aw_mwhost.c `AW_MwscriptLandFrom`, `actor_killed`; aw_soulgem.c `AW_SoulGemTrap` | actors.cpp `soulTrap`; spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 2, used 2, strike 2 | test_magic_effects.py, test_soulgem.py | no | partial: a Soultrap cast by someone other than the player fills no gem of the caster's |
 | 59 | Telekinesis (`Telekinesis`) | Mysticism, 1 | aw_scene.c `telekinesis_extra` | door.cpp `activate`; spellpriority.cpp `rateEffect`; worldimp.cpp `getFocusObject` | spell 1, scroll 1, used 2, constant 1, potion 2, ingredient 3 | aga_focus_pickup_test.c, aga_hinged_door_test.c, aga_scene_test.c, aga_telekinesis_test.c, test_telekinesis.py | no | in the engine, not checked in play |
-| 60 | Mark (`Mark`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark.c `effect_name`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 2, potion 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11, by hand): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (c7f31b944), cast by the player: at a chance of 0 the cast failed, its 18 magicka paid, no mark kept, the Mysticism failure sound heard; at full chance in Seyda Neen the place was kept (outdoors, the original's coordinates and the facing) with the Mysticism hit sound heard; in the Royal Palace's Reception Area in Mournhold a second Mark replaced the first; a quick save made before that second Mark and loaded after it brought the first back; with teleporting disabled by the scripts the cast was refused with the game's line and the mark stayed; v0.0.73-dev2 (2026-12-11, by hand): the same again with the branch's engine eb19ccc8d: every step as before; Mysticism, a misc skill at 40, gained one use (2 % of the next raise) with each successful Mark and none with the failed one; the debug marks (dbg mark, dbg recall from Balmora) left it unchanged | works |
-| 61 | Recall (`Recall`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 2, potion 1, ingredient 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11, by hand): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (eb19ccc8d), cast by the player: from Balmora into the Royal Palace's Reception Area in Mournhold, arriving at the mark's place and facing; after a quick load that brought back the mark kept in Seyda Neen, to Seyda Neen outdoors at the mark's place; the Mysticism hit sound heard before the loading screen each time (with the engine before the one-second wait it was not heard); with teleporting disabled by the scripts refused with the game's line, the player not moved; each successful cast one use of Mysticism; v0.0.73-dev2 (2026-12-11, by hand): 50 Recalls in one session with 32 MB of Fast memory and the same engine, each cast 2 s after arriving in the Royal Palace's Reception Area, alternating with debug recalls there: every cast went off and arrived in Seyda Neen; over the 101 loads the map memory, the Fast and the Chip memory stayed the same at each arrival of the same place (Fast memory 512 bytes lower once, at the 38th load, then unchanged), so Recall keeps nothing; the small zone's total free memory stayed the same while its largest free block fell by about 108 bytes at every load, as it does for every load | works |
-| 62 | Divine Intervention (`DivineIntervention`) | Mysticism, 150 | aw_intervention_rules.c `AW_InterventionKind`; aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark.c `intervention_name` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 1 | aga_intervention_test.c, test_intervention.py | no | in the engine, not checked in play |
+| 60 | Mark (`Mark`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark.c `effect_name`, `trip_effect_name`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 2, potion 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11, by hand): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (c7f31b944), cast by the player: at a chance of 0 the cast failed, its 18 magicka paid, no mark kept, the Mysticism failure sound heard; at full chance in Seyda Neen the place was kept (outdoors, the original's coordinates and the facing) with the Mysticism hit sound heard; in the Royal Palace's Reception Area in Mournhold a second Mark replaced the first; a quick save made before that second Mark and loaded after it brought the first back; with teleporting disabled by the scripts the cast was refused with the game's line and the mark stayed; v0.0.73-dev2 (2026-12-11, by hand): the same again with the branch's engine eb19ccc8d: every step as before; Mysticism, a misc skill at 40, gained one use (2 % of the next raise) with each successful Mark and none with the failed one; the debug marks (dbg mark, dbg recall from Balmora) left it unchanged | works |
+| 61 | Recall (`Recall`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark.c `trip_effect_name`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 2, potion 1, ingredient 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11, by hand): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (eb19ccc8d), cast by the player: from Balmora into the Royal Palace's Reception Area in Mournhold, arriving at the mark's place and facing; after a quick load that brought back the mark kept in Seyda Neen, to Seyda Neen outdoors at the mark's place; the Mysticism hit sound heard before the loading screen each time (with the engine before the one-second wait it was not heard); with teleporting disabled by the scripts refused with the game's line, the player not moved; each successful cast one use of Mysticism; v0.0.73-dev2 (2026-12-11, by hand): 50 Recalls in one session with 32 MB of Fast memory and the same engine, each cast 2 s after arriving in the Royal Palace's Reception Area, alternating with debug recalls there: every cast went off and arrived in Seyda Neen; over the 101 loads the map memory, the Fast and the Chip memory stayed the same at each arrival of the same place (Fast memory 512 bytes lower once, at the 38th load, then unchanged), so Recall keeps nothing; the small zone's total free memory stayed the same while its largest free block fell by about 108 bytes at every load, as it does for every load | works |
+| 62 | Divine Intervention (`DivineIntervention`) | Mysticism, 150 | aw_intervention_rules.c `AW_InterventionKind`; aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark.c `intervention_name`, `trip_effect_name` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 1 | aga_intervention_test.c, test_intervention.py | no | in the engine, not checked in play |
 | 63 | Almsivi Intervention (`AlmsiviIntervention`) | Mysticism, 150 | aw_intervention_rules.c `AW_InterventionKind`; aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 1, potion 1 | aga_intervention_test.c, test_intervention.py | no | in the engine, not checked in play |
 | 64 | Detect Animal (`DetectAnimal`) | Mysticism, 0.75 | aw_detect.c `AW_DetectMarks` | spellpriority.cpp `rateEffect`; worldimp.cpp `listDetectedReferences` | spell 2, scroll 2, used 1, constant 2, potion 1, ingredient 5, ability 1 | test_magic_parity.py | v0.0.72-dev8 (2026-12-08, by hand): on the v0.0.72-dev8 image with the magic branch's engine (1c54291ea), cast by the player at magnitude 100 in Seyda Neen with two scribs spawned about 250 and 400 units ahead: both listed and drawn on the local map as two red squares north of the player's arrow; one killed, then only the other listed and one square drawn; the end of the effect was not seen in that session (the open map holds the spell's clock) | partial: the map shows each detected creature as a small red square drawn by the engine, not the game's own detect animal icon (the map window's addDetectionMarkers) |
 | 65 | Detect Enchantment (`DetectEnchantment`) | Mysticism, 1 | aw_detect.c `AW_DetectMarks` | spellpriority.cpp `rateEffect`; worldimp.cpp `listDetectedReferences` | spell 2, scroll 1, used 2, constant 1, potion 1, ingredient 4 | test_magic_parity.py | no | partial: the map shows each enchanted thing as a small blue square drawn by the engine, not the game's own detect enchantment icon (the map window's addDetectionMarkers); the levelled entries of a person's or creature's own list are not looked at before they are rolled, and a spawned person or creature without a live record is not looked into |
 | 66 | Detect Key (`DetectKey`) | Mysticism, 1 | aw_detect.c `AW_DetectMarks` | spellpriority.cpp `rateEffect`; worldimp.cpp `listDetectedReferences` | spell 3, scroll 1, used 1, potion 1, ingredient 5 | test_magic_parity.py | no | partial: the map shows each key as a small yellow square drawn by the engine, not the game's own detect key icon (the map window's addDetectionMarkers); the levelled entries of a person's or creature's own list are not looked at before they are rolled, and a spawned person or creature without a live record is not looked into |
-| 67 | Spell Absorption (`SpellAbsorption`) | Mysticism, 10 | aw_mwhost.c `absorb_chances` | spelleffects.cpp `absorbSpell`; spelleffects.cpp `applyProtections`; spellpriority.cpp `rateEffect` | spell 6, scroll 2, used 11, strike 1, constant 2, potion 5, ingredient 4, ability 1 | test_magic_parity.py | no | partial: the absorb look (VFX_Absorb) does not show on the target |
-| 68 | Reflect (`Reflect`) | Mysticism, 10 | not in the engine | activespells.cpp `updateActiveSpell`; spelleffects.cpp `applyProtections`; spellpriority.cpp `rateEffect` | spell 8, scroll 2, used 11, strike 1, constant 8, potion 5, ingredient 5, ability 11 | none | no | missing |
+| 67 | Spell Absorption (`SpellAbsorption`) | Mysticism, 10 | aw_mwhost.c `protection_chances` | spelleffects.cpp `absorbSpell`; spelleffects.cpp `applyProtections`; spellpriority.cpp `rateEffect` | spell 6, scroll 2, used 11, strike 1, constant 2, potion 5, ingredient 4, ability 1 | test_magic_parity.py | no | partial: the absorb look (VFX_Absorb) does not show on the target |
+| 68 | Reflect (`Reflect`) | Mysticism, 10 | aw_mwhost.c `protection_chances` | activespells.cpp `updateActiveSpell`; spelleffects.cpp `applyProtections`; spellpriority.cpp `rateEffect` | spell 8, scroll 2, used 11, strike 1, constant 8, potion 5, ingredient 5, ability 11 | test_magic_parity.py | no | partial: the reflect look (VFX_Reflect) does not show on the one that reflects; 2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell The Moth-Wing Mirror (the moth-wing mirror), batch spells-self-14 try 39 in v0.0.74-dev6 (2026-12-15): it never showed among the active effects after the cast |
 | 69 | Cure Common Disease (`CureCommonDisease`) | Restoration, 300 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 9, power 1, scroll 4, used 1, potion 6, ingredient 8 | test_script_cast.py, test_spell_store.py | no | in the engine, not checked in play |
 | 70 | Cure Blight Disease (`CureBlightDisease`) | Restoration, 2000 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 8, scroll 4, used 2, potion 1, ingredient 3 | test_script_cast.py, test_spell_store.py | no | in the engine, not checked in play |
-| 71 | Cure Corprus Disease (`CureCorprusDisease`) | Restoration, 2500 | not in the engine | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 2 | none | no | missing |
+| 71 | Cure Corprus Disease (`CureCorprusDisease`) | Restoration, 2500 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 2 | test_spell_store.py | no | in the engine, not checked in play |
 | 72 | Cure Poison (`CurePoison`) | Restoration, 100 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 6, scroll 1, used 3, potion 3, ingredient 9 | test_script_cast.py | no | in the engine, not checked in play |
 | 73 | Cure Paralyzation (`CureParalyzation`) | Restoration, 100 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 1, potion 1, ingredient 4 | test_script_cast.py | no | in the engine, not checked in play |
 | 74 | Restore Attribute (`RestoreAttribute`) | Restoration, 1 | Restore of an attribute (aw_effects.c `act`) | magiceffects.cpp `getMagicEffectString`; spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 15, power 1, scroll 2, used 1, potion 40, ingredient 35 | none | no | in the engine, not checked in play |
@@ -815,8 +937,8 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 115 | Summon Frost Atronach (`SummonFrostAtronach`) | Conjuration, 27 | summons its creature (aw_mwhost.c) | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; summoning.cpp `isSummoningEffect` | spell 1, scroll 1, used 2 | test_mwscript.py, test_summon_fight.py | no | in the engine, not checked in play |
 | 116 | Summon Storm Atronach (`SummonStormAtronach`) | Conjuration, 38 | summons its creature (aw_mwhost.c) | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; summoning.cpp `isSummoningEffect` | spell 3, used 3 | test_mwscript.py, test_summon_fight.py | no | in the engine, not checked in play |
 | 117 | Fortify Attack (`FortifyAttack`) | Restoration, 1 | aw_combat.c `hit_effects` | combat.cpp `getHitChance`; spellpriority.cpp `rateEffect`; statsextensions.cpp `installOpcodes` | spell 5, power 1, scroll 1, used 5, strike 2, constant 7, potion 2, ingredient 2, ability 6 | none | no | partial: 2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Vivec's Fury (vivec's fury), batch spells-partner-4 try 31 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast |
-| 118 | Command Creature (`CommandCreature`) | Conjuration, 15 | not in the engine | actors.cpp `isCommanded`; spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 2, power 1, scroll 4, used 2 | none | no | missing |
-| 119 | Command Humanoid (`CommandHumanoid`) | Conjuration, 15 | not in the engine | actors.cpp `isCommanded`; spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 3, scroll 3, used 2 | none | no | missing |
+| 118 | Command Creature (`CommandCreature`) | Conjuration, 15 | aw_cast_rules.c `AW_CastCommandRule`; aw_mwhost.c `AW_MwscriptLandFrom` | actors.cpp `isCommanded`; spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 2, power 1, scroll 4, used 2 | test_magic_parity.py | no | partial: the command is asked once a second, not at every update; eight are commanded at once at most; the commanded one's allies and the commander's keep their fights with each other (only its own fight stops, aisequence.cpp stack); 5 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Command Creature (command creature), batch spells-partner-15 try 12 in v0.0.74-dev6 (2026-12-16): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:537-542 drops it there |
+| 119 | Command Humanoid (`CommandHumanoid`) | Conjuration, 15 | aw_mwhost.c `AW_MwscriptLandFrom` | actors.cpp `isCommanded`; spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 3, scroll 3, used 2 | test_magic_parity.py | no | partial: the command is asked once a second, not at every update; eight are commanded at once at most; the commanded one's allies and the commander's keep their fights with each other (only its own fight stops, aisequence.cpp stack) |
 | 120 | Bound Dagger (`BoundDagger`) | Conjuration, 2 | aw_bound.c `item_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyProtections`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 1, scroll 1, used 3 | test_actorstate.py, test_magic_parity.py | v0.0.72-dev8 (2026-12-08, by hand): on the v0.0.72-dev8 image with the magic branch's engine, cast by the player with an iron dagger worn: one bound dagger given and worn; after a quick save and a quick load while it lasted still one, none given again, its time left as saved; at its end the bound dagger taken and the iron dagger worn again in the right hand; v0.0.74-dev6 (2026-12-15): 1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Dagger (bound dagger), batch spells-self-3 try 30: bound_dagger 0 before, 1 during, 0 after | partial: a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play |
 | 121 | Bound Longsword (`BoundLongsword`) | Conjuration, 2 | aw_bound.c `item_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyProtections`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 1, used 3 | test_actorstate.py, test_magic_parity.py | v0.0.74-dev6 (2026-12-15): 1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Longsword (bound longsword), batch spells-self-4 try 4: bound_longsword 0 before, 1 during, 0 after | partial: a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play |
 | 122 | Bound Mace (`BoundMace`) | Conjuration, 2 | aw_bound.c `item_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyProtections`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 1, used 1 | test_actorstate.py, test_magic_parity.py | v0.0.74-dev6 (2026-12-15): 1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Mace (bound mace), batch spells-self-4 try 5: bound_mace 0 before, 1 during, 0 after | partial: a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play |
@@ -829,8 +951,8 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 129 | Bound Boots (`BoundBoots`) | Conjuration, 2 | aw_bound.c `item_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyProtections`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 1, scroll 1, used 4 | test_actorstate.py, test_magic_parity.py | v0.0.74-dev6 (2026-12-15): 2 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Boots (bound boots), batch spells-self-3 try 28: bound_boots 0 before, 1 during, 0 after | partial: a person or creature that casts it wears it at once on its sheet (its armour rating by the slot's weight, the hit sounds of that slot) and its own piece again at the end, by the engine and its tests since v0.0.74, but its body does not show it (a person's body is one model); not yet seen in play; a beast race (Argonian, Khajiit) cannot wear it: the effect ends at once when the slot refuses the item; the engine does not know a person's race there and gives it to them too (a fight also casts it for them) |
 | 130 | Bound Shield (`BoundShield`) | Conjuration, 2 | aw_bound.c `item_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyProtections`; spelleffects.cpp `removeMagicEffect`; 1 more | spell 1, scroll 1, used 1 | test_actorstate.py, test_magic_parity.py | v0.0.74-dev6 (2026-12-15): 1 cast passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Lord Mhas' Vengeance (sc_lordmhasvengeance), batch scrolls-self-1 try 15: bound_shield 0 before, 1 during, 0 after | partial: a person or creature that casts it wears it at once on its sheet (its armour rating by the slot's weight; a bound shield is the shield it blocks with, whole, the hit sounds of that slot) and its own piece again at the end, by the engine and its tests since v0.0.74, but its body does not show it (a person's body is one model); not yet seen in play; 1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Shield (bound shield), batch spells-self-4 try 6 in v0.0.74-dev6 (2026-12-15): bound_shield not given while the effect ran |
 | 131 | Bound Gloves (`BoundGloves`) | Conjuration, 2 | aw_bound.c `item_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 4 | test_actorstate.py, test_magic_parity.py | v0.0.74-dev6 (2026-12-15): 2 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Gauntlets (bound gauntlets), batch spells-self-4 try 1: bound_gauntlet_left 0 before, 1 during, 0 after; bound_gauntlet_right 0 before, 1 during, 0 after | partial: a person or creature that casts it wears them at once on its sheet (its armour rating by the slot's weight, the hit sounds of that slot) and its own gauntlets again at the end, by the engine and its tests since v0.0.74, but its body does not show them (a person's body is one model); not yet seen in play |
-| 132 | Corprus (`Corprus`) | Destruction, 2500 | aw_mwhost.c `carrier_diseases`; aw_spellstore.c `info_of` | filter.cpp `getSelectStructBoolean`; spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; 3 more | spell 3, blight 1 | test_spell_store.py | no | in the engine, not checked in play |
-| 133 | Vampirism (`Vampirism`) | Destruction, 5 | not in the engine | filter.cpp `getSelectStructBoolean`; actors.cpp `killDeadActors`; character.cpp `updateMagicEffects`; 3 more | ingredient 1, ability 1 | none | no | missing |
+| 132 | Corprus (`Corprus`) | Destruction, 2500 | aw_mwhost.c `AW_MwscriptLandFrom`, `carrier_diseases`; aw_spellstore.c `info_of` | filter.cpp `getSelectStructBoolean`; spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; 3 more | spell 3, blight 1 | test_spell_store.py | no | in the engine, not checked in play |
+| 133 | Vampirism (`Vampirism`) | Destruction, 5 | aw_mwhost.c `crime_vampire` | filter.cpp `getSelectStructBoolean`; actors.cpp `killDeadActors`; character.cpp `updateMagicEffects`; 3 more | ingredient 1, ability 1 | test_crime.py, test_magic_parity.py | no | partial: a character with it on does not take the vampire head of its race (the masters' vampires have theirs in their records); at death a cast or eaten Vampirism ends with the other active effects, where actors.cpp 1845-1851 keeps it (an ability stays either way) |
 | 134 | Summon Centurion Sphere (`SummonCenturionSphere`) | Conjuration, 25 | summons its creature (aw_mwhost.c) | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; summoning.cpp `isSummoningEffect` | spell 1 | test_mwscript.py, test_summon_fight.py | no | in the engine, not checked in play |
 | 135 | Sun Damage (`SunDamage`) | Destruction, 1 | Damage of health (aw_effects.c `act`); aw_effects.c `act_entry`, `landing` | actors.cpp `adjustMagicEffects`; spelleffects.cpp `applyActorMagicEffect` | constant 1, ability 1 | test_spell_store.py | no | in the engine, not checked in play |
 | 136 | Stunted Magicka (`StuntedMagicka`) | Destruction, 1 | tools/prepare_levelup.py `rest_text` | actors.cpp `getHoursToRest`; actors.cpp `getStuntedMagickaDuration`; actors.cpp `restoreDynamicStats`; 1 more | ability 1 | none | no | in the engine, not checked in play |

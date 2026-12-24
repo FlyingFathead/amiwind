@@ -18,6 +18,8 @@
 #include "aw_levelup.h"     /* the share's words are the game's own (levelup/settings.txt, tools/prepare_levelup.py) */
 #include "aw_textdef.h"     /* the key line names the bound use key and the strip's own keys (PROMPT-KEYS-BOUND-75) */
 #include "aw_statswin.h"    /* the count box over a stack, the world UI's one box (LOOT-STACK-TAKEN-ONE-BY-ONE-76) */
+#include "aw_layout.h"      /* DBG-SCREEN-REPORT-73: the strip's lines into the frame's record while one is made */
+#include "aw_screen.h"      /* DBG-SCREEN-REPORT-73: the strip's part of the screen report (AW_CStripScreen) */
 extern qboolean keydown[256];   /* keys.c: Ctrl takes one, Shift the whole stack (as the barter's cells, aw_dialwin.c) */
 /* LOOT-WINDOW-LAYOUT-60: the rows and their room (aw_cstrip_rules.c AW_CStripLayout, native-tested) */
 #define STRIP_CELL AW_CSTRIP_CELL
@@ -365,11 +367,19 @@ static void arrow_key(int dir){arrow_key_dir=dir;arrow_key_until=Sys_FloatTime()
 /* LOOT-WINDOW-LAYOUT-60: a line in the console font (the key help, the name and the properties), clipped at RIGHT;
  * RED (a palette index) for an owned container's entries, -1 the console's own colour */
 static void ctext(int x,int y,const char *s,int right,int red){
-    int w=AW_ConsoleCharWidth();
+    int w=AW_ConsoleCharWidth(),n=0;
     if(w<1)w=8;
-    for(;s && *s && x+w<=right;s++,x+=w){
-        if(red>=0)AW_ConsoleCharacterRed(x,y,(unsigned char)*s,red);
-        else AW_ConsoleCharacter(x,y,(unsigned char)*s);
+    for(;s && s[n] && x+(n+1)*w<=right;n++){
+        if(red>=0)AW_ConsoleCharacterRed(x+n*w,y,(unsigned char)s[n],red);
+        else AW_ConsoleCharacter(x+n*w,y,(unsigned char)s[n]);
+    }
+    /* DBG-SCREEN-REPORT-73: the line as drawn, one text, while the screen report records the frame (aw_layout.h
+     * AW_LayoutRecording, NULL in play: one test a line drawn) */
+    if(AW_LayoutRecording && n){
+        char shown[AW_SCREEN_TEXT];int h=AW_ConsoleCharHeight();
+        if(n>(int)sizeof(shown)-1)n=(int)sizeof(shown)-1;
+        memcpy(shown,s,(size_t)n);shown[n]=0;
+        AW_LayoutRecord(AW_LAYOUT_TEXT,x,y,n*w,h<1?8:h,shown);
     }
 }
 /* DIALOGUE-COMPANION-SHARE-MISSING-68: COUNT of ID out of the companion (PUT 0) or into it (1), through its hook; and
@@ -778,3 +788,77 @@ void AW_CStripDraw(void){
 }
 /* CONTAINER-STRIP-REDRAW-COST-59: frames left that copy the whole screen (the native test reads it) */
 int AW_CStripDirty(void){return strip_dirty;}
+/* DBG-SCREEN-REPORT-73 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the strip's part of the screen report: its frame
+ * (container; it takes every key and click while open, so it is modal for the report although the keys stay on the
+ * game), its title the container's name, its pointer, and its targets from the rectangles click() tests: the title
+ * row's buttons (button:close, button:take all, a body's dispose button by its word, with their keys), the two side
+ * names (side:container, side:inventory, the keys 1 and 2), the page arrows (arrow:left, arrow:right; on false when that
+ * side has no more that way) and the cells in view (item:ID, its record id as rec; the selected cell's click takes or
+ * puts, as Enter). While the closing question is up its two buttons are the targets (button:1, button:2), as a message
+ * box's. While the count box is over a stack it holds every key and click: no target (its own are not given yet). Its
+ * lines are the texts its letters drew (ctext) and the frame's own. */
+static int strip_pointer_in(const int r[4]){return mouse_x>=r[0] && mouse_x<r[0]+r[2] && mouse_y>=r[1] && mouse_y<r[1]+r[3];}
+void AW_CStripScreen(const aw_screen_sink_t *k){
+    aw_cstrip_layout_t o;aw_cstrip_list_t *l;const aw_cstrip_entry_t *e;
+    int r[4],i,c,x,y,dir,under,on_button,inventory_w;char key[16];const char *word;
+    if(!strip)return;
+    layout(&o);
+    r[0]=0;r[1]=o.top;r[2]=(int)vid.width;r[3]=o.bottom-o.top;
+    if(k->window(k->report,"container",strip->title[0]?strip->title:NULL,1,r)<0)return;
+    k->pointer(k->report,"container",mouse_x,mouse_y,keydown[K_MOUSE1]!=0);
+    if(strip->ask){   /* ask_key(): the question's buttons, 1 and 2 their keys */
+        aw_msgbox_plan_t plan;char number[4];
+        ask_frame(&plan,NULL);
+        under=AW_MsgBoxPlanButtonAt(&plan,mouse_x,mouse_y);
+        for(i=0;i<strip->ask->count && i<AW_MSGBOX_BUTTONS && i<9;i++){
+            number[0]=(char)('1'+i);number[1]=0;
+            k->target(k->report,"container","button","button",number,plan.rect[i],strip->ask->button[i],NULL,1,i==under,
+                      i==strip->ask->selection,i<2?number:NULL);
+        }
+        return;
+    }
+    if(AW_WorldUICountBoxOverCount()>0)return;
+    l=&strip->list;
+    on_button=AW_CStripButtonAt(&o,mouse_x,mouse_y);
+    for(i=0;i<AW_CSTRIP_BUTTONS;i++){   /* click(): AW_CStripButtonAt, the share's load bar no button */
+        if(o.button[i][2]<=0 || (i==AW_CSTRIP_TAKE_ALL && strip->share))continue;
+        word=i==AW_CSTRIP_CLOSE?"Close":i==AW_CSTRIP_TAKE_ALL?"Take All":strip->dispose_word;
+        if(i==AW_CSTRIP_CLOSE)Q_snprintf(key,sizeof(key),"Esc");
+        else AW_TextKeyName(i==AW_CSTRIP_TAKE_ALL?'t':STRIP_DISPOSE_KEY,key,sizeof(key));
+        k->target(k->report,"container","button","button",word,o.button[i],word,NULL,1,on_button==i,0,key);
+    }
+    /* click(): the names' row, left of LEFT + 120 the container's side, from there the inventory's */
+    AW_UISmallBegin();inventory_w=AW_UIWidth("Inventory");AW_UISmallEnd();
+    r[0]=o.left;r[1]=o.names_y;r[2]=120;r[3]=o.names_h;
+    k->target(k->report,"container","side","side","container",r,strip->title,NULL,1,on_button<0 && strip_pointer_in(r),
+              l->side==AW_CSTRIP_CONTAINER,"1");
+    r[0]=o.left+120;r[2]=AW_CSTRIP_INVENTORY_X-120+inventory_w;
+    k->target(k->report,"container","side","side","inventory",r,"Inventory",NULL,1,on_button<0 && strip_pointer_in(r),
+              l->side==AW_CSTRIP_INVENTORY,"2");
+    for(dir=AW_UI_ARROW_LEFT;dir<=AW_UI_ARROW_RIGHT;dir++){   /* click(): AW_UIArrowHit with its slack */
+        arrow_place(&o,dir,&x,&y);
+        r[0]=x-ARROW_SLACK;r[1]=y-ARROW_SLACK;r[2]=AW_UI_ARROW_W(dir)+2*ARROW_SLACK;r[3]=AW_UI_ARROW_H(dir)+2*ARROW_SLACK;
+        k->target(k->report,"container","arrow","arrow",dir==AW_UI_ARROW_LEFT?"left":"right",r,"",NULL,arrow_can(l,dir),
+                  arrow_under_pointer(&o,dir),0,dir==AW_UI_ARROW_LEFT?"PgUp":"PgDn");
+    }
+    under=AW_CStripCell(l,mouse_x,mouse_y,o.left,o.cells_y,STRIP_CELL,STRIP_CELL);
+    for(c=0;c<l->columns;c++){   /* click(): AW_CStripCell over the same cells */
+        i=l->first[l->side]+c;
+        if(i>=l->count[l->side])break;
+        e=&l->row[l->side][i];
+        r[0]=o.left+c*STRIP_CELL;r[1]=o.cells_y;r[2]=STRIP_CELL;r[3]=STRIP_CELL;
+        k->target(k->report,"container","cell","item",e->id,r,e->name[0]?e->name:e->id,e->id,1,i==under,
+                  i==l->selected[l->side],i==l->selected[l->side]?"Enter":NULL);
+    }
+}
+/* its change mark for the push: the side, its entries and selection, the page, the question, the count box */
+unsigned long AW_CStripScreenMark(void){
+    unsigned long m=2166136261UL;int v[10],i;const aw_cstrip_list_t *l;
+    if(!strip)return 0;
+    l=&strip->list;
+    v[0]=l->side;v[1]=l->count[0];v[2]=l->count[1];v[3]=l->selected[l->side];v[4]=l->first[l->side];v[5]=l->columns;
+    v[6]=strip->ask!=NULL;v[7]=strip->ask?strip->ask->selection:0;v[8]=strip->share?strip->profit:0;
+    v[9]=AW_WorldUICountBoxOverCount();
+    for(i=0;i<10;i++)m=(m^(unsigned long)v[i])*16777619UL;
+    return m|1UL;
+}

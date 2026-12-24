@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save sharn_notes: Sharn's notes taken to Caius Cosades, the promotion to Blades Apprentice and his scrolls, the journal kept over the waypoint save blades_apprentice
+#% title: Sharn's notes, Apprentice
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

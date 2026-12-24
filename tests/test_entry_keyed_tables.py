@@ -180,7 +180,8 @@ class EntryKeyedKeys(unittest.TestCase):
             self.assertNotEqual(self.repo.digest(entry, entry_tables=False), before, entry)
             self.repo.flip_racer()
             self.assertEqual(self.repo.digest(entry, entry_tables=False), before, entry)
-        self.assertIn({'entry_tables': False}, build_cache.OLDER_UNIT_KEY_FORMS)
+        # the forms carry further fields since the resident key fix (nested_keys): one of them reads the table whole
+        self.assertTrue(any(form.get('entry_tables') is False for form in build_cache.OLDER_UNIT_KEY_FORMS))
 
     def test_the_recorded_form_finds_the_units_stored_before_the_change(self):
         """A unit stored while the keys counted the table whole (its value then: the rule's 'recorded') is found
@@ -209,7 +210,7 @@ class EntryKeyedKeys(unittest.TestCase):
             entry = ('tools/npc_library.py', 'bake_standing')
             self.assertEqual(self.repo.digest(entry, entry_tables='recorded'), self.repo.digest(entry, entry_tables=False))
             self.assertNotEqual(self.repo.index(entry_tables='recorded').selection(script)[0].get(TABLE), then)
-        self.assertIn({'entry_tables': 'recorded'}, build_cache.OLDER_UNIT_KEY_FORMS)
+        self.assertTrue(any(form.get('entry_tables') == 'recorded' for form in build_cache.OLDER_UNIT_KEY_FORMS))
 
     def test_a_stage_that_runs_a_reader_still_counts_the_table(self):
         before = self.repo.stage('tools/actor_library.py')

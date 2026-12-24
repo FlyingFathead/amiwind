@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A fight a resident starts on sight (her Fight raised by a script) when she is already hurt by a script: the start takes her record's values
+#% title: Fight on sight, hurt foe
 #% feature: melee-ranged
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74

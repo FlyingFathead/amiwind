@@ -101,8 +101,17 @@ static int in_slab(const float *o,const float *mi,const float *ma){
     for(k=0;k<3;k++)if(o[k]+ma[k]<=slab_lo[k] || o[k]+mi[k]>=slab_hi[k])return 0;
     return 1;
 }
+/* DBG-TP-ID-NO-FLOOR-STAIRS-73: with GROUND_RADIUS over 0 the floor is solid only that far round the player, as an
+ * exterior's collision is linked near him only (chim_chunks.c Linkable) */
+static float ground_radius;
+static int grounded(const float *o){
+    float dx,dy;
+    if(!(ground_radius>0))return 1;
+    dx=o[0]-player->v.origin[0];dy=o[1]-player->v.origin[1];
+    return dx*dx+dy*dy<=ground_radius*ground_radius;
+}
 static int in_world(const float *o,const float *mi,const float *ma){
-    return o[2]+mi[2]<floor_z-.001f || o[0]+ma[0]>wall_x || in_slab(o,mi,ma);
+    return (o[2]+mi[2]<floor_z-.001f && grounded(o)) || o[0]+ma[0]>wall_x || in_slab(o,mi,ma);
 }
 /* where the line from START along SEG (0 to 1) enters the box LO..HI: its fraction, -1 a miss; 0 a start inside */
 static float seg_box(const float *start,const float *seg,const float *lo,const float *hi){
@@ -166,7 +175,7 @@ trace_t SV_Move(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,int type,edict_t
         t.fraction=(start[2]+mins[2]-slab_hi[2])/(start[2]-end[2]);t.endpos[2]=slab_hi[2]-mins[2];t.plane.normal[2]=1;
         return t;
     }
-    if(end[2]+mins[2]<floor_z){
+    if(end[2]+mins[2]<floor_z && grounded(start)){
         t.fraction=(start[2]+mins[2]-floor_z)/(start[2]-end[2]);t.endpos[2]=floor_z-mins[2];t.plane.normal[2]=1;
     }
     return t;
@@ -252,6 +261,15 @@ int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]){
     focus_asks++;
     if(!focus_ref || reference!=focus_ref)return 0;
     memcpy(centre,focus_centre,sizeof(focus_centre));memcpy(axis,focus_axis,sizeof(focus_axis));
+    return 1;
+}
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (aw_hinged_door.c AW_HingedDoorBox): hinged door LEAF_REF of this map by its
+ * leaf as it stands now (an oriented box, as AW_PlacedBoxRef's); 0 for every other reference */
+static unsigned leaf_ref;static float leaf_centre[3],leaf_axis[3][3];static int leaf_asks;
+int AW_HingedDoorBox(unsigned reference,float centre[3],float axis[3][3]){
+    leaf_asks++;
+    if(!leaf_ref || reference!=leaf_ref)return 0;
+    memcpy(centre,leaf_centre,sizeof(leaf_centre));memcpy(axis,leaf_axis,sizeof(leaf_axis));
     return 1;
 }
 /* where the ray from EYE along the unit DIR enters the box LO..HI (map units), -1 a miss, 0 the eye inside it */
@@ -410,6 +428,8 @@ static const placed_t placed[]={
     {"imperial guard",AW_TPI_PERSON,0,"",9000,-16500,120,7005},     /* three copies: two outdoors, one in a room */
     {"imperial guard",AW_TPI_PERSON,0,"",-9500,2000,120,7006},
     {"imperial guard",AW_TPI_PERSON,0,"bmcaius",40,40,18,7007},
+    /* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: Andrano Ancestral Tomb's hinged door, placed at its hinge */
+    {"in_velothismall_ndoor_01",AW_TPI_DOOR,0,"ri8c361151ce",656,1217,3312,332329},
     {"mudcrab",AW_TPI_CREATURE,2,"",600,-200,120,7008},
     /* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74: a bar's flap in the room (its placed point
      * its hinge), a tall stone outdoors (its placed point its middle), a stump outdoors (its placed point under the
@@ -420,8 +440,8 @@ static const placed_t placed[]={
     {"stump_hollow",AW_TPI_CONTAINER,0,"",-370,176,-53,7014},
 };
 #define PLACED ((int)(sizeof(placed)/sizeof(placed[0])))
-#define IDS 11
-static const char *const maps[]={"","bmcaius","lighthouse","ri39b6e74785"};   /* map 0 is "": outdoors */
+#define IDS 12
+static const char *const maps[]={"","bmcaius","lighthouse","ri39b6e74785","ri8c361151ce"};   /* map 0 is "": outdoors */
 #define MAPS ((int)(sizeof(maps)/sizeof(maps[0])))
 static unsigned char ids[AW_TPI_HEADER+IDS*AW_TPI_ID_ROW+MAPS*AW_TPI_MAP_ROW+PLACED*AW_TPI_PLACE_ROW];static int ids_on;
 static int map_index(const char *map){int m;for(m=0;m<MAPS && strcmp(maps[m],map);m++){}assert(m<MAPS);return m;}
@@ -617,6 +637,39 @@ static void focus_box_checks(void){
     assert(focus_from_asks==4 && !count("passed over"));
     focus_ref=0;rows_hold=0;
 }
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: a hinged door measured by its leaf as it stands now (aw_hinged_door.c
+ * AW_HingedDoorBox), never by its room placement's box: the square the room grows round its hinge to hold every pose,
+ * on both sides of the doorway. Andrano Ancestral Tomb (map ri8c361151ce, Interior, base game): the door 332329
+ * (in_velothismall_ndoor_01), its hinge at local 656 1217 3312, closed at yaw 90: its leaf x 624..656, y 1215..1217,
+ * z 3312..3360, the square x 624..688, y 1185..1249. On the code before, dbg tp id measured the square ("its room
+ * placement") and these checks fail on it. */
+static void hinged_leaf_checks(void){
+    int n;float hit;
+    console[0]=0;queued[0]=0;elsewhere();n=room_loads;
+    box_ref=332329;box_lo[0]=624;box_lo[1]=1185;box_lo[2]=3312;box_hi[0]=688;box_hi[1]=1249;box_hi[2]=3360;
+    leaf_ref=332329;
+    leaf_centre[0]=640;leaf_centre[1]=1216;leaf_centre[2]=3336;   /* the hinge plus the turned middle of the model */
+    memset(leaf_axis,0,sizeof(leaf_axis));
+    leaf_axis[0][1]=1;leaf_axis[1][0]=-16;leaf_axis[2][2]=24;     /* its x (2 thick) along y, its y (32 wide) along -x */
+    tp_id("in_velothismall_ndoor_01");
+    assert(room_loads==n+1 && !strcmp(room_asked,"ri8c361151ce"));
+    scene("ri8c361151ce",700,1300,3340);floor_z=3312;wall_x=1e9f;
+    snprintf(room_cell,sizeof(room_cell),"Andrano Ancestral Tomb");
+    leaf_asks=0;box_rays=0;arrive_room();
+    assert(leaf_asks>=1 && box_rays==0);              /* the leaf first: the room's square never asked */
+    assert(count("Teleport: in reach of in_velothismall_ndoor_01 (")==1 && !count("no standing spot"));
+    assert(count("(use reach 56); the box: its leaf as it stands now\n")==1);
+    assert(!count("the box: its room placement"));
+    /* the view from where he stands meets the leaf itself within the door's reach less the spot's margin */
+    memcpy(focus_centre,leaf_centre,sizeof(focus_centre));memcpy(focus_axis,leaf_axis,sizeof(focus_axis));
+    hit=view_meets_box();
+    printf("hinged leaf: player at %.1f %.1f %.1f, facing %.1f tilt %.1f, the leaf %.1f off%c",player->v.origin[0],
+           player->v.origin[1],player->v.origin[2],player->v.angles[1],player->v.angles[0],hit,10);
+    assert(hit>0 && hit<=56-4);
+    assert(fabs(player->v.origin[2]+player->v.mins[2]-floor_z)<.01f);
+    leaf_ref=0;box_ref=0;memset(focus_centre,0,sizeof(focus_centre));memset(focus_axis,0,sizeof(focus_axis));
+    printf("dbg tp id a hinged door's leaf: ok%c",10);
+}
 /* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: an object the use key can aim at gets a standing spot only where the use
  * key's focus, from that spot's eye turned and tilted to the aim point, is the object (aw_scene.c AW_SceneFocusFrom,
  * modelled above). The line test alone let the map or another placement stand within the object's box size before the
@@ -714,13 +767,27 @@ static void tp_id_checks(void){
         assert(!strcmp(named,"imperial guard"));
         assert(AW_TpIdsFind(f,0,sizeof(ids),"caius cosades",&count,named)==2 && !strcmp(named,"Caius Cosades"));
         assert(AW_TpIdsFind(f,0,sizeof(ids),"barrel_01",&count,NULL)==0 && count==1);
-        assert(AW_TpIdsFind(f,0,sizeof(ids),"mudcrab",&count,NULL)==8 && count==1);
+        assert(AW_TpIdsFind(f,0,sizeof(ids),"mudcrab",&count,NULL)==9 && count==1);   /* after the tomb's door */
+        assert(AW_TpIdsFind(f,0,sizeof(ids),"in_velothismall_ndoor_01",&count,NULL)==8 && count==1);
         assert(AW_TpIdsFind(f,0,sizeof(ids),"imperial",&count,named)==-1 && count==0 && !named[0]);
         assert(AW_TpIdsFind(f,0,sizeof(ids),"zzz",&count,NULL)==-1 && AW_TpIdsFind(f,0,sizeof(ids),"aaa",&count,NULL)==-1);
         assert(AW_TpIdsPlace(f,0,sizeof(ids),7,"imperial guard",&r));
         assert(!strcmp(r.map,"bmcaius") && r.x==40 && r.reference==7007 && r.kind==AW_TPI_PERSON);
         assert(r.flags==(AW_TP_HAS_Z|AW_TP_ROOM|AW_TP_BEING));
         assert(AW_TpIdsFind(f,0,sizeof(ids)-1,"fargoth",&count,NULL)==-1);               /* a size that does not add up */
+        /* DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74: where the id table puts a record dbg spawn has no base for */
+        {
+            int kind;long places,rooms;char map[AW_TP_MAP];
+            assert(AW_TpIdsWhere(f,0,sizeof(ids),"caius cosades",&kind,&places,&rooms,map));
+            assert(kind==AW_TPI_PERSON && places==1 && rooms==1 && !strcmp(map,"bmcaius"));    /* in a room only */
+            assert(AW_TpIdsWhere(f,0,sizeof(ids),"imperial guard",&kind,&places,&rooms,map));
+            assert(kind==AW_TPI_PERSON && places==3 && rooms==1 && !strcmp(map,"bmcaius"));    /* outdoors as well */
+            assert(AW_TpIdsWhere(f,0,sizeof(ids),"fargoth",&kind,&places,&rooms,map));
+            assert(kind==AW_TPI_PERSON && places==1 && rooms==0 && !map[0]);
+            assert(AW_TpIdsWhere(f,0,sizeof(ids),"barrel_01",&kind,&places,&rooms,map) && kind==AW_TPI_CONTAINER);
+            assert(!AW_TpIdsWhere(f,0,sizeof(ids),"zzz",&kind,&places,&rooms,map) && !places && !rooms && !map[0]);
+            assert(!AW_TpIdsWhere(f,0,sizeof(ids)-1,"fargoth",&kind,&places,&rooms,map));
+        }
         fclose(f);
     }
     /* not found: nothing moves, nothing loads */
@@ -851,16 +918,17 @@ static void tp_id_checks(void){
     assert(count("dbg tp id: at mudcrab: map seyda-chim, Exterior, Bloodmoon, cell "));
     /* no spot anywhere (the being sunk in a floor that rises over it): no free spot beside it, none in reach of its
      * middle either, each spot's refusal counted; the player stays where the teleport put him, turned and tilted to
-     * the middle of its box (session r1-g17420: mudcrab 9 left the view as it was) */
+     * the middle of its box (session r1-g17420: mudcrab 9 left the view as it was). Asked from 300 units off it (a far
+     * being with no spot from where he stands is teleported to first: far_being_checks) */
     console[0]=0;queued[0]=0;
-    scene("seyda-chim",3000,3000,200);floor_z=200;wall_x=1e9f;
+    scene("seyda-chim",110,-300,200);floor_z=200;wall_x=1e9f;
     fargoth=actor("aw_npc","fargoth",-190,-300,120);
     focus_from_asks=0;
     tp_id("fargoth");                                           /* in the loaded map: beside him at once, no teleport */
     assert(!queued[0]);
     assert(!focus_from_asks);   /* a being keeps the talk reach rule: the use key's focus is not asked of its spots */
     {float eye[3],middle[3];
-     assert(player->v.origin[0]==3000 && player->v.origin[1]==3000 && player->v.origin[2]==200);
+     assert(player->v.origin[0]==110 && player->v.origin[1]==-300 && player->v.origin[2]==200);
      VectorCopy(player->v.origin,eye);eye[2]=eye_z();VectorCopy(fargoth->v.origin,middle);middle[2]+=33.25f*.5f;
      assert(fabs(player->v.angles[1]-AW_TpFacingYaw(eye,middle))<.01f && fabs(player->v.angles[0]-AW_TpPitch(eye,middle))<.01f);
      assert(player->v.fixangle==1 && player->v.v_angle[0]==player->v.angles[0] && player->v.v_angle[1]==player->v.angles[1]);}
@@ -872,14 +940,14 @@ static void tp_id_checks(void){
     assert(count("(talk reach 72)\n")==1);
     /* a creature in deep water (its square box 100 over the bottom, no floor within reach beside it): a spot over its
      * shell is no floor to stand on (session r2-g17421: mudcrab 9, the player set down on its back at local z 60, in
-     * the water at 26 when it moved); none other is in reach, so he stays, turned to it */
+     * the water at 26 when it moved); none other is in reach, so he stays, turned to it (asked from 300 units off) */
     console[0]=0;queued[0]=0;
-    scene("seyda-chim",3000,3000,200);floor_z=0;wall_x=1e9f;
+    scene("seyda-chim",900,-200,200);floor_z=0;wall_x=1e9f;
     {edict_t *crab=actor("aw_npc","mudcrab",600,-200,100);float eye[3],middle[3];
      crab->v.mins[0]=crab->v.mins[1]=-20;crab->v.maxs[0]=crab->v.maxs[1]=20;crab->v.maxs[2]=20;
      tp_id("mudcrab");
      assert(!queued[0]);
-     assert(player->v.origin[0]==3000 && player->v.origin[1]==3000 && player->v.origin[2]==200);
+     assert(player->v.origin[0]==900 && player->v.origin[1]==-200 && player->v.origin[2]==200);
      assert(count("Teleport: no free spot beside mudcrab; you stand where the teleport put you.\n")==1);
      assert(!count("Teleport: in reach of mudcrab"));
      /* the four diagonal spots of the nearest ring (radius 32) stand over its shell: no floor; every other one is on the
@@ -891,6 +959,7 @@ static void tp_id_checks(void){
      assert(fabs(player->v.angles[1]-AW_TpFacingYaw(eye,middle))<.01f && fabs(player->v.angles[0]-AW_TpPitch(eye,middle))<.01f);
      assert(count("dbg tp id: facing creature mudcrab (reference 7008, its box measured)"));}
     focus_box_checks();
+    hinged_leaf_checks();
     focus_spot_checks();
     /* the list or dbg tp NAME after a dbg tp id: no tilt left over */
     console[0]=0;queued[0]=0;
@@ -1042,6 +1111,50 @@ static void ref_checks(void){
     printf("dbg tp id ref: ok\n");
 }
 
+/* DBG-TP-ID-NO-FLOOR-STAIRS-73: a person of the loaded exterior 1,820 units off (1,823 from the eye), where its
+ * collision is linked near the player only (the v0.0.73-dev6 run: dbg tp id dralcea arethi by the Balmora canal stairs,
+ * map balmora, Exterior, cell -3,-3, from local -209 -1486 287 to her at 1229 -371 116): no spot beside her has a floor
+ * from where he stands. Before the fix he stayed there ("no free spot beside her", then 48 spots "with no floor"); now
+ * he is teleported to where she stands and stood beside her on that arrival, by the list's row as by dbg tp id (on
+ * its way until then). Near her the shortcut stays. Every check here fails on the old code. */
+static void far_being_checks(void){
+    aw_tp_place_t dralcea_row;edict_t *dralcea,*fargoth;int teleports=map_teleports;unsigned long runs=0;
+    console[0]=0;queued[0]=0;
+    scene("balmora-chim",-209,-1486,287);floor_z=116;wall_x=1e9f;ground_radius=1024;
+    dralcea=actor("aw_npc","dralcea arethi",1229,-371,116);
+    memset(&dralcea_row,0,sizeof(dralcea_row));
+    strcpy(dralcea_row.name,"Dralsea Arethi");strcpy(dralcea_row.id,"dralcea arethi");
+    dralcea_row.x=1229;dralcea_row.y=-371;dralcea_row.z=116;dralcea_row.flags=AW_TP_BEING|AW_TP_HAS_Z;
+    AW_TpBeingGo(&dralcea_row);
+    assert(map_teleports==teleports+1 && !strcmp(queued,"aw_tp_being_arrive\n"));
+    assert(count("Teleport: Dralsea Arethi stands 1820 units off, past the ground loaded round you: to where it "
+                 "stands now\n")==1 && !count("no free spot"));
+    assert(AW_TpIdBusy(NULL)==0);                              /* not a dbg tp id run: nothing for it to wait on */
+    arrive_command();                                          /* the in-map teleport's arrival */
+    assert(count("Teleport: beside Dralsea Arethi (")==1);
+    beside(dralcea);
+    /* asked again from 300 units off her (within the ground): beside her at once, no teleport */
+    console[0]=0;queued[0]=0;
+    player->v.origin[0]=1229+300;player->v.origin[1]=-371;player->v.origin[2]=116-player->v.mins[2];
+    AW_TpBeingGo(&dralcea_row);
+    assert(map_teleports==teleports+1 && !queued[0] && count("Teleport: beside Dralsea Arethi (")==1);
+    beside(dralcea);
+    /* dbg tp id fargoth (the id table's outdoor placement) from 4,500 units off, in the loaded exterior: on its way
+     * until the arrival, then beside him, tilted to him, his place said */
+    console[0]=0;queued[0]=0;make_ids();ids_on=1;
+    scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;
+    fargoth=actor("aw_npc","fargoth",-190,-300,120);
+    tp_id("fargoth");
+    assert(map_teleports==teleports+2 && !strcmp(queued,"aw_tp_being_arrive\n") && count("units off, past the ground"));
+    assert(AW_TpIdBusy(&runs));
+    arrive_command();
+    assert(!AW_TpIdBusy(NULL) && count("Teleport: beside fargoth (")==1);
+    beside_tilted(fargoth);
+    assert(count("dbg tp id: at fargoth: map seyda-chim, Exterior, base game, cell -1,-1 (Bitter Coast Region), local "));
+    ground_radius=0;
+    printf("dbg tp a far being: ok\n");
+}
+
 int main(void){
     edict_t *vivec,*ordinator,*dagoth,*body,*fargoth;float before[3];int i;
     setvbuf(stdout,NULL,_IONBF,0);
@@ -1172,6 +1285,7 @@ int main(void){
     assert(AW_TpBeingByIdGo("no_such_being")==0 && room_loads==6);
     tp_id_checks();
     ref_checks();
+    far_being_checks();
     printf("dbg tp being route: %d moves traced, %d links\n",moves,links);
     return 0;
 }

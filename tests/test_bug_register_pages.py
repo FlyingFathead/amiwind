@@ -119,9 +119,9 @@ class PageTests(unittest.TestCase):
 
     def test_the_commands_wire_it_in(self):
         source = (ROOT / 'tools' / 'bug_register.py').read_text(encoding='utf-8')
-        self.assertIn('made = ensure_pages(bugs)', source)
+        self.assertIn('made = ensure_pages(bugs, only=scope)', source)
         self.assertIn('for path in list_pages(bugs):', source)
-        self.assertIn("missing = page_problems(bugs) + ", source)
+        self.assertIn("missing = page_problems(bugs, only=scope) + ", source)
 
     def test_every_live_entry_of_the_register_has_its_page(self):
         bugs = R.load()

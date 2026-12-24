@@ -3,9 +3,9 @@
  "effects": 143,
  "counts": {
   "works": 4,
-  "engine": 84,
-  "partial": 47,
-  "missing": 8
+  "engine": 85,
+  "partial": 53,
+  "missing": 1
  },
  "rows": [
   {
@@ -656,7 +656,7 @@
      },
      {
       "file": "aw_combat.c",
-      "function": "fighter_load",
+      "function": "load_effects",
       "how": [
        "always"
       ]
@@ -726,7 +726,7 @@
      },
      {
       "file": "aw_combat.c",
-      "function": "fighter_load",
+      "function": "load_effects",
       "how": [
        "always"
       ]
@@ -2833,12 +2833,42 @@
      42
     ],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "wears",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_mwhost.c",
+      "function": "effect_wear",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_points_each_second_in_whole_points_and_at_once"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_host_wears_the_pieces_in_the_original_order"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_sounds_asked"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "on a person or creature other than the player only while it fights (its weapon keeps no condition out of a fight here), and one that breaks is not replaced by another at once"
+   ]
   },
   {
    "effect": 38,
@@ -2890,12 +2920,35 @@
      42
     ],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "wears",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_points_each_second_in_whole_points_and_at_once"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_host_wears_the_pieces_in_the_original_order"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_sounds_asked"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "on a person or creature other than the player only its shield while it fights: its armour pieces keep no condition here"
+   ]
   },
   {
    "effect": 39,
@@ -4821,6 +4874,13 @@
       ]
      },
      {
+      "file": "aw_spellmark.c",
+      "function": "trip_effect_name",
+      "how": [
+       "compare"
+      ]
+     },
+     {
       "file": "aw_spellmark_rules.c",
       "function": "AW_SpellMarkAction",
       "how": [
@@ -4928,6 +4988,13 @@
      {
       "file": "aw_mwhost.c",
       "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_spellmark.c",
+      "function": "trip_effect_name",
       "how": [
        "compare"
       ]
@@ -5058,6 +5125,13 @@
      {
       "file": "aw_spellmark.c",
       "function": "intervention_name",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_spellmark.c",
+      "function": "trip_effect_name",
       "how": [
        "compare"
       ]
@@ -5526,7 +5600,7 @@
     "named": [
      {
       "file": "aw_mwhost.c",
-      "function": "absorb_chances",
+      "function": "protection_chances",
       "how": [
        "always",
        "compare"
@@ -5602,12 +5676,37 @@
     "resists": [],
     "resisted_by": [],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "protection_chances",
+      "how": [
+       "always",
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_rolls_in_turn_and_the_unreflectable_effects"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_landing_sends_it_back_onto_its_caster"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_sounds_asked"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "the reflect look (VFX_Reflect) does not show on the one that reflects",
+    "2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell The Moth-Wing Mirror (the moth-wing mirror), batch spells-self-14 try 39 in v0.0.74-dev6 (2026-12-15): it never showed among the active effects after the cast"
+   ]
   },
   {
    "effect": 69,
@@ -5801,11 +5900,36 @@
     "resists": [],
     "resisted_by": [],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_spell_store.py",
+     "test": "test_cure_corprus_undoes_its_effects_and_keeps_the_spell"
+    },
+    {
+     "file": "tests/test_spell_store.py",
+     "test": "test_cured_corprus_saved_and_removed"
+    },
+    {
+     "file": "tests/test_spell_store.py",
+     "test": "test_cure_corprus_of_a_base_list"
+    },
+    {
+     "file": "tests/test_spell_store.py",
+     "test": "test_landing_cures_corprus"
+    }
+   ],
    "play": [],
-   "state": "missing",
+   "state": "engine",
    "missing": []
   },
   {
@@ -9202,12 +9326,47 @@
     "resists": [],
     "resisted_by": [],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_cast_rules.c",
+      "function": "AW_CastCommandRule",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_rule_and_who_commands"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_landing_and_the_follow"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_package_under_the_command_waits_and_goes_on"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_sounds_asked"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "the command is asked once a second, not at every update; eight are commanded at once at most; the commanded one's allies and the commander's keep their fights with each other (only its own fight stops, aisequence.cpp stack)",
+    "5 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Command Creature (command creature), batch spells-partner-15 try 12 in v0.0.74-dev6 (2026-12-16): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:537-542 drops it there"
+   ]
   },
   {
    "effect": 119,
@@ -9265,12 +9424,39 @@
     "resists": [],
     "resisted_by": [],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_rule_and_who_commands"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_landing_and_the_follow"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_package_under_the_command_waits_and_goes_on"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_sounds_asked"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "the command is asked once a second, not at every update; eight are commanded at once at most; the commanded one's allies and the commander's keep their fights with each other (only its own fight stops, aisequence.cpp stack)"
+   ]
   },
   {
    "effect": 120,
@@ -10793,6 +10979,13 @@
     "named": [
      {
       "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "read"
+      ]
+     },
+     {
+      "file": "aw_mwhost.c",
       "function": "carrier_diseases",
       "how": [
        "compare"
@@ -10884,12 +11077,39 @@
      32
     ],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "crime_vampire",
+      "how": [
+       "always"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_vampire_is_no_crimes_victim"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_what_reads_it_already"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_the_sounds_asked"
+    },
+    {
+     "file": "tests/test_crime.py",
+     "test": "test_the_crime_layer_per_kind_and_the_guard_kill"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a character with it on does not take the vampire head of its race (the masters' vampires have theirs in their records); at death a cast or eaten Vampirism ends with the other active effects, where actors.cpp 1845-1851 keeps it (an ability stays either way)"
+   ]
   },
   {
    "effect": 134,

@@ -1107,7 +1107,16 @@ PLACES[SHRINE] = ('activator', 'furn_shrine_vivec_cure_03', 'vf1185', '2,5', 'Re
 # 39100 and 41000; the portcullises across it at y 39380 (248226) and 40737 (248225); the player's box half as wide as
 # hull 1's (MINS -7.32 map units: 29 original units)
 PASSAGE_X, PASSAGE_Y, PORTCULLIS_Y, HALF_WIDTH = (20588, 20874), (39100, 41000), (39380, 40737), 29
-GATEPASS_POINTS = ((20816, 38960, 1258), (20736, 39700, 1264), (20736, 40950, 1264), (20848, 41290, 1316))
+# leg 4's end, out north of the gate building on the land that rises to the mountain (map vf1185, Exterior, cell 2,5, Red
+# Mountain Region, local 92 -941.5 339): its Z is the ground the build stands the player on there, the land at 1356 on
+# the v0.0.76-dev2 build's collision (ws8/build/2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854: chunk 7,3,
+# upright 0.94, the only floor of its column; tools/road_point_check.py); the master's land record there is 1312
+# (Morrowind.esm LAND of cell 2,5). Until v0.0.76 it was 1316, typed off the original's land: 40 under the build's
+# ground, where the engine's surface probe finds another floor and never counts it reached
+# (MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76; tests/test_road_point_world.py GatepassLegFour judges it on a build)
+GATEPASS_POINTS = ((20816, 38960, 1258), (20736, 39700, 1264), (20736, 40950, 1264), (20848, 41290, 1356))
+LEG4_END_GROUND, LEG4_END_WAS = 1356, 1316
+LEG4_END_MAP, LEG4_END_ORIGIN = 'vf1185', (5120, 11264, 0)   # cell 2,5's centre over 4: its map's origin
 SHRINEROAD_POINTS = ((20752, 41424, 1414), (20976, 42160, 1776), (21008, 42544, 2010), (21456, 43024, 2468),
                      (21456, 43440, 2709), (21488, 43472, 2742), (22448, 43472, 3261), (23920, 44784, 4376),
                      (24304, 45168, 4573))
@@ -1310,6 +1319,36 @@ class FenceTests(unittest.TestCase):
         for ref in (SOUTH_SWITCH, INNER_SWITCH, 248212, 248225, 248226):
             self.assertEqual((refs[ref]['map'], refs[ref]['cell']), ('vf1184', '2,4'))
         self.assertEqual((refs[TOWER_OUT]['map'], refs[TEMPLE_TO_DAWN]['map']), (TOWER_OF_DAWN, TEMPLE))
+
+    def test_leg_4_ends_on_its_ground_in_every_rung_that_walks_it(self):
+        """MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76, without a build: leg 4's last road point and its place row in rung
+        76, its fallback without the Mark and rung 80 are one point, on the build's ground there (LEG4_END_GROUND):
+        within a step of it (AW_LR_STEP_HEIGHT, the most tools/road_point_check.py lets a point stand off its ground
+        unlisted), never the 40 under it the point had until v0.0.76"""
+        import macro_library as ml
+        import road_point_check as rpc
+        step = rpc.engine_numbers()['AW_LR_STEP_HEIGHT'] / rpc.SCALE
+        lib = ml.Library(ROOT)
+        for quest in (GHOSTFENCE, GHOSTFENCE_UNMARKED, FACILITY):
+            raw = (ROOT / 'tests' / 'macros' / (quest + '.awdbg')).read_text(encoding='utf-8').split('\n')
+            at = [i for i, t in enumerate(raw) if t.startswith('echo ladder gatepass: leg 4 of 4, ')]
+            self.assertEqual(len(at), 1, quest)
+            end = next(i for i in range(at[0] + 1, len(raw)) if raw[i].startswith('echo ladder '))
+            calls = [tuple(int(v) for v in t.split()[2:5]) for t in raw[at[0]:end]
+                     if t.startswith('call quests/main/seg_road_point ')]
+            self.assertEqual(calls[-1], GATEPASS_POINTS[3], quest)
+            rows = [p for p in lib.get(quest)['header']['place'] if p.get('object') == 'gatepass leg 4 end']
+            self.assertEqual(len(rows), 1, quest)
+            row = rows[0]
+            self.assertEqual((row['map'], row['type'], row['game'], row['cell'], row['region']),
+                             (LEG4_END_MAP, 'exterior', 'base', '2,5', 'Red Mountain Region'), quest)
+            self.assertEqual(tuple(row['global']), GATEPASS_POINTS[3], quest)
+            self.assertEqual(tuple(row['local']), tuple(g / 4 - o for g, o in zip(GATEPASS_POINTS[3], LEG4_END_ORIGIN)),
+                             quest)
+            z = calls[-1][2]
+            self.assertLessEqual(abs(z - LEG4_END_GROUND), step, '%s: leg 4 ends %d %s its ground at %d' % (
+                quest, abs(z - LEG4_END_GROUND), 'under' if z < LEG4_END_GROUND else 'over', LEG4_END_GROUND))
+        self.assertGreater(LEG4_END_GROUND - LEG4_END_WAS, step)   # the old Z fails the same rule
 
     def test_the_start_reads_what_rung_75_kept(self):
         kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ghostgate_blessed.awdbg')]
@@ -3478,7 +3517,8 @@ USES[RING] = ['Event: Item added (id: ring of azura, count 1, now 1)']
 AZURA_POINT = (1017, 1296, 3552)     # 30 of the cavern's units before her, toward the door the player came by
 SPIRIT_LOCAL = (1009.35, 1325.375, 3552.0)
 RING_AT = (4039.3, 5281.6, 14279.2)
-AZURA_STEPS = 212   # tools/macro_library.py expands rung 83 to that many steps (each until's body once)
+AZURA_STEPS = 214   # tools/macro_library.py expands rung 83 to that many steps (each until's body once; the save
+#                     and load equivalence point and end of SAVE-LOAD-EQUIVALENCE-REGRESSION-76 one echo line each)
 
 
 class AzuraRun(HeartRun):

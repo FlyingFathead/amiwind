@@ -1,0 +1,4 @@
+[
+  {"key": "fixture-doors", "title": "Doors of the test register", "rule": "Made-up entries for the Dev Tracker's tests."},
+  {"key": "fixture-lamps", "title": "Lamps of the test register", "rule": "Made-up entries for the Dev Tracker's tests."}
+]

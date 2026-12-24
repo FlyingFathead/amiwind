@@ -30,10 +30,26 @@
  * stand over it (half its diagonal x AW_REST_SLOPE_RISE, AW_REST_REACH_SLACK more: a gap narrower than the box, a
  * ledge's edge) or too steep to lie on keeps the box's height: the body bridges it.
  *
+ * Seen again on the v0.0.76-dev1 image (Nels Llendo, cell 0 -9, a slope of 10 to 18 degrees): the rule above sets
+ * only the height, and the lying pose was drawn level. Its root lay on the ground, but a body lies 30 to 40 units long
+ * and the ground under its far end is that far times the slope higher: measured on the build's own models over the
+ * original's LAND, every death x 24 facings, the deepest drawn vertex lay up to 6.4 units under the ground under it at
+ * the body's own place, 7.9 at a steeper spot beside it and 7.8 on the slope of the first report (the humanoid's pose
+ * itself is 0.3 to 1.4 thick under its origin on flat ground), half of the body under in the worst facings. The earlier
+ * check compared the pose's lowest point with the ground under the ROOT only (-1.4 to -0.3 there): it could not see it.
+ * The original and OpenMW draw a dead actor level as well (no actor is turned off the vertical: its collision box rests
+ * on its highest contact, so on a slope the body's downhill part floats and its uphill part sinks). AmiWind lays the
+ * body along the ground under it, its own way (the report: a body half under a slope): AW_CorpseRestLie below fits a
+ * plane to the ground under the drawn pose's footprint and the engine turns the body onto it (pitch and roll, whole
+ * steps of the angles the network sends), the plane's height under the root kept. The same measure after, on those
+ * three places: the deepest vertex at most 1.8 under the ground under it and at most 1.1 deeper than the same death on
+ * flat ground, the lowest part at most 1.2 over the ground, at most 4 % of the vertices more than 0.5 under.
+ *
  * The rules here are pure: the world is asked through the caller's sweep (host-tested: tests/aga_corpse_rest_test.c
  * through tests/test_corpse_rest.py). aw_corpse_rest.c applies them in the engine; aw_combat.c calls it for every dead
  * fighter while its death plays, `dbg combat bodyrest on/off` (not saved) switches it (off: the method before
- * v0.0.71), and `aw_placed body` prints the numbers of the nearest body. */
+ * v0.0.71), `dbg combat bodytilt on/off` (not saved) the lie along the ground (off: drawn level, the method before
+ * v0.0.76), and `aw_placed body` prints the numbers of the nearest body. */
 #ifndef AW_CORPSE_REST_H
 #define AW_CORPSE_REST_H
 
@@ -106,6 +122,51 @@ int AW_CorpseRestRoot(const aw_skel_table_t *t);
 /* Where table T draws its accumulation root at FRAME, x y in the skeleton's own units (the original's); 0 when the table
  * has no moving bone. */
 int AW_CorpseRestRootAt(const aw_skel_table_t *t, float frame, float out[2]);
+
+/* The footprint of table T's pose at FRAME: the x y box of its posed bones, in the skeleton's own units; 0 when the
+ * table has no bones. */
+int AW_CorpseRestExtent(const aw_skel_table_t *t, float frame, float lo[2], float hi[2]);
+
+/* CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1: the ground's plane under the lying body (map units). */
+#define AW_REST_LIE_PAD     2.0f    /* the footprint grown by this on every side (the bones are inside the body) */
+#define AW_REST_LIE_FIT     4.0f    /* a sample farther than this from the plane: the ground is uneven there (a step, a
+                                     * rock, a ledge), the body stays level */
+#define AW_REST_LIE_LIFT    0.5f    /* the share of the highest sample over the plane the body is raised by: on a crest
+                                     * it neither sinks the whole height nor floats it */
+#define AW_REST_LIE_FLAT    0.02f   /* a rise per unit under this is level ground: the body as before, exactly */
+#define AW_REST_LIE_SAMPLES 10      /* the ground under the root and a 3 x 3 grid over the footprint */
+enum {
+    AW_LIE_ALONG,       /* laid along the plane */
+    AW_LIE_FLAT,        /* level ground: drawn level, the height as the walk left it */
+    AW_LIE_UNEVEN,      /* the ground under it is no plane: level */
+    AW_LIE_STEEP,       /* the plane is steeper than a body lies on: level */
+    AW_LIE_FEW,         /* fewer than 4 ground points (walls, a ledge): level */
+    AW_LIE_KINDS
+};
+typedef struct {
+    float slope[2];     /* the plane's rise per unit along the world's x and y */
+    float ground;       /* the plane's height at the drawn root's place, AW_REST_LIE_LIFT of its highest sample over
+                         * it added: where the body lies */
+    float walk_ground;  /* the ground the origin's height stood on (the walk's: the ground under the drawn root) */
+    float fit;          /* the largest distance of a sample from the plane */
+    int samples;        /* ground points found, of AW_REST_LIE_SAMPLES */
+} aw_rest_lie_t;
+/* The plane under a body whose origin is ORIGIN (a walk's OUT) and whose drawn root lies TRAVEL (world x y) from it, its
+ * pose covering LO..HI (x y in the model's own axes from the origin, map units; turned by the yaw's COS_YAW and
+ * SIN_YAW), in the box MINS..MAXS: the ground under the root and under a 3 x 3 grid over the footprint (grown by
+ * AW_REST_LIE_PAD), each a point traced down from the box's top at most, fitted by least squares. Returns an AW_LIE_*
+ * kind; OUT is filled for every kind (its slope 0 0 unless AW_LIE_ALONG). */
+int AW_CorpseRestLie(const aw_rest_world_t *w, const float origin[3], const float travel[2], float cos_yaw,
+                     float sin_yaw, const float lo[2], const float hi[2], const float mins[3], const float maxs[3],
+                     aw_rest_lie_t *out);
+/* The origin's height for a body drawn with the up axis UP (r_alias.c's, from the angles it is drawn with) whose
+ * drawn root lies TRAVEL from the origin: the model's floor plane through GROUND at the root's place, its box's floor
+ * MINS[2] and AW_REST_CLEARANCE over it. */
+float AW_CorpseRestLieHeight(const float up[3], const float travel[2], float ground, const float mins[3]);
+/* DEGREES as the network draws it: MSG_WriteAngle cuts an angle to whole degrees and then to 1/256 of a turn, both
+ * toward zero (common.c), so 17.7 kept as it is would be drawn 16.875 and 2.9 drawn 1.406. Returns the angle to keep on
+ * the entity so that the nearest step arrives, and that step (*DRAWN, may be NULL), what the client draws. */
+float AW_CorpseRestWireAngle(float degrees, float *drawn);
 
 /* aw_corpse_rest.c (the engine): sets aw_combat.c's rest hooks (the body's, and the knocked actor's:
  * ACTOR-KNOCKOUT-DRAWN-AWAY-71) and aw_corpse.c's report (aw_debug.c's init list) */

@@ -1,0 +1,27 @@
+#% macro 1
+#% what: The start of a Tribunal rung from the save mournhold_arrived: the events on, the save's place and journals read after its load, the level and the healing reflex set
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save mournhold_arrived from quests/tribunal/from_db_guard_word_to_mournhold
+#% place: map rid3587e40b7 interior tribunal cell "Mournhold, Royal Palace: Reception Area" local -62.2 187.6 -25.8 facing 0 tilt 0 ref 25593 object guard_helseth
+#% expect: map rid3587e40b7; journal TR_DBAttack = 100; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage start of quests/tribunal/from_mournhold_arrived_to_db_hideout. The save
+# mournhold_arrived holds the Royal Palace's Reception Area by its guard, TR_DBAttack 100 (the attack's quest finished),
+# TR_DBHunt not begun, level 1; the healing reflex is set again here, as a save does not keep it.
+echo ladder start: from the waypoint save mournhold_arrived in the Royal Palace's Reception Area, TR_DBAttack 100, at level 1
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map rid3587e40b7
+assert journal TR_DBAttack = 100
+assert journal TR_DBHunt = 0
+assert health > 0
+dbg levelup
+waitfor line "Level 1, level progress " timeout 10
+dbg autoheal 50 any

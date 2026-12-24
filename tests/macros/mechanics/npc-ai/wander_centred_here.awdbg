@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A wander given by a script is centred where the actor stands: Fargoth sent by AITravel near a neighbour's door, then told to wander 128 units, stays there instead of walking back to his placement
+#% title: Wander centred where it stands
 #% feature: npc-ai
 #% register: AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

@@ -57,6 +57,7 @@ static unsigned script_ref;static int script_level;
 static int script_lock(unsigned reference,int original){return reference==script_ref?script_level:original;}
 int (*aw_chim_door_yaw)(unsigned pid,float yaw);
 int (*aw_chim_door_clip)(unsigned pid,vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,trace_t *trace);
+int (*aw_chim_door_model)(unsigned pid,float origin[3],float mins[3],float maxs[3],float rot[3][3]);
 int (*aw_chim_place_shift)(unsigned pid,const float *d,int relink);
 int (*aw_chim_place_turn)(unsigned pid,const float *d,float *now);
 int (*aw_chim_place_origin)(unsigned pid,float *out);
@@ -347,6 +348,78 @@ static void chim_mode(void){
         sv.num_edicts=5;
     }
     printf("chim ok\n");
+}
+
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: a hinged door measured by its leaf as it stands now (AW_HingedDoorBox), for
+ * dbg interact and dbg tp id (aw_interact.c measure, aw_tpplaces.c measure_box). They measured a room's hinged door by
+ * its placement's drawn box, the square the room grows round the hinge to hold every pose (chim_room.c): in Andrano
+ * Ancestral Tomb (map ri8c361151ce, Interior, base game) the door 332329 (in_velothismall_ndoor_01, hinge at local
+ * 656 1217 3312, closed yaw 90) has its leaf at x 624..656, y 1215..1217, z 3312..3360 (its model read from the NIF
+ * and placed by the record) and that square at x 624..688, y 1185..1249; the player stood at local 678 1243 3328,
+ * facing SW 221, tilt -24 (v0.0.74-dev5), inside the square and beside the doorway, and was told he stood 0 from the
+ * door. The CHIM
+ * hook's matrix here is the yaw one ChimChunks_PlaceModel gives a record turned by its yaw alone (the real hook on a
+ * frame's and a room's placement: tests/aga_chim_world_test.c door and roomdoor). */
+static const char *leaf_table=
+    "AWHD1\n"
+    "W doors/d0123456789abcdef.wav 0.5 1.2\n"
+    "W doors/dfedcba9876543210.wav 0.25 0.9\n"
+    "B 0 1 Door\n"
+    "D 100 0 0 0\n"
+    "D 332329 0 0 0\n";
+static float leaf_yaw,leaf_origin[3]={656,1217,3312};
+static const float leaf_mins[3]={-2,0,0},leaf_maxs[3]={0,32,48};   /* its model's own bounds about the hinge */
+static int leaf_turn(unsigned pid,float yaw){assert(pid==11);leaf_yaw=yaw;return 1;}
+static int leaf_model(unsigned pid,float origin[3],float mins[3],float maxs[3],float rot[3][3]){
+    float s=(float)sin(leaf_yaw*M_PI/180),c=(float)cos(leaf_yaw*M_PI/180);
+    if(pid!=11)return 0;
+    VectorCopy(leaf_origin,origin);VectorCopy(leaf_mins,mins);VectorCopy(leaf_maxs,maxs);
+    rot[0][0]=c;rot[0][1]=-s;rot[0][2]=0;rot[1][0]=s;rot[1][1]=c;rot[1][2]=0;rot[2][0]=rot[2][1]=0;rot[2][2]=1;
+    return 1;
+}
+/* the upright box round the measured one (aw_listbox_rules.c AW_BoxBounds' rule) */
+static void leaf_bounds(unsigned reference,float lo[3],float hi[3]){
+    float centre[3],axis[3][3],r;int j,k;
+    assert(AW_HingedDoorBox(reference,centre,axis));
+    for(j=0;j<3;j++){
+        for(r=0,k=0;k<3;k++)r+=(float)fabs(axis[k][j]);
+        lo[j]=centre[j]-r;hi[j]=centre[j]+r;
+    }
+}
+static int at_box(const float lo[3],const float hi[3],float x0,float y0,float z0,float x1,float y1,float z1){
+    return fabs(lo[0]-x0)<.01f && fabs(lo[1]-y0)<.01f && fabs(lo[2]-z0)<.01f &&
+           fabs(hi[0]-x1)<.01f && fabs(hi[1]-y1)<.01f && fabs(hi[2]-z1)<.01f;
+}
+static void leaf_box_mode(void){
+    float lo[3],hi[3],yaw=90,radius,centre[3],axis[3][3],spot[2]={678,1243},dx,dy;int k;
+    table=leaf_table;setup();AW_HingedDoorInit();
+    /* an edict door (door_mode's: x 0..4, y 0..32, z 0..48 about its hinge at the origin, closed yaw 0) */
+    AW_HingedDoorMapBegin();AW_HingedDoorSpawn();
+    leaf_bounds(100,lo,hi);assert(at_box(lo,hi,0,0,0,4,32,48));
+    assert(AW_HingedDoorUse());tick(.1,10);assert(edicts[1].v.angles[1]==-90);
+    leaf_bounds(100,lo,hi);assert(at_box(lo,hi,0,-4,0,32,0,48));            /* opened: along x, y -4..0 */
+    assert(!AW_HingedDoorBox(200,centre,axis) && !AW_HingedDoorBox(0,centre,axis));   /* no door row, no reference */
+    /* the tomb's door, a room's placement */
+    aw_chim_door_yaw=leaf_turn;aw_chim_door_clip=NULL;aw_chim_door_model=leaf_model;
+    AW_HingedDoorMapBegin();
+    radius=(float)sqrt(32*32+2*2);   /* chim_chunks.c ChimChunks_HingeRadius: the record box's farthest corner */
+    assert(AW_HingedDoorPlacement(11,332329,leaf_origin,radius,&yaw) && yaw==90);leaf_yaw=yaw;
+    leaf_bounds(332329,lo,hi);
+    printf("door 332329 closed: x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f\n",lo[0],hi[0],lo[1],hi[1],lo[2],hi[2]);
+    assert(at_box(lo,hi,624,1215,3312,656,1217,3360));
+    /* where the player stood: inside the square (x 624..688, y 1185..1249), outside the leaf, its nearest corner 34
+     * off on the level, within the door's reach 56 (aw_interact.h AW_IX_DOOR_REACH) */
+    for(k=0;k<2;k++)assert(spot[k]>=leaf_origin[k]-radius && spot[k]<=leaf_origin[k]+radius);
+    assert(spot[0]>hi[0] && spot[1]>hi[1]);
+    dx=spot[0]-hi[0];dy=spot[1]-hi[1];assert(sqrt(dx*dx+dy*dy)<35 && sqrt(dx*dx+dy*dy)>33);
+    /* opened by a script's Activate (its lock 0): the leaf turns about its hinge, the measure with it */
+    assert(AW_HingedDoorActivate(332329));tick(.1,10);assert(leaf_yaw==0);
+    leaf_bounds(332329,lo,hi);assert(at_box(lo,hi,654,1217,3312,656,1249,3360));
+    /* without the CHIM hook, or out of the map: not measured (the tools fall back to the room's box) */
+    aw_chim_door_model=NULL;assert(!AW_HingedDoorBox(332329,centre,axis));
+    aw_chim_door_model=leaf_model;AW_HingedDoorMapBegin();assert(!AW_HingedDoorBox(332329,centre,axis));
+    aw_chim_door_yaw=NULL;aw_chim_door_model=NULL;
+    printf("leafbox ok\n");
 }
 
 /* The census hall door (172860, "chargen door hall": lock level 100, no key,
@@ -1237,6 +1310,7 @@ int main(int argc,char **argv){
     if(!strcmp(argv[1],"locks")){locks_mode();return 0;}
     if(!strcmp(argv[1],"kept")){kept_mode();return 0;}
     if(!strcmp(argv[1],"way")){way_mode();return 0;}
+    if(!strcmp(argv[1],"leafbox")){leaf_box_mode();return 0;}
     if(!strcmp(argv[1],"table"))table_mode();
     else if(!strcmp(argv[1],"badtable"))bad_table_mode();
     else if(!strcmp(argv[1],"door"))door_mode();

@@ -932,6 +932,85 @@ static void thrown_apart(void)
     assert(AW_EfxDrawApart(NULL,two,2,1,&v,1,NULL,0,NULL)==0 && AW_EfxDrawApart(&table,two,0,0,&v,1,NULL,0,NULL)==0);
 }
 
+/* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 (v0.0.76): the puffs' width, the saved setting aw_puff_width (aw_efx.h
+ * AW_EfxPuffWidthSet). With 1, the default, a puff is what it was before the setting: its width bit for bit the formula
+ * of before (puff_rules: the smoke loop's of before v0.0.72), its frame and place unchanged, its level the rule of
+ * before (old_level, as aw_efx_rules.c had it), so it draws the same pixels. With 2 the same puffs are twice as wide, bit
+ * for bit, and nothing else of them changes; a faint (steam) puff covers 112 of 256 in the first half of its life; the
+ * plumes and the bubbles are exactly as with 1. Any other value is 1. The setting did not exist before: this does not
+ * build on the old code. */
+static int old_level(int frame,int frames,int faint){return !faint && frame*2<frames?AW_EFX_SEE_66:AW_EFX_SEE_33;}
+static void puff_width_setting(void)
+{
+    static const double clocks[]={0,0.016,0.5,1.7,9.99,123.456,86399.9};
+    static const float at[3]={40,0,-4};
+    static const int others[]={0,-1,3,4,100};
+    static aw_efx_sprite_t narrow[AW_EFX_SPRITES_MAX],wide[AW_EFX_SPRITES_MAX];
+    static unsigned char narrow_pixels[W*H];
+    aw_efx_view_t v;aw_efx_count_t c1,c2;int c,d,i,n,m,frames,frame,faint;
+    assert(AW_EfxPuffWidth()==1);                                   /* the default */
+    for(i=0;i<(int)(sizeof others/sizeof others[0]);i++){AW_EfxPuffWidthSet(others[i]);assert(AW_EfxPuffWidth()==1);}
+    AW_EfxPuffWidthSet(2);assert(AW_EfxPuffWidth()==2);
+    AW_EfxPuffWidthSet(1);assert(AW_EfxPuffWidth()==1);
+    assert(AW_EFX_SEE_44==112);
+    /* the levels: 1 the rule of before for every frame; 2 the same but the steam's first half */
+    for(frames=1;frames<=8;frames++)
+        for(frame=0;frame<frames;frame++)
+            for(faint=0;faint<2;faint++){
+                AW_EfxPuffWidthSet(1);
+                assert(AW_EfxPuffLevel(frame,frames,faint)==old_level(frame,frames,faint));
+                AW_EfxPuffWidthSet(2);
+                assert(AW_EfxPuffLevel(frame,frames,faint)==(faint && frame*2<frames?AW_EFX_SEE_44:old_level(frame,frames,faint)));
+            }
+    AW_EfxPuffWidthSet(1);
+    /* the smoke design's three puffs: with 1 the formula of before, bit for bit; with 2 twice as wide, nothing else */
+    for(c=0;c<(int)(sizeof clocks/sizeof clocks[0]);c++){
+        memset(narrow,0,sizeof narrow);memset(wide,0,sizeof wide);  /* the drawing's own fields of the last round */
+        AW_EfxPuffWidthSet(1);
+        n=AW_EfxEmit(&table,1,at,NULL,1.0f,clocks[c],5,narrow,AW_EFX_SPRITES_MAX);
+        AW_EfxPuffWidthSet(2);
+        m=AW_EfxEmit(&table,1,at,NULL,1.0f,clocks[c],5,wide,AW_EFX_SPRITES_MAX);
+        assert(n==3 && m==3);
+        for(i=0;i<3;i++){
+            float t=old_age(clocks[c],2.0f,i,5),scale=1.0f+t*1.5f,width=45*0.25f*scale,twice=width*2.0f;
+            assert(!memcmp(&narrow[i].width,&width,sizeof width) && narrow[i].frame==2+old_frame(t));
+            assert(!memcmp(&wide[i].width,&twice,sizeof twice));
+            assert(!memcmp(wide[i].org,narrow[i].org,sizeof wide[i].org));   /* place, frame, kind: the same */
+            assert(wide[i].frame==narrow[i].frame && wide[i].kind==narrow[i].kind && wide[i].blend==narrow[i].blend);
+        }
+        /* drawn: with 1 the pixels the sprites of the formula of before draw; with 2 more of the view is covered */
+        AW_EfxPuffWidthSet(1);
+        memset(narrow,0,sizeof narrow);memset(wide,0,sizeof wide);
+        n=AW_EfxEmit(&table,1,at,NULL,1.0f,clocks[c],5,narrow,AW_EFX_SPRITES_MAX);
+        for(i=0;i<n;i++){
+            float t=old_age(clocks[c],2.0f,i,5);
+            wide[i]=narrow[i];wide[i].width=45*0.25f*(1.0f+t*1.5f);wide[i].frame=2+old_frame(t);
+        }
+        clear();view(&v,0);memset(&c1,0,sizeof c1);
+        AW_EfxDraw(&table,narrow,n,&v,AW_EFX_PIXELS,&c1);
+        memcpy(narrow_pixels,pixels,sizeof pixels);
+        clear();memset(&c2,0,sizeof c2);
+        AW_EfxDraw(&table,wide,n,&v,AW_EFX_PIXELS,&c2);
+        assert(!memcmp(narrow_pixels,pixels,sizeof pixels) && c1.visited==c2.visited && c1.pixels==c2.pixels);
+        AW_EfxPuffWidthSet(2);
+        memset(wide,0,sizeof wide);
+        m=AW_EfxEmit(&table,1,at,NULL,1.0f,clocks[c],5,wide,AW_EFX_SPRITES_MAX);
+        clear();memset(&c2,0,sizeof c2);
+        AW_EfxDraw(&table,wide,m,&v,AW_EFX_PIXELS,&c2);
+        assert(c2.visited>c1.visited);
+    }
+    /* the plumes and the bubbles: the same at either width, byte for byte */
+    for(d=0;d<3;d+=2)
+        for(c=0;c<(int)(sizeof clocks/sizeof clocks[0]);c++){
+            memset(narrow,0,sizeof narrow);memset(wide,0,sizeof wide);
+            AW_EfxPuffWidthSet(1);n=AW_EfxEmit(&table,d,at,NULL,1.0f,clocks[c],3,narrow,AW_EFX_SPRITES_MAX);
+            AW_EfxPuffWidthSet(2);m=AW_EfxEmit(&table,d,at,NULL,1.0f,clocks[c],3,wide,AW_EFX_SPRITES_MAX);
+            assert(n>0 && n==m && !memcmp(narrow,wide,sizeof narrow));
+        }
+    AW_EfxPuffWidthSet(1);
+    printf("puff width: 1 as before, 2 twice as wide ok\n");
+}
+
 int main(void)
 {
     table_rules();
@@ -944,6 +1023,7 @@ int main(void)
     a_whole_emitter_drawn();
     version_two_rules();
     thrown_apart();
+    puff_width_setting();
     printf("aga_efx_test: ok\n");
     return 0;
 }

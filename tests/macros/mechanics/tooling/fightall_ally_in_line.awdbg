@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The automatic fight command fights three foes with an ally beside them and never stands still or strikes the ally: Huleeya follows the player in the Black Shalk Cornerclub while the three thugs attack
+#% title: Fight all with an ally near
 #% feature: tooling
 #% register: FIGHTALL-SWINGS-THROUGH-ALLY-74, FIGHTALL-ALLY-IN-LINE-STALL-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

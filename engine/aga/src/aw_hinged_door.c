@@ -684,6 +684,30 @@ int AW_HingedDoorPose(unsigned reference,float *amount,int *dir,int *held){
     }
     return 0;
 }
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (aw_hinged_door.h). Read only. */
+int AW_HingedDoorBox(unsigned reference,float centre[3],float axis[3][3]){
+    int i,j,k,index;hd_door_t *d;edict_t *e;float origin[3],mins[3],maxs[3],rot[3][3],mid[3],half[3],s,c;
+    if(!reference || !sv.active)return 0;
+    for(i=0;i<placed_count && placed[i].ref!=reference;i++);
+    if(i==placed_count)return 0;
+    d=&placed[i];
+    if(d->edict){
+        e=EDICT_NUM(d->edict);index=(int)e->v.modelindex;
+        if(e->free || index<=0 || index>=MAX_MODELS || !sv.models[index])return 0;
+        VectorCopy(e->v.origin,origin);VectorCopy(sv.models[index]->mins,mins);VectorCopy(sv.models[index]->maxs,maxs);
+        Q_SinCosDeg(e->v.angles[1],&s,&c);   /* the table sine, never the C library's (ENGINE-FPU-UNIMPL-31) */
+        rot[0][0]=c;rot[0][1]=-s;rot[0][2]=0;rot[1][0]=s;rot[1][1]=c;rot[1][2]=0;rot[2][0]=rot[2][1]=0;rot[2][2]=1;
+    }else if(!aw_chim_door_model || !aw_chim_door_model(d->pid,origin,mins,maxs,rot))return 0;
+    for(k=0;k<3;k++){
+        if(!(maxs[k]>=mins[k]))return 0;
+        mid[k]=(mins[k]+maxs[k])*.5f;half[k]=(maxs[k]-mins[k])*.5f;
+    }
+    for(j=0;j<3;j++){
+        centre[j]=origin[j]+rot[j][0]*mid[0]+rot[j][1]*mid[1]+rot[j][2]*mid[2];
+        for(k=0;k<3;k++)axis[k][j]=rot[j][k]*half[k];
+    }
+    return 1;
+}
 /* Object state (v0.0.51, aw_mwhost.c sets it; NULL without the scripts): 1 when a script that reads OnActivate
  * takes the use of the door REFERENCE (the original's rule); it opens on the script's Activate. */
 int (*aw_hinged_intercept)(unsigned reference);

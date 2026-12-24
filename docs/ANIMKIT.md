@@ -1,6 +1,6 @@
 # Animation kit
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -12,6 +12,13 @@ _Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
   - [The animation stage (MiniWind)](#the-animation-stage-miniwind)
 - [Morrowind's groups: wired and not wired yet](#morrowinds-groups-wired-and-not-wired-yet)
 - [Every group hooked up](#every-group-hooked-up)
+  - [The wander idles](#the-wander-idles)
+  - [Sneaking by a script](#sneaking-by-a-script)
+  - [An NPC's spell stance](#an-npcs-spell-stance)
+  - [Why an NPC never jumps](#why-an-npc-never-jumps)
+- [Every mode of the original](#every-mode-of-the-original)
+  - [The first report](#the-first-report)
+  - [The report after the groups were hooked up](#the-report-after-the-groups-were-hooked-up)
 - [Walk or run: the rules and their sources](#walk-or-run-the-rules-and-their-sources)
 - [Actor animation coverage table](#actor-animation-coverage-table)
   - [Placed actor census](#placed-actor-census)
@@ -81,8 +88,9 @@ and female ones. The builder appends the file's groups to `progs/humanoid.awsk` 
 115 frames), built from your own game data like the rest of the table, and the NPC's model names the view
 `progs/humanoid.awsk|d`, or `progs/humanoid.awsk|d|f` for a woman: her own file's groups first, then the female
 ones, then the common ones. The original picks a standing NPC's idle by the eight idle chances of its wander
-package. The dancers' `idle9` chance is 80 against 20 or less, so they loop the dance while they stand (the
-entity's `aw_idle_base` and `aw_idle_count`). Yakov's is 5 against 40, so he stands as before.
+package, and so does the game (below, "The wander idles"). The dancers' `idle9` chance is 80 against 20 or less, so
+the dance is most of what they play; between two idles, and with the packages off, they loop the dance (the
+entity's `aw_idle_base` and `aw_idle_count`). Yakov's is 5 against 40, so he dances only now and then.
 `dbg animkit play idle9` (or `d:idle9` on any humanoid) plays the dance. The files the table appends are listed
 in `tools/skeletal_actor.py` (`OWN_ANIMATIONS`). An NPC naming a file that is not listed plays the common table. The carried weapon and shield hang on the table's weapon and shield bones (the item tag
 `AWTS1` beside the model: the item models, the two bone indices and the actor's scale).
@@ -200,8 +208,58 @@ starts no swing under a draw, so it never struck. A draw that is no longer shown
 sends) no longer holds the fight either. `dbg animkit pick` shows the table: how many places are in use, the actors
 driven and left past it in this send, the most in one send, and how often a fighter took a resident's place.
 
-Some groups wait for a caller from other work: the wander idles need the package chances from the ambient tables, a
-cast needs an NPC that casts (the spell effects work), sneaking needs MWScript's `ForceSneak`, NPCs do not jump yet,
+### The wander idles
+
+A resident with a Wander package plays `idle2` to `idle9` by its record's eight idle chances, as OpenMW's
+`aiwander.cpp` picks them: when it stands and its idle has ended, every idle rolls 0 to 100 and the highest roll at or
+under its chance wins, all of it only with the chance `fIdleChanceMultiplier` (0.75); the winner plays once, and when
+it is over the next is rolled. A woman's own `idle4` and `idle5` and a dancer's `idle9` play before the common ones.
+An idle the actor's table lacks is never tried again (OpenMW's bad idles). The builder stores the roll's exact
+distribution per set of chances ([NPC_PATHFINDING.md](NPC_PATHFINDING.md)), so the engine draws one number.
+
+Since v0.0.76 an NPC a script turned into a werewolf plays the werewolf's own `idle2` to `idle9`, on the table its
+body is drawn with, and its idle ends when that group is over (before, its package stepped its own body's idle frames
+and the werewolf it is drawn as stood on its first idle, ACTOR-ANIM-GROUPS-NEVER-PLAYED-76). `dbg animkit pick`
+counts those idles, and `chim actors ambient` counts them with the choices made again while a just-turned NPC had
+not yet been drawn as the werewolf.
+
+### Sneaking by a script
+
+Since v0.0.76 an NPC a script's `ForceSneak` holds sneaking plays the sneak gaits and `idlesneak` by its motion and
+the weapon it has drawn (`sneakforward`, `sneakleft1h`, `sneakback2c` ...; no turning on the spot while it sneaks), as
+OpenMW's character rules play an actor whose sneak stance is on, never in water. Its walk is the sneak's, the walk
+times `fSneakSpeedMultiplier` (0.75), as the original's walk speed takes it; a creature's walk keeps its speed, as in
+the original. `ClearForceSneak` ends it, and the flag is kept in saved games. Four scripts of the masters call it, the
+lookout's on Fargoth for his night walk to his hiding place among them. Before, the flag counted only for the
+detection rules and the actor walked upright. `dbg animkit pick` shows the sneak of the NPC under the crosshair and whether a script's `ForceSneak` holds it.
+
+### An NPC's spell stance
+
+Since v0.0.76 an NPC or creature whose next action in a fight is a spell or a magic item readies the spell first, as
+OpenMW's fight readies it (the spell's draw state): it puts its weapon away (its group's put-away), raises its hands
+(`spellcast` equip), stands in `idlespell`, turns on the spot with `spellturnleft` and `spellturnright`, and walks or
+runs with `idlespell` on its upper body over the gait of its legs. It casts only once the spell is up, by the first
+effect's range (`spellcast` self, touch or target), and when its next action is a blow or a shot it lowers the spell
+(`spellcast` unequip) and draws its weapon again before it strikes. The weapon leaves its hand at its put-away's
+detach key and comes back at the draw's attach key; the shield stays on its arm. A werewolf never readies a spell.
+Before, an NPC cast from its weapon's stance with the weapon in its hand, and nothing readied, held or lowered the
+spell. `dbg combat` counts the weapons put away for the stance and the reactions held while a stance comes round.
+
+The same upper-body rule now holds for every stance of an NPC whose gait serves the legs only (the crossbow's
+one-handed gait too): its standing group stays on the torso and arms while it moves, as the player's body has done
+since v0.0.71.
+
+### Why an NPC never jumps
+
+The jump groups of a person's table (`jump`, `jumphh`, `jump1h`, `jump2c`, `jump2w`) stay unplayed by NPCs on
+purpose. No actor of the original jumps by its own behaviour: at an obstacle its walk side-steps or opens a door, its
+fight never jumps, and an NPC jumps only while a script's `ForceJump` or `ForceMoveJump` holds it (read in OpenMW
+0.53, `obstacle.cpp`, `aicombat.cpp`, `character.cpp`). No script of Morrowind, Tribunal or Bloodmoon uses either
+of the two, so in the game as shipped no NPC jumps, and AmiWind does the same. The script host keeps `ForceJump` and
+`ForceMoveJump` for the player only; an NPC's jump under them is left for a script that asks for it. The player's
+body plays the jump groups.
+
+Some groups wait for a caller from other work: an NPC jumps only under a script (above),
 and the inventory poses are the player's (`pickprobe` too, which the player plays since v0.0.73). Their entry points are in the engine
 (`engine/aga/src/aw_animpick.h`) and the console reaches them now:
 
@@ -211,7 +269,8 @@ and the inventory poses are the player's (`pickprobe` too, which the player play
 | `dbg animkit pick on` / `off` | Every group by state, or the kit's groups only (not saved). |
 | `dbg animkit pick cast self` / `touch` / `target` | The NPC under the crosshair casts. |
 | `dbg animkit pick sneak on` / `off` | It sneaks (the sneak gaits and `idlesneak`). |
-| `dbg animkit pick idle C2 C3 C4 C5 C6 C7 C8 C9` | Its wander idle chances (0 to 100 each). |
+| `dbg animkit pick idle C2 C3 C4 C5 C6 C7 C8 C9` | Its wander idle chances (0 to 100 each), for an actor the console tries them on (a resident's own package plays its record's). |
+| `dbg animkit modes` / `modes all` / `modes player` / `modes 1p` / `modes play` | Every animation mode of the original checked against the target's table, the player's third-person body or the first-person hands (v0.0.76; [below](#every-mode-of-the-original)). |
 | (creatures) | A creature on its own table attacks with one of its own `attack1`..`attackN` (`swimattackN` in water), start to stop, as the original picks a creature's attack; hits and deaths take a random `hitN` / `deathN` of its table (v0.0.57). Since v0.0.70-dev6 the fight rolls which of the groups its table has it plays, the group's number gives the blow's type and damage (`attack1` chop, `attack2` slash, `attack3` thrust), and the swing is timed by that group, its blow at the group's `hit` key or its start, as in the original (before, the picture's group and the damage were rolled apart, and every attack took the first one's time). |
 | `dbg animkit tables` | The animation tables' bytes: index blocks, frames held against frames on disk (v0.0.57). |
 | `dbg animkit tables paged` / `whole` | Frames read when posed (the default) or the whole file in one block, for the next table loaded. |
@@ -253,6 +312,76 @@ crossbow move on the plain or one-handed group with their standing group on the 
 fallback), and a draw, swing or put-away over a gait, a jump or a sneak plays on the upper body only. The table per
 stance and weapon: [THIRD_PERSON.md](THIRD_PERSON.md#every-stance-one-mapping-v0071). The non-player actors are
 unchanged, but for a turn on the spot, which now also plays its lead-in once and then its loop keys.
+
+## Every mode of the original
+
+Since v0.0.76 every animation mode a character has in the original is checked, in play and on a build's tables
+(ANIM-ALL-CHARACTERS-57). A mode is a group, or a section inside one: each attack (chop, slash, thrust; a shot), each
+cast by its range, each draw and put-away. The list is `config/anim-modes.json`: the 139 groups of the original's
+humanoid file (base_anim.nif) as 165 modes, 129 of them in its first-person file (base_anim.1st.nif), and the 61
+states the original plays a creature in; each with its family, the state that plays it, the original files that have
+its group, and for the first person the hands' pose for it. It is the engine's own list (`AW_PickModes`,
+`aw_animpick_rules.inc`, built from the same rules as the group choice above): the gate test
+`tests/test_anim_modes.py` holds the two equal row for row, and its C part (`tests/aga_animmodes_test.c`) proves every
+mode's state plays its own group on a full table and the fallbacks on a beast's, a creature's and a table without a
+section's key.
+
+| Command | What it does |
+|---|---|
+| `dbg animkit modes` | Every mode of the original against the table of the actor under the crosshair (with none, the player's third-person body), each by the group the game plays for its state: present; falls back to another group (a run that becomes the walk, a beast's fourth death that becomes one of its three); its group without the section's key; or missing. One line for each mode that is not present, then the counts by family and `Animation modes: N present, N fall back, N without the key, N missing, of N.` A creature that is not two-legged is checked against a creature's states and its own groups only, as the game looks them up. |
+| `dbg animkit modes all` | The same, with every mode on its own line. |
+| `dbg animkit modes player` | The player's third-person body, whatever is under the crosshair. |
+| `dbg animkit modes 1p` | The first-person hands: each mode of the original's first-person file, with the hands' stance and pose for it (idle, draw, lower, the swing) or "no first-person pose". |
+| `dbg animkit modes play` | The check, then every group of the target's table in turn, as `dbg animkit cycle`. |
+
+Cost: only while typed: nothing a frame, nothing allocated, no command or setting of its own (a word of
+`dbg animkit`; [DEBUG_COST.md](performance/DEBUG_COST.md)).
+
+The build side: `python3 tools/anim_modes.py report <run folder> --data <game data> --markdown modes.md [--json
+modes.json] [--check]` checks every table of a build's run folder against the list, per kind of character: an NPC, an
+Argonian or Khajiit, a woman's and the dancers' own groups, the player in third and in first person, the werewolf in
+both, and every creature model of the three masters. For each it lists the modes its original has, those its table
+holds, those the game does not play yet (the callers still to come, from `tools/anim_coverage.py` above), and the gap
+list; for a creature also the groups of its original files that no state of the original plays. `--check` fails when
+a mode the original has is missing from its table (its group, or the section's key). `python3 tools/anim_modes.py original --data <game data>` checks the
+list's source groups against the game data (names only are read). The playtest macro
+`mechanics/animation/anim_modes_check` runs the check on the player in both views, on NPCs and on creatures at known
+places.
+
+### The first report
+
+On the v0.0.76-dev2 build:
+
+- An NPC, an Argonian or Khajiit, a woman's and the dancers' own groups, the player in third person and the werewolf
+  in third person: every mode of the original is in the tables. In the tables but not played yet: an NPC's wander
+  idles (`idle2` to `idle9`), sneaking, jumps, the spell stance (`idlespell`, `spellturnleft`, `spellturnright`) and
+  casting; the inventory picture's poses (the player's too).
+- The player in first person: the hands pose 34 of the 129 modes of the original's first-person file: each stance's
+  idle, draw, put-away and one swing (the chop, or the shot, or the cast). No gaits, turns or jumps, no slash or thrust
+  swing, no block, hit, knockdown, knockout or storm pose. The werewolf in first person: 4 of 44.
+- Creatures: every creature model's table holds all the groups of its original files and their sections (a cast's
+  range where its files have it), but for the storm atronach (a
+  baked model of the few kit groups: its skeletal table was refused at the build), and two models with no table in the
+  run (the god Vivec's and the werewolf creature record's; how they are drawn in play is not checked here). The horkers'
+  files have `swimdeath2` and `swimdeath3`, which no state of the original plays.
+
+### The report after the groups were hooked up
+
+The same v0.0.76-dev2 tables, with the callers of v0.0.76 (the wander idles of a turned NPC, a script's sneak, an
+NPC's spell stance): the modes in the tables that the game does not play yet, by kind of character.
+
+| Kind | Before | After | Played now | Still not played |
+|---|---|---|---|---|
+| An NPC | 47 | 10 | the wander idles `idle2` to `idle9` (8), the sneak gaits and `idlesneak` (21), the casts by range (5), `idlespell` (1), `spellturnleft` and `spellturnright` (2) | the jumps (5, [why](#why-an-npc-never-jumps)), `pickprobe` (1, the player's), the inventory picture's poses (4, the player's) |
+| An Argonian or Khajiit | 47 | 10 | the same | the same |
+| A woman's own groups | 2 | 0 | `idle4`, `idle5` | none |
+| The dancers' own group | 1 | 0 | `idle9` | none |
+| The player in third person | 12 | 12 | none | the wander idles (8: the original's player stands with `idle`), the inventory picture's poses (4) |
+| The werewolf in third person | 19 | 2 | the wander idles (8), the sneak gaits and `idlesneak` (9) | `jump`, `jumphh` (2) |
+
+This is what the engine's callers reach, read from the code (`tools/anim_coverage.py`); seeing each group play is the
+playtest macro `mechanics/animation/npc_groups_in_play`: a person in Seyda Neen at her wander idles, Fargoth sneaking
+under the console's `ForceSneak`, and a hostile caster readying, holding and casting its spell.
 
 ## Walk or run: the rules and their sources
 

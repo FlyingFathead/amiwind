@@ -19,8 +19,10 @@
 # maps/sncourt, which the map condition does not read). Stage ring: Fargoth's ring (the Engraved Ring of Healing, ring_keley) taken by the courtyard barrel's own
 # use. Stage captain (a road of one leg): the captain's door back in. Stage duties: Sellus Gravius in his window, asked
 # Morrowind (his greeting takes the papers and names it), then his duties: A1_1_FindSpymaster 1, the package for Caius
-# Cosades and the directions. Stage release (a road of one leg): the census office's door into Seyda Neen. Not seen in
-# play yet: the use outcome dbg interact reads at the barrel (the ring is read in the inventory after it). Each door
+# Cosades and the directions. Stage release (a road of one leg): the census office's door into Seyda Neen. Seen in
+# play in v0.0.76-dev2: the barrel's use is the opening's own rule, the ring added at the use and then its script's
+# box (CharGen_ring_keley), so the use's done line reads message box (QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76; the ring
+# is read in the inventory after it). Each door
 # leg ends by its scene (until map MAP, each try's done line, a second and the load inside it: quests/main/
 # seg_door_leg's form), never on the done line alone, which a failed walk prints too.
 echo ladder yard: leg 1 of 1, out of the back room into the courtyard

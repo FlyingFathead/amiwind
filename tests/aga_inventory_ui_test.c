@@ -279,6 +279,9 @@ static int wk_worn(void *c,const char *id){(void)c;return AW_InventoryEquipped(&
 static const char *wk_notice(void *c){(void)c;return AW_InventoryWindowNotice();}
 static const char *wk_cast_answer(void *c){const char *a=cast_answer;(void)c;cast_answer=NULL;return a;}
 static const char *wk_use_key(void *c){(void)c;return wk_use_name;}
+/* the reader as the word asks it: the book test_read last opened (aw_reader.c AW_ReaderOpenId) */
+static const char *wk_reading(void *c){(void)c;return read_calls?read_id:NULL;}
+static int fighting;static int test_in_combat(void){return fighting;}
 static void wk_key(int k){AW_WorldUIKey(k,1);AW_WorldUIKey(k,0);}
 static void wk_press(void *c,int which){
     static const int codes[]={0,K_HOME,K_UPARROW,K_DOWNARROW,K_ENTER,K_TAB,0,K_ESCAPE};(void)c;
@@ -290,7 +293,7 @@ static void wk_fill(aw_winkeys_inventory_t *w){
     memset(w,0,sizeof(*w));wk_said[0]=0;
     w->rows=wk_rows;w->row=wk_row;w->selected=wk_selected;w->category=wk_category;w->kind=wk_kind;w->box=wk_box;
     w->carried=wk_carried;w->worn=wk_worn;w->notice=wk_notice;w->use_key=wk_use_key;w->press=wk_press;w->say=wk_say;
-    w->cast_answer=wk_cast_answer;
+    w->cast_answer=wk_cast_answer;w->reading=wk_reading;
     wk_use_code=AW_InventoryWindowUseKey(wk_use_name,sizeof(wk_use_name));
 }
 /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the alchemy glue's use as aw_alchemy.c use_item answers it (a carried piece of
@@ -830,8 +833,20 @@ int main(void){
         use_refused=0;AW_InventoryOpen();wk_fill(&w);
         assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"misc_skooma",1)==AW_WINKEYS_REFUSED && strstr(wk_said,"not carried: misc_skooma"));
         assert(!AW_InventoryActive() && key_dest==key_game);
+        /* BOOK-PICTURE-MARKER-SHOWN-67: a book read with the window's own use key: in a fight the window's line and the
+         * window kept (refused, then closed), else its reading closes the window and the reader opens it (test_read) */
+        aw_worldui_in_combat=test_in_combat;fighting=1;read_calls=0;AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"E Book",1)==AW_WINKEYS_REFUSED && !read_calls && !AW_InventoryActive());
+        assert(strstr(wk_said,"inventory: use: REFUSED: the window refused: e_book (\"E Book\"): \"You cannot read during "
+                              "battle.\" (the use key E): the inventory window stayed open, nothing was opened in the reader"));
+        fighting=0;AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"E Book",1)==AW_WINKEYS_DONE && read_calls==1 && !strcmp(read_id,"e_book"));
+        assert(!strcmp(wk_said,"inventory: use: done: 1 e_book (\"E Book\") with the inventory window's own keys (row 4 of 6, "
+                               "All; E), carried 1 -> 1; the reader opened it; the inventory window closed\n"));
+        assert(!AW_InventoryActive() && key_dest==key_game && AW_StateGet(&aw_state,AW_ITEM,"e_book")==1);
+        aw_worldui_in_combat=NULL;
         aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;aw_worldui_werewolf=NULL;kinds_mode=0;
-        puts("dbg inventory use and equip over the window's own code: drunk, put on, eaten, a scroll cast, refused by kind; the shut window's reasons");
+        puts("dbg inventory use and equip over the window's own code: drunk, put on, eaten, a scroll cast, a book read, refused by kind; the shut window's reasons");
     }
     /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the inventory says what an alchemy row's Use does, from the one word table
      * (aw_inventory.c AW_InventoryItemActionWord): a potion "Drink", an ingredient "Eat", a piece of apparatus "Alchemy",

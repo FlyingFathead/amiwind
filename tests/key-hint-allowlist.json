@@ -1,6 +1,6 @@
 {
  "format": "AmiWind key hint allowlist 1",
- "count": 24,
+ "count": 26,
  "files": {
   "aw_arena.c": [
    "Enter: rematch  S: same seed",
@@ -34,7 +34,9 @@
   "aw_recorder.c": [
    " - Ctrl+R: record",
    " - Ctrl+R: record macro %s",
-   "Ctrl+R: close the window first"
+   "Ctrl+B: no segments in a macro",
+   "Ctrl+R: close the window first",
+   "the one saved last; mark or Ctrl+B: a benchmark segment begins or ends)\\n"
   ]
  },
  "why": {
@@ -42,6 +44,6 @@
   "aw_facetrack.c": "a debug tool (dbg facetrack): its fixed leave key Ctrl+X, not bindable",
   "aw_gallery.c": "a debug tool (the NPC gallery, dbg npcgallery): its own hotkeys, taken as fixed key codes by its key handler, not bindable",
   "aw_photo.c": "a debug tool (dbg photomode): its fixed Ctrl+F and Ctrl+H, not bindable",
-  "aw_recorder.c": "a debug tool (the gameplay recorder): its fixed Ctrl+R, not bindable"
+  "aw_recorder.c": "a debug tool (the gameplay recorder): its fixed Ctrl+R, and Ctrl+B for a benchmark segment while it records (aw_segment_rules.h), not bindable"
  }
 }

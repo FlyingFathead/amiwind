@@ -188,13 +188,33 @@ class ChimUnitKeyTests(unittest.TestCase):
             # (mesh-stair: stair collision method 1's mesh worker runs the same converter, CHIM-STAIR-COLLISION-MESH-47;
             # mesh-method2: a hand-made mesh's worker runs it too for the collision and the faces,
             # MODEL-REPLACEMENT-OBJ-67; mesh-floor, mesh-stair-floor: the floor-room rule's workers run the same
-            # converter and its collision_pieces, BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75)
-            self.assertEqual(changed, ['hull-surface', 'mesh', 'mesh-floor', 'mesh-method2', 'mesh-stair',
-                                       'mesh-stair-floor'])
+            # converter and its collision_pieces, BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75; mesh-extent: the surface
+            # route's mesh worker runs it too, ENGINE-SURFACE-EXTENT-67; mesh-roof: the room roof rule's worker runs
+            # the same converter, ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76)
+            self.assertEqual(changed, ['hull-surface', 'mesh', 'mesh-extent', 'mesh-floor', 'mesh-method2',
+                                       'mesh-roof', 'mesh-stair', 'mesh-stair-floor'])
             terrain = (root / 'tools/chim/terrain.py').read_text(encoding='utf-8')
             (root / 'tools/chim/terrain.py').write_text(
                 insert_after_docstring(terrain, 'def terrain_unit(', '    unused_probe = 1'), encoding='utf-8')
             self.assertNotEqual(keys()['terrain'], after['terrain'])
+
+    def test_the_surface_route_reaches_no_default_kind(self):
+        """The surface route (tools/surface_extent.py, ENGINE-SURFACE-EXTENT-67) runs on kinds of its own: no
+        default kind's key reaches the module, so a default build keeps every unit key; each of its kinds reaches it
+        and at least everything its default kind reaches."""
+        own = {k for k in units.CODE_ENTRIES if k in ('mesh-extent', 'texture-texel') or k.endswith('-extent')}
+        self.assertEqual(sorted(own), sorted(['mesh-extent', 'texture-texel', 'variant-extent', 'variant-placed-extent',
+                                              'tiles-extent', 'tiles-placed-extent', 'tiles-budget-extent',
+                                              'tiles-budget-placed-extent']))
+        for kind in units.CODE_ENTRIES:
+            with self.subTest(kind=kind):
+                files = set(units.unit_code_key(kind)['files'])
+                if kind in own:
+                    self.assertIn('tools/surface_extent.py', files)
+                    base = 'mesh' if kind == 'mesh-extent' else 'texture' if kind == 'texture-texel' else kind[:-7]
+                    self.assertLessEqual(set(units.unit_code_key(base)['files']), files)
+                else:
+                    self.assertNotIn('tools/surface_extent.py', files)
 
     def test_every_kind_has_a_certain_reach(self):
         for kind in units.CODE_ENTRIES:

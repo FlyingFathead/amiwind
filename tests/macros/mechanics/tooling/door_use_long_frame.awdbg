@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A door use whose load takes a long frame is reported as used: the Black Shalk Cornerclub's door to Vivec's Foreign Quarter Lower Waistworks, walked to and used, reads door used and the player arrives
+#% title: Door use, long load frame
 #% feature: tooling
 #% register: INTERACT-DOOR-WINDOW-LONG-FRAME-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

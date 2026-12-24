@@ -143,6 +143,7 @@ int AW_OpeningStoryHidden (void);
  * defined here so the host tests of the streamer link without it. */
 int (*aw_chim_door_yaw)(unsigned pid, float yaw);
 int (*aw_chim_door_clip)(unsigned pid, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *trace);
+int (*aw_chim_door_model)(unsigned pid, float origin[3], float mins[3], float maxs[3], float rot[3][3]);
 int (*aw_chim_place_shift)(unsigned pid, const float *d, int relink);
 int (*aw_chim_place_turn)(unsigned pid, const float *d, float *now);
 int (*aw_chim_place_origin)(unsigned pid, float *out);
@@ -2583,6 +2584,7 @@ void Chim_Init (void)
 #endif
 	aw_chim_door_yaw = ChimChunks_DoorYaw;
 	aw_chim_door_clip = ChimChunks_DoorClip;
+	aw_chim_door_model = ChimChunks_DoorModel;	/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 */
 	aw_chim_place_shift = ChimMovers_Shift;		/* chim_room.c, WORLD-BUTTONS-62 */
 	aw_chim_place_turn = ChimMovers_Turn;	aw_chim_view_reach = ViewReach;
 	aw_chim_place_origin = ChimMovers_Origin;	/* WORLD-BUTTONS-62 round two: the console's GetPos */

@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The Dark Brotherhood's hideout found in Old Mournhold, kept: a quicksave and its load, TR_DBHunt read back at 1, the waypoint save db_hideout
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 384.1 -70.2 190.7 facing 0 tilt 0 ref 24794 object active_dbhideout
+#% expect: map ri4dd2560bad; journal TR_DBHunt = 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage dbhkept of quests/tribunal/from_mournhold_arrived_to_db_hideout: the journal over a
+# quicksave and its load (JOURNAL-QUEST-SAVE-CHECK-74), read back by dbg quest; the save the run keeps is the waypoint
+# save db_hideout, the start of the next Tribunal rung (the hideout's assassins and Dandras Vules).
+echo ladder dbhkept: the hideout found, kept over a quicksave and its load, TR_DBHunt read back at 1
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map ri4dd2560bad
+assert journal TR_DBHunt = 1
+dbg quest TR_DBHunt
+waitfor line "(TR_DBHunt): stage " timeout 10
+dbg levelup
+waitfor line "Level " timeout 10
+assert health > 0

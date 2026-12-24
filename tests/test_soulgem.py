@@ -557,8 +557,11 @@ class SoulGemSourceTests(unittest.TestCase):
         self.assertIn('if(victim==sv_player && (AW_VanishFlags(sv_player)&FL_GODMODE))return;', cast_it)
         # the round's own item source (MAGIC-STAT-EFFECTS-IN-RULES-72): a second hit by the same kind renews, as
         # OpenMW's item casts do (activespells.cpp addToSpells)
-        self.assertIn('int src=AW_EffectsItemSource(id,item);\n'
-                      '        for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)\n'
+        # (since v0.0.76 each range's area effects burst around the one struck after it lands:
+        # MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76, tests/test_magic_parity.py AreaBurstTests)
+        self.assertIn('int src=AW_EffectsItemSource(id,item);vec3_t at;\n'
+                      '        VectorCopy(victim->v.origin,at);\n'
+                      '        for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++){\n'
                       '            if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,src,cost)>0)landed++;',
                       cast_it)
         self.assertIn('aw_combat_shot_enchant=shot_enchant;', body(cast, 'void AW_CastFrame(void){'))

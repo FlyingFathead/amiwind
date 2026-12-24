@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Apelles Matius walked to in Ebonheart and asked about the Dark Brotherhood, the mainland and Asciene Rane (TR_DBAttack 50), then Goodbye
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vivec_city exterior tribunal cell "1,-13" region "Ascadian Isles Region" local -4788.8 -2066.0 296.9 global 13612.8 -100424.0 1187.7 facing 263 tilt 0 ref 7294 object "apelles matius"
+#% expect: map vivec_city; journal TR_DBAttack = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage apelles of quests/tribunal/from_db_guard_word_to_mournhold (the entry walks the
+# road up from Ebonheart's docks before it, stage ebonroad). What the master says (Tribunal.esm, NPC apelles matius, placed in Ebonheart, cell 1,-13, reference 7294 of Tribunal.esm, the game's
+# reference 4201598, wander 512): his Greeting 1 at TR_DBAttack 10 to 39 (INFO 412032117100752489) names the Dark
+# Brotherhood; his "Dark Brotherhood" at TR_DBAttack 10 to 99 (INFO 14927322571589216857) names the mainland; his "the
+# mainland" (INFO 2738313961397317087) names Asciene Rane and the transport to Mournhold; his "Asciene Rane" (INFO
+# 1392327964637821771, no condition): Journal TR_DBAttack 50. Each topic is followed by the link in the answer before it.
+echo ladder apelles: Apelles Matius in Ebonheart asked about the Dark Brotherhood, the mainland and Asciene Rane, the index 50
+waitfor alive "apelles matius" timeout 30
+assert map vivec_city
+assert journal TR_DBAttack = 30
+dbg interact ref 4201598 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided link:dark_brotherhood
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided link:the_mainland
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided link:asciene_rane
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal TR_DBAttack = 50 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save yagrum_boots: back up through the Corprusarium to Divayth Fyr, the boots given and his potion drunk before his eyes, the corprus cured, kept over corprus_cured
+#% title: The corprus cure
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

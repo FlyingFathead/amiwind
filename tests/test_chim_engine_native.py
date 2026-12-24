@@ -985,6 +985,15 @@ class ChimWorldTests(unittest.TestCase):
         out = self.run_world(['roomsight'], placed=True, room=True, sight=True)[0]
         self.assertIn('roomsight ok', out)
 
+    def test_a_placed_rock_or_plant_is_ground_for_a_marked_tree_card(self):
+        # TREE-VIEW-FLOAT-38: chim_room.c ChimRoom_FloraGround, which the renderer asks about a placed model by a marked
+        # tree card's foot: 1 for a model with a flora name by the builder's rule (tools/chim/frame_map.py
+        # flora_wall_model), 0 for any other, -1 for an entity that is no placement's or a name not read yet; each
+        # model's name read once a map, at most two a frame (tests/aga_flora_ground_frame_test.c draws the rest).
+        for placed in (False, True):
+            out = self.run_world(['floraground'], placed=placed, sight=True)[0]
+            self.assertIn('floraground ok', out)
+
     def test_a_room_placement_a_script_names_turns_and_answers_its_own_collision(self):
         # MWSCRIPT-ROTATE-NO-ENTITY-59 / MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70): a room placement no table
         # lists, named by a script (chim_room.c ChimRoom_Adopt through aw_chim_place_adopt): found once a load by its

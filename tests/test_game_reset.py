@@ -210,7 +210,8 @@ class CensusTypeAmiwind(unittest.TestCase):
         self.assertIn('if(until->_float<sv.time+seconds)until->_float=(float)(sv.time+seconds);', face)
         world = (ROOT / 'engine' / 'aga' / 'qc' / 'world.qc').read_text(encoding='utf-8')
         idle = world[world.index('void() aw_npc_idle'):]
-        self.assertIn('if (time < self.aw_face_until) {', idle)
+        # (an opening role's person is never turned against its scripted walk: OPENING-SHIP-DOCK-ACTORS-ROLE-EXCLUDED-69)
+        self.assertIn('if (time < self.aw_face_until && !(self.aw_intro_role && self.aw_moving)) {', idle)
         self.assertIn('changeyaw();', idle[:idle.index('if (time < self.aw_next_poll) return;')])
         self.assertIn('if(field(e,"aw_face_until",0)>sv.time){', code('aw_ambient.c'))
 

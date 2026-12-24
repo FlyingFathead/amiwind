@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From sarethi_vote: on foot to three Redoran councilors in their manors, Hlaren Ramoran, Garisa Llethri and Brara Morvayn, each naming the player Hortator after Athyn Sarethi's vote
+#% title: Three Redoran councilors
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

@@ -25,6 +25,7 @@
 #include "aw_miniwind.h"
 #include "aw_testbox.h"
 #include "amiwind_version.h"
+#include "aw_shotlog.h"   /* AW_ScreenPalette: a test shot in the colours seen (DBG-SCREENSHOT-READING-PALETTE-76) */
 void WritePCXfile(char *filename,byte *data,int width,int height,int rowbytes,byte *palette);
 void D_EnableBackBufferAccess(void);
 void D_DisableBackBufferAccess(void);
@@ -158,7 +159,7 @@ static void shot_command(void){
     if(com_gamedir[0] && com_gamedir[strlen(com_gamedir)-1]=='/')com_gamedir[strlen(com_gamedir)-1]=0;
 #endif
     D_EnableBackBufferAccess();
-    WritePCXfile(name,vid.buffer,vid.width,vid.height,vid.rowbytes,host_basepal);
+    WritePCXfile(name,vid.buffer,vid.width,vid.height,vid.rowbytes,AW_ScreenPalette());
     D_DisableBackBufferAccess();
     strcpy(com_gamedir,saved);
     Con_Printf("Test shot: AWTEST:%s\n",name);

@@ -1025,8 +1025,10 @@ static void bodies_update(void)
             s=ent->effects&AW_EF_ALIAS_SCALE?ent->aw_sprite_scale:1;
             *p=*ent;p->model=c->model;p->frame=frame;
             p->effects|=AW_EF_ALIAS_SCALE;p->aw_sprite_scale=s*c->weight;p->aw_alias_zscale=s*c->height;
-            /* its death pose lies by itself: a stand-in's roll (aw_combat.c, a fighter without death frames) is not its */
-            if(lie)p->angles[ROLL]=0;
+            /* its death pose lies by itself: a stand-in's roll (aw_combat.c, a fighter without death frames: 90) is not
+             * its; a body laid along a slope keeps its own roll (CORPSE-SINKS-INTO-GROUND-70, aw_corpse_rest.c lay: at
+             * most the walkable slope, 46 degrees) */
+            if(lie && p->angles[ROLL]>60 && p->angles[ROLL]<120)p->angles[ROLL]=0;
             ent_original[p-ents]=ent;ent_face[p-ents].face=(unsigned char)face;ent_face[p-ents].slot=(unsigned char)b->model;
             swapped[swap_count].at=p;swapped[swap_count++].original=ent;cl_visedicts[i]=p;
             if(c->model2){

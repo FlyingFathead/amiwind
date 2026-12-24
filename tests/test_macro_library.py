@@ -195,7 +195,10 @@ class InteriorPlaceRuleTests(unittest.TestCase):
 
     def test_the_fixture_names_its_masters_and_holds_only_rows_of_the_library(self):
         self.assertEqual(self.doc['format'], 'AmiWind place refs 1')
-        self.assertEqual(set(self.doc['game_data']), {'Morrowind.esm'})
+        # the masters its rows' references come from (Tribunal.esm too since the Tribunal ladder's rooms)
+        self.assertEqual(set(self.doc['game_data']),
+                         {self.pr.MASTERS[pl.get('game', 'base')] for _, _, pl in self.pr.interior_rows()})
+        self.assertIn('Morrowind.esm', self.doc['game_data'])
         used = {'%d %s' % (pl['ref'], pl['cell']) for _, _, pl in self.pr.interior_rows()}
         self.assertEqual(set(self.entries), used)
 
@@ -663,6 +666,39 @@ class RefusalTests(unittest.TestCase):
                            "'no_such_command_anywhere' is no console command", 'an until inside an until',
                            'a script inside a script')
 
+    def test_the_script_browsers_titles(self):
+        """DBG-SCRIPT-MENU-PLAYTHROUGH-76: every entry the game's script browser lists (an .awdbg entry that runs alone:
+        no args row, no seg_ name, not a draft, no menu: no) has a title of its own, 3 to 30 characters of plain ASCII
+        without '|'; a macro, a part and a helper with menu: no need none; menu: yes only where the browser lists the
+        entry. The tree's library is held to it; a test's own library when it asks (titles=True)."""
+        body = ['waitfor loaded timeout 10', 'echo macro test']
+
+        def check(f):
+            return ml.Library(ROOT, library=f.dir, titles=True).check()
+        self.assertEqual(check(Fixture(self).add('smoke/t1.awdbg', head(title='A test entry') + body)), [])
+        self.assertRefused(check(Fixture(self).add('smoke/t2.awdbg', head() + body)), 'the script browser lists it',
+                           'a title row')
+        self.assertEqual(check(Fixture(self).add('smoke/t3.awdbg', head(menu='no') + body)), [])
+        self.assertEqual(check(Fixture(self).add('smoke/seg_t4.awdbg', head() + body)), [])
+        self.assertEqual(check(Fixture(self).add('smoke/t5.awdbg', head(args='WHAT') + ['echo $1'])), [])
+        self.assertEqual(check(Fixture(self).add('smoke/t6.awdbg', head(status='draft') + body)), [])
+        self.assertRefused(check(Fixture(self).add('smoke/t7.awdbg', head(args='WHAT', menu='yes') + ['echo $1'])),
+                           'a menu row, but the browser lists only')
+        self.assertRefused(check(Fixture(self).add('smoke/t8.awdbg', head(title='x' * 31) + body)),
+                           'title: 3 to 30 characters')
+        self.assertRefused(check(Fixture(self).add('smoke/t9.awdbg', head(title='One | two') + body)),
+                           'without "|"')
+        self.assertRefused(check(Fixture(self).add('smoke/t10.awdbg', head(menu='maybe') + body)),
+                           "menu: yes or no, not 'maybe'")
+        f = Fixture(self).add('smoke/a1.awdbg', head(title='Same name') + body)
+        f.add('smoke/a2.awdbg', head(title='same NAME') + ['waitfor loaded timeout 10', 'echo other test'])
+        self.assertRefused(check(f), "the title 'same NAME' twice")
+        # a test's own library is not held to the titles unless it asks; the tree's always is
+        self.assertEqual(Fixture(self).add('smoke/t2.awdbg', head() + body).check(), [])
+        self.assertTrue(ml.Library(ROOT).titles)
+        self.assertTrue(ml.menu_listed({'format': 'awdbg', 'name': 'smoke/x', 'header': {}}))
+        self.assertFalse(ml.menu_listed({'format': 'session', 'name': 'smoke/x', 'header': {}}))
+
     def test_a_long_file_is_cut_into_parts_before_its_blocks(self):
         steps = ['echo %d' % i for i in range(60)] + ['if loaded'] + ['echo in %d' % i for i in range(10)] + ['end']
         self.assertEqual(Fixture(self).add('smoke/parts.awdbg', head() + steps).check(), [])
@@ -1084,7 +1120,8 @@ class RunPathTests(unittest.TestCase):
         import engine_smoke
         src = (ROOT / 'tools/engine_smoke.py').read_text(encoding='utf-8')
         self.assertIn("ap.add_argument('--macro'", src)
-        self.assertIn("macro_library.Library().session_text(args.macro, saves=args.saves_in)", src)
+        self.assertIn("lib = macro_library.Library()", src)
+        self.assertIn("lib.session_text(args.macro, saves=args.saves_in, equiv=args.equiv)", src)
         with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()) as shown:
             engine_smoke.main(['--help'])
         self.assertIn('--macro NAME', shown.getvalue())

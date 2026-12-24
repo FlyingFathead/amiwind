@@ -150,6 +150,12 @@ typedef struct {
      * aw_combat_were.h), and what its sheet held before (given back at UndoWerewolf, as the original's actor takes up
      * its best weapon again at its next action; about 48 bytes) */
     unsigned char were;
+    /* ACTOR-FIGHT-WEAPON-NEVER-RERATED-69: 1 for a creature that came into the fight holding a weapon (the builder gave
+     * it one: its record's "weapon and shield" flag, OpenMW hasInventoryStore); a person always weighs its weapons */
+    unsigned char armed;
+    /* ACTOR-LOAD-NOT-COUNTED-66: what its load was last read from (fighter_load): its record's change list, Burden less
+     * Feather on it, its Strength (load_follow reads it again when one of them moved) */
+    unsigned long load_sig;float load_fx,load_str;
     /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): 1 when its record gained or lost a bound weapon (AW_CombatWeighAgain):
      * its weapons are weighed again at its next think. v0.0.74: WORN_AGAIN 1 when it gained or lost a bound armour
      * piece (AW_CombatWornAgain): its sheet takes it at its next think (worn_bound), with what that changed: the armour
@@ -310,16 +316,39 @@ static float fighter_speed(const slot_t *s) {
 }
 /* ACTOR-MECHANICS-USE-STATS-66 row 23 (OpenMW 0.51 mwworld/class.cpp getNormalizedEncumbrance, actor.cpp
  * getEncumbrance): a fighter's own load when it engages: what its live record carries (AW_ActorCarriedWeight) plus
- * Burden less Feather on it, over its Strength x fEncumbranceStrMult; its swings, blocks and speed read it. Once per
- * fight (about one read per inventory entry); an actor without a live record keeps 0, as before. */
+ * Burden less Feather on it, over its Strength x fEncumbranceStrMult; its swings, blocks and speed read it. Read when it
+ * engages and again when one of its parts moved (load_follow; about one read per inventory entry); an actor without a
+ * live record keeps 0, as before. */
+static unsigned long record_sig(const aw_actor_t *a);   /* with the weapons' weighing, below */
+static float load_effects(slot_t *s) {
+    return aw_combat_effect_magnitude?aw_combat_effect_magnitude(s->e,AW_EFFECT_BURDEN)-
+                                      aw_combat_effect_magnitude(s->e,AW_EFFECT_FEATHER):0;
+}
 static void fighter_load(slot_t *s) {
     aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);float load,cap;
     if(!a)return;
     if(!move_rules_set){AW_MoveSettingsDefault(&move_rules);move_rules_set=1;}
     load=AW_ActorCarriedWeight(a);
-    if(aw_combat_effect_magnitude)load+=aw_combat_effect_magnitude(s->e,AW_EFFECT_BURDEN)-aw_combat_effect_magnitude(s->e,AW_EFFECT_FEATHER);
-    cap=AW_ActorStat(a,AWA_ATTRIBUTE+0)*move_rules.fEncumbranceStrMult;
+    s->load_fx=load_effects(s);load+=s->load_fx;
+    s->load_str=AW_ActorStat(a,AWA_ATTRIBUTE+0);s->load_sig=record_sig(a);
+    cap=s->load_str*move_rules.fEncumbranceStrMult;
     s->f.encumbrance=load<=0?0:cap>0?load/cap:1.000001f;
+}
+/* ACTOR-LOAD-NOT-COUNTED-66: its load as it is now, at each think (OpenMW 0.53 reads getNormalizedEncumbrance at every
+ * use: npc.cpp getWalkSpeed, combat.cpp applyFatigueLoss and blockMeleeAttack): read again when a Burden or Feather on it
+ * changed, its Strength changed (a Drain or Fortify, its capacity), or its record's items did (a round shot, an
+ * AddItem); before, it was read once when the fight began, so a Burden cast on a fighter never slowed it. Per think:
+ * two effect sums, its Strength and one pass over its record's change list (record_sig), as the rounds' check reads. */
+static void load_follow(slot_t *s) {
+    aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);
+    if(!a)return;
+    if(load_effects(s)!=s->load_fx || AW_ActorStat(a,AWA_ATTRIBUTE+0)!=s->load_str || record_sig(a)!=s->load_sig){
+        float was=s->f.encumbrance;
+        fighter_load(s);
+        if(readout.value && s->f.encumbrance!=was)
+            Con_Printf("Combat: %s carries a load of %.2f now (Burden less Feather %.0f, Strength %.0f)\n",s->f.name,
+                       (double)s->f.encumbrance,(double)s->load_fx,(double)s->load_str);
+    }
 }
 /* one think's step in whole game units; the fraction carries to the next think so a slow actor keeps its speed */
 static int fighter_step(slot_t *s,float dt) {
@@ -907,6 +936,38 @@ static int placed_dead(edict_t *e) {
 /* OWN: the attacker strikes with a creature's own attacks: its record's attack 1, 2 or 3 (OpenMW mwclass/creature.cpp
  * hit takes them as the chop, slash and thrust types; CREATURE-NIXHOUND-HUMAN-MOVES-67: the readout said "chop", a
  * weapon's word, for a nix-hound's bite) */
+/* PLAYTHROUGH-REPORT-FILES-73: dbg logtofile's combat table (aw_shotlog.c logs/NAME/combat.csv), set while a segment
+ * is open: a blow's fields as the end of one CSV row (attacker, target, attack, outcome, critical, knockdown, damage,
+ * what it took, chance, roll, and what the target had left when the blow's caller gives it), with the readout's lines
+ * on or off. NULL (the default, no segment open): one pointer test a blow. */
+void (*aw_combat_table)(const char *fields);
+static void table_name(char *out,int size,const char *name) {
+    int n=0;const char *c;
+    if(!name)name="";
+    if(!strpbrk(name,",\"\r\n")){snprintf(out,size,"%s",name);return;}
+    out[n++]='"';
+    for(c=name;*c && n<size-3;c++){if(*c=='"')out[n++]='"';out[n++]=(*c=='\r' || *c=='\n')?' ':*c;}
+    out[n++]='"';out[n]=0;
+}
+static void blow_row(const char *who,const char *whom,int attack,int own,const aw_swing_t *s,const aw_fighter_t *left) {
+    static const char *outcome[]={"miss","blocked","fatigue","hit"},*weapon[]={"chop","slash","thrust"},
+                      *beast[]={"attack 1","attack 2","attack 3"};
+    char row[400],a[72],b[72];int n,landed=s->outcome>=AW_HIT_FATIGUE;
+    table_name(a,sizeof a,who);table_name(b,sizeof b,whom);
+    if(s->roll<0 && s->roll!=-2){snprintf(row,sizeof row,"%s,%s,,down,,,,,,,,,,,",a,b);aw_combat_table(row);return;}
+    n=snprintf(row,sizeof row,"%s,%s,%s,%s,%d,%d,%.1f,%s,",a,b,(own?beast:weapon)[attack>=0 && attack<3?attack:0],
+               outcome[s->outcome>=0 && s->outcome<4?s->outcome:0],s->critical?1:0,landed && s->knockdown?1:0,
+               landed?(double)s->damage:0.0,s->outcome==AW_HIT_HEALTH?"health":s->outcome==AW_HIT_FATIGUE?"fatigue":"");
+    if(n<0 || n>=(int)sizeof row)return;
+    if(s->roll==-2)n+=snprintf(row+n,sizeof row-n,",,");   /* no dice */
+    else n+=snprintf(row+n,sizeof row-n,"%ld,%ld,",(long)s->chance,(long)s->roll);
+    if(n<0 || n>=(int)sizeof row)return;
+    if(left && landed)snprintf(row+n,sizeof row-n,"%ld,%ld,%ld,%ld,%s",(long)left->fatigue,(long)left->fatigue_max,
+                               (long)left->health,(long)left->health_max,
+                               left->dead?"dead":left->knocked==2?"out":left->knocked?"down":"standing");
+    else snprintf(row+n,sizeof row-n,",,,,");
+    aw_combat_table(row);
+}
 /* HAND-TO-HAND-NO-HIT-64: LEFT (NULL: none) is the victim's sheet after the blow; a blow that landed then ends with what
  * the victim has left, fatigue and health of their maxima, and whether it is down or out. The fists take fatigue from a
  * standing victim and health only from one that is down (OpenMW 0.51 combat.cpp getHandToHandDamage 478-514), and the
@@ -916,6 +977,7 @@ static void print_swing_at(const char *who,const char *whom,int attack,int own,c
     static const char *outcome[]={"miss","BLOCKED","fatigue","HIT"},*weapon[]={"chop","slash","thrust"},
                       *beast[]={"attack 1","attack 2","attack 3"};
     const char *const *type=own?beast:weapon;
+    if(aw_combat_table)blow_row(who,whom,attack,own,s,left);   /* PLAYTHROUGH-REPORT-FILES-73: off, this test only */
     if(!readout.value)return;
     if(s->roll<0 && s->roll!=-2){Con_Printf("Combat: %s swings at %s (already down)\n",who,whom);return;}
     if(s->roll==-2)Con_Printf("Combat: %s -> %s: no dice %s%s",who,whom,outcome[s->outcome],s->critical?" CRITICAL":"");
@@ -1079,9 +1141,11 @@ static float duration(slot_t *s,int g) {return s->count[g]*s->step[g];}
  * AW_REST_* kind (-1: not now, its model is not in the cache). Asked only while the death plays, when its drawn frame
  * changed, and once more when it has played; never for the stand-in that rolls the standing model over (rolled).
  * body_rest_on: dbg combat bodyrest on/off (not saved; off: the body stays at the height it fell, the method before
- * v0.0.71). Declared here, not in aw_combat.h (the CHIM world stage keys it). */
+ * v0.0.71). Declared here, not in aw_combat.h (the CHIM world stage keys it). body_tilt_on: dbg combat bodytilt on/off
+ * (not saved; v0.0.76: the hook also lays the body along the ground under it, AW_CombatBodyTilt; off: drawn level). */
 int (*aw_combat_body_rest)(edict_t *e,const float base[3],int first,float out[3]);
 static int body_rest_on=1;
+static int body_tilt_on=1;
 #define BODY_REST_KINDS 6     /* aw_corpse_rest.h AW_REST_KINDS (that header is the rules', not linked here) */
 static unsigned long body_rests[BODY_REST_KINDS],body_rest_moves;   /* dbg combat */
 static void body_rest(slot_t *s) {
@@ -1344,6 +1408,35 @@ int AW_CombatWieldType(edict_t *e) {
     if(!s || !s->wield || s->were)return -100;
     return s->f.weapon?s->f.weapon-1:-3;
 }
+/* ---- ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 (v0.0.76): an NPC's spell stance ----
+ * The original readies the spell when an actor's next action is a spell or a magic item, and draws the weapon again
+ * when it is the weapon (OpenMW 0.53 aicombataction.cpp ActionSpell::prepare 50-54, ActionEnchantedItem::prepare 66-75:
+ * the Spell draw state; ActionWeapon::prepare 99-117: the Weapon one; read, not copied). The send plays the change
+ * (aw_animkit.c drive: the put-away, spellcast equip, idlespell, spellturnleft and spellturnright, spellcast unequip)
+ * and no attack or cast starts before it is done (action_turn: AW_AnimKitStanceWaits). A werewolf never: its claws. */
+static int spell_stance(const slot_t *s) {
+    return !s->were && (s->state==S_CAST || (s->act==ACT_SPELL && s->spell>=0) || (s->act==ACT_ITEM && s->mitem>0));
+}
+int AW_CombatSpellStance(edict_t *e);   /* aw_animkit.c drive, which declares it */
+int AW_CombatSpellStance(edict_t *e) {slot_t *s=e?slot_of(e):NULL;return s && spell_stance(s);}
+/* the weapon (the set's first item) out of E's hand while the spell stance is up, from the weapon's put-away
+ * (IN_HAND 0, at its detach key) to its next draw (1, when the draw has no group to play; one that plays puts it back at
+ * its attach key with the shield: AW_CombatItemsInHand). The shield stays on the arm (OpenMW 0.53: the weapon is shown
+ * only in the Weapon draw state, npcanimation.cpp; the carried left unless the weapon type is two-handed,
+ * actoranimation.cpp updateCarriedLeftVisible 161-184; read, not copied). Its model index waits in the set's
+ * item_model, as a draw's does. */
+static unsigned long spell_hands,spell_hands_back;   /* dbg combat */
+void AW_CombatSpellHand(edict_t *e,int in_hand);     /* aw_animkit.c, which declares it */
+void AW_CombatSpellHand(edict_t *e,int in_hand) {
+    slot_t *s=e?slot_of(e):NULL;edict_t *w;
+    if(!s || !(w=s->item[0]) || w->free)return;
+    if(!in_hand && !s->items_held && w->v.modelindex>0){s->item_model[0]=(short)model_index_of(w);w->v.modelindex=0;spell_hands++;}
+    else if(in_hand && !s->items_held && s->item_model[0]>0){
+        if(w->v.modelindex==0)w->v.modelindex=s->item_model[0];
+        s->item_model[0]=0;spell_hands_back++;
+    }
+}
+int AW_AnimKitStanceWaits(edict_t *e,int spell);     /* aw_animkit.c, declared there */
 /* ---- CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72): a body keeps what it died holding ----
  * The original shows a dead actor's weapon in its hand when it died with the weapon drawn, and keeps it there until it
  * is taken from the body's inventory (OpenMW 0.51 mwmechanics/weapontype.cpp getActiveWeapon 17-47: the weapon is shown
@@ -1801,6 +1894,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
     AW_CombatSheathed(e);       /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set still being put away goes (a new draw comes) */
     bodies_drop(e);             /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the set its body kept (shown again below) */
     memset(s,0,sizeof(*s));s->e=e;s->f=start;s->f.aware=1;s->passive=(unsigned char)passive;
+    s->armed=(unsigned char)(start.weapon!=0);   /* ACTOR-FIGHT-WEAPON-NEVER-RERATED-69 */
     s->ranged_item=s->wield_item=-1;   /* ARENA-RANGED-NO-AMMO-69: read with its rounds (ammo_read) */
     s->think=e->v.think;s->nextthink=e->v.nextthink;e->v.nextthink=0;    /* its QuakeC idle stops */
     if(!layout){
@@ -2057,12 +2151,14 @@ void (*aw_combat_hit_attempt)(struct edict_s *attacker,struct edict_s *victim);
 int (*aw_combat_friendly_blow)(struct edict_s *victim,int melee);
 static unsigned long friendly_blows;
 /* The NPC struck at its hit key: resolve against the player. */
+/* ACTOR-LOAD-NOT-COUNTED-66: what one attack costs in fatigue, with the load (aw_combat_rules.c, declared there) */
+float AW_CombatAttackFatigue(const aw_combat_settings_t *s,const aw_fighter_t *a,float strength);
 static void npc_strike(slot_t *s,edict_t *p) {
     aw_swing_t out;float dz,gap=gap_to(s->e,p,&dz),reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;int mapped;
     float dzr=reach+((AW_AmbientFlags(s->e)&AW_AMBIENT_FLYER)?64:0);   /* a flyer strikes from above the eyes (the engage check's allowance) */
     you.health=p->v.health;
     if(gap>reach || dz>dzr || dz<-dzr || you.dead){
-        s->f.fatigue-=aw_combat_settings.fFatigueAttackBase+(s->f.weapon?s->f.weight*s->strength*aw_combat_settings.fWeaponFatigueMult:0);
+        s->f.fatigue-=AW_CombatAttackFatigue(&aw_combat_settings,&s->f,s->strength);
         totals.npc_swings++;totals.npc_misses++;swing_sounds(NULL,NULL,0,s->were);
         if(readout.value)Con_Printf("Combat: %s swings, out of reach\n",s->f.name);
         return;
@@ -2173,7 +2269,7 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
     edict_t *p=player();
     if(v->f.dead)return;
     if(gap>reach || dz>reach || dz<-reach){
-        s->f.fatigue-=aw_combat_settings.fFatigueAttackBase+(s->f.weapon?s->f.weight*s->strength*aw_combat_settings.fWeaponFatigueMult:0);
+        s->f.fatigue-=AW_CombatAttackFatigue(&aw_combat_settings,&s->f,s->strength);
         return;
     }
     hit_attempt(s->e,v->e);   /* the action loop (v0.0.74): its blow reached the actor it fights */
@@ -2187,7 +2283,7 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
     v->f.aware=1;actor_strikes++;
     if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0,s->were);
     if(out.outcome!=AW_HIT_MISS && out.outcome!=AW_HIT_BLOCKED)actor_hits++;
-    if(readout.value)print_swing(s->f.name,v->f.name,s->attack,s->f.creature==1,&out);
+    if(readout.value || aw_combat_table)print_swing(s->f.name,v->f.name,s->attack,s->f.creature==1,&out);
     /* the victim fights back (OpenMW onHit: the attacked actor takes the attacker as its target) unless it fights
      * the player */
     if(!v->f.dead && v->target_num && v->target_num!=(short)NUM_FOR_EDICT(s->e) && !actor_target(v))
@@ -2438,13 +2534,6 @@ static void hit_effects(edict_t *e,aw_fighter_t *f){
     f->sanctuary=(unsigned char)(sanctuary<0?0:sanctuary>100?100:sanctuary);   /* getEvasion: at most 100 */
     f->unseen=AW_CombatUnseen(&aw_combat_settings,aw_combat_effect_magnitude(e,AW_EFFECT_CHAMELEON),
                               aw_combat_effect_magnitude(e,AW_EFFECT_INVISIBILITY));
-}
-/* MAGIC-SHIELD-NOT-IN-FLEE-RATING-72: the weapon rating a fighter weighs against fleeing with its own Shield now
- * (weaponpriority.cpp vanillaRateWeaponAndAmmo reads getArmorRating, which adds it; aw_combat_rules.c
- * AW_CombatAntiFleeRating); the Shield was read only at a blow */
-static float weapon_anti_flee(slot_t *s){
-    if(aw_combat_effect_magnitude){short shield=effect_rounded(s->e,AW_EFFECT_SHIELD);s->f.armor_magic=(short)(shield>0?shield:0);}
-    return AW_CombatAntiFleeRating(&aw_combat_ai,&s->f);
 }
 /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: a blow or a shot of the attacker AE (sheet A) landed (a hit or a block) on VE: each
  * Fire, Lightning and Frost Shield VE bears hurts the attacker (OpenMW 0.53 combat.cpp applyElementalShields 352-413,
@@ -2714,7 +2803,8 @@ static void player_strike(edict_t *p) {
     s=t?slot_of(t):NULL;
     totals.player_swings++;
     if(!s || s->f.dead || gap>reach){
-        if(!((int)p->v.flags&FL_GODMODE))you.fatigue-=aw_combat_settings.fFatigueAttackBase;   /* god mode: attacks are free */
+        /* god mode: attacks are free; else the swing's whole cost, its load and its weapon's weight included */
+        if(!((int)p->v.flags&FL_GODMODE))you.fatigue-=AW_CombatAttackFatigue(&aw_combat_settings,&you,player_strength());
         totals.player_misses++;you_store(p);swing_sounds(NULL,NULL,1,aw_move_werewolf);
         if(s && !s->f.dead){enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;}
         /* HAND-TO-HAND-NO-HIT-64: a swing that meets no one in reach is no hit and no miss (OpenMW 0.51 npc.cpp hit
@@ -2814,6 +2904,15 @@ static void player_strike(edict_t *p) {
  * swing's start or the best attack; the third-person body plays its keys (aw_view.c, WEAPONS-57). */
 int AW_CombatPlayerAttackType(void) {
     return best_cvar.value?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
+}
+/* ATTACK-TYPE-ANIMS-62 (v0.0.76): what chose the swing's attack, for its line (aw_view.c, dbg camera swings): the
+ * movement at the swing's start (-1..1, FWD and SIDE) and 1 when the best attack chose it instead (not in aw_combat.h:
+ * the CHIM world stage keys that header; aw_view.c declares it) */
+int AW_CombatSwingChoice(float *fwd,float *side);
+int AW_CombatSwingChoice(float *fwd,float *side) {
+    if(fwd)*fwd=pv.move_fwd;
+    if(side)*side=pv.move_side;
+    return best_cvar.value!=0;
 }
 /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the share for the swing that starts now: a ranged weapon's release key when it is
  * known (aw_combat_shot_release), else the punch's hit moment (a melee blow, or the key not known yet) */
@@ -3156,6 +3255,12 @@ extern int AW_FxParticles(const float at[3],int count,float spread,const float v
  * and at each weighing; per think of a fighter that ran dry, one look at its record's change list in memory. */
 #define CARRIED 64
 #define AI_RANGE_MELEE_WEAPON_MULT 5.0f   /* fAIRangeMeleeWeaponMult, the masters' game setting (prepare_combat.py, 5) */
+/* ACTOR-RANGED-RATING-MELEE-REACH-74, COMBAT-FLEE-RULE-PARTIAL-66 (aw_combat_rules.c, declared there) */
+float AW_CombatMaxAttackDistance(const aw_combat_settings_t *s,int weapon,float reach,float ammo_speed,int spell,
+                                 float spell_speed,int werewolf,float were_mod);
+float AW_CombatAntiFleeRatingAmmo(const aw_combat_ai_t *a,const aw_fighter_t *f,int ammo_max,int enemy_swimming,
+                                  float range_mult);
+int AW_CombatFleeRunsOn(float trigger,float gap,int sight);
 float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
                           const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
                           int beyond,int wet,float condition,float resist);   /* aw_combat_rules.c, declared there */
@@ -3254,20 +3359,41 @@ static void wield_set(slot_t *s,int item) {
     if(!AW_ItemsWield(s->e,s->item,item==s->ranged_item?-2:item))wield_unseen++;   /* no model of it: drawn empty */
 }
 static void shot_aim_point(edict_t *t,vec3_t out);   /* below, with the shot */
-/* S weighs its weapons against P (prepareNextAction's weapon part): the best rounds of each type, then every weapon it
- * carries; the best above 0 goes on its sheet and into its hand, none = hand to hand */
-static void rerate(slot_t *s,edict_t *p) {
-    int items[CARRIED],counts[CARRIED],n,i,best=-1,arrow_i=-1,bolt_i=-1,beyond,wet,bound=-1;int equipped[CARRIED];
+/* ACTOR-RANGED-RATING-MELEE-REACH-74, COMBAT-FLEE-RULE-PARTIAL-66: the greatest attack distance (game units) of S's
+ * enemy P now, the player or the actor it fights (aw_combat_rules.c AW_CombatMaxAttackDistance, getMaxAttackDistance):
+ * by the weapon on its sheet, an actor's spell when that is its action, its werewolf form. Not counted: the player's
+ * readied magic (the engine's ready state is the magic layer's) and a round's own speed (every round of the masters
+ * flies at 1). */
+static float enemy_attack_distance(slot_t *s,edict_t *p) {
+    slot_t *v=s->target_num?actor_target(s):NULL;int were=s->target_num?were_of(p):aw_move_werewolf;
+    if(v)return AW_CombatMaxAttackDistance(&aw_combat_settings,v->f.weapon,v->f.reach,1,v->act==ACT_SPELL && v->spell>=0,1,
+                                           were,were_distance_mod);
+    return AW_CombatMaxAttackDistance(&aw_combat_settings,you.weapon,you.reach,1,0,1,were,were_distance_mod);
+}
+/* ACTOR-FIGHT-WEAPON-NEVER-RERATED-69: the weighing of S's weapons against P (OpenMW 0.53 aicombataction.cpp
+ * prepareNextAction 202-229, weaponpriority.cpp rateAmmo 146-165 and rateWeapon 22-144): what it carries (N entries,
+ * its live record's or its record's own list), the best round of each type, then every weapon with its best round;
+ * BEST the one that rates best above 0 (-1 none: hand to hand), TOP its rating; a bound weapon its record holds goes
+ * first. HELD the row in its hand (the one it took up, else its sheet's; -1 none), HELD_IN 1 when its list holds it. */
+typedef struct {
+    int n,best,arrow_i,bolt_i,bound,held,held_in;float top;aw_item_t chosen;
+    int items[CARRIED],counts[CARRIED],equipped[CARRIED];
+} weigh_t;
+static weigh_t weighing;   /* one weighing at a time (about 800 bytes, kept off the stack) */
+static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {
+    int *items=w->items,*counts=w->counts,*equipped=w->equipped,n,i,best=-1,arrow_i=-1,bolt_i=-1,beyond,wet,bound=-1,held;
     float arrow=0,bolt=0,r,top=0,dz,melee=ai_ok && aw_combat_ai.fAIMeleeWeaponMult>0?aw_combat_ai.fAIMeleeWeaponMult:2;
     aw_actor_t *live;aw_item_t it,chosen;vec3_t at;
-    const char *what;
     /* the enemy the weapons are weighed against: the player, or (ACTOR-SHOTS-ONLY-AT-PLAYER-69) the actor it fights */
     slot_t *foe_slot=s->target_num?actor_target(s):NULL;const aw_fighter_t *foe=foe_slot?&foe_slot->f:&you;
     memset(&chosen,0,sizeof(chosen));
-    rerates++;
     n=carried(s,&live,items,counts,equipped,CARRIED);
     s->inv_sig=record_sig(live);
-    beyond=gap_to(s->e,p,&dz)>=AW_CombatReach(&aw_combat_settings,foe)*SCALE;   /* beyond the enemy's reach */
+    /* ACTOR-RANGED-RATING-MELEE-REACH-74: beyond the enemy's greatest attack distance (rateWeapon 55), where a ranged
+     * weapon rates with fAIRangeMeleeWeaponMult; it was the enemy's melee reach, so an archer facing an archer weighed
+     * its bow as out of reach */
+    beyond=gap_to(s->e,p,&dz)>=enemy_attack_distance(s,p)*SCALE;
+    held=s->wield_item>=0?s->wield_item:s->wield?-1:sheet_weapon(s,live);
     VectorCopy(s->e->v.origin,at);at[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
     wet=AW_AmbientInWater(at);
     if(foe_slot)shot_aim_point(p,at);
@@ -3286,21 +3412,37 @@ static void rerate(slot_t *s,edict_t *p) {
     for(i=0;i<n && bound<0;i++)
         if(equipped[i] && counts[i]>0 && AW_ActorIsBoundItem(items[i]) && AW_ActorItem(items[i],&it) && it.kind==AWK_WEAPON &&
            it.type<=11 && (it.type!=9 || arrow_i>=0) && (it.type!=10 || bolt_i>=0)){bound=best=i;chosen=it;rerate_bound++;}
+    if(bound>=0){   /* its rating, weighed against its potions and spells as any weapon's */
+        r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&chosen,-1,arrow,bolt,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,
+                              wet,1,foe->resist_normal/100.0f);
+        top=r>0?r:0;
+    }
     for(i=0;i<n && bound<0;i++){
         float condition=1;
         if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type>11)continue;
-        if(items[i]==s->wield_item && s->f.weapon && s->f.weapon_health_max>0)condition=s->f.weapon_health/s->f.weapon_health_max;
+        if(items[i]==held && s->f.weapon && s->f.weapon_health_max>0)condition=s->f.weapon_health/s->f.weapon_health_max;
         r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,-1,arrow,bolt,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
                               condition,foe->resist_normal/100.0f);
         if(r>top){top=r;best=i;chosen=it;}
     }
+    w->n=n;w->best=best;w->arrow_i=arrow_i;w->bolt_i=bolt_i;w->bound=bound;w->held=held;w->top=top;w->chosen=chosen;
+    w->held_in=0;
+    for(i=0;i<n;i++)if(items[i]==held && counts[i]>0)w->held_in=1;
+    return n;
+}
+/* S takes up what the weighing W chose (ActionWeapon::prepare, aicombataction.cpp: the weapon and its round equipped;
+ * none: hand to hand): on its sheet and into its hand. DECIDED 1 at a decision (next_action), 0 when its rounds ran out
+ * or a bound weapon came (rerate). */
+static void weapons_take(slot_t *s,const weigh_t *w,int decided) {
+    const int *items=w->items,*counts=w->counts;int best=w->best,arrow_i=w->arrow_i,bolt_i=w->bolt_i,bound=w->bound;
+    aw_item_t chosen=w->chosen;const char *what;
     s->ammo_known=1;s->ammo_item=-1;s->ammo_left=0;s->ammo_chop[0]=s->ammo_chop[1]=0;
     if(best<0){
         bare_hands(s);wield_set(s,-1);rerate_fists++;
         what=s->f.creature?"it puts its weapon away and fights with its own attacks":
              "it puts its weapon away and fights hand to hand";
     }else{
-        float health=items[best]==s->wield_item?s->f.weapon_health:-1;
+        float health=items[best]==w->held?s->f.weapon_health:-1;
         (void)AW_CombatCreatureWeapon(&s->f,&chosen);
         if(health>=0)s->f.weapon_health=health;          /* the weapon in the hand keeps its wear */
         if(chosen.type<=8){rerate_melee+=bound<0;what="it takes up its";}
@@ -3320,10 +3462,40 @@ static void rerate(slot_t *s,edict_t *p) {
     if(readout.value){
         char id[32];
         if(best<0 || !AW_ActorItemId(items[best],id,sizeof(id)))id[0]=0;
-        if(bound>=0)Con_Printf("Combat: %s holds the bound weapon its spell gave it: %s\n",s->f.name,id[0]?id:"?");
+        if(decided && bound<0)
+            Con_Printf("Combat: %s weighs its weapons and %s%s%s (rating %.1f)\n",s->f.name,
+                       best<0?"fights ":"takes up its ",best<0?(s->f.creature?"with its own attacks":"hand to hand"):
+                       id[0]?id:"weapon",best>=0 && AW_COMBAT_RANGED(s->f.weapon)?" to shoot":"",(double)w->top);
+        else if(bound>=0)Con_Printf("Combat: %s holds the bound weapon its spell gave it: %s\n",s->f.name,id[0]?id:"?");
         else if(what)Con_Printf("Combat: %s is out of ammunition: %s%s%s\n",s->f.name,what,id[0] && best>=0?" ":"",best>=0?id:"");
         else Con_Printf("Combat: %s takes up its %s (%d rounds)\n",s->f.name,id[0]?id:"ranged weapon",s->ammo_left);
     }
+}
+/* S weighs its weapons against P and takes up the best: out of rounds, a bound weapon come or gone */
+static void rerate(slot_t *s,edict_t *p) {rerates++;(void)weapons_weigh(s,p,&weighing);weapons_take(s,&weighing,0);}
+/* 1 when the weighing W chose another weapon than the one in S's hand (or the fists while it holds one) */
+static int weapon_changes(const slot_t *s,const weigh_t *w) {
+    return w->best<0?s->f.weapon!=0:w->items[w->best]!=w->held;
+}
+/* MAGIC-SHIELD-NOT-IN-FLEE-RATING-72: the weapon rating a fighter weighs against fleeing with its own Shield now
+ * (weaponpriority.cpp vanillaRateWeaponAndAmmo reads getArmorRating, which adds it); the Shield was read only at a
+ * blow. COMBAT-FLEE-RULE-PARTIAL-66 (MECHANICS_PARITY row 16): the weapon the weighing W chose with its round
+ * (prepareNextAction 226: vanillaRateWeaponAndAmmo of the winner and its ammunition; aw_combat_rules.c
+ * AW_CombatAntiFleeRatingAmmo), W NULL the one in its hand with the rounds it has; against an enemy P in the water a
+ * ranged weapon's chop counts 0. A bow's round and the ranged multiplier were left out. */
+static float weapon_anti_flee(slot_t *s,edict_t *p,const weigh_t *w){
+    aw_fighter_t f;int ammo=-1,k;aw_item_t rnd;
+    if(aw_combat_effect_magnitude){short shield=effect_rounded(s->e,AW_EFFECT_SHIELD);s->f.armor_magic=(short)(shield>0?shield:0);}
+    f=s->f;
+    if(w){
+        if(w->best<0)f.weapon=0;
+        else{
+            (void)AW_CombatCreatureWeapon(&f,&w->chosen);
+            k=w->chosen.type==9?w->arrow_i:w->chosen.type==10?w->bolt_i:-1;
+            if(k>=0 && AW_ActorItem(w->items[k],&rnd))ammo=rnd.damage[1];
+        }
+    }else if((f.weapon==10 || f.weapon==11) && s->ammo_left>0)ammo=s->ammo_chop[1];
+    return AW_CombatAntiFleeRatingAmmo(&aw_combat_ai,&f,ammo,p && AW_AmbientInWater(p->v.origin),AI_RANGE_MELEE_WEAPON_MULT);
 }
 /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): the bound armour S's record wears now, on its sheet. Its record wears a bound
  * piece it carries in the piece's slot (aw_actorstate.h AW_ActorBoundSlots; OpenMW 0.53 spelleffects.cpp addBoundItem
@@ -3468,7 +3640,7 @@ static void shot_fire(slot_t *s,edict_t *p) {
     /* the round leaves the live record (a save keeps it), or is counted spent for a fighter without one */
     if((a=AW_MwscriptActorOf(s->e,NULL))!=NULL){if(s->ammo_item>=0)(void)AW_ActorRemoveItem(a,s->ammo_item,1);s->inv_sig=record_sig(a);}
     else if(s->ammo_item>=0)spent_add(s,s->ammo_item);
-    s->f.fatigue-=aw_combat_settings.fFatigueAttackBase+s->f.weight*s->strength*aw_combat_settings.fWeaponFatigueMult;
+    s->f.fatigue-=AW_CombatAttackFatigue(&aw_combat_settings,&s->f,s->strength);   /* with its load (releaseArrow 119) */
     totals.npc_swings++;shot_sound(s->e,s->f.weapon,1);   /* the release: bowShoot, crossbowShoot, a throw's swish */
     if(readout.value)Con_Printf("Combat: %s shoots (%d left)\n",s->f.name,s->ammo_left);
 }
@@ -3585,7 +3757,7 @@ static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned cha
            AW_ActorAddItem(a,s->ammo_item,1))shots_kept++;
         charm_dead=shot_charm(s->e,v->e,&v->f,&before);   /* ENCHANTING-61: the round's Cast When Strikes */
     }
-    if(readout.value)print_swing(s->f.name,v->f.name,0,s->f.creature==1,&out);
+    if(readout.value || aw_combat_table)print_swing(s->f.name,v->f.name,0,s->f.creature==1,&out);
     fights_it=s->target_num==(short)NUM_FOR_EDICT(v->e);
     if(fights_it && !v->f.dead && v->target_num && v->target_num!=(short)NUM_FOR_EDICT(s->e) && !actor_target(v))
         v->target_num=(short)NUM_FOR_EDICT(s->e);
@@ -3617,7 +3789,7 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
     shot_swing(&s->f,chop,s->e,1,&victim,t,strength,&before,&out);
     if(aw_combat_attacked)aw_combat_attacked(t);      /* GetAttacked: struck by an actor it does not fight (onHit) */
     if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&victim,0,0);
-    if(readout.value)print_swing(s->f.name,victim.name,0,s->f.creature==1,&out);
+    if(readout.value || aw_combat_table)print_swing(s->f.name,victim.name,0,s->f.creature==1,&out);
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){shots_missed++;return;}
     shots_bystander_hits++;
     if(s->ammo_item>=0 && AW_ActorItem(s->ammo_item,&rnd) && rnd.enchant==AW_ACTOR_NONE &&
@@ -3696,7 +3868,7 @@ static void player_shoot(edict_t *p) {
     memcpy(shots[i].charm,charm,sizeof(charm));shots[i].item=-1;
     VectorCopy(from,shots[i].pos);VectorScale(f,speed,shots[i].vel);
     if(!((int)p->v.flags&FL_GODMODE))   /* god mode: attacks are free, as a blow */
-        you.fatigue-=aw_combat_settings.fFatigueAttackBase+you.weight*strength*aw_combat_settings.fWeaponFatigueMult;
+        you.fatigue-=AW_CombatAttackFatigue(&aw_combat_settings,&you,strength);
     totals.player_swings++;player_shots++;shots_fired++;
     if(aw_combat_shot_seen)aw_combat_shot_seen(p,NULL,0,strength,NULL,&you,NULL);   /* GYM-MARKSMAN-STATION-74 */
     shot_sound(p,you.weapon,1);
@@ -4368,7 +4540,7 @@ static void action_said(slot_t *s,float top,float weapon,float gap) {
  * prepared (a potion drunk now, a flight started) and its cooldown set (attack 254-258); its kind returned. */
 static int next_action(slot_t *s,edict_t *p,float gap) {
     aw_actor_t *a=NULL;aw_spell_ai_t c;spell_ctx_t ctx;aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
-    int k,potion=-1,item=-1,ne,drink,use_items,act=ACT_WEAPON;float r,top=0,item_top,weapon=0,anti;slot_t *foe_slot;
+    int k,potion=-1,item=-1,ne,drink,use_items,act=ACT_WEAPON,weighed=0;float r,top=0,item_top,weapon=0,anti;slot_t *foe_slot;
     s->spell=-1;s->mitem=0;act_weighs++;
     foe_slot=s->target_num?actor_target(s):NULL;
     if(!s->were){
@@ -4392,18 +4564,25 @@ static int next_action(slot_t *s,edict_t *p,float gap) {
         }
         if(potion>=0)act=ACT_POTION;
         else if(item>=0)act=ACT_ITEM;
-        /* the weapon in its hand, against the same enemy */
-        weapon=weapon_rating(s,foe_slot?&foe_slot->f:&you);
+        /* ACTOR-FIGHT-WEAPON-NEVER-RERATED-69: every weapon it carries, each with its best round, against the same enemy
+         * (prepareNextAction 202-229); before, the weapon in its hand alone, so an archer never took up its blade and a
+         * fighter never its bow. The weapon in its hand alone still when its list is not known or does not hold that
+         * weapon (a sheet given by a caller), and for a creature that came in with its own attacks (no inventory store) */
+        weighed=(!s->f.creature || s->armed) && weapons_weigh(s,p,&weighing)>0 &&
+                (!s->f.weapon || weighing.held_in || weighing.bound>=0);
+        weapon=weighed?weighing.top:weapon_rating(s,foe_slot?&foe_slot->f:&you);
         if(weapon>top){top=weapon;act=ACT_WEAPON;}
         /* its spells, above all that */
         if(spells_on){choose_spell(s,p,top);if(s->spell>=0){top=s->spell_rating;act=ACT_SPELL;}}
         /* the flight, against the winner's antiFlee rating: a potion's and an item's are the largest float (none) */
         if(flee_on && ai_ok && act!=ACT_POTION && act!=ACT_ITEM){
             anti=act==ACT_SPELL?AW_CombatSpellAntiFlee(s->spell_chance,s->spell_ranges,3,5,AW_AmbientInWater(p->v.origin)):
-                 weapon_anti_flee(s);
+                 weapon_anti_flee(s,p,weighed && act==ACT_WEAPON?&weighing:NULL);
             if(flee_weighs(s,p,anti))act=ACT_FLEE;
         }
     }
+    /* ActionWeapon::prepare: the weapon the weighing chose goes on its sheet and into its hand (none: hand to hand) */
+    if(weighed && act==ACT_WEAPON && weapon_changes(s,&weighing))weapons_take(s,&weighing,1);
     s->act=(unsigned char)act;s->act_far=0;s->act_until=(float)sv.time;act_kinds[act]++;
     if(act==ACT_POTION){
         s->act_until=(float)sv.time+POTION_COOLDOWN;
@@ -4426,6 +4605,7 @@ static int next_action(slot_t *s,edict_t *p,float gap) {
     return act;
 }
 static int fight_check(slot_t *s,edict_t *p);   /* the action loop (v0.0.74, slice g): canFight, below action_turn */
+static unsigned long stance_waits;   /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: reactions held for a change of stance (dbg combat) */
 /* the next reaction (aitimer.hpp AiReactionTimer: 0.25 s, deviating by 0.1) */
 static void react_next(slot_t *s) {
     float t=reaction_time();
@@ -4446,6 +4626,9 @@ static int action_turn(slot_t *s,edict_t *p,float gap,float dz) {
     if(next_action(s,p,gap)==ACT_FLEE)return -1;
     s->ready=(unsigned char)action_ready(s,gap,dz);
     if(!s->ready){s->approach=1;return 0;}
+    /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: readyToStartAttack: the stance the action needs drawn (the spell readied for a
+     * spell or a magic item, the weapon or the fists for a blow or a shot) before it starts */
+    if(AW_AnimKitStanceWaits(s->e,spell_stance(s))){stance_waits++;return 0;}
     return 1;
 }
 /* the action loop (v0.0.74, slice g): can a fighter fight its target at all? OpenMW 0.53 aicombataction.cpp
@@ -4776,12 +4959,13 @@ static void think(slot_t *s,edict_t *p,float dt) {
         /* the flee rule on: the player caught up: run again (aicombat.cpp updateFleeing, FleeState_Idle -> RunBlindly
          * when the target is within its attack distance) */
         if(flee_on){
-            reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;gap=gap_to(s->e,p,&dz);
-            /* NPC-WEREWOLF-FIGHTS-ARMED-68: a werewolf after it: its own attack distance (getMaxAttackDistance of the
-             * target, aicombat.cpp 393: fCombatDistance x (1 + fCombatDistanceWerewolfMod)) */
-            if(s->target_num?were_of(p):aw_move_werewolf)
-                reach=AW_CombatWerewolfAttackDistance(&aw_combat_settings,1,were_distance_mod)*SCALE;
-            if(gap<=reach && sv.time<s->act_until){s->state_time=0;return;}
+            /* COMBAT-FLEE-RULE-PARTIAL-66: by its PURSUER's greatest attack distance (getMaxAttackDistance of the target,
+             * aicombat.cpp 393-395, a werewolf's included, NPC-WEREWOLF-FIGHTS-ARMED-68), in sight of it, always when that
+             * is 1000 or more (a bow, a spell); it was the fleeing fighter's own reach, with no sight test */
+            gap=gap_to(s->e,p,&dz);sight_update(s,p);
+            if(AW_CombatFleeRunsOn(enemy_attack_distance(s,p),gap/SCALE,s->sight) && sv.time<s->act_until){
+                s->state_time=0;return;
+            }
         }
         /* the action loop (v0.0.74): the flight's cooldown (ActionFlee 3 s); then its next reaction weighs again */
         if(sv.time<s->act_until)return;
@@ -4830,6 +5014,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
     /* v0.0.74: a bound armour piece put on or taken off (AW_CombatWornAgain): its sheet takes what its record wears now;
      * in werewolf form when it is back in its own (its own sheet aside meanwhile, fighter_were) */
     if(s->worn_again && !s->were){s->worn_again=0;worn_bound(s);}
+    load_follow(s);   /* ACTOR-LOAD-NOT-COUNTED-66: its load now */
     if(s->weigh_again){s->weigh_again=0;if(!s->were && (s->target_num || !you.dead))rerate(s,p);}
     /* ARENA-RANGED-NO-AMMO-69: a fighter whose rounds ran out weighs its weapons again when its record's inventory
      * changes (an AddItem of rounds: the bow is taken up again when it rates above what it holds); one compare of the
@@ -5118,6 +5303,10 @@ void AW_CombatPhysics(void) {
         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set held out of the hand longer than any draw (the kit stopped driving
          * the actor mid-draw) goes into it */
         if(s->items_held && sv.time>=s->items_hold_until){items_drawn(s,1);s->items_held=0;}
+        /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: a weapon put away for the spell stance comes back once the fight holds it
+         * again and the send is not bringing the stance round (the kit stopped driving the actor) */
+        if(s->item_model[0]>0 && !s->items_held && s->f.weapon && !spell_stance(s) && !AW_AnimKitStanceWaits(s->e,0))
+            AW_CombatSpellHand(s->e,1);
         /* ARENA-RANGED-NO-AMMO-69: a put-away for the fists that no detach key ended goes now */
         if(s->stowing && sv.time>=s->stow_until){s->stowing=0;(void)AW_ItemsWield(s->e,s->item,-1);}
         AW_ItemsUpdate(s->e,s->item);
@@ -5400,6 +5589,9 @@ static void report(void) {
     {int n=0;for(i=0;i<FIGHTS;i++)n+=sheathes[i].e!=NULL;
      Con_Printf("Draw and put-away: held out of the hand until the draw's attach key %lu times; put away at the detach "
         "key %lu (%d now, %lu by the time limit)\n",items_held_count,sheathes_kept,n,sheathes_timed_out);}
+    /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 */
+    Con_Printf("Spell stance: the weapon put away for it %lu times, back in the hand %lu; reactions held for a change "
+        "of stance %lu\n",spell_hands,spell_hands_back,stance_waits);
     /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72) */
     {int n=0;for(i=0;i<FIGHTS;i++)n+=body_holds(i);
      Con_Printf("Bodies holding what they died holding: %d now; kept from their fight %lu (%lu with the list full); laid "
@@ -5471,6 +5663,8 @@ static void report(void) {
                "on the ground where they lie (dbg combat bodyrest off: the earlier method)":"at the height they fell",
                body_rests[1]+body_rests[2]+body_rests[0]+body_rests[3]+body_rests[4]+body_rests[5],body_rests[1],
                body_rests[2],body_rests[0],body_rests[3],body_rests[4],body_rests[5],body_rest_moves);
+    Con_Printf("Bodies on a slope: %s\n",body_tilt_on?"laid along the ground under them (dbg combat bodytilt off: drawn "
+               "level, the earlier method)":"drawn level (the earlier method)");
     /* ACTOR-KNOCKOUT-DRAWN-AWAY-71 */
     Con_Printf("Knocked actors: %s; walks %lu (where the root lies %lu, stopped short %lu, no travel %lu, stuck %lu, no "
                "ground %lu, in water %lu); origins moved %lu; stood up where they lay %lu (the longest %.1f units from "
@@ -5640,6 +5834,11 @@ static void command(void) {
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"bodyrest") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){body_rest_on=on;
         Con_Printf("A dead body: %s.\n",on?"rests on the ground where its death's fall takes it (the original's)":
                    "stays at the height where the actor fell (the earlier method)");return;}
+    /* dbg combat bodytilt on/off (CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1, not saved): for the deaths
+     * from now on */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"bodytilt") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){body_tilt_on=on;
+        Con_Printf("A dead body: %s.\n",on?"lies along the ground under it, turned onto its slope (AmiWind's own)":
+                   "is drawn level, its uphill part in a slope (the earlier method, as the original draws it)");return;}
     /* dbg combat knockrest on/off (ACTOR-KNOCKOUT-DRAWN-AWAY-71, not saved) */
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"knockrest") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){knock_rest_on=on;
         Con_Printf("A knocked-down or knocked-out actor: %s.\n",on?"lies on the ground where its fall takes it and gets "
@@ -5679,7 +5878,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | bodytilt on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);
@@ -5745,6 +5944,17 @@ int AW_CombatBodyRestRecord(edict_t *e,float base[3],int *first,int *kind,int *o
  * 0 while its death still plays (body_rest moves it), -1 when E is no body. Declared here and by its caller, not in
  * aw_combat.h (the CHIM world stage keys it). */
 int AW_CombatBodyStill(edict_t *e);
+/* CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1 (aw_corpse_rest.c lay): how far E's body is laid along the
+ * ground under it, its death's played share (0 at the fall's start, 1 when it has played: a standing body turns onto
+ * the slope as it falls), -1 with dbg combat bodytilt off or when E is no dead fighter. Declared here and by its caller,
+ * not in aw_combat.h (the CHIM world stage keys it). */
+float AW_CombatBodyTilt(edict_t *e);
+float AW_CombatBodyTilt(edict_t *e) {
+    slot_t *s=slot_of(e);float d;
+    if(!body_tilt_on || !s || !s->f.dead || s->state!=S_DEAD)return -1;
+    d=duration(s,G_DEATH);
+    return d>0 && s->state_time<d?s->state_time/d:1;
+}
 int AW_CombatBodyStill(edict_t *e) {
     slot_t *s=slot_of(e);
     if(!s)return placed_dead(e)?1:-1;

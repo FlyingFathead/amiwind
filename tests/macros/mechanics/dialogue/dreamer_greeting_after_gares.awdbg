@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A Dreamer talked to after Dagoth Gares: its first greeting, its next and the one after the end are the Dreamers rows of the master's Greeting 1, never a voice line
+#% title: Dreamer greets after Gares
 #% feature: dialogue
 #% register: NPC-DREAMER-GREETING-DEFAULT-42
 #% todo: SLEEPERS-AWAKE-IN-PLAY-74

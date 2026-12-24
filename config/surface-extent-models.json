@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "about": "The surface route (ENGINE-SURFACE-EXTENT-67; decided for the project on 17 November 2026): the models whose large or much repeated faces the converter's 256-texel cut turns into many pieces, each converted by its own row instead of method 1, keyed by its model path and the SHA-256 of its NIF file, so only that model type changes and every other model keeps its conversion, its unit keys and its bytes. A row chooses the texel density (\"density\": \"off\" or \"fit\": half or quarter texture resolution along the axis that needs it, instead of the cut) and the repeat bake (\"repeat_bake\": \"off\" or \"on\": along an axis where a face repeats its texture more than 16 times, the texture averaged along it), and may cap its own surface extent limit (\"limit\", a tested value; else the build's, tools/build.py --surface-extent). The route is EXPERIMENTAL and off by default (since v0.0.76): a default build converts every model by method 1, the listed ones too (AMIWIND_SURFACE_ROUTE=off); a build takes these rows with tools/build.py --surface-route own, and each switch can then be set for every row at once for an A/B (--surface-density, --repeat-bake). No game data is in this file: a row holds the model's path, its NIF's hash, its switches and its record (where it came from, its counts, its A/B); the derived textures are made at build time from the user's own game files. tools/surface_extent.py, docs/chim/MESH_METHODS.md \"The surface route\".",
+  "counts_about": "faces and fan triangles one placement puts in the room store: before = method 1 (the v0.0.66 release run's rooms converted by the room conversion itself), after = this row at limit 256; source = the triangles of the NIF; the in-game A/B (faces drawn, surface-cache use and rebuilds, settled frame time at 32 MB Fast) follows on the first build with the rows",
+  "models": {
+    "meshes/i/in_dagoth_scaffold00.nif": {
+      "source_sha256": "98b7006eb0111af83fa5f9774518e4ab0315f49fa8d08f5cfb77ea0d4cdd8236",
+      "density": "fit", "repeat_bake": "on",
+      "source": {"batch": "surface extent measure, Akulakhan's Chamber", "date": "2026-11-17"},
+      "counts": {"source_triangles": 360, "faces_before": 1599, "triangles_before": 3016, "faces": 237, "triangles": 292,
+                 "why": "its ropes repeat their texture 999 times along their length; the bake averages it along them"},
+      "ab": "not measured in game yet"
+    },
+    "meshes/i/in_dagoth_plate00.nif": {
+      "source_sha256": "d6e2e8d294013e2b131f0cc839391fb5782a35101b9d1e390b80ec72b2797591",
+      "density": "fit", "repeat_bake": "on",
+      "source": {"batch": "surface extent measure, Akulakhan's Chamber", "date": "2026-11-17"},
+      "counts": {"source_triangles": 52, "faces_before": 661, "triangles_before": 1310, "faces": 31, "triangles": 50,
+                 "why": "rope faces with the scaffold's repeats"},
+      "ab": "not measured in game yet"
+    },
+    "meshes/i/in_dagoth_plate10.nif": {
+      "source_sha256": "0256de72e7eeac3e58000dc79bc3efd8fe5335cc2b33890fb74092699966d108",
+      "density": "fit", "repeat_bake": "on",
+      "source": {"batch": "surface extent measure, Akulakhan's Chamber", "date": "2026-11-17"},
+      "counts": {"source_triangles": 52, "faces_before": 700, "triangles_before": 1386, "faces": 32, "triangles": 50,
+                 "why": "rope faces with the scaffold's repeats"},
+      "ab": "not measured in game yet"
+    },
+    "meshes/i/in_dagoth_plate20.nif": {
+      "source_sha256": "64133c6895f5eb88164b3db2018495be2282e20f335755d612a69246cc7b79db",
+      "density": "fit", "repeat_bake": "on",
+      "source": {"batch": "surface extent measure, Akulakhan's Chamber", "date": "2026-11-17"},
+      "counts": {"source_triangles": 52, "faces_before": 796, "triangles_before": 1562, "faces": 40, "triangles": 50,
+                 "why": "rope faces with the scaffold's repeats"},
+      "ab": "not measured in game yet"
+    },
+    "meshes/i/in_akulacave00.nif": {
+      "source_sha256": "848fc1cf69e97164cdb87d0ebea1e95ca280d160633783b40b3ccb0e537ca8b2",
+      "density": "fit", "repeat_bake": "on",
+      "source": {"batch": "surface extent measure, Akulakhan's Chamber", "date": "2026-11-17"},
+      "counts": {"source_triangles": 6532, "faces_before": 7210, "triangles_before": 8310, "faces": 6321, "triangles": 6532,
+                 "why": "large cave faces with a dense texture and a few much repeated ones"},
+      "ab": "not measured in game yet"
+    },
+    "meshes/f/furn_pathspear_04.nif": {
+      "source_sha256": "f817eb660f4d2f86c264bc571ebc49d3cfef823e9a4121bb35189baf3fc63d3d",
+      "density": "fit", "repeat_bake": "off",
+      "source": {"batch": "surface extent measure, Zanabi", "date": "2026-11-17"},
+      "counts": {"source_triangles": 70, "faces_before": 81, "triangles_before": 118, "faces": 57, "triangles": 70,
+                 "why": "long spear faces with a dense texture; half resolution along them fits the limit"},
+      "ab": "not measured in game yet"
+    }
+  }
+}

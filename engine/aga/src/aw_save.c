@@ -500,13 +500,28 @@ void AW_SetAutosaveCount(int n)
     if(n>16)n=16;
     Cvar_SetValue(autosaves.name,n);
 }
+/* Advisory browser label only. It is never trusted as saved gameplay data. */
+static void profile_label(const char *directory)
+{
+    char info[400];FILE *f;
+    snprintf(info,sizeof(info),"%s/name.txt",directory);f=fopen(info,"wb");
+    if(f){fwrite(aw_story.name,1,strlen(aw_story.name),f);fclose(f);}
+}
 static int make_profile(void)
 {
-    char directory[384],info[400];uint32_t id;int i,n;FILE *f;
+    char directory[384];uint32_t id;int i,n;
     n=snprintf(directory,sizeof(directory),"%s/saves",com_gamedir);
     if(n<1 || n>=(int)sizeof(directory))return 0;
     if(make_directory(directory)<0 && errno!=EEXIST)return 0;
-    if(world.profile)return 1;
+    if(world.profile){
+        /* RECORDER-PLAYBACK-SAVE-NO-FOLDER-61: the character's own folder, made when it is not there: a recording's or
+         * a macro's playback loads the profile of the machine it was made on, which this one may not have (the save
+         * went to a folder that did not exist and was not written); a folder removed by hand the same */
+        snprintf(directory,sizeof(directory),"%s/saves/p%08lx",com_gamedir,(unsigned long)world.profile);
+        if(make_directory(directory)==0)profile_label(directory);
+        else if(errno!=EEXIST)return 0;
+        return 1;
+    }
 #ifdef AMIGA
     {
         struct DateStamp stamp;
@@ -524,9 +539,7 @@ static int make_profile(void)
     }
     if(i==100)return 0;
     world.profile=id;
-    /* Advisory browser label only. It is never trusted as saved gameplay data. */
-    snprintf(info,sizeof(info),"%s/name.txt",directory);f=fopen(info,"wb");
-    if(f){fwrite(aw_story.name,1,strlen(aw_story.name),f);fclose(f);}
+    profile_label(directory);
     return 1;
 }
 /* SAVE-EXPORT-FAILURE-ACCEPTED-65 (the save contract's rule 4, all or nothing): the part an export named when it could
@@ -711,7 +724,12 @@ int AW_SaveWrite(int slot)
     if(!(raw=encode_world(label,1,&n)))return 0;
     side=newest_info(world.profile,slot,&check);side=side==0?1:0;
     if(!path(filename,sizeof(filename),world.profile,slot,side)){free(raw);return 0;}
-    f=fopen(filename,"wb");if(!f){free(raw);return 0;}
+    f=fopen(filename,"wb");
+    if(!f){   /* RECORDER-PLAYBACK-SAVE-NO-FOLDER-61: said, never a silent refusal */
+        free(raw);Con_Printf("Save refused: the save file %s could not be opened for writing; previous saves retained.\n",
+                             filename);
+        snprintf(last_save,sizeof(last_save),"%s: the save file could not be opened for writing",label);return 0;
+    }
     ok=fwrite(raw,1,n,f)==(size_t)n;free(raw);
     if(fflush(f))ok=0;
     if(fclose(f))ok=0;

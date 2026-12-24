@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A spell no character, script or start rule names is in the spell table: the shrine blessing for Unarmored learnt by its id, cast, and Unarmored 15 raised to 20
+#% title: Shrine blessing spell cast
 #% feature: casting
 #% register: SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

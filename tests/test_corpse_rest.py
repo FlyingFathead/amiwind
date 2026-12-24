@@ -15,6 +15,13 @@ where the walk ended, and the box stands on its uphill corner and on anything hi
 maintainer's slope the body floated 5 to 7.5 units over the ground under its root. The height now comes from the ground
 under the drawn root itself (a point traced down from the box's floor), the box still carrying the walk.
 
+Seen again on the v0.0.76-dev1 image (Nels Llendo, cell 0 -9): the height was right at the root, but the lying pose was
+drawn level, so on a slope its far end lay up to 6.4 to 7.9 units under the ground (the build's own models over the
+original's LAND, every death and 24 facings); the check of v0.0.71 compared the pose's lowest point with the ground under
+the root only. The body is now laid along the plane fitted to the ground under its footprint (pitch and roll in the
+network's whole steps), its floor plane through the plane's height under the root; the tests below place a lying body's
+underside with the harness's angles and judge every point against the ground under it.
+
 The rules (aw_corpse_rest_rules.c) run natively on tables the builder's own writer makes and in a small world of boxes,
 slopes and water (tests/aga_corpse_rest_test.c); the fight's side (aw_combat.c: the rest asked while the death plays,
 dbg combat bodyrest) runs in the combat harness (tests/aga_combat_test.c, tests/test_combat.py); the engine's glue is
@@ -115,6 +122,9 @@ class CorpseRestNativeTests(unittest.TestCase):
         cls.out = run.stdout.splitlines()
         cls.walks = {}
         cls.knocks = {}
+        cls.lies = {}
+        cls.wires = []
+        cls.extents = {}
         for line in cls.out:
             w = line.split()
             if w[0] == 'walk':
@@ -123,6 +133,17 @@ class CorpseRestNativeTests(unittest.TestCase):
                 # ACTOR-KNOCKOUT-DRAWN-AWAY-71: kind, the lying origin, where it stands up
                 cls.knocks[w[1]] = (int(w[3]), np.array([float(v) for v in w[5:8]]),
                                     np.array([float(v) for v in w[9:12]]))
+            elif w[0] == 'lie':
+                # CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1: the lie's numbers by name
+                cls.lies[w[1]] = {'walk': int(w[3]), 'kind': int(w[5]), 'samples': int(w[7]), 'fit': float(w[9]),
+                                  'slope': np.array([float(w[11]), float(w[12])]), 'ground': float(w[14]),
+                                  'walk_ground': float(w[16]), 'walk_z': float(w[18]), 'pitch': float(w[20]),
+                                  'roll': float(w[22]), 'kept': (float(w[24]), float(w[25])),
+                                  'origin': np.array([float(x) for x in w[27:30]])}
+            elif w[0] == 'wire':
+                cls.wires.append(tuple(float(w[k]) for k in (1, 3, 5, 7, 9)))
+            elif w[0] == 'extent':
+                cls.extents[w[1]] = np.array([float(v) for v in w[2:6]])
         cls.line = {line.split()[0]: line for line in cls.out}
 
     @classmethod
@@ -289,6 +310,145 @@ class CorpseRestNativeTests(unittest.TestCase):
             np.testing.assert_allclose(out, (0, 0, 0))
             np.testing.assert_allclose(place, (0, 0, 0))
 
+    # CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1 (Nels Llendo, cell 0 -9): the rest above sets the height
+    # only, and the lying pose was drawn level: on a slope its root lay on the ground and its far end under it, up to
+    # 6.4 to 7.9 units on the reported slopes (measured over the original's LAND with the build's own models; the
+    # earlier check, the pose's lowest point against the ground under the ROOT, passed those bodies). The lie
+    # (AW_CorpseRestLie) is new: the harness fails to build on the code before.
+    FOOT = ((-12.0, -36.0), (15.0, 2.0))      # the harness's lying footprint, model axes (aw_corpse_rest_test.c T)
+    REPORTED = ('report-spot-0', 'report-spot-135', 'report-spot-250', 'november-0', 'november-200', 'body-place-0')
+
+    @staticmethod
+    def axes(pitch, yaw, roll):
+        """r_alias.c: AngleVectors of the angles with the pitch negated; the model's x y z along forward, -right, up"""
+        p, y, r = (math.radians(a) for a in (-pitch, yaw, roll))
+        f = np.array([math.cos(p) * math.cos(y), math.cos(p) * math.sin(y), -math.sin(p)])
+        right = np.array([-math.sin(r) * math.sin(p) * math.cos(y) + math.cos(r) * math.sin(y),
+                          -math.sin(r) * math.sin(p) * math.sin(y) - math.cos(r) * math.cos(y),
+                          -math.sin(r) * math.cos(p)])
+        u = np.array([math.cos(r) * math.sin(p) * math.cos(y) + math.sin(r) * math.sin(y),
+                      math.cos(r) * math.sin(p) * math.sin(y) - math.sin(r) * math.cos(y), math.cos(r) * math.cos(p)])
+        return f, -right, u
+
+    def body_on(self, name, gx, gy, yaw, level=False):
+        """a lying body's underside (the model's floor plane over the footprint, every unit) drawn as the lie left it
+        (or level at the walk's height): each point's height over the slope's ground under it"""
+        lie = self.lies[name]
+        (x0, y0), (x1, y1) = self.FOOT
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 0.5, 1.0), np.arange(y0, y1 + 0.5, 1.0))
+        pts = np.column_stack((xs.ravel(), ys.ravel(), np.zeros(xs.size)))
+        o = lie['origin'].copy()
+        if level:
+            f, left, u = self.axes(0, yaw, 0)
+            o[2] = lie['walk_z']
+        else:
+            f, left, u = self.axes(lie['pitch'], yaw, lie['roll'])
+        world = o + np.outer(pts[:, 0], f) + np.outer(pts[:, 1], left) + np.outer(pts[:, 2], u)
+        return world[:, 2] - (gx * world[:, 0] + gy * world[:, 1])
+
+    def test_the_footprint_is_the_posed_bones(self):
+        # the humanoid table's two bones both at the root (its child stands on it); the creature's root node at the
+        # origin and its root at the fall's end
+        np.testing.assert_allclose(self.extents['human'], (*FALL_END[:2], *FALL_END[:2]), atol=0.01)
+        np.testing.assert_allclose(self.extents['creature'], (0, FALL_END[1], FALL_END[0], 0), atol=0.01)
+
+    def test_the_angle_that_arrives_is_the_nearest_step(self):
+        # MSG_WriteAngle cuts to whole degrees, then to 1/256 of a turn, both toward zero: 17.7 kept as it is arrives as
+        # 16.875; kept as the lie keeps it, as the nearest step
+        step = 360 / 256
+        for deg, kept, drawn, sent, before in self.wires:
+            self.assertAlmostEqual(sent, drawn, places=4, msg=deg)
+            self.assertLessEqual(abs(drawn - deg), step / 2 + 1e-4, deg)
+            self.assertEqual(kept, round(kept))
+        before = {w[0]: w[4] for w in self.wires}
+        self.assertAlmostEqual(before[17.7], 16.875, places=3)
+        self.assertAlmostEqual(before[2.9], step, places=3)
+
+    def test_on_level_ground_a_body_lies_exactly_as_before(self):
+        lie = self.lies['flat']
+        self.assertEqual(lie['kind'], 1)        # AW_LIE_FLAT
+        self.assertEqual((lie['pitch'], lie['roll'], lie['kept']), (0, 0, (0, 0)))
+        self.assertEqual(lie['origin'][2], lie['walk_z'])
+        self.assertEqual(lie['samples'], 10)
+
+    def test_on_the_reported_slopes_the_whole_body_lies_on_the_ground(self):
+        slopes = {'report-spot': (0.062, 0.312), 'november': (-0.312, -0.188), 'body-place': (0.125, 0.125)}
+        for name in self.REPORTED:
+            gx, gy = slopes[name.rsplit('-', 1)[0]]
+            yaw = float(name.rsplit('-', 1)[1])
+            lie = self.lies[name]
+            self.assertEqual((lie['walk'], lie['kind'], lie['samples']), (1, 0, 10), name)
+            np.testing.assert_allclose(lie['slope'], (gx, gy), atol=2e-3, err_msg=name)
+            self.assertLess(lie['fit'], 0.05, name)
+            before = self.body_on(name, gx, gy, yaw, level=True)
+            after = self.body_on(name, gx, gy, yaw)
+            # the earlier method: the far end of a level body that far under the slope (more than a body is thick)
+            if name != 'body-place-0':
+                self.assertLess(before.min(), -5.0, name)
+            self.assertLess(before.min(), -2.5, name)
+            # laid along it: nothing deeper than half a unit under the ground under it, and touching it (the angles in
+            # whole steps of 1.4 degrees leave at most about a third of a unit at the footprint's far corners)
+            self.assertGreater(after.min(), -0.5, name)
+            self.assertLess(after.min(), 0.6, name)
+            self.assertLess(after.max(), 1.0, name)
+
+    def test_the_angles_are_the_planes(self):
+        # pitch: the rise along the body's forward; roll: along its left over the forward's length (aw_corpse_rest.c lay)
+        for name, (gx, gy) in (('report-spot-0', (0.062, 0.312)), ('november-200', (-0.312, -0.188))):
+            yaw = math.radians(float(name.rsplit('-', 1)[1]))
+            a = gx * math.cos(yaw) + gy * math.sin(yaw)
+            b = gy * math.cos(yaw) - gx * math.sin(yaw)
+            lie = self.lies[name]
+            self.assertAlmostEqual(lie['pitch'], math.degrees(math.atan(a)), delta=360 / 512 + 0.05)
+            self.assertAlmostEqual(lie['roll'], math.degrees(math.atan2(b, math.sqrt(1 + a * a))),
+                                   delta=360 / 512 + 0.05)
+
+    def test_while_it_falls_it_turns_onto_the_slope_and_its_root_stays_on_the_ground(self):
+        whole, half, start = self.lies['report-spot-0'], self.lies['report-spot-half'], self.lies['report-spot-start']
+        self.assertEqual((start['pitch'], start['roll']), (0, 0))
+        self.assertEqual(start['origin'][2], start['walk_z'])
+        self.assertAlmostEqual(half['pitch'], whole['pitch'] / 2, delta=360 / 256)
+        self.assertAlmostEqual(half['roll'], whole['roll'] / 2, delta=360 / 256)
+        # the floor plane at the drawn root's place: halfway between the walk's ground there and the plane's
+        travel = np.array(self.numbers('travel'))
+        for lie, t in ((half, 0.5), (whole, 1.0)):
+            f, left, u = self.axes(lie['pitch'], 0, lie['roll'])
+            rise = -(u[0] * travel[0] + u[1] * travel[1]) / u[2]
+            want = lie['walk_ground'] + t * (lie['ground'] - lie['walk_ground']) + 0.25
+            self.assertAlmostEqual(lie['origin'][2] + rise, want, places=3)
+
+    def test_where_the_ground_is_no_plane_the_body_stays_level(self):
+        # 50 degrees: no walkable ground under it (FEW); a rock 10 high under a corner (UNEVEN); a strip a body's
+        # corners miss (FEW): drawn level at the walk's height, as before
+        for name, kinds in (('steep', (3, 4)), ('rock', (2,)), ('strip', (4,))):
+            lie = self.lies[name]
+            self.assertIn(lie['kind'], kinds, name)
+            self.assertEqual((lie['pitch'], lie['roll']), (0, 0), name)
+            self.assertEqual(lie['origin'][2], lie['walk_z'], name)
+        self.assertGreater(self.lies['rock']['fit'], 4)
+
+    def test_across_a_step_the_body_lies_on_both_and_floats_less(self):
+        # a step of 6 under the far half, the root on it (the ground points 2.95 from the plane, within
+        # AW_REST_LIE_FIT): level at the root's height the body floated over 6 over the lower floor; laid along the
+        # fitted plane it floats less, and at the step's edge, between the ground points, it goes at most half the fit
+        # limit under the step (the price of the limit: a rock or step that misses the ground points)
+        lie = self.lies['step']
+        self.assertEqual(lie['kind'], 0)
+        (x0, y0), (x1, y1) = self.FOOT
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 0.5, 1.0), np.arange(y0, y1 + 0.5, 1.0))
+        pts = np.column_stack((xs.ravel(), ys.ravel()))
+
+        def gaps(pitch, roll, z):
+            f, left, u = self.axes(pitch, 0, roll)
+            o = np.array([lie['origin'][0], lie['origin'][1], z])
+            w = o + np.outer(pts[:, 0], f) + np.outer(pts[:, 1], left)
+            return w[:, 2] - np.where(w[:, 1] < -20, 6.0, 0.0)
+        before, after = gaps(0, 0, lie['walk_z']), gaps(lie['pitch'], lie['roll'], lie['origin'][2])
+        self.assertGreater(before.max(), 6)
+        self.assertGreaterEqual(before.min(), 0)
+        self.assertLess(after.max(), before.max() - 1.5)
+        self.assertGreater(after.min(), -2.0)
+
 
 class CorpseRestWiringTests(unittest.TestCase):
     def test_every_death_starts_the_rest_from_where_the_actor_fell(self):
@@ -347,6 +507,65 @@ class CorpseRestWiringTests(unittest.TestCase):
         rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
         self.assertIn('bodyrest', [r for r in rows.splitlines() if r.startswith('PLAYTESTING|combat|')][0])
         self.assertIn('bodyrest', (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+
+
+class BodyLieWiringTests(unittest.TestCase):
+    """CORPSE-SINKS-INTO-GROUND-70 seen again in v0.0.76-dev1: the engine lays the body along the ground under it (the
+    rules natively above, the fight's share in the combat harness, tests/aga_combat_test.c)."""
+
+    def test_every_rest_lays_the_body_along_the_ground_after_its_walk(self):
+        rest = body('aw_corpse_rest.c', 'static int body_rest(')
+        self.assertIn('death_root(e, first, model, NULL, lo, hi)', rest)
+        self.assertLess(rest.index('kind = AW_CorpseRestWalk(&w, base, mins, maxs, travel, out, NULL);'),
+                        rest.index('lay(e, &w, kind, travel, lo, hi, mins, maxs, out, NULL);'))
+        root = body('aw_corpse_rest.c', 'static int death_root(')
+        self.assertIn('AW_CorpseRestExtent(t, (float)f, lo, hi)', root)          # a skeletal model: its posed bones
+        self.assertIn('lo[k] = (blo[k] * md->scale[k] + md->scale_origin[k]) * s;', root)   # a baked one: its box
+
+    def test_the_lie_turns_the_body_as_far_as_its_death_has_played(self):
+        lay = body('aw_corpse_rest.c', 'static void lay(')
+        self.assertIn('float t = AW_CombatBodyTilt(e)', lay)
+        self.assertLess(lay.index('if (t < 0)'), lay.index('e->v.angles[0] = e->v.angles[2] = 0;'))
+        self.assertIn('kind != AW_REST_RESTED && kind != AW_REST_SHORT && kind != AW_REST_STILL', lay)
+        # the engine's own trigonometry, the angles as the network sends them, the floor plane through the plane's
+        # height under the root
+        self.assertIn('Q_atan2(a, 1)', lay)
+        self.assertEqual(lay.count('AW_CorpseRestWireAngle('), 2)
+        self.assertIn('out[2] = AW_CorpseRestLieHeight(up, travel, ground, mins);', lay)
+        self.assertIn('ground = plane.walk_ground + t * (plane.ground - plane.walk_ground);', lay)
+        tilt = body('aw_combat.c', 'float AW_CombatBodyTilt(edict_t *e) {')
+        self.assertIn('if(!body_tilt_on || !s || !s->f.dead || s->state!=S_DEAD)return -1;', tilt)
+        self.assertIn('static int body_tilt_on=1;', code('aw_combat.c'))
+        self.assertIn('!Q_strcasecmp(a,"bodytilt")', body('aw_combat.c', 'static void command(void) {'))
+
+    def test_what_it_holds_turns_with_it_and_an_upright_actor_is_posed_as_before(self):
+        pose = body('aw_items.c', 'static void pose_on(')
+        self.assertIn('if(actor->v.angles[0]==0 && actor->v.angles[2]==0)', pose)
+        self.assertIn('AW_ItemsPose(tag6,actor->v.origin,actor->v.angles[1],out_origin,out_angles);', pose)
+        self.assertIn('else AW_BlockCompose(actor->v.origin,actor->v.angles,tag6,out_origin,out_angles);', pose)
+        self.assertIn('pose_on(scaled_tag(&row[k*6],scale,tag),actor,e->v.origin,e->v.angles);',
+                      body('aw_items.c', 'void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {'))
+        self.assertIn('pose_on(scaled_tag(&rows[6],actor_scale(a),tag),a,e->v.origin,e->v.angles);',
+                      body('aw_items.c', 'static void carried_pose(int i) {'))
+
+    def test_a_body_drawn_from_parts_keeps_its_lie_and_loses_only_the_stand_ins_roll(self):
+        self.assertIn('if(lie && p->angles[ROLL]>60 && p->angles[ROLL]<120)p->angles[ROLL]=0;', code('aw_npc_parts.c'))
+
+    def test_the_report_measures_every_drawn_vertex_against_the_ground_under_it(self):
+        depth = body('aw_corpse_rest.c', 'static int drawn_depth(')
+        self.assertIn('AW_SkelPoseVerts(block.data, &rest[0].lightnormalindex', depth)
+        self.assertIn('angles[k] = wire_drawn(e->v.angles[k]);', depth)
+        self.assertIn('tr = SV_Move(a, vec3_origin, vec3_origin, b, MOVE_NOMONSTERS, e);', depth)
+        self.assertEqual(depth.count('free('), 5)       # everything it takes, given back on every way out
+        report = body('aw_corpse_rest.c', 'static void report(')
+        self.assertIn('aw_placed body: depth: the drawn pose', report)
+        self.assertIn('aw_placed body: lie: %s', report)
+
+    def test_the_switch_is_listed(self):
+        rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('bodytilt', [r for r in rows.splitlines() if r.startswith('PLAYTESTING|combat|')][0])
+        for doc in ('AMIWIND_CONSOLE_COMMANDS.md', 'COMBAT.md', 'ANIMATION.md'):
+            self.assertIn('bodytilt', (ROOT / 'docs' / doc).read_text(encoding='utf-8'), doc)
 
 
 class KnockRestWiringTests(unittest.TestCase):

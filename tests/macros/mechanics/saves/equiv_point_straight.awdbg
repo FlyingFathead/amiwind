@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The straight run's equivalence point (LABEL): the game's state listed entry by entry at the point, once the place has settled, and ten seconds later, with no save and no load
+#% feature: saves
+#% register: none
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 960
+#% last-pass: unrecorded
+#% args: LABEL
+#% end
+# The body a session written with --equiv straight runs in place of mechanics/saves/equiv_point (tools/macro_library.py
+# session NAME --equiv straight; tests/macros/README.md "Save and load equivalence"). It lists the game three times by
+# dbg savecheck list: LABEL-before at the point, LABEL-at once the place has settled (the reload run's load in its
+# place), LABEL-later after ten seconds of play. It changes nothing. Each list and its wait are one call, so the
+# executor never cuts them apart (tools/macro_library.py part_start_line_waits).
+dbg savecheck list $1-before
+waitfor line "dbg savecheck list $1-before: end" timeout 300
+waitfor loaded timeout 300
+dbg savecheck list $1-at
+waitfor line "dbg savecheck list $1-at: end" timeout 300
+sleep 10
+dbg savecheck list $1-later
+waitfor line "dbg savecheck list $1-later: end" timeout 300

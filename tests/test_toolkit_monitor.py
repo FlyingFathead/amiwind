@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -20,6 +21,18 @@ import monitor_read  # noqa: E402
 import toolkit_serve  # noqa: E402
 
 RUN = '2026_10_10_v0.0.36-dev3_full-sample_abc1234'
+# a step-time ledger: two kits (the second one still validating), a torn line and a line of another format
+STEP_LEDGER = ''.join(json.dumps(r) + '\n' for r in [
+    {'v': 1, 'ev': 'step', 'id': 'a1-src', 'kind': 'kit.source', 'variant': 'share', 'name': 'kit-001', 'start': 1797900000,
+     'end': 1797903180, 'dur_s': 3180, 'exit': 0, 'timing': 'file-times'},
+    {'v': 1, 'ev': 'step', 'id': 'a1-val', 'kind': 'kit.validate', 'name': 'kit-001', 'start': 1797903300,
+     'end': 1797906000, 'dur_s': 2700, 'exit': 0, 'timing': 'file-times'},
+    {'v': 1, 'ev': 'start', 'id': 'b2-src', 'kind': 'kit.source', 'variant': 'mirror', 'name': 'kit-002',
+     'start': 1797990000},
+    {'v': 1, 'ev': 'end', 'id': 'b2-src', 'end': 1797990113, 'dur_s': 113, 'exit': 0},
+    {'v': 1, 'ev': 'start', 'id': 'b2-val', 'kind': 'kit.validate', 'name': 'kit-002', 'start': 1797990200},
+    {'v': 1, 'ev': 'step', 'id': 'c3-src', 'kind': 'kit.source', 'variant': 'mirror', 'name': 'kit-003', 'start': 1797980000,
+     'end': 1797980121, 'dur_s': 121, 'exit': 0}]) + '{"v": 1, "ev": "st\n' + '{"schema": "aw-result-1"}\n'
 
 
 def sample_run(builds, run=RUN, status='running'):
@@ -30,9 +43,14 @@ def sample_run(builds, run=RUN, status='running'):
         'updated_epoch': 1791664718.8, 'elapsed_seconds': 3459.2, 'budget': 24, 'percent': 19.0, 'eta_seconds': 16916.2,
         'eta_basis': 'critical path', 'eta_at': '2026-10-11T01:20:35+00:00', 'critical_path': ['chim', 'image'],
         'counts': {'passed': 2, 'running': 1, 'pending': 1, 'failed': 0, 'total': 4}, 'cores_now': 23.2,
+        # the read and write rates now (TOOLKIT-DISK-IO-MONITOR-76), bytes per second
+        'io': {'window_seconds': 5.0, 'disk_source': 'cgroup', 'disk_read_bps': 4000000, 'disk_write_bps': 512000,
+               'file_read_bps': 90000000, 'file_write_bps': 1000, 'storage_read_bps': 3000000, 'storage_write_bps': 500000},
         'stages': [{'name': 'setup', 'status': 'passed', 'expected_seconds': 5, 'elapsed_seconds': 0.2},
                    {'name': 'bsp', 'status': 'passed', 'expected_seconds': 24, 'elapsed_seconds': 16.7},
-                   {'name': 'chim', 'status': 'running', 'expected_seconds': 6000, 'elapsed_seconds': 3300},
+                   {'name': 'chim', 'status': 'running', 'expected_seconds': 6000, 'elapsed_seconds': 3300,
+                    'io_now': {'at': 3459.0, 'storage_read_bps': 3000000, 'storage_write_bps': 500000,
+                               'file_read_bps': 90000000, 'file_write_bps': 1000}},
                    {'name': 'image', 'status': 'pending', 'expected_seconds': 900}]}), encoding='utf-8')
     (d / 'build-state.json').write_text(json.dumps({
         'schema': 'amiwind-build-receipt-v1', 'status': status, 'input_sha256': {'x%d' % i: 'a' * 64 for i in range(500)},
@@ -176,6 +194,42 @@ class ReaderTests(unittest.TestCase):
         t = self.r.timeline(RUN)['timeline']
         self.assertLessEqual(len(t['cores']), 2 * monitor_read.TIMELINE_POINTS)
         self.assertEqual(t['stages'][0]['name'], 'chim')
+        self.assertIsNone(t['io'])     # a profile from before the sampler read I/O: the page marks the strips
+
+    def test_timeline_carries_the_io_strips_and_stage_totals(self):
+        # TOOLKIT-DISK-IO-MONITOR-76: the Disk read/write and File read/write strips, downsampled as time-weighted
+        # means so the bytes under each curve are kept (a picked sample would drop a burst between picks)
+        n = 3000
+        burst = [0] * n
+        burst[1001] = 600_000_000           # one second of 600 MB/s between two picked samples
+        (self.run_dir / 'build-profile.json').write_text(json.dumps({
+            'status': 'passed', 'wall_seconds': n, 'budget': 24, 'host_cpus': 24,
+            'stages': [{'name': 'chim', 'status': 'passed', 'start': 10, 'end': 2900, 'wall': 2890, 'cores_avg': 3.1,
+                        'read_bytes': 5_000_000, 'write_bytes': 7_000_000, 'rchar': 900_000_000, 'wchar': 8_000_000,
+                        'io_source': 'proc', 'io_peak': {'file_read_bps': [1001.0, 600_000_000]}},
+                       {'name': 'image', 'status': 'passed', 'start': 2900, 'end': 3000, 'wall': 100}],
+            'timeline': {'t': list(range(n)), 'cores': [1.0] * n, 'io_source': 'proc', 'disk_source': 'cgroup',
+                         'disk_read_bps': [None] + [4_000_000] * (n - 1), 'disk_write_bps': [None] + [0] * (n - 1),
+                         'file_read_bps': burst, 'file_write_bps': [1000] * n,
+                         'storage_read_bps': [0] * n, 'storage_write_bps': [0] * n}}), encoding='utf-8')
+        t = self.r.timeline(RUN)['timeline']
+        io = t['io']
+        self.assertEqual(io['disk_source'], 'cgroup')
+        self.assertEqual(sorted(k for k in io if k.endswith('_bps')), sorted(monitor_read.IO_KEYS))
+        self.assertLessEqual(len(io['file_read_bps']), 2 * monitor_read.TIMELINE_POINTS)
+        self.assertEqual(len(io['file_read_bps']), len(t['cores']))
+        # the first sample has no rate yet: left out of its bucket's mean, never counted as 0
+        self.assertEqual(io['disk_read_bps'][0][1], 4_000_000)
+        self.assertEqual(io['disk_read_bps'][1][1], 4_000_000)
+        self.assertEqual(monitor_read.io_buckets([0.0, 1.0, 2.0], [None, None, 5], 1), [[0.0, None], [1.0, None], [2.0, 5]])
+        # the burst's 600 MB are still under the curve: bucket width x mean
+        times = [row[0] for row in io['file_read_bps']]
+        kept = sum(row[1] * (times[i] - times[i - 1]) for i, row in enumerate(io['file_read_bps']) if i > 0)
+        self.assertAlmostEqual(kept, 600_000_000, delta=600_000_000 * 0.01)
+        chim = t['stages'][0]
+        self.assertEqual((chim['read_bytes'], chim['rchar'], chim['io_source']), (5_000_000, 900_000_000, 'proc'))
+        self.assertEqual(chim['io_peak']['file_read_bps'], [1001.0, 600_000_000])
+        self.assertNotIn('read_bytes', t['stages'][1])     # only the keys a stage has
 
     def test_serve_protocol(self):
         import io
@@ -214,10 +268,12 @@ class ServerTests(unittest.TestCase):
         cls.logs = cls.tmp / 'logs'
         cls.logs.mkdir()
         (cls.logs / (RUN + '.console.log')).write_bytes(b'console line\n')
+        cls.steps = cls.tmp / 'step-times.jsonl'
+        cls.steps.write_text(STEP_LEDGER, encoding='utf-8')
         H = toolkit_serve.Handler
-        cls.saved = (H.builds, H.results_dir, H.console_dir)
+        cls.saved = (H.builds, H.results_dir, H.console_dir, H.step_times)
         H.builds = toolkit_serve.Cached(toolkit_serve.LocalBuilds(cls.builds))
-        H.results_dir, H.console_dir = cls.results, cls.logs
+        H.results_dir, H.console_dir, H.step_times = cls.results, cls.logs, cls.steps
         cls.server = toolkit_serve.ThreadingHTTPServer(('127.0.0.1', 0), H)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = 'http://127.0.0.1:%d' % cls.server.server_address[1]
@@ -226,7 +282,8 @@ class ServerTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.server.shutdown()
         cls.server.server_close()
-        toolkit_serve.Handler.builds, toolkit_serve.Handler.results_dir, toolkit_serve.Handler.console_dir = cls.saved
+        H = toolkit_serve.Handler
+        H.builds, H.results_dir, H.console_dir, H.step_times = cls.saved
         shutil.rmtree(cls.tmp, True)
 
     def get(self, path, method='GET'):
@@ -254,8 +311,87 @@ class ServerTests(unittest.TestCase):
         self.assertEqual([r['run_name'] for r in rows], ['g1'])                 # aw-result-1 only
         self.assertNotIn('blob', rows[0]['numbers'])                           # long values left out
         self.assertEqual(json.loads(self.get('/monitor/config.json')[1]),
-                         {'ok': True, 'builds': True, 'results': True, 'console': True, 'machine': False})
+                         {'ok': True, 'builds': True, 'results': True, 'console': True, 'machine': False,
+                          'steps': True, 'build_eta': False})
         self.assertEqual(self.get('/monitor/machine.json')[0], 404)             # off unless --machine-jobs
+
+    def test_step_times(self):
+        code, body = self.get('/monitor/steps.json')
+        d = json.loads(body)
+        self.assertEqual((code, d['ok']), (200, True))
+        self.assertEqual([r['name'] for r in d['runs']], ['kit-002', 'kit-003', 'kit-001'])      # newest first
+        self.assertEqual([s['kind'] for s in d['runs'][0]['steps']], ['kit.source', 'kit.validate'])
+        self.assertTrue(d['runs'][0]['running'])
+        kinds = {k['key']: k for k in d['kinds']}
+        self.assertEqual(sorted(kinds), ['kit.source[mirror]', 'kit.source[share]', 'kit.validate'])   # variants apart
+        self.assertEqual((kinds['kit.source[mirror]']['n'], kinds['kit.source[mirror]']['median_s']), (2, 117.0))
+        self.assertEqual(kinds['kit.source[share]']['p90_s'], 3180)
+        self.assertEqual([s['id'] for s in d['open']], ['b2-val'])                               # still running
+        view = toolkit_serve.step_times(self.steps, now=1797990260)
+        self.assertEqual(view['open'][0]['elapsed_s'], 60.0)
+        self.assertEqual(toolkit_serve.step_times(self.tmp / 'none.jsonl'), {'ok': False, 'error': 'unreadable'})
+        small = toolkit_serve.step_times(self.steps, max_bytes=300)          # only the newest part: whole lines only
+        self.assertTrue(small['ok'])
+        self.assertTrue(all(s['kind'] != 'kit.validate' or s['name'] != 'kit-001' for r in small['runs'] for s in r['steps']))
+        self.assertEqual(toolkit_serve._quantile_90([1, 2, 3, 4, 5, 6, 7, 8, 9, 100]), 9)
+        self.assertEqual(toolkit_serve._median([3, 1, 2, 10]), 2.5)
+        saved, toolkit_serve.Handler.step_times = toolkit_serve.Handler.step_times, None
+        try:
+            self.assertEqual(self.get('/monitor/steps.json')[0], 404)                           # off unless --step-times
+        finally:
+            toolkit_serve.Handler.step_times = saved
+
+    def test_build_estimates(self):
+        fixtures = ROOT / 'tests' / 'build-eta'
+        logs = self.tmp / 'eta-logs'
+        logs.mkdir()
+        reuse = '2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947'
+        palette = '2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854'
+        shutil.copyfile(fixtures / 'reuse-heavy.console.txt', logs / (reuse + '.console.log'))
+        shutil.copyfile(fixtures / 'palette-rebuild.console.txt', logs / (palette + '.console.log'))
+        (logs / 'other.console.log').write_bytes(b'no plan here\n')
+        eta = toolkit_serve.BuildEstimates(logs, fixtures / 'history.json')
+        d = eta.doc()
+        self.assertTrue(d['ok'])
+        rows = {r['run']: r for r in d['builds']}
+        self.assertEqual(sorted(rows), sorted([reuse, palette]))
+        done = rows[reuse]
+        self.assertEqual(done['state'], 'ended')
+        self.assertEqual(done['score']['actual_s'], 2214.0)
+        self.assertTrue(done['score']['first']['inside'])
+        self.assertEqual(sorted(done['score']['at']), ['25', '50', '75'])
+        self.assertEqual(d['errors'], [{'run': reuse, 'id': done['first']['id'],
+                                        'error_pct': done['score']['first']['error_pct'], 'inside': True}])
+        live = rows[palette]
+        self.assertEqual(live['state'], 'running')
+        self.assertEqual(live['first']['plan']['to_bake'], 20993)
+        self.assertGreater(live['now']['mid_s'], live['now']['clock_s'])
+        self.assertIn('left', live)
+        # the log grows: read on from where it stopped, the estimate moves
+        with open(logs / (palette + '.console.log'), 'ab') as f:
+            f.write(b'[eta] 30.0 %, ETA 9h00m (at 2026-12-23 12:00) | chim-room-batches: ~8h left, '
+                    b"1500/1946 Residents done, 40 s each here (log counter 'Residents')\n")
+        again = {r['run']: r for r in eta.doc()['builds']}[palette]
+        self.assertLess(again['now']['mid_s'], live['now']['mid_s'])
+        self.assertNotEqual(again['now']['id'], live['now']['id'])
+        self.assertEqual([r['run'] for r in eta.doc(run=reuse)['builds']], [reuse])
+        # stopped: a log without its end lines, unwritten for hours, gets no live estimate
+        old = eta.doc(now=time.time() + 3 * 3600)
+        self.assertEqual({r['run']: r['state'] for r in old['builds']}[palette], 'stopped')
+        self.assertFalse(toolkit_serve.BuildEstimates(logs, self.tmp / 'none.json').doc()['ok'])
+        H = toolkit_serve.Handler
+        saved, H.build_eta = H.build_eta, eta
+        try:
+            code, body = self.get('/monitor/build-eta.json?run=' + reuse)
+            self.assertEqual((code, [r['run'] for r in json.loads(body)['builds']]), (200, [reuse]))
+            self.assertEqual(self.get('/monitor/build-eta.json?run=../x')[0], 400)
+            steps = json.loads(self.get('/monitor/steps.json')[1])
+            self.assertIn(reuse, [r['run'] for r in steps['builds']])
+            self.assertEqual(steps['build_errors'][0]['run'], reuse)
+            self.assertTrue(json.loads(self.get('/monitor/config.json')[1])['build_eta'])
+        finally:
+            H.build_eta = saved
+        self.assertEqual(self.get('/monitor/build-eta.json')[0], 404)                       # off unless --build-eta-history
 
     def test_a_perf_guard_only_failure_is_its_own_outcome(self):
         def doc(**kw):
@@ -326,6 +462,123 @@ class ServerTests(unittest.TestCase):
         finally:
             source.stop()
         self.assertFalse((Path.cwd() / 'pwned').exists())
+
+
+def container_reading(uptime, cpu_usec, block, procs, self_pid='999'):
+    """The text of one MACHINE_IO_SCRIPT reading: procs are (pid, ppid, start, state, (read_bytes, write_bytes, rchar,
+    wchar) or None for unreadable counters); the reading's own grep (SELF_PID) reads a lot, as a real one does."""
+    lines = ['@self %s' % self_pid, '/proc/uptime:%s 100.00' % uptime, '/sys/fs/cgroup/cpu.stat:usage_usec %d' % cpu_usec,
+             '/sys/fs/cgroup/cpu.stat:user_usec 1', '/sys/fs/cgroup/memory.current:%d' % (3 << 30),
+             '/sys/fs/cgroup/io.stat:8:64 rbytes=%d wbytes=%d rios=1 wios=1 dbytes=0 dios=0' % block,
+             '/sys/fs/cgroup/io.stat:8:80 rbytes=0 wbytes=0 rios=0 wios=0 dbytes=0 dios=0']
+    for pid, ppid, start, state, io in list(procs) + [(self_pid, '0', '1', 'R', (0, 0, 10 ** 9, 0))]:
+        lines.append('/proc/%s/stat:%s (git: a) b) %s %s 1 1 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 1 0 %s 1000 100'
+                     % (pid, pid, state, ppid, start))
+        if io is not None:
+            lines += ['/proc/%s/io:rchar: %d' % (pid, io[2]), '/proc/%s/io:wchar: %d' % (pid, io[3]),
+                      '/proc/%s/io:syscr: 1' % pid, '/proc/%s/io:syscw: 1' % pid, '/proc/%s/io:read_bytes: %d' % (pid, io[0]),
+                      '/proc/%s/io:write_bytes: %d' % (pid, io[1]), '/proc/%s/io:cancelled_write_bytes: 0' % pid]
+    return '\n'.join(lines) + '\n'
+
+
+class MachineIoTests(unittest.TestCase):
+    """TOOLKIT-DISK-IO-MONITOR-76: read and write per container in the machine view (--machine-io)."""
+
+    # a clone reading a file share at 4 MB/s on 0.13 cores, a reaped child, a new process, an unreadable one
+    BEFORE = container_reading(1000.0, 50_000_000, (2_000_000, 300_000_000), [
+        ('1', '0', '5', 'S', None), ('50', '1', '700', 'D', (10_000_000, 0, 10_000_000, 1000)),
+        ('60', '50', '800', 'S', (0, 0, 1_000_000, 0))])
+    AFTER = container_reading(1010.0, 51_300_000, (2_000_000, 300_500_000), [
+        ('1', '0', '5', 'S', None), ('50', '1', '700', 'D', (50_000_000, 0, 13_500_000, 1000)),
+        ('70', '50', '1500', 'R', (0, 0, 500_000, 20_000))])
+
+    def test_a_reading_is_parsed(self):
+        r = toolkit_serve.parse_container_reading(self.BEFORE)
+        self.assertEqual((r['uptime'], r['cpu_usec'], r['memory'], r['block']), (1000.0, 50_000_000, 3 << 30, [2_000_000, 300_000_000]))
+        self.assertEqual(sorted(r['procs']), ['1', '50', '60'])                 # the reading's own grep left out
+        self.assertEqual(r['procs']['50'], {'ppid': '1', 'start': '700', 'state': 'D', 'comm': 'git: a) b',
+                                            'io': [10_000_000, 0, 10_000_000, 1000]})
+        self.assertIsNone(r['procs']['1']['io'])
+        self.assertIsNone(toolkit_serve.parse_container_reading('sh: grep: not found\n')['uptime'])
+
+    def test_rates_count_each_byte_once(self):
+        before, after = (toolkit_serve.parse_container_reading(t) for t in (self.BEFORE, self.AFTER))
+        rates = toolkit_serve.container_rates(before, after)
+        self.assertEqual(rates['seconds'], 10.0)
+        self.assertEqual(rates['cores'], 0.13)
+        self.assertEqual((rates['disk_read_bps'], rates['disk_write_bps']), (0, 50_000))   # the share is not block I/O
+        # 50 grew 3.5 MB, 1 MB of it the reaped child's bytes counted before; 70 is new (all of its bytes)
+        self.assertEqual(rates['file_read_bps'], (2_500_000 + 500_000) // 10)
+        self.assertEqual(rates['file_write_bps'], 2_000)
+        self.assertEqual(rates['storage_read_bps'], 4_000_000)                 # what the share fetched: 4 MB/s
+        self.assertEqual((rates['blocked'], rates['top']), (1, '50'))
+        self.assertIsNone(toolkit_serve.container_rates(after, before))        # time ran backwards: no rates
+        self.assertIsNone(toolkit_serve.container_rates(None, after))
+
+    def test_machine_view_reads_each_container_at_most_every_period_with_one_fixed_command(self):
+        calls, readings, clock = [], {'aw-kitcheck': [self.BEFORE, self.AFTER]}, [5000.0]
+
+        def run(argv, **kw):
+            calls.append(argv)
+            self.assertEqual(argv[:2], ['docker', 'exec'])
+            self.assertEqual(argv[3:], ['sh', '-c', toolkit_serve.MACHINE_IO_SCRIPT])   # never built from a request
+            texts = readings.get(argv[2])
+            return subprocess.CompletedProcess(argv, 0 if texts else 1, stdout=texts.pop(0) if texts else '', stderr='')
+        mio = toolkit_serve.MachineIo('docker', run, every=15.0, clock=lambda: clock[0])
+        jobs = [('aw-kitcheck', 'job'), ('amiwind-gate-1', 'gate')]
+        mio.round(jobs)
+        mio.round(jobs)                                   # within the period: nothing read again
+        self.assertEqual([c[2] for c in calls], ['aw-kitcheck', 'amiwind-gate-1'])
+        clock[0] += 15
+        mio.round(jobs)
+        doc = mio.update({'ok': True, 'jobs': [{'name': 'aw-kitcheck', 'kind': 'job', 'cores': 0.13},
+                                               {'name': 'amiwind-gate-1', 'kind': 'gate', 'cores': 1.0}]})
+        kit = doc['jobs'][0]['io']
+        self.assertEqual((kit['file_read_bps'], kit['disk_write_bps'], kit['blocked']), (300_000, 50_000, 1))
+        self.assertIsNone(doc['jobs'][1]['io'])           # not readable: no rates, never made up
+        self.assertEqual((doc['io'], doc['io_every']), (True, 15.0))
+        job = mio.job('aw-kitcheck')
+        self.assertEqual(len(job['readings']), 2)
+        self.assertEqual(job['readings'][1][1:], [0.13, 3 << 30, 0, 50_000, 300_000, 2_000])
+        self.assertIsNone(mio.job('postgres'))
+        mio.read('a;b') and self.fail('a bad name is never run')
+        self.assertEqual(len(calls), 4)                   # two rounds of two, the one inside the period read nothing
+        # a container that is no longer listed is forgotten
+        mio.update({'ok': True, 'jobs': []})
+        self.assertIsNone(mio.job('aw-kitcheck'))
+
+    def test_the_server_serves_the_readings_of_a_listed_container_only(self):
+        H = toolkit_serve.Handler
+        saved = (H.machine_docker, H.machine_io, H.machine_cache)
+        mio = toolkit_serve.MachineIo('docker', lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout='', stderr=''))
+        mio.history['aw-kitcheck'] = {'kind': 'job', 'readings': [[1.0, 0.1, 5, None, None, None, None]]}
+        H.machine_docker, H.machine_io = 'docker-never-run', mio
+        H.machine_cache = (time.time(), {'ok': True, 'jobs': [{'name': 'aw-kitcheck', 'kind': 'job', 'cpu_pct': 10,
+                                                               'cores': 0.1, 'mem': '1GiB'}], 'cores_used': 0.1})
+        server = toolkit_serve.ThreadingHTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        base = 'http://127.0.0.1:%d' % server.server_address[1]
+        try:
+            def get(path):
+                try:
+                    with urllib.request.urlopen(base + path, timeout=10) as r:
+                        return r.status, json.loads(r.read())
+                except urllib.error.HTTPError as e:
+                    return e.code, e.read()        # a refusal may be a plain error page
+            code, doc = get('/monitor/machine.json')
+            self.assertEqual((code, doc['io'], doc['jobs'][0]['io']), (200, True, None))
+            code, job = get('/monitor/machine/aw-kitcheck.json')
+            self.assertEqual((code, job['readings']), (200, [[1.0, 0.1, 5, None, None, None, None]]))
+            for bad in ('postgres', 'a%3Bb', '..%2fx'):
+                self.assertIn(get('/monitor/machine/%s.json' % bad)[0], (400, 404), bad)
+        finally:
+            server.shutdown()
+            server.server_close()
+            H.machine_docker, H.machine_io, H.machine_cache = saved
+
+    def test_the_option_needs_the_machine_view(self):
+        with self.assertRaises(SystemExit):
+            toolkit_serve.main(['--machine-io'])
 
 
 class DockerSourceTests(unittest.TestCase):
@@ -415,6 +668,11 @@ class PageTests(unittest.TestCase):
         bar = html.split('<div id="tlbar">')[1].split('</div>')[0]           # both boxes sit in the Timeline controls
         self.assertIn('id="showcores"', bar)
         self.assertIn('id="showram"', bar)
+        # TOOLKIT-DISK-IO-MONITOR-76: a box per I/O strip beside them, on by default
+        for box, label in (('showdiskr', 'Disk read'), ('showdiskw', 'Disk write'), ('showfiler', 'File read'),
+                           ('showfilew', 'File write')):
+            self.assertIn('<input type="checkbox" id="%s" checked autocomplete="off">' % box, bar)
+            self.assertIn('%s</label>' % label, bar)
 
     @unittest.skipUnless(shutil.which('node'), 'Node.js unavailable')
     def test_page_renders_a_sample_run(self):
@@ -508,6 +766,56 @@ class PageTests(unittest.TestCase):
         self.assertEqual(page['linesNoCores'], {'cores': False, 'ram': True})
         self.assertEqual(page['linesNoRam'], {'cores': True, 'ram': False})
         self.assertEqual(page['linesNone'], {'cores': False, 'ram': False})
+        # TOOLKIT-DISK-IO-MONITOR-76: the live run's rates under the Disk line, gathered per poll for its strips
+        self.assertEqual(page['ioLine'], 'Read/write now: disk read 4.0 MB/s, write 512.0 KB/s · file read 90.0 MB/s, write 1.0 KB/s')
+        self.assertEqual(page['liveIo']['file_read_bps'], [[3459.2, 90000000]])
+        self.assertIn('File read: waiting for samples', page['chart'])         # one poll so far: no line yet
+        # one strip per measure stacked on the same time axis in a fixed order, each with its own scale and label
+        strips = page['strips']
+        self.assertEqual(strips['order'], ['cores', 'memory', 'disk_read_bps', 'disk_write_bps', 'file_read_bps', 'file_write_bps'])
+        self.assertEqual(strips['strokes'], dict.fromkeys(strips['strokes'], True))
+        bands = strips['bands']
+        for above, below in zip(bands, bands[1:]):
+            self.assertLessEqual(above['y'] + above['h'], below['y'])          # stacked, never drawn over each other
+        self.assertEqual(strips['marked'], 0)
+        self.assertEqual(len(strips['labels']), 4, strips['labels'])
+        self.assertEqual(strips['width'], 898)
+        # a stage's reads and writes on a click: its own totals and mean rates, its peak, the whole build while it ran
+        detail = page['stageDetail']
+        self.assertEqual(detail, page['stageDetailText'])
+        self.assertIn('Stage chim · passed · 0 s to 3 min 20 s (3 min 20 s) · 5 cores mean', detail)
+        self.assertIn("Its own processes (the stage's own counters):", detail)
+        self.assertIn('File read 900.0 MB (4.5 MB/s mean) · File write 8.0 MB (40.0 KB/s mean)', detail)
+        self.assertIn('Storage read 5.0 MB (25.0 KB/s mean) · Storage write 7.0 MB (35.0 KB/s mean)', detail)
+        self.assertIn('Highest in one sample: file read 90.0 MB/s at 1 min 40 s', detail)
+        self.assertIn('The whole build while it ran (1 other stage ran at the same time):', detail)
+        self.assertIn('Disk read 800.0 MB (4.0 MB/s mean) · Disk write 100.0 MB (500.0 KB/s mean) · '
+                      'File read 10.0 GB (50.0 MB/s mean) · File write 200.0 KB (1.0 KB/s mean)', detail)
+        self.assertNotIn('Its own processes', page['stageDetailOther'])         # no counters of its own in this sample
+        self.assertIn('Disk read 400.0 MB (4.0 MB/s mean)', page['stageDetailOther'])
+        self.assertIn('RAM 3 GiB · disk read 4.0 MB/s · disk write 1.0 MB/s · file read 10.0 MB/s · file write 1.0 KB/s',
+                      page['ioHover'])
+        # each box shows or hides its own strip only
+        self.assertEqual(page['noFileRead'], dict(strips['strokes'], file_read_bps=False))
+        # an old profile without I/O: Cores and Memory as before, each I/O strip marked as not recorded
+        old = page['oldProfile']
+        self.assertEqual(old['strokes'], {'cores': True, 'memory': True, 'disk_read_bps': False, 'disk_write_bps': False,
+                                          'file_read_bps': False, 'file_write_bps': False})
+        self.assertEqual(old['marked'], 4)
+        self.assertIn('Reads and writes: not recorded in this build.', old['detail'])
+        self.assertEqual(page['phoneWidth'], 338)                             # fits a phone's panel, no fixed minimum of 600
+        # the machine view: read and write per container (file, then disk); a row opens that container's own strips
+        mio = page['machineIo']
+        self.assertIn('one reading per job every 15 s, 63 ms each (12 so far)', mio['note'])
+        self.assertNotIn('reading per job', page['machine']['note'])       # without --machine-io: no such note
+        self.assertEqual(mio['head'], ['job', 'kind', 'cores', 'memory', 'read', 'write'])
+        self.assertEqual(mio['row'][4:], ['4.0 MB/s · disk 0 B/s', '0 B/s · disk 10.0 KB/s'])
+        self.assertEqual(mio['unread'][4:], ['-', '-'])
+        self.assertEqual(mio['pick'], 'pick')
+        for colour in ('#8bd5ff', '#ffb454', '#5fd08a', '#b48cff'):
+            self.assertIn('stroke="%s"' % colour, page['machineJob'])
+        self.assertIn('Memory (scale 1.5 GiB)', page['machineJob'])
+        self.assertTrue(page['machineJobHead'].startswith('aw-kitcheck (job): the last 30 s, one reading every 15 s'))
         self.assertEqual(page['runValue'], RUN)                                # the selection is kept
         self.assertTrue(any(t.startswith('\u25cf new') and 'vivec-stage-a' in t for t in page['runOptions']))
         self.assertFalse(any(t.startswith('\u25cf new') and RUN in t for t in page['runOptions']))

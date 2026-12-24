@@ -113,7 +113,8 @@ class WerewolfNotArrested(unittest.TestCase):
         self.assertLess(pursue.index('if(aw_move_werewolf){pursue_werewolf++;continue;}'),
                         pursue.index('if(aw_crime_greet && aw_crime_greet(e)){'))
         # a character in werewolf form is no crime's victim (canCommitCrimeAgainst 1566; the argument was always 0)
-        self.assertIn('aw_combat_werewolf && aw_combat_werewolf(victim),0);', body(crime, 'int AW_CrimeCanCommit(edict_t *victim){'))
+        # (since v0.0.76 a vampire is no victim either, the argument after it: SPELL-EFFECTS-57)
+        self.assertIn('aw_combat_werewolf && aw_combat_werewolf(victim),\n', body(crime, 'int AW_CrimeCanCommit(edict_t *victim){'))
         # the change's witnesses and bounty are kept as they were (setWerewolf 1966-1976)
         seen = body(crime, 'int AW_CrimeWerewolfSeen(void){')
         self.assertIn('if(reported){', seen)

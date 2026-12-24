@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A hammer bought at Arrille's, a medium armour set worn by an armed Hlaalu guard's blows in the gym's ring, then every damaged piece repaired with the bought hammer as played
+#% title: Repair all after the ring
 #% feature: repair
 #% register: ARMOUR-PIECE-NO-WEAR-73
 #% todo: REPAIR-ALL-WORD-75, GEAR-DURABILITY-REPAIR-PLAY-73

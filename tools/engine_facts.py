@@ -537,15 +537,18 @@ def resolve_include(name, files, folders):
     return None
 
 
-def narrow(index, script, selected, folders, readers):
+def narrow(index, script, selected, folders, readers, reached=None, version=None):
     """SELECTED ({path: digest}, a stage key's selection) with its engine C files counted by their use (module doc).
     INDEX: the stage's build_cache.SourceIndex; FOLDERS: the engine's -I folders; READERS: the modules that name an
     engine folder only to read the files they name (build_cache.C_HEADER_READERS). Unchanged when the reach cannot
-    be read file by file. The reading's version: INDEX.engine_facts (True: VERSION)."""
-    version = VERSION if index.engine_facts is True else int(index.engine_facts)
+    be read file by file. REACHED: {module: units} of the reach (default: SCRIPT's stage reach; a unit key passes its
+    entry's, build_cache.ENTRY_ENGINE_READ). The reading's version: VERSION given, else INDEX.engine_facts (True:
+    VERSION)."""
+    if version is None:
+        version = VERSION if index.engine_facts is True else int(index.engine_facts)
     define_readers = DEFINE_READ_FUNCTIONS if version < 2 else DEFINE_READ_FUNCTIONS_2
     engine = {path for path in selected if path.startswith('engine/') and path.endswith(C_SUFFIXES)}
-    reached = index.reached_units(script) or {}
+    reached = (index.reached_units(script) or {}) if reached is None else reached
     if not engine or not reached:
         return selected
     by_base = {}

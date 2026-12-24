@@ -47,7 +47,7 @@ class NpcSpellcasting(unittest.TestCase):
         # next_action), by the masters' settings
         self.assertIn('r=AW_SpellAiRateSpell(&c,row,type,e,m,ne,chance);', combat)
         self.assertIn('best_rating=over;', combat)
-        self.assertIn('weapon=weapon_rating(s,foe_slot?&foe_slot->f:&you);', combat)
+        self.assertIn('weapon=weighed?weighing.top:weapon_rating(s,foe_slot?&foe_slot->f:&you);', combat)
         self.assertIn('if(spells_on){choose_spell(s,p,top);', combat)
         self.assertIn('c.spell_mult=3;c.range_spell_mult=5;', combat)
         self.assertIn('if(AW_EffectHarmful(e[k].effect))m.flags|=AW_MGEF_HARMFUL;', combat)

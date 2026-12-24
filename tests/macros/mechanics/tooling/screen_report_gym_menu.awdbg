@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The stats gym's menu (a list box) open: the screen report names it as the window that takes the keys, with its category buttons, its rows of skills and its scroll bar as targets
+#% title: Screen report, gym menu
+#% feature: tooling
+#% register: none
+#% todo: DBG-SCREEN-REPORT-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout
+#% start: map seyda
+#% place: map gym interior local 0 0 17 facing 90 tilt 0
+#% expect: loaded; map gym; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-SCREEN-REPORT-73 (docs/DEBUG_SCREEN_REPORT.md "The other windows' targets"). The gym's menu is a list box like
+# the debug pickers, the script browser and the repair window: before, the report named the box and gave no target and
+# none of its lines (they are drawn letter by letter). Now its category buttons (tab:all ... tab:attributes), each row
+# shown (row:LABEL, the label up to its tab: a skill and its value, the station after the tab as the record id) and its
+# scroll bar (bar:list, 35 rows in fewer lines) are targets from the rectangles its own clicks test. Each wait asks for a
+# report of its own. The menu is left open: it is the last step (Escape closes it and starts nothing).
+call smoke/hors_new_game
+call gym/gym_enter screenmenu 75
+dbg hud on
+dbg pos
+dbg gym menu
+waitfor screen listbox timeout 10
+dbg screen
+waitfor line "tab:attributes" timeout 10
+dbg screen
+waitfor line "row:long blade" timeout 10
+dbg screen
+waitfor line "bar:list" timeout 10
+dbg screenshot screen-report-gym-menu

@@ -42,6 +42,7 @@ td.passed{color:#7dffa6}td.failed{color:#ff7070}td.running{color:#8bd5ff}td.perf
 #overall .otext{margin-top:3px;font-size:13px}
 #failbox{margin:0 0 10px;font-size:13px}#failwhat{color:#ff9090;margin-bottom:3px;overflow-wrap:anywhere}#faillink{color:#8bd5ff}
 #machine .mhead{margin:0 0 6px}#machine table td.num{text-align:right;white-space:nowrap}
+#machinejobs{overflow-x:auto}#machine tr.pick{cursor:pointer}#machine tr.pick:hover td{background:#1d3042}#machinechart{margin-top:6px;overflow:hidden}#machinechart svg{display:block}
 .tlchk{display:inline-flex;gap:4px;align-items:center}.tlchk i{display:inline-block;width:14px;height:3px;border-radius:2px}
 .lens{background:none;border:0;cursor:pointer;padding:0 2px;font-size:12px}.runlink{cursor:pointer;text-decoration:underline dotted}tr.picked td{background:#22384d}.right{min-width:0}#timeline{max-width:100%}#acttail{margin:6px 0 4px;max-height:12em;overflow:auto;background:#0b121a;border:1px solid #2c4256;border-radius:6px;padding:6px;font:11px/1.3 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}.silent{color:#ffb070;font-weight:600}.red{color:#ff5050;font-weight:700}#timelinechart{overflow:hidden;touch-action:none;cursor:crosshair}#timelinechart svg{display:block}#tlbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}#tlbar input{background:#203346;color:#edf3fa;border:1px solid #456;border-radius:4px}#timelinedetail{margin:6px 0 0;white-space:pre-wrap;font:11px/1.35 ui-monospace,Consolas,monospace;color:#ffe9b0}#timelinedetail:empty{display:none}#timeline.maximized{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;overflow:auto;background:#162433}#timeline:fullscreen{overflow:auto;background:#162433}#timelinechart rect{cursor:pointer}#timelinetip{min-height:1.4em;margin-top:4px}
 .error{color:#ffaaaa}
@@ -85,6 +86,7 @@ td.passed{color:#7dffa6}td.failed{color:#ff7070}td.running{color:#8bd5ff}td.perf
       <h2>Machine</h2>
       <div class="muted mhead" id="machinenote">Every job using the machine: gates, test sessions, pregates and builds.</div>
       <div id="machinejobs"></div>
+      <div id="machinechart" class="muted" aria-live="polite"></div>
     </section>
     <section style="margin-top:12px">
       <h2>Recent builds and gates</h2>
@@ -118,6 +120,10 @@ td.passed{color:#7dffa6}td.failed{color:#ff7070}td.running{color:#8bd5ff}td.perf
       <label class="muted">for <input id="redmin" type="number" min="0" step="5" value="30" style="width:4em"> s</label>
       <label class="chk tlchk"><input type="checkbox" id="showcores" checked autocomplete="off"> <i style="background:#8bd5ff"></i>Cores used</label>
       <label class="chk tlchk"><input type="checkbox" id="showram" checked autocomplete="off"> <i style="background:#ffb454"></i>RAM usage</label>
+      <label class="chk tlchk" title="The block devices of the build's container: its volumes and disks (a file share never shows here)"><input type="checkbox" id="showdiskr" checked autocomplete="off"> <i style="background:#5fd08a"></i>Disk read</label>
+      <label class="chk tlchk" title="The block devices of the build's container: its volumes and disks (a file share never shows here)"><input type="checkbox" id="showdiskw" checked autocomplete="off"> <i style="background:#e07aa8"></i>Disk write</label>
+      <label class="chk tlchk" title="Every byte the build's processes read: files on a volume or a file share, and the page cache"><input type="checkbox" id="showfiler" checked autocomplete="off"> <i style="background:#b48cff"></i>File read</label>
+      <label class="chk tlchk" title="Every byte the build's processes wrote: files on a volume or a file share"><input type="checkbox" id="showfilew" checked autocomplete="off"> <i style="background:#d4d46a"></i>File write</label>
     </div>
     <div class="muted" id="timelinenote">Waiting for the build's stage times.</div>
     <div id="timelinechart" tabindex="0" aria-label="Stage timeline: arrows step through red stretches"></div>
@@ -308,6 +314,15 @@ function renderProgress(p) {
     disk.title = (100 * free).toFixed(0) + ' % free; orange under ' + (100 * DISK_ORANGE) + ' % free, red when the build reports it low; ' +
       'free space: python tools/build_gc.py plan WORKSPACE (docs/BUILD_CACHE.md "Free disk space")';
   } else disk.textContent = 'Disk: not recorded by this build';
+  // the read and write rates now (TOOLKIT-DISK-IO-MONITOR-76) under the Disk line, while the build runs
+  let ioLine = $('ioline');
+  if (!ioLine) { ioLine = el('div'); ioLine.id = 'ioline'; coreText.before(ioLine); }
+  const io = p.io;
+  ioLine.hidden = !(io && p.status === 'running');
+  ioLine.textContent = io ? 'Read/write now: disk read ' + fmtRate(io.disk_read_bps) + ', write ' + fmtRate(io.disk_write_bps) +
+    ' · file read ' + fmtRate(io.file_read_bps) + ', write ' + fmtRate(io.file_write_bps) : '';
+  ioLine.title = 'disk: block devices (the build volume and the machine\'s disks); file: every byte the build\'s processes read or wrote, a file share included' +
+    (io && io.disk_source === 'processes' ? ' · no container counters here: the disk rates are the build processes\' own storage bytes' : '');
   // the warnings row (MONITOR-WARNINGS-ROW, requested by the maintainer: warnings highlighted in yellow, as a
   // clickable 'warning(s) N [view]' link): every WARNING line of the stage logs, from build-progress.json; hidden at 0
   let warnRow = $('warnrow'), warnList = $('warnlist');
@@ -416,14 +431,135 @@ function redStretches(series, threshold, min) {
   if (cur && cur.end - cur.start >= min) out.push(cur);
   return out.map(r => ({start: r.start, end: r.end, mean: Math.round(100 * r.sum / r.n) / 100}));
 }
-// Which lines the stage timeline draws: the two checkboxes of the Timeline controls (a missing box counts as on).
+// The strips over the stage rows (TOOLKIT-DISK-IO-MONITOR-76): one band per measure, stacked on the same time axis, each
+// with its own scale, unit and label, each shown or hidden by its box in the Timeline controls. Disk read and Disk write
+// are block devices (the build volume and the machine's disks; a file share never shows here); File read and File write
+// are every byte the build's processes read or wrote (files on a volume or a file share, and the page cache). The I/O
+// strips are bytes per second since the sample before.
+const STRIPS = [
+  {key: 'cores', box: 'showcores', name: 'Cores used', color: '#8bd5ff'},
+  {key: 'memory', box: 'showram', name: 'Memory', color: '#ffb454'},
+  {key: 'disk_read_bps', box: 'showdiskr', name: 'Disk read', color: '#5fd08a', rate: true},
+  {key: 'disk_write_bps', box: 'showdiskw', name: 'Disk write', color: '#e07aa8', rate: true},
+  {key: 'file_read_bps', box: 'showfiler', name: 'File read', color: '#b48cff', rate: true},
+  {key: 'file_write_bps', box: 'showfilew', name: 'File write', color: '#d4d46a', rate: true}];
+const IO_STRIPS = STRIPS.filter(s => s.rate);
+// Which strips the stage timeline draws: the boxes of the Timeline controls (a missing box counts as on).
 function timelineLines() {
   const on = id => { const e = $(id); return !e || e.checked !== false; };
-  return {cores: on('showcores'), ram: on('showram')};
+  const out = {cores: on('showcores'), ram: on('showram')};
+  for (const s of IO_STRIPS) out[s.key] = on(s.box);
+  return out;
 }
 function redSettings() {
   const th = Number($('redth') && $('redth').value), mn = Number($('redmin') && $('redmin').value);
   return {threshold: Number.isFinite(th) && th > 0 ? th : 2.5, min: Number.isFinite(mn) && mn >= 0 ? mn : 30};
+}
+// Bytes and rates in decimal units, as the builder's own lines give them ('4.0 MB/s'); '-' when unknown.
+function fmtBytes(n) {
+  if (!Number.isFinite(n)) return '-';
+  for (const [u, s] of [['TB', 1e12], ['GB', 1e9], ['MB', 1e6], ['KB', 1e3]]) if (Math.abs(n) >= s) return (n / s).toFixed(1) + ' ' + u;
+  return Math.round(n) + ' B';
+}
+const fmtRate = n => Number.isFinite(n) ? fmtBytes(n) + '/s' : '-';
+// A strip's top value: 1, 2 or 5 times a power of ten at or over the largest value (rates at least 1 KB/s).
+function niceCap(v, least) {
+  v = Math.max(least || 0, v || 0);
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  return [1, 2, 5, 10].map(m => m * p).find(c => c >= v * 0.999) || 10 * p;
+}
+// The points of a series [[t, v], ...] that the view shows, with one more on each side so the line runs to the edges.
+function inView(data, view) {
+  if (!data || !data.length) return [];
+  let a = 0, b = data.length - 1;
+  while (a < data.length && data[a][0] < view.t0) a++;
+  while (b >= 0 && data[b][0] > view.t1) b--;
+  return data.slice(Math.max(0, a - 1), Math.min(data.length, b + 2));
+}
+// A series' value at time T: the first point at or after T (a point's value covers the time since the point before).
+function valueAt(data, t) {
+  if (!data || !data.length) return null;
+  for (const p of data) if (p[0] >= t) return p[1];
+  return data[data.length - 1][1];
+}
+// The bytes under a rate series between A and B (each point's rate over the time since the point before) and the
+// seconds the series covers there; the mean rate is bytes / seconds.
+function bytesIn(data, a, b) {
+  let bytes = 0, seconds = 0;
+  for (let i = 1; i < (data || []).length; i++) {
+    const t0 = data[i - 1][0], t1 = data[i][0], v = data[i][1];
+    const lo = Math.max(a, t0), hi = Math.min(b, t1);
+    if (hi <= lo || !Number.isFinite(v)) continue;
+    bytes += v * (hi - lo); seconds += hi - lo;
+  }
+  return {bytes, seconds, mean: seconds > 0 ? bytes / seconds : null};
+}
+const escText = t => String(t).replace(/[<&"]/g, '');
+// A label cut to the pixels it has (about 4.5 px per character at 9 px), with an ellipsis.
+const fitText = (text, px) => { const n = Math.floor(px / 4.5); return n < 3 ? '' : text.length <= n ? text : text.slice(0, n - 1) + '\u2026'; };
+// One strip: its own band from Y, H high, a baseline, the series as a filled line (gaps where a sample has no value)
+// and its label line (LEFT, RIGHT). S.missing draws a thin band that names the measure and why it has no line.
+function stripSvg(s, y, h, W, view, cx) {
+  let svg = '<line x1="4" x2="' + (W - 4) + '" y1="' + (y + h - 2) + '" y2="' + (y + h - 2) + '" stroke="#2c4256"/>';
+  if (s.missing) return svg + '<text x="4" y="' + (y + 10) + '" fill="#7f93a8" font-size="9">' + escText(fitText(s.st.name + ': ' + s.missing, W - 8)) + '</text>';
+  const top = y + 13, bottom = y + h - 2, yy = v => top + (bottom - top) * (1 - Math.max(0, Math.min(v, s.cap)) / s.cap);
+  const pts = inView(s.data, view), segs = [];
+  let cur = [];
+  for (const p of pts) { if (Number.isFinite(p[1])) cur.push(p); else if (cur.length) { segs.push(cur); cur = []; } }
+  if (cur.length) segs.push(cur);
+  for (const seg of segs) {
+    const line = seg.map(p => cx(p[0]).toFixed(1) + ',' + yy(p[1]).toFixed(1)).join(' ');
+    if (s.st.rate && seg.length > 1) svg += '<polygon points="' + cx(seg[0][0]).toFixed(1) + ',' + bottom + ' ' + line + ' ' + cx(seg[seg.length - 1][0]).toFixed(1) + ',' + bottom +
+      '" fill="' + s.st.color + '" fill-opacity="0.18" pointer-events="none"/>';
+    svg += '<polyline fill="none" stroke="' + s.st.color + '" stroke-width="1.2" points="' + line + '"/>';
+  }
+  if (s.after) svg += s.after(yy, pts, bottom);
+  const right = s.right || '', rightPx = right ? Math.min(W / 2, right.length * 4.5 + 8) : 0;
+  svg += '<text x="4" y="' + (y + 10) + '" fill="' + s.st.color + '" font-size="9">' + escText(fitText(s.left, W - 12 - rightPx)) + '</text>';
+  if (right) svg += '<text x="' + (W - 4) + '" y="' + (y + 10) + '" fill="#9fb3c8" font-size="9" text-anchor="end">' + escText(fitText(right, rightPx)) + '</text>';
+  return svg;
+}
+// The strips to draw, in STRIPS order, each {st, data, cap, left, right} or {st, missing}: the cores and memory lines as
+// before, and the I/O strips from a finished run's timeline (OPTS.io) or, live, the rates the page gathered from
+// build-progress.json (S.liveIo). A strip whose box is off is left out; an I/O strip a run did not record says so.
+function timelineStrips(opts, lines, cores, red, mem) {
+  const out = [], rs = redSettings();
+  if (cores) {
+    const cap = Math.max(1, opts.budget || 0, ...cores.map(c => c[1] || 0)), last = cores[cores.length - 1];
+    out.push({st: STRIPS[0], data: cores, cap, h: 'cores',
+      left: 'Cores used (max ' + cap + ') · red: under ' + rs.threshold + ' cores for ' + rs.min + ' s or more · ' + red.length + ' stretch' + (red.length === 1 ? '' : 'es'),
+      right: opts.live && last ? 'now ' + last[1] : ''});
+  }
+  if (mem) {
+    const mcap = Math.max(0.1, opts.memLimit || 0, ...mem.map(m => m[1] || 0));
+    const peak = opts.memPeak || mem.reduce((a, m) => (m[1] > a[1] ? m : a), mem[0]);
+    out.push({st: STRIPS[1], data: mem, cap: mcap, peak, h: 'memory',
+      left: 'Memory ' + mem[mem.length - 1][1] + ' of ' + (opts.memLimit || '?') + ' GiB', right: 'peak ' + (peak ? peak[1] + ' GiB at ' + fmtS(peak[0]) : '-')});
+  }
+  const io = opts.io && typeof opts.io === 'object' ? opts.io : null, live = opts.live && opts.ioLive;
+  const anyIo = io || live || opts.live || cores || mem;
+  for (const st of IO_STRIPS) {
+    if (!lines[st.key] || !anyIo) continue;
+    const data = io ? io[st.key] : live ? (S.liveIo || {})[st.key] : null;
+    if (!data || !data.some(p => Number.isFinite(p[1]))) {
+      out.push({st, missing: io || live ? (opts.live ? 'waiting for samples' : 'no samples in this build') : 'not recorded in this build'});
+      continue;
+    }
+    if (opts.live && data.length < 2) { out.push({st, missing: 'waiting for samples'}); continue; }
+    const values = data.map(p => p[1]).filter(Number.isFinite), top = Math.max(0, ...values);
+    const cap = niceCap(top, 1e3), peakAt = data.find(p => p[1] === top);
+    const source = st.key.startsWith('disk_') && ((io && io.disk_source) || opts.diskSource) === 'processes' ? ' · from the build\'s own processes' : '';
+    const total = bytesIn(data, -Infinity, Infinity).bytes;
+    out.push({st, data, cap, h: 'rate', left: st.name + ' (scale ' + fmtRate(cap) + ')' + source,
+      right: opts.live ? 'now ' + fmtRate(data[data.length - 1][1]) : 'peak ' + fmtRate(top) + (peakAt ? ' at ' + fmtS(peakAt[0]) : '') + ' · total ' + fmtBytes(total)});
+  }
+  return out;
+}
+// Strip heights: cores and memory taller than the I/O strips, all taller in fullscreen; a strip without data is a line.
+function stripHeight(s, full) {
+  if (s.missing) return 15;
+  return {cores: full ? 130 : 58, memory: full ? 90 : 42, rate: full ? 76 : 38}[s.h] || 38;
 }
 // What ran at time T: the stages and their sections (both lanes) covering it.
 function runningAt(t) {
@@ -488,17 +624,21 @@ function renderTimeline(bars, opts) {
   for (const b of bars) if (!Number.isFinite(b.end)) b.end = Number.isFinite(opts.now) ? Math.max(b.start, opts.now) : b.start;
   const span = Math.max(1, opts.now || 0, ...bars.map(b => b.end));
   const view = S.view && S.view.t1 > S.view.t0 ? S.view : {t0: 0, t1: span};
-  // "Cores used" and "RAM usage" in Timeline controls (both on by default): each shows or hides its line
-  const showCores = timelineLines().cores, showRam = timelineLines().ram;
-  const cores = !showCores ? null : opts.cores && opts.cores.length > 1 ? opts.cores : (opts.live && S.liveCores && S.liveCores.length > 1 ? S.liveCores : null);
+  // the boxes of the Timeline controls (all on by default): each shows or hides its strip
+  const lines = timelineLines();
+  const cores = !lines.cores ? null : opts.cores && opts.cores.length > 1 ? opts.cores : (opts.live && S.liveCores && S.liveCores.length > 1 ? S.liveCores : null);
   const red = cores ? redStretches(cores, redSettings().threshold, redSettings().min) : [];
   S.red = red;
-  const mem = !showRam ? null : opts.memory && opts.memory.length > 1 ? opts.memory : (opts.live && S.liveMemory && S.liveMemory.length > 1 ? S.liveMemory : null);
+  const mem = !lines.ram ? null : opts.memory && opts.memory.length > 1 ? opts.memory : (opts.live && S.liveMemory && S.liveMemory.length > 1 ? S.liveMemory : null);
+  const strips = timelineStrips(opts, lines, cores, red, mem);
   const anySections = bars.some(b => secs[b.name] && ((secs[b.name].sections || []).length || (secs[b.name].trace || []).length));
   const rows = lanes(bars), full = !!S.full;
-  const W = Math.max(600, (chart.clientWidth || 900) - 2);
-  // the cores label has its own 16 px band above the plot (TOOLKIT-TIMELINE-CORES-TOP-48: the line's top ran into it)
-  const coreH = cores || mem ? (full ? 140 : 70) : 0, top = 24 + coreH, plotTop = 18, plotBottom = 12 + coreH;
+  // as wide as the panel, down to a phone's width (TOOLKIT-DISK-IO-MONITOR-76: a fixed 600 px minimum was cut off there)
+  const W = Math.max(300, (chart.clientWidth || 900) - 2);
+  // each strip in its own band with its label line above its plot (TOOLKIT-TIMELINE-CORES-TOP-48), then the stage rows
+  let stripY = 2;
+  const bands = strips.map(s => { const h = stripHeight(s, full), b = {s, y: stripY, h}; stripY += h + 2; return b; });
+  const top = stripY + 6;
   const avail = full && typeof window !== 'undefined' && window.innerHeight ? window.innerHeight - 140 : 0;
   const rowH = Math.max(anySections ? 50 : 14, avail ? Math.floor((avail - top - 18) / Math.max(1, rows)) : 0);
   const H = top + rows * rowH + 18;
@@ -506,36 +646,36 @@ function renderTimeline(bars, opts) {
   const cx = v => Math.max(-2, Math.min(W + 2, x(v)));
   let svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stage timeline">' +
     '<defs><pattern id="lowhatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#5a1a1a"/><line x1="0" y1="0" x2="0" y2="6" stroke="#ff5050" stroke-width="3"/></pattern></defs>';
-  const wspan = view.t1 - view.t0, steps = [1, 5, 10, 30, 60, 120, 300, 600, 900, 1800, 3600];
-  const step = steps.find(s => wspan / s <= 14) || 3600;
+  // the time grid runs through every strip and the stage rows, so one moment lines up across all of them; as many
+  // labels as fit the width
+  const wspan = view.t1 - view.t0, steps = [1, 5, 10, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
+  const step = steps.find(s => wspan / s <= Math.max(3, Math.min(14, Math.floor(W / 64)))) || 7200;
   for (let t = Math.ceil(view.t0 / step) * step; t <= view.t1; t += step) {
-    svg += '<line x1="' + x(t).toFixed(1) + '" x2="' + x(t).toFixed(1) + '" y1="' + (top - 4) + '" y2="' + (H - 14) + '" stroke="#243649"/>' +
+    svg += '<line x1="' + x(t).toFixed(1) + '" x2="' + x(t).toFixed(1) + '" y1="2" y2="' + (H - 14) + '" stroke="#243649"/>' +
       '<text x="' + (x(t) + 2).toFixed(1) + '" y="' + (H - 4) + '" fill="#9fb3c8" font-size="9">' + fmtS(t) + '</text>';
   }
-  if (cores) {
-    const cap = Math.max(1, opts.budget || 0, ...cores.map(c => c[1])), y = c => plotTop + (plotBottom - plotTop) * (1 - c / cap);
-    const pts = cores.filter(c => c[0] >= view.t0 - 60 && c[0] <= view.t1 + 60);
-    for (const r of red) if (vis(r.start, r.end)) {
-      const inside = pts.filter(c => c[0] >= r.start && c[0] <= r.end);
-      if (inside.length) svg += '<polygon data-red="' + red.indexOf(r) + '" points="' + cx(r.start).toFixed(1) + ',' + plotBottom + ' ' + inside.map(c => cx(c[0]).toFixed(1) + ',' + y(c[1]).toFixed(1)).join(' ') +
-        ' ' + cx(r.end).toFixed(1) + ',' + plotBottom + '" fill="#ff3b3b" fill-opacity="0.45"/>';
+  for (const band of bands) {
+    const s = band.s;
+    if (s.st.key === 'cores' && !s.missing) {
+      // the red rule stays on the Cores strip: under the threshold for the minimum time, filled and traced red
+      const bottom = band.y + band.h - 2;
+      s.after = (yy, pts) => {
+        let out = '';
+        for (const r of red) if (vis(r.start, r.end)) {
+          const inside = pts.filter(c => c[0] >= r.start && c[0] <= r.end);
+          if (inside.length) out += '<polygon data-red="' + red.indexOf(r) + '" points="' + cx(r.start).toFixed(1) + ',' + bottom + ' ' + inside.map(c => cx(c[0]).toFixed(1) + ',' + yy(c[1]).toFixed(1)).join(' ') +
+            ' ' + cx(r.end).toFixed(1) + ',' + bottom + '" fill="#ff3b3b" fill-opacity="0.45"/>';
+          if (inside.length > 1) out += '<polyline fill="none" stroke="#ff4040" stroke-width="2" points="' + inside.map(c => cx(c[0]).toFixed(1) + ',' + yy(c[1]).toFixed(1)).join(' ') + '"/>';
+        }
+        return out;
+      };
     }
-    svg += '<polyline fill="none" stroke="#8bd5ff" stroke-width="1" points="' + pts.map(c => cx(c[0]).toFixed(1) + ',' + y(c[1]).toFixed(1)).join(' ') + '"/>';
-    for (const r of red) if (vis(r.start, r.end)) {
-      const inside = pts.filter(c => c[0] >= r.start && c[0] <= r.end);
-      if (inside.length > 1) svg += '<polyline fill="none" stroke="#ff4040" stroke-width="2" points="' + inside.map(c => cx(c[0]).toFixed(1) + ',' + y(c[1]).toFixed(1)).join(' ') + '"/>';
+    if (s.st.key === 'memory' && !s.missing && s.peak && vis(s.peak[0], s.peak[0])) {
+      // the memory peak marked with a dot
+      const peak = s.peak;
+      s.after = yy => '<circle cx="' + cx(peak[0]).toFixed(1) + '" cy="' + yy(peak[1]).toFixed(1) + '" r="3" fill="#ffb454"><title>memory peak ' + peak[1] + ' GiB at ' + fmtS(peak[0]) + '</title></circle>';
     }
-    svg += '<text x="4" y="11" fill="#9fb3c8" font-size="9">cores (max ' + cap + '); red: under ' + redSettings().threshold + ' cores for ' + redSettings().min + ' s or more · ' + red.length + ' stretch' + (red.length === 1 ? '' : 'es') + '</text>';
-  }
-  if (mem) {
-    // memory in use (orange), scaled to the container's limit or the machine's RAM; the peak marked with a dot
-    const mcap = Math.max(0.1, opts.memLimit || 0, ...mem.map(m => m[1])), my = v => plotTop + (plotBottom - plotTop) * (1 - v / mcap);
-    const mp = mem.filter(m => m[0] >= view.t0 - 60 && m[0] <= view.t1 + 60);
-    svg += '<polyline fill="none" stroke="#ffb454" stroke-width="1.2" points="' + mp.map(m => cx(m[0]).toFixed(1) + ',' + my(m[1]).toFixed(1)).join(' ') + '"/>';
-    const peak = opts.memPeak || mem.reduce((a, m) => (m[1] > a[1] ? m : a), mem[0]);
-    if (peak && vis(peak[0], peak[0])) svg += '<circle cx="' + cx(peak[0]).toFixed(1) + '" cy="' + my(peak[1]).toFixed(1) + '" r="3" fill="#ffb454"><title>memory peak ' + peak[1] + ' GiB at ' + fmtS(peak[0]) + '</title></circle>';
-    const now = mem[mem.length - 1][1];
-    svg += '<text x="' + (W - 4) + '" y="11" fill="#ffb454" font-size="9" text-anchor="end">memory ' + now + ' of ' + (opts.memLimit || '?') + ' GiB · peak ' + (peak ? peak[1] + ' GiB at ' + fmtS(peak[0]) : '-') + '</text>';
+    svg += stripSvg(s, band.y, band.h, W, view, cx);
   }
   if (S.sel && vis(S.sel.start, S.sel.end)) svg += '<rect x="' + cx(S.sel.start).toFixed(1) + '" y="0" width="' + Math.max(2, cx(S.sel.end) - cx(S.sel.start)).toFixed(1) + '" height="' + (H - 14) +
     '" fill="#ffe28a" fill-opacity="0.16" stroke="#ffe28a" stroke-width="1"/>';
@@ -592,7 +732,8 @@ function renderTimeline(bars, opts) {
   if (opts.live && Number.isFinite(opts.now) && vis(opts.now, opts.now)) svg += '<line x1="' + x(opts.now).toFixed(1) + '" x2="' + x(opts.now).toFixed(1) + '" y1="0" y2="' + (H - 14) + '" stroke="#ffe28a" stroke-dasharray="3 2"/>';
   svg += '<line id="tlcursor" x1="-10" x2="-10" y1="0" y2="' + (H - 14) + '" stroke="#ffffff" stroke-width="1" pointer-events="none" opacity="0.8"/>';
   chart.innerHTML = svg + '</svg>';
-  S.tlGeom = {W, H, top, coreH, view, span};
+  S.tlGeom = {W, H, top, view, span, bands: bands.map(b => ({key: b.s.st.key, y: b.y, h: b.h}))};
+  S.tlBars = bars; S.tlStrips = strips;
   const tip = b => b.name + ' · ' + (b.reused ? 'reused' : b.status) + ' · start ' + fmtS(b.start) + ', end ' + (b.status === 'running' ? 'running' : fmtS(b.end)) +
     ' · ' + fmtS(b.end - b.start) + (b.cores != null ? ' · ' + b.cores + ' cores' : '') + (b.jobs != null ? ' · ' + b.jobs + ' jobs' : '');
   for (const r of chart.querySelectorAll ? chart.querySelectorAll('rect[data-i],rect[data-s]') : []) {
@@ -603,7 +744,41 @@ function renderTimeline(bars, opts) {
   note.textContent = opts.label + ': ' + bars.length + ' stages on ' + rows + ' row' + (rows === 1 ? '' : 's') + ' (stages side by side ran in parallel), ' +
     fmtS(span) + (opts.live ? ' so far' : '') + '.' + (anySections ? ' Under each stage: its sections (section timer, then "derived from trace" from the code it entered, timed by the files it wrote); ' +
     low + ' sections under ' + LOW_CORES + ' cores for over a minute are hatched red.' : '') + (cores ? ' Red on the cores line: ' + red.length + ' stretches; click one to see what ran.' : '') +
-    ' Wheel: zoom, drag: pan.';
+    (strips.some(s => s.st.rate && !s.missing) ? ' Click a stage for its reads and writes.' : '') + ' Wheel: zoom, drag: pan.';
+}
+// What a stage read and wrote (TOOLKIT-DISK-IO-MONITOR-76), for a click on its bar: its own processes' totals and mean
+// rates from the stage's own counters (a finished run's profile), its highest one-sample rates, its rates now (a
+// running stage, from build-progress.json), and the whole build's strips over the time it ran (with how many other
+// stages ran then, since the strips are the whole build's).
+function stageDetail(i) {
+  const b = (S.tlBars || [])[i];
+  if (!b) return '';
+  const wall = Math.max(0, (b.end || 0) - (b.start || 0)), L = [];
+  const mean = n => wall > 0 && Number.isFinite(n) ? ' (' + fmtRate(n / wall) + ' mean)' : '';
+  L.push('Stage ' + b.name + ' · ' + (b.reused ? 'reused' : b.status) + ' · ' + fmtS(b.start) + ' to ' + (b.status === 'running' ? 'now' : fmtS(b.end)) + ' (' + fmtS(wall) + ')' +
+    (b.cores != null ? ' · ' + b.cores + ' cores mean' : '') + (b.jobs != null ? ' · ' + b.jobs + (b.jobs === 1 ? ' job' : ' jobs') : ''));
+  const own = b.io || {};
+  if (Number.isFinite(own.rchar) || Number.isFinite(own.read_bytes)) {
+    const shared = own.io_source === 'cgroup' && own.io_shared_with && own.io_shared_with.length;
+    L.push('Its own processes (' + (own.io_source === 'cgroup' ? 'the container\'s counters' + (shared ? ', shared with ' + own.io_shared_with.length + ' other stage' + (shared === 1 ? '' : 's') : '') : 'the stage\'s own counters') + '):');
+    if (Number.isFinite(own.rchar)) L.push('  File read ' + fmtBytes(own.rchar) + mean(own.rchar) + ' · File write ' + fmtBytes(own.wchar) + mean(own.wchar));
+    if (Number.isFinite(own.read_bytes)) L.push('  Storage read ' + fmtBytes(own.read_bytes) + mean(own.read_bytes) + ' · Storage write ' + fmtBytes(own.write_bytes) + mean(own.write_bytes) +
+      ' (what it fetched for the page cache or sent to be stored: a disk or a file share)');
+    const peak = own.io_peak || {}, names = {file_read_bps: 'file read', file_write_bps: 'file write', storage_read_bps: 'storage read', storage_write_bps: 'storage write'};
+    const peaks = Object.keys(names).filter(k => peak[k]).map(k => names[k] + ' ' + fmtRate(peak[k][1]) + ' at ' + fmtS(peak[k][0]));
+    if (peaks.length) L.push('  Highest in one sample: ' + peaks.join(' · '));
+  }
+  if (b.ioNow) L.push('Now (its own processes, the last sample): file read ' + fmtRate(b.ioNow.file_read_bps) + ', write ' + fmtRate(b.ioNow.file_write_bps) +
+    ' · storage read ' + fmtRate(b.ioNow.storage_read_bps) + ', write ' + fmtRate(b.ioNow.storage_write_bps));
+  const io = (S.tlStrips || []).filter(s => s.st.rate && !s.missing);
+  if (io.length && wall > 0) {
+    const others = (S.tlBars || []).filter(o => o !== b && !o.reused && o.end > b.start && o.start < b.end).length;
+    L.push('The whole build while it ran (' + (others ? others + ' other stage' + (others === 1 ? '' : 's') + ' ran at the same time' : 'no other stage ran then') + '):');
+    L.push('  ' + io.map(s => { const r = bytesIn(s.data, b.start, b.end); return s.st.name + ' ' + fmtBytes(r.bytes) + ' (' + fmtRate(r.mean) + ' mean)'; }).join(' · '));
+  } else if (!Number.isFinite(own.rchar) && !b.ioNow) L.push('Reads and writes: not recorded in this build.');
+  const text = L.join('\n');
+  $('timelinedetail').textContent = text;
+  return text;
 }
 // Time under the pointer, from the chart's own geometry (zoom included).
 function timeAtX(px) { const g = S.tlGeom; return g ? g.view.t0 + (px - 4) / (g.W - 8) * (g.view.t1 - g.view.t0) : NaN; }
@@ -619,7 +794,13 @@ function hoverAt(px) {
   const line = typeof document !== 'undefined' && document.getElementById ? document.getElementById('tlcursor') : null;
   if (line && line.setAttribute) { line.setAttribute('x1', px); line.setAttribute('x2', px); }
   const r = (S.red || []).find(r => r.start <= t && t <= r.end), here = runningAt(t), c = coresAt(t);
+  // every other strip's value at the pointer: memory, then the read and write rates
+  const values = (S.tlStrips || []).filter(s => s.st.key !== 'cores' && !s.missing).map(s => {
+    const v = valueAt(s.data, t);
+    return s.st.key === 'memory' ? 'RAM ' + (v != null ? v + ' GiB' : '-') : s.st.name.toLowerCase() + ' ' + fmtRate(v);
+  });
   const text = fmtS(t) + (c != null ? ' · ' + c + ' cores (red: under ' + redSettings().threshold + ' for ' + redSettings().min + ' s+)' : '') + (r ? ' · RED STRETCH ' + ((r.end - r.start) / 60).toFixed(1) + ' min (click to select)' : '') +
+    (values.length ? ' · ' + values.join(' · ') : '') +
     (here.length ? ' · ' + here.map(h => h.stage + (h.sections.length ? ' > ' + h.sections.map(s => s.name).join(' / ') : '')).join(' | ') : ' · no stage');
   $('timelinetip').textContent = text;
   return text;
@@ -653,13 +834,17 @@ async function loadSections(bars) {
 // Live bars from build-state.json steps (started_seconds, elapsed_seconds), with reuse from build-progress.json.
 function liveBars(state, progress) {
   const reused = new Set((progress && progress.stages || []).filter(s => s.expected_basis === 'reused' || s.expected_source === 'reused').map(s => s.name));
+  // a running stage's own read and write rates now (build-progress.json stage row io_now), for its detail on a click
+  const ioNow = new Map((progress && progress.stages || []).filter(s => s.io_now).map(s => [s.name, s.io_now]));
   return ((state && state.steps) || []).filter(s => Number.isFinite(s.started_seconds)).map(s => ({name: s.name, status: s.status || 'running',
     start: s.started_seconds, end: Number.isFinite(s.elapsed_seconds) && s.status !== 'running' ? s.started_seconds + s.elapsed_seconds : NaN,
-    reused: reused.has(s.name) && s.status === 'passed' && (s.elapsed_seconds || 0) < 5, jobs: s.jobs}));
+    reused: reused.has(s.name) && s.status === 'passed' && (s.elapsed_seconds || 0) < 5, jobs: s.jobs,
+    ioNow: (s.status || 'running') === 'running' ? ioNow.get(s.name) || null : null}));
 }
 function profileBars(t) {
+  const ioKeys = ['read_bytes', 'write_bytes', 'rchar', 'wchar', 'io_source', 'io_peak', 'io_shared_with'];
   return (t && t.stages || []).map(s => ({name: s.name, status: s.status, start: s.start, end: s.end, cores: s.cores_avg, jobs: s.jobs,
-    reused: (s.wall || 0) < 1 && s.status === 'passed'}));
+    reused: (s.wall || 0) < 1 && s.status === 'passed', io: Object.fromEntries(ioKeys.filter(k => s[k] != null).map(k => [k, s[k]]))}));
 }
 // The status of a result row. A build whose stages all passed and whose only failed step is the perf guard
 // (outcome "passed-perf-guard-failed") is its own amber state; the failing sections are in the hover text.
@@ -679,19 +864,72 @@ function renderMachine(m) {
   if (!m || !m.ok) { box.hidden = true; return; }
   box.hidden = false;
   $('machinenote').textContent = m.jobs.length + ' job' + (m.jobs.length === 1 ? '' : 's') + ' using ' + m.cores_used.toFixed(1) + ' cores' +
-    (m.machine_cores ? ' of ' + m.machine_cores + ' on the machine' : '') + '.';
+    (m.machine_cores ? ' of ' + m.machine_cores + ' on the machine' : '') + '.' +
+    (m.io && m.io_cost && m.io_cost.seconds_per_read != null ? ' Read and write: one reading per job every ' + (m.io_every || 15) +
+      ' s, ' + Math.round(1000 * m.io_cost.seconds_per_read) + ' ms each (' + m.io_cost.reads + ' so far).' : '');
   const table = el('table'), head = el('tr');
-  for (const h of ['job', 'kind', 'cores', 'memory']) head.append(el('th', '', h));
+  // read and write per container (TOOLKIT-DISK-IO-MONITOR-76, the server started with --machine-io): the file rate
+  // (every byte its processes read or wrote, a file share included) and, after it, the disk rate (its block devices)
+  for (const h of ['job', 'kind', 'cores', 'memory', ...(m.io ? ['read', 'write'] : [])]) head.append(el('th', '', h));
   table.append(head);
+  const rw = (io, f, d) => !io ? '-' : fmtRate(io[f]) + ' · disk ' + fmtRate(io[d]);
   for (const j of m.jobs) {
     const tr = el('tr'), n = el('td', '', j.name);
-    n.title = j.name + ' · ' + j.cpu_pct + ' % of one core';
+    n.title = j.name + ' · ' + j.cpu_pct + ' % of one core' + (m.io ? ' · click for its strips' : '');
     tr.append(n, el('td', '', j.kind), el('td', 'num', j.cores.toFixed(2)), el('td', 'num', j.mem || '-'));
+    if (m.io) {
+      const r = el('td', 'num', rw(j.io, 'file_read_bps', 'disk_read_bps')), w = el('td', 'num', rw(j.io, 'file_write_bps', 'disk_write_bps'));
+      r.title = w.title = j.io ? 'file: every byte its processes read or wrote (a file share included); disk: its block devices' +
+        (j.io.age_seconds != null ? ' · read ' + Math.round(j.io.age_seconds) + ' s ago' : '') : 'not read yet (one reading per container every ' + (m.io_every || 15) + ' s)';
+      tr.append(r, w);
+      tr.className = 'pick' + (j.name === S.machinePick ? ' picked' : '');
+      tr.onclick = () => pickMachineJob(j.name);
+    }
     table.append(tr);
   }
   $('machinejobs').replaceChildren(m.jobs.length ? table : el('div', 'muted', 'No gate, test or build job is running.'));
   S.machineNow = m;
+  if (S.machinePick && !m.jobs.some(j => j.name === S.machinePick)) { S.machinePick = null; S.machineHist = null; $('machinechart').textContent = ''; }
   arrangeLayout();
+}
+// One container's own live view (TOOLKIT-DISK-IO-MONITOR-76): a job without a build profile (a kit check, a gate, a
+// test session) is a run of its own here, with the same strips as the stage timeline from the server's readings of it
+// (/monitor/machine/NAME.json: [epoch, cores, memory bytes, disk read, disk write, file read, file write] per reading).
+async function pickMachineJob(name) {
+  S.machinePick = S.machinePick === name ? null : name;
+  if (!S.machinePick) { S.machineHist = null; $('machinechart').textContent = ''; return; }
+  await refreshMachineJob();
+}
+async function refreshMachineJob() {
+  if (!S.machinePick) return;
+  try { renderMachineJob(await get('/monitor/machine/' + encodeURIComponent(S.machinePick) + '.json')); } catch (e) { /* the next poll tries again */ }
+}
+function renderMachineJob(h) {
+  S.machineHist = h;
+  const box = $('machinechart');
+  if (!h || !h.ok || !(h.readings || []).length) { box.textContent = h && h.error ? h.error : 'No readings of this job yet.'; return ''; }
+  const r = h.readings, t0 = r[0][0], span = Math.max(1, r[r.length - 1][0] - t0), view = {t0: 0, t1: span}, lines = timelineLines();
+  const W = Math.max(300, (box.clientWidth || 380) - 2), x = v => 4 + (W - 8) * (v - view.t0) / (view.t1 - view.t0);
+  const cx = v => Math.max(-2, Math.min(W + 2, x(v))), series = k => r.map(p => [p[0] - t0, Number.isFinite(p[k]) ? p[k] : null]);
+  const strips = [], cores = series(1), mem = series(2).map(p => [p[0], p[1] != null ? Math.round(p[1] / 10737418.24) / 100 : null]);
+  const last = d => d[d.length - 1][1];
+  if (lines.cores) { const cap = niceCap(Math.max(1, ...cores.map(p => p[1] || 0))); strips.push({st: STRIPS[0], data: cores, cap, h: 'rate', left: 'Cores used (scale ' + cap + ')', right: 'now ' + last(cores)}); }
+  if (lines.ram && mem.some(p => p[1] != null)) { const cap = Math.max(0.1, ...mem.map(p => p[1] || 0)); strips.push({st: STRIPS[1], data: mem, cap, h: 'rate', left: 'Memory (scale ' + cap + ' GiB)', right: 'now ' + last(mem) + ' GiB'}); }
+  IO_STRIPS.forEach((st, k) => {
+    if (!lines[st.key]) return;
+    const d = series(3 + k), top = Math.max(0, ...d.map(p => p[1] || 0)), cap = niceCap(top, 1e3);
+    strips.push(d.filter(p => p[1] != null).length < 1 ? {st, missing: 'waiting for a second reading'} :
+      {st, data: d, cap, h: 'rate', left: st.name + ' (scale ' + fmtRate(cap) + ')', right: 'now ' + fmtRate(last(d))});
+  });
+  let y = 2, svg = '';
+  for (const s of strips) { const hh = stripHeight(s, false); svg += stripSvg(s, y, hh, W, view, cx); y += hh + 2; }
+  const H = y + 14, step = [60, 120, 300, 600, 900, 1800, 3600].find(s => span / s <= Math.max(3, Math.floor(W / 70))) || 3600;
+  for (let t = span; t >= 0; t -= step) svg += '<text x="' + Math.max(2, x(t) - 30).toFixed(1) + '" y="' + (H - 3) + '" fill="#9fb3c8" font-size="9">' + (t === span ? 'now' : '-' + fmtS(span - t)) + '</text>';
+  const head = h.name + ' (' + (h.kind || 'job') + '): the last ' + fmtS(span) + ', one reading every ' + (h.io_every || 15) + ' s since this server started reading it. Click the row again to close.';
+  box.replaceChildren(el('div', 'muted', head));
+  const chart = el('div'); chart.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + escText(h.name) + ' strips">' + svg + '</svg>';
+  box.append(chart);
+  return chart.innerHTML;
 }
 // What runs NOW leads the page when no build runs (a busy machine showed nothing near the top of the page:
 // the Machine panel sat under the last, failed build's panels): the one-line summary and the Machine panel first, the
@@ -718,6 +956,7 @@ function arrangeLayout() {
 async function refreshMachine() {
   if (!S.machine) return;
   try { renderMachine(await get('/monitor/machine.json')); } catch (e) { /* the next poll tries again */ }
+  await refreshMachineJob();
 }
 function renderResults(rows) {
   if (!rows || !rows.length) { $('results').textContent = 'No results.'; return; }
@@ -868,6 +1107,16 @@ async function tick() {
         const lastM = S.liveMemory.length ? S.liveMemory[S.liveMemory.length - 1][0] : -1;
         if (S.progress.elapsed_seconds > lastM) S.liveMemory.push([S.progress.elapsed_seconds, m.used_gib]);
       }
+      // the read and write rates per poll (TOOLKIT-DISK-IO-MONITOR-76), from build-progress.json `io`: the sampler's
+      // means over its last seconds, bytes per second
+      const io = S.progress && S.progress.io;
+      if (io && Number.isFinite(S.progress.elapsed_seconds)) {
+        S.liveIo = S.liveIo || {};
+        for (const st of IO_STRIPS) {
+          const a = S.liveIo[st.key] = S.liveIo[st.key] || [], lastI = a.length ? a[a.length - 1][0] : -1;
+          if (S.progress.elapsed_seconds > lastI) a.push([S.progress.elapsed_seconds, Number.isFinite(io[st.key]) ? io[st.key] : null]);
+        }
+      }
       await refreshLists(false);
       renderProgress(S.progress);
       if (S.progress && S.progress.status === 'failed' && await loadFailure()) renderFailure(S.progress);
@@ -887,7 +1136,8 @@ async function tick() {
         const mem = S.progress.memory || {};
         const bars = liveBars(S.state, S.progress), o = {live: true, now: S.progress.elapsed_seconds, label: 'Live, from build-state.json',
           budget: S.progress.budget, empty: 'No stage start times in build-state.json yet.',
-          memLimit: mem.limit_gib, memPeak: Number.isFinite(mem.peak_seconds) ? [mem.peak_seconds, mem.peak_gib] : null};
+          memLimit: mem.limit_gib, memPeak: Number.isFinite(mem.peak_seconds) ? [mem.peak_seconds, mem.peak_gib] : null,
+          ioLive: !!S.progress.io, diskSource: S.progress.io ? S.progress.io.disk_source : null};
         renderTimeline(bars, o);
         if (await loadSections(bars)) renderTimeline(liveBars(S.state, S.progress), o);
       } else if (S.timelineFor !== S.run) {
@@ -895,7 +1145,7 @@ async function tick() {
         const t = await get('/monitor/run/' + encodeURIComponent(S.run) + '/timeline.json');
         if (t.ok && t.timeline) {
           const o = {now: t.timeline.wall_seconds, cores: t.timeline.cores, budget: t.timeline.budget, label: 'Finished run, from build-profile.json',
-            memory: t.timeline.memory, memLimit: t.timeline.memory_limit_gib, memPeak: t.timeline.memory_peak};
+            memory: t.timeline.memory, memLimit: t.timeline.memory_limit_gib, memPeak: t.timeline.memory_peak, io: t.timeline.io || null};
           renderTimeline(profileBars(t.timeline), o);
           if (await loadSections(profileBars(t.timeline))) renderTimeline(profileBars(t.timeline), o);
         }
@@ -910,7 +1160,8 @@ async function tick() {
 }
 function chooseRun(run) {
   S.run = run; S.log = null; S.next = -1; S.files = []; S.lastList = 0; S.timelineFor = null;
-  S.sections = {}; S.sectionsAt = {}; S.tl = null; S.view = null; S.sel = null; S.red = []; S.liveCores = []; $('timelinedetail').textContent = '';
+  S.sections = {}; S.sectionsAt = {}; S.tl = null; S.view = null; S.sel = null; S.red = []; S.liveCores = []; S.liveMemory = []; S.liveIo = {};
+  $('timelinedetail').textContent = '';
   S.trace = null; S.tlines = []; S.tool = ''; S.logGrewAt = 0; S.traces = []; $('activity').hidden = false;
   S.state = null; S.stateAt = 0; S.timelineScrolled = false; $('timelinechart').innerHTML = ''; $('log').textContent = '';
   S.failure = null; $('failbox').hidden = true;
@@ -1040,7 +1291,14 @@ $('pause').onclick = () => { S.paused = !S.paused; $('pause').setAttribute('aria
   });
   chart.addEventListener('mousedown', e => { if (S.tlGeom) drag = {x: px(e), t0: S.tlGeom.view.t0, t1: S.tlGeom.view.t1, moved: false}; });
   if (window.addEventListener) window.addEventListener('mouseup', () => { setTimeout(() => { drag = null; }, 0); });
-  chart.addEventListener('click', e => { if (drag && drag.moved) return; chart.focus(); clickAt(px(e)); });
+  chart.addEventListener('click', e => {
+    if (drag && drag.moved) return;
+    chart.focus();
+    // a stage bar: its reads and writes; anywhere else: the red stretch under the pointer
+    const i = e.target && e.target.getAttribute ? e.target.getAttribute('data-i') : null;
+    if (i != null) { stageDetail(Number(i)); return; }
+    clickAt(px(e));
+  });
   chart.addEventListener('wheel', e => {
     if (!S.tlGeom) return;
     e.preventDefault();
@@ -1056,6 +1314,7 @@ $('pause').onclick = () => { S.paused = !S.paused; $('pause').setAttribute('aria
   $('tlfull').onclick = toggleFullscreen;
   $('tlreset').onclick = resetZoom;
   $('redth').onchange = $('redmin').onchange = $('showcores').onchange = $('showram').onchange = () => { if (S.tl) renderTimeline(S.tl.bars, S.tl.opts); };
+  for (const st of IO_STRIPS) $(st.box).onchange = () => { if (S.tl) renderTimeline(S.tl.bars, S.tl.opts); if (S.machineHist) renderMachineJob(S.machineHist); };
   document.addEventListener('fullscreenchange', () => { S.full = !!document.fullscreenElement || ($('timeline').className || '').includes('maximized'); if (S.tl) renderTimeline(S.tl.bars, S.tl.opts); });
   if (window.addEventListener) window.addEventListener('resize', () => { if (S.tl) renderTimeline(S.tl.bars, S.tl.opts); });
 })();

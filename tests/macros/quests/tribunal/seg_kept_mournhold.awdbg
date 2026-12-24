@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The Dark Brotherhood attack's quest finished in Mournhold, kept: a quicksave and its load, TR_DBAttack read back at 100, the waypoint save mournhold_arrived
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rid3587e40b7 interior tribunal cell "Mournhold, Royal Palace: Reception Area" local -62.2 187.6 -25.8 facing 0 tilt 0 ref 25593 object guard_helseth
+#% expect: map rid3587e40b7; journal TR_DBAttack = 100; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage mhkept of quests/tribunal/from_db_guard_word_to_mournhold: the journal over a
+# quicksave and its load (JOURNAL-QUEST-SAVE-CHECK-74), read back by dbg quest; the save the run keeps is the waypoint
+# save mournhold_arrived, the start of the next Tribunal rung (the Dark Brotherhood's hunt and the Goblin Army).
+echo ladder mhkept: the arrival in Mournhold kept over a quicksave and its load, TR_DBAttack read back at 100
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map rid3587e40b7
+assert journal TR_DBAttack = 100
+dbg quest TR_DBAttack
+waitfor line "(TR_DBAttack): stage " timeout 10
+dbg levelup
+waitfor line "Level " timeout 10
+assert health > 0

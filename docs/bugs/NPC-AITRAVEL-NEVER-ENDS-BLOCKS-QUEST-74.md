@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 15 December 2026, in v0.0.74-dev6 |
 | Last checked | 15 December 2026, in v0.0.74-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev6. |
+| Status reason | The fix shipped in v0.0.74-dev7 (3d5e8615b, build 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861), 16 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 15 December 2026 at 22:11 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | Vivec, Library of Vivec: Mehra Milo's walk to the back shelves after her first greeting in the main quest; reproduced by the automated run of the macro quests/main/from_vivec_informants_to_mehra_milo (tests/macros/quests/main/from_vivec_informants_to_mehra_milo.awdbg, the step at line 33; page docs/macros/quest-main.md) |
@@ -26,6 +26,34 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.74-dev7 (c1685376b) | 2026-12-15 | the native test tests/aga_mwhost_aipackage_test.c (tests/test_script_ai_package_done.py): a travelling resident with no health of its own reads current package 1 and done 1 at each leg's end, a dead one -1; with the old line restored the test fails; the fix commit is in the v0.0.74-dev7 build commit 3d5e8615b (gate 18048) and not in the v0.0.74-dev6 one (git merge-base --is-ancestor) | the walk itself ended and the package read as done, but the current package read as none because the death test took a living resident without health of its own for dead; her script asks for both inside the current package 1, so it never saw the end; the death test now reads the actor's own state, as OpenMW asks whether the actor is dead |
+| shipped | the v0.0.74-dev7 build | v0.0.74-dev7 (3d5e8615b, build 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861) | 2026-12-16 | the delivered build's commit 3d5e8615b holds the fix commit c1685376b (git merge-base --is-ancestor); it is the first delivered build that does; on it the main quest's macro from_vivec_informants_to_mehra_milo passed (journal A1_10_MehraMilo 10, 20, 30, 50), and again on the v0.0.74 release build (b4c5ce192), where her walk ended near the back of the library and her script saw it done | a numbered build that the master builder passed and the delivery checked holds the fix, and the quest step that waited for her walk went on in two automated runs; a seen-in-play confirmation with stills and a clip in the gallery is still to come |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-15: reported in v0.0.74-dev6
+- 2026-12-15: fixed in source: a gated commit, v0.0.74-dev7 (c1685376b); the native test tests/aga_mwhost_aipackage_test.c (tests/test_script_ai_package_done.py): a travelling resident with no health of its own reads current package 1 and done 1 at each leg's end, a dead one -1; with the old line restored the test fails; the fix commit is in the v0.0.74-dev7 build commit 3d5e8615b (gate 18048) and not in the v0.0.74-dev6 one (git merge-base --is-ancestor): the walk itself ended and the package read as done, but the current package read as none because the death test took a living resident without health of its own for dead; her script asks for both inside the current package 1, so it never ...
+- 2026-12-16: shipped: the v0.0.74-dev7 build, v0.0.74-dev7 (3d5e8615b, build 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861); the delivered build's commit 3d5e8615b holds the fix commit c1685376b (git merge-base --is-ancestor); it is the first delivered build that does; on it the main quest's macro from_vivec_informants_to_mehra_milo passed (journal A1_10_MehraMilo 10, 20, 30, 50), and again on the v0.0.74 release build (b4c5ce192), where her walk ended near the back of the library and her script saw it done: a numbered build that the master builder passed and the delivery checked holds the fix, and the quest step that waited for her walk went on in two automated runs; a seen-in-play confirmation with stills and a clip in the gallery is still ...
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -98,6 +126,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AMBIENT-UNSTUCK-FLOOD-61](AMBIENT-UNSTUCK-FLOOD-61.md): Walking residents in Seyda Neen keep falling back to the stuck-movement retry
 - [AMBIENT-WALK-STUCK-COLLISION-54](AMBIENT-WALK-STUCK-COLLISION-54.md): Eight of 15 resident walks in the Seyda Neen MiniWind ended stuck: the step trace against the CHIM frame collision blocks most routes
 - [AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75](AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75.md): A person with a wander distance but no path grid point within it never moves from her spot, and holds a narrow corridor for good
+- [ANIM-TABLE-REUSE-FREEZES-CASTER-76](ANIM-TABLE-REUSE-FREEZES-CASTER-76.md): An actor casting out of view freezes in its cast's first frame, and a scripted animation loop ends, when its animation table's slot is reused for another kind
 - [ANIMKIT-ACTOR-ABI-SITES-35](ANIMKIT-ACTOR-ABI-SITES-35.md): With the animation kit on, the image step stopped late, one tool at a time, on actor models with more than the previous 8 or 21 frames (guard torch companions last)
 - [ANIMKIT-COVERAGE-35](ANIMKIT-COVERAGE-35.md): NPCs that move or fight have no walk, run or attack animation: Fargoth and other Seyda Neen villagers glitch toward the player
 - [ANIMKIT-GROUND-CHECK-LAYOUT-35](ANIMKIT-GROUND-CHECK-LAYOUT-35.md): With the animation kit on, every image step stopped: the actor ground check refused resident models with more than 8 frames
@@ -179,6 +208,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
@@ -186,8 +216,11 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FIGHT-START-HEALS-HURT-RESIDENT-74](FIGHT-START-HEALS-HURT-RESIDENT-74.md): A fight started by a blow, a shot, a spell or being seen starts a hurt character at full health, so earlier damage is lost
 - [FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74](FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74.md): Someone following the player halts about 20 units too close, as the gap is taken from their feet up to the centre of the player's body
 - [FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76](FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76.md): A follower stops closer to the one it follows than in the original: about 152 game units instead of 256 for a person following a person, and later followers keep no extra space
+- [FOLLOW-FINAL-POINT-MAP-UNITS-76](FOLLOW-FINAL-POINT-MAP-UNITS-76.md): A follow with a final point that starts in a room or crosses an area map never ends at its point outdoors
+- [FOLLOW-POINT-ENDS-IN-ROOM-76](FOLLOW-POINT-ENDS-IN-ROOM-76.md): A follow with a final point and no cell ends at the point inside a room
 - [FOLLOW-START-SIGHT-FROM-FEET-74](FOLLOW-START-SIGHT-FROM-FEET-74.md): The sight check that starts a follow package runs from the follower's feet, not its eyes: a low obstacle can stop the follow
 - [FOLLOWER-FIRST-BLOW-HOSTILE-74](FOLLOWER-FIRST-BLOW-HOSTILE-74.md): A follower turns hostile at the first accidental blow
+- [FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76](FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76.md): A follower's own follower stays behind when the player goes through a door
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0

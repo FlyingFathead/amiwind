@@ -253,7 +253,43 @@ class AmbientTableTests(unittest.TestCase):
         self.assertEqual((crab['distance'], crab['points'], crab['destinations']), (200, 1, 1))
         self.assertTrue(crab['flags'] & A.F_CREATURE)
         self.assertTrue(packages[A.fnv('bird')]['flags'] & A.F_FLYER)
-        self.assertEqual(self.report['levelled'], {'references': 1, 'with_wander': 1, 'creatures': 2})
+        self.assertEqual(self.report['levelled'], {'references': 1, 'with_wander': 1, 'creatures': 2,
+                                                   'script_placed': 0})
+
+    def test_a_record_a_script_places_gets_its_package_row(self):
+        # SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69: an actor a script places has a reference made in play, which no
+        # placement row can name; its record's Wander package is a row of its own under the record-only key, as a
+        # levelled list's creature has (OpenMW: a placed actor runs its record's packages)
+        placer = rec('SCPT', [sub('SCHD', z('scr_place', 32) + b'\0' * 20),
+                              sub('SCTX', b'begin scr_place\nPlaceAtPC "Assassin" 1 128 1\nPlaceAtPC "Runner" 1 64 1\nend\n')])
+        raw = master() + npc('Assassin', 300, (50, 10, 0, 0, 0, 0, 0, 0)) + npc('Runner', 100, first='AI_T') + placer
+        data, report = A.build_master(raw)
+        rows = A.read_table(data)[1]
+        packages = {r['hash']: r for r in rows if r['ref'] == A.LEVELLED_REF}
+        self.assertIn(A.fnv('assassin'), packages)
+        self.assertNotIn(A.fnv('runner'), packages)          # its first package is Travel: no Wander row
+        row = packages[A.fnv('assassin')]
+        self.assertEqual((row['distance'], row['points'], row['destinations']), (300, 1, 1))   # its own spot only
+        self.assertFalse(row['flags'] & A.F_CREATURE)
+        self.assertEqual(report['levelled']['script_placed'], 1)
+        self.assertEqual(report['levelled']['creatures'], 2)   # the levelled creatures' count is unchanged
+        # without the script nothing is added (the old table)
+        self.assertNotIn(A.fnv('assassin'), {r['hash'] for r in A.read_table(
+            A.build_master(master() + npc('Assassin', 300))[0])[1] if r['ref'] == A.LEVELLED_REF})
+
+    def test_the_engine_gives_a_reference_made_in_play_that_row(self):
+        c = (SRC / 'aw_ambient.c').read_text(encoding='utf-8')
+        find = c[c.index('static int find_actor(edict_t *e,aw_ambient_row_t *r) {'):c.index('static unsigned char record_flags(')]
+        self.assertIn('if(AW_AmbientMadeInPlay(ref) && find_in(AW_AMBIENT_LEVELLED_REF,hash,r,&found_t)){', find)
+        # the placement's own row first, the record's row before the levelled routes
+        self.assertLess(find.index('if(find_in(ref,hash,r,&found_t))'), find.index('AW_AmbientMadeInPlay(ref)'))
+        self.assertLess(find.index('AW_AmbientMadeInPlay(ref)'), find.index('AW_AMBIENT_LEVELLED_HASH'))
+        # the key ranges are the actors' (aw_actors.h): placed and debug-spawned, not summoned
+        h = (SRC / 'aw_actors.h').read_text(encoding='utf-8')
+        for line in ('#define AW_ACTORS_PLACED 0xF00000U', '#define AW_ACTORS_SUMMONED 0xE00000U',
+                     '#define AW_ACTORS_SPAWNED 0xE10000U', '#define AW_ACTORS_SPAWNED_SLOTS 0x100U'):
+            self.assertIn(line, h)
+        self.assertIn('return (ref>=0xF00000ul && ref<=0xFFFFFFul) || (ref>=0xE10000ul && ref<0xE10100ul);', c)
 
     def test_idle_profile(self):
         m = 49151                                           # 0.75
@@ -555,19 +591,46 @@ class AmbientSourceContractTests(unittest.TestCase):
 
     def test_a_travel_ends_near_its_target_or_after_its_waits(self):
         # NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: each think of a travel asks the near end (AW_AmbientTravelNear, its
-        # native checks in aga_ambient_test.c), and a travel's wait for its ground counts toward the stuck end; a
-        # follow's straight leg still waits without counting. Each end names its reason (aw_ambient.h AW_AMBIENT_END_*:
-        # PROXIMITY the near end, GROUND the waits' stuck end; tests/test_mwvm_trace_native.py counts them all)
+        # native checks in aga_ambient_test.c), and a travel's wait for its ground is a think that did not move for its
+        # obstacle check (v0.0.76; before, ten waits ended it); a follow's straight leg still waits. Each end names its
+        # reason (aw_ambient.h AW_AMBIENT_END_*: PROXIMITY the near end, GROUND the old rule's give-up after a wait;
+        # tests/test_mwvm_trace_native.py counts them all)
         c = self.code('aw_ambient.c')
         walk = c[c.index('static void walk(slot_t *s,float dt) {'):c.index('static void think(slot_t *s,float dt) {')]
         self.assertIn('if(AW_AmbientTravelNear((float)sqrt(tx*tx+ty*ty),(s->e->v.maxs[2]-s->e->v.mins[2])*.5f,speed*dt,dt,', walk)
         self.assertIn('st.travels_near++;travel_end(s,AW_AMBIENT_END_PROXIMITY);return;}', walk)
         wait = walk[walk.index('if(mode==AW_AMBIENT_MOVE_WAIT){'):]
         wait = wait[:wait.index('stop_walk(s);s->state=S_CHOOSE;return;')]
-        self.assertIn('if(s->travel==1){walk_frames(s,0,dt);if(++s->stuck>=STUCK_STEPS){st.stuck++;'
-                      'travel_end(s,AW_AMBIENT_END_GROUND);}return;}', wait)
+        self.assertIn('if(s->travel==1){walk_frames(s,0,dt);s->waited=1;return;}', wait)
+        self.assertNotIn('STUCK_STEPS', wait)
         self.assertIn('if(s->travel){walk_frames(s,0,dt);return;}', wait)
+        self.assertIn('if(evade==AW_OBSTACLE_GIVE_UP){travel_end(s,s->waited?AW_AMBIENT_END_GROUND:AW_AMBIENT_END_STUCK);'
+                      'return;}', walk)
         self.assertIn('s->travel=1;s->ended=0;s->scripted=0;s->remain=0;s->repeat=0;s->stuck=0;s->travel_near=0;', c)
+        self.assertIn('AW_AmbientObstacleStart(&s->obstacle);s->waited=0;', c)
+
+    def test_a_blocked_travel_side_steps_and_its_end_rule_is_selectable(self):
+        # NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (v0.0.76): every think of a travel's walk runs OpenMW's obstacle check
+        # (aw_ambient.h AW_AmbientObstacleUpdate, its native checks in aga_ambient_test.c) with the old end rule's
+        # give-up only when travelend is old, the default until the maintainer decides; the ten stuck steps no longer
+        # end a travel, and a Wander keeps its own rule
+        c = self.code('aw_ambient.c')
+        self.assertIn('static int travelend_openmw=0;', c)
+        obstacle = c[c.index('static int travel_obstacle('):c.index('static void walk(slot_t *s,float dt) {')]
+        self.assertIn('!travelend_openmw)', obstacle)
+        walk = c[c.index('static void walk(slot_t *s,float dt) {'):c.index('static void think(slot_t *s,float dt) {')]
+        self.assertEqual(walk.count('travel_obstacle(s,'), 2)        # the flyer's and the walker's step
+        self.assertIn('if(s->travel==1){if(!stepped)walk_frames(s,0,dt);}', walk)
+        self.assertNotRegex(walk, r'if\(\+\+s->stuck>=STUCK_STEPS\)\{[^}]*travel_end')
+        command = c[c.index('void AW_AmbientCommand(void) {'):]
+        self.assertIn('else if(!strcmp(a,"travelend")){', command)
+        self.assertIn('travelend_openmw=!strcmp(Cmd_Argv(4),"openmw");', command)
+        self.assertIn('(default old, not saved)', command)
+        # its dbg word, help line and page in the same change (the debug command catalogue and its generated page)
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        self.assertRegex(catalogue, r'(?m)^PLAYTESTING\|travelend\|chim\|')
+        self.assertIn('dbg travelend', (ROOT / 'docs/AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+        self.assertIn('travelend', (ROOT / 'docs/NPC_PATHFINDING.md').read_text(encoding='utf-8'))
 
     def test_default_on_wired_and_listed(self):
         c = self.code('aw_ambient.c')
@@ -797,7 +860,8 @@ class AmbientSourceContractTests(unittest.TestCase):
         self.assertIn('unsigned first;int count=seq_find(e,&first);', scan)
         self.assertIn('slot_t *s=start(e,find_actor(e,&r)?&r:NULL);', scan)
         self.assertIn('seq_begin(s,first,count);continue;', scan)
-        self.assertLess(scan.index('seq_find(e,&first)'), scan.index('if(!find_actor(e,&r)){'))
+        # (an opening role's actor never takes its package list: OPENING-SHIP-DOCK-ACTORS-ROLE-EXCLUDED-69)
+        self.assertLess(scan.index('seq_find(e,&first)'), scan.index('if(field(e,"aw_intro_role",0) || !find_actor(e,&r)){'))
         self.assertLess(scan.index('if(none_ref[i]==ref){'), scan.index('seq_find(e,&first)'))
         # each package runs on the code the scripts' AIWander, AITravel, AIFollow(Cell) and AIEscort(Cell) run on, its
         # point converted by their rule

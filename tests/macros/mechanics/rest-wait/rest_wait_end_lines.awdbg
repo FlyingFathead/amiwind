@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A wait and a rest each end with the one line that names what ended them: a full wait of 1 hour at Seyda Neen's centre, then a full rest of 3 hours with no level-up box in a bed
+#% title: Wait and rest end lines
 #% feature: rest-wait
 #% register: none
 #% todo: PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74

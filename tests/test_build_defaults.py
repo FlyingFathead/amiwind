@@ -202,6 +202,11 @@ OPTIONS = {
     'engine_experiment': 'opt-in, not shipped',
     # how the engine sends positions: wide by default since v0.0.36 (tools/coord_range.py)
     'coord_range': 'shipped default',
+    # the surface route (tools/surface_extent.py, ENGINE-SURFACE-EXTENT-67): EXPERIMENTAL, off by default since it came
+    # into the game in v0.0.76 (--surface-route own takes the rows of config/surface-extent-models.json); a surface
+    # extent limit over 256 and the per-switch overrides are EXPERIMENTAL too
+    'surface_route': 'opt-in, not shipped', 'surface_extent': 'opt-in, not shipped',
+    'surface_density': 'opt-in, not shipped', 'repeat_bake': 'opt-in, not shipped',
     'chim_draw_distance': 'opt-in, not shipped', 'chim_terrain_shoreline': 'shipped default',
     # the compiled terrain hull and terrain references: defaults from v0.0.36 (project decision 2026-10-11)
     'chim_terrain_hull': 'shipped default', 'chim_terrain_refs': 'shipped default',

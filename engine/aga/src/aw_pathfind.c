@@ -10,7 +10,9 @@
  * reads the people and creatures near the walker and steps it aside (only the drawn ones: one a script disabled keeps
  * its edict, with no model and no collision, DBG-GOTO-AVOIDS-DISABLED-ACTOR-75).
  * The local route (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, aw_localroute.h): its probes, its block and the failed approaches
- * of the scene in play, at the end of this file; the side check (AW_PathfindSideOpen) walks the box by its step rule.
+ * of the scene in play, at the end of this file; the side check (AW_PathfindSideOpen) walks the box by its step rule,
+ * and so does the ground ahead of a stall (AW_PathfindWayAhead). A place of the open world is in play when the running
+ * map's terrain holds it or the CHIM window holds its cell's frame (AW_PathfindInPlay, the same file's end).
  * Nothing here runs while no path run is on: no frame work, no memory but the few words below (and the failed
  * approaches' table, AW_LR_FAILS rows). */
 #include <stdarg.h>
@@ -205,10 +207,11 @@ int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_glo
     if(!AW_RouteGraphBuild(&g,grid,rows.count,(const unsigned short (*)[2])pairs,seams)){
         free(raw);free(block);words(why,size,"the path grids do not fit together");return AW_PF_ROUTE_NONE;
     }
-    /* every point in the scene's units; outdoors one outside the scene's ground is not used */
+    /* every point in the scene's units; outdoors one outside the scene's ground is not used (GOTO-AVOIDANCE-ONE-SIDE-
+     * ONLY-75: the ground in play, the frames the CHIM window holds counted: AW_PathfindInPlay) */
     if(exterior)for(k=0;k<g.points;k++){
         float local[3];
-        g.ok[k]=AW_SourceToWorld(sv.name,g.at[k],local) && AW_WorldContains(sv.name,local);
+        g.ok[k]=AW_SourceToWorld(sv.name,g.at[k],local) && AW_PathfindInPlay(local);
         if(g.ok[k]){VectorCopy(local,g.at[k]);usable++;}
     }else usable=g.points;
     if(!usable){
@@ -393,26 +396,36 @@ int AW_PathfindLineClear(edict_t *p,const float to[3]){
  * local plan and freed at its end; the failed approaches are kept for the scene in play (cleared when it changes and at
  * New Game), 16 of them. */
 typedef struct {edict_t *p;int type;} lr_probe_t;
-typedef struct {aw_lr_search_t s;float follow[AW_LR_POINTS][3];int points;} lr_block_t;
+typedef struct {aw_lr_search_t s;float follow[AW_LR_POINTS][3];int points;int drop_at;float drop[2][3];} lr_block_t;
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the drops every plan from now takes (aw_localroute.h DROPS; 0: none) */
+static float lr_drop_most,lr_drop_look,lr_land_lo,lr_land_hi;
 #define LR_HEAD ((sizeof(lr_block_t)+7)&~(size_t)7)   /* the lattice after it, on an 8-byte boundary */
 static lr_block_t *lr;                /* the run's block, NULL none (AW_PathfindLocalFree) */
 static lr_probe_t lr_who;
 static aw_lr_fails_t lr_fails;
 static unsigned long lr_scene;       /* the scene they belong to (its name's hash; 0 none) */
 static int lr_blocker(const trace_t *tr){return tr->ent && tr->ent!=sv.edicts?NUM_FOR_EDICT(tr->ent):0;}
+#define LR_ON_LAND 1.0f   /* the world's own floor within this under the floor found: the box stands on the land */
 static int lr_floor(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker){
-    const lr_probe_t *w=(const lr_probe_t *)context;edict_t *e=w->p;vec3_t a,b;trace_t tr;int c;
+    const lr_probe_t *w=(const lr_probe_t *)context;edict_t *e=w->p;vec3_t a,b;trace_t tr,land;int c;float lo,hi;
     *blocker=-1;
     a[0]=x;a[1]=y;a[2]=top;
     if(aw_chim_ground && !aw_chim_ground(a))return AW_LR_UNLOADED;   /* the CHIM world does not hold the ground there */
     b[0]=x;b[1]=y;b[2]=bottom;
+    sv_move_world=&land;                           /* the same trace's world part: the land alone */
     tr=SV_Move(a,e->v.mins,e->v.maxs,b,w->type,e);
+    sv_move_world=NULL;
     if(tr.startsolid || tr.allsolid){*blocker=lr_blocker(&tr);return AW_LR_SOLID;}
     if(tr.fraction>=1)return AW_LR_DROP;
     *z=tr.endpos[2];*nz=tr.plane.normal[2];
     VectorCopy(tr.endpos,a);                       /* the box's middle standing there */
     c=SV_PointContents(a);
     if(c==CONTENTS_WATER || c==CONTENTS_SLIME || c==CONTENTS_LAVA)return AW_LR_WATER;
+    /* on an object's top, not the land (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75, aw_localroute.h): in a CHIM exterior
+     * frame the world's own hull is the grafted land, the placed rocks and houses and the brush models come after it;
+     * a floor above the world's own is an object's. Elsewhere (a room, a map that is no frame) all is the land. */
+    if(aw_chim_ground_span && aw_chim_ground_span(a,&lo,&hi) &&
+       (land.fraction>=1 || land.endpos[2]<tr.endpos[2]-LR_ON_LAND))*blocker=lr_blocker(&tr);
     return AW_LR_OPEN;
 }
 static int lr_sweep(void *context,const float a[3],const float b[3],int *blocker){
@@ -443,7 +456,7 @@ int AW_PathfindLocalBegin(edict_t *p,const float goal[3],int goal_level,float re
     if(!lr){
         lr=(lr_block_t *)AW_TryMalloc(AW_PathfindLocalBytes());
         if(!lr)return 0;
-        lr->points=0;
+        lr->points=0;lr->drop_at=-1;
     }
     lr_scene_now();
     lr_probes(p,MOVE_NOMONSTERS);
@@ -451,7 +464,11 @@ int AW_PathfindLocalBegin(edict_t *p,const float goal[3],int goal_level,float re
     else VectorCopy(p->v.origin,start);
     AW_LocalSearchBegin(&lr->s,(unsigned char *)lr+LR_HEAD,AW_LocalSize(k),AW_LocalSpacing(k),start,goal,
                         goal_level,reach,&lr_io,&lr_fails,realtime);
+    if(lr_drop_most>0)AW_LocalSearchDrops(&lr->s,lr_drop_most,lr_drop_look,lr_land_lo,lr_land_hi);
     return 1;
+}
+void AW_PathfindLocalDrops(float most,float look,float land_lo,float land_hi){
+    lr_drop_most=most>0?most:0;lr_drop_look=look;lr_land_lo=land_lo;lr_land_hi=land_hi;
 }
 int AW_PathfindLocalRun(void){
     if(!lr)return AW_LR_NONE;
@@ -462,7 +479,14 @@ const aw_lr_search_t *AW_PathfindLocal(void){return lr?&lr->s:NULL;}
 int AW_PathfindLocalTake(void){
     if(!lr)return 0;
     memcpy(lr->follow,lr->s.route,sizeof(lr->follow));lr->points=lr->s.points;
+    lr->drop_at=lr->s.drop_at;
+    VectorCopy(lr->s.drop_from,lr->drop[0]);VectorCopy(lr->s.drop_to,lr->drop[1]);
     return lr->points;
+}
+int AW_PathfindLocalDrop(float from[3],float to[3]){
+    if(!lr || lr->drop_at<0 || lr->drop_at+1>=lr->points)return -1;
+    VectorCopy(lr->drop[0],from);VectorCopy(lr->drop[1],to);
+    return lr->drop_at;
 }
 const float (*AW_PathfindLocalRoute(int *points))[3]{
     *points=lr?lr->points:0;
@@ -515,6 +539,25 @@ int AW_PathfindPointSurface(edict_t *p,const float point[3],int middle,float *fl
     if(!have)return AW_PF_SURF_NONE;
     tol=AW_PF_SURF_SAME_Z+(len>walk?(len-walk)*AW_LR_SLOPE_RISE+AW_LR_STEP_HEIGHT:0);
     return fabs(end[2]-z)<=tol?AW_PF_SURF_SAME:AW_PF_SURF_OTHER;
+}
+/* ---- in play, and the ground ahead (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, aw_pathfind.h): read only ---- */
+int ChimChunks_WindowCell(const vec3_t origin,int *cx,int *cy,int *held);   /* chim/chim_chunks.c (aw_actors.h) */
+int AW_PathfindInPlay(const float *local){
+    int cx=0,cy=0,held=0,window;
+    if(AW_WorldContains(sv.name,local))return AW_RouteInPlay(1,0,0);
+    window=ChimChunks_WindowCell(local,&cx,&cy,&held);
+    return AW_RouteInPlay(0,window,held);
+}
+int AW_PathfindWayAhead(edict_t *p,const float to[3],float ahead,int *blocker){
+    float d[2],len,end[3];int b=-1,kind;
+    if(blocker)*blocker=-1;
+    d[0]=to[0]-p->v.origin[0];d[1]=to[1]-p->v.origin[1];len=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
+    if(len<1 || ahead<=0)return AW_LR_OPEN;
+    d[0]/=len;d[1]/=len;
+    lr_probes(p,MOVE_NOMONSTERS);
+    kind=AW_LocalWalk(&lr_io,p->v.origin,d,ahead<len?ahead:len,AW_LR_STEP,end,&b,NULL);
+    if(blocker)*blocker=b;
+    return kind;
 }
 void AW_PathfindBlockerName(int blocker,char *out,int size){
     edict_t *e;

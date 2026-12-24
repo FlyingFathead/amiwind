@@ -18,7 +18,7 @@
 | --- | --- |
 | Status | Open, since 13 November 2026, in v0.0.65 |
 | Last checked | 22 December 2026 18:27 UTC, in v0.0.75, a report |
-| Status reason | Fixed in source in v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin), 22 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The loot window of any dead person or creature |
@@ -48,6 +48,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's branch commit, not yet gated | v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin) | 2026-12-22 | native tests: tests/test_loot_window.py, the dispose part of tests/aga_container_strip_open_test.c, the dispose part of tests/aga_actors_test.c, tests/test_world_ledger.py; all fail on dd856fb57 and pass on 66d6223; engine precheck passed (45 units x 4 variants, no warning) | A dead person's or creature's loot window shows the original's Dispose of Corpse button and its key (X, named on the key line); it takes everything as Take All does, then removes the body for good (dead, cleared, kept gone through a save; death counts unchanged); a Persistent body shows no button and the key gives the game's refusal. Not yet seen in play: macro mechanics/death-corpses/dispose_corpse_gold_carrier at Nels Llendo (cell 0,-9) waits for a run. |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commit 66d6223 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -70,6 +71,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22: fixed in source: a worker's branch commit, not yet gated, v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin); native tests: tests/test_loot_window.py, the dispose part of tests/aga_container_strip_open_test.c, the dispose part of tests/aga_actors_test.c, tests/test_world_ledger.py; all fail on dd856fb57 and pass on 66d6223; engine precheck passed (45 units x 4 variants, no warning): A dead person's or creature's loot window shows the original's Dispose of Corpse button and its key (X, named on the key line); it takes everything as Take All does, then removes the body for good (dead, cleared, kept gone through a save ...
 - 2026-12-22 18:37 +0200: seen again in v0.0.75: Seen again in v0.0.75: a body's loot window still has only the take-all and close buttons, with no way to dispose of the body as in the original game.
 - 2026-12-22 20:27 +0200: seen again in v0.0.75: Seen again on v0.0.75: the loot window of an Ash Slave's body has no button to dispose of the corpse.
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit 66d6223 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -88,11 +90,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and game state. See [families](README.md#families).
 
+- [ACTOR-ALWAYS-ACTIVE-PARALYZE-WALKS-76](ACTOR-ALWAYS-ACTIVE-PARALYZE-WALKS-76.md): A person or creature whose own spell list carries an always-active Paralyze (Hisin Deep-Raed's Witchwither) still walks its wander
+- [ACTOR-ANIM-GROUPS-NEVER-PLAYED-76](ACTOR-ANIM-GROUPS-NEVER-PLAYED-76.md): People, women, dancers and the werewolf in third person never play some groups their animation tables hold: the wander idles, sneaking, jumping, the spell stance and its turns
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
 - [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-MAGIC-ON-ACTOR-COUNTED-AS-PLAYER-73](ACTOR-MAGIC-ON-ACTOR-COUNTED-AS-PLAYER-73.md): A harmful spell or enchantment that one actor casts on another actor is counted as the player's attack
+- [ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76](ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76.md): A character or creature under Paralyze that is in no fight keeps walking its wander or travel route
 - [ACTOR-RANGED-RATING-MELEE-REACH-74](ACTOR-RANGED-RATING-MELEE-REACH-74.md): An actor weighing its ranged weapon judges itself beyond the enemy's reach by the enemy's melee reach, even when the enemy holds a bow
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats
@@ -181,6 +186,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds
 - [CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67](CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67.md): The container window stays open when the player is moved to another place: it still shows the first container, and a take from it changes that container
 - [CORPSE-INVENTORY-NOT-OPENABLE-59](CORPSE-INVENTORY-NOT-OPENABLE-59.md): Bodies of dead NPCs and creatures cannot be opened to take what they carried
+- [CREATURE-ANIM-TABLE-MISSING-76](CREATURE-ANIM-TABLE-MISSING-76.md): The storm atronach has no skeletal animation table, and the god Vivec and the default werewolf have no model or table in the build
 - [CREATURE-BIPED-ANIMS-62](CREATURE-BIPED-ANIMS-62.md): An actor without walk or attack animations glides and does not fight back (ash slave, corprus stalker, the arena NPC Zennammu)
 - [CREATURE-HOSTILE-FLEES-67](CREATURE-HOSTILE-FLEES-67.md): A hostile scrib in the wild runs away from the player instead of attacking
 - [CRIME-FINE-GOLD-NOT-TAKEN-62](CRIME-FINE-GOLD-NOT-TAKEN-62.md): Paying a guard's fine clears the bounty but takes no gold: the answer's RemoveItem of the bounty's worth of gold leaves the purse as it was
@@ -284,6 +290,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ITEM-SPELL-CASTING-NO-DROP-72](ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
+- [JOURNAL-NO-ROW-NOTICE-76](JOURNAL-NO-ROW-NOTICE-76.md): A quest stage without its own journal text still brings up the journal notice and adds a blank dated entry
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2
 - [KEY-ONLY-LOCK-PICKABLE-75](KEY-ONLY-LOCK-PICKABLE-75.md): A lock held by its key alone (lock level 0 with a key) can be picked; the original allows only the key or an Open spell
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
@@ -303,7 +310,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
 - [MAGIC-SELECT-ITEM-NOT-EQUIPPED-75](MAGIC-SELECT-ITEM-NOT-EQUIPPED-75.md): Selecting a Cast When Used item in the Magic window does not put it on
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
+- [MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76](MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76.md): An On Strike enchantment or a Touch spell with an area affects only the one struck, not the others in its area around the hit
 - [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
+- [MAGIC-TOUCH-AREA-ON-OBJECT-NO-BURST-76](MAGIC-TOUCH-AREA-ON-OBJECT-NO-BURST-76.md): A Touch spell with an area cast at a door, a container or an item, with no one in reach, lands on no one around it
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)

@@ -160,10 +160,14 @@ class SlotsWiring(unittest.TestCase):
         'aw_items.c': ('AW_ItemsTableForget', ['storm_memo_table', 'rows_memo_table']),
         'aw_view.c': ('AW_ViewTableForget', ['tag_posed_table', 'storm_keyed_table', 'light_seen_table',
                                              'parts_posed_table', 'hparts_left_table', 'stance.body.table',
-                                             'stance.legs.table']),
+                                             'stance.legs.table',
+                                             # ATTACK-TYPE-ANIMS-62: the first-person swing groups' table
+                                             'swing_table']),
         'aw_head.c': ('AW_InventoryPreviewTableForget', ['inventory_posed_table']),
         'aw_facetrack.c': ('AW_FaceTrackTableForget', ['ft.ref_table']),
         'aw_halloween.c': ('AW_HalloweenTableForget', ['hw.actor[i].table']),
+        # ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76: the tables of what crosses a door with the player
+        'aw_skel_release.c': ('AW_SkelCrossingForget', ['skel_crossing_table[i]']),
     }
     # the player's body and arms tables now (set at their assembly, in use while their parts are pinned), and the map
     # change's in-use list (filled again at every scan)

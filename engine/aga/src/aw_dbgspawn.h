@@ -32,6 +32,15 @@ int AW_SpawnStance(const aw_combat_ai_t *ai,int kind,int fight,int disposition,i
 /* "hostile", "not hostile", "" (unknown) */
 const char *AW_SpawnStanceWord(int stance);
 
+/* DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74: why record ID cannot be spawned when the actor table (the island's outdoor
+ * people, its placed rows and every creature a levelled or placed list can give) has no base for it, from where the id
+ * table puts it (aw_listbox.h AW_TpIdsWhere: FOUND, KIND, PLACES, ROOMS of the first AW_TPI_WHERE_ROWS, the first room's
+ * MAP; FOUND -1 the id table could not be read). A person or creature that lives only in rooms is written into each
+ * room's map as a resident there, never as a table base; up to v0.0.76-dev2 every refusal said the record had no model
+ * in the build (Estirdalin of the Balmora Mages Guild, whose model and parts the room's map carries). OUT is SIZE bytes,
+ * one line with its newline; the length. */
+int AW_SpawnMissWords(const char *id,int found,int kind,long places,long rooms,const char *map,char *out,int size);
+
 /* "Name<tab>id" into OUT (SIZE bytes), the id alone when NAME is empty; the name gives way to keep the whole id. The
  * length, -1 when the id does not fit or is empty. */
 int AW_SpawnLabel(const char *name,const char *id,char *out,int size);

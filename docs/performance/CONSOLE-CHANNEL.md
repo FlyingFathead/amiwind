@@ -53,3 +53,14 @@ What the numbers say:
 
 A batch may now ask for up to eight command steps a frame (`frame N` in its first line). The harness's bulk batch
 uses `frame 8`. Its measurement: (pending, the next session).
+
+## A faster look
+
+The game looks for the command file every half second by default. The console setting `aw_remote_period S` (0.05 to
+5 seconds, in whole milliseconds) makes that look more or less often while the remote console is on; the state file's
+`poll_ms` line names the period in effect, and `tools/engine_smoke.py --remote-period S` sets it for a session
+([FS-UAE development](../FS-UAE-DEVELOPMENT.md#batches)). Each look is an attempt to open the command
+file, one rewrite of the state file and one append of the console lines, all on the remote folder, so a period of
+0.05 is ten times the file calls of the default. Its measurement: (pending: the round trip, bulk and idle cost of the
+table above with periods of 0.05, 0.1 and 0.5 in both scenes, and the load repeat sessions of
+`tests/sessions/load_repeat_hops.txt` with the shortest period, against the stops they had at the half second).

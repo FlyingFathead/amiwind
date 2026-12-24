@@ -1,0 +1,34 @@
+#% macro 1
+#% what: Asciene Rane walked to in the Grand Council Chambers and asked for the transport to Mournhold, its first answer chosen (TR_DBAttack 60)
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri39916f0eea interior tribunal cell "Ebonheart, Grand Council Chambers" local 317.8 162.5 -30.9 facing 251 tilt 0 ref 7404 object "asciene rane"
+#% expect: map ri39916f0eea; journal TR_DBAttack = 60
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage asciene of quests/tribunal/from_db_guard_word_to_mournhold. What the master says
+# (Tribunal.esm, NPC asciene rane, placed in "Ebonheart, Grand Council Chambers", reference 7404 of Tribunal.esm, the
+# game's reference 4201708): her "transport to Mournhold" (a topic Apelles Matius's answer named), at TR_DBAttack below
+# 60 and without the main quest's end (INFO 2399717232665011086): the Choice of two answers; the first (INFO
+# 25282287292091227193, Choice 1): Journal TR_DBAttack 60, StartScript MHTransportScript and Goodbye, so the window
+# closes by itself and the script, waiting while a menu is open, moves the player to Mournhold (the next stage).
+echo ladder asciene: Asciene Rane in the Grand Council Chambers asked for the transport to Mournhold, its first answer, the index 60
+waitfor alive "asciene rane" timeout 30
+assert map ri39916f0eea
+assert journal TR_DBAttack = 50
+dbg interact ref 4201708 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:transport_to_mournhold
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal TR_DBAttack = 60 timeout 10

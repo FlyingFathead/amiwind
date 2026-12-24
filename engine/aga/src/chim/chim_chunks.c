@@ -2250,6 +2250,52 @@ int ChimChunks_DoorClip (unsigned pid, vec3_t start, vec3_t mins, vec3_t maxs, v
 	return 0;
 }
 
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (chim_local.h): its model's bounds are the loader's (model.c: the submodel's,
+ * spread by a unit), the matrix the record's as its collision turns it (ChimChunks_ClipPlace), the yaw alone without
+ * one. Read only. */
+int ChimChunks_PlaceModel (const chim_place_t *p, const float *rot9, float origin[3], float mins[3], float maxs[3],
+	float rot[3][3])
+{
+	if (!p || !p->ent.model)
+		return 0;
+	VectorCopy (p->ent.origin, origin);
+	VectorCopy (p->ent.model->mins, mins);
+	VectorCopy (p->ent.model->maxs, maxs);
+	if (rot9)
+		memcpy (rot, rot9, 9*sizeof(float));
+	else
+	{
+		rot[0][0] = p->c; rot[0][1] = -p->s; rot[0][2] = 0;
+		rot[1][0] = p->s; rot[1][1] = p->c; rot[1][2] = 0;
+		rot[2][0] = 0; rot[2][1] = 0; rot[2][2] = 1;
+	}
+	return 1;
+}
+
+/* the linked copy of door placement pid, as ChimChunks_DoorClip finds it */
+int ChimChunks_DoorModel (unsigned pid, float origin[3], float mins[3], float maxs[3], float rot[3][3])
+{
+	int i, j;
+	if (ChimRoom_Active ())
+		return ChimRoom_DoorModel (pid, origin, mins, maxs, rot);
+	for (i=0 ; i<chim_frame.count ; i++)
+	{
+		chim_entry_t *e = &chim_frame.entries[i];
+		chim_chunk_t *c;
+		if (e->state != CHIM_STATE_ACTIVE)
+			continue;
+		c = e->chunk.data;
+		for (j=0 ; j<c->records ; j++)
+		{
+			chim_place_t *p = &c->places[j];
+			if (p->pid != pid || !(p->flags & CHIM_PLACE_HINGED) || !p->linked || !p->ent.model)
+				continue;
+			return ChimChunks_PlaceModel (p, c->rot ? c->rot + 9*j : NULL, origin, mins, maxs, rot);
+		}
+	}
+	return 0;
+}
+
 void ChimChunks_Clip (vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *best)
 {
 	vec3_t low, high;

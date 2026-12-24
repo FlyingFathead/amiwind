@@ -1,0 +1,149 @@
+#% macro 1
+#% what: From the waypoint save ilunibi_mouth: out of Ilunibi, on foot past Gnaar Mok to Abernanit, Dandsa asked to travel together and walked out with her, her script setting IL_Damsel 70 outside
+#% title: Dandsa out of Abernanit
+#% feature: quest-legion
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save ilunibi_mouth from quests/main/from_raesa_report_to_ilunibi_mouth
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 976.5 1550.5 400.0 ref 380125 object door_cavern_doors10
+#% place: map vf0234 exterior base cell "-9,4" region "Bitter Coast Region" global -68208.0 35056.0 132.0
+#% place: map vf0322 exterior base cell "-8,3" region "Bitter Coast Region" global -59280.0 28368.0 18.0
+#% place: map vf0427 exterior base cell "-7,2" region "Bitter Coast Region" local 198.2 589.9 27.1 global -52455.3 22839.5 108.2 ref 287920 object ex_cave_door_01
+#% place: map ri6d9b91bc17 interior base cell "Abernanit" local -377.1 -1113.1 107.2 ref 268765 object dandsa
+#% place: map ri6d9b91bc17 interior base cell "Abernanit" local -112.0 64.0 152.0 ref 287976 object ex_cave_door_01
+#% place: map vf0427 exterior base cell "-7,2" region "Bitter Coast Region" local 206.6 637.4 22.5 global -52421.7 23029.7 89.8 facing 12
+#% expect: map vf0427; journal IL_Damsel = 70; journal A2_2_6thHouse = 10; health > 0
+#% budget: 4800
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74 (the coordinator's brief of 2026-12-23: the side, guild and Bloodmoon escort and
+# follow rows of config/escort-table.json, played with real travel and walking, no debug shortcut on the way): the
+# Imperial Legion's IL_Damsel (Morrowind.esm, "Rescue Dandsa"), the escort row info:31929212771069814158:1, played
+# from the main quest's waypoint save ilunibi_mouth (quests/main/from_raesa_report_to_ilunibi_mouth leaves the player
+# at the way out of Ilunibi, Carcass of the Saint, near Gnaar Mok; the harness loads it first). The quest is not asked
+# of Radd Hard-Heart first (his entry needs the Legion's earlier IL_ScrapMetal at 100): Dandsa's own answers carry no
+# journal condition, so a player who finds her plays the escort the same way. THE MASTER'S ROWS (ids and numbers):
+# - Dandsa (reference 268765, in Abernanit) greets with DIAL "Greeting 5" INFO 1170411486772018115 (TalkedToPC 0),
+#   whose words name her topic travel together; DIAL "travel together": INFO 20630731799031343 (no condition) gives
+#   the Choice; its first, INFO 31929212771069814158 (Choice 1): AIFollow Player 0 -52384 23184 16 and Journal
+#   IL_Damsel 50, no Goodbye; the second, INFO 18867793580671089 (Choice 2): AIWander, she stays;
+# - her script dandsaScript, while her follow runs (GetCurrentAIPackage 3) and IL_Damsel is 50 to 69: at the follow's
+#   end (GetAIPackageDone) or with the player out of Abernanit (GetPCCell "Abernanit" 0): Journal IL_Damsel 70,
+#   AiWander 256, Say, ForceGreeting, SetHello 30;
+# - Abernanit's Daedra worshippers Balis Sari (268766, beside her), Alonisea Varys (268767) and Thelama Indaren
+#   (268769) have Fight 90; the cave's door out, 287976 (ex_cave_door_01, local -112 64 152), puts the player at
+#   -52421.7 23029.7 89.8 of cell -7,2 (map vf0427: the first of the cell's four rows in the image's world directory,
+#   world/regions.awr, which the engine loads; config/world-region-refinements.json unchanged since v0.0.47); the
+#   door in, 287920, stands at -52455.3 22839.5 108.2 of that cell.
+# The stages: start (the save's place, the journal A2_2_6thHouse at 10 and IL_Damsel not begun, the level read, the
+# automatic healing set); caveout (four legs, every one on foot: Ilunibi's door out to Khartag Point, 380125, used; the
+# shallows walked to Gnaar Mok's north shore by rung 23's own points; the run south-east over the map border to
+# Abernanit's door, 287920, in cell -7,2; that door used); shrine (through Abernanit to Dandsa, its worshippers fought
+# on the way); dandsa (her travel together and its first answer: IL_Damsel 50, goodbye, her follow read, package 3);
+# escort (one leg back to the cave's door out with her, judged: her health, distance and package read at its end);
+# outside (the door used with her near; her script, run outside Abernanit, sets IL_Damsel 70 and greets the player;
+# goodbye; the map vf0427 read); damselkept (the journal over a quicksave and its load). NOT CHECKED in play: the walk
+# from Gnaar Mok's shore to Abernanit's door (about 8,800 units over one map border, the path grid of the Bitter Coast
+# unknown there), the three worshippers fought by a level 3 character, Dandsa following through the door out, her
+# script's run and her greeting outdoors. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+echo ladder start: from the waypoint save ilunibi_mouth in Ilunibi, Carcass of the Saint, by the cave's way out
+dbg logtofile side-dandsa-start
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+dbg hud on
+dbg screenshot start
+assert map rie27652d0e2
+assert journal A2_2_6thHouse = 10
+assert journal IL_Damsel = 0
+assert health > 0
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any
+call quests/main/seg_walked_door_leg caveout 1 4 380125 vf0234 "Ilunibi's door out to Khartag Point, reference 380125" side-dandsa-caveout-leg1
+echo ladder caveout: leg 2 of 4, over the shallows to Gnaar Mok's north shore by rung 23's own points, cell -8,3
+dbg logtofile side-dandsa-caveout-leg2
+call quests/main/seg_road_point -68208 35056 132
+call quests/main/seg_road_point -67984 34992 141
+call quests/main/seg_road_point -67344 34640 62
+call quests/main/seg_road_point -67312 34544 73
+call quests/main/seg_road_point -67248 34512 105
+call quests/main/seg_road_point -66800 34128 49
+call quests/main/seg_road_point -66192 33968 28
+call quests/main/seg_road_point -66064 33776 25
+call quests/main/seg_road_point -65808 33424 10
+call quests/main/seg_road_point -65808 33360 14
+call quests/main/seg_road_point -64816 32560 91
+call quests/main/seg_road_point -62480 31760 83
+call quests/main/seg_road_point -62160 31248 68
+call quests/main/seg_road_point -60720 29808 212
+call quests/main/seg_road_point -59280 28368 18
+dbg pos
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_logged_run_leg caveout 3 4 287920 "south-east over the map border to Abernanit's door, reference 287920, cell -7,2" side-dandsa-caveout-leg3
+call quests/main/seg_walked_door_leg caveout 4 4 287920 ri6d9b91bc17 "Abernanit's door used, reference 287920" side-dandsa-caveout-leg4
+call quests/main/seg_logged_walk_leg shrine 1 1 268765 "through Abernanit to Dandsa, reference 268765, its worshippers fought on the way" side-dandsa-shrine-leg1
+echo ladder dandsa: Dandsa asked to travel together, the first answer chosen: she follows the player out of Abernanit
+dbg logtofile side-dandsa-talk
+waitfor alive dandsa timeout 30
+assert map ri6d9b91bc17
+assert journal IL_Damsel = 0
+dbg interact ref 268765 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot dandsa-talk
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal IL_Damsel = 50 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+dandsa->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 3" timeout 5
+dbg screenshot dandsa-follows
+assert health > 0
+call quests/side/seg_follower_walk_leg escort 1 1 287976 ri6d9b91bc17 dandsa "with Dandsa back through Abernanit to the cave's door out, reference 287976" side-dandsa-escort-leg1
+echo ladder outside: the cave's door used with Dandsa near, her script run outside Abernanit sets 70 and greets the player
+dbg logtofile side-dandsa-outside
+assert map ri6d9b91bc17
+dbg interact ref 287976 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor journal IL_Damsel = 70 timeout 300
+dbg screenshot journal-il-damsel-70
+waitfor screen dialogue timeout 30
+dbg screenshot dandsa-greeting
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+waitfor map vf0427 timeout 30
+dbg pos
+dbg screenshot dandsa-outside
+assert health > 0
+echo ladder damselkept: the journal over a quicksave and its load outside Abernanit
+dbg logtofile side-dandsa-kept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf0427
+assert journal IL_Damsel = 70
+assert journal A2_2_6thHouse = 10
+dbg quest IL_Damsel
+waitfor line "stage 70 now, active" timeout 10
+assert health > 0
+call quests/main/seg_end

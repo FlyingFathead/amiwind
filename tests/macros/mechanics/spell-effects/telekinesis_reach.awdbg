@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Telekinesis lets the use key reach as far as its magnitude: a food crate on a Balmora street, 70 units away, opens only while the effect runs
+#% title: Telekinesis reach
 #% feature: spell-effects
 #% register: none
 #% todo: SEEN-IN-PLAY-SWEEP-73

@@ -268,6 +268,18 @@ float aw_combat_difficulty=1;
  * OpenMW local.lua applyArmor's healthDamage). Set by every swing. Declared where it is used (aw_combat.c), not in
  * aw_combat.h. */
 float aw_combat_unarmoured;
+/* ACTOR-LOAD-NOT-COUNTED-66: the fatigue one attack of A costs at the draw STRENGTH (OpenMW 0.53 combat.cpp
+ * applyFatigueLoss 532-554, read, not copied): fFatigueAttackBase + the load over the capacity x fFatigueAttackMult
+ * + with a weapon its weight x STRENGTH x fWeaponFatigueMult. Every attack pays it, a blow that meets no one or is out
+ * of reach (npc.cpp hit 582, before the victim is looked at) and a shot at its release (weaponanimation.cpp releaseArrow
+ * 119) alike; the swings of aw_combat.c that reached no one and the shots charged it without the load term (and the
+ * player's swing in the air the base alone). Pure. Declared where it is used (aw_combat.c), not in aw_combat.h (a
+ * build stage keys it). */
+float AW_CombatAttackFatigue(const aw_combat_settings_t *s,const aw_fighter_t *a,float strength);
+float AW_CombatAttackFatigue(const aw_combat_settings_t *s,const aw_fighter_t *a,float strength) {
+    if(!s || !a)return 0;
+    return s->fFatigueAttackBase+a->encumbrance*s->fFatigueAttackMult+(a->weapon?a->weight*strength*s->fWeaponFatigueMult:0);
+}
 /* the swing; CLAWS below 0: no werewolf, else the werewolf's claws (aw_combat_were.h AW_CombatSwingClaws); SHOT 1: a
  * shot's (AW_CombatShotSwing) */
 static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,int attack,float strength,
@@ -276,8 +288,7 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
     memset(out,0,sizeof(*out));out->strength=strength=clampf(strength,0,1);out->blocked_roll=-1;
     aw_combat_unarmoured=0;
     /* applyFatigueLoss: every swing, hit or miss, with the load (ACTOR-MECHANICS-USE-STATS-66; not clamped there) */
-    a->fatigue-=s->fFatigueAttackBase+a->encumbrance*s->fFatigueAttackMult+
-                (a->weapon?a->weight*strength*s->fWeaponFatigueMult:0);
+    a->fatigue-=AW_CombatAttackFatigue(s,a,strength);
     if(v->dead){out->outcome=AW_HIT_MISS;out->roll=-1;return;}
     out->chance=AW_CombatHitChance(s,a,v);
     out->roll=aw_combat_dice?AW_CombatRoll100(r):-2;      /* dice off: every swing in reach hits */
@@ -492,6 +503,64 @@ int AW_CombatFleeDecisionVs(const aw_combat_ai_t *a,const aw_fighter_t *f,float 
 }
 int AW_CombatFleeDecision(const aw_combat_ai_t *a,const aw_fighter_t *f,float distance) {
     return AW_CombatFleeDecisionVs(a,f,distance,-1,AW_CombatAntiFleeRating(a,f));
+}
+/* ACTOR-RANGED-RATING-MELEE-REACH-74, COMBAT-FLEE-RULE-PARTIAL-66: the greatest distance an actor attacks from, in game
+ * units, by what it holds now (OpenMW 0.53 aicombataction.cpp getMaxAttackDistance 265-376, read, not copied):
+ * WEAPON its sheet's (0 hand to hand, else 1 + the weapon type), REACH that weapon's reach, AMMO_SPEED its round's speed
+ * (0: none known, counted 1), SPELL 1 while its magic is the drawn action (SPELL_SPEED the Target effect's speed, 0
+ * counted 1, x 1000: fTargetSpellMaxSpeed of the masters, never below 1000, 341-342), WEREWOLF 1 in that form
+ * (fCombatDistance x (1 + WERE_MOD), 369-370). A bow, crossbow or thrown weapon: fProjectileMaxSpeed x the round's
+ * speed (347-355); a melee weapon of reach above 1 its reach (357-360); else 1; a distance below the combat distance is
+ * multiplied by it (372-373). The weighing of a fighter's weapons asks it of the ENEMY (rateWeapon 55: a ranged weapon
+ * rates with fAIRangeMeleeWeaponMult only beyond it) and a fleeing fighter of its PURSUER (updateFleeing 393). Pure.
+ * Declared where it is used (aw_combat.c), not in aw_combat.h (a build stage keys it). */
+float AW_CombatMaxAttackDistance(const aw_combat_settings_t *s,int weapon,float reach,float ammo_speed,int spell,
+                                 float spell_speed,int werewolf,float were_mod);
+float AW_CombatMaxAttackDistance(const aw_combat_settings_t *s,int weapon,float reach,float ammo_speed,int spell,
+                                 float spell_speed,int werewolf,float were_mod) {
+    float dist=1,combat;
+    if(!s)return 0;
+    if(spell)dist=(spell_speed>0?spell_speed:1)*1000.0f;
+    else if(AW_COMBAT_RANGED(weapon))dist=AW_PROJECTILE_MAX_SPEED*(ammo_speed>0?ammo_speed:1);
+    else if(weapon && reach>1)dist=reach;
+    if(!(dist>0))dist=1;
+    combat=s->fCombatDistance;
+    if(werewolf)combat*=were_mod+1;
+    if(dist<combat)dist*=combat;
+    return dist;
+}
+/* COMBAT-FLEE-RULE-PARTIAL-66 (MECHANICS_PARITY row 16): the rating a fighter's weapon weighs against fleeing, a ranged
+ * one with its round (OpenMW 0.53 weaponpriority.cpp vanillaRateWeaponAndAmmo 173-209, read, not copied): the skill of
+ * the weapon / 100 x (the chop's maximum x fAIMeleeWeaponMult; for a bow, crossbow or thrown weapon the chop with the
+ * round's chop maximum AMMO_MAX (below 0: no round) x RANGE_MULT, fAIRangeMeleeWeaponMult, or 0 without a round or
+ * against an ENEMY_SWIMMING; 192-201), the slash's and the thrust's maximum x fAIMeleeWeaponMult; the best of the three
+ * + the armour rating (its Shield included) x fAIMeleeArmorMult; 0 with no weapon. A thrown weapon has no round in that
+ * rule (its chop counts 0). AW_CombatAntiFleeRating is the melee case; it rated a bow's chop alone at the melee
+ * multiplier. Pure. Declared where it is used (aw_combat.c), not in aw_combat.h (a build stage keys it). */
+float AW_CombatAntiFleeRatingAmmo(const aw_combat_ai_t *a,const aw_fighter_t *f,int ammo_max,int enemy_swimming,
+                                  float range_mult);
+float AW_CombatAntiFleeRatingAmmo(const aw_combat_ai_t *a,const aw_fighter_t *f,int ammo_max,int enemy_swimming,
+                                  float range_mult) {
+    float skill,chop_mult,bonus=0,chop,slash,thrust,best;
+    if(!a || !f || !f->weapon)return 0;
+    skill=f->skills[f->weapon_skill<27?f->weapon_skill:AW_SK_H2H]*.01f;
+    chop_mult=a->fAIMeleeWeaponMult;
+    if(AW_COMBAT_RANGED(f->weapon)){
+        if(ammo_max>=0 && !enemy_swimming){bonus=(float)ammo_max;chop_mult=range_mult;}
+        else chop_mult=0;
+    }
+    chop=(f->damage[0][1]+bonus)*skill*chop_mult;
+    slash=f->damage[1][1]*skill*a->fAIMeleeWeaponMult;thrust=f->damage[2][1]*skill*a->fAIMeleeWeaponMult;
+    best=chop>slash?chop:slash;if(thrust>best)best=thrust;
+    return (f->armor+(f->armor_magic>0?f->armor_magic:0))*a->fAIMeleeArmorMult+best;
+}
+/* COMBAT-FLEE-RULE-PARTIAL-66: a fleeing fighter that stood still runs again (OpenMW 0.53 aicombat.cpp updateFleeing,
+ * FleeState_Idle 391-395: in sight of its pursuer, and the pursuer's greatest attack distance TRIGGER (game units,
+ * AW_CombatMaxAttackDistance) is 1000 or more or the gap GAP is within it). 1: it runs. Pure. Declared where it is used
+ * (aw_combat.c), not in aw_combat.h (a build stage keys it). */
+int AW_CombatFleeRunsOn(float trigger,float gap,int sight);
+int AW_CombatFleeRunsOn(float trigger,float gap,int sight) {
+    return sight && (trigger>=1000.0f || gap<=trigger);
 }
 /* the Fight and Flee effects (aw_combat.h): the own kind's slot is the humanoid one (even) for a person, the creature one
  * (odd) for a creature */

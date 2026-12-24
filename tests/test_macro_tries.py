@@ -663,9 +663,10 @@ class RealLedgerTests(unittest.TestCase):
         self.assertEqual(schema['$schema'], 'https://json-schema.org/draft/2020-12/schema')
         self.assertEqual(schema['$defs']['end']['const'], ml.TRIES_END)
         for d in ('row', 'failure', 'step', 'listed', 'journal', 'happening'):
-            # a row's one optional field: happened, which the tries written before it do not have
-            # (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74); the tool writes it on every try
-            optional = {'happened'} if d == 'row' else set()
+            # a row's optional fields: happened, which the tries written before it do not have
+            # (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74; the tool writes it on every try), and took, the run's seconds,
+            # written only when every session's report says them (PROOF-LEVELS-AUTO-TRIES-75; tests/test_macro_batch.py)
+            optional = {'happened', 'took'} if d == 'row' else set()
             self.assertEqual(sorted(schema['$defs'][d]['required']),
                              sorted(set(schema['$defs'][d]['properties']) - optional), d)
 

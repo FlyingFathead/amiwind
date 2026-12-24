@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save caius_report: Caius's orders, the silt strider to Ald-ruhn, Words of the Wind bought, the Ald Skar Inn walked to, his customs, the book given, his notes, kept over zainsubani
+#% title: Caius's report to Zainsubani
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

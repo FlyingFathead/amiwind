@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save blades_apprentice: rests in Caius Cosades' bed with the box, dialogue and attack event lines on until a full night passes; the log names what ended each rest
+#% title: Rest in Caius's bed, events
 #% feature: beds
 #% register: none
 #% todo: PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74

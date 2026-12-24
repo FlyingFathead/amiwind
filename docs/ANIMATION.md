@@ -1,6 +1,6 @@
 # Character animation
 
-_Last updated with AmiWind v0.0.72-dev6 (6 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -128,7 +128,9 @@ summary prints the line. The same appearance always takes the same level.
   x and y. The removed motion is written as the group's own speed.
 - Death keeps its root motion (the body falls back) and ends on the final pose. Since v0.0.71 the body is set on
   the ground under where that motion draws it, as the original moves a dying actor by its root
-  ([COMBAT.md](COMBAT.md#where-a-body-comes-to-rest-v0071)).
+  ([COMBAT.md](COMBAT.md#where-a-body-comes-to-rest-v0071)). Since v0.0.76 a body on a slope is also turned onto the
+  ground under it as it falls (pitch and roll from a plane fitted under its pose; `dbg combat bodytilt off` draws it
+  level, as before; [COMBAT.md](COMBAT.md#a-body-on-a-slope-lies-along-it-v0076)).
 - A group the skeleton lacks repeats the idle start (the original falls back too).
 - Frames are named by group (`walk03`); the face reduction is the idle model's
   (`reference_frames=8`), so the idle frames keep their topology.

@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -230,6 +230,15 @@ Fight. `dbg gym spawn ID` spawns that record at once; `dbg gym spawn ID model` i
 placeholder to look at). The one chosen appears 30 map units in front of the player, facing him, through
 `dbg spawn`'s own path: the record as the game makes it, with its stats, its behaviour (an aggressive one
 attacks) and its carried items.
+
+The spawnable records are the island actor table's: the outdoor people and placed rows, and every creature a
+levelled or placed list can give. A person or creature that lives only in rooms is written into each room's map
+as a resident there, with its parts, and is not in that table yet. Since v0.0.76 a refused `dbg spawn ID` says
+where the id table puts the record instead of calling it a record with no model: `dbg spawn: estirdalin is not
+in the spawnable table: a person that lives only in rooms (map bmmages, 1 placement), its model and parts in the
+room's own map, which dbg spawn does not read yet; dbg tp id estirdalin goes to it.` A record of another kind
+(a container, an item) is named as that kind, and an id neither table holds is no person or creature of the
+selected games. Spawning a room resident itself is still to come (`DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74`).
 
 A second row of buttons in the list, Hostile and Not hostile (Shift+Right and Shift+Left step through them,
 or a click), keeps only the records that attack the player on sight with nothing else changed, or only

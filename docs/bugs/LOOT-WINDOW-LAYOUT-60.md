@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.67 |
 | Last checked | 22 December 2026 18:20 UTC, in v0.0.75, a report |
-| Status reason | Fixed in source in v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin), 22 December 2026; not in a release yet. Came back 1 time; last between v0.0.61 and v0.0.67. |
+| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.61 and v0.0.67. |
 | Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 20 November 2026, 12:47 UTC, version v0.0.67 |
@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit on branch v0.0.76-lootwin, not yet gated | v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin) | 2026-12-22 | tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play | the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base dd856fb57 and pass on the branch |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commit e69042d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -64,6 +65,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
 - 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-lootwin, not yet gated, v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin); tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play: the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base ...
 - 2026-12-22 20:20 +0200: seen again in v0.0.75: Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons.
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit e69042d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -75,6 +77,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 
 - [ACTIVE-EFFECTS-BOX-320-LINES-CUT-75](ACTIVE-EFFECTS-BOX-320-LINES-CUT-75.md): With about 64 different effects active, the last lines of the Active Effects list can be missing without a word
 - [AIM-BOX-NO-WEIGHT-VALUE-72](AIM-BOX-NO-WEIGHT-VALUE-72.md): Aiming at an item shows only its name and the Take or Steal hint, not its weight and value
+- [ALCHEMY-WINDOW-TEXT-ON-FRAME-EDGE-76](ALCHEMY-WINDOW-TEXT-ON-FRAME-EDGE-76.md): The alchemy window's labels and list start on the inner edge of their frames
 - [ARRIVAL-LONG-FRAME-DEV6-59](ARRIVAL-LONG-FRAME-DEV6-59.md): Arriving in Seyda Neen, the first frame of play lasts about 13 to 15 seconds; v0.0.59-dev6 test sessions stopped on it as a stall
 - [AW-20260928-09](AW-20260928-09.md): Papers unreadable
 - [AW-20260928-13](AW-20260928-13.md): New Game confirmation defaults to Cancel
@@ -211,7 +214,9 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [READER-BUTTON-WORDS-ILLEGIBLE-76](READER-BUTTON-WORDS-ILLEGIBLE-76.md): The "Take", "Close" and "Next" buttons under a scroll are too small to read
 - [READER-ONE-VIEW-NO-SCROLL-WINDOW-72](READER-ONE-VIEW-NO-SCROLL-WINDOW-72.md): Every book, note, letter and scroll opens in the same plain one-page reader; the original opens notes and scrolls in a scroll window and books in a two-page book window
+- [READER-TITLE-SHOWN-TWICE-76](READER-TITLE-SHOWN-TWICE-76.md): The reader adds the item's name above a text that already starts with it ("Lives of the Saints")
 - [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
 - [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship

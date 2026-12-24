@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save caius_recalled: Mehra Milo's quarters opened by a scroll, her note to Amaya read and taken, her potions, Alvela Saram's key to the Ministry of Truth, kept over ministry_key
+#% title: Caius recalled to Ministry key
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBGSCRIPT-READER-CLOSE-TAKE-75

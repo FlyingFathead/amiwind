@@ -45,7 +45,7 @@ class Rules(unittest.TestCase):
     def test_words_reference_aim_walk_and_changes(self):
         native.NativeSourceTests().compile_run(
             'aga_goto_test.c', [SRC / 'aw_interact_rules.c', SRC / 'aw_listbox_rules.c', SRC / 'mathlib.c',
-                                SRC / 'aw_pathfind_rules.c'],
+                                SRC / 'aw_pathfind_rules.c', SRC / 'aw_move_rules.c'],
             cflags=UBSAN)
 
 
@@ -259,8 +259,11 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertLess(door, measure.index('measure_by(0,'))
         self.assertIn('AW_SceneLoadDoorBox((unsigned)other,lo,hi)', measure)   # an expansion's other reference form
         self.assertIn('ix.box_from=IX_BOX_DOOR;', measure)
-        self.assertIn('if(ix.box_from!=IX_BOX_FOCUS)AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);', measure)
-        self.assertIn('enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_MAP,IX_BOX_KINDS};', glue)
+        # DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: a hinged door's leaf is an oriented box of its own as well
+        self.assertIn('if(ix.box_from!=IX_BOX_FOCUS && ix.box_from!=IX_BOX_LEAF)AW_BoxFromBounds(lo,hi,ix.box_centre,'
+                      'ix.box_axis);', measure)
+        self.assertIn('enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_MAP,IX_BOX_LEAF,'
+                      'IX_BOX_KINDS};', glue)
         self.assertIn('"its load door\'s use box"', glue)
         self.assertIn('box_words[ix.box_from<IX_BOX_KINDS?ix.box_from:IX_BOX_NONE]', glue)
         self.assertNotIn('box_words[ix.box_from&3]', glue)
@@ -376,6 +379,51 @@ class OrbitRoundIt(unittest.TestCase):
         self.assertIn('if(pitch>80)pitch=80;', tp)
 
 
+class HingedDoorByItsLeaf(unittest.TestCase):
+    """DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: dbg interact and dbg tp id measured a hinged door in a room by its room
+    placement's box, the square the room grows round the hinge to hold every pose (chim_room.c), on both sides of the
+    doorway: in Andrano Ancestral Tomb (map ri8c361151ce, Interior, base game) the door 332329 was judged 0 from the eye
+    from local 678 1243 3328 beside the doorway. Both now ask the door's leaf as it stands now first
+    (aw_hinged_door.c AW_HingedDoorBox; its numbers natively: tests/aga_hinged_door_test.c leafbox, the CHIM placements:
+    tests/aga_chim_world_test.c door and roomdoor, dbg tp id: tests/aga_tpbeing_test.c hinged_leaf_checks)."""
+
+    def test_dbg_interact_asks_the_leaf_before_the_rooms_square(self):
+        glue = uncommented(code('aw_interact.c'))
+        body = function(glue, 'static int measure(const float *point){')
+        leaf = body.index('AW_HingedDoorBox((unsigned)ix.reference,ix.box_centre,ix.box_axis)')
+        self.assertLess(leaf, body.index('AW_PlacedBoxRef((unsigned)ix.reference,'))
+        self.assertLess(leaf, body.index('measure_by(0,point,lo,hi)'))
+        self.assertIn('AW_HingedDoorBox((unsigned)other,ix.box_centre,ix.box_axis)))ix.box_from=IX_BOX_LEAF;', body)
+        self.assertIn('if(ix.box_from!=IX_BOX_FOCUS && ix.box_from!=IX_BOX_LEAF)AW_BoxFromBounds(', body)
+        self.assertIn('IX_BOX_LEAF,IX_BOX_KINDS};', glue)
+        self.assertIn('"its map placement\'s drawn box","its leaf as it stands now"};', glue)
+
+    def test_dbg_tp_id_asks_the_leaf_first(self):
+        places = uncommented(code('aw_tpplaces.c'))
+        body = function(places, 'static int measure_box(')
+        leaf = body.index('if(AW_HingedDoorBox((unsigned)reference,box->centre,box->axis)){box->from=TPID_BOX_LEAF;'
+                          'return 1;}')
+        self.assertLess(leaf, body.index('AW_PlacedBoxRef('))
+        self.assertLess(leaf, body.index('measure_rays(0,'))
+        self.assertIn('TPID_BOX_LEAF,TPID_BOX_KINDS};', places)
+        self.assertIn('"its map placement\'s drawn box","its leaf as it stands now"};', places)
+
+    def test_the_leaf_is_read_never_moved_and_the_hook_is_set(self):
+        hinged = uncommented(code('aw_hinged_door.c'))
+        body = function(hinged, 'int AW_HingedDoorBox(unsigned reference,float centre[3],float axis[3][3]){')
+        self.assertIn('aw_chim_door_model(d->pid,origin,mins,maxs,rot)', body)
+        self.assertIn('VectorCopy(sv.models[index]->mins,mins);', body)
+        for write in ('d->amount=', 'd->dir=', 'pose(', 'SV_LinkEdict(', 'e->v.angles[1]='):
+            self.assertNotIn(write, body, write)
+        world = code('chim/chim_world.c')
+        self.assertIn('aw_chim_door_model = ChimChunks_DoorModel;', world)
+        chunks = uncommented(code('chim/chim_chunks.c'))
+        model = function(chunks, 'int ChimChunks_DoorModel (unsigned pid, float origin[3], float mins[3], float maxs[3], '
+                                 'float rot[3][3])')
+        self.assertIn('return ChimRoom_DoorModel (pid, origin, mins, maxs, rot);', model)
+        self.assertIn("(p->flags & CHIM_PLACE_HINGED) || !p->linked || !p->ent.model", model)
+
+
 class OneReachAndTheDownPlayer(unittest.TestCase):
     """DBG-TP-DOOR-REACH-MISMATCH-74: dbg tp id gave a door 16.1 from the eye, and the face then failed it as 49 away,
     out of reach: the face measured to the crosshair point it tried last. The walk, the face and dbg tp id now take one
@@ -396,6 +444,24 @@ class OneReachAndTheDownPlayer(unittest.TestCase):
             self.assertIn('reach_of(eye)', body, head)
             self.assertNotIn('AW_TpReach(', body, head)
         self.assertEqual(glue.count('AW_TpReach('), 1)   # reach_of's own, for a being or an unmeasured point
+
+    def test_dbg_tp_id_takes_the_use_keys_own_reach(self):
+        """The same run's teleport stood the door in the 48 of a thing and said "use reach 48", while dbg interact judged
+        the same door by the door focus reach, 56 (AW_InteractUseReach): dbg tp id now stands and reports every target
+        by that one rule, so its line and the face's agree."""
+        places = uncommented(code('aw_tpplaces.c'))
+        rule = function(places, 'static float tpid_reach(void){')
+        self.assertIn('return AW_InteractUseReach(!tpid.object,tpid.object && tpid.kind==AW_TPI_DOOR,'
+                      'AW_ActivateDistance());', rule)
+        spot = function(places, 'static int tpid_spot(')
+        self.assertIn('reach=tpid_reach();', spot)
+        self.assertNotIn('AW_ActivateDistance()', spot)
+        arrived = function(places, 'static void tpid_arrived(edict_t *p,const float *centre,float half_width,'
+                                   'const tpid_box_t *box,int measured){')
+        self.assertIn('being?"talk":"use",tpid_reach(),from,', arrived)
+        self.assertNotIn('AW_ActivateDistance()', arrived)
+        self.assertIn('static float own_reach(void){return AW_InteractUseReach(ix.being,ix.kind==AW_TPI_DOOR,'
+                      'AW_ActivateDistance());}', uncommented(code('aw_interact.c')))
 
     def test_the_run_holds_while_the_player_is_down(self):
         glue = uncommented(code('aw_interact.c'))
@@ -694,7 +760,7 @@ class ARefTheTableLeavesOut(unittest.TestCase):
         for decl in ('int AW_TpMapRow(unsigned long reference,aw_tp_place_t *row,char *words,int size);',
                      'int AW_TpMapBox(unsigned long reference,float *lo,float *hi);',
                      'int AW_TpIdRefArgs(int argc,char **argv,unsigned long *reference,int *options);',
-                     '#define AW_TP_MAPROW 64'):
+                     '#define AW_TP_MAPROW 256'):   # the engine's own row flag, above the table files' u8 bits (AW_TP_ABSENT 64, AW_TP_REGION 128)
             self.assertIn(decl, listbox)
         # the lookup costs nothing until a command asks: no frame hook, no table held
         places = uncommented(code('aw_tpplaces.c'))
@@ -1294,6 +1360,80 @@ class UsedFromTheUseReach(unittest.TestCase):
             self.assertIn('within the use reach', row, key)
         rest = (ROOT / 'docs' / 'RESTING.md').read_text(encoding='utf-8')
         self.assertIn('within the use reach', rest)
+
+
+class PastTheRunningMapsTerrain(unittest.TestCase):
+    """GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, case 1: on v0.0.76-dev1 leg 6 of the main quest's first rung stood on its point
+    (dbg goto point -5648 -45488 323 run path) and stopped "0 from it, in the way: nothing (it is overhead or
+    underfoot)", four tries, at map vf0930, Exterior, cell -1,-6 (Ascadian Isles Region), local -387 1939 97, global
+    -5647 -45490 389, facing N 000, tilt 0. The type 1 crossing before it had streamed cell -1,-6 (the frame vf0931) in
+    and kept the running map vf0930, whose terrain ends 44 short of the point: here() read the map's terrain alone, so
+    the walk to it was a walk toward another map, which ends only at a map border it never crossed. Since: the ground in
+    play counts the frames the CHIM window holds, the walk toward another map ends reached at a point it stands on, and
+    a stall whose box sweeps ahead clear names the ground (a slope too steep, a step too high, a drop). Natively:
+    tests/aga_goto_test.c in_play_checks (the rules, with the image's numbers)."""
+
+    def test_here_and_the_grid_read_the_ground_in_play(self):
+        glue = uncommented(code('aw_interact.c'))
+        here = function(glue, 'static int here(float *local){')
+        self.assertIn('return AW_SourceToWorld(sv.name,ix.point,local) && AW_PathfindInPlay(local);', here)
+        self.assertNotIn('AW_WorldContains', here)
+        pathfind = uncommented(code('aw_pathfind.c'))
+        self.assertIn('g.ok[k]=AW_SourceToWorld(sv.name,g.at[k],local) && AW_PathfindInPlay(local);', pathfind)
+        play = function(pathfind, 'int AW_PathfindInPlay(const float *local){')
+        self.assertIn('if(AW_WorldContains(sv.name,local))return AW_RouteInPlay(1,0,0);', play)
+        self.assertIn('window=ChimChunks_WindowCell(local,&cx,&cy,&held);', play)
+        self.assertIn('return AW_RouteInPlay(0,window,held);', play)
+        rule = function(uncommented(code('aw_pathfind_rules.c')), 'int AW_RouteInPlay(int in_map,int window,int held){',
+                        end='}\n')
+        self.assertIn('return in_map || (window && held);', rule)
+
+    def test_the_walk_toward_another_map_ends_reached_at_its_point(self):
+        glue = uncommented(code('aw_interact.c'))
+        far = function(glue, 'static void far_frame(edict_t *p,usercmd_t *cmd){')
+        at_point = 'if(far_at_point(p,at,distance))return;'
+        self.assertIn(at_point, far)
+        # before the walk's judge, its stall and the blocked end: the point it stands on is judged first
+        self.assertLess(far.index('distance=flat_to(p,at);'), far.index(at_point))
+        self.assertLess(far.index(at_point), far.index('verdict=AW_InteractLongWalkJudge(&ix.walk,distance,-1,1,'
+                                                       'realtime);'))
+        self.assertLess(far.index(at_point), far.index('what=walk_blocker(p,at);'))
+        check = function(glue, 'static int far_at_point(edict_t *p,const float *at,float distance){')
+        self.assertIn('if(!ix.spot || distance>reach)return 0;', check)
+        self.assertIn('credit=point_credit(p,at,1,NULL,IX_SPOT_KEY,place_expect(p,at,1,IX_SPOT_KEY),distance,reach,&c,'
+                      '&diag);', check)
+        self.assertIn('if(AW_InteractFarAtPoint(ix.spot,distance,reach,AW_PF_COUNTS(credit))){', check)
+        self.assertIn('finish("reached",how);', check)
+        # another floor: its floor's way planned (the height counted), then ended by name, as spot_frame
+        self.assertIn('if(ix.lr_stalls<AW_LR_REPLANS){ix.lr_stalls++;ix.lr_floor=1;'
+                      'lr_target(p,"its point is on another floor");return 1;}', check)
+        self.assertIn('fail("not reached","%ld from it on the level but %ld %s it: another floor",', check)
+        rule = function(uncommented(code('aw_interact_rules.c')),
+                        'int AW_InteractFarAtPoint(int spot,float flat,float reach,int counts){')
+        self.assertIn('return spot && counts && reach>0 && flat>=0 && flat<=reach;', rule)
+
+    def test_a_clear_sweep_names_the_ground_ahead(self):
+        glue = uncommented(code('aw_interact.c'))
+        blocker = function(glue, 'static const char *walk_blocker(edict_t *p,const float *to){')
+        self.assertIn('kind=AW_PathfindWayAhead(p,to,IX_AHEAD,&blocker);', blocker)
+        self.assertIn('if((words=AW_InteractGroundWords(kind))!=NULL)return words;', blocker)
+        self.assertLess(blocker.index('if(t.fraction>=1){'), blocker.index('kind=AW_PathfindWayAhead('))
+        self.assertNotIn('a step too high, a slope, or the controls held', blocker)
+        ahead = function(uncommented(code('aw_pathfind.c')),
+                         'int AW_PathfindWayAhead(edict_t *p,const float to[3],float ahead,int *blocker){')
+        self.assertIn('lr_probes(p,MOVE_NOMONSTERS);', ahead)
+        self.assertIn('kind=AW_LocalWalk(&lr_io,p->v.origin,d,ahead<len?ahead:len,AW_LR_STEP,end,&b,NULL);', ahead)
+        words = function(uncommented(code('aw_interact_rules.c')), 'const char *AW_InteractGroundWords(int kind){')
+        for kind in ('AW_LR_STEEP', 'AW_LR_RISE', 'AW_LR_DROP', 'AW_LR_WATER', 'AW_LR_UNLOADED'):
+            self.assertIn('case %s:return "' % kind, words)
+
+    def test_documented(self):
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('a frame the window holds is in play', doc)
+        self.assertIn('no map border crossed, MAP in play', doc)
+        self.assertIn('a slope too steep to walk (its floor steeper than the walkable 46.4 degrees)', doc)
+        cost = ' '.join((ROOT / 'docs' / 'performance' / 'DEBUG_COST.md').read_text(encoding='utf-8').split())
+        self.assertIn('the ground ahead judged by the step rule', cost)
 
 
 if __name__ == '__main__':

@@ -116,6 +116,17 @@ typedef struct {
 int AW_HingedDoorInWay(const float start[3],const float mins[3],const float maxs[3],const float end[3],
                        aw_hinged_way_t *out);
 int AW_HingedDoorPose(unsigned reference,float *amount,int *dir,int *held);
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (dbg interact, dbg tp id): hinged door REFERENCE of this map measured by its
+ * leaf as it stands now: CENTRE and the three half axes AXIS[k] of its model's own bounds turned by its present pose
+ * (aw_listbox.h AW_BoxAim's oriented box): a room's or a frame's placement through aw_chim_door_model, an edict's by its
+ * brush model and its yaw (pose: only the yaw turns). 1 found, 0 not a door of this map or not measurable. The tools
+ * measured a room's hinged door by its placement's drawn box, which the room grows into the square round the hinge that
+ * holds every pose (chim_room.c), on both sides of the doorway: in Andrano Ancestral Tomb the door 332329
+ * (in_velothismall_ndoor_01, hinge at local 656 1217 3312, closed yaw 90, its leaf x 624..656, y 1215..1217, z
+ * 3312..3360) was judged '0 from the eye' from beside the doorway, inside the square, at
+ * map ri8c361151ce, Interior, base game, local 678 1243 3328, facing SW 221, tilt -24 (v0.0.74-dev5), and its aim
+ * points lay over the square, none on the leaf. */
+int AW_HingedDoorBox(unsigned reference,float centre[3],float axis[3][3]);
 
 /* Scripted movers (WORLD-BUTTONS-62): the table's M rows, the references a script moves (Move, MoveWorld, SetPos,
  * SetAtStart) that the CHIM world draws as placements without an entity, the Ghostgate portcullises first.

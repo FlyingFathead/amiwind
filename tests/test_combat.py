@@ -71,6 +71,45 @@ class LiveSheetTests(unittest.TestCase):
         self.assertIn('" [fatigue %ld of %ld, health %ld of %ld%s]"', printer)
 
 
+class OwnStatsWiringTests(unittest.TestCase):
+    """ACTOR-MECHANICS-USE-STATS-66: the fight layer uses the rules each fighter's own stats are weighed by (OpenMW
+    0.53, read, not copied); the rules themselves: aga_combat_rules_test.c, the weighing in play: aga_combat_test.c."""
+
+    def test_every_attack_pays_its_fatigue_with_the_load(self):
+        # ACTOR-LOAD-NOT-COUNTED-66: combat.cpp applyFatigueLoss 532-554 (npc.cpp hit 582, weaponanimation.cpp 119): the
+        # swings that reach no one and the shots charged it without the load term, the player's swing in the air the
+        # base alone
+        combat = code('aw_combat.c')
+        self.assertNotIn('fFatigueAttackBase', combat)
+        self.assertGreaterEqual(combat.count('AW_CombatAttackFatigue(&aw_combat_settings,'), 5)
+        rules = code('aw_combat_rules.c')
+        self.assertIn('a->fatigue-=AW_CombatAttackFatigue(s,a,strength);', rules)
+
+    def test_every_decision_weighs_every_carried_weapon(self):
+        # ACTOR-FIGHT-WEAPON-NEVER-RERATED-69: aicombataction.cpp prepareNextAction 202-229
+        combat = code('aw_combat.c')
+        decide = combat[combat.index('static int next_action(slot_t *s,edict_t *p,float gap) {'):]
+        decide = decide[:decide.index('\n}\n')]
+        self.assertIn('weapons_weigh(s,p,&weighing)', decide)
+        self.assertIn('if(weighed && act==ACT_WEAPON && weapon_changes(s,&weighing))weapons_take(s,&weighing,1);', decide)
+        self.assertIn('weapon_anti_flee(s,p,weighed && act==ACT_WEAPON?&weighing:NULL)', decide)
+
+    def test_ranged_weapons_rate_beyond_the_enemys_attack_distance(self):
+        # ACTOR-RANGED-RATING-MELEE-REACH-74: weaponpriority.cpp rateWeapon 55 asks getMaxAttackDistance(enemy)
+        combat = code('aw_combat.c')
+        weigh = combat[combat.index('static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {'):]
+        weigh = weigh[:weigh.index('\n}\n')]
+        self.assertIn('beyond=gap_to(s->e,p,&dz)>=enemy_attack_distance(s,p)*SCALE;', weigh)
+        self.assertNotIn('AW_CombatReach', weigh)
+
+    def test_a_fleeing_fighter_runs_again_by_its_pursuers_attack_distance_in_sight(self):
+        # COMBAT-FLEE-RULE-PARTIAL-66: aicombat.cpp updateFleeing 393-395
+        combat = code('aw_combat.c')
+        self.assertIn('if(AW_CombatFleeRunsOn(enemy_attack_distance(s,p),gap/SCALE,s->sight) && sv.time<s->act_until){',
+                      combat)
+        self.assertNotIn('if(gap<=reach && sv.time<s->act_until){s->state_time=0;return;}', combat)
+
+
 @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
 class CombatNativeTests(unittest.TestCase):
@@ -131,7 +170,7 @@ class CombatSourceContractTests(unittest.TestCase):
         # one weighing: potions and items, the weapon, the spells over all before them, then the flight
         act = body('static int next_action(slot_t *s,edict_t *p,float gap) {')
         order = [act.index(part) for part in ('r=AW_SpellAiRatePotion(&c,e,m,ne);', 'item=item_weigh(s,a,p,&c,&item_top)',
-                                              'weapon=weapon_rating(s,foe_slot?&foe_slot->f:&you);',
+                                              'weapon=weighed?weighing.top:weapon_rating(s,foe_slot?&foe_slot->f:&you);',
                                               'choose_spell(s,p,top);', 'flee_weighs(s,p,anti)')]
         self.assertEqual(order, sorted(order))
         # ready: an attacking action within its range and in sight, melee too
@@ -285,9 +324,11 @@ class CombatSourceContractTests(unittest.TestCase):
         host = code('aw_mwhost.c')
         land = host[host.index('int AW_MwscriptLandFrom('):]
         land = land[:land.index('\n}\n')]
-        call = 'if(harmful && caster && caster!=sv_player && !caster->free)AW_CombatHitAttempt(caster,on_player?sv_player:target);'
+        # never on the caster itself (spelleffects.cpp 367: target != caster; SPELL-EFFECTS-57: a reflected effect)
+        call = ('if(harmful && !own && caster && caster!=sv_player && !caster->free)AW_CombatHitAttempt(caster,'
+                'on_player?sv_player:target);')
         self.assertIn(call, land)
-        self.assertLess(land.index('if(harmful)summon_hit_attempt('), land.index(call))
+        self.assertLess(land.index('if(harmful && !own)summon_hit_attempt('), land.index(call))
         self.assertLess(land.index(call), land.index('if(on_player)player_store(a);'))
         fixture = (ROOT / 'tests' / 'aga_combat_test.c').read_text(encoding='utf-8')
         self.assertIn('can fight, the player straight above after its spell reached him', fixture)

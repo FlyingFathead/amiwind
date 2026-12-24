@@ -95,7 +95,13 @@ class WeatherWiringTests(unittest.TestCase):
         frame = weather[weather.index('int AW_WeatherFrame'):weather.index('static void weather_command')]
         self.assertNotIn('sv.name', frame)
         self.assertNotIn('now-last_time>2.0', frame)
-        self.assertIn('AW_WeatherIsArrival(have_last,source[0]-last_source[0],source[1]-last_source[1],hour-last_hour)', frame)
+        # v0.0.76: the game time between the frames, never the hours of the two readings subtracted (the clock
+        # passing a full hour in ordinary play switched the weather at once, every game hour)
+        self.assertIn('AW_WeatherIsArrival(have_last,source[0]-last_source[0],source[1]-last_source[1],\n'
+                      '                                      AW_WeatherHoursPassed(last_days,last_ms,day,milliseconds))',
+                      frame)
+        self.assertNotIn('hour-last_hour', frame)
+        self.assertIn('last_days=day;last_ms=milliseconds;', frame)
         self.assertIn('if(target!=last_target)AW_WeatherAddTransition(&state,target);', frame)
         self.assertIn('AW_WeatherAdvance(&state,&table,seconds);', frame)
         # Off the exterior nothing is forgotten (no reset of the last position or the weather).

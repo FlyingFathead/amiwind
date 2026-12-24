@@ -7,8 +7,8 @@ id1/tpk/*.tpk of the common kinds), a teleport to a room (its map's info_player_
 (the door banks id1/*doors-<map>.txt) end in the same arrival search, the engine's (aw_scene.c standing_spot, here
 tools/arrival_spot.py): from 8 units over the arrival down to 88 under it, the first spot with a walkable floor, a
 clear standing box and dry feet. For each arrival this tool runs that search on the room's collision (a CHIM room:
-its map's shell and every placement of its room record, chim/room_scene.py) and compares the spot with the floor
-under the arrival:
+its map's shell and every placement of its room record, each by its piece table as the engine traces it,
+chim/placed_clip.py room_collision) and compares the spot with the floor under the arrival:
 
   on-floor     the spot stands on that floor, or within a step of it (the search may step 16 units aside)
   below-floor  the spot's feet are more than UNDER units under that floor: the player falls or stands under the room
@@ -150,7 +150,8 @@ def start_of(raw):
 def collision_of(path):
     from map_files import is_chim_room
     if is_chim_room(path):
-        from chim.room_scene import room_collision
+        # as the engine traces a room's placements: each by its piece table (ROOM-TOOLS-TRACE-TURNED-HULL-76)
+        from chim.placed_clip import room_collision
         return room_collision(path)
     return Collision(path.read_bytes())
 

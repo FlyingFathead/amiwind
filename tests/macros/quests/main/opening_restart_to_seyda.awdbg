@@ -1,8 +1,9 @@
 #% macro 1
 #% what: Main quest rung 0 as a run: a new game played from its start to the census office's door as Hors (Nord, Barbarian, the Steed), kept over the waypoint save seyda_released
+#% title: New game to Seyda Neen
 #% feature: quest-main
 #% register: none
-#% todo: OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76, OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
 #% kind: waypoint-assisted
 #% level: A
 #% shortcuts: waypoint
@@ -31,6 +32,10 @@ call quests/main/seg_restart_ship Hors
 call quests/main/seg_restart_pier Nord
 call quests/main/seg_restart_register Barbarian charioteer
 call quests/main/seg_restart_release
+# SAVE-LOAD-EQUIVALENCE-REGRESSION-76: the save and load equivalence point "released" (tests/macros/README.md, "Save and
+# load equivalence"): the first place a save is allowed, right after the release, the journal's first stage, the
+# package and the orders given there by the game's scripts and dialogue; in a run of the library one echo line
+call mechanics/saves/equiv_point released
 echo ladder kept: the journal and the orders over a quicksave and its load outside the census office, the waypoint save seyda_released
 call mechanics/saves/console_quicksave
 call mechanics/saves/console_quickload
@@ -44,4 +49,5 @@ assert item chargen statssheet = 0
 dbg quest A1_1_FindSpymaster
 waitfor line "stage 1 now, active" timeout 10
 assert health > 0
+call mechanics/saves/equiv_final released
 echo ladder end: rung 0 played from a new game's very start

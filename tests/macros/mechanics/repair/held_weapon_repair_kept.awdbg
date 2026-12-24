@@ -1,5 +1,6 @@
 #% macro 1
 #% what: An iron battle axe at half condition, readied, repaired with a hammer bought at Arrille's through the inventory window and the repair list, its repaired condition kept through a save and a load
+#% title: Repair a readied axe
 #% feature: repair
 #% register: ARMOUR-PIECE-NO-WEAR-73
 #% todo: REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75, REPAIR-ALL-WORD-75

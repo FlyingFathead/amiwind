@@ -1,0 +1,45 @@
+#% macro 1
+#% what: A way walked in the stats gym kept as a route (the run lane, then a turn to the casting spot), listed, and walked again from its start by the route's own legs, never a teleport
+#% title: Route kept and walked again
+#% feature: tooling
+#% register: none
+#% todo: DBG-INTERACT-ROUTES-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map gym interior local -130 -80 17 facing 0 tilt 0
+#% place: map gym interior local 120 -80 17
+#% place: map gym interior local 100 -20 17
+#% expect: loaded; map gym; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-INTERACT-ROUTES-73 part 2 (docs/FS-UAE-DEVELOPMENT.md "Routes that worked"). The gym is entered (a teleport, the
+# gym's own door); from there everything is walked. The player walks to the run lane's start, the recording starts,
+# the lane is walked to its end line and on to the casting spot (a turn the route keeps as a point), the recording is
+# kept (awdbg/routes/gymlane.route) and listed. The player walks back to the start by dbg goto point, and the route is
+# walked again by its own legs: its done line says reached, with the place where it ended.
+call smoke/hors_new_game
+call gym/gym_enter routegym 76
+dbg hud on
+dbg goto point -130 -80 17 walk
+waitfor line "goto: done: reached" timeout 120
+dbg pos
+dbg route record gymlane
+waitfor line "route: recording gymlane" timeout 5
+dbg goto point 120 -80 17 walk
+waitfor line "goto: done: reached" timeout 120
+dbg goto point 100 -20 17 walk
+waitfor line "goto: done: reached" timeout 120
+dbg route stop
+waitfor line "route: kept gymlane" timeout 10
+dbg route list
+waitfor line "route: gymlane:" timeout 10
+dbg goto point -130 -80 17 walk
+waitfor line "goto: done: reached" timeout 120
+dbg route play gymlane
+waitfor line "route: done" timeout 300
+waitfor line "route: done: reached: gymlane" timeout 1
+dbg pos
+dbg screenshot route-gym-lane

@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026 14:10 UTC, in v0.0.70-dev5, a report |
-| Status reason | Not seen or checked since v0.0.70-dev5 (5 releases); the last look: a sighting, 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev5 (5 releases); the last look: a sighting, 29 November 2026. Its last fix step: fixed in source, v0.0.61 (c50be0ee45), 23 December 2026. |
 | Filed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.61 |
 | Closed | Not closed |
 | Where | combat: a hit with an enchanted weapon (engine combat and spell effects) |
@@ -40,6 +40,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.61 (c50be0ee45) | 2026-12-23 | tests/test_area_strike.py StrikeCastTests on v0.0.76-magicarea (1f69cef3f): aw_cast.c strike_enchant and shot_enchant run whole with the Hellfire Staff's and the PoisonGrip Arrow's own effect rows | the cast works: a blow of the player's or an actor's enchanted weapon casts its Cast When Strikes on the one struck, takes the cast's cost by the Enchant skill from the charge (500 -> 460), gives Enchant its use and casts nothing once the charge is spent; the strike cast was made in c50be0ee45 (v0.0.61), the enchanted rounds' in 1d649fc436 (v0.0.73-dev9); the test is new, the code unchanged. Not seen in play on this line; the v0.0.61 strike session's stills show an unenchanted iron dagger (0 strikes cast), so they prove nothing either way. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -54,6 +60,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-06: reported in v0.0.61-dev1
 - 2026-11-27 07:10 +0200: seen again in v0.0.69-dev5: Also for shots: an arrow, bolt or thrown weapon with a cast-when-strikes enchantment does not cast it when a ranged fighter's shot hits.
 - 2026-11-29 16:10 +0200: seen again in v0.0.70-dev5: A round shot by the player or by an actor casts no Cast When Strikes enchantment on the actor it hits, neither the round's nor the bow's
+- 2026-12-23: fixed in source: a gated commit, v0.0.61 (c50be0ee45); tests/test_area_strike.py StrikeCastTests on v0.0.76-magicarea (1f69cef3f): aw_cast.c strike_enchant and shot_enchant run whole with the Hellfire Staff's and the PoisonGrip Arrow's own effect rows: the cast works: a blow of the player's or an actor's enchanted weapon casts its Cast When Strikes on the one struck, takes the cast's cost by the Enchant skill from the charge (500 -> 460), gives Enchant its use and casts nothing once the ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -62,21 +69,31 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76](MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76.md) (open): An On Strike enchantment or a Touch spell with an area affects only the one struck, not the others in its area around the hit. Why: the area of a strike enchantment is the part of the strike cast that is still missing
+
 ## Bugs in the same category
 
 Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and game state. See [families](README.md#families).
 
+- [ACTOR-ALWAYS-ACTIVE-PARALYZE-WALKS-76](ACTOR-ALWAYS-ACTIVE-PARALYZE-WALKS-76.md): A person or creature whose own spell list carries an always-active Paralyze (Hisin Deep-Raed's Witchwither) still walks its wander
+- [ACTOR-ANIM-GROUPS-NEVER-PLAYED-76](ACTOR-ANIM-GROUPS-NEVER-PLAYED-76.md): People, women, dancers and the werewolf in third person never play some groups their animation tables hold: the wander idles, sneaking, jumping, the spell stance and its turns
 - [ACTOR-DROWNING-NOT-CARRIED-67](ACTOR-DROWNING-NOT-CARRIED-67.md): People and creatures under water never run out of breath or drown; only the player does, so the flood that drowns the Black Dart gang in Old Mournhold: Temple Sewers West cannot work once the water moves
 - [ACTOR-HELLO-CLAMPED-61](ACTOR-HELLO-CLAMPED-61.md): An actor's Hello value is cut to 255 although the record holds it in 16 bits (up to 300 in the game data)
 - [ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md): A person's or creature's levelled carried items are picked once when the game is built, by the actor's own level and always the same entry; the original rolls them at random by the player's level when the actor is first met
 - [ACTOR-LOAD-NOT-COUNTED-66](ACTOR-LOAD-NOT-COUNTED-66.md): The carried load of NPCs and creatures was not counted in their fights
 - [ACTOR-MAGIC-ON-ACTOR-COUNTED-AS-PLAYER-73](ACTOR-MAGIC-ON-ACTOR-COUNTED-AS-PLAYER-73.md): A harmful spell or enchantment that one actor casts on another actor is counted as the player's attack
+- [ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76](ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76.md): A character or creature under Paralyze that is in no fight keeps walking its wander or travel route
 - [ACTOR-RANGED-RATING-MELEE-REACH-74](ACTOR-RANGED-RATING-MELEE-REACH-74.md): An actor weighing its ranged weapon judges itself beyond the enemy's reach by the enemy's melee reach, even when the enemy holds a bow
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats
@@ -166,6 +183,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67](CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67.md): The container window stays open when the player is moved to another place: it still shows the first container, and a take from it changes that container
 - [CORPSE-DISPOSE-MISSING-65](CORPSE-DISPOSE-MISSING-65.md): A corpse's loot window has no way to dispose of the body, so bodies pile up
 - [CORPSE-INVENTORY-NOT-OPENABLE-59](CORPSE-INVENTORY-NOT-OPENABLE-59.md): Bodies of dead NPCs and creatures cannot be opened to take what they carried
+- [CREATURE-ANIM-TABLE-MISSING-76](CREATURE-ANIM-TABLE-MISSING-76.md): The storm atronach has no skeletal animation table, and the god Vivec and the default werewolf have no model or table in the build
 - [CREATURE-BIPED-ANIMS-62](CREATURE-BIPED-ANIMS-62.md): An actor without walk or attack animations glides and does not fight back (ash slave, corprus stalker, the arena NPC Zennammu)
 - [CREATURE-HOSTILE-FLEES-67](CREATURE-HOSTILE-FLEES-67.md): A hostile scrib in the wild runs away from the player instead of attacking
 - [CRIME-FINE-GOLD-NOT-TAKEN-62](CRIME-FINE-GOLD-NOT-TAKEN-62.md): Paying a guard's fine clears the bounty but takes no gold: the answer's RemoveItem of the bounty's worth of gold leaves the purse as it was
@@ -269,6 +287,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ITEM-SPELL-CASTING-NO-DROP-72](ITEM-SPELL-CASTING-NO-DROP-72.md): The item "FOR SPELL CASTING" cannot be dropped from the inventory
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
+- [JOURNAL-NO-ROW-NOTICE-76](JOURNAL-NO-ROW-NOTICE-76.md): A quest stage without its own journal text still brings up the journal notice and adds a blank dated entry
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2
 - [KEY-ONLY-LOCK-PICKABLE-75](KEY-ONLY-LOCK-PICKABLE-75.md): A lock held by its key alone (lock level 0 with a key) can be picked; the original allows only the key or an Open spell
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
@@ -288,7 +307,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
 - [MAGIC-SELECT-ITEM-NOT-EQUIPPED-75](MAGIC-SELECT-ITEM-NOT-EQUIPPED-75.md): Selecting a Cast When Used item in the Magic window does not put it on
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
+- [MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76](MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76.md): An On Strike enchantment or a Touch spell with an area affects only the one struck, not the others in its area around the hit
 - [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
+- [MAGIC-TOUCH-AREA-ON-OBJECT-NO-BURST-76](MAGIC-TOUCH-AREA-ON-OBJECT-NO-BURST-76.md): A Touch spell with an area cast at a door, a container or an item, with no one in reach, lands on no one around it
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)

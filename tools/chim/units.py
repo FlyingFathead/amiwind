@@ -77,6 +77,18 @@ TOOLS['tiles-budget-union'] = TOOLS['tiles-budget'] + ['tools/collision_bsp.py',
 # keys never reach that module
 TOOLS['mesh-floor'] = _GEOMETRY + ['tools/floor_room.py', 'tools/chim/build.py']
 TOOLS['mesh-stair-floor'] = TOOLS['mesh-stair'] + ['tools/floor_room.py']
+# the room roof rule judged against every floor of the mesh (room_roof.py, ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76): its
+# own kind for the room meshes whose profile has roof_collision_beyond, so the other kinds' keys never reach that module
+TOOLS['mesh-roof'] = _GEOMETRY + ['tools/room_roof.py', 'tools/floor_room.py', 'tools/chim/build.py']
+# the surface route of the models in config/surface-extent-models.json (tools/surface_extent.py, ENGINE-SURFACE-EXTENT-67;
+# off by default, --surface-route own): own kinds, so a default build's kinds never reach that module and keep their
+# keys; each its default kind's files and the module
+# (the table's row is in the routed model's profile, so in its key; the whole table is not, so a new row re-keys
+# only its own model)
+TOOLS['mesh-extent'] = TOOLS['mesh'] + ['tools/surface_extent.py', 'tools/planar_merge.py']
+TOOLS['texture-texel'] = TOOLS['texture'] + ['tools/surface_extent.py']
+for _base in ('variant', 'variant-placed', 'tiles', 'tiles-placed', 'tiles-budget', 'tiles-budget-placed'):
+    TOOLS[_base + '-extent'] = TOOLS[_base] + ['tools/surface_extent.py']
 # Build switches read from the environment by the converter functions (the stair rule:
 # mesh_geometry.collision_pieces, COLLISION-STAIR-SLOPE-32).
 # The standing-hull form (--model-hull, mesh_geometry_env.model_hull_mode) changes every big model's hull:
@@ -130,9 +142,21 @@ CODE_ENTRIES['tiles-budget-union'] = [('tools/chim/union_bsp2.py', 'budget_tile_
 # the floor-room rule's mesh workers (floor_room.py): their own kinds
 CODE_ENTRIES['mesh-floor'] = [('tools/floor_room.py', 'mesh_unit_floor')]
 CODE_ENTRIES['mesh-stair-floor'] = [('tools/floor_room.py', 'mesh_unit_stair_floor')]
+# the room roof rule's mesh worker (room_roof.py): its own kind
+CODE_ENTRIES['mesh-roof'] = [('tools/room_roof.py', 'mesh_unit_roof')]
 # kinds whose worker ignores a profile's floor_room: run_units refuses such a unit (a floor_room profile on these
 # would be keyed as the rule and built without it)
-FLOOR_ROOM_BLIND = ('mesh', 'mesh-stair', 'mesh-method2')
+FLOOR_ROOM_BLIND = ('mesh', 'mesh-stair', 'mesh-method2', 'mesh-extent', 'mesh-roof')
+# The surface route (tools/surface_extent.py): each twin's worker is its default kind's worker with the brush check's
+# limit swapped (or, for the mesh, the cut and the polygon lists), so its reach is the default kind's entries and its own
+# function; the default kinds' entries are unchanged, so are their keys (tests/test_code_key.py)
+CODE_ENTRIES['mesh-extent'] = [('tools/surface_extent.py', 'mesh_unit_extent')] + CODE_ENTRIES['mesh']
+CODE_ENTRIES['texture-texel'] = [('tools/surface_extent.py', 'texture_unit_texel')] + CODE_ENTRIES['texture']
+for _base, _worker in (('variant', 'variant_unit_extent'), ('variant-placed', 'variant_unit_placed_extent'),
+                       ('tiles', 'tile_unit_extent'), ('tiles-placed', 'tile_unit_placed_extent'),
+                       ('tiles-budget', 'budget_tile_unit_extent'),
+                       ('tiles-budget-placed', 'budget_tile_unit_placed_extent')):
+    CODE_ENTRIES[_base + '-extent'] = [('tools/surface_extent.py', _worker)] + CODE_ENTRIES[_base]
 # Off: keys of the 'files' form only (A/B, and what every build used before code keys).
 CODE_KEYS_VARIABLE = 'AMIWIND_UNIT_CODE_KEYS'
 

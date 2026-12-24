@@ -33,6 +33,7 @@ int AW_CharacterDone(void){int n=done;done=0;return n;}
 int AW_MovieActive(void){return movie;}int AW_ReaderActive(void){return reader;}
 int AW_GalleryModal(void){return gallery;}int AW_ReaderResult(void){return 0;}
 int AW_ReaderOpen(const char *s,int n){return 0;}
+int AW_ReaderOpenRecord(const char *s,int n){return 0;}
 int COM_FOpenFile(char *path,FILE **f){
     assert(!strcmp(path,"maps/seyda.bsp"));*f=map_present?tmpfile():NULL;
     return *f?124:-1;

@@ -341,6 +341,13 @@ extern int (*chim_hinged_door)(unsigned pid, unsigned ref, const float *origin, 
 extern void (*chim_hinged_recentre)(const float *d);
 int ChimChunks_DoorYaw (unsigned pid, float yaw);
 int ChimChunks_DoorClip (unsigned pid, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *trace);
+/* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74 (aw_hinged_door.c AW_HingedDoorBox, through aw_chim_door_model): a hinged door
+ * placement as it stands now: its origin, its model's own bounds (model space) and the matrix that turns them into the
+ * map, the one its collision turns it by (ChimChunks_ClipPlace). 0: not a door linked now. ChimChunks_PlaceModel: the
+ * same for placement P with its record matrix ROT9 (NULL: its yaw alone). */
+int ChimChunks_DoorModel (unsigned pid, float origin[3], float mins[3], float maxs[3], float rot[3][3]);
+int ChimChunks_PlaceModel (const chim_place_t *p, const float *rot9, float origin[3], float mins[3], float maxs[3],
+	float rot[3][3]);
 /* The distance from a placement's origin to its drawn box's farthest corner in
  * X and Y: a hinged door's box for every pose is the square of this about it. */
 float ChimChunks_HingeRadius (const chim_place_t *p);
@@ -348,6 +355,7 @@ float ChimChunks_HingeRadius (const chim_place_t *p);
  * a room runs, ChimChunks_DoorYaw and ChimChunks_DoorClip come here. */
 int ChimRoom_DoorYaw (unsigned pid, float yaw);
 int ChimRoom_DoorClip (unsigned pid, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, trace_t *trace);
+int ChimRoom_DoorModel (unsigned pid, float origin[3], float mins[3], float maxs[3], float rot[3][3]);
 int ChimRoom_Hide (unsigned reference, int hide);	/* also in quakedef.h, for aw_mwhost.c */
 void ChimChunks_Streaming (int *margin, unsigned long *urgent_loads, int *ahead);
 float ChimChunks_ActiveRadius (void);

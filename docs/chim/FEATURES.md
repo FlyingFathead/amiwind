@@ -1,12 +1,12 @@
 # CHIM feature tracker
 
-_Generated from `docs/chim/features.json` with AmiWind v0.0.76-dev2._
+_Generated from `docs/chim/features.json` with AmiWind v0.0.76-dev3._
 
 <!-- Generated whole by tools/chim_features.py render from docs/chim/features.json; do not edit by hand. -->
 
 What the [CHIM engine](README.md) has done for AmiWind, feature by feature: what each feature does, where it stands, the gain that was measured (what was compared, how and when) and how Quake's visibility culling still works with it. Generated from [`features.json`](features.json); a test fails when this page is stale. Bugs are on the [CHIM bug tracker](../bugs/CHIM_TRACKER.md); ideas and held-back work are collected in [CHIM ideas](IDEAS.md). How far the open world has been converted, cell by cell, is on the [CHIM cell tracker](CELL_TRACKER.md).
 
-CHIM version: 0.2.2. 47 features: 21 shipped, 1 in this release, 20 in progress, 4 planned, 1 ideas. Updated 23 October 2026.
+CHIM version: 0.2.2. 48 features: 21 shipped, 1 in this release, 21 in progress, 4 planned, 1 ideas. Updated 23 October 2026.
 
 ## What CHIM has done so far
 
@@ -37,7 +37,7 @@ Several features also have a cost, listed under their caveats: CHIM leaves less 
 | --- | --- | --- |
 | Shipped | in a published release | 21 |
 | In this release (CHIM 0.2.2) | in the line that becomes the next release; not yet published | 1 |
-| In progress | being built or measured; not finished | 20 |
+| In progress | being built or measured; not finished | 21 |
 | Planned | decided; no finished design or code | 4 |
 | Idea | written down, not decided | 1 |
 
@@ -97,6 +97,7 @@ Several features also have a cost, listed under their caveats: CHIM leaves less 
 | [Fewer faces per mesh (planar merge, meshoptimizer for large shells)](#fewer-faces-per-mesh-planar-merge-meshoptimizer-for-large-shells) | Builder and tools | Every CHIM mesh's coplanar triangles with one texture mapping become one convex Quake face (planar merge, lossless, never more faces); large hard-surface shells that a profile reduces use meshoptimizer's simplifier with locked borders instead of the profile's reducer (the arrival ship). A method table chooses per mesh by a measured rule; the earlier method stays selectable. | -2.1 % faces island-wide; the ship -9 %, shape error /7 |
 | [Cells ahead read into spare Fast RAM](#cells-ahead-read-into-spare-fast-ram) | Streaming and memory | Outdoors a cell border is a map change. With extra Fast RAM the files of the cells ahead are read in 32 KiB slices, in frames where nothing else is read, into the CHIM banks; later reads of them are copied from RAM. The 2x2 block at the nearest corner first (the cell walked towards leading), then the 3x3 ring; the block moves only past a margin. The world index stays in RAM across maps. 16 MiB: unchanged. | crossings 452 ms to about 220 ms (median) at 128 MiB |
 | [One model's replacement wherever it is placed](#one-models-replacement-wherever-it-is-placed) | Builder and tools | A model's replacement or reduction is used wherever that model is placed: every outdoor frame and, since v0.0.67, every CHIM room. Method 2, a hand-made low-polygon mesh of one model (the travel lantern first), is drawn wherever a model has one; method 1, today's conversion, stays selectable per model and for the whole build. | rooms: about 29 % fewer faces for the everywhere models; the lantern 203 to 58 faces |
+| [The surface route: big or much repeated faces without the cut into pieces](#the-surface-route-big-or-much-repeated-faces-without-the-cut-into-pieces) | Builder and tools | Models whose large or much repeated faces the 256-texel cut turns into many pieces are converted by their own row: a coarser texel density along the axis that needs it, the texture averaged along an axis repeated more than 16 times, optionally a larger engine surface extent limit (tested values only). Off by default: only a build with --surface-route own changes the listed models. | Akulakhan's Chamber: 37 % fewer triangles on the routed models, 81 % fewer cache bytes |
 
 ### Planned
 
@@ -976,6 +977,30 @@ Counts from the build's own tables and the converter, not a CHIM run with the ch
 **Read more:** [Mesh methods: the everywhere rows in the rooms, method 2](MESH_METHODS.md#method-2-hand-made-meshes).
 
 **Bugs:** [VISUAL-EVERYWHERE-ROOMS-67](../bugs/VISUAL-EVERYWHERE-ROOMS-67.md).
+
+#### The surface route: big or much repeated faces without the cut into pieces
+
+**Status:** In progress. **ID:** `surface-route`.
+
+Models whose large or much repeated faces the 256-texel cut turns into many pieces are converted by their own row: a coarser texel density along the axis that needs it, the texture averaged along an axis repeated more than 16 times, optionally a larger engine surface extent limit (tested values only). Off by default: only a build with --surface-route own changes the listed models.
+
+**Measured gain:**
+
+- Akulakhan's Chamber, the six models routed: 38,086 placed triangles to 24,026, the cache bytes of their faces 95.4 MB to 17.9 MB, the largest cache block 56 KB to 18 KB; the Dagoth scaffold 1,599 faces a placement to 237 (360 triangles in the game's files); every routed model at or under its source's triangles. Compared: the v0.0.66 release build's rooms converted by the room conversion itself, method 1 (equal to that build's room store) against the route. *exact counts, 17 November 2026.*
+
+Counts from the build's own room conversion; frame time and surface-cache rebuilds not measured in game yet.
+
+**Visibility:** No change: the same placements and the same collision; only the drawn faces and textures of the listed model types change.
+
+**Caveats:**
+
+- Off by default: a default build converts every model as before, with the same unit keys; the route is taken with --surface-route own, and such a build also lists the models whose triangles repeat their texture more than 16 times.
+- The open world keeps method 1 for now; the route applies in the CHIM rooms.
+- A routed face is less sharp up close where its density is coarser; the averaged axis of a repeat bake shows the texture's average colour along it.
+
+**Read more:** [Mesh methods: the surface route](MESH_METHODS.md#the-surface-route).
+
+**Bugs:** [CONVERT-HEAVIER-THAN-ORIGINAL-67](../bugs/CONVERT-HEAVIER-THAN-ORIGINAL-67.md).
 
 ### Roadmap
 

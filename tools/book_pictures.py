@@ -8,31 +8,45 @@ the texture is looked up as bookart/<name>, .dds first, and when it is missing a
 (components/misc/resourcehelpers.cpp correctBookartPath); a picture with no file is left out.
 
 WHAT THE READER SHOWS. A picture scaled down to the reader's page is not readable at 320 x 200 (the place names of the
-maps blur into the drawing), while the original at its own size, one texture pixel per screen pixel, reads. So the page
-shows a CARD in the picture's place: a framed line naming it ("Map: The Empire", "Picture") with the key that opens it,
-and the picture opens full screen:
+maps blur into the drawing), while the original at its own size, one texture pixel per screen pixel, reads. So a
+picture that fits the page at its tag's size and no map table names is DRAWN IN THE TEXT where the original draws it
+(an INLINE picture: the Morag Tong seal of the writs, 96 x 96), and every other picture is a CARD in its place: a
+framed line naming it ("Map: The Empire", "Picture") with the key that opens it. Either opens full screen:
 - a map whose texture a table names (config/book-map-labels.json, by its SHA-256) as its LETTERED VIEW: one 320 x 200
   picture whose place names are set at screen resolution (THE MAP VIEW below);
 - every picture, a lettered map too (Tab in the view), as its ORIGINAL ART: the texture at its own size, moved with
   the arrow keys where it is larger than the screen.
 
 The steps:
-- the books stage (tools/prepare_books.py) resolves each picture as the original does, writes its card line into the
-  text (card()), and the texture at its own size as a true-colour picture (art(): AWR1, bookart/NNN.awr) under a
-  number, with the key of its map table when a table names the texture;
+- the books stage (tools/prepare_books.py) resolves each picture as the original does, writes its inline line
+  (inline()) or its card line (card()) into the text, and the texture at its own size as a true-colour picture (art():
+  AWR1, bookart/NNN.awr) under a number, with the key of its map table when a table names the texture and the size it
+  is drawn at in the text when it is inline;
 - the image step (tools/build_aga.py install_books), on the image's final palette: every picture's original art as
-  id1/bookart/NNN.awi (original_art()) and, for a map with a table, the lettered view as id1/bookart/NNN.awm
-  (lettered()) when every label passes its checks; otherwise the original art alone, with the reason in its receipt;
-- the reader (engine/aga/src/aw_reader.c) draws the card, reads the view's file when it opens and frees it when it
-  closes: nothing is resident beyond the picture shown.
+  id1/bookart/NNN.awi (original_art()), an inline picture at its tag's size for the paper as id1/bookart/NNN.awd
+  (inline_art()) and, for a map with a table, the lettered view as id1/bookart/NNN.awm (lettered()) when every label
+  passes its checks; otherwise the original art alone, with the reason in its receipt;
+- the reader (engine/aga/src/aw_reader.c) draws the card, or the inline picture read when its page is shown and freed
+  when the page turns or the book closes, reads the view's file when it opens and frees it when it closes: nothing is
+  resident beyond the pictures shown.
 
 THE CARD LINE in a book text: MARK, the picture's number as three digits, the card's text (printable ASCII, at most
 CARD_TEXT bytes), then the line break (none at the very end of the text). It takes CARD_LINES lines of the page.
 
+THE INLINE LINE in a book text: INLINE_MARK, the picture's number, its width and its height on the page (its tag's
+WIDTH and HEIGHT), each as three digits, its alignment in the text column (L, C or R: the original's DIV or P ALIGN
+before it, left when none), the card's text (a card's when the reader cannot draw it), then the line break. It takes
+inline_rows(height) rows of the page, from 2 pixels above its first row's letters as a card, and keeps the card's 4
+pixels to the next line's letters. Only a picture that fits every page at that size is written so (fits_inline: the
+narrowest column, a book's left page, and the fewest rows, a scroll's); one that does not fit below the page's last
+line starts the next page, as the original starts the next page with a picture that does not fit (OpenMW 0.53
+formatting.cpp ImageElement::pageSplit).
+
 AWR1 (the books stage's output, private game art): "AWR1" u16 width, u16 height (little-endian), then width x height
 RGBA pixels.
 AWI1 (in the image, private game art; aw_reader.c's picture): "AWI1" u16 width, u16 height, then width x height
-palette indexes, the texture's clear part the reader's page colour.
+palette indexes, the texture's clear part the reader's page colour (NNN.awi, NNN.awm) or TRANSPARENT, where the page's
+paper shows through (NNN.awd).
 """
 import argparse
 import hashlib
@@ -55,6 +69,15 @@ TRANSPARENT = 255             # never a picture's entry (the engine's transparen
 INKS = (236, 240, 253)        # aw_ui.c ui_ink: a window's own colours while it is open; never a picture's
 CLEAR = 8                     # alpha under it: the page shows through; at or above: drawn over the page's colour
 PICTURE_CARD = 'Picture'      # the card of a picture no table names
+INLINE_MARK = '\x1d'          # an inline picture's line's first byte (aw_reader.c READER_PICTURE)
+ROW = 14                      # a page's rows apart (aw_reader.c book_rows and scroll_rows: text)
+INLINE_WIDTH = 127            # the narrowest text column, a book's left page (aw_reader.c READER_LEFT_W)
+INLINE_ROWS = 10              # the fewest rows a page holds, a scroll's: 31 to 157 (aw_reader.c scroll_rows)
+ALIGNS = 'LCR'                # left, centre, right in the text column (OpenMW 0.53 formatting.cpp ImageElement)
+# The entries a page shows as its paper's while it is shown (tools/prepare_reading.py PAPER_BANK, with the window
+# inks among them): an inline picture never uses them, so it shows the same over the paper and over a plain page
+PAPER_ENTRIES = tuple(range(225, 254))
+PLAIN_PAGE = (232, 217, 179)  # the page of an image without the paper (aw_reader.c reader_background)
 
 
 def card(number, text):
@@ -70,6 +93,97 @@ _CARD = re.compile(re.escape(MARK) + r'([0-9]{3})([ -~]{1,%d})(?=\n|$)' % CARD_T
 def cards_of(text):
     """[(number, card text)] of the card lines in TEXT, in order (a test's and the receipt's reading)."""
     return [(int(m.group(1)), m.group(2)) for m in _CARD.finditer(text)]
+
+
+def inline_rows(height):
+    """The page rows an inline picture HEIGHT pixels high takes: from 2 pixels above its first row's letters, with the
+    4 pixels a card keeps to the next line's letters (a card's 26 pixels take 2 rows, the seal's 96 take 7)."""
+    return (height + 2 + ROW - 1) // ROW
+
+
+def fits_inline(width, height):
+    """True when a picture WIDTH x HEIGHT fits every page at that size: the narrowest column and the fewest rows."""
+    return 0 < width <= INLINE_WIDTH and 0 < height and inline_rows(height) <= INLINE_ROWS
+
+
+def inline(number, width, height, align, text):
+    """The inline line of picture NUMBER drawn WIDTH x HEIGHT, ALIGN (L, C, R) in the column, TEXT its card's."""
+    if (not 0 <= number < NUMBERS or not fits_inline(width, height) or len(align) != 1 or align not in ALIGNS or
+            not text or len(text) > CARD_TEXT or any(not ' ' <= c <= '~' for c in text)):
+        raise ValueError('Invalid inline picture line')
+    return '%s%03d%03d%03d%s%s' % (INLINE_MARK, number, width, height, align, text)
+
+
+_INLINE = re.compile(re.escape(INLINE_MARK) + r'([0-9]{3})([0-9]{3})([0-9]{3})([LCR])([ -~]{1,%d})(?=\n|$)' %
+                     CARD_TEXT)
+
+
+def inlines_of(text):
+    """[(number, card text, width, height, align)] of the inline lines in TEXT, in order."""
+    return [(int(m.group(1)), m.group(5), int(m.group(2)), int(m.group(3)), m.group(4)) for m in _INLINE.finditer(text)]
+
+
+def inline_usable(palette):
+    """The entries an inline picture may use: every one but TRANSPARENT, the window inks and the paper's entries."""
+    return [i for i in usable(palette) if i not in PAPER_ENTRIES]
+
+
+def inline_art(raw, palette, width, height, tone=PLAIN_PAGE):
+    """AWI1 of the AWR1 picture RAW at WIDTH x HEIGHT on PALETTE, for the page (the original stretches the whole texture
+    to its tag's size): area-averaged once in premultiplied alpha (area_weights: exact, and a clear pixel's colour
+    never bleeds into its neighbours); a pixel whose alpha is then under CLEAR is TRANSPARENT, where the paper shows
+    through; any other is its colour over TONE (the paper's colour) by its alpha, then the nearest inline_usable entry
+    by the distance aw_ui.c AW_UIColor measures."""
+    import numpy as np
+    w, h, rgba = parse_awr(raw)
+    if not fits_inline(width, height):
+        raise ValueError('An inline picture that does not fit the page: %dx%d' % (width, height))
+    pixels = np.frombuffer(rgba, dtype=np.uint8).reshape(h, w, 4).astype(np.float64)
+    alpha = pixels[..., 3:4] / 255
+    layers = np.concatenate([pixels[..., :3] * alpha, alpha], axis=2)
+    # SUITE-NUMPY-MODULE-CRASH-SIGSEGV-75: einsum, never "@" (coverage())
+    layers = np.einsum('ts,sxc->txc', area_weights(h, height), layers)
+    layers = np.einsum('ysc,ts->ytc', layers, area_weights(w, width))
+    cover = layers[..., 3]
+    rgb = layers[..., :3] + np.array(tone, dtype=np.float64)[None, None, :] * (1 - cover)[..., None]
+    rgb = np.clip(np.floor(rgb + .5), 0, 255).reshape(-1, 3).astype(np.int32)
+    drawn = (np.floor(cover * 255 + .5) >= CLEAR).reshape(-1)
+    entries = np.array(inline_usable(palette), dtype=np.int32)
+    colours = np.frombuffer(palette, dtype=np.uint8).reshape(256, 3).astype(np.int32)[entries]
+    out = np.full(width * height, TRANSPARENT, dtype=np.uint8)
+    if drawn.any():
+        part = rgb[drawn]
+        best = np.empty(len(part), dtype=np.int32)
+        for at in range(0, len(part), 4096):
+            d = ((part[at:at + 4096, None, :] - colours[None, :, :]) ** 2).sum(axis=2)
+            best[at:at + 4096] = d.argmin(axis=1)
+        out[drawn] = entries[best].astype(np.uint8)
+    return b'AWI1' + struct.pack('<HH', width, height) + out.tobytes()
+
+
+def paper_tone(id1, scroll):
+    """The colour an inline picture's soft edges are laid over: the median colour of the text column of the paper it
+    lies on (SCROLL: the scroll's, x 25 to 295, else the open book's two, x 22 to 148 and 171 to 299; the rows 17 to
+    166) in the image ID1's reading art (reading/scroll.awi or reading/spread.awi, 320 x 200, on the palette with
+    reading/paper-bank.txt written in); PLAIN_PAGE when the image has no paper."""
+    import numpy as np
+    id1 = Path(id1)
+    art_file = id1 / ('reading/scroll.awi' if scroll else 'reading/spread.awi')
+    bank_file, palette_file = id1 / 'reading/paper-bank.txt', id1 / 'gfx/palette.lmp'
+    if not (art_file.is_file() and bank_file.is_file() and palette_file.is_file()):
+        return PLAIN_PAGE
+    raw = art_file.read_bytes()
+    if raw[:4] != b'AWI1' or struct.unpack_from('<HH', raw, 4) != (320, 200) or len(raw) != 8 + 320 * 200:
+        return PLAIN_PAGE
+    colours = np.frombuffer(palette_file.read_bytes()[:768], dtype=np.uint8).reshape(256, 3).copy()
+    for line in bank_file.read_text(encoding='ascii').split('\n'):
+        if line.strip():
+            i, r, g, b = (int(v) for v in line.split())
+            colours[i] = (r, g, b)
+    screen = np.frombuffer(raw, dtype=np.uint8, offset=8).reshape(200, 320)
+    columns = [(25, 296)] if scroll else [(22, 149), (171, 300)]
+    index = np.concatenate([screen[17:167, a:b].reshape(-1) for a, b in columns])
+    return tuple(int(v) for v in np.median(colours[index].astype(np.float64), axis=0))
 
 
 def resolve(src, width, height, exists):

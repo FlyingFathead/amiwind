@@ -1,0 +1,46 @@
+#% macro 1
+#% what: dbg logtofile's segment tables: a row a second in logs/NAME/frames.csv at Seyda Neen's centre, a row a blow in logs/NAME/combat.csv at the gym's ring against a mudcrab, each with its place
+#% title: Console log tables
+#% feature: tooling
+#% register: none
+#% todo: PLAYTHROUGH-REPORT-FILES-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items, gym-workout
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# PLAYTHROUGH-REPORT-FILES-73 (engine/aga/src/aw_shotlog.c, aw_combat.c print_swing_at; tools/playthrough_report.py):
+# each dbg logtofile segment also writes logs/NAME/frames.csv (a row a second: the game time, the map, the cell, local
+# XYZ, facing and tilt, the frames, FPS, the mean and worst frame time, the Hunk in use, the free Fast RAM) and
+# logs/NAME/combat.csv (a row a blow: the attacker, the target, the attack, the outcome, the damage, chance and roll,
+# what the target had left). The first segment stands three seconds at Seyda Neen's centre (the arrival point, local
+# 0 0 64 of map seyda facing north, tilt 0); the second strikes five blows on a mudcrab at the gym's ring (local
+# -60 80 17 of map gym, facing 90) and takes five. Each segment's status line names its tables and their rows. The
+# tables come out of the session in RUN/game-logs/tables-walk/ and RUN/game-logs/tables-ring/; tools/playthrough_report.py
+# over the run fills its fps_mean, fps_min, worst_frame_ms, slowest_second, blows, hits, damage_dealt and damage_taken
+# columns from them: the decisive reading is there (blows 10, the slowest second's place at the ring or the centre).
+# DEBUG INTERVENTIONS (declared): the preset character, the gym (a teleport), its long blade kit and the ring's station.
+call smoke/hors_new_game
+dbg logtofile tables-walk
+waitfor line "tables into logs/tables-walk/ (frames.csv, combat.csv)" timeout 5
+sleep 3
+dbg logtofile
+waitfor line "tables logs/tables-walk/frames.csv " timeout 5
+call gym/gym_enter tables 74
+dbg logtofile tables-ring
+waitfor line "tables into logs/tables-ring/ (frames.csv, combat.csv)" timeout 5
+call gym/kit_give longblade 100
+call gym/ring_partner mudcrab
+call gym/ring_blows strike 5
+call gym/ring_blows take 5
+dbg logtofile
+waitfor line "tables logs/tables-ring/frames.csv " timeout 5
+call gym/kit_ditch all
+dbg logtofile off
+waitfor line "Console log: logs/tables-ring.log closed." timeout 5
+assert health > 0

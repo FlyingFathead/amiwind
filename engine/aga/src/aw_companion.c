@@ -55,7 +55,7 @@ static struct {
 
 static struct {
     unsigned long thinks, teleports_far, teleports_stuck, respawns, move_traces, picks, slow_thinks, heavy_steps;
-    unsigned long wait_unseen, retries, flees;
+    unsigned long wait_unseen, retries, flees, level_keeps;
     double started, think_seconds, think_max;
 } stats;
 
@@ -159,6 +159,7 @@ static void put(aw_follow_t *f,edict_t *e,vec3_t spot) {
     e->v.flags=(int)e->v.flags|FL_ONGROUND;SV_LinkEdict(e,false);
     AW_PathReset(&f->path,(int)floor(spot[0]),(int)floor(spot[1]));
     f->anchor[0]=(int)floor(spot[0]);f->anchor[1]=(int)floor(spot[1]);f->stuck=0;
+    f->trail_n=0;f->obstacle=0;f->evades=0;   /* beside the player now: the trail behind and the check start again */
 }
 static void put_at_player(aw_follow_t *f,edict_t *e,edict_t *p) {
     vec3_t spot;VectorCopy(p->v.origin,spot);spot[2]=p->v.origin[2]+p->v.mins[2];put(f,e,spot);
@@ -218,16 +219,30 @@ static void teleport_step(aw_follow_t *f,edict_t *e,edict_t *p,const aw_follow_r
         (long)e->v.origin[0],(long)e->v.origin[1],(long)e->v.origin[2]);
     f->teleport=0;f->near=0;f->heavy=0;
 }
+/* FOLLOWER-FALLS-BEHIND-ON-WALK-74: what the follower's search is doing, for its lines */
+static const char *search_words(int mode) {
+    static const char *const words[]={"straight at it","its ping round","on a detour","its flood fill","on the flood's "
+        "route","nothing found"};
+    return mode>=0 && mode<=AW_PATH_LOST?words[mode]:"?";
+}
+#define SAY_EVERY 5.0f          /* a follower that stays stuck says so again after this many seconds */
 /* The stuck or far response, a policy per actor kind (aw_npcpath.c); a caller that may not place (r->place 0: the
- * script packages, as OpenMW's inside a cell) takes the method that never places. */
-static int stuck_response(aw_follow_t *f,edict_t *e,edict_t *p,int far_now,const aw_follow_rules_t *r) {
+ * script packages, as OpenMW's inside a cell) takes the method that never places. FOLLOWER-FALLS-BEHIND-ON-WALK-74:
+ * every response is told with its place, the gap and the search (once a change of response, else every SAY_EVERY
+ * seconds: a stick never goes silent), and keep trying keeps the search's count of failed detours (AW_PathResume), so
+ * a stall that comes back reaches the flood fill; before, each retry reset it and the flood never ran. */
+static int stuck_response(aw_follow_t *f,edict_t *e,edict_t *p,int far_now,int gap,const aw_follow_rules_t *r) {
     int kind=r->kind,method=r->place && p?AW_StuckMethod(kind):2,res,view=0;
     if(kind!=AW_ACTOR_HOSTILE && !(kind==AW_ACTOR_SUMMON && companion_combat.value) && method==1)
         view=AW_ActorOutOfView(e,p);
     res=AW_PathStuckResponse(kind,method,companion_combat.value!=0,view);
     f->policy=(unsigned char)res;
-    if(res!=f->last_policy)Con_Printf("%s stuck (%s): %s, %s\n",r->name,far_now?"too far":"no progress",
-        AW_PathKindName(kind),AW_PathStuckName(res));
+    if(res!=f->last_policy || (float)sv.time-f->said_at>=SAY_EVERY){
+        Con_Printf("%s stuck (%s): %s, %s; at %ld %ld %ld, %d away, its search %s\n",r->name,
+            far_now?"too far":"no progress",AW_PathKindName(kind),AW_PathStuckName(res),(long)floor(e->v.origin[0]),
+            (long)floor(e->v.origin[1]),(long)floor(e->v.origin[2]),gap,search_words(f->path.mode));
+        f->said_at=(float)sv.time;
+    }
     f->last_policy=(unsigned char)res;
     switch(res){
     case AW_STUCK_PLACE:
@@ -239,13 +254,139 @@ static int stuck_response(aw_follow_t *f,edict_t *e,edict_t *p,int far_now,const
         AW_PathReset(&f->path,(int)floor(e->v.origin[0]),(int)floor(e->v.origin[1]));return 0;
     default:                                                        /* keep trying, on a cooldown */
         f->cooldown=20;f->heavy=0;f->stuck=0;stats.retries++;
-        AW_PathReset(&f->path,(int)floor(e->v.origin[0]),(int)floor(e->v.origin[1]));return 0;
+        AW_PathResume(&f->path,(int)floor(e->v.origin[0]),(int)floor(e->v.origin[1]));return 0;
     }
+}
+
+/* ---- FOLLOWER-FALLS-BEHIND-ON-WALK-74: the way to the followed actor, and OpenMW's obstacle check ----
+ * OpenMW's follow (aifollow.cpp execute -> aipackage.cpp pathTo) walks straight at the followed actor only while the
+ * world leaves that way clear (shortcutPath, aipackage.cpp 138: a ray through the world and the doors, then
+ * checkWayIsClearForActor); otherwise it walks a path to it (buildLimitedPath, 148, over the navigation mesh, on the
+ * levels it can walk). Ours walked straight at it whatever stood between, and a follower that met a wall or a person
+ * at a corner took whatever way its local search found nearer: on the escort's walk in the Lower Waistworks
+ * (vqi007) that was the stairs beside the walkway, down to the corridor under the player's, where it stood at the
+ * dead end, 190 to 200 units from the player at the door, or held at the corridor's mouth 369 away. The engine has
+ * no navigation mesh; the followed actor's own trail is the path: where it walked, on its level, round what stood in
+ * its way. */
+#define TRAIL_REACH 6           /* a trail point this near (flat, and on the follower's level) is reached */
+/* On the follower's level: within its own height (at least 24) of its feet. A level above or below is a body's height
+ * away or more (the Lower Waistworks' corridors 64 apart); a stair's or a slope's rise between two trail points is
+ * far less. */
+static int same_level(const edict_t *e,int dz) {
+    int level=(int)(e->v.maxs[2]-e->v.mins[2]);
+    if(level<24)level=24;
+    return dz<level && dz>-level;
+}
+static void trail_note(aw_follow_t *f,const int at[3]) {
+    aw_follow_point_t *t;
+    if(f->trail_noted && AW_PathLength(at[0]-f->trail_last.x,at[1]-f->trail_last.y)<AW_FOLLOW_TRAIL_GAP &&
+       abs(at[2]-f->trail_last.z)<AW_FOLLOW_TRAIL_GAP/2)return;
+    if(f->trail_n==AW_FOLLOW_TRAIL){f->trail_at=(unsigned char)((f->trail_at+1)%AW_FOLLOW_TRAIL);f->trail_n--;}
+    t=&f->trail[(f->trail_at+f->trail_n)%AW_FOLLOW_TRAIL];
+    t->x=at[0];t->y=at[1];t->z=at[2];f->trail_last=*t;f->trail_n++;f->trail_noted=1;
+}
+/* Where to walk this think (*SUB): the followed actor itself while its way is clear (one sweep of the box, raised a
+ * step, MOVE_NORMAL with the player passed: a person in the way counts, as the trail goes round them), and the trail
+ * is dropped; else the oldest trail point not yet reached (a point is reached within TRAIL_REACH, or passed when the
+ * follower, within two of the trail's gaps of it, is as near the next one as it is); else the actor itself (the
+ * search finds a way). */
+static int way_to(aw_follow_t *f,edict_t *e,const int self[3],const int goal[3],int sub[3]) {
+    int dz=goal[2]-self[2],d;aw_follow_point_t *t,*n;
+    sub[0]=goal[0];sub[1]=goal[1];sub[2]=goal[2];
+    if(same_level(e,dz) && sweep(e,goal[0]-self[0],goal[1]-self[1])){f->trail_n=0;return 1;}
+    while(f->trail_n){
+        t=&f->trail[f->trail_at];n=f->trail_n>1?&f->trail[(f->trail_at+1)%AW_FOLLOW_TRAIL]:NULL;
+        d=AW_PathLength(t->x-self[0],t->y-self[1]);
+        if(!same_level(e,t->z-self[2]) || (d>TRAIL_REACH && (!n || d>2*AW_FOLLOW_TRAIL_GAP ||
+           AW_PathLength(n->x-self[0],n->y-self[1])>AW_PathLength(n->x-t->x,n->y-t->y)))){
+            sub[0]=t->x;sub[1]=t->y;sub[2]=t->z;return 0;
+        }
+        f->trail_at=(unsigned char)((f->trail_at+1)%AW_FOLLOW_TRAIL);f->trail_n--;
+    }
+    return 0;
+}
+/* Off the straight way, the follower keeps to the level of where it is going (the trail point, or the followed actor
+ * when no trail is left): a step that takes its feet more than a stair's step (AW_PATH_STEP) from that height, and
+ * farther from it than before, is taken back. The trail carries the followed actor's own stairs and slopes, so a
+ * follower still goes up and down wherever it went; what it no longer does is take a stair the actor never took
+ * because the stair led nearer it on the map (the Lower Waistworks' stairs beside the walkway, down to the corridor
+ * under the player's), which OpenMW's path on the navigation mesh never does either. */
+static int leaves_level(float from,float to,int level) {
+    int a=abs((int)floor(from)-level),b=abs((int)floor(to)-level);
+    return b>AW_PATH_STEP && b>a;
+}
+/* OpenMW obstacle.cpp ObstacleCheck::update (142-216) and takeEvasiveAction (218-222), on the follow's destination
+ * this think: no nearer it by half the step (distanceSameSpot 0.5 x the speed x the time) for durationSameSpot (1.5 s)
+ * is stuck, and the actor evades for durationToEvade (1 s) in the next of its evadeDirections (right and forward,
+ * right, right and back, back, left and back, left, left and forward), as turns of the heading to the destination.
+ * obstacle.cpp computes the next direction (196-205) but never keeps it, so OpenMW evades left and forward every
+ * time; here the next one is kept, as written there. The evade's step slides along what it meets, as OpenMW's
+ * movement does (the walk's own slide, no traces of its own); a step that gets nowhere takes the next direction at
+ * once (AW_FollowThink), and an evade ends after OB_EVADE_REACH units as well as after its second. The time stands
+ * still while the search's flood fill looks for a route (the follower stands then); a route walked without getting
+ * nearer is evaded like any other way. 1: walk *HEADING this think (an evade); 0: the search walks. */
+#define OB_SAME_SPOT 2          /* distanceSameSpot 0.5: the step over 2 */
+#define OB_STUCK 1.5f           /* durationSameSpot */
+#define OB_EVADE 1.0f           /* durationToEvade */
+#define OB_LOOK 32              /* the trail points this near are passed when an evade starts */
+#define OB_EVADE_REACH 32       /* an evade ends this far from where it began: OpenMW's second at a walk */
+enum {OB_INITIAL,OB_NORM,OB_CHECK,OB_EVADING};
+static const signed char evade_turn[7]={-4,-8,-12,16,12,8,4};      /* the fan counts anticlockwise: a quarter turn 8 */
+static const char *const evade_words[7]={"to the right and forward","to the right","to the right and back","back",
+    "to the left and back","to the left","to the left and forward"};
+static int obstacle(aw_follow_t *f,edict_t *e,const aw_follow_rules_t *r,const int self[3],const int sub[3],int gap,
+                    int step,float dt,int *heading) {
+    int d=AW_PathLength(sub[0]-self[0],sub[1]-self[1]),same=step/OB_SAME_SPOT,moved,h;
+    if(f->path.mode==AW_PATH_FLOOD && f->obstacle!=OB_EVADING)return 0;    /* the fill stands while it looks: no time */
+    if(same<1)same=1;
+    if(f->obstacle!=OB_EVADING){
+        if(f->obstacle==OB_INITIAL){
+            f->obstacle=OB_NORM;f->obstacle_time=0;f->obstacle_initial=d;
+            f->obstacle_prev[0]=self[0];f->obstacle_prev[1]=self[1];f->obstacle_dest[0]=sub[0];f->obstacle_dest[1]=sub[1];
+            return 0;
+        }
+        if(f->obstacle_dest[0]!=sub[0] || f->obstacle_dest[1]!=sub[1]){
+            f->obstacle_initial=AW_PathLength(sub[0]-f->obstacle_prev[0],sub[1]-f->obstacle_prev[1]);
+            f->obstacle_dest[0]=sub[0];f->obstacle_dest[1]=sub[1];
+        }
+        moved=AW_PathLength(sub[0]-f->obstacle_prev[0],sub[1]-f->obstacle_prev[1])-d;
+        f->obstacle_prev[0]=self[0];f->obstacle_prev[1]=self[1];
+        if(moved>=same && f->obstacle_initial-d>=same){f->obstacle=OB_NORM;f->obstacle_time=0;return 0;}
+        if(f->obstacle==OB_NORM){f->obstacle=OB_CHECK;f->obstacle_time=dt;f->obstacle_initial=d;return 0;}
+        f->obstacle_time+=dt;
+        if(f->obstacle_time<OB_STUCK)return 0;
+        /* stuck: evade, and the trail points within the box's look of it are passed (the next lies past the one in
+         * the way) */
+        f->obstacle=OB_EVADING;f->obstacle_time=0;f->evade_dir=(unsigned char)((f->evade_dir+1)%7);
+        f->obstacle_prev[0]=self[0];f->obstacle_prev[1]=self[1];               /* where the evade starts */
+        if(f->evades<255)f->evades++;
+        while(f->trail_n && AW_PathLength(f->trail[f->trail_at].x-self[0],f->trail[f->trail_at].y-self[1])<=OB_LOOK){
+            f->trail_at=(unsigned char)((f->trail_at+1)%AW_FOLLOW_TRAIL);f->trail_n--;
+        }
+        Con_Printf("%s evades (no nearer for a second and a half, evade %d): %s; at %ld %ld %ld, %d away, its search "
+                   "%s\n",r->name,f->evades,evade_words[f->evade_dir],(long)floor(e->v.origin[0]),
+                   (long)floor(e->v.origin[1]),(long)floor(e->v.origin[2]),gap,search_words(f->path.mode));
+        f->said_at=(float)sv.time;
+    }else{
+        f->obstacle_time+=dt;
+        /* tried to evade (its second, or the box's look away from where it began: OpenMW's second at a walk is about
+         * that far): assume all is well, and walk on from here */
+        if(f->obstacle_time>=OB_EVADE ||
+           AW_PathLength(self[0]-f->obstacle_prev[0],self[1]-f->obstacle_prev[1])>=OB_EVADE_REACH){
+            f->obstacle=OB_NORM;f->obstacle_time=0;f->obstacle_prev[0]=self[0];f->obstacle_prev[1]=self[1];
+            AW_PathResume(&f->path,self[0],self[1]);
+            return 0;
+        }
+    }
+    h=AW_PathHeading(sub[0]-self[0],sub[1]-self[1]);
+    *heading=(h+evade_turn[f->evade_dir]+AW_PATH_FAN)&(AW_PATH_FAN-1);
+    return 1;
 }
 /* aw_follow.h: the one follow think (the companion's, ESCORT-FOLLOW-63). TARGET: the followed actor (its speed for
  * the speed rule, the placement near it), NULL for a point. */
 int AW_FollowThink(aw_follow_t *f,edict_t *e,edict_t *p,const float goal_at[3],const aw_follow_rules_t *r,float dt) {
-    int self[3],goal[3],dx,dy,dz,gap,step,heading,moved=0,speed,near=r->distance,far,far_now;
+    int self[3],goal[3],sub[3],dx,dy,dz,gap,step,heading,moved=0,speed,near=r->distance,far,far_now,routing,go,straight,
+        evading;
     unsigned long before;aw_path_io_t io;
     if(near<1)near=1;
     far=3*near>FAR_TELEPORT?3*near:FAR_TELEPORT;
@@ -253,11 +394,15 @@ int AW_FollowThink(aw_follow_t *f,edict_t *e,edict_t *p,const float goal_at[3],c
     goal[0]=(int)floor(goal_at[0]);goal[1]=(int)floor(goal_at[1]);goal[2]=(int)floor(goal_at[2]);
     dx=goal[0]-self[0];dy=goal[1]-self[1];dz=goal[2]-self[2];
     gap=AW_PathLength(dx,dy);
+    if(p)trail_note(f,goal);                    /* where the followed actor walks (FOLLOWER-FALLS-BEHIND-ON-WALK-74) */
     if(f->teleport && p){teleport_step(f,e,p,r);return 0;}
     if(f->cooldown)f->cooldown--;
     far_now=gap>far || dz>448 || dz<-448;
-    /* Same detectors for every kind; the response is the kind's policy. */
-    if(!f->cooldown && !f->flee && (far_now || f->stuck>=STUCK_THINKS || f->heavy>=2) && stuck_response(f,e,p,far_now,r))
+    /* Same detectors for every kind; the response is the kind's policy. The no-progress one waits while the search's
+     * flood fill or its route runs (a retry there threw the route away). */
+    routing=f->path.mode==AW_PATH_FLOOD || f->path.mode==AW_PATH_WALK;
+    if(!f->cooldown && !f->flee && (far_now || f->heavy>=2 || (f->stuck>=STUCK_THINKS && !routing)) &&
+       stuck_response(f,e,p,far_now,gap,r))
         return 0;
     if(f->flee){
         /* Flee: walk away from the target and keep distance; chase again after it. */
@@ -267,7 +412,9 @@ int AW_FollowThink(aw_follow_t *f,edict_t *e,edict_t *p,const float goal_at[3],c
     }else if(gap<=(f->near?near+near/4:near) && dz<24 && dz>-24){
         /* Early out: close enough (resume a quarter beyond), no traces at all. */
         if(!f->near){AW_PathIdle(&f->path,self[0],self[1]);f->near=1;}
-        f->anchor[0]=self[0];f->anchor[1]=self[1];f->stuck=0;f->last_policy=255;animate(f,e,0,dt);return 1;
+        f->anchor[0]=self[0];f->anchor[1]=self[1];f->stuck=0;f->last_policy=255;f->obstacle=OB_INITIAL;f->evades=0;
+        f->trail_n=0;f->trail_noted=0;  /* caught up: the trail starts again where the followed actor walks from */
+        animate(f,e,0,dt);return 1;
     }
     f->near=0;
     /* The target's horizontal speed, read once per think (no square root). */
@@ -277,7 +424,13 @@ int AW_FollowThink(aw_follow_t *f,edict_t *e,edict_t *p,const float goal_at[3],c
     if(step<1)step=1;
     io.context=e;io.sweep=sweep;io.cell=cell;
     pass_player(1);
-    if(AW_PathThink(&f->path,&io,self,goal,step,&heading)){
+    /* FOLLOWER-FALLS-BEHIND-ON-WALK-74: the way this think (straight, or the followed actor's trail), OpenMW's
+     * obstacle check and evade on it, else the search toward it */
+    if(p && !f->flee)straight=way_to(f,e,self,goal,sub);
+    else{sub[0]=goal[0];sub[1]=goal[1];sub[2]=goal[2];straight=1;}
+    evading=f->flee?0:obstacle(f,e,r,self,sub,gap,step,dt,&heading);
+    go=evading?1:AW_PathThink(&f->path,&io,self,sub,step,&heading);
+    if(go){
         vec3_t move;
         move[0]=aw_path_fan[heading][0]*step/(float)AW_PATH_FAN_RADIUS;
         move[1]=aw_path_fan[heading][1]*step/(float)AW_PATH_FAN_RADIUS;move[2]=0;
@@ -286,10 +439,19 @@ int AW_FollowThink(aw_follow_t *f,edict_t *e,edict_t *p,const float goal_at[3],c
          * every think: after two such steps in a row no step is taken until
          * the kind's stuck response has run (placement, retry or flee). */
         if(f->heavy<2){
+            vec3_t was,was_old;float was_flags=e->v.flags;int was_ground=e->v.groundentity;
+            VectorCopy(e->v.origin,was);VectorCopy(e->v.oldorigin,was_old);
             before=aw_sv_move_calls;
             moved=AW_ActorStep(e,move,host_frametime>0?host_frametime:dt);
             before=aw_sv_move_calls-before;stats.move_traces+=before;
             if(before>HEAVY_STEP){f->heavy++;stats.heavy_steps++;}else f->heavy=0;
+            if(moved && !straight && p && !f->flee &&
+               leaves_level(was[2]+e->v.mins[2],e->v.origin[2]+e->v.mins[2],sub[2])){   /* the feet, as SUB's */
+                /* taken back as a failed step is (aw_walk.c AW_ActorStep's own way back) */
+                VectorCopy(was,e->v.origin);VectorCopy(was_old,e->v.oldorigin);e->v.flags=was_flags;
+                e->v.groundentity=was_ground;SV_LinkEdict(e,false);moved=0;stats.level_keeps++;
+            }
+            if(evading && !moved)f->evade_dir=(unsigned char)((f->evade_dir+1)%7);  /* shut that way: the next */
             face(e,heading);
         }
     }
@@ -341,6 +503,7 @@ static void reset_stats(void) {
 void AW_FollowStart(aw_follow_t *f,edict_t *e) {
     int i=(int)e->v.modelindex,n=i>0 && i<MAX_MODELS && sv.models[i]?sv.models[i]->numframes:0;
     memset(f,0,sizeof(*f));f->last_policy=255;f->play.group=255;
+    f->evade_dir=6;f->said_at=-1e9f;   /* obstacle.cpp's constructor: the last direction, so the first evade is the first */
     f->walk_frames=n>=21;f->idle_frames=n>=8;
     AW_PathReset(&f->path,(int)floor(e->v.origin[0]),(int)floor(e->v.origin[1]));
     f->anchor[0]=(int)floor(e->v.origin[0]);f->anchor[1]=(int)floor(e->v.origin[1]);

@@ -1,6 +1,6 @@
 # Build profile and stage reuse
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1137,11 +1137,37 @@ per second, `/proc` for every running stage's process tree (each process's own
 CPU plus the CPU of the children it already waited for, so nothing is counted
 twice) and the container's cgroup CPU and memory.
 
-Measured cost (Docker on a 24-thread host): one sample of nine process trees
-takes about 0.6-0.7 ms of CPU, so the default one-second interval costs under
-0.1 % of one core; the wrapper adds about 40 ms per stage; output manifests
-cost the time to hash what the stage wrote. Profiling never changes a stage's
-outputs or logs (tested).
+Reads and writes (v0.0.76): in the same walk the sampler reads each process's
+`/proc/PID/io` and, once per sample, the container's cgroup `io.stat`, and the
+timeline gets, per sample, the rates since the sample before (bytes per
+second):
+
+| Timeline key | What it counts | A file share? |
+|---|---|---|
+| `file_read_bps`, `file_write_bps` | every byte the build's processes read or wrote through read and write calls (`rchar`, `wchar`): files on a volume or a share, the page cache, pipes | yes |
+| `storage_read_bps`, `storage_write_bps` | the bytes those processes made the storage layer fetch or store (`read_bytes`, `write_bytes`) | yes |
+| `disk_read_bps`, `disk_write_bps` | the container's block devices (`io.stat` rbytes, wbytes): its volumes and disks | no |
+
+A process's counters include those of the children it waited for, so each
+stage's tree is counted against the highest total seen, like its CPU, and no
+byte is counted twice. Each stage row of the profile also gets `io_peak`, its
+highest one-sample rate of each kind and when it came. Without a cgroup
+`io.stat` (a build outside a container) the disk keys hold the storage rates and
+the timeline's `disk_source` says `processes` (else `cgroup`). The sampler reads counters only: it never
+reads or writes a test file. `AMIWIND_PROFILE_IO=off` leaves the counters out;
+the profile then has Cores and Memory only, as before v0.0.76.
+
+Measured cost (in a container, 61 samples, the median of five rounds): one
+sample of nine process trees takes about 0.6-0.75 ms of CPU, of which the read
+and write counters take about 0.2 ms; 33 processes in ten trees about 1.8-2.6
+ms (0.5-0.7 ms for the counters); 75 processes about 3.8 ms (1.0-1.1 ms). At the
+default one-second interval that is at most 0.4 % of one core, so the interval
+stays at one second. Every profile records its own cost:
+`sampler_cpu_per_sample_seconds` and, apart, `sampler_io_cpu_per_sample_seconds`
+in its overhead block, and the report prints "Sampler per sample: X ms CPU, of
+which the I/O counters Y ms". The wrapper adds about 40 ms per stage; output
+manifests cost the time to hash what the stage wrote. Profiling never changes a
+stage's outputs or logs (tested).
 
 Limits:
 

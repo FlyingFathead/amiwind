@@ -1,0 +1,24 @@
+#% macro 1
+#% what: An escort's follower read where the player stands (its record id): alive in the scene, its health, its distance from the player and its AI package (3 while it follows)
+#% feature: followers
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 60
+#% last-pass: unrecorded
+#% args: FOLLOWER
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74: the form of quests/main/seg_falura_read with the follower named. The console's own
+# reads (Morrowind's GetHealth, GetDistance and GetCurrentAIPackage, engine/aga/src/aw_mwconsole.c and aw_mwhost.c:
+# "gethealth -> N", "getdistance -> N" in the original's units, "getcurrentaipackage -> N"). Read only, never set.
+# The follower is not in the player's scene when the console says "no such reference here": the ladder fails the
+# escort there (tools/quest_ladder.py escort_faults).
+waitfor alive "$1" timeout 10
+"$1"->gethealth
+"$1"->getdistance player
+"$1"->getcurrentaipackage

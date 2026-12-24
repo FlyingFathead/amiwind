@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Main quest rung 80 from the save keening_sold: gear repaired and blessings renewed at Ghostgate, on foot round the crater's rim and down to Dagoth Ur's citadel, its crank turned, its door run through
+#% title: Down to Dagoth Ur's Facility
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
@@ -21,7 +22,7 @@
 #% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 709.0 316.0 global 20736 39700 1264 object "gatepass leg 2 end"
 #% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 92.2 741.9 337.9 global 20848.8 39831.5 1351.5 ref 437731 object "ex_gg_gateswitch_02"
 #% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 968.3 352.0 global 20736.1 40737.3 1408.0 ref 248225 object "ex_gg_portcullis_02"
-#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 92.0 -941.5 329.0 global 20848 41290 1316 object "gatepass leg 4 end"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 92.0 -941.5 339.0 global 20848 41290 1356 object "gatepass leg 4 end"
 #% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 956.0 28.0 1143.2 global 24304 45168 4573 object "shrineroad leg 1 end"
 #% place: map vf1186 exterior base cell "2,6" region "Red Mountain Region" local -60.0 -900.0 1508.2 global 20240 49648 6033 object "citadelroad leg 1 end"
 #% place: map vf1186 exterior base cell "2,6" region "Red Mountain Region" local -412.0 -356.0 1967.8 global 18832 51824 7871 object "citadelroad leg 2 end"
@@ -104,7 +105,7 @@ call quests/main/seg_lever_leg gatepass 3 4 437731 "the inner switch of the seco
 echo ladder gatepass: leg 4 of 4, under the second portcullis while it is up and out north of the gate (2 road points)
 dbg logtofile r80-gatepass-leg4
 call quests/main/seg_road_point 20736 40950 1264
-call quests/main/seg_road_point 20848 41290 1316
+call quests/main/seg_road_point 20848 41290 1356
 dbg screenshot leg4
 assert health > 0
 echo ladder shrineroad: leg 1 of 1, up the mountain inside the Ghostfence to the Ghostgate Shrine (9 road points)

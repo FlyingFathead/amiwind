@@ -2,7 +2,9 @@
  * aw_spellmark_rules.c alone: the game's Mark kept in the saved game's named facts, and what Mark and Recall do as they
  * land (MARK-RECALL-73; OpenMW 0.53 spelleffects.cpp 503-536). A mark round-trips through the facts; a missing fact
  * reads 0, so no facts is no mark; damaged facts are no mark; the choice follows the original's order: another target
- * nothing, teleporting disabled refused, then Mark keeps and Recall goes, or does nothing without a mark. */
+ * nothing, teleporting disabled refused, then Mark keeps and Recall goes, or does nothing without a mark. The verdict
+ * of dbg mark spell on the last travel spell: arrived, did not arrive, stayed or moved away, by the place it sent the
+ * player to or the place it was cast, within the reach across, the boundary included. */
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -70,9 +72,87 @@ static void action(void) {
     assert(AW_SpellMarkAction(AW_EFFECT_RECALL,1,1,1)==AW_SPELLMARK_DO_RECALL);
     assert(AW_SpellMarkAction(AW_EFFECT_RECALL,1,1,0)==AW_SPELLMARK_NO_MARK);
 }
+/* dbg mark spell's verdict on the last travel spell (MARK-RECALL-73): a Recall sent to a room arrives within the room
+ * reach across (the height not judged); the same point in another room, or outdoors, is not there; outdoors the land
+ * counts, not the map's name; a refused Recall is judged against where it was cast; no record, no place: no verdict */
+static void room(aw_spellmark_t *m,const char *map,float x,float y,float z){
+    memset(m,0,sizeof(*m));m->kind=AW_SPELLMARK_ROOM;strcpy(m->map,map);m->point[0]=x;m->point[1]=y;m->point[2]=z;
+}
+static void outdoors(aw_spellmark_t *m,const char *map,float x,float y,float z){
+    room(m,map,x,y,z);m->kind=AW_SPELLMARK_OUTDOORS;
+}
+static void verdict(void) {
+    aw_spelltrip_t t;aw_spellmark_t now,a,b;float across,up;
+    /* apart: across in the plane, up from A to B; another room, another kind, no place: 0 */
+    room(&a,"ri55e77c2e54",-68.1f,27.6f,60.0f);room(&b,"ri55e77c2e54",-65.1f,23.6f,36.0f);
+    assert(AW_SpellPlaceApart(&a,&b,&across,&up)==1 && near(across,5.0f) && near(up,-24.0f));
+    room(&b,"ri81a77a6289",-68.1f,27.6f,60.0f);
+    assert(AW_SpellPlaceApart(&a,&b,&across,&up)==0 && across==0 && up==0);
+    outdoors(&b,"ri55e77c2e54",-68.1f,27.6f,60.0f);assert(AW_SpellPlaceApart(&a,&b,&across,&up)==0);
+    outdoors(&a,"seyda",-11264.0f,-71680.0f,228.0f);outdoors(&b,"vf1017",-11264.0f,-71616.0f,200.0f);
+    assert(AW_SpellPlaceApart(&a,&b,&across,&up)==1 && near(across,64.0f) && near(up,-28.0f));   /* one land */
+    memset(&b,0,sizeof(b));assert(AW_SpellPlaceApart(&a,&b,&across,&up)==0);
+    assert(AW_SpellPlaceApart(&b,&b,&across,&up)==0);
+    /* none since the start */
+    memset(&t,0,sizeof(t));room(&now,"ri55e77c2e54",0,0,0);
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_NONE);
+    assert(AW_SpellTripVerdict(NULL,&now,&across,&up)==AW_SPELLTRIP_V_NONE);
+    /* a Recall from Seyda Neen sent to a mark in Arrille's Tradehouse */
+    t.effect=AW_EFFECT_RECALL;t.result=AW_SPELLTRIP_SENT;
+    outdoors(&t.from.at,"seyda",-11264.0f,-71680.0f,228.0f);room(&t.to,"ri55e77c2e54",-64.0f,28.0f,60.0f);
+    room(&now,"ri55e77c2e54",-64.0f,28.0f,36.0f);   /* on the floor below the kept origin */
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_ARRIVED && near(across,0) && near(up,-24.0f));
+    room(&now,"ri55e77c2e54",-64.0f+AW_SPELLTRIP_REACH_ROOM,28.0f,60.0f);   /* the reach itself counts */
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_ARRIVED && across==AW_SPELLTRIP_REACH_ROOM);
+    room(&now,"ri55e77c2e54",-64.0f+AW_SPELLTRIP_REACH_ROOM+0.5f,28.0f,60.0f);   /* just past it */
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_NOT_ARRIVED);
+    room(&now,"ri81a77a6289",-64.0f,28.0f,60.0f);   /* the same point in another room */
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_NOT_ARRIVED && across==0);
+    outdoors(&now,"seyda",-11264.0f,-71680.0f,228.0f);   /* still where it was cast: not arrived */
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_NOT_ARRIVED);
+    memset(&now,0,sizeof(now));   /* the place now not read */
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_UNKNOWN);
+    assert(AW_SpellTripVerdict(&t,NULL,&across,&up)==AW_SPELLTRIP_V_UNKNOWN);
+    /* an intervention sent outdoors (a marker of the map "global"): judged by the original coordinates on any map */
+    t.effect=62;outdoors(&t.to,"global",5738.1f,-56058.8f,1826.7f);
+    outdoors(&now,"vf1017",5738.1f+30.0f,-56058.8f-40.0f,1826.7f);
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_ARRIVED && near(across,50.0f));
+    outdoors(&now,"vf1017",5738.1f+AW_SPELLTRIP_REACH_OUTDOORS+1.0f,-56058.8f,1826.7f);
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_NOT_ARRIVED);
+    room(&now,"vf1017",5738.1f,-56058.8f,1826.7f);   /* a room's units are not the original coordinates */
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_NOT_ARRIVED);
+    /* refused (teleporting disabled), no mark, no marker: judged against where it was cast */
+    t.effect=AW_EFFECT_RECALL;t.result=AW_SPELLTRIP_REFUSED;room(&t.from.at,"ri60b45e81e3",10.0f,20.0f,30.0f);
+    memset(&t.to,0,sizeof(t.to));
+    room(&now,"ri60b45e81e3",12.0f,20.0f,6.0f);
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_STAYED && near(across,2.0f));
+    room(&now,"ri60b45e81e3",10.0f,20.0f+AW_SPELLTRIP_REACH_ROOM+1.0f,30.0f);
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_MOVED);
+    t.result=AW_SPELLTRIP_NO_MARK;outdoors(&now,"seyda",10.0f,20.0f,30.0f);
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_MOVED);
+    t.result=AW_SPELLTRIP_NO_MARKER;room(&now,"ri60b45e81e3",10.0f,20.0f,30.0f);
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_STAYED);
+    /* the Mark kept: where it was cast */
+    t.effect=AW_EFFECT_MARK;t.result=AW_SPELLTRIP_KEPT;
+    assert(AW_SpellTripVerdict(&t,&now,&across,&up)==AW_SPELLTRIP_V_STAYED);
+    /* the words: each verdict's phrase in no other one, so a line condition tells them apart */
+    {
+        int v,w;
+        for(v=AW_SPELLTRIP_V_UNKNOWN;v<=AW_SPELLTRIP_V_MOVED;v++){
+            assert(AW_SpellTripVerdictWords(v)[0]);
+            for(w=AW_SPELLTRIP_V_UNKNOWN;w<=AW_SPELLTRIP_V_MOVED;w++)
+                if(v!=w)assert(!strstr(AW_SpellTripVerdictWords(w),AW_SpellTripVerdictWords(v)));
+        }
+        assert(!AW_SpellTripVerdictWords(AW_SPELLTRIP_V_NONE)[0] && !AW_SpellTripResultWords(0)[0]);
+        for(v=AW_SPELLTRIP_KEPT;v<=AW_SPELLTRIP_NOT_POSSIBLE;v++)assert(AW_SpellTripResultWords(v)[0]);
+        assert(!strcmp(AW_SpellTripVerdictWords(AW_SPELLTRIP_V_ARRIVED),"arrived, at the destination"));
+        assert(!strcmp(AW_SpellTripVerdictWords(AW_SPELLTRIP_V_STAYED),"stayed, where it was cast"));
+    }
+}
 int main(void) {
     facts();
     action();
+    verdict();
     puts("aga_spellmark_test: ok");
     return 0;
 }

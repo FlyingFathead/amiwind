@@ -365,6 +365,15 @@ static int inventory_row_icon(int slot,const char *id,int equipped,int x,int y){
     if(t->w!=16 || t->h!=16)return 0;
     AW_IconDrawFit(t,x,y,16,16,AW_UIColor(0,0,0));return 1;   /* the shared slot fit (ITEM-ICONS-MISSING-62) */
 }
+/* ALCHEMY-WINDOW-V2-ICONS-74 (aw_icons.h): the alchemy window's picture layout draws its boxes through this, the slots
+ * its own (allocated with the window, freed when it closes) */
+int AW_IconItemSlot(aw_icon_t *slot,const char *id,int x,int y,int slot_w,int slot_h){
+    if(!slot || !id || !*id || !hud_icons.value)return 0;
+    if(!AW_IconHoldsItem(slot,id))(void)AW_IconLoadItem(slot,id);
+    if(!slot->ok)return 0;
+    AW_IconDrawFit(slot,x,y,slot_w,slot_h,AW_UIColor(0,0,0));
+    return 1;
+}
 /* AREA-TABLES-59: the pack's own read for the carried items' pictures, taken while an area loads (aw_inventory.c) */
 static int area_picture_read(const char *key,int *w,int *h,byte *pixels,int maxw,int maxh){
     int ok;

@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 20 December 2026, in v0.0.75-dev7 |
-| Last checked | 20 December 2026, in v0.0.75-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev7. |
+| Last checked | 23 December 2026 21:01 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 23 December 2026, in v0.0.76-dev2. |
 | Filed | By a worker, on 20 December 2026 at 03:51 UTC, in v0.0.75-dev7 |
 | Closed | Not closed |
 | Where | the barter window, at an offer; reproduced by the automated run of the macro mechanics/barter/barter_haggle_offer (tests/macros/mechanics/barter/barter_haggle_offer.session, the step at line 60; page docs/MACROS.md) |
@@ -27,12 +27,38 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-20 | v0.0.75-dev7 | noticed | v0.0.75-dev7 | `tradehouse` (interior, the base game) | local -24 -65 48; facing W 270, tilt P:7; cell Seyda Neen, Arrille's Tradehouse; from a session report | - | developer | - |
+| 2026-12-20T03:51Z | v0.0.75-dev7 | filed | - | - | - | - | a worker | - |
+| 2026-12-23 23:01 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | - | Seen again in v0.0.76-dev2 at Arrille's Tradehouse in Seyda Neen: the first Barter page of the visit holds one frame of 4.5 seconds, 4.2 of them waiting on the disk; that page loads ten area tables (1.2 seconds in all) and 93 item records. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-20: reported in v0.0.75-dev7
+- 2026-12-23 23:01 +0200: seen again in v0.0.76-dev2: Seen again in v0.0.76-dev2 at Arrille's Tradehouse in Seyda Neen: the first Barter page of the visit holds one frame of 4.5 seconds, 4.2 of them waiting on the disk; that page loads ten area tables (1.2 seconds in all) and 93 item records.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [ACTOR-BASE-SPELL-ASK-READS-DISK-76](ACTOR-BASE-SPELL-ASK-READS-DISK-76.md) (open): Each ask about a spell outside an actor's changed list reads the actor's table row and its base spell list from the disk again: the player's about nine times a script frame in a conversation. Why: Both are disk reads while the Barter window is open at the same merchant; these table reads go on every script frame at the same rate on the first and the second page, so they are not the first page long frame.
 
 ## Bugs in the same category
 
 Family: Loading and disk reads (`disk-loading`). Load time follows bytes read and seeks on FFS; measured with read counters, not wall time alone. See [families](README.md#families).
 
+- [ACTOR-BASE-SPELL-ASK-READS-DISK-76](ACTOR-BASE-SPELL-ASK-READS-DISK-76.md): Each ask about a spell outside an actor's changed list reads the actor's table row and its base spell list from the disk again: the player's about nine times a script frame in a conversation
 - [AREA-DATA-CHUNKS-59](AREA-DATA-CHUNKS-59.md): Requested: all game data in area chunks loaded with the area, not island-wide files read during play
 - [AREA-TABLES-SLOW-READ-ON-LOAD-68](AREA-TABLES-SLOW-READ-ON-LOAD-68.md): Loading a Solstheim frame spent about two and a half seconds reading eight kilobytes of area tables
 - [BOUND-ACTORS-LOOKUP-STALL-72](BOUND-ACTORS-LOOKUP-STALL-72.md): After the Bound effects were given to every actor, the script stage searched the item index for all twelve bound items at every change of any effect, with frames of 12 to 30 seconds after an arrival in Seyda Neen

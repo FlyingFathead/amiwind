@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the named save potion_bought: on foot and swimming to Ald Daedroth, the shrine passed unseen by a potion and the Shadow Shield, Hlireni Indavel bribed and persuaded, the Ordinators told
+#% title: Ald Daedroth, Sinnammu safe
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

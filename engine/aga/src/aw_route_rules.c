@@ -1,0 +1,281 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Named routes kept from walks: the rules (aw_route_rules.h; DBG-INTERACT-ROUTES-73 part 2). No engine here; host-tested
+ * by tests/aga_route_test.c. Numbers are written and read by hand, one decimal, never by the C library's float
+ * formatting (the engine's printf family is its own: ENGINE-FPSP-MISSING-31). */
+#include <stdio.h>
+#include <string.h>
+#include "aw_route_rules.h"
+
+int AW_DbgRouteNameOk(const char *name)
+{
+    int n;
+    if(!name || !name[0])return 0;
+    for(n=0;name[n];n++){
+        char c=name[n];
+        if(n>=AW_ROUTE_NAME-1)return 0;
+        if(!((c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='-' || c=='_'))return 0;
+    }
+    return 1;
+}
+void AW_DbgRouteClear(aw_route_t *r){memset(r,0,sizeof(*r));}
+
+static void copy_text(char *out,int size,const char *s)
+{
+    int n=0;
+    if(size<1)return;
+    if(s)for(;s[n] && n<size-1;n++)out[n]=s[n];
+    out[n]=0;
+}
+static float sq(float x){return x*x;}
+static float flat2(const float a[3],const float b[3]){return sq(a[0]-b[0])+sq(a[1]-b[1]);}
+static float far2(const float a[3],const float b[3]){return flat2(a,b)+sq(a[2]-b[2]);}
+static int keep(aw_route_t *r,const float at[3],int facing)
+{
+    aw_route_seg_t *s;
+    if(r->points>=AW_ROUTE_POINTS || !r->segs){r->full=1;return 0;}
+    s=&r->seg[r->segs-1];
+    memcpy(r->at[r->points],at,sizeof(r->at[0]));r->facing[r->points]=(short)facing;
+    r->points++;s->count++;
+    return 1;
+}
+static int facing_of(int degrees){degrees%=360;return degrees<0?degrees+360:degrees;}
+int AW_DbgRouteBegin(aw_route_t *r,int world,const char *map,const char *at_words,const float at[3],int facing)
+{
+    aw_route_seg_t *s;
+    if(r->segs>=AW_ROUTE_SEGS || r->points>=AW_ROUTE_POINTS){r->full=1;return 0;}
+    s=&r->seg[r->segs++];
+    memset(s,0,sizeof(*s));
+    s->world=world?1:0;
+    copy_text(s->map,sizeof(s->map),world?"":map);
+    copy_text(s->at,sizeof(s->at),at_words);
+    s->first=r->points;
+    r->pending=0;
+    memcpy(r->sample,at,sizeof(r->sample));r->sample_facing=(short)facing_of(facing);r->have_sample=1;
+    memcpy(r->here,at,sizeof(r->here));r->here_facing=r->sample_facing;
+    return keep(r,at,facing_of(facing));
+}
+/* how far P lies beside the level line A to B (squared), and above or below the line's height there (DZ) */
+static float beside2(const float a[3],const float b[3],const float p[3],float *dz)
+{
+    float dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,t=0,x,y,z;
+    if(l2>0){t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2;if(t<0)t=0;if(t>1)t=1;}
+    x=a[0]+t*dx;y=a[1]+t*dy;z=a[2]+t*(b[2]-a[2]);
+    *dz=p[2]>z?p[2]-z:z-p[2];
+    return sq(p[0]-x)+sq(p[1]-y);
+}
+int AW_DbgRouteSample(aw_route_t *r,const float at[3],int facing)
+{
+    const float *last;int i,bad=0,kept=0;float dz;
+    if(!r->segs || r->full)return 0;
+    facing=facing_of(facing);
+    memcpy(r->here,at,sizeof(r->here));r->here_facing=(short)facing;
+    if(r->have_sample && far2(at,r->sample)<AW_ROUTE_SAMPLE*AW_ROUTE_SAMPLE)return 0;
+    last=r->at[r->points-1];
+    for(i=0;i<r->pending && !bad;i++)
+        if(beside2(last,at,r->pend[i],&dz)>AW_ROUTE_SIDE*AW_ROUTE_SIDE || dz>AW_ROUTE_RISE)bad=1;
+    if(!bad && flat2(last,at)>AW_ROUTE_SPAN*AW_ROUTE_SPAN)bad=1;
+    memcpy(r->sample,at,sizeof(r->sample));r->sample_facing=(short)facing;r->have_sample=1;
+    if(bad && !r->pending)return keep(r,at,facing);   /* the first sample after the point is already past the span */
+    if(bad){
+        /* the sample before this one is the corner: kept, and the line starts again from it */
+        kept=keep(r,r->pend[r->pending-1],r->pend_facing[r->pending-1]);
+        r->pending=0;
+    }
+    if(r->pending>=AW_ROUTE_PENDING){kept|=keep(r,r->pend[r->pending-1],r->pend_facing[r->pending-1]);r->pending=0;}
+    memcpy(r->pend[r->pending],at,sizeof(r->pend[0]));r->pend_facing[r->pending]=(short)facing;r->pending++;
+    return kept;
+}
+void AW_DbgRouteEndSegment(aw_route_t *r)
+{
+    const float *last;
+    if(!r->segs || !r->have_sample)return;
+    last=r->at[r->points-1];
+    if(r->seg[r->segs-1].count && far2(last,r->here)<1.0f){r->pending=0;return;}
+    keep(r,r->here,r->here_facing);
+    r->pending=0;
+}
+int AW_DbgRouteLeave(aw_route_t *r,int left,unsigned long reference,int world,const char *map,const char *at_words,
+                  const float at[3],int facing)
+{
+    aw_route_seg_t *s;
+    if(!r->segs)return 0;
+    AW_DbgRouteEndSegment(r);
+    s=&r->seg[r->segs-1];
+    s->left=left==1?1:2;s->door=left==1?reference:0;
+    return AW_DbgRouteBegin(r,world,map,at_words,at,facing);
+}
+int AW_DbgRouteDoors(const aw_route_t *r)
+{
+    int i,n=0;
+    for(i=0;i<r->segs;i++)n+=r->seg[i].left==1;
+    return n;
+}
+
+int AW_DbgRouteNumber(char *out,int size,float x)
+{
+    long tenths;int neg=x<0;
+    if(neg)x=-x;
+    tenths=(long)(x*10.0f+0.5f);
+    if(!tenths)neg=0;
+    return snprintf(out,size,"%s%ld.%ld",neg?"-":"",tenths/10,tenths%10);
+}
+/* one line onto OUT at *N (SIZE bytes): 0 when it does not fit */
+static int put(char *out,int size,int *n,const char *line)
+{
+    int k=(int)strlen(line);
+    if(*n+k+1>=size)return 0;
+    memcpy(out+*n,line,(size_t)k);*n+=k;out[(*n)++]='\n';out[*n]=0;
+    return 1;
+}
+static long floor_div(float v,float d){long q=(long)(v/d);if(v<0 && (float)q*d!=v)q--;return q;}
+int AW_DbgRouteText(const aw_route_t *r,const char *name,const char *build,char *out,int size)
+{
+    char line[AW_ROUTE_LINE],x[24],y[24],z[24];int n=0,i,k,ok=1;
+    if(size<1 || !r->points || !AW_DbgRouteNameOk(name))return -1;
+    out[0]=0;
+    ok&=put(out,size,&n,AW_ROUTE_SCHEMA);
+    snprintf(line,sizeof(line),"name %s",name);ok&=put(out,size,&n,line);
+    snprintf(line,sizeof(line),"build %s",build && build[0]?build:"unknown");ok&=put(out,size,&n,line);
+    ok&=put(out,size,&n,"units world: the original's global units (the debug HUD's global); room: the room's own "
+                        "(its local)");
+    for(i=0;i<r->segs && ok;i++){
+        const aw_route_seg_t *s=&r->seg[i];
+        if(s->world)snprintf(line,sizeof(line),"seg world");
+        else snprintf(line,sizeof(line),"seg room %s",s->map);
+        ok&=put(out,size,&n,line);
+        if(s->at[0]){snprintf(line,sizeof(line),"at %s",s->at);ok&=put(out,size,&n,line);}
+        for(k=s->first;k<s->first+s->count && ok;k++){
+            AW_DbgRouteNumber(x,sizeof(x),r->at[k][0]);AW_DbgRouteNumber(y,sizeof(y),r->at[k][1]);
+            AW_DbgRouteNumber(z,sizeof(z),r->at[k][2]);
+            if(s->world)snprintf(line,sizeof(line),"p %s %s %s f %d cell %ld,%ld",x,y,z,r->facing[k],
+                                 floor_div(r->at[k][0],8192.0f),floor_div(r->at[k][1],8192.0f));
+            else snprintf(line,sizeof(line),"p %s %s %s f %d",x,y,z,r->facing[k]);
+            ok&=put(out,size,&n,line);
+        }
+        if(s->left==1){snprintf(line,sizeof(line),"door %lu",s->door);ok&=put(out,size,&n,line);}
+        else if(s->left==2)ok&=put(out,size,&n,"gap");
+    }
+    snprintf(line,sizeof(line),"end %d points %d segments %d doors",r->points,r->segs,AW_DbgRouteDoors(r));
+    ok&=put(out,size,&n,line);
+    return ok?n:-1;
+}
+
+/* a plain number with at most one sign and one decimal point (no exponent) at *P, moved past it: 1 read */
+static int number(const char **p,float *out)
+{
+    const char *s=*p;int neg=0,digits=0;double v=0,scale=1;
+    if(*s=='-' || *s=='+'){neg=*s=='-';s++;}
+    while(*s>='0' && *s<='9'){if(digits<9)v=v*10+(*s-'0');else return 0;s++;digits++;}
+    if(*s=='.'){s++;while(*s>='0' && *s<='9'){scale/=10;v+=(*s-'0')*scale;s++;digits++;}}
+    if(!digits || (*s && *s!=' ' && *s!=','))return 0;
+    *out=(float)(neg?-v:v);*p=s;
+    return 1;
+}
+static const char *word_after(const char *line,const char *word)
+{
+    size_t n=strlen(word);
+    if(strncmp(line,word,n))return NULL;
+    if(line[n]==0)return line+n;
+    return line[n]==' '?line+n+1:NULL;
+}
+static int whole(const char **p,long *out)
+{
+    float v;
+    if(!number(p,&v) || v!=(float)(long)v)return 0;
+    *out=(long)v;return 1;
+}
+#define REFUSE(text) do{snprintf(why,size,"line %d: %s",number_of_line,text);return 0;}while(0)
+int AW_DbgRouteParse(const char *text,aw_route_t *r,char *name,char *build,char *why,int size)
+{
+    char line[AW_ROUTE_LINE+2];const char *p,*a;int number_of_line=0,n,ended=0,named=0;
+    long points,segs,doors,f;
+    AW_DbgRouteClear(r);name[0]=0;build[0]=0;
+    if(size>0)why[0]=0;
+    p=text?text:"";
+    while(*p){
+        for(n=0;p[n] && p[n]!='\n';n++);
+        number_of_line++;
+        if(n>AW_ROUTE_LINE)REFUSE("longer than a route line");
+        memcpy(line,p,(size_t)n);line[n]=0;
+        p+=n;if(*p=='\n')p++;                    /* past the whole line before its \r is taken off */
+        if(n && line[n-1]=='\r')line[--n]=0;
+        if(ended){if(n)REFUSE("text after the end line");continue;}
+        if(number_of_line==1){if(strcmp(line,AW_ROUTE_SCHEMA))REFUSE("not a route (its first line is not " AW_ROUTE_SCHEMA ")");
+                              continue;}
+        if(!n)continue;
+        if((a=word_after(line,"name"))!=NULL){
+            if(named || !AW_DbgRouteNameOk(a))REFUSE("a name of 1 to 31 of A-Z a-z 0-9 - _, once");
+            copy_text(name,AW_ROUTE_NAME,a);named=1;
+        }else if((a=word_after(line,"build"))!=NULL)copy_text(build,AW_ROUTE_BUILD,a);
+        else if(word_after(line,"units"))continue;
+        else if((a=word_after(line,"seg"))!=NULL){
+            const char *m=word_after(a,"room");
+            if(r->segs && !r->seg[r->segs-1].left)REFUSE("a segment that does not say how the one before it was left");
+            if(r->segs>=AW_ROUTE_SEGS)REFUSE("more segments than a route holds");
+            if(!strcmp(a,"world")){r->seg[r->segs].world=1;}
+            else if(m && m[0] && !strchr(m,' ') && strlen(m)<AW_ROUTE_MAP)copy_text(r->seg[r->segs].map,AW_ROUTE_MAP,m);
+            else REFUSE("seg world, or seg room MAP");
+            r->seg[r->segs].first=r->points;r->segs++;
+        }else if((a=word_after(line,"at"))!=NULL){
+            if(!r->segs)REFUSE("at before a segment");
+            copy_text(r->seg[r->segs-1].at,sizeof(r->seg[0].at),a);
+        }else if((a=word_after(line,"p"))!=NULL){
+            aw_route_seg_t *s;float v[3];int k;
+            if(!r->segs || r->seg[r->segs-1].left)REFUSE("a point outside a segment");
+            if(r->points>=AW_ROUTE_POINTS)REFUSE("more points than a route holds");
+            s=&r->seg[r->segs-1];
+            for(k=0;k<3;k++){if(!number(&a,&v[k]))REFUSE("a point is p X Y Z f FACING");while(*a==' ')a++;}
+            if(!(a=word_after(a,"f")) || !whole(&a,&f) || f<0 || f>359)REFUSE("a point is p X Y Z f FACING");
+            while(*a==' ')a++;
+            if(*a){
+                long cx,cy;const char *c=word_after(a,"cell");
+                if(!s->world || !c || !whole(&c,&cx) || *c!=',' || (c++,!whole(&c,&cy)) || *c)
+                    REFUSE("only a world point names its cell, as cell X,Y");
+            }
+            memcpy(r->at[r->points],v,sizeof(v));r->facing[r->points]=(short)f;r->points++;s->count++;
+        }else if((a=word_after(line,"door"))!=NULL){
+            long ref;
+            if(!r->segs || r->seg[r->segs-1].left || !r->seg[r->segs-1].count)REFUSE("a door after a segment's points");
+            if(!whole(&a,&ref) || *a || ref<=0)REFUSE("door REFERENCE (a whole number)");
+            r->seg[r->segs-1].left=1;r->seg[r->segs-1].door=(unsigned long)ref;
+        }else if(!strcmp(line,"gap")){
+            if(!r->segs || r->seg[r->segs-1].left || !r->seg[r->segs-1].count)REFUSE("a gap after a segment's points");
+            r->seg[r->segs-1].left=2;
+        }else if((a=word_after(line,"end"))!=NULL){
+            /* read by hand (whole, word_after), never sscanf: any sscanf links the C library's float scanner, whose
+             * strtod reaches 68040-unimplemented instructions (gate 18217; ENGINE-FPU-UNIMPL-31) */
+            const char *e=a;
+            if(!whole(&e,&points) || *e!=' ' || !(e=word_after(e+1,"points")) || !whole(&e,&segs) || *e!=' ' ||
+               !(e=word_after(e+1,"segments")) || !whole(&e,&doors) || *e!=' ' || strcmp(e+1,"doors"))
+                REFUSE("end N points N segments N doors");
+            if(!r->segs || r->seg[r->segs-1].left || !r->seg[r->segs-1].count)
+                REFUSE("the last segment must hold points and lead nowhere");
+            if(points!=r->points || segs!=r->segs || doors!=AW_DbgRouteDoors(r))REFUSE("its counts are not the file's");
+            ended=1;
+        }else REFUSE("not a line of a route");
+    }
+    if(!ended){snprintf(why,size,"no end line (the file is cut)");return 0;}
+    if(!named){snprintf(why,size,"no name line");return 0;}
+    return 1;
+}
+
+int AW_DbgRouteLegs(const aw_route_t *r,int seg)
+{
+    if(seg<0 || seg>=r->segs)return 0;
+    return (r->seg[seg].count+AW_ROUTE_LEG-1)/AW_ROUTE_LEG;
+}
+int AW_DbgRouteLegLine(const aw_route_t *r,int seg,int leg,int run,int path,char *out,int size)
+{
+    const aw_route_seg_t *s;int k,from,to,n;char x[24],y[24],z[24];
+    if(leg<0 || leg>=AW_DbgRouteLegs(r,seg) || size<1)return 0;
+    s=&r->seg[seg];
+    from=s->first+leg*AW_ROUTE_LEG;to=from+AW_ROUTE_LEG;
+    if(to>s->first+s->count)to=s->first+s->count;
+    n=snprintf(out,size,"aw_goto route %s%s",run?"run":"walk",path?" path":"");
+    for(k=from;k<to && n<size;k++){
+        AW_DbgRouteNumber(x,sizeof(x),r->at[k][0]);AW_DbgRouteNumber(y,sizeof(y),r->at[k][1]);
+        AW_DbgRouteNumber(z,sizeof(z),r->at[k][2]);
+        n+=snprintf(out+n,size-n," %s %s %s",x,y,z);
+    }
+    return n<size;
+}

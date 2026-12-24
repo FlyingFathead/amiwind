@@ -1,0 +1,51 @@
+#% macro 1
+#% what: A recording in the stats gym with the pointer moved in an open list box and a click outside that closes it, played back at once: the pointer reaches the same place and the checkpoints match
+#% title: Recorder mouse in a window
+#% feature: tooling
+#% register: none
+#% todo: GAME-RECORDER-61
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, give-items
+#% start: map seyda
+#% place: map gym interior local -130 -80 17 facing 0 tilt 0
+#% expect: loaded; map gym; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# GAME-RECORDER-61, the mouse in windows (docs/GAME_RECORDER.md "What a recording holds"). At the gym's run lane start
+# the recorder records: the weapon list box is opened (nothing is chosen in it: no item is given), its pointer is put at 100 60 and moved 20 right and 10 down
+# (the mouse's own path, as a real mouse), and a click outside the box closes it. The playback gives the recorded
+# moves and the button through the same path and keeps the replayed commands' own moves out, so its pointer line
+# reads 120 70 once more (a move given twice would read 140 80), and its checkpoints match.
+call smoke/hors_new_game
+call gym/gym_enter recmouse 76
+dbg hud on
+dbg goto point -130 -80 17 walk
+waitfor line "goto: done: reached" timeout 120
+dbg pos
+dbg recorder start
+waitfor line "Recorder: recording from frame 0" timeout 60
+wait 1
+dbg weapon
+wait 1
+dbg pointer to 100 60
+waitfor line "Pointer at 100 60" timeout 5
+wait 1
+dbg pointer move 20 10
+waitfor line "Pointer at 120 70" timeout 5
+wait 1
+dbg pointer to 310 196
+wait 1
+dbg pointer down
+wait 1
+dbg pointer up
+wait 2
+dbg recorder stop
+waitfor line "Recorder: saved recordings/" timeout 10
+dbg recorder play last
+waitfor line "Pointer at 120 70" timeout 300
+waitfor line "RECORDER RESULT" timeout 300
+waitfor line "RECORDER RESULT match" timeout 1
+dbg pos
+dbg screenshot recorder-mouse-window-gym

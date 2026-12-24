@@ -1,0 +1,79 @@
+{
+ "schema": "save-equivalence 1",
+ "about": "The differences a save and its load may show by themselves in the save and load equivalence check (tools/save_equivalence.py; tests/macros/README.md, Save and load equivalence): each names one part, the entries by their key (a pattern only for the actors of a place and the active effects; a script's locals by the script), the fields by name with a tolerance, the stages where it holds, and why the game makes that difference with no fault. Anything else that differs fails with its part and its entry.",
+ "allow": [
+  {
+   "id": "clock-runs-on",
+   "part": "clock",
+   "key": "now",
+   "fields": {"minutes": {"within": 15}},
+   "stages": ["load", "at", "later"],
+   "reason": "Game time runs on while the lists are printed and the place settles, thirty game seconds to a real second at the original time scale; a load gives back the time of the save, written a moment before the list it is compared with."
+  },
+  {
+   "id": "clock-run-pace",
+   "part": "clock",
+   "key": "now",
+   "fields": {"minutes": {"within": 240}},
+   "stages": ["final"],
+   "reason": "After the point each run walks and talks at its own pace, and the reloaded run spends the time of its save and load too, so the two runs reach the end at different game times."
+  },
+  {
+   "id": "gamehour-runs-on",
+   "part": "globals",
+   "key": "global:gamehour",
+   "fields": {"f": {"within": 0.25}},
+   "stages": ["load", "at", "later"],
+   "reason": "GameHour is the clock as the scripts read it, a float that moves every frame with game time, as the clock part does between the lists."
+  },
+  {
+   "id": "player-settles",
+   "part": "place",
+   "key": "player",
+   "fields": {"x": {"within": 4}, "y": {"within": 4}, "z": {"within": 4}, "yaw": {"within": 2}},
+   "stages": ["load", "at", "later"],
+   "reason": "A load puts the player back where the save found them and the body settles onto the floor in its first frames, a few units at most, and the view's facing is restored to the degree."
+  },
+  {
+   "id": "fatigue-returns",
+   "part": "bars",
+   "key": "fatigue",
+   "fields": {"cur": {"within": 5}},
+   "stages": ["load", "at", "later"],
+   "reason": "Fatigue comes back every frame the player is not running or fighting, so the frames between the save, its load and the lists add a few points."
+  },
+  {
+   "id": "actor-fatigue-returns",
+   "part": "actors",
+   "key": "record:*",
+   "fields": {"fatigue": {"within": 5}},
+   "stages": ["load", "at", "later"],
+   "reason": "A changed actor record's fatigue comes back every frame as the player's does, so the frames between the lists add a few points."
+  },
+  {
+   "id": "people-walk-on",
+   "part": "actors",
+   "key": "here:*",
+   "fields": {"x": {"within": 256}, "y": {"within": 256}, "z": {"within": 64}, "yaw": {"within": 360}},
+   "stages": ["load", "at"],
+   "reason": "The people and creatures of the place walk their wander and travel packages in the frames between the lists; a load puts each back where the save found it and its walk goes on from there. Their health, death, fight and follow state are compared as they are."
+  },
+  {
+   "id": "people-walk-later",
+   "part": "actors",
+   "key": "here:*",
+   "fields": {"x": {"within": 1024}, "y": {"within": 1024}, "z": {"within": 128}, "yaw": {"within": 360}},
+   "stages": ["later", "final"],
+   "reason": "Ten seconds of a wander package and the rung's own play move the people of the place by up to a few hundred units a second, differently in each run; their health, death, fight and follow state are compared as they are."
+  },
+  {
+   "id": "effect-time-left",
+   "part": "effects",
+   "key": "fx:*",
+   "fields": {"left": {"within": 50}},
+   "presence": {"field": "left", "at_most": 50},
+   "stages": ["load", "at", "later"],
+   "reason": "An active effect's time left counts down every frame, so the frames between the save, its load and the lists take up to a few seconds off it, in tenths; one that runs out in those seconds is on one side only."
+  }
+ ]
+}

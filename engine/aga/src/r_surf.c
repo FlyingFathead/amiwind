@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_torch.h"
 #include "aw_sky.h"
 #include "d_fence.h"
+#include "aw_surfext.h"
 
 drawsurf_t	r_drawsurf;
 
@@ -57,7 +58,9 @@ static void	(*surfmiptable[4])(void) = {
 
 
 
-unsigned		blocklights[18*18];
+/* the lightmap of the surface being built: (extents >> 4) + 1 samples per axis, sized from the build's surface extent
+ * limit (aw_surfext.h: 18 x 18 at Quake's 256) */
+unsigned		blocklights[AW_SURF_LIGHT_SIDE*AW_SURF_LIGHT_SIDE];
 
 #if id68k
 extern void R_AddDynamicLights (void);

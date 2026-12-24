@@ -50,6 +50,8 @@ static float click_sound=1;
 static float best_attack=1;
 /* Prefs > Plant and mushroom picking (aw_plant_pick, PLANT-PICK-DIRECT-DEFAULT-69: 1 AmiWind by default, 0 Original). */
 static float plant_pick=1;
+/* Prefs > Alchemy window (aw_alchemy_layout, aw_alchemy.c, ALCHEMY-WINDOW-V2-ICONS-74: 0 Text by default, 1 Pictures). */
+static float alchemy_layout;
 /* Video > Fog distance indoors and Fog in large rooms (aw_fog.c, LARGE-ROOM-FOG-SETTING-64: 300 and on by default). */
 static float fog_indoors=300,fog_large_rooms=1;
 /* Prefs > Difficulty (aw_difficulty, aw_combat.c, COMBAT-DIFFICULTY-NOT-SCALED-69: -100 to 100, 0 by default). */
@@ -69,6 +71,7 @@ float Cvar_VariableValue(char *name){
     if(!strcmp(name,"aw_fog_large_rooms"))return fog_large_rooms;
     if(!strcmp(name,"aw_combat_best_attack"))return best_attack;
     if(!strcmp(name,"aw_plant_pick"))return plant_pick;
+    if(!strcmp(name,"aw_alchemy_layout"))return alchemy_layout;
     if(!strcmp(name,"aw_cull"))return far_detail;
     if(!strcmp(name,"aw_fog_rows"))return fog_rows;
     if(!strcmp(name,"aw_cache_peek"))return cache_peek;
@@ -106,6 +109,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_combat_melee")){combat_melee=value;return;}
     if(!strcmp(name,"aw_combat_best_attack")){best_attack=value;return;}
     if(!strcmp(name,"aw_plant_pick")){plant_pick=value;return;}
+    if(!strcmp(name,"aw_alchemy_layout")){alchemy_layout=value;return;}
     for(i=0;i<4;i++)if(!strcmp(rows[i]->name,name)){rows[i]->value=value;audio_sets++;return;}assert(0);}
 void AW_UISmallBegin(void){}void AW_UISmallEnd(void){}
 int AW_UIFrameEnabled(void){return gold_frame;}
@@ -140,7 +144,7 @@ int AW_UIScrollHit(int mx,int my,int x,int y,int h,int total,int visible,int top
 /* What the Options page drew: labels by their start, every tab and box. */
 static char crosshair_label[64],photo_label[64],far_label[64],colour_label[64],shape_label[64],invert_label[64],cursor_label[64],
             best_label[64],plants_label[64],room_fog_label[64],indoor_label[64],outdoor_label[64],fog_auto_label[64],
-            difficulty_label[64],stream_label[64];
+            difficulty_label[64],stream_label[64],alchemy_label[64];
 static int outdoor_colour;
 /* The mouse cursor (aw_ui.c, CURSOR-MW-58): aw_cursor_type 2 = Morrowind's pointer (drawn when the image has it), 1 = AmiWind's. */
 static int cursor_kind=2,cursor_calls,cursor_art=1;
@@ -158,6 +162,7 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(!strncmp(s,"Always use best attack",22)){strcpy(best_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Plant and mushroom picking",26)){strcpy(plants_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Difficulty",10)){strcpy(difficulty_label,s);assert(AW_UIWidth(s)<=w-4);}
+ if(!strncmp(s,"Alchemy window",14)){strcpy(alchemy_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Console stream",14)){strcpy(stream_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Reading font",12))reading_labels++;
  if(!strncmp(s,"Invert Y axis",13))strcpy(invert_label,s);
@@ -249,8 +254,15 @@ static void check_prefs(void){
  M_Keydown(K_RIGHTARROW);assert(AW_UITextBoxType()==2);
  /* Topic colours (TOPIC-COLOURS-62): on by default, Enter switches them */
  down(1);assert(AW_DialTopicColours());M_Keydown(K_ENTER);assert(!AW_DialTopicColours());M_Keydown(K_ENTER);assert(AW_DialTopicColours());
+ /* Alchemy window (ALCHEMY-WINDOW-V2-ICONS-74), under Topic colours: Text by default; Enter or an arrow switches the one
+  * saved value (aw_alchemy_layout) to Pictures and back; a console change shows at once */
+ down(1);assert(!strcmp(alchemy_label,"Alchemy window: Text") && alchemy_layout==0 && scroll_top==4 && highlight_y==150);
+ M_Keydown(K_ENTER);M_Draw();assert(alchemy_layout==1 && !strcmp(alchemy_label,"Alchemy window: Pictures"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(alchemy_layout==0 && !strcmp(alchemy_label,"Alchemy window: Text"));
+ M_Keydown(K_LEFTARROW);M_Draw();assert(alchemy_layout==1);
+ alchemy_layout=0;M_Draw();assert(!strcmp(alchemy_label,"Alchemy window: Text"));
  down(1);M_Keydown(K_ENTER);assert(!AW_SceneUIOption(0,0));
- down(1);assert(scroll_top==5 && highlight_y==36+6*19);M_Keydown(K_RIGHTARROW);assert(AW_SceneUIOption(1,0)==3);
+ down(1);assert(scroll_top==6 && highlight_y==36+6*19);M_Keydown(K_RIGHTARROW);assert(AW_SceneUIOption(1,0)==3);
  down(1);M_Keydown(K_RIGHTARROW);assert(AW_SceneUIOption(2,0)==2);
  /* Name labels (INFO-BOX-TEXT-CUT-62): AmiWind by default, Enter or an arrow switches to Morrowind and back */
  down(1);assert(AW_SceneUIOption(3,0)==1);M_Keydown(K_ENTER);assert(AW_SceneUIOption(3,0)==0);M_Keydown(K_RIGHTARROW);assert(AW_SceneUIOption(3,0)==1);
@@ -261,14 +273,14 @@ static void check_prefs(void){
  best_attack=0;M_Draw();assert(!strcmp(best_label,"Always use best attack: Off"));best_attack=1;   /* a console change shows at once */
  /* Plant and mushroom picking (PLANT-PICK-DIRECT-DEFAULT-69): AmiWind by default; Enter or an arrow switches the one
   * saved value to Original and back; a console change (aw_plant_pick, dbg plantpick) shows at once */
- down(1);assert(!strcmp(plants_label,"Plant and mushroom picking: AmiWind") && plant_pick==1 && scroll_top==9 && highlight_y==150);
+ down(1);assert(!strcmp(plants_label,"Plant and mushroom picking: AmiWind") && plant_pick==1 && scroll_top==10 && highlight_y==150);
  M_Keydown(K_ENTER);M_Draw();assert(plant_pick==0 && !strcmp(plants_label,"Plant and mushroom picking: Original"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(plant_pick==1 && !strcmp(plants_label,"Plant and mushroom picking: AmiWind"));
  plant_pick=0;M_Draw();assert(!strcmp(plants_label,"Plant and mushroom picking: Original"));plant_pick=1;
- down(1);assert(scroll_total==19 && scroll_top==10 && highlight_y==150); /* Autosave history (19 rows: topic colours, name labels, best attack, plant picking, text box, difficulty, console stream; no reading font) */
+ down(1);assert(scroll_total==20 && scroll_top==11 && highlight_y==150); /* Autosave history (20 rows: topic colours, alchemy window, name labels, best attack, plant picking, text box, difficulty, console stream; no reading font) */
  /* Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69): 0 by default; Right / Left step 10 (Shift 1) within
   * -100 to 100, Enter back to 0; a console change (aw_difficulty, dbg difficulty) shows at once */
- down(1);assert(!strcmp(difficulty_label,"Difficulty: 0") && difficulty==0 && scroll_top==11 && highlight_y==150);
+ down(1);assert(!strcmp(difficulty_label,"Difficulty: 0") && difficulty==0 && scroll_top==12 && highlight_y==150);
  M_Keydown(K_RIGHTARROW);M_Draw();assert(difficulty==10 && !strcmp(difficulty_label,"Difficulty: 10"));
  for(i=0;i<12;i++)M_Keydown(K_RIGHTARROW);
  M_Draw();assert(difficulty==100 && !strcmp(difficulty_label,"Difficulty: 100"));
@@ -278,7 +290,7 @@ static void check_prefs(void){
  difficulty=-30;M_Draw();assert(!strcmp(difficulty_label,"Difficulty: -30"));difficulty=0;
  /* Console stream (DEBUG-TEXT-STREAM-SWITCH-73), the last row: On by default; Enter or Right steps the one saved value
   * (dbg consolestream) down, On, Off, Silent, On again; Left the other way; a console change shows at once */
- down(1);assert(!strcmp(stream_label,"Console stream: On") && scroll_top==12 && highlight_y==150);
+ down(1);assert(!strcmp(stream_label,"Console stream: On") && scroll_top==13 && highlight_y==150);
  M_Keydown(K_ENTER);M_Draw();assert(console_stream==1 && stream_sets==1 && !strcmp(stream_label,"Console stream: Off"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(console_stream==0 && !strcmp(stream_label,"Console stream: Silent"));
  M_Keydown(K_ENTER);M_Draw();assert(console_stream==2 && !strcmp(stream_label,"Console stream: On"));

@@ -1,0 +1,20 @@
+#% macro 1
+#% what: The equivalence end of both runs (LABEL): the game's state listed entry by entry as LABEL-final, the state the straight and the reloaded run must end in alike
+#% feature: saves
+#% register: none
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 300
+#% last-pass: unrecorded
+#% args: LABEL
+#% end
+# The body a session written with --equiv straight or --equiv reload runs in place of mechanics/saves/equiv_final
+# (tools/macro_library.py session NAME --equiv ...; tests/macros/README.md "Save and load equivalence"). It changes
+# nothing.
+dbg savecheck list $1-final
+waitfor line "dbg savecheck list $1-final: end" timeout 300

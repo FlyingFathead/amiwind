@@ -95,6 +95,18 @@
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_weapon_resistance_magnitudes"}],
    "gaps": [{"register": "ACTOR-WEAPON-ALWAYS-ORDINARY-69", "missing": "another character's weapon always counts as an ordinary weapon against it"}]
   },
+  "DisintegrateWeapon": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_points_each_second_in_whole_points_and_at_once"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_host_wears_the_pieces_in_the_original_order"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_sounds_asked"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "on a person or creature other than the player only while it fights (its weapon keeps no condition out of a fight here), and one that breaks is not replaced by another at once"}]
+  },
+  "DisintegrateArmor": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_points_each_second_in_whole_points_and_at_once"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_host_wears_the_pieces_in_the_original_order"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_sounds_asked"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp applyActorMagicEffect", "missing": "on a person or creature other than the player only its shield while it fights: its armour pieces keep no condition here"}]
+  },
   "Light": {
    "tests": [{"file": "tests/test_mwscript.py", "test": "test_any_effect_on_any_actor"}]
   },
@@ -128,6 +140,18 @@
    "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rolls_and_the_raise_by_openmw_numbers"},
              {"file": "tests/test_magic_parity.py", "test": "test_the_landing_checks_it_before_the_resistance_with_the_cost"}],
    "gaps": [{"openmw": "apps/openmw/mwmechanics/spelleffects.cpp absorbSpell", "missing": "the absorb look (VFX_Absorb) does not show on the target"}]
+  },
+  "Reflect": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rolls_in_turn_and_the_unreflectable_effects"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_landing_sends_it_back_onto_its_caster"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_sounds_asked"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/activespells.cpp updateActiveSpell", "missing": "the reflect look (VFX_Reflect) does not show on the one that reflects"}]
+  },
+  "CureCorprusDisease": {
+   "tests": [{"file": "tests/test_spell_store.py", "test": "test_cure_corprus_undoes_its_effects_and_keeps_the_spell"},
+             {"file": "tests/test_spell_store.py", "test": "test_cured_corprus_saved_and_removed"},
+             {"file": "tests/test_spell_store.py", "test": "test_cure_corprus_of_a_base_list"},
+             {"file": "tests/test_spell_store.py", "test": "test_landing_cures_corprus"}]
   },
   "Dispel": {
    "tests": [{"file": "tests/test_magic_parity.py", "test": "test_whole_spells_of_the_plain_kind_each_rolled_once"},
@@ -361,6 +385,27 @@
   "SummonCreature05": {"tests": [{"file": "tests/test_mwscript.py", "test": "test_summoning_effects_and_one_effect_ended"}, {"file": "tests/test_summon_fight.py", "test": "test_the_foe_the_records_and_the_friendly_hits"}]},
   "Corprus": {
    "tests": [{"file": "tests/test_spell_store.py", "test": "test_corprus_worsens_a_game_day_at_a_time"}]
+  },
+  "CommandCreature": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rule_and_who_commands"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_landing_and_the_follow"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_package_under_the_command_waits_and_goes_on"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_sounds_asked"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/actors.cpp isCommanded", "missing": "the command is asked once a second, not at every update; eight are commanded at once at most; the commanded one's allies and the commander's keep their fights with each other (only its own fight stops, aisequence.cpp stack)"}]
+  },
+  "CommandHumanoid": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_the_rule_and_who_commands"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_landing_and_the_follow"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_package_under_the_command_waits_and_goes_on"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_sounds_asked"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/actors.cpp isCommanded", "missing": "the command is asked once a second, not at every update; eight are commanded at once at most; the commanded one's allies and the commander's keep their fights with each other (only its own fight stops, aisequence.cpp stack)"}]
+  },
+  "Vampirism": {
+   "tests": [{"file": "tests/test_magic_parity.py", "test": "test_a_vampire_is_no_crimes_victim"},
+             {"file": "tests/test_magic_parity.py", "test": "test_what_reads_it_already"},
+             {"file": "tests/test_magic_parity.py", "test": "test_the_sounds_asked"},
+             {"file": "tests/test_crime.py", "test": "test_the_crime_layer_per_kind_and_the_guard_kill"}],
+   "gaps": [{"openmw": "apps/openmw/mwrender/npcanimation.cpp getNpcType", "missing": "a character with it on does not take the vampire head of its race (the masters' vampires have theirs in their records); at death a cast or eaten Vampirism ends with the other active effects, where actors.cpp 1845-1851 keeps it (an ability stays either way)"}]
   },
   "SunDamage": {
    "tests": [{"file": "tests/test_spell_store.py", "test": "test_vampire_sun_damage_hurts_by_the_share"}]

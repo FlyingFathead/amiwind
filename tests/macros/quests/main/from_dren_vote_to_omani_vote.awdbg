@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the named save dren_vote in Dren's Villa: on foot to Ules Manor and Nevena Ules's vote, then by two swims to Omani Manor and Velanda Omani's vote (B6_UlesHort and B6_OmaniHort 50)
+#% title: Ules and Omani votes
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75

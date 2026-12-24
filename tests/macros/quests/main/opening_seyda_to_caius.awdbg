@@ -1,8 +1,9 @@
 #% macro 1
 #% what: The main quest's opening: from the census office in Seyda Neen with the package to Caius Cosades in Balmora, the package handed over, the first orders taken, kept over a save
+#% title: Seyda Neen to Caius Cosades
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% todo: SAVE-LOAD-EQUIVALENCE-REGRESSION-76, DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
 #% kind: waypoint-assisted
 #% level: A
 #% shortcuts: waypoint
@@ -105,6 +106,7 @@
 #% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 1; item bk_a1_1_caiuspackage = 0; health > 0
 #% budget: 3600
 #% last-pass: unrecorded
+#% saves: caius_orders
 #% end
 # DBG-PLAYTHROUGH-73, the first quest run: Report to Caius Cosades (A1_1_FindSpymaster) up to the orders that send the
 # player to Hasphat Antabolis (A1_2_AntabolisInformant). The journal ids, indices, items and answers are the master's
@@ -338,6 +340,10 @@ waitfor loaded timeout 300
 end
 waitfor loaded timeout 300
 waitfor map bmcaius timeout 300
+# SAVE-LOAD-EQUIVALENCE-REGRESSION-76: the save and load equivalence point "caius" (tests/macros/README.md, "Save and
+# load equivalence"): the arrival in Caius Cosades' house through its door, before his dialogue sets the quest's
+# stages, takes the package, gives the gold and joins the player to the Blades; in a run of the library one echo line
+call mechanics/saves/equiv_point caius
 echo ladder report: Caius Cosades in his house, the package handed over and the Blades joined
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
@@ -379,6 +385,7 @@ dbg autodialogue guided goodbye
 waitfor line "Autodialogue: done" timeout 120
 waitfor line "Autodialogue: done: OK" timeout 1
 waitfor screen game timeout 30
+call mechanics/saves/equiv_final caius
 echo ladder kept: the quest's state over a quicksave and its load
 call mechanics/saves/console_quicksave
 call mechanics/saves/console_quickload

@@ -5,7 +5,8 @@
  * by the step executor's frame, aw_exec.c, before the frame's commands) through the entry points a real keyboard and
  * mouse use: Key_Event (sys_amiga.c gives a real key's and button's) and IN_AWMouseEvent (the Intuition mouse move).
  * Costs nothing while off: no frame hook (NULL) and nothing allocated; on, one queue look a frame. Not saved: New Game
- * (the reset registry) and a load (aw_save.c's load hook) set it off and drop what waits, a button it pressed released.
+ * (the reset registry) and a load (aw_save.c's load hook) set it off and drop what waits, a button it pressed released;
+ * while the script browser's chain runs (aw_menudelay_keep) they only drop what waits and the delay stays.
  * dbg watchpace (aw_watchpace.c, TOOLKIT-LIVE-TEST-VIEW-73) sets aw_menudelay_rest while it is on: a key or a button
  * given while the text it answers is not read yet waits its reading pause in this queue (AW_ScriptNow says so, so dbg
  * pointer queues it too); NULL (off) every input goes as above. */
@@ -143,17 +144,20 @@ static void command(void)
     AW_MdStatus(&md,line,sizeof(line));
     say(line);
 }
-/* New Game and dbg restartgame: the delay off, nothing waiting (debug state: a fresh start has none) */
-static void menudelay_reset(int new_game){(void)new_game;menudelay_drop(1);}
+int aw_menudelay_keep;   /* aw_menudelay.h: the script browser's chain keeps the delay over New Game and loads */
+/* New Game and dbg restartgame: the delay off, nothing waiting (debug state: a fresh start has none); while the chain
+ * keeps it, the delay stays as set and only what waits goes */
+static void menudelay_reset(int new_game){(void)new_game;if(aw_menudelay_keep)menudelay_drop(0);else menudelay_drop(1);}
 static unsigned long menudelay_digest(void)
 {
     int s[2];
-    s[0]=md.ms;s[1]=md.count;
+    s[0]=aw_menudelay_keep?0:md.ms;s[1]=md.count;   /* a delay the chain keeps is no state a game left behind */
     return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
 }
 static void menudelay_load_started(void)
 {
-    if(md.ms || md.count){menudelay_drop(1);Con_Printf("Menu delay: off (a load)\n");}
+    if(aw_menudelay_keep){if(md.count)menudelay_drop(0);}   /* the chain keeps the delay: only what waits goes */
+    else if(md.ms || md.count){menudelay_drop(1);Con_Printf("Menu delay: off (a load)\n");}
     if(load_before)load_before();
 }
 void AW_MenuDelayInit(void)

@@ -325,6 +325,13 @@ static void travel_run(char *a,char *b,char *c){
  travel_said[0]=0;command_args[0]="aw_travel";command_args[1]=a;command_args[2]=b;command_args[3]=c;
  command_argc=c?4:b?3:2;travel_cmd();command_argc=0;
 }
+/* dbg tp TEXT through the list (aw_tpplaces.c AW_TpPlacesFind, here instead of the stub): the text the list is asked
+ * for; these two names it takes (DBG-TP-ROOM-NAME-COMMA-67, DBG-TP-ALL-NAMED-PLACES-68), every other it does not hold */
+static char list_asked[160];
+int AW_TpPlacesFind(const char *text){
+ snprintf(list_asked,sizeof(list_asked),"%s",text);
+ return !strcmp(text,"Bamz-Amschend, Hall of Wails") || !strcmp(text,"thirsk");
+}
 int AW_MusicStartTrack(int id){opening_track=id;return 1;}
 static int excluded_interiors;
 /* CHIM-ROOM-16MB-REFUSAL-48: two CHIM room maps, one marked by the builder for 32 MB of Fast RAM; Extra RAM. */
@@ -842,7 +849,9 @@ int main(void){
  assert(!AW_SceneUse() && tk_item_uses==1);tk_feet=20;tk_item_uses=0;
  tk_item=-1;tk_actor=60;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Talk)") && !strcmp(AW_SceneTargetName(),"Fargoth"));
  tk_actor=0;tk_feet=0;printf("telekinesis: a person at range ok\n");
- role._float=1;hint[0]=0;AW_SceneDraw();assert(!hint[0]);role._float=0;
+ /* OPENING-SHIP-DOCK-ACTORS-ROLE-EXCLUDED-69: a person with a part in the opening shows its name like anyone, but
+  * never the talk action (its own script refuses the use key in the original) */
+ role._float=1;hint[0]=0;AW_SceneDraw();assert(!hint[0] && !strcmp(AW_SceneTargetName(),"Fargoth"));role._float=0;
  globals[0]=100;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Talk)") && !strcmp(AW_SceneTargetName(),"Fargoth"));globals[0]=0;
  occluded=1;hint[0]=0;AW_SceneDraw();assert(!hint[0]);occluded=0;
  target_trace=0;travel_trace=1;target.v.netname=27;
@@ -975,6 +984,13 @@ int main(void){
  command_args[1]="balmora;quit";teleport();assert(!queued[0]);
  command_args[1]="missing";teleport();assert(!queued[0]);
  command_argc=3;command_args[1]="seydaneen";command_args[2]="extra";teleport();assert(!queued[0]);
+ assert(!strcmp(list_asked,"seydaneen extra"));
+ /* a room's name with a comma, typed in words as the list shows it (DBG-TP-ROOM-NAME-COMMA-67): the words joined as
+  * the name and asked of the list, which takes it; nothing else is queued */
+ command_argc=5;command_args[1]="Bamz-Amschend,";command_args[2]="Hall";command_args[3]="of";command_args[4]="Wails";
+ list_asked[0]=0;teleport();assert(!queued[0] && !strcmp(list_asked,"Bamz-Amschend, Hall of Wails"));
+ /* one word no map, town or named place takes (dbg tp thirsk): asked of the list (DBG-TP-ALL-NAMED-PLACES-68) */
+ command_argc=2;command_args[1]="thirsk";list_asked[0]=0;teleport();assert(!queued[0] && !strcmp(list_asked,"thirsk"));
  command_argc=2;command_args[1]="census";strcpy(sv.name,"balmora");
  door_arrival_lines=0;
  scene();assert(!strcmp(queued,"map census\n")); /* Destination catalogue, not Balmora's empty links. */

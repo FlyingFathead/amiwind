@@ -6,6 +6,7 @@ exist, a gap names an open register entry or one of the row's OpenMW places), it
 those facts and the page block is the one rendered from it. The masters reader is checked on small synthetic masters
 (the game's own data is not in the repository); with AMIWIND_DATA_FILES set it is checked on the real masters too."""
 import copy
+import json
 import os
 import re
 import shutil
@@ -418,7 +419,9 @@ ABSORB_HARNESS = r'''
 static const int *rolls;static int drawn;
 static int roll(void){return rolls[drawn++];}
 static void absorbs(const float *chance,int n,const int *r){   /* the call first: argument order is unspecified */
-    int got;rolls=r;drawn=0;got=AW_CastAbsorbs(chance,n,roll);printf("%d/%d ",got,drawn);
+    static const unsigned char kind[8]={AW_PROTECT_ABSORB,AW_PROTECT_ABSORB,AW_PROTECT_ABSORB,AW_PROTECT_ABSORB,
+                                        AW_PROTECT_ABSORB,AW_PROTECT_ABSORB,AW_PROTECT_ABSORB,AW_PROTECT_ABSORB};
+    int got;rolls=r;drawn=0;got=AW_CastProtection(chance,kind,n,1,1,roll)==AW_PROTECT_ABSORB;printf("%d/%d ",got,drawn);
 }
 int main(void){
     static const float wombburn[]={50},two[]={20,50},none_first[]={0,30};
@@ -466,13 +469,15 @@ class SpellAbsorptionTests(unittest.TestCase):
         src = ROOT / 'engine/aga/src'
         host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
         land = c_body(host, 'int AW_MwscriptLandFrom(')
-        # a Touch or Target effect only (never the caster's own Self effects), before the resistance roll
-        self.assertIn('if(range!=AW_RANGE_SELF){', land)
-        self.assertLess(land.index('AW_CastAbsorbs(chance,chances,absorb_roll)'), land.index('AW_CastResistEffects('))
+        # an effect on someone other than its caster only (never the caster's own Self effects, never effects a Reflect
+        # sent back: SPELL-EFFECTS-57), before the resistance roll
+        self.assertIn('protect=!own && !reflecting', land)
+        self.assertIn('if(protect){', land)
+        self.assertLess(land.index('AW_CastProtection(chance,kinds,chances,'), land.index('AW_CastResistEffects('))
         self.assertIn('a->dyn_cur[1]=AW_CastRaiseCurrent(a->dyn_cur[1],a->dyn_base[1],', land)
         self.assertLess(land.index('absorbed_effects++;'), land.index('AW_EffectsLandBy('))
-        # the target's active effects each on its own, then its always-active spells (Wombburn)
-        chances = c_body(host, 'static int absorb_chances(')
+        # the target's always-active spells (Wombburn), then its active effects each on its own
+        chances = c_body(host, 'static int protection_chances(')
         self.assertIn('fx[i].effect==AW_EFFECT_SPELL_ABSORPTION', chances)
         self.assertIn('AW_ActorPassiveMagnitude(a,AW_EFFECT_SPELL_ABSORPTION)', chances)
         self.assertIn('static int absorb_roll(void){return AW_Roll(100);}', host)
@@ -484,6 +489,533 @@ class SpellAbsorptionTests(unittest.TestCase):
         self.assertIn('if(!AW_ActorSpellInfo(row,NULL,NULL,0,&b->cost))b->cost=0;', c_body(cast, 'static void bolt_to('))
         self.assertIn('use_cost=AW_CastItemCost(mg->cost,AW_ActorStat(p,AWA_SKILL+ENCHANT_SKILL));',
                       c_body(cast, 'static int item_cast('))
+
+
+REFLECT_HARNESS = r'''
+#include <stdio.h>
+#include "aw_cast.h"
+static const int *rolls;static int drawn;
+static int roll(void){return rolls[drawn++];}
+static void meets(const float *m,const unsigned char *k,int n,int can_reflect,int can_absorb,const int *r){
+    int got;rolls=r;drawn=0;got=AW_CastProtection(m,k,n,can_reflect,can_absorb,roll);printf("%d/%d ",got,drawn);
+}
+int main(void){
+    static const float fifty[]={50},wombburn_and_shield[]={50,30},big_reflect_first[]={100,50},zero_first[]={0,40};
+    static const unsigned char reflect[]={AW_PROTECT_REFLECT},absorb_reflect[]={AW_PROTECT_ABSORB,AW_PROTECT_REFLECT},
+        reflect_absorb[]={AW_PROTECT_REFLECT,AW_PROTECT_ABSORB},reflect_reflect[]={AW_PROTECT_REFLECT,AW_PROTECT_REFLECT};
+    static const int r49[]={49},r50[]={50},r60_29[]={60,29},r60_30[]={60,30},r10[]={10},r99[]={99},r39[]={39};
+    int i;
+    meets(fifty,reflect,1,1,1,r49);meets(fifty,reflect,1,1,1,r50);meets(fifty,reflect,1,0,1,r49);
+    meets(wombburn_and_shield,absorb_reflect,2,1,1,r60_29);meets(wombburn_and_shield,absorb_reflect,2,1,1,r60_30);
+    meets(wombburn_and_shield,absorb_reflect,2,1,1,r10);meets(wombburn_and_shield,absorb_reflect,2,1,0,r10);
+    meets(big_reflect_first,reflect_absorb,2,0,1,r49);meets(big_reflect_first,reflect_absorb,2,1,1,r99);
+    meets(zero_first,reflect_reflect,2,1,1,r39);
+    printf("\n");
+    for(i=0;i<143;i++)if(AW_CastUnreflectable(i))printf("%d ",i);
+    printf("\n");
+    return 0;
+}
+'''
+
+
+class ReflectTests(unittest.TestCase):
+    """SPELL-EFFECTS-57: Reflect (68). OpenMW 0.53 spelleffects.cpp applyProtections 330-363 (an effect of a cast spell,
+    scroll or item on someone other than its caster meets each active Reflect and Spell Absorption effect of the target
+    in turn, each rolling roll0to99 below its magnitude; a Reflect only for a reflectable effect of a known caster that
+    was not reflected already, the first that does decides), activespells.cpp 389-397 and 419-432 (the reflected effects
+    land on their caster as one spell with the caster as its own caster, no Reflect or Spell Absorption rolled on them),
+    components/esm3/loadmgef.cpp HardcodedFlags (bit 0x10000, Unreflectable) and the game setting "classic reflected
+    absorb spells behavior" (on: a reflected Absorb has no practical effect)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_rolls_in_turn_and_the_unreflectable_effects(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-reflect-'))
+        try:
+            (tmp / 'h.c').write_text(REFLECT_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_cast_rules.c'), str(src / 'aw_effects.c'), '-lm', '-o', str(tmp / 'h')],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # Reflect 50: 49 sends it back (1), 50 does not (0); an effect it cannot send back draws no roll. Wombburn 50
+        # then a Reflect 30: 60 misses the first, 29 sends it back; 60 and 30 miss both; 10 takes the first (absorbed,
+        # 2); with no absorbing allowed 10 is the Reflect's roll. A Reflect 100 of an unreflectable effect draws no
+        # roll and the absorption's 49 takes it; 99 is below 100: sent back. A Reflect of 0 draws no roll.
+        self.assertEqual(out[0].split(), ['1/1', '0/1', '0/0', '1/2', '0/2', '2/1', '1/1', '2/1', '1/1', '1/1'])
+        # the effects the original never reflects (HardcodedFlags with 0x10000): Lock, Open, Calm, Frenzy, Demoralize
+        # and Rally of both kinds, Soultrap, Turn Undead
+        self.assertEqual(out[1].split(), ['12', '13', '49', '50', '51', '52', '53', '54', '55', '56', '58', '101'])
+
+    def test_the_landing_sends_it_back_onto_its_caster(self):
+        src = ROOT / 'engine/aga/src'
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        land = c_body(host, 'int AW_MwscriptLandFrom(')
+        # rolled with the absorption, before every other branch and the resistance, for a reflectable effect of a caster
+        self.assertIn('int own=caster && !caster->free?caster==(on_player?sv_player:target):range==AW_RANGE_SELF,', land)
+        self.assertIn('protect=!own && !reflecting,can_reflect=caster && !caster->free;', land)
+        self.assertIn('AW_CastProtection(chance,kinds,chances,can_reflect && !AW_CastUnreflectable(e[i].effect),1,', land)
+        self.assertLess(land.index('if(got==AW_PROTECT_REFLECT){'), land.index('if(got==AW_PROTECT_ABSORB){'))
+        self.assertLess(land.index('if(got==AW_PROTECT_ABSORB){'), land.index('AW_CastResistEffects('))
+        self.assertIn('if(nr<REFLECTED_MAX)sent[nr++]=(unsigned char)i;', land)
+        # after this landing, onto the caster, with no protection rolled again, as one spell of the same source
+        tail = land[land.index('if(nr>0 && caster && !caster->free){'):]
+        self.assertLess(land.index('AW_MwvmStateChanged();'), land.index('if(nr>0 && caster && !caster->free){'))
+        self.assertIn('reflecting=1;\n        back=AW_MwscriptLandFrom(caster,caster==sv_player?NULL:caster,reflected_e,'
+                      'reflected_m,nr,range,source,cost);\n        reflecting=0;', tail)
+        # a reflected Absorb gives nothing (the classic behaviour) and shows its hit; no hit attempt on oneself
+        self.assertIn('if(reflecting && AW_EffectAbsorb(e[i].effect)){', land)
+        self.assertIn('if(harmful && !own)summon_hit_attempt(', land)
+        self.assertIn('if(harmful && !own && caster && caster!=sv_player && !caster->free)AW_CombatHitAttempt(', land)
+        # the target's Reflect: its always-active spells' sum (Almalexia's shield, the reflect abilities) and each
+        # active effect (a cast, a worn ring: Helseth's, Wraithguard)
+        chances = c_body(host, 'static int protection_chances(')
+        self.assertIn('passive=AW_ActorPassiveMagnitude(a,AW_EFFECT_REFLECT);', chances)
+        self.assertIn('else if(fx[i].effect==AW_EFFECT_REFLECT){out[k]=fx[i].magnitude;kind[k++]=AW_PROTECT_REFLECT;}',
+                      chances)
+        self.assertIn('AW_EFFECT_REFLECT=68,', (src / 'aw_effects.h').read_text(encoding='utf-8'))
+        self.assertIn('Con_Printf("Reflect: %lu effects sent back, %lu of them landed on their casters\\n",'
+                      'reflected_effects,reflected_back);', c_body(host, 'void AW_MwscriptResistReport(void)'))
+
+    def test_the_sounds_asked(self):
+        # OpenMW plays no sound of its own for the reflection (activespells.cpp 419-432: the VFX_Reflect model only);
+        # each effect sent back plays its own hit on the caster, as every landing asks with the effect's number
+        host = (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8')
+        land = c_body(host, 'int AW_MwscriptLandFrom(')
+        self.assertIn('k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));', land)
+        # Reflect's own record (Morrowind.esm MGEF 68, read 2026-12-23) names no CSND, BSND, HSND or ASND: a Reflect
+        # spell's cast and hit sound the Mysticism school's, through the look table's Mysticism row (Dispel)
+        import prepare_magic as pm
+        self.assertEqual(pm.phase_sound({'CSND': ''}, 'cast', 'mysticism'), ('mysticism cast', False))
+        self.assertEqual(pm.phase_sound({'HSND': ''}, 'hit', 'mysticism'), ('mysticism hit', False))
+        self.assertNotIn(68, dict(pm.EFFECTS).values())
+        data = json.loads((ROOT / 'docs' / 'magic-parity.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual({r['effect']: r['masters']['school'] for r in data if r['effect'] in (57, 68)},
+                         {57: 'Mysticism', 68: 'Mysticism'})
+
+
+DISINTEGRATE_HARNESS = r'''
+#include <stdio.h>
+#include <string.h>
+#include "aw_effects.h"
+static int calls[32][2],ncalls;
+static int wear(aw_actor_t *a,int effect,int points){
+    (void)a;if(ncalls<32){calls[ncalls][0]=effect;calls[ncalls][1]=points;ncalls++;}return 1;
+}
+static void show(const char *what){
+    int i;printf("%s",what);for(i=0;i<ncalls;i++)printf(" %d:%d",calls[i][0],calls[i][1]);printf("\n");ncalls=0;
+}
+int main(void){
+    static aw_actor_t p;int i,landed;
+    memset(&p,0,sizeof(p));p.reference=0x42;
+    AW_EffectsReset();
+    AW_EffectsLand(&p,AW_EFFECT_DISINTEGRATE_WEAPON,AW_EFFECT_NO_ARG,2.5f,10,3);
+    AW_EffectsTick(&p,1.0f);show("nohook");          /* no host: nothing to wear */
+    aw_effects_wear=wear;
+    for(i=0;i<4;i++)AW_EffectsTick(&p,1.0f);
+    show("weapon");
+    AW_EffectsTick(&p,20.0f);show("rest");           /* the last 5 s only */
+    AW_EffectsTick(&p,1.0f);show("after");
+    landed=AW_EffectsLand(&p,AW_EFFECT_DISINTEGRATE_ARMOR,AW_EFFECT_NO_ARG,7.9f,0,3);
+    printf("landed %d count %d\n",landed,AW_EffectsCount());show("once");
+    AW_EffectsLand(&p,AW_EFFECT_DISINTEGRATE_ARMOR,AW_EFFECT_NO_ARG,0.6f,0,3);show("small");
+    return 0;
+}
+'''
+
+
+class DisintegrateTests(unittest.TestCase):
+    """SPELL-EFFECTS-57: Disintegrate Weapon (37) and Disintegrate Armor (38). OpenMW 0.53 spelleffects.cpp 931-961 (the
+    weapon in the right hand; the armour pieces in the order shield, cuirass, left and right pauldron, left and right
+    gauntlet, helmet, greaves, boots, the first worn one with a condition), disintegrateSlot 139-174 (the whole points
+    off its condition, the part below a point kept for later, never below 0; at 0 the player's piece is taken off) and
+    applyMagicEffect 1359-1371 (an effect with a duration acts its magnitude each second, one without all of it at
+    once)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_points_each_second_in_whole_points_and_at_once(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-disintegrate-'))
+        try:
+            (tmp / 'h.c').write_text(DISINTEGRATE_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_effects.c'), '-o', str(tmp / 'h')], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # 2.5 a second for 10 s: the first second with no host wears nothing; then 3, 2, 3, 2 (the half points built
+        # up); a step of 20 s takes the 5 s left, 12.5 and the half point before: 13; then it has ended
+        self.assertEqual(out[:4], ['nohook', 'weapon 37:3 37:2 37:3 37:2', 'rest 37:13', 'after'])
+        # no duration: its whole magnitude as it lands, in whole points, and no entry kept; under a point: nothing
+        self.assertEqual(out[4:], ['landed 1 count 0', 'once 38:7', 'small'])
+
+    def test_the_host_wears_the_pieces_in_the_original_order(self):
+        src = ROOT / 'engine/aga/src'
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        self.assertIn('aw_effects_wear=effect_wear;', host)
+        wear = c_body(host, 'static int effect_wear(aw_actor_t *a,int effect,int points){')
+        # shield, cuirass, pauldrons, gauntlets, helmet, greaves, boots by the combat slots, the weapon 9
+        self.assertIn('static const unsigned char armour[9]={8,0,4,5,6,7,1,2,3};', wear)
+        inv = (src / 'aw_inventory.c').read_text(encoding='utf-8')
+        self.assertIn('static const unsigned char equip[10]={AW_SLOT_CUIRASS,AW_SLOT_HELMET,AW_SLOT_GREAVES,AW_SLOT_BOOTS,'
+                      'AW_SLOT_LPAULDRON,\n        AW_SLOT_RPAULDRON,AW_SLOT_LGAUNTLET,AW_SLOT_RGAUNTLET,AW_SLOT_LEFT,'
+                      'AW_SLOT_RIGHT};', inv)
+        # the player's through the blows' own route: the fight's sheet kept first and read again after
+        self.assertLess(wear.index('AW_CombatEquipmentStore();'), wear.index('r=AW_InventoryGearWear(9,points);'))
+        self.assertLess(wear.index('r=AW_InventoryGearWear(armour[i],points);'), wear.index('AW_CombatEquipmentChanged();'))
+        self.assertIn('else for(i=0;i<9 && r<0;i++)', wear)   # the first piece there with a condition
+        # another's while it fights: its sheet's weapon or shield, put away at 0 as a swing's break does
+        self.assertIn('if(effect==AW_EFFECT_DISINTEGRATE_WEAPON){f->weapon=0;f->weapon_skill=AW_SK_H2H;}else f->shield=0;',
+                      wear)
+        self.assertIn('Con_Printf("Disintegrate: %lu condition points taken off worn gear, %lu pieces broken, %lu steps '
+                      'found nothing to wear\\n",', c_body(host, 'void AW_MwscriptResistReport(void)'))
+
+    def test_the_sounds_asked(self):
+        # their records (Morrowind.esm MGEF 37 and 38, read 2026-12-23) name no CSND, BSND, HSND or ASND: the
+        # Destruction school's sounds through the look table's first Destruction row (Fire Damage, whose record names
+        # none either); the landing asks each effect's own hit by its number as it lands
+        import prepare_magic as pm
+        self.assertEqual(pm.phase_sound({'HSND': ''}, 'hit', 'destruction'), ('destruction hit', False))
+        self.assertEqual(pm.phase_sound({'CSND': ''}, 'cast', 'destruction'), ('destruction cast', False))
+        rows = dict(pm.EFFECTS)
+        self.assertNotIn(37, rows.values())
+        self.assertNotIn(38, rows.values())
+        self.assertEqual(pm.EFFECTS[0], ('fire', 14))
+        data = json.loads((ROOT / 'docs' / 'magic-parity.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual({r['effect']: r['masters']['school'] for r in data if r['effect'] in (14, 37, 38)},
+                         {14: 'Destruction', 37: 'Destruction', 38: 'Destruction'})
+        land = c_body((ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8'), 'int AW_MwscriptLandFrom(')
+        self.assertIn('if(AW_EffectsLandBy(a,e[i].effect,arg,mag,AW_CastDuration(&e[i],&m[i]),source,by)){\n'
+                      '            k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));', land)
+
+
+COMMAND_HARNESS = r'''
+#include <stdio.h>
+#include <string.h>
+#include "aw_cast.h"
+#include "aw_effects.h"
+int main(void){
+    static aw_actor_t a,b;
+    /* the rule: effect, cast by an actor, on the player, on a person, magnitude, level */
+    printf("%d %d %d %d %d %d %d %d\n",
+           AW_CastCommandRule(119,1,0,1,10,10),AW_CastCommandRule(119,1,0,1,9.5f,10),AW_CastCommandRule(118,1,0,0,3,2),
+           AW_CastCommandRule(118,1,0,1,50,1),AW_CastCommandRule(119,1,0,0,50,1),AW_CastCommandRule(119,0,0,1,50,1),
+           AW_CastCommandRule(119,1,1,1,50,1),AW_CastCommandRule(118,0,1,0,50,1));
+    memset(&a,0,sizeof(a));a.reference=0x42;memset(&b,0,sizeof(b));b.reference=0x43;
+    AW_EffectsReset();
+    AW_EffectsLandBy(&a,119,AW_EFFECT_NO_ARG,6,30,7,0x99);       /* below level 8 */
+    AW_EffectsLandBy(&a,119,AW_EFFECT_NO_ARG,9,30,8,0x77);       /* reaches it */
+    AW_EffectsLandBy(&a,119,AW_EFFECT_NO_ARG,20,30,9,0x55);      /* a later one, higher */
+    AW_EffectsLandBy(&b,118,AW_EFFECT_NO_ARG,40,30,7,0x99);      /* another owner's */
+    AW_EffectsLandBy(&a,118,AW_EFFECT_NO_ARG,40,30,7,0x99);      /* another kind on it */
+    printf("by %x %x %x %x\n",(unsigned)AW_EffectsCommander(0x42,119,8),(unsigned)AW_EffectsCommander(0x42,119,10),
+           (unsigned)AW_EffectsCommander(0x42,119,21),(unsigned)AW_EffectsCommander(0x43,119,1));
+    AW_EffectsLand(&a,119,AW_EFFECT_NO_ARG,30,30,10);            /* no caster known: never a commander */
+    printf("nocaster %x\n",(unsigned)AW_EffectsCommander(0x42,119,25));
+    AW_EffectsTick(&a,31);                                         /* every one ended */
+    printf("ended %x\n",(unsigned)AW_EffectsCommander(0x42,119,1));
+    return 0;
+}
+'''
+
+
+class CommandTests(unittest.TestCase):
+    """SPELL-EFFECTS-57: Command Creature (118) and Command Humanoid (119). OpenMW 0.53 spelleffects.cpp 537-548 (not
+    valid without a caster that is an actor, on the player, or on the wrong kind; a magnitude at least the target's level
+    stacks an AiFollow of the caster), aifollow.cpp 65-78 (commanded: always following, no duration, cancels no other
+    package, not active until the caster is near and in sight), aisequence.cpp stack 386-406 (combat stops), actors.cpp
+    isCommanded and adjustCommandedActor 70-105 and removeMagicEffect 1007-1018 (the commanded follow goes once no
+    Command of the actor's kind on it reaches its level)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_rule_and_who_commands(self):
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-command-'))
+        try:
+            (tmp / 'h.c').write_text(COMMAND_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_cast_rules.c'), str(src / 'aw_effects.c'), '-lm', '-o', str(tmp / 'h')],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # holds at its level (not below); Creature on a creature; the wrong kind either way, no actor caster and the
+        # player as the target are not valid
+        self.assertEqual(out[0], '1 0 1 -1 -1 -1 -1 -1')
+        # the first entry in the pool's order that reaches the level; another owner's and another kind's never count
+        self.assertEqual(out[1], 'by 77 55 0 0')
+        self.assertEqual(out[2:], ['nocaster 0', 'ended 0'])
+
+    def test_the_landing_and_the_follow(self):
+        src = ROOT / 'engine/aga/src'
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        land = c_body(host, 'int AW_MwscriptLandFrom(')
+        branch = land[land.index('if(e[i].effect==AW_EFFECT_COMMAND_CREATURE || e[i].effect==AW_EFFECT_COMMAND_HUMANOID){'):]
+        branch = branch[:branch.index('\n            continue;\n        }\n') + 1]
+        self.assertIn('int got=AW_CastCommandRule(e[i].effect,caster && !caster->free && (caster==sv_player || is_actor(caster)),'
+                      '\n                                   on_player,a->kind==0,mag,a->level);', branch)
+        self.assertIn('if(got<0){', branch)
+        # it lands with its duration and its caster (the pool keeps who commands), its hit shows, then the follow
+        self.assertLess(branch.index('AW_EffectsLandBy(a,e[i].effect,AW_EFFECT_NO_ARG,mag,AW_CastDuration(&e[i],&m[i]),'
+                                     'source,by)'), branch.index('if(got>0 && AW_AmbientCommandStart(target,caster)){'))
+        self.assertLess(branch.index('k++;AW_MagicHitLook(target,'), branch.index('AW_AmbientCommandStart(target,caster)'))
+        self.assertIn('if(AW_CombatActorState(target)==1)AW_CombatActorEnd(target);', branch)
+        # the Dispel's and every resistance's place: after the magnitude's roll, before the resistances
+        self.assertLess(land.index('mag=m[i].flags&AW_MGEF_NO_MAGNITUDE?1:'), land.index(branch))
+        self.assertLess(land.index(branch), land.index('if(AW_CastResistEffects(e[i].effect,&rs,&wk,&sh)){'))
+        holder = c_body(host, 'static edict_t *command_holder(edict_t *e){')
+        self.assertIn('c=AW_EffectsCommander(r,a->kind==0?AW_EFFECT_COMMAND_HUMANOID:AW_EFFECT_COMMAND_CREATURE,'
+                      '(float)a->level);', holder)
+        self.assertIn('aw_ambient_commander=command_holder;', host)
+        tick = c_body(host, 'static void npc_effects_tick(float dt){')
+        self.assertIn('if(commands_now){edict_t *by=command_holder(e);if(by)AW_AmbientCommandStart(e,by);}', tick)
+        self.assertIn('Con_Printf("Command: %lu landed and held, %lu landed below the level, %lu not valid there; '
+                      'followers: %lu started, "', c_body(host, 'void AW_MwscriptResistReport(void)'))
+
+    def test_the_package_under_the_command_waits_and_goes_on(self):
+        amb = (ROOT / 'engine/aga/src/aw_ambient.c').read_text(encoding='utf-8')
+        start = c_body(amb, 'int AW_AmbientCommandStart(edict_t *e,edict_t *by) {')
+        # no script's follow: the list stays and nothing ends (a script's AIFollow cancels both)
+        self.assertNotIn('seq_cancel(', start)
+        self.assertNotIn('package_end(', start)
+        self.assertNotIn('AW_AmbientFollow(', start)
+        self.assertIn('c->seq_n=s->seq_n;', start)
+        self.assertIn('s->travel=3;s->ended=0;s->follow_num=c->by;s->follow_hours=0;', start)
+        end = c_body(amb, 'static void command_end(command_t *c) {')
+        self.assertLess(end.index('if(s && command_runs(s,c)){'), end.index('command_package(s,c);'))
+        self.assertIn('minutes_now(&s->minutes);minutes_now(&s->follow_minutes);', end)
+        check = c_body(amb, 'static void commands_check(void) {')
+        self.assertIn('by=aw_ambient_commander?aw_ambient_commander(e):NULL;', check)
+        self.assertIn('if(!by || NUM_FOR_EDICT(by)!=c->by)command_end(c);', check)
+        self.assertIn('if(!c->lapsed && !command_runs(s,c)){c->lapsed=1;commands_lapsed++;}', check)
+        self.assertIn('commands_check();', c_body(amb, 'static void scan(edict_t *p) {'))
+        self.assertIn('commands_reset();', c_body(amb, 'static void reset_all(void) {'))
+        # a save keeps the package under it; a door with the player keeps it commanded
+        at = c_body(amb, 'static int package_at(int i,saved_pkg_t *k) {')
+        self.assertIn('if(c && command_runs(s,c)){under=*s;command_package(&under,c);s=&under;}', at)
+        self.assertIn('if(j<SLOTS || k->commanded)return 0;', at)
+        self.assertIn('else if(k->commanded)ok=AW_AmbientCommandStart(e,t);', c_body(amb, 'static void apply_saved_packages(edict_t *p) {'))
+        # its commander is never one it fights by its Fight: the player's followers (aggro)
+        self.assertIn('if((s->travel==3 || s->travel==4 || s->travel==5) && sv_player && s->follow_num==NUM_FOR_EDICT(sv_player))'
+                      'return;', c_body(amb, 'static void aggro(slot_t *s) {'))
+
+    def test_the_sounds_asked(self):
+        # their records (Morrowind.esm MGEF 118 and 119, read 2026-12-23) are of Conjuration and name no CSND, BSND,
+        # HSND or ASND: the Conjuration school's sounds through the look table's first Conjuration row (Summon, whose
+        # record names none either); the landing asks the effect's own hit by its number as it lands
+        import prepare_magic as pm
+        self.assertEqual(pm.phase_sound({'HSND': ''}, 'hit', 'conjuration'), ('conjuration hit', False))
+        self.assertEqual(pm.phase_sound({'CSND': ''}, 'cast', 'conjuration'), ('conjuration cast', False))
+        rows = dict(pm.EFFECTS)
+        self.assertNotIn(118, rows.values())
+        self.assertNotIn(119, rows.values())
+        data = json.loads((ROOT / 'docs' / 'magic-parity.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual({r['effect']: r['masters']['school'] for r in data if r['effect'] in (102, 118, 119)},
+                         {102: 'Conjuration', 118: 'Conjuration', 119: 'Conjuration'})
+
+
+AREA_BURST_HARNESS = r'''
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "quakedef.h"
+#include "aw_cast.h"
+
+/* the server's edicts: 0 the world, 1 the player, 2 to 4 and 6 and 7 actors, 5 an object (no record) */
+#define N 8
+edict_t *sv_player;
+server_t sv;
+int pr_edict_size;
+static edict_t ents[N];
+static const int actor[N]={0,0,1,1,1,0,1,1};
+static const float at[N][3]={{0,0,0},{0,50,0},{0,0,0},{8,0,0},{40,0,0},{5,0,0},{0,70,0},{200,0,0}};
+static aw_actor_t rec[N];
+static eval_t ref_value;
+static int index_of(const edict_t *e){return e?(int)(e-ents):-1;}
+eval_t *GetEdictFieldValue(edict_t *ed,char *field){int i=index_of(ed);(void)field;return i>=0 && i<N && actor[i]?&ref_value:NULL;}
+vec_t Length(vec3_t v){return (vec_t)sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);}
+/* row 1: Frost Damage 10 ft, Poison 2 ft, Fire Damage no area, all on Touch; row 2: Shock Damage 5 ft on Target;
+ * row 3: Fire Damage on Touch with no area */
+int AW_ActorSpellEffects(int spell,aw_spell_effect_t *out,int max){
+    int n=0;
+    memset(out,0,sizeof(*out)*(size_t)max);
+    if(spell==1){
+        out[0].effect=16;out[0].range=AW_RANGE_TOUCH;out[0].area=10;
+        out[1].effect=27;out[1].range=AW_RANGE_TOUCH;out[1].area=2;
+        out[2].effect=14;out[2].range=AW_RANGE_TOUCH;n=3;
+    }
+    if(spell==2){out[0].effect=15;out[0].range=AW_RANGE_TARGET;out[0].area=5;n=1;}
+    if(spell==3){out[0].effect=14;out[0].range=AW_RANGE_TOUCH;n=1;}
+    return n;
+}
+int AW_ActorMagicEffect(int index,aw_mgef_t *out){memset(out,0,sizeof(*out));(void)index;return 1;}
+aw_actor_t *AW_MwscriptActorOf(edict_t *e,int *row){int i=index_of(e);if(row)*row=-1;return i>1 && i<N && actor[i]?&rec[i]:NULL;}
+/* every landing: by whom, on whom (NULL the player), its range, source and cost, which effects */
+int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
+                        int source,int cost){
+    int i,k=0;(void)m;
+    printf("land by %d on %s",index_of(caster),target?"":"player");
+    if(target)printf("%d",index_of(target));
+    printf(" range %d source %d cost %d:",range,source,cost);
+    for(i=0;i<n;i++)if(e[i].range==range){printf(" %d",e[i].effect);k++;}
+    printf("\n");
+    return k;
+}
+int AW_MwscriptLand(edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,int source){
+    return AW_MwscriptLandFrom(NULL,target,e,m,n,range,source,-1);
+}
+int AW_MagicAreaLook(const float where[3],int mgef,float feet){
+    printf("look %d %g at %g %g %g\n",mgef,feet,where[0],where[1],where[2]);return 1;
+}
+int main(void){
+    int i;
+    pr_edict_size=(int)sizeof(edict_t);sv.edicts=ents;sv.num_edicts=N;sv_player=&ents[1];
+    for(i=0;i<N;i++){ents[i].v.origin[0]=at[i][0];ents[i].v.origin[1]=at[i][1];ents[i].v.origin[2]=at[i][2];}
+    printf("-- a trap's Touch on actor 2\n");AW_CastOn(NULL,&ents[2],1);
+    printf("-- actor 3's Touch on actor 2\n");AW_CastOn(&ents[3],&ents[2],1);
+    printf("-- a Target at once on the player\n");AW_CastOn(NULL,NULL,2);
+    printf("-- no area\n");AW_CastOn(NULL,&ents[2],3);
+    ents[4].free=1;
+    printf("-- actor 4 gone\n");AW_CastOn(NULL,&ents[2],1);
+    printf("-- end\n");
+    return 0;
+}
+'''
+
+
+class AreaBurstTests(unittest.TestCase):
+    """MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 (SPELL-EFFECTS-57): a landing's area effects burst around the one it reached.
+    OpenMW 0.53 spellcasting.cpp inflict 202-203 and explodeSpell 41-125: each effect of the range with an area shows its
+    area look and sound at the hit and lands on every actor within its own area, the caster and the one struck left
+    out, an actor reached by several getting them together; CastSpell::cast(item) 299-310 for a strike (Touch and
+    Target at once) and a round (every range on the one struck)."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_the_burst_reaches_the_others_in_each_effects_area(self):
+        import test_aga_native_source as native
+        src = ROOT / 'engine/aga/src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-burst-'))
+        try:
+            native.tree_project_version().generate_native(ROOT / 'VERSION', tmp)
+            (tmp / 'h.c').write_text(AREA_BURST_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                                    '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
+                                    '-include', str(ROOT / 'tests/aga_test_files.h'), '-I' + str(tmp), '-I' + str(src),
+                                    str(tmp / 'h.c'), str(src / 'aw_cast.c'), str(ROOT / 'tests/aga_hook_stubs.c'),
+                                    str(src / 'aw_format.c'), '-lm', '-o', str(tmp / 'h')],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], cwd=tmp, capture_output=True, text=True, check=True,
+                                 timeout=60).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        part = lambda title: out[out.index('-- ' + title) + 1:next(i for i in range(out.index('-- ' + title) + 1, len(out))
+                                                                   if out[i].startswith('-- '))]
+        # 10 ft is 53.3 map units, 2 ft 10.7: actor 3 (8 away) gets both, actor 4 (40) and the player (50) the Frost only,
+        # actor 6 (70), actor 7 (200) and the object 5 nothing; actor 2 itself was struck already
+        self.assertEqual(part('a trap\'s Touch on actor 2'), [
+            'land by -1 on 2 range 1 source 1 cost -1: 16 27 14',
+            'look 16 10 at 0 0 0', 'look 27 2 at 0 0 0',
+            'land by -1 on player range 1 source 1 cost -1: 16',
+            'land by -1 on 3 range 1 source 1 cost -1: 16 27',
+            'land by -1 on 4 range 1 source 1 cost -1: 16'])
+        # the caster is never one it reaches
+        self.assertEqual(part('actor 3\'s Touch on actor 2'), [
+            'land by 3 on 2 range 1 source 1 cost -1: 16 27 14',
+            'look 16 10 at 0 0 0', 'look 27 2 at 0 0 0',
+            'land by 3 on player range 1 source 1 cost -1: 16',
+            'land by 3 on 4 range 1 source 1 cost -1: 16'])
+        # around the player struck (0 50 0, 5 ft is 26.7): actor 6 (20 away); the player is not reached again
+        self.assertEqual(part('a Target at once on the player'), [
+            'land by -1 on player range 2 source 2 cost -1: 15',
+            'look 15 5 at 0 50 0',
+            'land by -1 on 6 range 2 source 2 cost -1: 15'])
+        # no area: the landing alone, no look
+        self.assertEqual(part('no area'), ['land by -1 on 2 range 1 source 3 cost -1: 14'])
+        self.assertEqual(part('actor 4 gone'), [
+            'land by -1 on 2 range 1 source 1 cost -1: 16 27 14',
+            'look 16 10 at 0 0 0', 'look 27 2 at 0 0 0',
+            'land by -1 on player range 1 source 1 cost -1: 16',
+            'land by -1 on 3 range 1 source 1 cost -1: 16 27'])
+
+    def test_every_landing_at_the_hit_bursts(self):
+        cast = (ROOT / 'engine/aga/src/aw_cast.c').read_text(encoding='utf-8')
+        touch = c_body(cast, 'static void touch_effects(')
+        self.assertLess(touch.index('AW_MwscriptLandFrom(sv_player,t,e,m,n,AW_RANGE_TOUCH,source,cost)'),
+                        touch.index('burst(sv_player,t,at,e,m,n,AW_RANGE_TOUCH,source,cost);'))
+        item = c_body(cast, 'static int item_cast(')
+        self.assertIn('burst(sv_player,target,at,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,src,use_cost);', item)
+        self.assertIn('burst(sv_player,target,at,mg->e,mg->m,mg->n,AW_RANGE_TARGET,src,use_cost);', item)
+        strike = c_body(cast, 'static void strike_enchant(')
+        for rng in ('TOUCH', 'TARGET'):
+            self.assertLess(strike.index('AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_%s,k,cost);' % rng),
+                            strike.index('burst(attacker,victim,at,mg.e,mg.m,mg.n,AW_RANGE_%s,k,cost);' % rng))
+        shot = c_body(cast, 'static void shot_enchant(')
+        self.assertIn('if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,src,cost)>0)landed++;\n'
+                      '            burst(shooter,victim,at,mg.e,mg.m,mg.n,k,src,cost);', shot)
+        self.assertIn('burst(caster,t,at,e,m,n,AW_RANGE_TOUCH,row,-1);', c_body(cast, 'int AW_CastActorRelease('))
+        self.assertIn('burst(NULL,t,at,e,m,n,AW_RANGE_TOUCH,row,-1);', c_body(cast, 'int AW_CastScripted('))
+        self.assertIn('burst(caster,t,at,e,m,n,AW_RANGE_TOUCH,src,cost);', c_body(cast, 'static int npc_item_cast('))
+        # a bolt bursts where it lands (area_land), so a bolt's Target is never burst twice
+        self.assertNotIn('burst(', c_body(cast, 'static void bolts_frame('))
+        self.assertNotIn('burst(', c_body(cast, 'static void launch_effects('))
+
+    def test_the_area_look_and_its_sound(self):
+        # the look plays as a landing with an area: the landing's frame plays the area sound (the effect's ASND, else its
+        # school's: Morrowind.esm Frost Damage names 'frost area', Poison and Fire Damage none, read 2026-12-23)
+        magic = (ROOT / 'engine/aga/src/aw_magic.c').read_text(encoding='utf-8')
+        look = c_body(magic, 'int AW_MagicAreaLook(const float at[3],int mgef,float feet) {')
+        self.assertIn('c->used=1;c->fx=fx;c->mode=MODE_HIT;c->start=c->land=cl.time;c->shape=-1;c->begun=1;c->landed=1;'
+                      'c->area=feet;', look)
+        self.assertNotIn('hit_actor=1', look)
+        self.assertIn('if(c->mode==MODE_TARGET || c->area>0)sound_at(c->fx,AW_MAGIC_AREA,c->where);', magic)
+        import prepare_magic as pm
+        self.assertEqual(pm.phase_sound({'ASND': 'frost area'}, 'area', 'destruction'), ('frost area', True))
+        self.assertEqual(pm.phase_sound({'ASND': ''}, 'area', 'destruction'), ('destruction area', False))
+
+
+class VampirismTests(unittest.TestCase):
+    """SPELL-EFFECTS-57: Vampirism (133) marks a vampire while its magnitude is on someone. OpenMW 0.53
+    mechanicsmanagerimp.cpp canCommitCrimeAgainst 1567 (a vampire is no crime's victim), filter.cpp 644-651 (PcVampire),
+    spellpriority.cpp rateEffect 243 (never cast by a fighter); the resistance of a disease (Resist and Weakness to
+    Common Disease). The native case is tests/aga_crime_glue_test.c (f2), run by tests/test_crime.py."""
+
+    def test_a_vampire_is_no_crimes_victim(self):
+        src = ROOT / 'engine/aga/src'
+        crime = (src / 'aw_crime.c').read_text(encoding='utf-8')
+        can = c_body(crime, 'int AW_CrimeCanCommit(edict_t *victim){')
+        self.assertIn('aw_crime_vampire && aw_crime_vampire(victim));', can)
+        self.assertIn('int (*aw_crime_vampire)(struct edict_s *e);', crime)
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        self.assertIn('static int crime_vampire(edict_t *e){return effect_magnitude_of(e,133)>0;}', host)
+        self.assertIn('aw_crime_vampire=crime_vampire;', host)
+        rules = (src / 'aw_crime_rules.c').read_text(encoding='utf-8')
+        self.assertIn('return npc && !aggressive && !engaged && !pursuing && !werewolf && !vampire;', rules)
+
+    def test_what_reads_it_already(self):
+        # guards: the dialogue's PcVampire reads it among the player's effects and always-active spells, a fighter never
+        # casts it, Resist and Weakness to Common Disease work on it
+        src = ROOT / 'engine/aga/src'
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        self.assertIn('if(fn==58 || fn==60){*out=player_has_effect(fn==58?132:133);return 1;}', host)
+        rules = (src / 'aw_cast_rules.c').read_text(encoding='utf-8')
+        self.assertIn('else if(effect==133){r=94;w=32;}', rules)
+        useless = c_body(rules, 'static int ai_useless(int e){')
+        self.assertIn(',133,', useless)
+
+    def test_the_sounds_asked(self):
+        # Morrowind.esm MGEF 133 (read 2026-12-23): Destruction, no CSND, BSND, HSND or ASND: its school's sounds
+        import prepare_magic as pm
+        self.assertEqual(pm.phase_sound({'HSND': ''}, 'hit', 'destruction'), ('destruction hit', False))
+        data = json.loads((ROOT / 'docs' / 'magic-parity.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual([r['masters']['school'] for r in data if r['effect'] == 133], ['Destruction'])
 
 
 DISPEL_HARNESS = r'''
@@ -558,7 +1090,7 @@ class DispelTests(unittest.TestCase):
         self.assertIn('int self_gone=0,gone=AW_EffectsDispel(a,mag,source,absorb_roll,plain_spell,&self_gone);', land)
         self.assertIn('if(self_gone)break;', land)
         # after the Spell Absorption (it may be absorbed first), before any resistance roll
-        self.assertLess(land.index('AW_CastAbsorbs('), land.index('AW_EffectsDispel('))
+        self.assertLess(land.index('AW_CastProtection('), land.index('AW_EffectsDispel('))
         self.assertLess(land.index('AW_EffectsDispel('), land.index('AW_CastResistEffects('))
         self.assertIn('static int plain_spell(int source){int type=-1;return AW_ActorSpellInfo(source,&type,NULL,0,NULL) && '
                       'type==AW_SPELL_TYPE_SPELL;}', host)
@@ -1294,7 +1826,8 @@ class BoundItemTests(unittest.TestCase):
         self.assertIn('if(bound_rows[i]>=0)AW_ActorBoundItem(bound_rows[i]);', c_body(host, 'static int bound_row('))
         # the weapon: a bound weapon the record holds goes into the hand whatever it rates; a bound bow only with arrows;
         # the rating of the rest only when there is none
-        rerate = c_body(combat, 'static void rerate(slot_t *s,edict_t *p) {')
+        # ACTOR-FIGHT-WEAPON-NEVER-RERATED-69: the weighing and the take-up are two parts since v0.0.76
+        rerate = c_body(combat, 'static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {') + c_body(combat, 'static void weapons_take(slot_t *s,const weigh_t *w,int decided) {')
         held = ('if(equipped[i] && counts[i]>0 && AW_ActorIsBoundItem(items[i]) && AW_ActorItem(items[i],&it) && '
                 'it.kind==AWK_WEAPON &&')
         self.assertIn(held, rerate)

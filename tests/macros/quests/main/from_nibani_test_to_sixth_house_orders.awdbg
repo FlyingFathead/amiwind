@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save nibani_test: back to Caius in Balmora, his very tough assignment answered cautiously twice, then the Sixth House base near Gnaar Mok and its report, kept over sixth_house_orders
+#% title: Nibani's test to Sixth House
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

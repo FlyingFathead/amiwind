@@ -569,7 +569,7 @@
    ],
    "group": "Container",
    "state": "vm",
-   "amiwind": "the MWScript host (aw_mwhost.c the inventory's equip (the player only)), on any reference by id-> or the console target"
+   "amiwind": "the MWScript host (aw_mwhost.c the inventory window's use: the item script's PCSkipEquip and OnPCEquip, the item's up sound (the player only)), on any reference by id-> or the console target"
   },
   {
    "name": "explodespell",

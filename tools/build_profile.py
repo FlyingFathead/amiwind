@@ -4,8 +4,9 @@
 Always on and cheap. The builder runs each stage through a small wrapper
 (`build_profile.py _stage`) that measures the stage and every child it waits
 for (wall time, user and system CPU, largest process, block I/O). A sampling
-thread in the builder records the CPU use of every running stage's process tree
-about once per second. Long stages can time named sections with
+thread in the builder records the CPU use and the read and write rates of every
+running stage's process tree about once per second (counters only: it reads
+/proc and the cgroup files, never a test file). Long stages can time named sections with
 `build_profile.section('name')` (context manager or decorator) or with the
 table-driven `instrument(stage)`; sections cost nothing unless the builder set
 AMIWIND_PROFILE_SECTIONS for that stage.
@@ -49,6 +50,16 @@ SECTIONS_ENV = 'AMIWIND_PROFILE_SECTIONS'
 SWITCH_ENV = 'AMIWIND_BUILD_PROFILE'
 INTERVAL_ENV = 'AMIWIND_PROFILE_INTERVAL'
 DEFAULT_INTERVAL = 1.0
+# The sampler's read and write rates per sample (TOOLKIT-DISK-IO-MONITOR-76): on unless AMIWIND_PROFILE_IO=off. Each
+# sample reads /proc/PID/io of every process the CPU walk already visits and the cgroup's io.stat once; the cost is
+# measured and written into the profile (overhead.sampler_io_cpu_seconds).
+IO_ENV = 'AMIWIND_PROFILE_IO'
+# The timeline's I/O series, bytes per second since the previous sample: 'disk' = block devices (the cgroup's io.stat:
+# volumes and the machine's disks, never a file share); 'file' = every byte the stages' processes read or wrote
+# (rchar/wchar: files on volumes and on a file share, page cache hits, pipes); 'storage' = bytes the stages' processes
+# had fetched for the page cache or sent to be stored (read_bytes/write_bytes: a disk or a file share).
+IO_SERIES = ('disk_read_bps', 'disk_write_bps', 'file_read_bps', 'file_write_bps', 'storage_read_bps',
+             'storage_write_bps')
 IDLE_SHARE = 0.5          # a stage using less than half its job budget ...
 IDLE_SECONDS = 60.0       # ... for longer than this is reported
 REGRESSION_SHARE = 0.10   # compare: slower by more than 10 % ...
@@ -115,6 +126,29 @@ def read_cgroup_io():
                     written += int(value)
         return {'read_bytes': read, 'write_bytes': written}
     except (OSError, ValueError):
+        return None
+
+
+def io_enabled():
+    """The sampler reads the I/O counters unless AMIWIND_PROFILE_IO=off."""
+    return os.environ.get(IO_ENV, 'on').strip().lower() not in ('0', 'off', 'no', 'false')
+
+
+def proc_io_counters(pid):
+    """(read_bytes, write_bytes, rchar, wchar) of one process from /proc/PID/io: its own I/O plus that of the children
+    it already waited for. None when the process is gone or its counters are not readable (another user's process)."""
+    try:
+        with open(f'/proc/{pid}/io', 'rb') as stream:
+            fields = stream.read().split()
+    except OSError:
+        return None
+    try:
+        if fields[0] == b'rchar:' and fields[2] == b'wchar:' and fields[8] == b'read_bytes:' \
+                and fields[10] == b'write_bytes:':
+            return int(fields[9]), int(fields[11]), int(fields[1]), int(fields[3])
+        rows = dict(zip(fields[0::2], fields[1::2]))
+        return int(rows[b'read_bytes:']), int(rows[b'write_bytes:']), int(rows[b'rchar:']), int(rows[b'wchar:'])
+    except (IndexError, KeyError, ValueError):
         return None
 
 
@@ -220,14 +254,22 @@ def all_parents():
     return parents
 
 
-def tree_usage(root, parents=None):
+def tree_usage(root, parents=None, io=None):
     """(cpu seconds, summed rss bytes, process count) of ROOT and its live descendants.
 
     Each process contributes its own CPU plus that of the children it has
     already waited for (cutime/cstime), so every finished process is counted
     exactly once, in the parent that reaped it.
+
+    IO, when given, is a list filled in the same walk: [read_bytes, write_bytes,
+    rchar, wchar] summed over the same processes from /proc/PID/io (the same rule:
+    a finished process is counted once, in the parent that reaped it), then the
+    number of processes whose counters were not readable and the thread CPU
+    seconds the I/O reads took (added to what the list held).
     """
     ticks = rss = count = 0
+    if io is not None:
+        io[:] = [0, 0, 0, 0, 0, io[5] if len(io) > 5 else 0.0]
     pending = [root]
     seen = set()
     while pending:
@@ -241,12 +283,21 @@ def tree_usage(root, parents=None):
         ticks += stat[0]
         rss += stat[1]
         count += 1
+        if io is not None:
+            began = time.thread_time()
+            counters = proc_io_counters(pid)
+            if counters is None:
+                io[4] += 1
+            else:
+                for index in range(4):
+                    io[index] += counters[index]
+            io[5] += time.thread_time() - began
         if parents is not None:
             children = [child for child, parent in parents.items() if parent == pid]
         else:
             children = proc_children(pid)
             if children is None:
-                return tree_usage(root, all_parents())
+                return tree_usage(root, all_parents(), io)
         pending.extend(children)
     return ticks / CLOCK_TICKS, rss, count
 
@@ -766,7 +817,9 @@ INSTRUMENT = {
         'write_room_batch_links', 'write_world_doors', 'tp_places_lut:image_rooms', 'path_grid_lut:image_step',
         'town_interiors:door_mesh_bounds', 'world_doors:apply', 'prepare_travel:write',
         'intervention_markers:image_step', 'actor_spec_check:stage', 'actor_spec_check:records_report',
-        'build_parallel:ordered_map', 'build_parallel:completed_map'),
+        'build_parallel:ordered_map', 'build_parallel:completed_map',
+        # the script browser's catalogue and the library files it ships (DBG-SCRIPT-MENU-PLAYTHROUGH-76)
+        'stage_script_catalogue'),
     'build_aga census': (
         'asset_census:scan_meshes', 'asset_census:collect_placements', 'asset_census:variant_table',
         'asset_census:simulate_cache', 'build_parallel:ordered_map', 'build_parallel:completed_map'),
@@ -1031,8 +1084,11 @@ def stage_main(argv):
 # --------------------------------------------------------------------------
 # Sampler thread (in the builder)
 
+STAGE_IO_KEYS = ('storage_read_bps', 'storage_write_bps', 'file_read_bps', 'file_write_bps')
+
+
 class Sampler(threading.Thread):
-    def __init__(self, interval, start):
+    def __init__(self, interval, start, io=None):
         super().__init__(name='build-profile-sampler', daemon=True)
         self.interval = interval
         self.origin = start
@@ -1049,6 +1105,17 @@ class Sampler(threading.Thread):
         self.host = []        # machine CPU busy share (0..1) per sample, /proc/stat
         self.host_last = None
         self.cpus = host_cpus()
+        # read and write rates (TOOLKIT-DISK-IO-MONITOR-76): bytes per second since the previous sample, IO_SERIES
+        self.io = io_enabled() if io is None else bool(io)
+        self.series = {key: [] for key in IO_SERIES}
+        self.io_last = {}     # stage -> (time, [read_bytes, write_bytes, rchar, wchar]) of its tree, never going down
+        self.cgroup_io_last = None
+        self.io_measured = False   # a stage's counters were read at least once
+        self.disk_measured = False  # the cgroup's io.stat was read twice
+        self.stage_io_now = {}  # running stage -> [time, storage read, storage write, file read, file write] (latest)
+        self.io_peak = {}       # stage -> {STAGE_IO_KEYS key: [time, bytes per second]}
+        self.io_seconds = 0.0   # thread CPU seconds the I/O reads took (part of cpu_seconds)
+        self.unreadable = 0     # most processes of one tree whose counters could not be read in one sample
 
     def add(self, stage, pid):
         with self.lock:
@@ -1057,6 +1124,8 @@ class Sampler(threading.Thread):
     def remove(self, stage):
         with self.lock:
             self.active.pop(stage, None)
+            self.stage_io_now.pop(stage, None)
+            self.io_last.pop(stage, None)
 
     def run(self):
         while not self.stop_event.wait(self.interval):
@@ -1073,10 +1142,17 @@ class Sampler(threading.Thread):
             active = dict(self.active)
         index = len(self.times)
         total = 0.0
+        rates = [0.0, 0.0, 0.0, 0.0] if self.io else None   # STAGE_IO_KEYS summed over the stages
         for stage, pid in active.items():
-            cpu, rss, count = tree_usage(pid)
+            io = [0, 0, 0, 0, 0, 0.0] if self.io else None
+            cpu, rss, count = tree_usage(pid, io=io) if io is not None else tree_usage(pid)
             if count == 0:
                 continue
+            if io is not None:
+                self.io_seconds += io[5]
+                self.unreadable = max(self.unreadable, io[4])
+                if count > io[4]:
+                    self._stage_io(stage, now, io[:4], rates)
             previous = self.last.get(stage)
             # The tree's CPU never really goes down: a dip is a child that ended between the walk's reads (or
             # before its parent reaped it). Keeping the higher baseline stops the reaped child's CPU, already
@@ -1100,11 +1176,92 @@ class Sampler(threading.Thread):
         if host is not None:
             self.host_last = host
         self.host.append(busy)
+        if self.io:
+            self._build_io(now, rates)
         self.times.append(round(now - self.origin, 3))
         self.total.append(round(total, 3))
         self.cgroup.append(cgroup_cores)
         self.memory.append(read_cgroup_memory())
         self.samples += 1
+
+    def _stage_io(self, stage, now, counters, rates):
+        """One stage tree's read and write rates since its previous sample, added to RATES (STAGE_IO_KEYS order). The
+        tree's counters never really go down: a dip is a child that ended between the walk's reads (or before its
+        parent reaped it); the higher baseline stops its bytes, sampled while it ran, from being counted twice when
+        they show up in the parent's counters (the CPU rule above)."""
+        before = self.io_last.get(stage)
+        kept = list(counters) if before is None else [max(a, b) for a, b in zip(counters, before[1])]
+        self.io_last[stage] = (now, kept)
+        self.io_measured = True
+        if before is None or now <= before[0]:
+            return
+        span = now - before[0]
+        at = round(now - self.origin, 3)
+        stage_rates = [(a - b) / span for a, b in zip(kept, before[1])]
+        for position, value in enumerate(stage_rates):
+            rates[position] += value
+        self.stage_io_now[stage] = [at] + [round(value) for value in stage_rates]
+        peaks = self.io_peak.setdefault(stage, {})
+        for key, value in zip(STAGE_IO_KEYS, stage_rates):
+            if value > 0 and value > peaks.get(key, (0, 0))[1]:
+                peaks[key] = [round(at, 1), round(value)]
+
+    def _build_io(self, now, rates):
+        """The sample's I/O series: the stages' summed rates and the container's block device rates (cgroup io.stat,
+        None until it was read twice or where there is none)."""
+        for key, value in zip(STAGE_IO_KEYS, rates):
+            self.series[key].append(round(value))
+        block, disk = read_cgroup_io(), (None, None)
+        last = self.cgroup_io_last
+        if block is not None and last is not None and now > last[0]:
+            span = now - last[0]
+            disk = (round(max(0, block['read_bytes'] - last[1]['read_bytes']) / span),
+                    round(max(0, block['write_bytes'] - last[1]['write_bytes']) / span))
+            self.disk_measured = True
+        if block is not None:
+            self.cgroup_io_last = (now, block)
+        self.series['disk_read_bps'].append(disk[0])
+        self.series['disk_write_bps'].append(disk[1])
+
+    def io_timeline(self):
+        """The timeline's I/O keys (IO_SERIES, io_source, disk_source), or {} when the sampler read no I/O."""
+        if not self.io or not (self.io_measured or self.disk_measured):
+            return {}
+        out = {'io_source': 'proc' if self.io_measured else None}
+        for key in STAGE_IO_KEYS:
+            out[key] = self.series[key] if self.io_measured else None
+        if self.disk_measured:
+            out.update(disk_read_bps=self.series['disk_read_bps'], disk_write_bps=self.series['disk_write_bps'],
+                       disk_source='cgroup')
+        else:   # no cgroup io.stat (not in a container): the processes' storage bytes stand in, marked so
+            out.update(disk_read_bps=out['storage_read_bps'], disk_write_bps=out['storage_write_bps'],
+                       disk_source='processes')
+        return out
+
+    def io_now(self, window=5.0):
+        """The build's read and write rates over its last WINDOW seconds (mean of those samples, IO_SERIES keys) and the
+        latest rates of every running stage's process tree ('stages': {name: {'at', STAGE_IO_KEYS}}), for
+        build-progress.json; None when the sampler reads no I/O."""
+        if not self.io or not (self.io_measured or self.disk_measured):
+            return None
+        with self.lock:
+            stages = {name: list(row) for name, row in self.stage_io_now.items() if name in self.active}
+        times = self.times[:]
+        if not times:
+            return None
+        first = len(times) - 1
+        while first > 0 and times[first - 1] >= times[-1] - window:
+            first -= 1
+        out = {'window_seconds': window,
+               'disk_source': 'cgroup' if self.disk_measured else 'processes' if self.io_measured else None}
+        for key in IO_SERIES:
+            source = key
+            if key.startswith('disk_') and not self.disk_measured:
+                source = key.replace('disk_', 'storage_')
+            values = [v for v in self.series[source][first:len(times)] if v is not None]
+            out[key] = round(sum(values) / len(values)) if values else None
+        out['stages'] = {name: dict(zip(('at',) + STAGE_IO_KEYS, row)) for name, row in stages.items()}
+        return out
 
     def stop(self):
         self.stop_event.set()
@@ -1118,7 +1275,8 @@ class Sampler(threading.Thread):
                 'memory_limit_bytes': memory_limit_bytes(),
                 'host_cpus': self.cpus,
                 'host_busy': self.host if any(v is not None for v in self.host) else None,
-                'stages': {name: [[row[0], row[1]] for row in rows] for name, rows in self.stages.items()}}
+                'stages': {name: [[row[0], row[1]] for row in rows] for name, rows in self.stages.items()},
+                **self.io_timeline()}
 
 
 # --------------------------------------------------------------------------
@@ -1443,6 +1601,9 @@ class Session:
                 row['cores_avg'] = round(row['cpu'] / row['wall'], 2)
             if self.sampler and name in self.sampler.peak_rss:
                 row['peak_tree_rss_bytes'] = self.sampler.peak_rss[name]
+            if self.sampler and self.sampler.io_peak.get(name):
+                # the stage tree's highest read and write rates in one sample: {key: [seconds into the build, bytes/s]}
+                row['io_peak'] = self.sampler.io_peak[name]
             if stage.get('manifest_seconds') is not None:
                 row['manifest_seconds'] = stage['manifest_seconds']
             sections = read_sections(stage['sections'])
@@ -1476,8 +1637,16 @@ class Session:
         overhead = {'wrapper_cpu_seconds': round(wrapper, 3),
                     'manifest_seconds': round(sum(row.get('manifest_seconds', 0) for row in stages), 3)}
         if self.sampler:
-            overhead.update(sampler_cpu_seconds=round(self.sampler.cpu_seconds, 4), sampler_samples=self.sampler.samples,
-                            sampler_share_of_one_core=round(self.sampler.cpu_seconds / wall, 6) if wall > 0 else None)
+            samples = self.sampler.samples
+            overhead.update(sampler_cpu_seconds=round(self.sampler.cpu_seconds, 4), sampler_samples=samples,
+                            sampler_share_of_one_core=round(self.sampler.cpu_seconds / wall, 6) if wall > 0 else None,
+                            # the sampler's own cost per sample, and the part of it the I/O counters took
+                            # (TOOLKIT-DISK-IO-MONITOR-76)
+                            sampler_cpu_per_sample_seconds=round(self.sampler.cpu_seconds / samples, 6) if samples else None,
+                            sampler_io=self.sampler.io,
+                            sampler_io_cpu_seconds=round(self.sampler.io_seconds, 4),
+                            sampler_io_cpu_per_sample_seconds=round(self.sampler.io_seconds / samples, 6) if samples else None,
+                            sampler_unreadable_processes=self.sampler.unreadable)
         return {'schema': SCHEMA, 'run': str(self.run), 'version': receipt.get('runtime_version'),
                 'status': receipt.get('status'), 'started_at': self.started_at,
                 'wall_seconds': round(wall, 3), 'budget': self.budget,
@@ -2129,6 +2298,10 @@ def report_lines(profile, comparison=None, top=10):
         lines.append(f"Profiler overhead: sampler {overhead['sampler_cpu_seconds']:.3f}s CPU over {overhead.get('sampler_samples')} samples "
                      f"({100 * (overhead.get('sampler_share_of_one_core') or 0):.3f} % of one core), wrappers "
                      f"{overhead.get('wrapper_cpu_seconds', 0):.3f}s, output manifests {overhead.get('manifest_seconds', 0):.1f}s")
+        if overhead.get('sampler_cpu_per_sample_seconds') is not None:
+            lines.append(f"Sampler per sample: {1000 * overhead['sampler_cpu_per_sample_seconds']:.3f} ms CPU, of which the "
+                         f"I/O counters {1000 * (overhead.get('sampler_io_cpu_per_sample_seconds') or 0):.3f} ms"
+                         + ('' if overhead.get('sampler_io') else ' (I/O counters off)'))
     lines.append('')
     header = f"{'#':>3} {'stage':<24}{'start':>8}{'wall':>9}{'cpu':>9}{'cores':>7}{'jobs':>6}{'peak RSS':>11}{'read':>11}{'written':>11}  note"
     lines.append(header)
@@ -3142,6 +3315,7 @@ STAGE_CACHES = {
     'balmora': ('image-passes/town-region',),
     'balmora-interiors': ('image-passes/interior-room',),
     'chim-room-batches': ('image-passes/interior-room-chim',),
+    'npcs': ('image-passes/npc-scene-actor',),
 }
 
 

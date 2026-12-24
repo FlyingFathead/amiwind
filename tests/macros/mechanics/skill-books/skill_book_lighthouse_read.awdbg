@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A skill book read for the first time raises its skill: The Wraith's Wedding Dowry in the Seyda Neen lighthouse takes Unarmored from 15 to 16
+#% title: Read a skill book
 #% feature: skill-books
 #% register: none
 #% todo: MACRO-LIBRARY-73

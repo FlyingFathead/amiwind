@@ -413,5 +413,44 @@ class ReportTests(unittest.TestCase):
         self.assertIn('"verdict": "PASSED"', buf.getvalue())
 
 
+    def test_the_segment_tables_give_each_row_its_frames_and_blows(self):
+        """PLAYTHROUGH-REPORT-FILES-73: the frame and combat tables of dbg logtofile (engine/aga/src/aw_shotlog.c, as
+        the session brings the game folder's logs/ out into game-logs/) give the run's rows their figures; a run
+        without them leaves the columns empty and the summary says so."""
+        r = self.make_pass()
+        seg = r / 'game-logs' / 'gym__tour_movement'
+        seg.mkdir(parents=True)
+        (seg / 'frames.csv').write_text(
+            'second,game_time,map,cell,local_x,local_y,local_z,facing,tilt,frames,fps,mean_frame_ms,worst_frame_ms,'
+            'heap_used_bytes,free_fast_bytes\n'
+            '1.00,16.8.427 09:05,seyda,CELL -2 -9,266,36,74,045,0,20,20.0,50.0,80.0,1024,9000000\n'
+            '2.00,16.8.427 09:05,seyda,CELL -2 -9,300,40,74,045,0,10,10.0,100.0,400.0,1024,9000000\n'
+            '3.00,16.8.427 09:06,gym,"INT 12 Gym, Ring",-60,80,17,090,0,30,30.0,33.3,40.0,1024,9000000\n',
+            encoding='utf-8')
+        (seg / 'combat.csv').write_text(
+            'second,game_time,map,local_x,local_y,local_z,attacker,target,attack,outcome,critical,knockdown,damage,'
+            'damage_to,chance,roll,target_fatigue,target_fatigue_max,target_health,target_health_max,target_state\n'
+            '2.10,16.8.427 09:05,gym,-60,80,17,You,Gym partner,chop,hit,0,0,7.5,health,70,12,30,60,23,40,standing\n'
+            '2.40,16.8.427 09:05,gym,-60,80,17,Gym partner,you,slash,miss,0,0,0.0,,40,77,,,,,\n'
+            '2.70,16.8.427 09:05,gym,-60,80,17,Gym partner,you,thrust,hit,0,1,4.0,health,40,10,,,,,\n'
+            '2.90,16.8.427 09:05,gym,-60,80,17,You,Gym partner,,down,,,,,,,,,,,\n', encoding='utf-8')
+        bare = self.make_failure()
+        rows, runs, results, missing = pr.report([str(self.runs.base)])
+        row = next(x for x in rows if x['run'] == str(r))
+        self.assertEqual(row['fps_mean'], '%.1f' % (60 / (20 * .05 + 10 * .1 + 30 * .0333)))
+        self.assertEqual((row['fps_min'], row['worst_frame_ms']), ('10.0', '400.0'))
+        self.assertEqual(row['slowest_second'], 'second 2.00 of gym__tour_movement: map seyda, cell CELL -2 -9, local '
+                                                '300 40 74, facing 045, tilt 0, game time 16.8.427 09:05')
+        self.assertEqual((row['blows'], row['hits'], row['damage_dealt'], row['damage_taken']), (3, 2, '7.5', '4.0'))
+        other = next(x for x in rows if x['run'] == str(bare))
+        self.assertEqual([other[c] for c in pr.TABLE_COLUMNS], [''] * len(pr.TABLE_COLUMNS))
+        text = pr.summary(rows, runs, results, missing)
+        self.assertIn('  frames: %s fps over the run, the slowest second 10.0 fps; the longest frame 400.0 ms at second '
+                      '2.00 of gym__tour_movement' % row['fps_mean'], text)
+        self.assertIn('  combat: 3 blows, 2 landed; 7.5 health dealt by the player, 4.0 taken', text)
+        self.assertIn('  frames: no segment tables', text)
+        listed = list(csv.DictReader(io.StringIO(pr.csv_text(rows))))
+        self.assertEqual(next(x for x in listed if x['run'] == str(r))['fps_min'], '10.0')
+
 if __name__ == '__main__':
     unittest.main()

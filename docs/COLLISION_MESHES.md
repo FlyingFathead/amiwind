@@ -1,6 +1,6 @@
 # Morrowind collision meshes: where they are and how AmiWind uses them
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -452,8 +452,33 @@ The rest of the path:
     open: the Dwemer entrance `ex_dwrv_enter00` round the Heart's sphere and round Akulakhan's Chamber's revolving
     drum closed both ways out of the end of the main quest (FIRST-KILL-SPHERES-STILL-BLOCK-72). Each row records what was
     measured; the room roof rule, the standing-room and underside rules and finer split tolerances were measured on it
-    and still closed the passage. Applied in the CHIM rooms stage, keyed per mesh: only a listed mesh's model and the
-    rooms that place it change;
+    and still closed the passage. Since v0.0.76 the Dwemer bridge `ex_dwrv_bridge10` too: the hull of its deck and the
+    raised curbs on either side filled the channel between them up to 29.5 units over the deck, so the ramp up onto the
+    bridge in Arkngthand's Hall of Centrifuge met a wall instead of the deck and the walk to the door beyond it found no
+    way; the room roof rule left a piece 16 units over the deck there. Also since v0.0.76, from the room roof survey
+    (ROOM-X-MESH-ROOF-SURVEY-48), the Dwemer ruin `ex_dwrv_ruin00`, whose pieces left most of its floor without a
+    piece under it, so the standing box fell through it (at 480, 1,054 and 897 floor points 4 units apart in
+    Arkngthand's Hall of Centrifuge and Deep Ore Passage and in Mudan Grotto), and the rope bridge `ex_ropebridge_01`,
+    whose pieces covered its deck, so the box met a wall on about two thirds of it in Zainsipilu and Sargon. Applied
+    in the CHIM rooms stage, keyed per
+    mesh: only a listed mesh's model and the rooms that place it change;
+  - CHIM rooms, the room roof rule (since v0.0.48, for the meshes of `config/collision-room-roof.json`;
+    [ROOM-PYLON-ROOF-48](bugs/ROOM-PYLON-ROOF-48.md)): a listed exterior mesh placed in a room has each convex piece
+    that stands more than a step over a walkable face of its own triangles made the authored plates of those
+    triangles, with exact standing bevels (`mesh_geometry.roof_plates`). Since v0.0.76 each piece is judged against
+    every walkable face of its mesh as well (`tools/room_roof.py`): a piece also becomes plates when it takes the
+    standing room the authored triangles leave over a floor of the mesh, from a step over the floor up to the standing
+    box's height, more than 2 units (8 original units, the converter's split tolerance) deep. The rule judged by a
+    piece's own faces misses a piece made of other faces: measured on the Dwemer bridge `ex_dwrv_bridge10` with the
+    rule's profile and its plates row taken out, two pieces of its underside, a side and a curb's end face, with no
+    walkable face of their own, stood 14.9 and 24.4 units over the deck at the bridge's end, and in Arkngthand's Hall of
+    Centrifuge the standing box coming up the ramp stood 16 units over the deck on them. Judged against the whole mesh,
+    7 of its 22 pieces become plates instead of 5, the box stands on the deck within 0.21 units of where the authored
+    plates hold it, and the walk from the ramp to the door beyond the bridge is found as with the plates; its room
+    model is 58,552 bytes against 55,764 with the rule before and 187,584 as plates. The rule runs in its own unit
+    kind (`mesh-roof`), so only the listed meshes' units and the rooms that place them are built again. The `rule`
+    text of `config/collision-room-roof.json` describes the own-face test only; the test against the mesh's floors
+    lives in `tools/room_roof.py`;
   - plates when the convex fill closes more than a step (`surface_collision_beyond`,
     exterior `x/` models of converted towns);
   - CHIM models (since v0.0.54, DOOR-USE-COLLISION-FILLED-53): a convex piece may not fill the room a player stands

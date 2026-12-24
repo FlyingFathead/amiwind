@@ -1,0 +1,47 @@
+#% macro 1
+#% what: A Royal Guard of the Reception Area walked to, his disposition raised to 40 on the Persuasion window, asked about the Dark Brotherhood (TR_DBAttack 100)
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rid3587e40b7 interior tribunal cell "Mournhold, Royal Palace: Reception Area" local -62.2 187.6 -25.8 facing 0 tilt 0 ref 25593 object guard_helseth
+#% expect: map rid3587e40b7; journal TR_DBAttack = 100; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage royalguard of quests/tribunal/from_db_guard_word_to_mournhold. What the master says
+# (Tribunal.esm, DIAL "Dark Brotherhood"): INFO 1969313694195622814 (speaker class Guard in a cell of Mournhold,
+# disposition 40, no condition): Journal TR_DBAttack 100, the quest's end; below 40 the next row (INFO
+# 2063281643195811127, no journal) answers instead. The guard: NPC guard_helseth (Tribunal.esm reference 25593, the
+# game's reference 4219897, a Dark Elf, class Guard, faction Royal Guard rank 0, disposition 40, wander 1000). His
+# disposition toward the character as the engine works it out (tools/dialogue_lut.py derived_disposition with the
+# masters' settings and reactions, an estimate from the records, not read in play): 40, less 10 for Personality 30,
+# more 9 for the Royal Guard's reaction 2 to the Blades at rank 1: 39; 34 with a weapon drawn. So the weapon is put away
+# and the disposition raised first on the game's own Persuasion window, by bribes of 10 until it reaches 40 (the window
+# takes the gold only on success), the purse read before and after. The topic is known from Apelles Matius's answers.
+echo ladder royalguard: a Royal Guard in the Reception Area persuaded to 40 and asked about the Dark Brotherhood, the index 100
+waitfor alive "guard_helseth" timeout 30
+assert map rid3587e40b7
+assert journal TR_DBAttack = 60
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg interact ref 4219897 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+player->getitemcount gold_001
+dbg autodialogue guided persuade:bribe10 until 40 max 10
+waitfor line "Autodialogue: done" timeout 300
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided topic:dark_brotherhood
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal TR_DBAttack = 100 timeout 10
+player->getitemcount gold_001
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

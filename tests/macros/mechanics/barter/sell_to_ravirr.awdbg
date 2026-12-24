@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A sale played in the Barter window: two diamonds sold to Ra'Virr in Balmora with dbg barter sell, the window's own keys at the price his window offers, the gold read before and after
+#% title: Sell diamonds to Ra'Virr
 #% feature: barter
 #% register: none
 #% todo: DBG-BARTER-SELL-BY-SCRIPT-75

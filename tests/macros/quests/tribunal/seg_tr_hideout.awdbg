@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The walk in Old Mournhold's Manor District to the first hideout marker until its script finds the player near and writes TR_DBHunt 1, a fight on the way fought first
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 384.1 -70.2 190.7 facing 0 tilt 0 ref 24794 object active_dbhideout
+#% expect: map ri4dd2560bad; journal TR_DBHunt = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage hideout of quests/tribunal/from_mournhold_arrived_to_db_hideout, a stage of kind near
+# (tools/quest_ladder.py stage_near). What the master says (Tribunal.esm ACTI active_dbhideout, script dbHideoutScript):
+# once, while TR_DBHunt is below 1 and TR_DBAttack at 100 or more, GetDistance Player at most 512: Journal TR_DBHunt 1.
+# The marker 24794 stands at 1536.3 -280.7 762.9 in the master (local 384.1 -70.2 190.7), about 1400 units from the
+# arrival by the Bazaar Sewers' door; the walk goes over the room's path grid to its point 21 at 1752 -290 787 (local
+# 438 -72.5 196.8), 217 units from the marker, and the index is then waited for. Nothing of the run writes the journal.
+echo ladder hideout: the walk in the Manor District to the hideout marker active_dbhideout, reference 24794, until dbHideoutScript writes TR_DBHunt 1
+assert map ri4dd2560bad
+assert journal TR_DBHunt = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point 438 -73 197 walk path
+waitfor line "goto: done" timeout 300
+waitfor journal TR_DBHunt = 1 timeout 30
+dbg screenshot tr3-db-hideout
+assert health > 0

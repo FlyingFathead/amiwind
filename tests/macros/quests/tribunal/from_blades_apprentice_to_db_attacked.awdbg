@@ -1,0 +1,40 @@
+#% macro 1
+#% what: From the save blades_apprentice: Caius's bed rested in until Tribunal's assassin comes, the assassin fought (TR_DBAttack 10), his body emptied and his dart read (20), kept over db_attacked
+#% title: Dark Brotherhood attack
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save blades_apprentice from quests/main/from_sharn_notes_to_blades_apprentice
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 facing 264 tilt 0 ref 57329 object "active_de_p_bed_04"
+#% expect: map bmcaius; journal TR_DBAttack >= 10; health > 0
+#% budget: 9600
+#% last-pass: unrecorded
+#% saves: db_attacked
+#% end
+# STORYLINE-SMOKE-STACK-73: rung 0 of the Tribunal main quest's ladder (tools/quest_ladder.py QUESTS, the Tribunal
+# section; tests/macros/README.md, "Quest runs"). The quest begins with no conversation: Tribunal.esm's global script
+# dbattackScript rolls once a sleep, anywhere but the Census and Excise Office, while TR_dbAttack is below 50. Below
+# level 4 its chance is 20 in 100, less 10 for each attack before; met, it wakes the sleeper (WakeUpPC), shows a timed
+# notice with no buttons and places db_assassin1b (a Dark Elf assassin of level 1, Dark Brotherhood armour, a silver
+# dagger and one ebony dart) 128 units from the player, who attacks at once (db_assassinScript: SetFight 100 and
+# StartCombat Player within 256 units). His death writes TR_DBAttack 10; his dart, once carried, writes 20.
+# The start: the save blades_apprentice of the base game's ladder (rung 7, quests/main/from_sharn_notes_to_blades_apprentice):
+# Caius's house, level 1, the Blades' scrolls carried, no rest taken by any rung before it, so TR_DBAttack is 0 and the
+# chance is the full 20. A level 1 character with the gear the rungs before it leave fights a level 1 assassin; the
+# automatic healing at 50 that the start segment turns on keeps the run going through the fight, as in every rung. The rest is in Caius's bed, reference 57329,
+# which has no owner (his house forbids sleeping on the floor). A rest the roll does not end (a full night, or the
+# first dream's box, which the handler answers) is taken again, at most 30 times: with 20 in 100 a sleep, 30 rests
+# leave about one run in 800 without the attack, which fails at the until's end by name. Nothing here is a teleport,
+# a given item or a forced target: the bed and the body are walked to on the house's path grid (the waypoint shortcut).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+call quests/main/seg_from_blades_apprentice
+call quests/tribunal/seg_db_ambush
+call quests/tribunal/seg_db_assassin
+call quests/tribunal/seg_db_dart
+call quests/tribunal/seg_kept_db_attacked
+call quests/main/seg_end

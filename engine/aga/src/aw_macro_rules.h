@@ -23,6 +23,12 @@
 #define AW_MACRO_F_KEYS 2      /* a frame: u8 count, then per event u8 key, u8 down */
 #define AW_MACRO_F_LINE 4      /* a frame: u16 length and the command lines that came in it (a plain recording) */
 #define AW_MACRO_F_STEP 8      /* NO frame: a console command kept as a macro's step: u16 length and its text */
+/* a frame (GAME-RECORDER-61, the mouse in windows): u8 count (1..AW_MACRO_MICE), then per move u8 the number of the
+ * frame's key events that came before it, i16 dx, i16 dy (the mouse's own deltas, in_amiga.c IN_AWMouseEvent); after
+ * the keys, before the command lines. A frame without a move has no such part: a recording without one is the stream
+ * it was before */
+#define AW_MACRO_F_MOUSE 16
+#define AW_MACRO_MICE 32       /* mouse moves one frame keeps */
 #define AW_MACRO_FRAME_UNIT 10000.0   /* a frame's length in 1/10000 s */
 #define AW_MACRO_EVENTS 32     /* key events one frame keeps */
 #define AW_MACRO_LINE 1024     /* command text one record keeps */
@@ -72,6 +78,7 @@ typedef struct {
     int flags;unsigned dt;             /* a frame's flags and length (AW_MACRO_FRAME_UNIT) */
     short move[3],angle[3];
     int keys;unsigned char key[AW_MACRO_EVENTS][2];
+    int mice;short mouse[AW_MACRO_MICE][3];   /* F_MOUSE: per move the key events before it, dx, dy */
     int line;char text[AW_MACRO_LINE+1];   /* a frame's command lines (F_LINE) or a step's text, and its length */
 } aw_macro_record_t;
 /* The record at P (LEFT bytes) into R: its bytes; 0 when the stream ends inside it or it is damaged. */

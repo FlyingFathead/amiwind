@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Persons start dressed as the original dresses them: Hrisskar Flat-Foot wears the Imperial shield his fight sheet leaves out, Dranas Dradas his clothes, not the bonemold his sheet names
+#% title: Persons dressed as original
 #% feature: npc-placement
 #% register: MWSCRIPT-ADDITEM-NO-EQUIP-68
 #% todo: SEEN-IN-PLAY-SWEEP-73

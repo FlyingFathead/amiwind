@@ -4,7 +4,7 @@
   "quest": "quest-main",
   "rungs": [
     {"rung": 0, "entry": "quests/main/opening_restart_to_seyda"},
-    {"rung": 1, "entry": "quests/main/opening_seyda_to_caius", "keeps_in": "quests/main/chain_to_puzzle_box", "variants": [{"entry": "quests/main/opening_chain_to_hasphat", "why": "the same opening cut into segments of at most 64 steps, from the preset character (declared); keeps no save"}, {"entry": "quests/main/chain_to_puzzle_box", "why": "the opening and the road on to the Dwemer puzzle box, from the preset character (declared); it keeps the save the next rung starts from"}]},
+    {"rung": 1, "entry": "quests/main/opening_seyda_to_caius", "keeps_in": "quests/main/chain_to_puzzle_box", "variants": [{"entry": "quests/main/opening_chain_to_hasphat", "why": "the same opening cut into segments of at most 64 steps, from the preset character (declared); keeps no save"}, {"entry": "quests/main/chain_to_puzzle_box", "why": "the opening and the road on to the Dwemer puzzle box, from the preset character (declared); it keeps the save the next rung starts from"}], "bridge": {"entry": "quests/main/from_caius_orders_to_puzzle_box", "why": "in one session: from where the rung ends, the waypoint save caius_orders, on to the save puzzle_box the next rung starts from, by the same lines as the opening chain"}},
     {"rung": 2, "entry": "quests/main/from_puzzle_box_to_hasphat_notes"},
     {"rung": 3, "entry": "quests/main/from_hasphat_notes_to_sharn_orders"},
     {"rung": 4, "entry": "quests/main/from_sharn_orders_to_sharn_errand"},

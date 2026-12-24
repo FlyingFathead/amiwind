@@ -65,17 +65,22 @@
        'Honest plays only as a player can; assisted uses debug help on the way. Each entry says which it is.',
        'Follow keeps the newest log line in view; it lets go when you scroll up, and holds again at the bottom.',
        'Stop asks once and ends only the run shown. The result, the log and the recording stay linked on the page.',
-       'The server itself starts nothing: a starter on your machine does (--playtest DIR). Without one the page says so.'], 'PLAYTEST_PAGE.md']};
+       'The server itself starts nothing: a starter on your machine does (--playtest DIR). Without one the page says so.'], 'PLAYTEST_PAGE.md'],
+    tracker: ['Dev Tracker', 'The bug register as one table: each entry\'s type (bug, or regression when it came back after a fix), its status and since when, its priority, its area, when it was last updated, how long it has been open and how often it was reported. A server with work items of its own lists them in the same table.',
+      ['The newest changes come first. The view buttons sort and filter at once: last updated, open first, open P0 first, oldest first, most reported first, recently seen, by area, came back after a fix.',
+       'Click a column heading to sort by it; click it again for the other direction.',
+       'The eye button (What to show) chooses the columns and their order, the sort and the filters. Your choice is kept in this browser; Reset to default goes back.',
+       'Each bug\'s id opens its report page. The page reads the register again when it changes.'], 'DEV_TRACKER.md']};
   const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
     'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live',
-    'Playtest': 'playtest'};
+    'Playtest': 'playtest', 'Dev Tracker': 'tracker'};
   // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,
   // so every page reaches every other page and the main page (index.html; a page that is a tab of it opens there by its #name).
   // tests/test_toolkit_gallery.py checks that each page here exists and mounts this header, and that index.html has a button for each.
   const PAGES = [['Main page', 'index.html', null], ['Game', 'game.html', 'game'], ['World', 'index.html#world', 'world'], ['Local', 'index.html#local', 'local'],
     ['3D Inspector', 'map-inspector.html', 'inspector'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
     ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Faces', 'faces.html', 'faces'],
-    ['Live Feed', 'live.html', 'live'], ['Playtest', 'playtest.html', 'playtest']];
+    ['Live Feed', 'live.html', 'live'], ['Playtest', 'playtest.html', 'playtest'], ['Dev Tracker', 'tracker.html', 'tracker']];
   // In a narrow window (NARROW) the list folds behind a three-line menu button that opens it as a column; the main page's
   // own buttons fold the same way (burger(), used by index.html).
   const NARROW = 760;

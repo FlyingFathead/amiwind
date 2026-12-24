@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A stack on a body taken through the loot window's count box: Nels Llendo's 100 gold, the box starting at the whole stack, 1 and then 40 typed, then the rest as a stack
+#% title: Loot a stack by count box
 #% feature: inventory
 #% register: none
 #% todo: LOOT-STACK-TAKEN-ONE-BY-ONE-76

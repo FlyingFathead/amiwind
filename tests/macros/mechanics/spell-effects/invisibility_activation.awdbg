@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Invisibility drunk and ended by the player's own act, four times: Arrille's door used, a bottle picked up, a scroll read, his basket opened; each read off the cast list's count and last act
+#% title: Invisibility ended by acts
 #% feature: spell-effects
 #% register: INVISIBILITY-NEVER-BROKEN-75
 #% todo: INVISIBILITY-NEVER-BROKEN-75

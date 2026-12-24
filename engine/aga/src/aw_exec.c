@@ -214,6 +214,7 @@ int (*aw_exec_value)(int cond,const char *arg,double *value,char *seen,int size)
 /* aw_script.c (dbgscript) listens: each step's end line, and the batch's end (its state and its "done" line) */
 void (*AW_ExecStepHook)(const aw_exec_batch_t *b,int step,const char *line);
 void (*AW_ExecEndHook)(const aw_exec_batch_t *b,int state,const char *line);
+void (*AW_ExecStartHook)(const aw_exec_batch_t *b,int step);   /* dbgscript's macro names (aw_exec.h) */
 static double batch_started,last_frame,settle_since;
 static char recent[RECENT][AW_EXEC_ID];static int recent_state[RECENT],recent_next;
 
@@ -236,6 +237,7 @@ static void quiet(const char *text)
     Con_Printf("%s",text);
     con_asked_reply--;con_notify_quiet=0;printing=0;
 }
+void AW_ExecSay(const char *text){if(text)quiet(text);}   /* aw_exec.h: dbgscript's lines, as the executor's own */
 
 static void trace_sounds(const aw_exec_batch_t *b,int step,int state,double took,const char *text,const char *detail,
                          const char *heard)
@@ -609,6 +611,7 @@ static void start_step(int i)
     if(s->tried<255)s->tried++;
     s->state=AW_EXEC_RUNNING;s->started=realtime;s->frame=host_framecount;
     trace(&run,current+1,AW_EXEC_RUNNING,0,shown(current,show,sizeof(show)),NULL);
+    if(AW_ExecStartHook)AW_ExecStartHook(&run,i);   /* dbgscript: the macros it is in (DBGSCRIPT-SAYS-WHICH-SCRIPT-75) */
     /* the step before's text: the one ending, and all it saw itself when it was true at once
      * (DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75) */
     for(k=0;k<=lines;k++)line_seen[k]=(at_once?line_seen[k]:line_seen[k]&LINE_NOW)?LINE_PREV:0;

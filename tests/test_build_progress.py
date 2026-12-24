@@ -183,6 +183,50 @@ class EstimateTests(unittest.TestCase):
             self.assertEqual(final['status'], 'passed')
             self.assertIsNone(final['build_idle'])
 
+    def test_tracker_writes_the_read_and_write_rates_now(self):
+        # TOOLKIT-DISK-IO-MONITOR-76: build-progress.json carries the build's read and write rates (the monitor's live
+        # Disk and File strips) and each running stage's own; the status screen prints them.
+        class FakeSampler:
+            interval = 1.0
+
+            def __init__(self):
+                import threading
+                self.lock = threading.Lock()
+                self.times = [float(t) for t in range(10)]
+                self.total = [4.0] * 10
+                self.stages = {'image': [[i, 4.0, 0, 1] for i in range(10)]}
+
+            def timeline(self):
+                return {'t': self.times, 'cores': self.total, 'cgroup_cores': None, 'interval': 1.0, 'stages': {}}
+
+            def io_now(self, window):
+                return {'window_seconds': window, 'disk_source': 'cgroup', 'disk_read_bps': 4_000_000,
+                        'disk_write_bps': 512_000, 'file_read_bps': 90_000_000, 'file_write_bps': 0,
+                        'storage_read_bps': 3_000_000, 'storage_write_bps': 500_000,
+                        'stages': {'image': {'at': 9.0, 'storage_read_bps': 3_000_000, 'storage_write_bps': 500_000,
+                                             'file_read_bps': 90_000_000, 'file_write_bps': 0}}}
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / 'run'
+            run.mkdir()
+            tracker = build_progress.Tracker(run, ['image', 'later'], {'image': [], 'later': ['image']},
+                                             {'compiler_jobs': 8}, FakeSampler(), origin=time.monotonic() - 10,
+                                             interval=3600)
+            tracker.stage_started('image', 1, 8)
+            tracker.write()
+            progress = json.loads((run / build_progress.PROGRESS_NAME).read_text())
+            self.assertEqual(progress['io']['disk_read_bps'], 4_000_000)
+            self.assertNotIn('stages', progress['io'])
+            image = next(row for row in progress['stages'] if row['name'] == 'image')
+            later = next(row for row in progress['stages'] if row['name'] == 'later')
+            self.assertEqual(image['io_now']['file_read_bps'], 90_000_000)
+            self.assertNotIn('io_now', later)
+            lines = '\n'.join(build_progress.status_lines(progress, now=time.time()))
+            self.assertIn('Read/write now: disk read 4.0 MB/s, write 512.0 KB/s; file read 90.0 MB/s, write 0 B/s', lines)
+            tracker.close('passed')
+        # a sampler without I/O (switched off, or an earlier one): no io block, nothing breaks
+        self.assertIsNone(build_progress.Tracker.io_reading(type('T', (), {'sampler': None})(), []))
+        self.assertEqual(build_progress.rate_text(None), '-')
+
     def test_tracker_never_raises(self):
         with tempfile.TemporaryDirectory() as temp:
             tracker = build_progress.Tracker(Path(temp) / 'missing', ['x'], {}, {}, interval=3600)

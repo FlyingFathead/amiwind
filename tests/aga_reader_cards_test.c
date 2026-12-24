@@ -15,7 +15,9 @@
  *          second row would pass the scroll's last row starts the next page whole;
  *  click   a card on each page: Tab shows the left page's, Page Down then the right page's; a click on a card on either
  *          page shows that card (to its frame's last pixel, not one past it), a click in the view goes back to the same
- *          pages, a click on a page half outside the cards turns two pages, a click on a button is the button's. */
+ *          pages, a click on a page half outside the cards turns two pages, a click on a button is the button's.
+ * Since v0.0.76-dev3 no book or scroll shows its name above its text (READER-TITLE-SHOWN-TWICE-76): a first page's
+ * lines start at its first line's row, and each case has the one line more that keeps its card from fitting. */
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_textdef.h"
@@ -168,11 +170,11 @@ static int numbered(char *out,int size,int o,const char *prefix,int first,int co
 }
 
 static void left_page(void){
-    /* the title at 21, Intro at 40, the card's rows 54 and 68 (its frame from 54 - 9 - 2 = 43), After at 82 */
+    /* no title (Atlas), Intro at 26, the card's rows 40 and 54 (its frame from 40 - 9 - 2 = 29), After at 68 */
     write_book("bk_left","Atlas\nIntro\n\x1c" "000Map: The Empire\nAfter",0);
     assert(aw_worldui_read("bk_left"));draw();
-    card_at("Map: The Empire",22,43,127);
-    line_at("Atlas",22,21);line_at("Intro",22,40);line_at("After",22,82);one_pair();
+    card_at("Map: The Empire",22,29,127);
+    assert(!line("Atlas"));line_at("Intro",22,26);line_at("After",22,68);one_pair();
     assert(aw_reader_palette && aw_reader_palette());   /* the paper's palette on the page */
     dbg_reader("status");assert(strstr(said,"reader: picture 1 of the page: \"Map: The Empire\" (picture 000)\n"));
     /* Tab: the picture, on the game's palette; Esc: the same page, the paper's palette again */
@@ -180,21 +182,22 @@ static void left_page(void){
     assert(!aw_reader_palette());
     draw();assert(screen[(100-7)*320+160]==1);one_pair();   /* the picture's pixels on the screen */
     key(K_ESCAPE);assert(AW_ReaderActive() && aw_reader_palette());
-    draw();card_at("Map: The Empire",22,43,127);one_pair();
+    draw();card_at("Map: The Empire",22,29,127);one_pair();
     dbg_reader("close");assert(!AW_ReaderActive());
 }
 
 static void right_page(void){
     static char text[1024];int o;
-    /* the left page: the title at 21, L01 at 40 .. L09 at 152; the card would take 166 and 180, past the last row (166),
-     * so it starts the right page whole: its rows 26 and 40 (frame from 15), R01 at 54 .. R09 at 166; R10 .. R20 on
-     * page 3 (26 .. 166), R21 on page 4 */
-    o=snprintf(text,sizeof(text),"Second\n");o=numbered(text,sizeof(text),o,"L",1,9);
+    /* the left page: L01 at 26 .. L10 at 152; the card would take 166 and 180, past the last row (166), so it starts
+     * the right page whole: its rows 26 and 40 (frame from 15), R01 at 54 .. R09 at 166; R10 .. R20 on page 3
+     * (26 .. 166), R21 on page 4 */
+    o=snprintf(text,sizeof(text),"Second\n");o=numbered(text,sizeof(text),o,"L",1,10);
     o+=snprintf(text+o,sizeof(text)-o,"\x1c" "001Picture\n");o=numbered(text,sizeof(text),o,"R",1,21);
     write_book("bk_right",text,0);
     assert(aw_worldui_read("bk_right"));draw();
     card_at("Picture",171,15,129);
-    line_at("L09",22,152);line_at("R01",171,54);line_at("R09",171,166);assert(!line("R10"));one_pair();
+    line_at("L01",22,26);line_at("L10",22,152);line_at("R01",171,54);line_at("R09",171,166);assert(!line("R10"));
+    one_pair();
     {int k;for(k=0;k<fills_n;k++)assert(!(fills[k].x==22 && fills[k].w==127));}   /* no card on the left page */
     dbg_reader("status");assert(strstr(said,"page 1 of 4") && strstr(said,"picture 1 of the page: \"Picture\" (picture 001)"));
     /* Tab: the screen's first card, the right page's */
@@ -208,18 +211,18 @@ static void right_page(void){
 
 static void scroll_page(void){
     static char text[1024];int o;
-    /* the scroll's rows: the title at 26, S01 at 45, the card's at 59 and 73 (frame from 48), S02 at 87 .. S06 at 143;
-     * the next card would take 157 and 171, past the last row (158): page 2 starts with it (rows 31 and 45, frame from
-     * 20), S07 at 59 */
-    o=snprintf(text,sizeof(text),"Scroll\nS01\n\x1c" "000Map: The Empire\n");o=numbered(text,sizeof(text),o,"S",2,5);
-    o+=snprintf(text+o,sizeof(text)-o,"\x1c" "002Picture\nS07");
+    /* the scroll's rows: no title (Scroll), S01 at 31, the card's at 45 and 59 (frame from 34), S02 at 73 .. S07 at
+     * 143; the next card would take 157 and 171, past the last row (158): page 2 starts with it (rows 31 and 45, frame
+     * from 20), S08 at 59 */
+    o=snprintf(text,sizeof(text),"Scroll\nS01\n\x1c" "000Map: The Empire\n");o=numbered(text,sizeof(text),o,"S",2,6);
+    o+=snprintf(text+o,sizeof(text)-o,"\x1c" "002Picture\nS08");
     write_book("sc_cards",text,1);
     assert(aw_worldui_read("sc_cards"));draw();
-    line_at("Scroll",25,26);line_at("S01",25,45);line_at("S02",25,87);line_at("S06",25,143);assert(!line("S07"));
-    card_at("Map: The Empire",25,48,271);one_pair();
+    assert(!line("Scroll"));line_at("S01",25,31);line_at("S02",25,73);line_at("S07",25,143);assert(!line("S08"));
+    card_at("Map: The Empire",25,34,271);one_pair();
     dbg_reader("status");assert(strstr(said,"page 1 of 2") && !strstr(said,"picture 2 of the page"));
     key(K_RIGHTARROW);draw();   /* one page a screen */
-    card_at("Picture",25,20,271);line_at("S07",25,59);assert(!line("S06"));one_pair();
+    card_at("Picture",25,20,271);line_at("S08",25,59);assert(!line("S07"));one_pair();
     key(K_TAB);dbg_reader("status");assert(strstr(said,"page 2 of 2") && strstr(said,"shown: picture 002"));
     key(K_PGUP);dbg_reader("status");assert(strstr(said,"shown: picture 002"));   /* the page's only picture */
     key(K_ESCAPE);dbg_reader("close");assert(!AW_ReaderActive());
@@ -227,13 +230,13 @@ static void scroll_page(void){
 
 static void clicks(void){
     static char text[1024];int o;
-    /* the left page: the title at 21, a card at 40 and 54 (frame 22,29 to 148,54), L01 at 68 .. L07 at 152; the next card
-     * starts the right page (frame 171,15 to 299,40), R01 at 54 .. R09 at 166; R10 .. R20 page 3, R21 .. R24 page 4 */
-    o=snprintf(text,sizeof(text),"Both\n\x1c" "000Map: The Empire\n");o=numbered(text,sizeof(text),o,"L",1,7);
+    /* the left page: a card at 26 and 40 (frame 22,15 to 148,40), L01 at 54 .. L08 at 152; the next card starts the
+     * right page (frame 171,15 to 299,40), R01 at 54 .. R09 at 166; R10 .. R20 page 3, R21 .. R24 page 4 */
+    o=snprintf(text,sizeof(text),"Both\n\x1c" "000Map: The Empire\n");o=numbered(text,sizeof(text),o,"L",1,8);
     o+=snprintf(text+o,sizeof(text)-o,"\x1c" "001Picture\n");o=numbered(text,sizeof(text),o,"R",1,24);
     write_book("bk_both",text,0);
     assert(aw_worldui_read("bk_both"));draw();
-    card_at("Map: The Empire",22,29,127);card_at("Picture",171,15,129);line_at("L07",22,152);line_at("R09",171,166);
+    card_at("Map: The Empire",22,15,127);card_at("Picture",171,15,129);line_at("L08",22,152);line_at("R09",171,166);
     one_pair();
     dbg_reader("status");assert(strstr(said,"picture 1 of the page: \"Map: The Empire\"") &&
                                 strstr(said,"picture 2 of the page: \"Picture\""));
@@ -242,11 +245,11 @@ static void clicks(void){
     key(K_PGDN);dbg_reader("status");assert(strstr(said,"shown: picture 001"));
     key(K_ESCAPE);dbg_reader("status");assert(strstr(said,"page 1 of 4") && !strstr(said,"shown:"));
     /* a click on the left card, at its frame's last pixel, shows it; a click in the view goes back to the same pages */
-    mouse_to(148,54);key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && strstr(said,"shown: picture 000"));
+    mouse_to(148,40);key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && strstr(said,"shown: picture 000"));
     key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && !strstr(said,"shown:"));
     /* one pixel past it is the left page's half: back, and there is no page before */
-    mouse_to(149,54);key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && !strstr(said,"shown:"));
-    mouse_to(148,55);key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && !strstr(said,"shown:"));
+    mouse_to(149,40);key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && !strstr(said,"shown:"));
+    mouse_to(148,41);key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && !strstr(said,"shown:"));
     /* a click on the right card shows it, at its frame's first pixel */
     mouse_to(171,15);key(K_MOUSE1);dbg_reader("status");assert(strstr(said,"page 1 of 4") && strstr(said,"shown: picture 001"));
     key(K_ESCAPE);

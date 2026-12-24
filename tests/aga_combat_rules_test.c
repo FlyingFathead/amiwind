@@ -33,6 +33,14 @@ extern float aw_combat_unarmoured __attribute__((weak));
 /* SHOT-UNAWARE-MELEE-CRITICAL-70 (aw_combat_rules.c, not in aw_combat.h); weak as above */
 void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
                         aw_swing_t *out) __attribute__((weak));
+/* ACTOR-LOAD-NOT-COUNTED-66, ACTOR-RANGED-RATING-MELEE-REACH-74, COMBAT-FLEE-RULE-PARTIAL-66 (aw_combat_rules.c, not in
+ * aw_combat.h); weak as above */
+float AW_CombatAttackFatigue(const aw_combat_settings_t *s,const aw_fighter_t *a,float strength) __attribute__((weak));
+float AW_CombatMaxAttackDistance(const aw_combat_settings_t *s,int weapon,float reach,float ammo_speed,int spell,
+                                 float spell_speed,int werewolf,float were_mod) __attribute__((weak));
+float AW_CombatAntiFleeRatingAmmo(const aw_combat_ai_t *a,const aw_fighter_t *f,int ammo_max,int enemy_swimming,
+                                  float range_mult) __attribute__((weak));
+int AW_CombatFleeRunsOn(float trigger,float gap,int sight) __attribute__((weak));
 static void settings(void) {
     static const struct {const char *n;float v;} rows[]={
         {"fFatigueBase",1.25f},{"fFatigueMult",.5f},{"fCombatDistance",128},{"fHandToHandReach",1},
@@ -168,6 +176,44 @@ int main(void) {
     AW_CombatSwing(&s,&y,&m,AW_ATTACK_CHOP,.5f,180,1,&r,&out);
     assert(out.outcome==AW_HIT_MISS && near(y.fatigue,200-2-4.5f));
     s.fFatigueAttackMult=0;y.encumbrance=0;
+    /* ACTOR-LOAD-NOT-COUNTED-66 (OpenMW 0.53 combat.cpp applyFatigueLoss 532-554): one rule for every attack, the swing
+     * that reaches no one and the shot too (aw_combat.c charges them by it): base 2 + load 0.5 x 3 + weight 20 x 0.5 x
+     * 0.25 = 6; with no weapon its weight does not count (3.5) */
+    assert(AW_CombatAttackFatigue);
+    {aw_fighter_t w=player();s.fFatigueAttackMult=3;w.encumbrance=.5f;w.weapon=2;w.weight=20;
+     assert(near(AW_CombatAttackFatigue(&s,&w,.5f),6));
+     w.weapon=0;assert(near(AW_CombatAttackFatigue(&s,&w,.5f),3.5f));
+     s.fFatigueAttackMult=0;assert(near(AW_CombatAttackFatigue(&s,&w,.5f),2) && AW_CombatAttackFatigue(NULL,&w,1)==0);}
+    /* ACTOR-RANGED-RATING-MELEE-REACH-74 (aicombataction.cpp getMaxAttackDistance 265-376), fCombatDistance 128: the
+     * fists and a weapon of reach 1 at 128; a spear of reach 1.8 at 230.4; a bow or a thrown weapon at fProjectileMaxSpeed
+     * (3000) x the round's speed; a drawn spell at 1000 x its effect's speed (a slow one of 0.05 is 50, below 128: 6400);
+     * a werewolf's claws at 128 x 1.5 */
+    assert(AW_CombatMaxAttackDistance);
+    assert(near(AW_CombatMaxAttackDistance(&s,0,0,0,0,0,0,0),128) && near(AW_CombatMaxAttackDistance(&s,2,1,0,0,0,0,0),128));
+    assert(near(AW_CombatMaxAttackDistance(&s,7,1.8f,0,0,0,0,0),230.4f));
+    assert(near(AW_CombatMaxAttackDistance(&s,10,1,0,0,0,0,0),3000) && near(AW_CombatMaxAttackDistance(&s,10,1,1.5f,0,0,0,0),4500));
+    assert(near(AW_CombatMaxAttackDistance(&s,12,1,0,0,0,0,0),3000));
+    assert(near(AW_CombatMaxAttackDistance(&s,2,1,0,1,0,0,0),1000) && near(AW_CombatMaxAttackDistance(&s,2,1,0,1,.05f,0,0),6400));
+    assert(near(AW_CombatMaxAttackDistance(&s,0,0,0,0,0,1,.5f),192));
+    /* COMBAT-FLEE-RULE-PARTIAL-66 (weaponpriority.cpp vanillaRateWeaponAndAmmo 173-209): a bow of chop 10 at Marksman 50
+     * with a round of chop 6: (10 + 6) x 0.5 x 5 + the armour 20 x 1 = 60; without a round, or against a swimming enemy,
+     * the chop counts 0: 20; a longsword (13, 14, 10) at Long Blade 50: 14 x 0.5 x 2 + 20 = 34, the melee rule's own
+     * (AW_CombatAntiFleeRating); no weapon 0 */
+    assert(AW_CombatAntiFleeRatingAmmo);
+    {aw_combat_ai_t ai;aw_fighter_t b=player();memset(&ai,0,sizeof(ai));ai.fAIMeleeWeaponMult=2;ai.fAIMeleeArmorMult=1;
+     b.armor=20;b.armor_magic=0;b.weapon=10;b.weapon_skill=AW_SK_MARKSMAN;b.skills[AW_SK_MARKSMAN]=50;
+     memset(b.damage,0,sizeof(b.damage));b.damage[0][0]=1;b.damage[0][1]=10;
+     assert(near(AW_CombatAntiFleeRatingAmmo(&ai,&b,6,0,5),60));
+     assert(near(AW_CombatAntiFleeRatingAmmo(&ai,&b,-1,0,5),20) && near(AW_CombatAntiFleeRatingAmmo(&ai,&b,6,1,5),20));
+     b.weapon=2;b.weapon_skill=AW_SK_LONG;b.skills[AW_SK_LONG]=50;
+     b.damage[0][1]=13;b.damage[1][1]=14;b.damage[2][1]=10;
+     assert(near(AW_CombatAntiFleeRatingAmmo(&ai,&b,-1,0,5),34) && near(AW_CombatAntiFleeRating(&ai,&b),34));
+     b.weapon=0;assert(AW_CombatAntiFleeRatingAmmo(&ai,&b,6,0,5)==0);}
+    /* COMBAT-FLEE-RULE-PARTIAL-66 (aicombat.cpp updateFleeing 391-395): a fleeing fighter runs again in sight of its
+     * pursuer, always when that one's attack distance is 1000 or more, else within it */
+    assert(AW_CombatFleeRunsOn);
+    assert(AW_CombatFleeRunsOn(3000,5000,1) && AW_CombatFleeRunsOn(128,100,1) && AW_CombatFleeRunsOn(128,128,1));
+    assert(!AW_CombatFleeRunsOn(128,200,1) && !AW_CombatFleeRunsOn(3000,10,0));
     m=mevil();y=player();
 
     /* the punch: fatigue damage 30 x (0.1 + 0.4 x 0.5) = 9; to health only while down */

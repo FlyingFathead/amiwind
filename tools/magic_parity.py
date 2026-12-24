@@ -97,6 +97,7 @@ CALLS = {'AW_EffectsMagnitude': (1, False), 'AW_EffectsHasOn': (1, False), 'AW_E
 # is not something the engine does with the effect. The classes come from the probe instead.
 DESCRIBE = frozenset({'AW_EffectKind', 'AW_EffectPerSecond', 'AW_EffectHarmful', 'AW_EffectSummon',
                       'AW_CastResistEffects', 'AW_CastDiseaseEffects',
+                      'AW_CastUnreflectable',      # the fixed flag that keeps an effect from a Reflect (SPELL-EFFECTS-57)
                       'AW_SpellMagnitudeKind',     # the magic window's magnitude unit (points, feet, percent, levels)
                       'stats_readout'})            # the console's readout of an actor's stats
 # Sources whose "effect" is not a magic effect (the demo camera's own effect numbers).

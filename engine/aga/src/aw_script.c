@@ -27,6 +27,8 @@
 #include "aw_exec.h"
 #include "aw_remote.h"
 #include "aw_script.h"
+#include "aw_scriptmenu.h"
+#include "aw_tryalloc.h"             /* the macro names' table (WHICH MACRO RUNS) */
 #ifdef AMIGA
 #include <proto/dos.h>                 /* dbgscript list: the folder's entries (as aw_save.c lists its saves) */
 #else
@@ -40,7 +42,7 @@ extern int con_asked_reply;            /* console.c: > 0 while a reply a script 
 #define SCRIPT_RESULT 4096             /* the result lines kept for one append (a part's end, or when full) */
 
 static struct {
-    int on,has_level,stopped,keep_going,part,steps,ended,failed_steps,worst,line;
+    int on,has_level,stopped,keep_going,part,steps,ended,failed_steps,worst,line,wait_loaded;
     float level;
     long offset;   /* where the next part starts in the file */
     double started;
@@ -49,6 +51,8 @@ static struct {
 static char result[SCRIPT_RESULT];static int result_len;
 static int sequence;                   /* the batch names: dbgsN-P (script N, part P); a name never runs twice */
 static aw_exec_batch_t entry;static int entry_on;
+typedef struct macro_table macro_table_t;   /* WHICH MACRO RUNS (below) */
+static macro_table_t *macros;                /* NULL while no script runs */
 
 /* A name a script file may have: letters, digits, '_', '-', '.' and '/' between folder names; no device (':'), no
  * absolute path, no "..". 1 when NAME is one. */
@@ -99,16 +103,20 @@ static void level_restore(void)
     script.has_level=0;
 }
 
+void (*aw_script_ended)(const char *name,int state);   /* aw_script.h: the browser's chain (aw_scriptmenu.c) */
 static void script_end(int state,const char *why)
 {
-    char text[400],t[24];
+    char text[400],t[24],name[SCRIPT_NAME];
     snprintf(text,sizeof(text),"dbgscript %s done: %s (%d of %d steps ended, %d not completed)%s%s in %s s\n",
              script.name,AW_ExecStateName(state),script.ended,script.steps,script.failed_steps,why?"; ":"",why?why:"",
              AW_ExecSeconds(t,sizeof(t),realtime-script.started));
     result_add(text);result_add("end\n");result_flush();
     script.on=0;script.result_name[0]=0;
+    if(macros){free(macros);macros=NULL;}   /* WHICH MACRO RUNS: nothing held once it ends */
     level_restore();   /* the console's level from before the script, after the end line went out */
     say(text);
+    snprintf(name,sizeof(name),"%s",script.name);   /* the chain may start the next script from its hook */
+    if(aw_script_ended)aw_script_ended(name,state);
 }
 
 /* MACROS (the coordinator 2026-12-11): "call NAME [WORD ...]" in a script file puts the script file NAME (in the same
@@ -123,6 +131,94 @@ static char macro_words[MACRO_DEPTH][AW_EXEC_STEP_TEXT+1],macro_line[MACRO_DEPTH
             macro_out[MACRO_DEPTH][AW_EXEC_STEP_TEXT+1],macro_name[MACRO_DEPTH][SCRIPT_NAME];
 static int find_file(const char *name,char *path,int size);
 static int is_call(const char *line){return !strncmp(line,"call ",5) || !strcmp(line,"call");}
+
+/* WHICH MACRO RUNS (DBGSCRIPT-SAYS-WHICH-SCRIPT-75). As a part fills, each call read into it is kept as the span of its
+ * steps (the macro, the call as written, its line in the script); as a step of the part starts (aw_exec.h
+ * AW_ExecStartHook) the macros it is outside of end and the ones it is in begin, outermost first. With the console's
+ * level on (aw_consolestream 2: dbg verbose on, the default) each is one line, on the console and in the result file,
+ * printed as the executor's own lines are (AW_ExecSay), so a line condition never sees it (a call's words are in it):
+ *   dbgscript NAME: macro M begins (call M WORDS, at line L)       a nested one: (call M WORDS in P, at line L)
+ *   dbgscript NAME: macro M ends                                    its part ended first: stops with its part: STATE
+ * At a lower level none; at every level dbgscript status names the macros running, outermost first. A handler's batch
+ * (ID.on-EVENT-R) is named by its own event line and is not followed here. The table is allocated as a script starts
+ * and freed as it ends (about 2.3 KiB): nothing is held while no script runs, and a part with more calls than it keeps
+ * runs the rest unnamed, said once. */
+#define MACRO_SPANS 48
+#define MACRO_TEXT 1536
+#define MACRO_CALL 120   /* the call's words kept for its line */
+typedef struct {int first,end,line,text;} macro_span_t;   /* steps first .. end-1 of the part; end -1: not complete */
+struct macro_table {
+    macro_span_t span[MACRO_SPANS];int spans,full,recording,used;
+    char text[MACRO_TEXT];                    /* each span's macro name, then its call's words */
+    int open[MACRO_DEPTH],opened;             /* the spans running now, outermost first */
+};
+
+static void macro_say(const char *text)
+{
+    cvar_t *v=Cvar_FindVar("aw_consolestream");
+    if(v && v->value<2)return;   /* the console's level: on (2) only */
+    result_add(text);AW_ExecSay(text);
+}
+/* a call read into the part being filled, its steps from FIRST on: its span (its end not known yet), or -1 */
+static int span_add(int first,int number,const char *name,const char *call)
+{
+    macro_span_t *s;int n,c;
+    if(!macros || !macros->recording)return -1;
+    while(*call==' ')call++;
+    n=(int)strlen(name)+1;c=(int)strlen(call);if(c>MACRO_CALL)c=MACRO_CALL;
+    if(macros->spans>=MACRO_SPANS || macros->used+n+c+1>MACRO_TEXT){macros->full=1;return -1;}
+    s=&macros->span[macros->spans];
+    s->first=first;s->end=-1;s->line=number;s->text=macros->used;
+    memcpy(macros->text+macros->used,name,n);macros->used+=n;
+    memcpy(macros->text+macros->used,call,c);macros->text[macros->used+c]=0;macros->used+=c+1;
+    return macros->spans++;
+}
+static const char *span_name(const macro_span_t *s){return macros->text+s->text;}
+static const char *span_call(const macro_span_t *s){const char *p=span_name(s);return p+strlen(p)+1;}
+/* the part filled with COUNT steps: only the spans whose steps are all in it (a call or block it gave back is read
+ * again in the next part) */
+static void spans_keep(int count)
+{
+    int i,k=0;
+    for(i=0;i<macros->spans;i++)
+        if(macros->span[i].end>macros->span[i].first && macros->span[i].end<=count)macros->span[k++]=macros->span[i];
+    macros->spans=k;
+}
+/* the running macros that STEP is not in end, innermost first; STEP -1: all, the part ended in STATE */
+static void macros_leave(int step,int state)
+{
+    char text[200];const macro_span_t *s;
+    while(macros->opened){
+        s=&macros->span[macros->open[macros->opened-1]];
+        if(step>=0 && step>=s->first && step<s->end)break;
+        macros->opened--;
+        if(step<0 && state!=AW_EXEC_COMPLETED)
+            snprintf(text,sizeof(text),"dbgscript %s: macro %s stops with its part: %s\n",script.name,span_name(s),
+                     AW_ExecStateName(state));
+        else snprintf(text,sizeof(text),"dbgscript %s: macro %s ends\n",script.name,span_name(s));
+        macro_say(text);
+    }
+}
+/* the executor's step start (aw_exec.h AW_ExecStartHook): the macros step STEP of the part B is in begin */
+static void on_start(const aw_exec_batch_t *b,int step)
+{
+    char text[400];int i,k,is_open;const macro_span_t *s;
+    if(!script.on || !macros || strncmp(b->id,"dbgs",4) || strchr(b->id,'.') || !b->origin[0])return;
+    macros_leave(step,AW_EXEC_COMPLETED);
+    for(i=0;i<macros->spans && macros->opened<MACRO_DEPTH;i++){
+        s=&macros->span[i];
+        if(step<s->first || step>=s->end)continue;
+        for(is_open=0,k=0;k<macros->opened;k++)if(macros->open[k]==i)is_open=1;
+        if(is_open)continue;
+        if(macros->opened)
+            snprintf(text,sizeof(text),"dbgscript %s: macro %s begins (call %s in %s, at line %d)\n",script.name,
+                     span_name(s),span_call(s),span_name(&macros->span[macros->open[macros->opened-1]]),s->line);
+        else snprintf(text,sizeof(text),"dbgscript %s: macro %s begins (call %s, at line %d)\n",script.name,
+                      span_name(s),span_call(s),s->line);
+        macros->open[macros->opened++]=i;
+        macro_say(text);
+    }
+}
 
 /* IN with each $D (1..9) replaced by WORD D into OUT (SIZE bytes); 0 refused (WHY) */
 static int substitute(const char *in,char *out,int size,char **word,int words,char *why,int wsize)
@@ -148,7 +244,7 @@ static int substitute(const char *in,char *out,int size,char **word,int words,ch
 static int expand(aw_exec_batch_t *b,const char *line,int depth,int number,char *why,int size)
 {
     char *w,*word[MACRO_WORDS+1],*name,path[MAX_OSPATH],step_why[200],sub[120],first[8];
-    int words=0,i,mline=0,depth0=b->depth,r,len;FILE *f;
+    int words=0,i,mline=0,depth0=b->depth,r,len,span;FILE *f;
     if(depth>=MACRO_DEPTH){snprintf(why,size,"line %d: macros nested deeper than 4",number);return 0;}
     w=macro_words[depth];name=macro_name[depth];
     snprintf(w,AW_EXEC_STEP_TEXT+1,"%s",line+4);
@@ -167,6 +263,7 @@ static int expand(aw_exec_batch_t *b,const char *line,int depth,int number,char 
         snprintf(why,size,"line %d: macro %s calls itself (through %s)",number,name,macro_name[0]);return 0;}
     if(!find_file(name,path,sizeof(path)) || (f=fopen(path,"rb"))==NULL){
         snprintf(why,size,"line %d: no macro %s",number,name);return 0;}
+    span=span_add(b->count,number,name,line+4);   /* WHICH MACRO RUNS: kept only while a part fills */
     while(fgets(macro_line[depth],AW_EXEC_STEP_TEXT+3,f)){
         mline++;
         if(!strchr(macro_line[depth],'\n') && !feof(f)){
@@ -193,6 +290,7 @@ static int expand(aw_exec_batch_t *b,const char *line,int depth,int number,char 
     }
     fclose(f);
     if(b->depth!=depth0){snprintf(why,size,"line %d: macro %s leaves a block open (or closes its caller's)",number,name);return 0;}
+    if(span>=0)macros->span[span].end=b->count;
     return 1;
 }
 
@@ -298,7 +396,7 @@ static int fill_part(FILE *f,aw_exec_batch_t *b,int *number,long *offset,char *w
 
 static int part_submit(void)
 {
-    FILE *f;char id[AW_EXEC_ID],why[200],text[260];aw_exec_batch_t *b;long offset;int number;
+    FILE *f;char id[AW_EXEC_ID],why[200],text[260];aw_exec_batch_t *b;long offset;int number,filled;
     f=fopen(script.path,"rb");
     if(!f){script_end(AW_EXEC_FAILED,"the file could not be read again");return 0;}
     if(fseek(f,script.offset,SEEK_SET)){fclose(f);script_end(AW_EXEC_FAILED,"the file could not be read again");return 0;}
@@ -307,7 +405,10 @@ static int part_submit(void)
     snprintf(b->origin,sizeof(b->origin),"%s",script.name);
     b->timeout=AW_EXEC_WAIT_MAX;b->on_error_continue=script.keep_going;
     number=script.line;offset=script.offset;
-    if(!fill_part(f,b,&number,&offset,why,sizeof(why))){
+    if(macros){macros->spans=macros->used=macros->full=macros->opened=0;macros->recording=1;}
+    filled=fill_part(f,b,&number,&offset,why,sizeof(why));
+    if(macros){macros->recording=0;spans_keep(b->count);}
+    if(!filled){
         fclose(f);   /* a line the check passed and the file no longer has: it changed while the script ran */
         snprintf(text,sizeof(text),"%s (the file changed while it ran)",why);
         script_end(AW_EXEC_FAILED,text);return 0;
@@ -315,6 +416,10 @@ static int part_submit(void)
     fclose(f);
     script.line=number;script.offset=offset;
     if(!b->count)return 0;
+    if(macros && macros->full){
+        snprintf(text,sizeof(text),"dbgscript %s: part %d has more macro calls than the %d it names; the rest run "
+                 "unnamed\n",script.name,script.part,MACRO_SPANS);
+        macro_say(text);}
     return AW_ExecSubmit(b);
 }
 
@@ -338,6 +443,7 @@ static void on_end(const aw_exec_batch_t *b,int state,const char *line)
         return;
     }
     if(!script.on)return;
+    if(macros)macros_leave(-1,state);   /* the macros its last steps were in (WHICH MACRO RUNS) */
     {int i,st;   /* the part's steps by their last state (a repeated step once): skipped is not "not completed" */
      for(i=0;i<b->count;i++){
         st=b->steps[i].state;
@@ -353,18 +459,54 @@ static void on_end(const aw_exec_batch_t *b,int state,const char *line)
     if(!part_submit() && script.on)script_end(script.worst,NULL);   /* the file's end */
 }
 
+/* the image's name for NAME (IMAGE-SCRIPT-NAMES-OVER-30-76; tools/macro_library.py image_name, the same rule): the
+ * image's filesystem holds 30 bytes per name and the library up to 57, and the image step's palette overlay knows
+ * .txt and .awr, so the build stores each library file in its own folder as STEM.awr (a recording) or STEM.txt (the
+ * rest), and a name still over 30 bytes as h + the FNV-1a 32 hash of the whole NAME in lower case, 8 hex digits, +
+ * that extension. 1: OUT set to a name other than NAME; 0: none (or OUT is too small). The kept part of NAME is copied
+ * with memcpy, never a precision star in a format (ENGINE-FPU-UNIMPL-31: tests/test_exec.py keeps them out of here). */
+static int image_name(const char *name,char *out,int size)
+{
+    const char *leaf=strrchr(name,'/'),*ext,*kept,*p;unsigned long h=2166136261UL;int stem,dir,n,k;
+    leaf=leaf?leaf+1:name;
+    dir=(int)(leaf-name);
+    ext=strrchr(leaf,'.');
+    stem=ext?(int)(ext-leaf):(int)strlen(leaf);
+    kept=(ext && !Q_strcasecmp((char *)ext,(char *)".awr"))?".awr":".txt";
+    k=(int)strlen(kept);
+    if(stem+k<=30){
+        if(ext && !Q_strcasecmp((char *)ext,(char *)kept))return 0;   /* stored under its own name */
+        n=dir+stem;
+        if(n+k>=size)return 0;
+        memcpy(out,name,n);memcpy(out+n,kept,k+1);
+        return 1;
+    }
+    for(p=name;*p;p++){
+        unsigned char c=(unsigned char)*p;
+        if(c>='A' && c<='Z')c=(unsigned char)(c+32);
+        h=((h^c)*16777619UL)&0xffffffffUL;
+    }
+    if(dir>=size)return 0;
+    memcpy(out,name,dir);
+    return snprintf(out+dir,size-dir,"h%08lx%s",h,kept)<size-dir;
+}
+
 /* NAME's file: the remote folder's awdbg/ first (only while the remote console is on: elsewhere the volume does not
- * exist, and looking would ask the player to insert it), then the game's awdbg/. 1 found (PATH set). */
+ * exist, and looking would ask the player to insert it), then the game's awdbg/; each under NAME, then under its
+ * image name when NAME is too long for the image (image_name). 1 found (PATH set). */
 static int find_file(const char *name,char *path,int size)
 {
-    FILE *f;char sub[SCRIPT_NAME+8];
-    if(snprintf(sub,sizeof(sub),"awdbg/%s",name)>=(int)sizeof(sub))return 0;
-    if(AW_RemoteLogging()){
-        AW_RemotePath(path,size,sub);
+    FILE *f;char sub[2][SCRIPT_NAME+8],alt[SCRIPT_NAME+8];int i,n=1;
+    if(snprintf(sub[0],sizeof(sub[0]),"awdbg/%s",name)>=(int)sizeof(sub[0]))return 0;
+    if(image_name(name,alt,sizeof(alt)) && snprintf(sub[1],sizeof(sub[1]),"awdbg/%s",alt)<(int)sizeof(sub[1]))n=2;
+    for(i=0;i<n;i++){
+        if(AW_RemoteLogging()){
+            AW_RemotePath(path,size,sub[i]);
+            if((f=fopen(path,"rb"))!=NULL){fclose(f);return 1;}
+        }
+        if(snprintf(path,size,"%s/%s",com_gamedir,sub[i])>=size)continue;
         if((f=fopen(path,"rb"))!=NULL){fclose(f);return 1;}
     }
-    if(snprintf(path,size,"%s/%s",com_gamedir,sub)>=size)return 0;
-    if((f=fopen(path,"rb"))!=NULL){fclose(f);return 1;}
     return 0;
 }
 
@@ -394,13 +536,15 @@ static void load(int argc,char **argv)
 {
     char name[SCRIPT_NAME],why[240],text[400];int i,steps,quiet=-1;cvar_t *v;FILE *f;
     if(script.on || AW_ExecActive()){say("dbgscript: a script or batch is running (one at a time); dbgscript stop\n");return;}
-    if(argc<3){say("Usage: dbgscript loadfile NAME [--quiet|--silent] [--continue]\n");return;}
+    if(argc<3){say("Usage: dbgscript loadfile NAME [--quiet|--silent] [--continue] [--loaded]\n");return;}
     memset(&script,0,sizeof(script));memset(handlers,0,sizeof(handlers));
     for(i=3;i<argc;i++){
         if(!Q_strcasecmp(argv[i],"--quiet"))quiet=1;
         else if(!Q_strcasecmp(argv[i],"--silent"))quiet=0;
         else if(!Q_strcasecmp(argv[i],"--continue"))script.keep_going=1;
-        else{snprintf(text,sizeof(text),"dbgscript: not an option: %s (--quiet, --silent, --continue)\n",argv[i]);
+        else if(!Q_strcasecmp(argv[i],"--loaded"))script.wait_loaded=1;   /* DBG-SCRIPT-MENU-PLAYTHROUGH-76 */
+        else{snprintf(text,sizeof(text),"dbgscript: not an option: %s (--quiet, --silent, --continue, --loaded)\n",
+                      argv[i]);
              say(text);return;}
     }
     if(snprintf(name,sizeof(name),"%s%s",argv[2],strchr(argv[2],'.')?"":".awdbg")>=(int)sizeof(name) ||
@@ -415,6 +559,9 @@ static void load(int argc,char **argv)
     if((steps=check_file(script.path,why,sizeof(why)))<0){
         snprintf(text,sizeof(text),"dbgscript %s refused: %s (nothing of it runs)\n",name,why);say(text);return;}
     script.steps=steps;script.started=realtime;script.worst=AW_EXEC_COMPLETED;script.on=1;sequence++;
+    if(macros)free(macros);
+    if(!(macros=AW_TryCalloc(1,sizeof(*macros))))   /* WHICH MACRO RUNS: freed at the script's end */
+        say("dbgscript: not enough memory to name its macros; they run unnamed\n");
     if(AW_RemoteLogging()){   /* the host's result file, started empty */
         snprintf(script.result_name,sizeof(script.result_name),"%s.result",name);
         for(i=0;script.result_name[i];i++)if(script.result_name[i]=='/')script.result_name[i]='-';
@@ -425,30 +572,55 @@ static void load(int argc,char **argv)
     v=Cvar_FindVar("aw_consolestream");
     if(v){script.has_level=1;script.level=v->value;if(quiet>=0)Cvar_SetValue("aw_consolestream",(float)quiet);}
     else if(quiet>=0)say("dbgscript: this build has no aw_consolestream; the console's level stays\n");
-    snprintf(text,sizeof(text),"dbgscript %s started: %d steps from %s\n",name,steps,script.path);
+    if(script.wait_loaded)script.steps++;   /* --loaded: its wait below is a step of the run */
+    snprintf(text,sizeof(text),"dbgscript %s started: %d steps from %s\n",name,script.steps,script.path);
     result_add(text);say(text);
+    if(script.wait_loaded){
+        /* --loaded (DBG-SCRIPT-MENU-PLAYTHROUGH-76, the script browser: a script started right after the map or the save
+         * it starts from): its first part waits for the game in play, as its own step before the file's (part 0, one
+         * step), so the file's parts are the ones the check made */
+        aw_exec_batch_t *b;char id[AW_EXEC_ID];
+        snprintf(id,sizeof(id),"dbgs%d-0",sequence);
+        b=AW_ExecStage(id,"script");
+        snprintf(b->origin,sizeof(b->origin),"%s",script.name);
+        b->timeout=AW_EXEC_WAIT_MAX;
+        if(AW_ExecAddStep(b,"waitfor loaded timeout 300",why,sizeof(why)) && AW_ExecSubmit(b))return;
+        script_end(AW_EXEC_FAILED,"its wait for the game was refused");return;
+    }
     if(!part_submit() && script.on)script_end(AW_EXEC_FAILED,"its first part was refused");
 }
 
 static void status(void)
 {
-    char text[300];
+    char text[600],chain[300];int i,n;
     if(!script.on){say(entry_on?"dbgscript: the script entry is open\n":"No script is running.\n");return;}
-    snprintf(text,sizeof(text),"Script %s: running, %d of %d steps ended, part %d, at line %d\n",script.name,
-             script.ended+AW_ExecEnded(),script.steps,script.part,script.line);   /* the parts before, and this one's */
+    chain[0]=0;   /* the macros running, outermost first (WHICH MACRO RUNS) */
+    if(macros && macros->opened){
+        snprintf(chain,sizeof(chain),", in macro ");
+        for(i=0;i<macros->opened;i++){n=(int)strlen(chain);
+            snprintf(chain+n,sizeof(chain)-n,"%s%s",i?" > ":"",span_name(&macros->span[macros->open[i]]));}
+        n=(int)strlen(chain);
+        snprintf(chain+n,sizeof(chain)-n," (the call at line %d)",macros->span[macros->open[0]].line);
+    }
+    snprintf(text,sizeof(text),"Script %s: running, %d of %d steps ended, part %d, at line %d%s\n",script.name,
+             script.ended+AW_ExecEnded(),script.steps,script.part,script.line,chain);   /* the parts before, and this one's */
     say(text);
 }
 
-static int list_name(int pass,const char *name)   /* one entry of a script folder: 1 when it is a script file */
+/* the script browser (aw_scriptmenu.c, set by AW_ScriptMenuInit; NULL without it): dbg script menu WORDS and the
+ * library's rows dbg script list shows (aw_script.h) */
+void (*aw_script_menu)(const char *words);
+int (*aw_script_menu_list)(const char *words);
+/* the script files of the script folders' top level (aw_script.h AW_ScriptFolderWalk): the remote folder's awdbg/
+ * (only while the remote console is on), then the game's */
+static int folder_file(const char *name)   /* 1 when NAME is a script file's */
 {
-    char text[300];int n=(int)strlen(name);
-    if(n<=6 || Q_strcasecmp((char *)name+n-6,".awdbg"))return 0;
-    snprintf(text,sizeof(text),"%s %s\n",pass?"game:  ":"remote:",name);say(text);
-    return 1;
+    int n=(int)strlen(name);
+    return n>6 && !Q_strcasecmp((char *)name+n-6,".awdbg");
 }
-static void list(void)
+int AW_ScriptFolderWalk(void (*each)(void *ctx,int remote,const char *file),void *ctx)
 {
-    char folder[MAX_OSPATH];int pass,shown=0;
+    char folder[MAX_OSPATH];int pass,found=0;
 #ifdef AMIGA
     BPTR lock;struct FileInfoBlock info;
 #else
@@ -461,14 +633,42 @@ static void list(void)
 #ifdef AMIGA
         if(!(lock=Lock(folder,ACCESS_READ)))continue;
         if(Examine(lock,&info))while(ExNext(lock,&info))
-            if(info.fib_DirEntryType<0)shown+=list_name(pass,(const char *)info.fib_FileName);
+            if(info.fib_DirEntryType<0 && folder_file((const char *)info.fib_FileName)){
+                found++;each(ctx,!pass,(const char *)info.fib_FileName);}
         UnLock(lock);
 #else
         if(!(dir=opendir(folder)))continue;
-        while((e=readdir(dir))!=NULL)shown+=list_name(pass,e->d_name);
+        while((e=readdir(dir))!=NULL)if(folder_file(e->d_name)){found++;each(ctx,!pass,e->d_name);}
         closedir(dir);
 #endif
     }
+    return found;
+}
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76 (aw_script.h): a script's title row among its first lines */
+int AW_ScriptTitleOf(const char *name,char *title,int size)
+{
+    char path[MAX_OSPATH],line[300];FILE *f;int n,got=0;
+    if(size>0)title[0]=0;
+    if(!AW_ScriptFindFile(name,path,sizeof(path)) || !(f=fopen(path,"rb")))return 0;
+    for(n=0;n<48 && !got && fgets(line,sizeof(line),f);n++){
+        if(line[0]=='#' && line[1]=='%' && !strncmp(line+2," end",4))break;   /* the header's end (no '%' text) */
+        got=AW_SmTitleLine(line,title,size);
+    }
+    fclose(f);
+    return got;
+}
+static void list_name(void *ctx,int remote,const char *name)   /* one script file of a folder, with its title */
+{
+    char text[300],title[AW_SM_TITLE];(void)ctx;
+    if(!AW_ScriptTitleOf(name,title,sizeof(title)))AW_SmReadable(name,title,sizeof(title));
+    snprintf(text,sizeof(text),"%s %-30s %s\n",remote?"remote:":"game:  ",name,title);say(text);
+}
+/* dbg script list [WORDS]: the folders' own scripts by name and title, then the library's (awdbg/menu.idx): counted,
+ * or with WORDS each one they find (by title, name or rung) */
+static void list(const char *words)
+{
+    int shown=AW_ScriptFolderWalk(list_name,NULL);
+    if(aw_script_menu_list)shown+=aw_script_menu_list(words);
     if(!shown)say("No script files (the remote folder's awdbg/, the game's awdbg/).\n");
 }
 
@@ -558,7 +758,11 @@ void AW_ScriptCommand(const char *args)
         load(argc+1,full);return;
     }
     if(argc==1 && !Q_strcasecmp(argv[0],"status")){status();return;}
-    if(argc==1 && !Q_strcasecmp(argv[0],"list")){list();return;}
+    if(!Q_strcasecmp(argv[0],"list")){   /* list [WORDS]: the words after it as typed */
+        const char *w=args+4;while(*w==' ')w++;
+        list(*w?w:NULL);return;}
+    /* dbg script menu [WORDS] (DBG-SCRIPT-MENU-PLAYTHROUGH-76): the script browser, as dbg scriptmenu */
+    if(!Q_strcasecmp(argv[0],"menu") && aw_script_menu){const char *w=args+4;while(*w==' ')w++;aw_script_menu(w);return;}
     if(argc==1 && (!Q_strcasecmp(argv[0],"stop") || !Q_strcasecmp(argv[0],"cancel"))){stop();return;}
     one_line(args);
 }
@@ -582,5 +786,5 @@ void AW_ScriptInit(void)
     extern void (*aw_dbg_script)(void);                /* aw_console.c */
     Cmd_AddCommand("dbgscript",script_command);
     aw_script_entry=AW_ScriptEntryLine;aw_dbg_script=dbg_script;
-    AW_ExecStepHook=on_step;AW_ExecEndHook=on_end;AW_ExecHandlerHook=handler_for;
+    AW_ExecStepHook=on_step;AW_ExecEndHook=on_end;AW_ExecHandlerHook=handler_for;AW_ExecStartHook=on_start;
 }

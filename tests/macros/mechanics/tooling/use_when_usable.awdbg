@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The automated player walks to the stats gym's box with the word usable and stops the moment the use key's focus is the box: dbg interact opens it there, dbg goto ends faced
+#% title: Stop where it is usable
+#% feature: tooling
+#% register: none
+#% todo: DBG-USE-WHEN-FOCUS-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map gym interior local -120 -80 17 facing 90 tilt 0
+#% place: map gym interior local 110 -80 17 facing 270 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-USE-WHEN-FOCUS-75 (docs/FS-UAE-DEVELOPMENT.md "Go to and use", the word usable). The stats gym's own box (aw_gym_box,
+# reference 16776960, docs/STATS_GYM.md "The box by script") stands alone in the middle of a bare room, so the use key's
+# focus on it from the walk is the box's or nothing's. Each walk starts at an end of the run lane; with the word the run
+# must end on the use key's focus ("usable: the use key's focus was it" in its done line), never by the walk's own stand.
+# The interact's opening is told by the box's token carried (up by one); the goto uses nothing, so the count stays.
+call smoke/hors_new_game
+call gym/gym_enter usable 76
+echo usable 1: dbg interact from the west end of the run lane, the walk ended on the focus
+dbg goto point -120 -80 17
+waitfor line "goto: done: reached" timeout 60
+dbg interact aw_gym_box usable
+waitfor line "interact: proof: VERIFIED: aw_gym_box" timeout 60
+waitfor line "interact: done: container opened: aw_gym_box" timeout 5
+waitfor line "usable: the use key's focus was it" timeout 1
+assert item aw_gym_misc_dwrv_coin00 = 1
+dbg screenshot use_when_usable_interact
+echo usable 2: dbg goto from the east end of the run lane, faced where the focus is it, nothing used
+dbg goto point 110 -80 17
+waitfor line "goto: done: reached" timeout 60
+dbg goto aw_gym_box usable
+waitfor line "goto: done: reached: aw_gym_box" timeout 60
+waitfor line "usable: the use key's focus was it" timeout 1
+assert item aw_gym_misc_dwrv_coin00 = 1
+dbg screenshot use_when_usable_goto
+call gym/gym_close usable

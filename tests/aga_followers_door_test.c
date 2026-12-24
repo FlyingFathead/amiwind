@@ -63,6 +63,9 @@ int AW_CrimePursues(unsigned long ref){return ref>=1000 && ref<1000+EDICTS && pu
 /* the map a load is going to (NULL none pending) */
 static const char *loading;
 const char *AW_SceneLoadTarget(void){return loading;}
+/* how the load started (aw_scene.c AW_SceneLoadVia): "door ...", "region crossing", ... */
+static const char *via;
+const char *AW_SceneLoadVia(void){return via;}
 /* the script host's local by name: 1 found (local[]), 0 no such local, -1 the names cannot be read (named[]) */
 static int named[EDICTS],asked[EDICTS];static long local[EDICTS];
 static int script_local(edict_t *e,const char *name,long *value){
@@ -81,7 +84,7 @@ static void reset(void){
     memset(captured,0,sizeof(captured));npend=0;st.crossed=0;sv.worldmodel=&world_model;
     memset(pursues,0,sizeof(pursues));memset(named,0,sizeof(named));memset(asked,0,sizeof(asked));
     memset(local,0,sizeof(local));memset(record_dead,0,sizeof(record_dead));
-    strcpy(sv.name,"vf0123");loading="balmora";aw_ambient_script_local=script_local;
+    strcpy(sv.name,"vf0123");loading="balmora";via="door 4609";aw_ambient_script_local=script_local;
     names[1]="player";names[9]="thug";
 }
 /* a crossing from map FROM to map TO */
@@ -174,6 +177,16 @@ int main(int argc,char **argv){
     reset();crossing("vf0123","census");actor(2,"farguar",4,300,0,0);named[2]=1;local[2]=1;
     actor(3,"guard",4,40,0,0);pursues[3]=1;named[3]=1;local[3]=1;actor(4,"escort",5,40,0,0);named[4]=1;local[4]=1;
     run("stays-out-far",8);
+    /* a region map's load (the player walks on into the next area map): an escort comes along, by the
+     * follower's rules (in reach, no fight with the player); a pursuer still stays */
+    reset();crossing("vf0123","vf0124");via="region crossing";actor(2,"escort",5,40,0,0);
+    actor(3,"farescort",5,300,0,0);actor(4,"angryescort",5,40,0,0);combat[4]=1;foe[4]=-1;
+    actor(5,"guard",4,40,0,0);pursues[5]=1;actor(6,"calm",4,40,0,0);
+    run("region-crossing",8);
+    reset();crossing("vf0123","vf0124");via="door 4609";actor(2,"escort",5,40,0,0);
+    run("door-out-to-out",8);
+    reset();crossing("vf0123",NULL);via="region crossing";actor(2,"escort",5,40,0,0);
+    run("no-load-pending",8);
     fprintf(out,"done\n");
     fclose(out);
     return 0;

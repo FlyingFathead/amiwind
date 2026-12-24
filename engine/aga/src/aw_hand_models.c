@@ -162,6 +162,22 @@ int AW_HandItemPath(const char *s) {
     for(i=0;i<n;i++)if(!((s[i]>='a' && s[i]<='z') || (s[i]>='0' && s[i]<='9') || s[i]=='_' || s[i]=='/' || s[i]=='.'))return 0;
     return 1;
 }
+/* ATTACK-TYPE-ANIMS-62 (aw_hand_models.h): the melee stances' slash and thrust groups, and the arms' frame of a swing */
+int (*aw_hand_swing_frame)(int stance,int frame,int at);
+const char *AW_HandSwingGroup(int stance,int attack) {
+    static const char *const names[AW_HAND_SWING_STANCES][AW_HAND_SWING_ATTACKS]={
+        {NULL,"hh-slash","hh-thrust"},{NULL,"1h-slash","1h-thrust"},{NULL,"2c-slash","2c-thrust"},
+        {NULL,"2w-slash","2w-thrust"}};
+    if(stance<0 || stance>=AW_HAND_SWING_STANCES || attack<0 || attack>=AW_HAND_SWING_ATTACKS)return NULL;
+    return names[stance][attack];
+}
+int AW_HandSwingFrame(int stance,int frame,int attack,const int *firsts) {
+    int own=stance*AW_HAND_WEAPON_FRAMES+frame,first;
+    if(!firsts || stance<0 || stance>=AW_HAND_SWING_STANCES || attack<1 || attack>=AW_HAND_SWING_ATTACKS ||
+       frame<AW_HAND_SWING_FIRST || frame>=AW_HAND_SWING_FIRST+AW_HAND_SWING_FRAMES)return own;
+    first=firsts[stance*AW_HAND_SWING_ATTACKS+attack];
+    return first<0?own:first+frame-AW_HAND_SWING_FIRST;
+}
 
 #ifndef AW_BLOCK_HOST_TEST
 #include "quakedef.h"
@@ -445,6 +461,9 @@ static int hand_item_on_bone(int hand,const float carried[6],float origin[3],flo
     return 1;
 }
 static int weapon_parts;     /* the weapon rides the arms from parts (1) or the baked stance arms (0) this frame */
+/* ATTACK-TYPE-ANIMS-62: the stance's frame (0..27) the arms from parts were applied at: their table frame is a swing
+ * group's during a slash or a thrust (aw_hand_swing_frame), so the baked tags' frame is taken from here */
+static int weapon_frame;
 /* PICKPROBE-HELD-MODEL-70 (dbg camera): what the right hand's item drew last (AW_HandWeaponDrawn) */
 static char drawn_path[64];
 static int drawn_stance=-1,drawn_bone;
@@ -454,8 +473,8 @@ const char *AW_HandWeaponDrawn(int *stance,int *on_bone) {
     return drawn_path;
 }
 int AW_HandWeaponItemApply(void) {
-    float origin[3],angles[3];int frame=cl.viewent.frame-weapon_frame_base,tool=weapon_stance==AW_HAND_PICKPROBE_STANCE-1,
-                                    bone;
+    float origin[3],angles[3];int frame=weapon_parts?weapon_frame:cl.viewent.frame-weapon_frame_base,
+                                    tool=weapon_stance==AW_HAND_PICKPROBE_STANCE-1,bone;
     drawn_path[0]=0;drawn_stance=-1;drawn_bone=0;
     if(!weapon_visible || !weapon_model || weapon_stance<0 || (!tool && weapon_stance>=weapon_data.stances) ||
        !weapon_base || cl.viewent.model!=weapon_base)return 0;
@@ -621,7 +640,7 @@ int AW_HandModelsApply(void)
          * while it was lit: the light and the weapon replaced each other. */
         int stance=weapon_stance+1,frame=cl.viewent.frame;
         if(parts_stance_apply(race,female,&stance,frame) && aw_hand_parts_left_light(frame)){
-            weapon_base=cl.viewent.model;weapon_frame_base=stance*AW_HAND_WEAPON_FRAMES;weapon_parts=1;
+            weapon_base=cl.viewent.model;weapon_frame_base=stance*AW_HAND_WEAPON_FRAMES;weapon_parts=1;weapon_frame=frame;
             light_visible=1;light_base=cl.viewent.model;
             AW_TorchUseHandAssets(1);release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
             return 1;
@@ -654,7 +673,8 @@ int AW_HandModelsApply(void)
             return 1;
         }
         if(parts_stance_apply(race,female,&stance,frame)){
-            if(armed){weapon_base=cl.viewent.model;weapon_frame_base=stance*AW_HAND_WEAPON_FRAMES;weapon_parts=1;}
+            if(armed){weapon_base=cl.viewent.model;weapon_frame_base=stance*AW_HAND_WEAPON_FRAMES;weapon_parts=1;
+                      weapon_frame=frame;}
             AW_TorchUseHandAssets(1);release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
             return 1;
         }

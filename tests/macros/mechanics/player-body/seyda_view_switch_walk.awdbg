@@ -1,0 +1,60 @@
+#% macro 1
+#% what: Seyda Neen: third person with the fists raised, a walk to the Balmora signpost, then back to first person, where the arms come back and the player's own body is not drawn around the camera
+#% title: Third person walk and back
+#% feature: player-body
+#% register: VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72, PLAYER-READY-MOVEMENT-39
+#% todo: VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72, PLAYER-READY-MOVEMENT-39
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save seyda_released from quests/main/opening_restart_to_seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local -40.4 1132.4 70.8 global -11425.5 -67150.6 283.3 ref 363698 object active_sign_balmora_01
+#% expect: map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# A seen-in-play check of two items, played from the waypoint save rung 0 keeps (quests/main/opening_restart_to_seyda,
+# seyda_released: Hors outside the census office door, reference 119659). VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72: after
+# third person and back, the first-person view shows the arms and none of the player's own body around the camera;
+# PLAYER-READY-MOVEMENT-39: the walk in third person with the fists raised moves him as when they are lowered. The
+# walk is the scripted route of dbg goto on his own keys (waypoint); the view and the ready stance are the player's
+# own switches; nothing is given, set or placed. Each still carries its place in its line; the clip shows the walk.
+echo proof view: from the census office door, third person with the fists raised, a walk to the Balmora signpost, back to first person
+waitfor loaded timeout 300
+assert map seyda
+assert health > 0
+dbg logtofile proof-view-switch
+dbg hud on
+dbg screenshot view-start-first-person
+dbg camera third
+sleep 2
+dbg ready weapon
+waitfor line "dbg ready: weapon" timeout 30
+sleep 1
+dbg screenshot view-third-ready
+echo proof view: the walk to the signpost, reference 363698, in third person with the fists raised
+until line "goto: done: reached" tries 3
+dbg goto ref 363698 walk path
+waitfor line "goto: done" timeout 600
+end
+dbg pos
+dbg screenshot view-third-at-signpost
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg camera first
+sleep 2
+dbg screenshot view-first-back
+echo proof view: once more, third person and back with the fists raised in first person
+dbg camera third
+sleep 2
+dbg camera first
+sleep 2
+dbg ready weapon
+waitfor line "dbg ready: weapon" timeout 30
+sleep 1
+dbg screenshot view-first-ready-again
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+assert map seyda
+assert health > 0

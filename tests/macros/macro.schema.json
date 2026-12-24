@@ -85,6 +85,8 @@
       "required": ["what", "feature", "register", "kind", "level", "shortcuts", "start", "place", "expect", "budget", "last-pass"],
       "properties": {
         "what": {"type": "string", "minLength": 10, "maxLength": 200, "description": "What it tests, in one plain line (a header line stays within the executor's 255 characters)."},
+        "title": {"type": "string", "minLength": 3, "maxLength": 30, "pattern": "^[ -{}~]+$", "description": "Its name in the game's script browser (dbg scriptmenu): a short plain line from its what row, printable ASCII without '|'. Every .awdbg entry the browser lists (no args row, no seg_ name, not a draft, no menu: no) has one."},
+        "menu": {"enum": ["yes", "no"], "description": "no: the script browser leaves this runnable entry out (a helper the others call); yes, the default, only on an entry it can list."},
         "feature": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48, "description": "One row key of docs/complete-game.json (a feature, a part or an outside part)."},
         "register": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true, "description": "The register entries it checks (docs/bugs/bugs.json); 'none' in the file is the empty list."},
         "todo": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true, "description": "The work items it belongs to."},

@@ -7,6 +7,10 @@ own header, the quest ladder, the tries ledger, the register and the files thems
 the section "The chain, rung by rung" of docs/macros/quest-main.md from here, tools/complete_game.py links it from the
 roadmap, and tests/test_main_chain.py holds the chain closed and every link of the page alive.
 
+A rung whose save another entry keeps (keeps_in) may name a BRIDGE, {entry, why}: the entry that plays on, in one
+session, from where the rung's own entry ends (a save that entry keeps) to the save the next rung starts from, so the
+whole main quest plays in one session (tools/macro_library.py chain_steps, the game's dbg scripts chain).
+
 A rung is the main quest's chain's unit: one entry, one leg of the way from the census office to the end. The quest
 ladder's own steps of evidence inside one entry (tools/quest_ladder.py EVIDENCE_STEPS, 0 to 9) are called evidence
 steps, never rungs.
@@ -75,9 +79,11 @@ def resolve(lib, data):
     for r in data['rungs']:
         e = real(lib, r['entry'])
         keeper = real(lib, r.get('keeps_in') or r['entry'])
+        b = r.get('bridge')
         item = {'rung': r['rung'], 'entry': r['entry'], 'e': e, 'planned': e is None, 'keeps_in': r.get('keeps_in'),
                 'keeps_e': keeper, 'plan': r.get('planned'),
-                'variants': [dict(v, e=real(lib, v['entry'])) for v in r.get('variants', ())]}
+                'variants': [dict(v, e=real(lib, v['entry'])) for v in r.get('variants', ())],
+                'bridge': dict(b, e=real(lib, b['entry'])) if isinstance(b, dict) and b.get('entry') else None}
         if e:
             item['start'] = dict(start_of(e))
             item['keeps'] = saves_of(keeper)
@@ -101,10 +107,13 @@ def library_entries(lib):
 
 
 def placed(data):
-    """Every entry name the list places: a rung's entry, its keeper, its variants, a side entry, an aside entry."""
+    """Every entry name the list places: a rung's entry, its keeper, its variants, its bridge, a side entry, an aside
+    entry."""
     names = []
     for r in data['rungs']:
         names += [r['entry']] + [v['entry'] for v in r.get('variants', ())]
+        if isinstance(r.get('bridge'), dict) and r['bridge'].get('entry'):
+            names.append(r['bridge']['entry'])
     names += [s['entry'] for s in data.get('side', ())] + [s['entry'] for s in data.get('aside', ())]
     return names
 
@@ -127,7 +136,7 @@ def problems(lib, data=None):
         errs.append('%s: keys %s are not the list\'s' % (CHAIN, ', '.join(extra)))
     if not isinstance(data.get('rungs'), list) or not data['rungs']:
         return errs + ['%s: rungs is a list of the rungs' % CHAIN]
-    rkeys = {'rung', 'entry', 'keeps_in', 'variants', 'planned'}
+    rkeys = {'rung', 'entry', 'keeps_in', 'variants', 'planned', 'bridge'}
     for i, r in enumerate(data['rungs']):
         at = '%s rung %s' % (CHAIN, r.get('rung', i) if isinstance(r, dict) else i)
         if not isinstance(r, dict) or not isinstance(r.get('rung'), int) or not isinstance(r.get('entry'), str):
@@ -144,6 +153,10 @@ def problems(lib, data=None):
                 errs.append('%s: a variant is {entry, why}' % at)
         if r.get('keeps_in') and r['keeps_in'] not in [v.get('entry') for v in r.get('variants', ()) if isinstance(v, dict)]:
             errs.append('%s: keeps_in %s is one of the rung\'s variants' % (at, r['keeps_in']))
+        b = r.get('bridge')
+        if b is not None and (not isinstance(b, dict) or set(b) != {'entry', 'why'} or not b['why']
+                              or not isinstance(b['entry'], str) or not b['entry'].startswith(GROUP)):
+            errs.append('%s: a bridge is {entry (an entry of %s), why}' % (at, GROUP))
         p = r.get('planned')
         if p is not None and (not isinstance(p, dict) or set(p) != {'start', 'keeps', 'covers'}
                               or not all(isinstance(x, str) and x for x in p.values())):
@@ -166,6 +179,22 @@ def problems(lib, data=None):
     if errs:
         return errs
     rungs = resolve(lib, data)
+    # A BRIDGE (the main quest in one session, macro_library.chain_steps): the part one session plays on from where the
+    # rung's own entry ends to the save the next rung starts from, when another entry keeps the rung's save
+    for i, cur in enumerate(rungs):
+        b = cur['bridge']
+        if not b or not b['e'] or not cur['e']:
+            continue
+        bs, own = start_of(b['e']), saves_of(cur['e'])
+        if bs.get('kind') != 'save' or bs.get('save') not in own or (bs.get('from') and bs['from'] != cur['entry']):
+            errs.append('rung %d: the bridge %s starts from %s, and the rung\'s own entry %s keeps %s: a bridge plays on '
+                        'from where the rung\'s entry ends' % (cur['rung'], b['entry'], bs.get('save') or 'no save',
+                                                                cur['entry'], ', '.join(own) or 'no save'))
+        nxt = rungs[i + 1] if i + 1 < len(rungs) else None
+        if nxt and nxt['start'].get('save') not in saves_of(b['e']):
+            errs.append('rung %d: the bridge %s keeps %s, and rung %d starts from %s: a bridge ends where the next rung '
+                        'starts' % (cur['rung'], b['entry'], ', '.join(saves_of(b['e'])) or 'no save', nxt['rung'],
+                                    nxt['start'].get('save')))
     for prev, cur in zip(rungs, rungs[1:]):
         n, st = cur['rung'], cur['start']
         if st.get('kind') != 'save':
@@ -311,7 +340,8 @@ def rung_numbers(lib):
     out = {}
     for r in data['rungs']:
         out[r['entry'].lower()] = '[%d](#%s)' % (r['rung'], anchor(r['rung']))
-        for n in ([r['keeps_in']] if r.get('keeps_in') else []) + [v['entry'] for v in r.get('variants', ())]:
+        bridge = [r['bridge']['entry']] if isinstance(r.get('bridge'), dict) and r['bridge'].get('entry') else []
+        for n in ([r['keeps_in']] if r.get('keeps_in') else []) + [v['entry'] for v in r.get('variants', ())] + bridge:
             out.setdefault(n.lower(), '[%d](#%s)' % (r['rung'], anchor(r['rung'])))
     for s in data.get('side', ()):
         out.setdefault(s['entry'].lower(), 'beside [%d](#%s)' % (s['after'], anchor(s['after'])))
@@ -437,6 +467,8 @@ def _row(lib, r, rungs, ql, titles, last, levels, ml):
             ent += '<br>also: ' + ', '.join(_entry_link(v['e'], _short(v['entry'])) for v in r['variants'])
         if r['keeps_in']:
             ent += '<br>keeps the save in: ' + _entry_link(real(lib, r['keeps_in']), _short(r['keeps_in']))
+        if r.get('bridge'):
+            ent += '<br>in one session, then: ' + _entry_link(r['bridge']['e'], _short(r['bridge']['entry']))
         js = journal_text(journals(ql, r['entry'], titles))
         return '| [%d](#%s) | %s | %s | %s | %s | %s | %s | %s |' % (
             n, anchor(n), ent, _save_cell(r, 'start', rungs), _save_cell(r, 'keeps', rungs), js,
@@ -455,7 +487,8 @@ def _branch_row(after, name, why, e, last, levels, ml, what):
 def backtrace(lib, r, reg, reg_text):
     """[(id, state)] of the register entries that name the rung's entry (its full name or its own name), its variants,
     or a save it starts from or keeps by `save NAME` or saves/files/NAME, and the ids its header lists."""
-    names = [r['entry']] + [v['entry'] for v in r['variants']] + ([r['keeps_in']] if r['keeps_in'] else [])
+    names = [r['entry']] + [v['entry'] for v in r['variants']] + ([r['keeps_in']] if r['keeps_in'] else []) + \
+        ([r['bridge']['entry']] if r.get('bridge') else [])
     needles = set()
     for n in names:
         needles.add(n.lower())

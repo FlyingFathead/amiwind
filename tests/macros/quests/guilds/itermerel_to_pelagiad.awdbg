@@ -1,0 +1,260 @@
+#% macro 1
+#% what: From the waypoint save caius_orders: Itermerel asked in the Eight Plates and walked with her over the road south to Pelagiad, her script setting MG_EscortScholar2 70 in the Halfway Tavern
+#% title: Itermerel to Pelagiad
+#% feature: quest-mages
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save caius_orders from quests/main/opening_seyda_to_caius
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -284.9 51.6 158.6 global -21619.7 -12081.5 634.2 ref 32812 object "hlaalu_loaddoor_ 02"
+#% place: map bmeightplates interior base cell "Balmora, Eight Plates" local 87.6 -58.7 -61.4 ref 377937 object itermerel
+#% place: map bmeightplates interior base cell "Balmora, Eight Plates" local -64.0 -80.0 -32.0 ref 67608 object in_hlaalu_door
+#% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2571.3 -1635.2 210.9 global -10194.8 -18828.8 843.7 ref 323901 object active_sign_balmora_01
+#% place: map vf0940 exterior base cell "-1,-3" region "West Gash Region" local -760.5 376.8 242.9 global -7137.9 -18972.9 971.7 ref 363253 object active_sign_balmora_01
+#% place: map vf0939 exterior base cell "-1,-4" region "Ascadian Isles Region" local -431.7 649.9 159.2 global -5822.9 -26072.5 636.7 ref 341563 object active_sign_balmora_02
+#% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local -139.2 232.1 242.6 global -4652.8 -52319.5 970.3 ref 363568 object active_sign_balmora_02
+#% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local 588.8 -990.0 324.2 global -1740.8 -57208.0 1297.0 ref 6130 object active_sign_balmora_01
+#% place: map vf1017 exterior base cell "0,-7" region "Ascadian Isles Region" local -428.9 -696.0 396.1 global 2380.3 -56031.8 1584.4 ref 3374 object ex_common_door_01
+#% place: map ri869f3eb4ce interior base cell "Pelagiad, Halfway Tavern" local 58.6 -65.3 21.4
+#% expect: map ri869f3eb4ce; journal MG_EscortScholar2 = 70; health > 0
+#% budget: 5400
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74 (the coordinator's brief of 2026-12-23: the side, guild and Bloodmoon escort and
+# follow rows of config/escort-table.json, played with real travel and walking, no debug shortcut on the way): the
+# Mages Guild's MG_EscortScholar2 (Morrowind.esm, "Escort Itermerel"), the escort row info:12984269792024714940:1, which
+# the Guild's later mg_killnecro2 waits on; played from the main quest's waypoint save caius_orders (the house of Caius
+# Cosades in Balmora, his first orders taken; the harness loads it first). The quest is not asked of the Guild first:
+# Itermerel's own answers carry no journal condition below 70, so a player who finds her plays the escort the same way.
+# THE MASTER'S ROWS (ids and numbers):
+# - Itermerel (reference 377937, in Balmora, Eight Plates, on the lower floor at 350.2 -234.7 -245.6) greets with DIAL
+#   "Greeting 5" INFO 19831170822323217427 (TalkedToPC 0), whose words name her topic travel together; DIAL "travel
+#   together": INFO 1439323809325864819 (her local followNow 1: the Choice again while she follows), INFO
+#   3064612252858131527 (no condition: the Choice); its first, INFO 12984269792024714940 (Choice 1): AiFollowCell
+#   Player "Pelagiad, Halfway Tavern" 0 240 -250 0 and Journal MG_EscortScholar2 50, no Goodbye; the second, INFO
+#   3148917781602626876 (Choice 2): AiWander, she stays;
+# - her script itermerelScript, while MG_EscortScholar2 is 50 to 69 and her follow runs (GetCurrentAIPackage 3): at the
+#   follow's end (GetAIPackageDone), or, every two seconds, with the player in "Pelagiad, Halfway Tavern" (GetPCCell 1):
+#   Journal MG_EscortScholar2 70, AiWander 256, Say, SetHello 30; no ForceGreeting (no window opens). The journal's rows:
+#   0 (its name), 10, 50, 70, 80 and 100 (finished);
+# - the Eight Plates' lower door in, 32812 (cell -3,-2 at -21619.7 -12081.5 634.2, Balmora's own map), puts the player
+#   at -91.8 -289.7 -128 of the room; its lower door out, 67608 (in_hlaalu_door at -256 -320 -128), at -21774.1
+#   -12078.0 619.6 of the cell; Caius's door out, 57327, at -15262.9 -12790.0 540.7 of cell -2,-2; the Halfway Tavern's
+#   door in, 3374 (ex_common_door_01, cell 0,-7 at 2380.3 -56031.8 1584.4, the open world's map vf1017), at 234.3
+#   -261.3 85.6 of the room ri869f3eb4ce.
+# THE ROAD: Balmora's streets between Caius's door and the Eight Plates' lower door by the points tools/walk_route.py
+# planned on the v0.0.76-dev2 world (12 points, 7427 units, over the Odai's bridge), walked to the door by the run key
+# (no follower yet) and back with her at the walking pace; then the road of the walk from Seyda Neen to Balmora
+# (routes/walk_seyda_to_balmora, its legs 9 to 5) the other way round, over the signposts east of Balmora (323901),
+# of Fort Moonmoth (363253), south of it (341563), north-west and west of Pelagiad (363568, 6130), and from the last one
+# to the Halfway Tavern's door by the points walk_route.py planned there (8 points, 4443 units). Every point and every
+# leg's end walked with her (quests/side/seg_follower_road_point, seg_follower_leg_end): a follower keeps the walking
+# pace and runs only to catch up, and a door or a map border takes it along only within 800 of the original's units.
+# The stages: start (the save's place, the journals A1_1_FindSpymaster at 18 and MG_EscortScholar2 not begun, the level
+# read, the automatic healing set); platesroad (three legs: Caius's door out used, the run over the Odai to the Eight
+# Plates' lower door, that door used); itermerel (her travel together and its first answer: 50, goodbye, her follow
+# read, package 3); escort (seven legs with her, each judged at its end: her health, distance and package read; the
+# Eight Plates' lower door out used, then six legs on foot to the signposts and to the Halfway Tavern's door, over the
+# open world's map borders); tavern (the door used with her near; her script, run in the tavern, sets 70; the map
+# ri869f3eb4ce read); scholarkept (the journal over a quicksave and its load). NOT CHECKED in play: the walk through
+# Balmora both ways, Itermerel keeping the walking pace over about 50,000 units and through the Eight Plates' door and
+# each map border, the road's creatures fought by the preset character with her beside him, her script's run in the
+# tavern. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+echo ladder start: from the waypoint save caius_orders in the house of Caius Cosades, his first orders taken
+dbg logtofile side-iterm-start
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+dbg hud on
+dbg screenshot start
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal MG_EscortScholar2 = 0
+assert health > 0
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any
+call quests/main/seg_walked_door_leg platesroad 1 3 57327 balmora "the door out of the house of Caius Cosades, reference 57327" side-iterm-plates-leg1
+echo ladder platesroad: leg 2 of 3, west over the Odai to the lower door of the Eight Plates, reference 32812, cell -3,-2
+dbg logtofile side-iterm-plates-leg2
+call quests/main/seg_road_point -15248 -12848 403
+call quests/main/seg_road_point -15312 -12912 400
+call quests/main/seg_road_point -16528 -13008 205
+call quests/main/seg_road_point -16848 -12880 175
+call quests/main/seg_road_point -17424 -12368 168
+call quests/main/seg_road_point -17872 -12368 168
+call quests/main/seg_road_point -18608 -12944 186
+call quests/main/seg_road_point -19760 -12976 248
+call quests/main/seg_road_point -20368 -12784 160
+call quests/main/seg_road_point -20912 -12784 264
+call quests/main/seg_road_point -21808 -12432 504
+call quests/main/seg_road_point -21808 -12336 501
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 32812 run path
+waitfor line "goto: done" timeout 900
+end
+dbg pos
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_walked_door_leg platesroad 3 3 32812 bmeightplates "the lower door of the Eight Plates used, reference 32812" side-iterm-plates-leg3
+echo ladder itermerel: Itermerel asked to travel together, the first answer chosen: she follows the player to the Halfway Tavern in Pelagiad
+dbg logtofile side-iterm-talk
+waitfor alive itermerel timeout 30
+assert map bmeightplates
+assert journal MG_EscortScholar2 = 0
+dbg pos
+dbg interact ref 377937 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot itermerel-talk
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal MG_EscortScholar2 = 50 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+itermerel->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 3" timeout 5
+dbg screenshot itermerel-follows
+assert health > 0
+call quests/main/seg_walked_door_leg escort 1 7 67608 balmora "with Itermerel out of the Eight Plates by its lower door, reference 67608" side-iterm-escort-leg1
+sleep 4
+call quests/side/seg_follower_read itermerel
+echo ladder escort: leg 2 of 7, with Itermerel back over the Odai and south of Balmora to the signpost east of the town, reference 323901, cell -2,-3
+dbg logtofile side-iterm-escort-leg2
+call quests/side/seg_follower_road_point -21808 -12336 501 itermerel
+call quests/side/seg_follower_road_point -21808 -12432 504 itermerel
+call quests/side/seg_follower_road_point -20912 -12784 264 itermerel
+call quests/side/seg_follower_road_point -20368 -12784 160 itermerel
+call quests/side/seg_follower_road_point -19760 -12976 248 itermerel
+call quests/side/seg_follower_road_point -18608 -12944 186 itermerel
+call quests/side/seg_follower_road_point -17872 -12368 168 itermerel
+call quests/side/seg_follower_road_point -17424 -12368 168 itermerel
+call quests/side/seg_follower_road_point -16848 -12880 175 itermerel
+call quests/side/seg_follower_road_point -16528 -13008 205 itermerel
+call quests/side/seg_follower_road_point -15312 -12912 400 itermerel
+call quests/side/seg_follower_road_point -15728 -15888 462 itermerel
+call quests/side/seg_follower_road_point -15696 -16048 593 itermerel
+call quests/side/seg_follower_road_point -15792 -16144 649 itermerel
+call quests/side/seg_follower_road_point -15792 -16208 699 itermerel
+call quests/side/seg_follower_road_point -15888 -16304 754 itermerel
+call quests/side/seg_follower_road_point -15920 -17296 1129 itermerel
+call quests/side/seg_follower_road_point -14416 -18800 379 itermerel
+call quests/side/seg_follower_road_point -13904 -18960 306 itermerel
+call quests/side/seg_follower_road_point -12176 -18864 414 itermerel
+call quests/side/seg_follower_road_point -10352 -18864 620 itermerel
+call quests/side/seg_follower_leg_end 323901 balmora itermerel
+echo ladder escort: leg 3 of 7, with Itermerel to the signpost of Fort Moonmoth, reference 363253, cell -1,-3, over the map border
+dbg logtofile side-iterm-escort-leg3
+call quests/side/seg_follower_road_point -10320 -18928 623 itermerel
+call quests/side/seg_follower_road_point -10256 -18992 639 itermerel
+call quests/side/seg_follower_road_point -9648 -19312 688 itermerel
+call quests/side/seg_follower_road_point -8368 -19344 656 itermerel
+call quests/side/seg_follower_road_point -7312 -19024 744 itermerel
+call quests/side/seg_follower_leg_end 363253 vf0940 itermerel
+echo ladder escort: leg 4 of 7, with Itermerel to the signpost south of Fort Moonmoth, reference 341563, cell -1,-4
+dbg logtofile side-iterm-escort-leg4
+call quests/side/seg_follower_road_point -7216 -19120 756 itermerel
+call quests/side/seg_follower_road_point -6512 -19920 1042 itermerel
+call quests/side/seg_follower_road_point -5808 -20688 1208 itermerel
+call quests/side/seg_follower_road_point -5104 -21488 1102 itermerel
+call quests/side/seg_follower_road_point -4304 -23120 785 itermerel
+call quests/side/seg_follower_road_point -4112 -23312 732 itermerel
+call quests/side/seg_follower_road_point -4048 -23664 721 itermerel
+call quests/side/seg_follower_road_point -4048 -23760 723 itermerel
+call quests/side/seg_follower_road_point -5712 -25936 534 itermerel
+call quests/side/seg_follower_leg_end 341563 vf0939 itermerel
+echo ladder escort: leg 5 of 7, with Itermerel south over the hills to the signpost north-west of Pelagiad, reference 363568, cell -1,-7
+dbg logtofile side-iterm-escort-leg5
+call quests/side/seg_follower_road_point -5968 -25968 441 itermerel
+call quests/side/seg_follower_road_point -6000 -25936 422 itermerel
+call quests/side/seg_follower_road_point -6256 -25936 367 itermerel
+call quests/side/seg_follower_road_point -6320 -26000 362 itermerel
+call quests/side/seg_follower_road_point -6320 -26256 389 itermerel
+call quests/side/seg_follower_road_point -6064 -26512 589 itermerel
+call quests/side/seg_follower_road_point -6064 -26608 653 itermerel
+call quests/side/seg_follower_road_point -6000 -26608 698 itermerel
+call quests/side/seg_follower_road_point -6000 -26672 742 itermerel
+call quests/side/seg_follower_road_point -5968 -26672 765 itermerel
+call quests/side/seg_follower_road_point -5968 -26768 831 itermerel
+call quests/side/seg_follower_road_point -5904 -26768 876 itermerel
+call quests/side/seg_follower_road_point -5904 -27344 1239 itermerel
+call quests/side/seg_follower_road_point -5872 -27376 1268 itermerel
+call quests/side/seg_follower_road_point -5648 -27632 1481 itermerel
+call quests/side/seg_follower_road_point -5552 -27632 1555 itermerel
+call quests/side/seg_follower_road_point -5552 -28144 1841 itermerel
+call quests/side/seg_follower_road_point -5488 -28208 1892 itermerel
+call quests/side/seg_follower_road_point -5296 -28464 2042 itermerel
+call quests/side/seg_follower_road_point -5360 -29840 1695 itermerel
+call quests/side/seg_follower_road_point -5296 -32592 666 itermerel
+call quests/side/seg_follower_road_point -5616 -33328 571 itermerel
+call quests/side/seg_follower_road_point -5648 -33488 536 itermerel
+call quests/side/seg_follower_road_point -5776 -33904 495 itermerel
+call quests/side/seg_follower_road_point -5840 -34000 518 itermerel
+call quests/side/seg_follower_road_point -5904 -35280 694 itermerel
+call quests/side/seg_follower_road_point -6576 -37424 434 itermerel
+call quests/side/seg_follower_road_point -6576 -41520 375 itermerel
+call quests/side/seg_follower_road_point -5648 -45488 323 itermerel
+call quests/side/seg_follower_road_point -5520 -48048 419 itermerel
+call quests/side/seg_follower_road_point -5136 -51088 1119 itermerel
+call quests/side/seg_follower_road_point -4720 -52144 889 itermerel
+call quests/side/seg_follower_leg_end 363568 vf0930 itermerel
+echo ladder escort: leg 6 of 7, with Itermerel to the signpost west of Pelagiad, reference 6130, cell -1,-7
+dbg logtofile side-iterm-escort-leg6
+call quests/side/seg_follower_road_point -4784 -52368 808 itermerel
+call quests/side/seg_follower_road_point -3728 -54352 807 itermerel
+call quests/side/seg_follower_road_point -3152 -55280 794 itermerel
+call quests/side/seg_follower_road_point -1680 -57008 1040 itermerel
+call quests/side/seg_follower_leg_end 6130 vf0930 itermerel
+echo ladder escort: leg 7 of 7, with Itermerel east into Pelagiad to the door of the Halfway Tavern, reference 3374, cell 0,-7 (walked to, not used)
+dbg logtofile side-iterm-escort-leg7
+call quests/side/seg_follower_road_point -1552 -57200 1149 itermerel
+call quests/side/seg_follower_road_point -624 -57072 1208 itermerel
+call quests/side/seg_follower_road_point 272 -56912 1282 itermerel
+call quests/side/seg_follower_road_point 2064 -56592 1467 itermerel
+call quests/side/seg_follower_road_point 2288 -56560 1482 itermerel
+call quests/side/seg_follower_road_point 2384 -56528 1491 itermerel
+call quests/side/seg_follower_road_point 2448 -56464 1495 itermerel
+call quests/side/seg_follower_road_point 2512 -56112 1486 itermerel
+call quests/side/seg_follower_leg_end 3374 vf1017 itermerel
+echo ladder tavern: the Halfway Tavern's door used with Itermerel near, her script run in the tavern sets 70
+dbg logtofile side-iterm-tavern
+assert map vf1017
+dbg interact ref 3374 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor loaded timeout 300
+assert map ri869f3eb4ce
+waitfor journal MG_EscortScholar2 = 70 timeout 60
+dbg screenshot journal-scholar2-70
+dbg pos
+assert health > 0
+echo ladder scholarkept: the journal over a quicksave and its load in the Halfway Tavern
+dbg logtofile side-iterm-kept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri869f3eb4ce
+assert journal MG_EscortScholar2 = 70
+assert journal A1_1_FindSpymaster = 18
+dbg quest MG_EscortScholar2
+waitfor line "stage 70 now, active" timeout 10
+assert health > 0
+call quests/main/seg_end

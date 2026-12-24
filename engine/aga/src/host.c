@@ -38,6 +38,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_mwvm.h"
 #include "aw_arealoop.h"
 #include "aw_shotlog.h"
+#include "aw_route.h"
 #include <time.h>	/* the boot seed's clock off the Amiga (host tests) */
 
 /*
@@ -716,6 +717,8 @@ void _Host_Frame (float time)
     /* the parts of a frame, for the "Loading audio" line (AUDIO-LOAD-29); a load step's own mark wins inside */
     aw_load_phase = "frame: commands";
     AW_ExecFrame ();		// a batch's next step goes in front of the commands, or the one running is judged
+    if (aw_route_frame)
+        aw_route_frame ();	// dbg route: a recording's sample, or a play's next leg (aw_route.c); off: this test only
     AW_SPIKE_STAGE (AW_SP_CBUF, Cbuf_Execute ());
     if (aw_load_phase[0] == 'f') aw_load_phase = "frame: after the commands";
 

@@ -64,8 +64,14 @@ class OnePlaceEach(unittest.TestCase):
                            notice)
         # SetJournalIndex: a line only when the kept index really moves
         self.assertIn('if(aw_event_journal && was!=index)aw_event_journal(name,index,was,1);', body)
-        self.assertEqual(body.count('aw_event_journal('), 2)
-        self.assertEqual(uncommented(code('aw_mwhost.c')).count('aw_event_journal('), 2)
+        # JOURNAL-NO-ROW-NOTICE-76: a Journal to a stage the table has no row for raises the index alone, with no
+        # notice; its line is the set index's ("Journal index set"), before the notice's place
+        alone = body.index('if((r&AW_JH_RAISE) && !(r&AW_JH_NOTICE)){')
+        line = body.index('if(aw_event_journal)aw_event_journal(name,index,current,1);')
+        self.assertLess(alone, line)
+        self.assertLess(line, notice)
+        self.assertEqual(body.count('aw_event_journal('), 3)
+        self.assertEqual(uncommented(code('aw_mwhost.c')).count('aw_event_journal('), 3)
 
     def test_journal_chain_notice_entry_and_quest_row(self):
         # DBG-AUTODIALOGUE-73: the notice's line goes out where the notice is put on the screen, after it, once

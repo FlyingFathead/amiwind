@@ -11,6 +11,7 @@
 #include "aw_listbox.h"
 #include "aw_interact.h"
 #include "aw_aimpoint.h"   /* the one aim point (AIM-LEVEL-WALK-CENTRE-MASS-74) */
+#include "aw_localroute.h" /* the step rule's kinds (AW_InteractGroundWords) */
 /* mathlib.c's FPU-safe arc tangent: libm's atan2 reaches instructions a 68040 does not implement */
 double Q_atan2(double y,double x);
 /* ... and its sine and cosine of degrees (no libm trigonometry, the same reason) */
@@ -80,7 +81,8 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
     }else{
         /* the id: its words up to the first number or way word (Morrowind ids hold spaces: caius cosades) */
         for(;i<argc && argv[i] && !number_word(argv[i],6,&n) && how_word(argv[i])<0 && !same_word(argv[i],"path") &&
-            !same_word(argv[i],"noorbit") && !same_word(argv[i],"jump") && !same_word(argv[i],"magic");i++){
+            !same_word(argv[i],"noorbit") && !same_word(argv[i],"jump") && !same_word(argv[i],"magic") &&
+            !same_word(argv[i],"usable");i++){
             int len=(int)strlen(argv[i]);
             if(!len)continue;
             if(used+(used?1:0)+len>=AW_IX_ID)return 0;
@@ -103,6 +105,11 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
         if(same_word(argv[i],"noorbit")){
             if(out->noorbit)return 0;
             out->noorbit=1;continue;
+        }
+        /* DBG-USE-WHEN-FOCUS-75: the walk ends where the use key's focus is it (aw_interact.h AW_InteractUsableAsk) */
+        if(same_word(argv[i],"usable")){
+            if(out->usable)return 0;
+            out->usable=1;continue;
         }
         /* DBG-INTERACT-FIND-LADDER-75: the jump is asked for, never assumed (it costs fatigue and trains Acrobatics) */
         if(same_word(argv[i],"jump")){
@@ -129,6 +136,7 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
     }
     /* a teleport walks no route; a flight is in the air, the path grid on the ground (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) */
     if(out->path && (out->how==AW_IX_TP || out->how==AW_IX_FLY))return 0;
+    if(out->usable && (out->point || out->how==AW_IX_TP))return 0;   /* DBG-USE-WHEN-FOCUS-75: nothing to focus, no walk */
     /* a point is walked to: never a teleport (tp, auto's fallback), a flight or an orbit (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75) */
     if(out->point && (out->jump || out->magic_said))return 0;   /* DBG-INTERACT-FIND-LADDER-75: nothing at a point to
                                                                  * jump at, or to reach by magic */
@@ -413,6 +421,20 @@ int AW_InteractCrossVerdict(int outdoors,float moved){
     if(!(moved>=0) || moved>AW_IX_CROSS_MOVED)return AW_IX_CROSS_AWAY;
     return AW_IX_CROSS_ON;
 }
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (aw_interact.h) */
+int AW_InteractFarAtPoint(int spot,float flat,float reach,int counts){
+    return spot && counts && reach>0 && flat>=0 && flat<=reach;
+}
+const char *AW_InteractGroundWords(int kind){
+    switch(kind){
+    case AW_LR_STEEP:return "a slope too steep to walk (its floor steeper than the walkable 46.4 degrees)";
+    case AW_LR_RISE:return "a step too high (a rise past the step's 8.5 units and the walkable slope)";
+    case AW_LR_DROP:return "a drop (no floor ahead within a step and the walkable slope)";
+    case AW_LR_WATER:return "water ahead (the box's middle under its surface there)";
+    case AW_LR_UNLOADED:return "the ground ahead, not loaded yet";
+    default:return NULL;
+    }
+}
 /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74 (aw_interact.h): the good places on the level lie between LEAST (nearer, the
  * view tilts past its limit) and MOST (further, the reach or the stop is passed) from the aim point */
 static void stand_band(float half,float dz,float reach,float stop,float *least,float *most){
@@ -458,6 +480,44 @@ int AW_InteractBandWords(float half,float dz,float reach,float stop,char *out,in
                    dz<0?"down":"up",whole(reach),(long)AW_IX_REACH_MARGIN,whole(most));
     return n<0?0:n>=size?size-1:n;
 }
+/* INTERACT-WAISTWORKS-DOOR-NO-WAY-76 (aw_interact.h). Not a number (DZ or REACH) is no reach: the stop */
+float AW_InteractLocalReach(float dz,float reach,float stop){
+    float room=reach-AW_IX_REACH_MARGIN,height=(float)fabs(dz),level;
+    if(!(stop>0))stop=0;
+    if(!(room>height))return stop;
+    level=(float)sqrt(room*room-height*height);
+    return level>stop?level:stop;
+}
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76 (aw_interact.h) */
+int AW_InteractDropWanted(float half,float dz_here,float reach,float stop){
+    float least,most;
+    return dz_here<0 && !AW_InteractStandBand(half,dz_here,reach,stop,&least,&most);
+}
+/* the most the aim point may lie below (DOWN) or above the eye with the band not empty, to a hundredth of a unit: the
+ * band narrows as the height grows (the tilt's least grows, the reach's most shrinks), so one bisection finds it */
+static float band_height(float half,float reach,float stop,int down){
+    float lo=0,hi=reach-AW_IX_REACH_MARGIN,least,most;int i;
+    if(!(hi>0))return -1;
+    for(i=0;i<24;i++){
+        float m=(lo+hi)*.5f;
+        if(AW_InteractStandBand(half,down?-m:m,reach,stop,&least,&most))lo=m;else hi=m;
+    }
+    return lo;
+}
+int AW_InteractDropWindow(float half,float lo,float hi,float reach,float stop,float *eye_lo,float *eye_hi){
+    float down=band_height(half,reach,stop,1),up=band_height(half,reach,stop,0);
+    if(down<0 || up<0 || hi<lo){*eye_lo=1;*eye_hi=0;return 0;}
+    *eye_lo=lo-up;*eye_hi=hi+down;
+    return 1;
+}
+float AW_InteractDropMost(float (*loss)(void *ctx,float height),void *ctx,float health,float look){
+    float lo=0,hi=look;int i;
+    if(!(look>0) || !(health>=AW_IX_DROP_SPARE))return 0;
+    if(!loss || health-loss(ctx,look)>=AW_IX_DROP_SPARE)return look;   /* no loss (god mode), or every fall survived */
+    if(health-loss(ctx,0)<AW_IX_DROP_SPARE)return 0;
+    for(i=0;i<24;i++){float m=(lo+hi)*.5f;if(health-loss(ctx,m)>=AW_IX_DROP_SPARE)lo=m;else hi=m;}
+    return lo;
+}
 /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_interact.h) */
 float AW_InteractUseReach(int being,int door,float activate){
     return being?AW_IX_TALK_REACH:door?AW_IX_DOOR_REACH:activate;
@@ -491,6 +551,11 @@ int AW_InteractRangeWords(int assisted,float distance,float reach,const char *wh
     return ok;
 }int AW_InteractStallUse(int verdict,float distance,float reach,int focus){
     return verdict==AW_IX_STALLED && focus && distance>=0 && distance<=reach;
+}
+/* DBG-USE-WHEN-FOCUS-75 (aw_interact.h) */
+int AW_InteractUsableAsk(float distance,float reach,unsigned long frame,unsigned long last){
+    if(!(distance>=0) || !(distance<=reach))return 0;   /* unmeasured or beyond the reach: no focus asked */
+    return !last || frame<last || frame-last>=AW_IX_USABLE_FRAMES;
 }
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_interact.h) */
 int AW_InteractPlanGoal(int door_box,const float placed[3],const float lo[3],const float hi[3],float goal[3]){

@@ -4,7 +4,10 @@
  * automatic names never take an existing file; a given name is used as given and a bad one refused with its reason;
  * the folders made when missing; the log buffered (nothing on the disk before its half second), a segment switch writes
  * the old one's lines and its closing line and opens the next with its opening line; off, quit and a fatal error close
- * it; a log that cannot be written is refused. Runs in its own temp folder (compile_run's working folder). */
+ * it; a log that cannot be written is refused. Runs in its own temp folder (compile_run's working folder).
+ * DBG-SCREENSHOT-READING-PALETTE-76: a shot carries the palette the screen is shown in (AW_ScreenPalette): a reading
+ * screen's (the window palette with the paper's entries 225 to 253 and its inks), a film's before it, the game's when
+ * neither is shown. Fails on v0.0.76-dev2's aw_shotlog.c, which wrote the game's palette with every shot. */
 #include "quakedef.h"
 #include "aw_shotlog.h"
 #include "aw_inspect.h"
@@ -13,6 +16,9 @@
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;viddef_t vid;double realtime;
 char com_gamedir[MAX_OSPATH];byte *host_basepal;int con_asked_reply;
 void (*aw_logtofile_print)(const char *msg);   /* console.c's hook */
+void (*aw_combat_table)(const char *fields);   /* aw_combat.c's hook (the combat table) */
+int Hunk_LowMark(void){return 1000;}
+int Hunk_HighMark(void){return 24;}
 static char printed[65536];static int pcx_writes,have_global,cell_kind,map_game,clock_ready;static long room;
 static const char *pinned_text;static char cell_id[96];
 static edict_t player_edict;static client_t client;
@@ -32,10 +38,28 @@ void Con_Printf(char *fmt,...){
     strncat(printed,msg,sizeof(printed)-strlen(printed)-1);
     if(aw_logtofile_print)aw_logtofile_print(msg);
 }
+/* the palettes: the game's (its entries 225 to 253 the status bar's colours), a reading screen's window palette (the
+ * paper's cream there, the inks at 236, 240 and 253), a film's; the PCX keeps the palette it was given, as screen.c's
+ * writer appends it to the file */
+static byte game_palette[768],paper_palette[768],film_palette[768],shot_palette[768];
+static int window_shown,film_shown;static const byte *shot_given;
+byte *AW_UIMenuPalette(void){return window_shown?paper_palette:NULL;}
+byte *AW_MoviePalette(void){return film_shown?film_palette:NULL;}
 void WritePCXfile(char *filename,byte *data,int width,int height,int rowbytes,byte *palette){
-    char path[256];FILE *f;(void)data;(void)width;(void)height;(void)rowbytes;(void)palette;
+    char path[256];FILE *f;(void)data;(void)width;(void)height;(void)rowbytes;
     sprintf(path,"%s/%s",com_gamedir,filename);f=fopen(path,"wb");assert(f);fputs("PCX",f);fclose(f);pcx_writes++;
+    shot_given=palette;assert(palette);memcpy(shot_palette,palette,768);
 }
+static void palettes(void){
+    int i;
+    for(i=0;i<768;i++){game_palette[i]=(byte)(i/3);paper_palette[i]=game_palette[i];film_palette[i]=(byte)(255-i/3);}
+    for(i=225;i<=253;i++){paper_palette[3*i]=232;paper_palette[3*i+1]=(byte)(200+i-225);paper_palette[3*i+2]=160;}
+    paper_palette[3*236]=202;paper_palette[3*236+1]=165;paper_palette[3*236+2]=96;    /* the scroll's buttons' inks */
+    paper_palette[3*240]=243;paper_palette[3*240+1]=237;paper_palette[3*240+2]=221;
+    paper_palette[3*253]=200;paper_palette[3*253+1]=60;paper_palette[3*253+2]=30;
+    host_basepal=game_palette;
+}
+static int shot_in(const byte *pal){return shot_given==pal && !memcmp(shot_palette,pal,768);}
 void D_EnableBackBufferAccess(void){}
 void D_DisableBackBufferAccess(void){}
 int AW_HudViewSource(const float *local,float *world){
@@ -86,9 +110,10 @@ int main(void){
     const char *t;char long_name[40];int writes;FILE *f;
     assert(!mkdir("game",0777));strcpy(com_gamedir,"game");
     vid.buffer=(pixel_t *)"x";vid.width=320;vid.height=200;vid.rowbytes=320;
+    palettes();
     AW_ShotLogInit();
     /* off by default: no hook in the console, the frame's flag clear, nothing on the disk */
-    assert(!aw_logtofile_open && !aw_logtofile_print && !AW_LogToFileSegment()[0]);
+    assert(!aw_logtofile_open && !aw_logtofile_print && !AW_LogToFileSegment()[0] && !aw_combat_table);
     logto(NULL);assert(has(printed,"Console log: off"));
     assert(!is_dir("game/logs") && !is_dir("game/shots"));
 
@@ -102,6 +127,7 @@ int main(void){
     assert(pcx_writes==1 && is_dir("game/shots") && read_file("game/shots/shot0001.pcx"));
     assert(has(printed,"Shot: shots/shot0001.pcx; map none; no scene; "));every_field(printed);
     assert(has(printed,"; game time unknown; clicked: none\n"));
+    assert(shot_in(game_palette));   /* nothing over the game: its own palette */
 
     /* outdoors: every place field as the debug HUD shows it, the clicked object's pinned lines on the same line */
     sv.active=true;strcpy(sv.name,"bitter");svs.maxclients=1;svs.clients=&client;client.edict=&player_edict;
@@ -117,6 +143,18 @@ int main(void){
     cl.viewangles[YAW]=90;shot("arrival-1");   /* yaw 90 = the original's north; the same name again: replaced */
     assert(pcx_writes==3 && has(printed,"Shot: shots/arrival-1.pcx (replaced); ") && has(printed,"; facing N 000; "));
     cl.viewangles[YAW]=180;shot("west");assert(has(printed,"; facing W 270; "));
+
+    /* DBG-SCREENSHOT-READING-PALETTE-76: a reading screen open (here the notice in Arrille's Tradehouse): the shot in
+     * the window palette shown, the paper's entries 225 to 253 and the inks as seen; a film over it wins, as in
+     * view.c; with both gone the game's palette again */
+    window_shown=1;shot("notice");
+    assert(read_file("game/shots/notice.pcx") && shot_in(paper_palette));
+    {int i;for(i=225;i<=253;i++)if(i!=236 && i!=240 && i!=253)
+        assert(shot_palette[3*i]==232 && shot_palette[3*i+1]==200+i-225 && shot_palette[3*i+2]==160);}
+    assert(shot_palette[3*236]==202 && shot_palette[3*240+1]==237 && shot_palette[3*253]==200);
+    assert(memcmp(shot_palette+3*225,game_palette+3*225,3*29));   /* not the status bar's colours */
+    film_shown=1;shot("film");assert(shot_in(film_palette));
+    window_shown=0;film_shown=0;shot("after");assert(shot_in(game_palette));
 
     /* indoors: interior, the room's number and cell id, no global position; Tribunal; nothing pinned */
     have_global=0;cell_kind=2;room=412;strcpy(cell_id,"Mournhold, Royal Palace: Reception Area");map_game=2;
@@ -158,6 +196,28 @@ int main(void){
     t=read_file("game/logs/run1.log");
     assert(has(t,"Console log: logs/run1.log open (appended)") && has(t,"step 1 done\n"));
 
+    /* PLAYTHROUGH-REPORT-FILES-73: the segment's tables in logs/run1/, each with its header row at the open */
+    assert(is_dir("game/logs/run1") && aw_combat_table);
+    assert(has(printed,", tables into logs/run1/ (frames.csv, combat.csv)"));
+    t=read_file("game/logs/run1/frames.csv");
+    assert(t && !strcmp(t,"second,game_time,map,cell,local_x,local_y,local_z,facing,tilt,frames,fps,mean_frame_ms,"
+                          "worst_frame_ms,heap_used_bytes,free_fast_bytes\n"));
+    t=read_file("game/logs/run1/combat.csv");
+    assert(t && has(t,"second,game_time,map,local_x,local_y,local_z,attacker,target,attack,outcome,") && !has(t,"You"));
+    /* a second of frames: 10.2 10.6 10.75 10.875 11.0 since the open at 10: 5 frames, the worst 0.4 s, the mean 0.2 s;
+     * its row waits for the next append (11.1) */
+    realtime=10.75;AW_LogToFileFrame();realtime=10.875;AW_LogToFileFrame();
+    realtime=11.0;AW_LogToFileFrame();
+    assert(!has(read_file("game/logs/run1/frames.csv"),"\n1.00,"));
+    aw_combat_table("You,Fargoth,chop,hit,0,1,7.5,health,70,12,30,60,23,40,down");
+    realtime=11.125;AW_LogToFileFrame();
+    t=read_file("game/logs/run1/frames.csv");
+    if(!has(t,"\n1.00,16.8.427 09:05,bitter,CELL -2 -9,1234,-567,89,270,-12,5,5.0,200.0,400.0,1024,\n"))printf("%s",t);
+    assert(has(t,"\n1.00,16.8.427 09:05,bitter,CELL -2 -9,1234,-567,89,270,-12,5,5.0,200.0,400.0,1024,\n"));
+    t=read_file("game/logs/run1/combat.csv");
+    assert(has(t,"\n1.00,16.8.427 09:05,bitter,1234,-567,89,You,Fargoth,chop,hit,0,1,7.5,health,70,12,30,60,23,40,down\n"));
+    logto(NULL);assert(has(printed,"tables logs/run1/frames.csv 1 rows, combat.csv 1 rows; "));
+
     /* a shot in the segment: its own folder, made when missing; numbering starts again there */
     shot(NULL);
     assert(is_dir("game/shots/run1") && read_file("game/shots/run1/shot0001.pcx"));
@@ -175,6 +235,9 @@ int main(void){
     t=read_file("game/logs/run2.log");
     assert(t && has(t,"=== Console log run2 opened (AmiWind v") && has(t,"; after run1): map bitter; "));
     assert(aw_logtofile_open && !strcmp(AW_LogToFileSegment(),"run2"));
+    /* run1's tables closed with the segment (its last part second's row written), run2's opened with their headers */
+    t=read_file("game/logs/run1/frames.csv");assert(has(t,"\n1.00,") && has(t,",1024,\n"));
+    assert(read_file("game/logs/run2/frames.csv") && read_file("game/logs/run2/combat.csv") && aw_combat_table);
     logto("run2");assert(has(printed,"logs/run2.log is already open"));
     shot(NULL);assert(has(printed,"Shot: shots/run2/shot0001.pcx; "));
     logto(NULL);assert(has(printed,"Console log: logs/run2.log, ") && has(printed,"shots into shots/run2/"));
@@ -183,7 +246,7 @@ int main(void){
 
     /* off (any case): closed with its line, the hook gone; later prints stay out of the file */
     logto("OFF");
-    assert(!aw_logtofile_open && !aw_logtofile_print && !AW_LogToFileSegment()[0]);
+    assert(!aw_logtofile_open && !aw_logtofile_print && !AW_LogToFileSegment()[0] && !aw_combat_table);
     t=read_file("game/logs/run2.log");
     assert(has(t,"step 3 done\n") && has(t,"=== Console log run2 closed (dbg logtofile off; "));
     Con_Printf("after the log\n");
@@ -208,6 +271,20 @@ int main(void){
     assert(has(t,"before the error\n") && has(t,"=== Console log crash ended by a fatal error: Hunk_Alloc: failed"));
     assert(!aw_logtofile_open && !aw_logtofile_print);
     AW_LogToFileQuit();assert(!has(read_file("game/logs/crash.log"),"closed (quit"));
+
+    /* run1 again: its tables appended, the header not written a second time */
+    realtime=20;logto("run1");
+    realtime=21.5;AW_LogToFileFrame();
+    logto("off");
+    t=read_file("game/logs/run1/frames.csv");
+    {const char *h=strstr(t,"second,game_time");assert(h && !strstr(h+1,"second,game_time"));}
+    assert(has(t,"\n1.50,"));
+    /* tables that cannot be written (logs/tbad is a file): the log goes on without them, no combat hook */
+    f=fopen("game/logs/tbad","wb");assert(f);fclose(f);
+    logto("tbad");
+    assert(aw_logtofile_open && !aw_combat_table && has(printed,"cannot be written: the log goes on without them"));
+    logto(NULL);assert(has(printed,"no tables; "));
+    logto("off");
 
     /* a log that cannot be written: refused, nothing left on */
     assert(!mkdir("game2",0777));f=fopen("game2/logs","wb");assert(f);fclose(f);   /* logs is a file there */

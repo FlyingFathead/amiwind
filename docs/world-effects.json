@@ -462,6 +462,19 @@
     "since": "v0.0.72",
     "commit": "79c748c50",
     "seen": null
+   },
+   {
+    "method": "a choice of the puffs' width (dbg puff width, saved, default 1 as before): 2 draws each puff of the smoke table and of the steam designs twice its particle size across, as the original's particle square, and a steam puff 112 of 256 in the first half of its life",
+    "code": [
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_atmos.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "if(puff_width==2)w*=2.0f;",
+    "since": "v0.0.76",
+    "commit": "cec87fcf2",
+    "note": "made in v0.0.72 as the default and held back for a side-by-side measure of its cost; in the game since v0.0.76 as this choice, off by default",
+    "seen": null
    }
   ],
   "smoke": [
@@ -534,6 +547,19 @@
     "needle": "OUTDOOR_VARIANTS = {",
     "since": "v0.0.72",
     "commit": "9a236c638",
+    "seen": null
+   },
+   {
+    "method": "a choice of the puffs' width (dbg puff width, saved, default 1 as before): 2 draws each puff of the smoke table and of the smoke designs twice its particle size across, as the original's particle square; the smoke's levels stay two thirds and a third",
+    "code": [
+     "engine/aga/src/aw_efx_rules.c",
+     "engine/aga/src/aw_atmos.c",
+     "engine/aga/src/aw_efx_world.c"
+    ],
+    "needle": "if(puff_width==2)w*=2.0f;",
+    "since": "v0.0.76",
+    "commit": "cec87fcf2",
+    "note": "made in v0.0.72 as the default and held back for a side-by-side measure of its cost; in the game since v0.0.76 as this choice, off by default",
     "seen": null
    }
   ],

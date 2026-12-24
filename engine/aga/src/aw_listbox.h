@@ -43,7 +43,8 @@ typedef struct {
 
 void AW_ListBoxReset(aw_listbox_t *b,int count,aw_listbox_label_t label,void *ctx,int *shown,int visible);
 /* The category buttons (TP-MENU-CATEGORY-FILTER-66): COUNT buttons (All first), CATEGORY gives each row's; the
- * search filters within the chosen one. AW_ListBoxChoose picks button N (0 = All) and filters again. */
+ * search filters within the chosen one. AW_ListBoxChoose picks button N (0 = All) and filters again. A row whose
+ * category is COUNT or more belongs to no button and is never shown (DBG-TP-ALL-NAMED-PLACES-68). */
 void AW_ListBoxCategories(aw_listbox_t *b,aw_listbox_category_t category,int count);
 void AW_ListBoxChoose(aw_listbox_t *b,int n);
 /* The filter row (GYM-MENU-SPAR-PICKER-75: dbg spawn's Hostile / Not hostile): COUNT buttons, none on at first; FILTER
@@ -57,6 +58,9 @@ int AW_ListBoxMatches(const char *label,const char *search);
 /* 1 when LABEL names TEXT (DBG-TP-EXPANSION-ARRIVALS-66): the label without its trailing " (...)" parts (" (interior)",
  * " (Tribunal)") has exactly TEXT's letters and digits, case ignored; TEXT without a letter or digit names nothing. */
 int AW_ListBoxNames(const char *label,const char *text);
+/* 1 when LABEL's name after its land names TEXT (DBG-TP-ALL-NAMED-PLACES-68): the part after the label's first comma,
+ * as AW_ListBoxNames names it ("Solstheim, Castle Karstaag (Bloodmoon)" and "castle karstaag"); 0 without a comma. */
+int AW_ListBoxNamesAfterLand(const char *label,const char *text);
 void AW_ListBoxFilter(aw_listbox_t *b);
 /* A printable character (32..126) into the search field; 1 when used. */
 int AW_ListBoxType(aw_listbox_t *b,int c);
@@ -68,6 +72,18 @@ void AW_ListBoxScroll(aw_listbox_t *b,int top);
 void AW_ListBoxSetVisible(aw_listbox_t *b,int visible);
 /* The caller's row under the selection; -1 when nothing is shown. */
 int AW_ListBoxSelected(const aw_listbox_t *b);
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76 (the script browser, aw_scriptmenu.c): the search field set to TEXT as if typed (NULL
+ * or "": empty) and the rows filtered again; the caller's ROW selected and scrolled into view when it is shown (1) */
+void AW_ListBoxSearch(aw_listbox_t *b,const char *text);
+int AW_ListBoxSelectRow(aw_listbox_t *b,int row);
+/* the box's place across the screen (aw_listbox.c draws it there): every box at x 24, 272 wide, as since v0.0.57; a
+ * WIDE box (the script browser's titles and their rung numbers: 34 characters a row in the console font) at x 4, 312
+ * wide */
+#define AW_LISTBOX_X 24
+#define AW_LISTBOX_W 272
+#define AW_LISTBOX_WIDE_X 4
+#define AW_LISTBOX_WIDE_W 312
+void AW_ListBoxFrame(int wide,int *x,int *w);
 
 /* The game (aw_listbox.c): open the one box (0 when another is open, the world windows are not allowed now, or
  * there is no memory); CHOSEN runs with the caller's row before the box closes, CLOSED on every close. */
@@ -111,9 +127,23 @@ typedef struct {
     const char *const *filter_names;
     int filters;
     aw_listbox_category_t filter;
+    /* optional, DBG-SCRIPT-MENU-PLAYTHROUGH-76 (zero / NULL: none; every box before it sets none, so it opens and draws
+     * as it did): WIDE the wide box (AW_LISTBOX_WIDE_X); ANYWHERE also at the title, with no game in play (the
+     * world windows' title panel, aw_worldui.c AW_WorldUIOpenTitlePanel: drawn over the title's background, the keys
+     * given back to the console or the title menu on close); NO_SEARCH no search field (a box of a few choices: typed
+     * letters do nothing); USABLE a row it says no to is drawn dim and Enter or a click on it does nothing; SEARCH the
+     * search the box opens with, START_CATEGORY its category button (0 All), START_ROW the caller's row it opens on,
+     * plus one (0: the first shown) */
+    int wide,anywhere,no_search;
+    int (*usable)(void *ctx,int row);
+    const char *search;
+    int start_category,start_row;
 } aw_listbox_spec_t;
 int AW_ListBoxOpen(const aw_listbox_spec_t *spec);
 int AW_ListBoxActive(void);
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76: the open box's search into SEARCH (SIZE bytes) and its category button (0 All); -1
+ * when no box is open (the script browser opens again as it was, after its confirmation's Back) */
+int AW_ListBoxActiveSearch(char *search,int size);
 /* REPAIR-ALL-WORD-75: the open box's selected row (the caller's row), -1 when no box is open or no row is shown; read by
  * dbg inventory repair (aw_repairall.c), which presses the box's own keys and checks each press here */
 int AW_ListBoxActiveSelected(void);
@@ -141,9 +171,16 @@ void AW_ListBoxRows(int count);
 #define AW_TP_ID 32
 #define AW_TP_BEING 16       /* a person or creature: id is its record; map its room map ("" outdoors: x y z global) */
 #define AW_TP_NEAREST 32     /* a common kind: map names its placements file tpk/<map>.tpk; the nearest one */
-#define AW_TP_MAPROW 64      /* no row of the id table: the loaded map's own placement (AW_TpMapRow) */
-/* the list's categories (the buttons All / Exteriors / Interiors / Beings) */
+#define AW_TP_MAPROW 256     /* no row of the id table: the loaded map's own placement (AW_TpMapRow); the engine's
+                              * own row flag, never in a table file (whose u8 flags hold the bits up to 128) */
+/* DBG-TP-ALL-NAMED-PLACES-68: every named place of the selected masters is a row. */
+#define AW_TP_ABSENT 64      /* the image holds none of the place's cells: not shown in the box; typed, it is refused
+                              * as not in this build yet and nothing moves */
+#define AW_TP_REGION 128     /* a region by its own name: the arrival of its main named place */
+/* the list's categories (the buttons All / Exteriors / Interiors / Beings); a row of AW_TP_CAT_UNBUILT (an
+ * AW_TP_ABSENT row) is of no button and never shown (AW_ListBoxFilter) */
 enum {AW_TP_CAT_ALL=0,AW_TP_CAT_EXTERIOR,AW_TP_CAT_INTERIOR,AW_TP_CAT_BEING,AW_TP_CATS};
+#define AW_TP_CAT_UNBUILT AW_TP_CATS
 int AW_TpPlacesCategory(int flags);
 /* reference, kind, layer: a row of the id table (AWTI below; 0 for the other tables' rows) */
 typedef struct {char name[AW_TP_NAME];char map[AW_TP_MAP];char id[AW_TP_ID];long x,y,z;int flags,cells;
@@ -176,9 +213,11 @@ void AW_TpNamesClose(aw_tp_names_t *n);
 /* The bytes the open list holds (the block). */
 long AW_TpNamesHeld(const aw_tp_names_t *n);
 /* A typed name (dbg tp TEXT, DBG-TP-EXPANSION-ARRIVALS-66): the row of the names list (F at BASE, SIZE bytes) the box
- * would take for TEXT: the first row that names it (AW_ListBoxNames), else the only row that holds it
- * (AW_ListBoxMatches). -1 when no row holds it (or the file is bad); -2 when several hold it and none names it: *MATCHES
- * gets how many, LIST the first labels with "; " between them, as many as fit. Read row by row, nothing allocated. */
+ * would take for TEXT: the first row that names it (AW_ListBoxNames), else the one outdoor row whose name after its
+ * land names it ("Castle Karstaag" for "Solstheim, Castle Karstaag", AW_ListBoxNamesAfterLand; several such rows:
+ * none of them), else the only row that holds it (AW_ListBoxMatches). -1 when no row holds it (or the file is bad); -2
+ * when several hold it and none names it: *MATCHES gets how many, LIST the first labels with "; " between them, as
+ * many as fit. Read row by row, nothing allocated. */
 long AW_TpNamesFind(FILE *f,long base,long size,const char *text,long *matches,char *list,int list_size);
 long AW_TpKindRows(const unsigned char *data,long size);
 void AW_TpKindRow(const unsigned char *data,long i,aw_tp_place_t *p);
@@ -251,6 +290,12 @@ long AW_TpIdsFind(FILE *f,long base,long size,const char *id,long *count,char *f
 /* placement N of the table into P: name and id ID (the id as the table writes it), map, x y z, reference, kind, layer; flags
  * AW_TP_HAS_Z, AW_TP_ROOM with a map, AW_TP_BEING for a person or creature. 0 when it cannot be read. */
 int AW_TpIdsPlace(FILE *f,long base,long size,long n,const char *id,aw_tp_place_t *p);
+/* DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74 (aw_mwhost.c AW_MwscriptSpawn's refusal): where record ID stands by the table:
+ * the kind of its first placement (AW_TPI_*), its placements, how many of the first AW_TPI_WHERE_ROWS are in rooms and
+ * the first room's map (MAP, AW_TP_MAP bytes, "" none). 0 when the table does not hold it or cannot be read. The id
+ * row's binary search and one placement row read each, read only. */
+#define AW_TPI_WHERE_ROWS 64
+int AW_TpIdsWhere(FILE *f,long base,long size,const char *id,int *kind,long *places,long *rooms,char *map);
 /* dbg tp id's words (the ones after the command): the id (its words up to the first copy number or option word,
  * one space between them; a quoted word is one word), the copy N (0 none) and the options (AW_TPID_*). 0 when there is
  * no id, a second number, or a word after them that is no option. */

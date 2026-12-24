@@ -84,9 +84,14 @@ import struct
 # b86d25b6...); model.c itself is unchanged and so is the packed-edge allocation. Whole-file hash unchanged below.
 # Re-pinned 2026-12-21 for PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73 (r_draw.c): R_EmitEdge may start its search of a
 # row's new edges at the row's last insertion (aw_edge_hint); no edge-cache line, table or allocation changes.
-MODEL_C_WHOLE_SHA256='ce7143b369cec7c708558170402b4bd62a1f7dd05681c7e501f50d7f51a76e3b'
+# Re-pinned 2026-12-23 for ENGINE-SURFACE-EXTENT-67 (model.c, v0.0.76): CalcSurfaceExtents refuses a surface over the
+# build's surface extent limit (aw_surfext.h AW_SURF_EXTENT, 256 by default, the value it compared with before) and
+# model.c includes aw_surfext.h; no edge, surface or edge-cache allocation changes, so the packed-edge allocation is
+# unchanged. Before: brush_edge_digest b86d25b6...; the whole-file pin read ce7143b3..., while the line's model.c
+# hashed d0b621e3... Whole-file hash of the same model.c below.
+MODEL_C_WHOLE_SHA256='936706ebb5bde5fabb1a28a001ce96be6dcd97b19ac3dc98457f22a8bb9521a5'
 SOURCE_HASHES={
-    'model.c':'b86d25b65444048d241bfbcfc11000cfd235e73bbced80f47bd5c4280020ac75',   # brush_edge_digest
+    'model.c':'da54b0fef4215b8ff96124c25300520c47bd0fcb168a728b278b036508f5d2a4',   # brush_edge_digest
     'model.h':'34d8a139baba066b2d775a591b35fc4cd1e8a7326d34ca7759d036a1654244f8',
     'r_draw.c':'44d2522072ba7b3b5ea31ec5f1c327b4066247cbb307a61bc534272f4dae6045',
     'asm_draw.h':'15dafafe33898852972379fc48524346c287a342ba95f17c01becdc75926eba1',

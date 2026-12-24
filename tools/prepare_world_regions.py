@@ -230,7 +230,7 @@ class Terrain:
         return False
 
 
-def terrain_triangles(terrain, x, y, required_edge_samples=(), full_detail=False, grid_origin=(0.,0.)):
+def terrain_triangles(terrain, x, y, required_edge_samples=(), full_detail=False, grid_origin=(0.,0.), land_fit=None):
     """Insert shoreline samples and required coarse/fine boundary samples.
 
     Required edges are south (0), east (1), north (2), and west (3).
@@ -239,6 +239,16 @@ def terrain_triangles(terrain, x, y, required_edge_samples=(), full_detail=False
     Shared edges are decided solely from their original heights, independently
     of either tile's interior. This keeps neighbouring and overlapping meshes
     watertight without uniformly multiplying the BSP/collision workload.
+
+    land_fit: a tolerance (sampler units; chim.land_fit.TOLERANCE), None for
+    the method before. A tile whose coarse ground stands more than it off the
+    original surface on walkable dry land (over it, or under it on a slope too
+    steep to stand on; chim.land_fit.tile_over) takes original samples: an
+    edge's that lie on walkable dry land more than it under the edge
+    (land_fit_edge: decided from the edge alone, as the shoreline edges), then
+    interior samples, the furthest from the ground at the worst point first
+    (TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75). grid_origin places the
+    original's diagonals, as for full detail.
     """
     required_edge_samples = frozenset(required_edge_samples)
     if any(type(edge) is not int or edge not in range(4) for edge in required_edge_samples):
@@ -267,7 +277,15 @@ def terrain_triangles(terrain, x, y, required_edge_samples=(), full_detail=False
     corners = [point(x+dx, y+dy) for dx, dy in ((0,0),(STEP,0),(STEP,STEP),(0,STEP))]
     triangles = [[corners[i] for i in ids] for ids in ((0,1,2),(0,2,3))]
     shore = terrain.shoreline_detail(x, y)
-    if not required_edge_samples and not shore:
+    fit = None
+    if land_fit is not None:
+        from chim.land_fit import Original, tile_over
+        fit = Original(lambda xx, yy: terrain.sample(xx, yy)[0], x, y, STEP, grid_origin)
+        sag = [land_fit_edge(fit, i, land_fit) for i in range(4)]
+        over = tile_over(fit, triangles)
+        if not any(sag) and (over is None or over[0] <= land_fit):
+            fit = None
+    if not required_edge_samples and not shore and fit is None:
         yield from triangles
         return
 
@@ -300,6 +318,9 @@ def terrain_triangles(terrain, x, y, required_edge_samples=(), full_detail=False
         if i in required_edge_samples or any((p[2]>=0)!=(a[2]+(b[2]-a[2])*j/4>=0) for j,p in enumerate(edge,1)):
             for p in edge:
                 insert(p)
+        elif fit is not None:
+            for j in sag[i]:          # the land fit's samples of this edge (land_fit_edge)
+                insert(edge[j-1])
     pending = [point(x+dx,y+dy) for dy in (32,64,96) for dx in (32,64,96)]
     while pending:
         added = False
@@ -331,7 +352,167 @@ def terrain_triangles(terrain, x, y, required_edge_samples=(), full_detail=False
         if ground_error(worst) <= SHORE_TOLERANCE:
             break
         insert(worst)
+    # TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75: the land fit's interior samples. While the ground stands more than
+    # the tolerance off walkable dry land (measured exactly, chim.land_fit.tile_over) at a point inside the tile, the
+    # sample of the original's quad under the worst point that lies furthest from the ground on the worst point's side
+    # goes in (else the nearest such sample); a worst point on the tile's border is left to that edge's samples
+    # (chim.build.shoreline_ground takes them on both tiles). Outside a shoreline tile the samples in are triangulated as a Delaunay triangulation inside the tile
+    # (its edges and their samples kept, so the neighbours still meet it), a quad whose four corners are all in on the
+    # original's own diagonal: inserting by splitting alone leaves triangles across the whole tile over the land
+    if fit is not None:
+        from chim.land_fit import tile_over
+
+        def ground_at(p):
+            for tri in triangles:
+                w = weights(p, tri)
+                if min(w) >= -1e-8:
+                    return sum(w[i]*tri[i][2] for i in range(3))
+            return None
+
+        def relax():
+            if not shore:
+                triangles[:] = delaunay_flips(triangles)
+                original_diagonals(triangles, fit, x, y, STEP)
+
+        left = {(round(p[0], 6), round(p[1], 6)): p for p in interior}
+        relax()
+        while True:
+            over = tile_over(fit, triangles)
+            if over is None or over[0] <= land_fit:
+                break
+            if min(abs(over[1] - x), abs(over[1] - x - STEP), abs(over[2] - y), abs(over[2] - y - STEP)) < 1e-6:
+                break       # on the tile's border: that edge's samples decide it (chim.build.shoreline_ground)
+            present = {(round(p[0], 6), round(p[1], 6)) for tri in triangles for p in tri}
+            for k in [k for k in left if k in present]:
+                del left[k]
+            # the worst point stands over the land (samples under the ground pull it down) or under it on a slope
+            # too steep to stand on (samples over the ground lift it)
+            gw, hw = ground_at((over[1], over[2])), fit.at(over[1], over[2])[0]
+            sign = 1.0 if gw is None or hw is None or gw >= hw else -1.0
+            off = {}
+            for k, p in left.items():
+                g = ground_at(p)
+                if g is not None and sign * (g - p[2]) > 1e-6:
+                    off[k] = sign * (g - p[2])
+            if not off:
+                break
+            qa = min(max(int(math.floor((over[1] - x) / 32)), 0), 3)
+            qb = min(max(int(math.floor((over[2] - y) / 32)), 0), 3)
+            near = [k for k in off if qa*32 <= k[0]-x <= qa*32+32 and qb*32 <= k[1]-y <= qb*32+32]
+            if near:
+                pick = max(near, key=lambda k: off[k])
+            else:
+                pick = min(off, key=lambda k: ((k[0]-over[1])**2 + (k[1]-over[2])**2, -off[k]))
+            insert(left.pop(pick))
+            relax()
     yield from triangles
+
+
+def _ccw(t):
+    """The triangle with its corners counter-clockwise in plan (the order the tiles lay them)."""
+    (ax, ay, _), (bx, by, _), (cx, cy, _) = t
+    return [t[0], t[1], t[2]] if (bx-ax)*(cy-ay)-(by-ay)*(cx-ax) > 0 else [t[0], t[2], t[1]]
+
+
+def delaunay_flips(triangles):
+    """The triangles (one tile's, counter-clockwise) flipped edge by edge until every inner edge is locally Delaunay
+    (Lawson's flips; exact on the integer sample grid: a point on the circle is not inside). Edges with one triangle
+    (the tile's edges) never flip, so the tile keeps its boundary vertices."""
+    tris = [_ccw(t) for t in triangles]
+    key = lambda p: (p[0], p[1])
+
+    def incircle(a, b, c, d):
+        adx, ady, bdx, bdy, cdx, cdy = a[0]-d[0], a[1]-d[1], b[0]-d[0], b[1]-d[1], c[0]-d[0], c[1]-d[1]
+        return ((adx*adx+ady*ady)*(bdx*cdy-cdx*bdy) - (bdx*bdx+bdy*bdy)*(adx*cdy-cdx*ady)
+                + (cdx*cdx+cdy*cdy)*(adx*bdy-bdx*ady))
+
+    def side(a, b, p):
+        return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])
+
+    for _ in range(4 * len(tris) * len(tris) + 16):
+        edges = {}
+        for ti, t in enumerate(tris):
+            for k in range(3):
+                edges.setdefault(frozenset((key(t[k]), key(t[(k+1) % 3]))), []).append((ti, k))
+        flip = None
+        for e, sides in edges.items():
+            if len(sides) != 2:
+                continue
+            (t1, k1), (t2, k2) = sides
+            a, b, c = tris[t1][k1], tris[t1][(k1+1) % 3], tris[t1][(k1+2) % 3]
+            d = tris[t2][(k2+2) % 3]
+            if incircle(a, b, c, d) > 0 and side(c, d, a) * side(c, d, b) < 0:
+                flip = (t1, t2, a, b, c, d)
+                break
+        if flip is None:
+            return tris
+        t1, t2, a, b, c, d = flip
+        tris[t1], tris[t2] = _ccw([c, d, a]), _ccw([d, c, b])
+    raise ValueError('Delaunay flips did not settle')
+
+
+def original_diagonals(triangles, original, x, y, step):
+    """In place: every 32-unit quad of the tile whose four corners are vertices of TRIANGLES and that two of them
+    split along the other diagonal takes the original's own diagonal (chim.land_fit.faces). Returns the count."""
+    from chim.land_fit import faces
+    flipped = 0
+    key = lambda p: (round(p[0], 6), round(p[1], 6))
+    for b in range(int(step // 32)):
+        for a in range(int(step // 32)):
+            X, Y = x + a * 32, y + b * 32
+            q = [(X, Y), (X + 32, Y), (X + 32, Y + 32), (X, Y + 32)]
+            ids = faces(original.gx + a, original.gy + b)
+            keep = {q[ids[0][0]], q[ids[0][2]]} if ids[0] == (0, 1, 2) else {q[1], q[3]}
+            other = {q[0], q[2]} if keep == {q[1], q[3]} else {q[1], q[3]}
+            other = {(round(v[0], 6), round(v[1], 6)) for v in other}
+            pair = [t for t in triangles if other <= {key(p) for p in t}]
+            if len(pair) != 2:
+                continue
+            corners = {key(p): p for t in pair for p in t}
+            if set(corners) != {(round(v[0], 6), round(v[1], 6)) for v in q}:
+                continue
+            pts = [corners[(round(v[0], 6), round(v[1], 6))] for v in q]
+            for t in pair:
+                triangles.remove(t)
+            triangles.extend([pts[i] for i in f] for f in ids)
+            flipped += 1
+    return flipped
+
+
+def land_fit_edge(original, edge, tolerance):
+    """The intermediate samples (1 to n - 1, from the edge's first corner) edge EDGE (south 0, east 1, north 2, west
+    3) of the tile of ORIGINAL (chim.land_fit.Original) takes for the land fit, [] for none: while a sample on walkable
+    dry land (a walkable dry original triangle of the four quads around it) lies more than TOLERANCE under the edge
+    through the corners and the samples taken, or more than TOLERANCE over a piece of it steeper along the edge than
+    the walkable slope (every triangle on that piece is then too steep to stand on: a slope under the walkable land),
+    the one furthest off goes in. Along a tile edge the original is straight between its samples, so the edge then
+    stands within TOLERANCE over the walkable land, and under it only on pieces a box can stand on or that the
+    triangles beside it decide. Decided from the edge's own samples and the quads beside it, in the edge's global
+    order (the same arithmetic from either side), so the tiles on either side take the same samples."""
+    n = original.n
+    (a0, b0), (a1, b1) = (((0, 0), (n, 0)), ((n, 0), (n, n)), ((n, n), (0, n)), ((0, n), (0, 0)))[edge]
+    pts = [(a0 + (a1 - a0) * k // n, b0 + (b1 - b0) * k // n) for k in range(n + 1)]
+    order = sorted(range(n + 1), key=lambda k: (original.gx + pts[k][0], original.gy + pts[k][1]))
+    z = [original.z[pts[k][1]][pts[k][0]] for k in order]
+    walk = [original.walkable_around(*pts[k]) for k in order]
+    from player_hull import WALKABLE_Z
+    spacing = original.step / n
+    climb = math.sqrt(1.0 - WALKABLE_Z * WALKABLE_Z) / WALKABLE_Z      # the walkable slope's rise per unit
+    taken = {0, n}
+    while True:
+        worst, at = tolerance, None
+        for m in range(1, n):
+            if m in taken or not walk[m]:
+                continue
+            lo, hi = max(v for v in taken if v < m), min(v for v in taken if v > m)
+            off = z[lo] + (z[hi] - z[lo]) * (m - lo) / (hi - lo) - z[m]
+            if off < 0 and abs(z[hi] - z[lo]) <= climb * spacing * (hi - lo):
+                continue                # under the land on a piece a box can stand on: the triangles decide
+            if abs(off) > worst:
+                worst, at = abs(off), m
+        if at is None:
+            return sorted(order[m] for m in taken if 0 < m < n)
+        taken.add(at)
 
 
 def ground_miptex(master, assets, key, pal):

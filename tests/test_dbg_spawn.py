@@ -41,6 +41,28 @@ class DbgSpawnRulesNative(unittest.TestCase):
 
 
 class DbgSpawnContracts(unittest.TestCase):
+    def test_a_refusal_says_where_the_record_stands(self):
+        """DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74: a record the actor table has no base for was refused as having no
+        model in the build, also a person who lives only in a room, whose room map carries her model and parts
+        (Estirdalin of the Balmora Mages Guild). The refusal now reads the id table (aw_listbox_rules.c AW_TpIdsWhere)
+        and says where it stands (aw_dbgspawn.c AW_SpawnMissWords; both natively: tests/aga_tpbeing_test.c,
+        tests/aga_dbgspawn_test.c)."""
+        host = code('aw_mwhost.c')
+        spawn = body(host, 'int AW_MwscriptSpawn(const char *id,int full){')
+        self.assertIn('if(!(text=AW_ActorsBaseText(id,&n))){\n        spawn_miss(id);', spawn)
+        self.assertNotIn('has no model in this build', host)
+        miss = body(host, 'static void spawn_miss(const char *id){')
+        for check in ('size=COM_FOpenFile((char *)"tp-ids.lut",&f);',
+                      'found=AW_TpIdsWhere(f,ftell(f),size,id,&kind,&miss_places,&miss_rooms,map);', 'if(f)fclose(f);',
+                      'AW_SpawnMissWords(id,found,kind,miss_places,miss_rooms,map,line,sizeof(line));'):
+            self.assertIn(check, miss, check)
+        # the engine build refuses any warning: the counts are not named after the file's own place counters
+        # (static unsigned long places, ...), which -Wshadow refuses in every variant
+        self.assertIn('static unsigned long places,', host)
+        self.assertIn('long size,miss_places=0,miss_rooms=0;', miss)
+        self.assertNotIn('long size,places=0', miss)
+        self.assertIn('#include "aw_dbgspawn.h"', host)
+
     def test_the_commands_are_in_the_catalogue_and_reach_the_actor_command(self):
         rows = {l.split('|')[1]: l.split('|') for l in (ROOT / 'config' / 'debug-commands.txt').read_text(
             encoding='utf-8').splitlines() if l.count('|') == 3}

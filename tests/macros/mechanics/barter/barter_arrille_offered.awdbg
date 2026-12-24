@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Barter offered where the game first offers it: Arrille in his tradehouse in Seyda Neen shows the Barter row in his conversation (the trade window itself is not checked)
+#% title: Arrille offers Barter
 #% feature: barter
 #% register: none
 #% todo: MACRO-LIBRARY-73

@@ -1,0 +1,3446 @@
+{
+ "format": "AmiWind animation modes 1",
+ "note": "Every animation mode a character has in the original, one row each: written by tools/anim_modes.py write from the engine's list (aw_animpick_rules.inc AW_PickModes, the one dbg animkit modes checks in play) and the groups of the original's files (names only). \"from\": the original files that have the group; \"hands\": the first-person hands' stance and pose for it. Do not edit by hand.",
+ "sources": {
+  "3p": "meshes/base_anim.nif",
+  "3p_beast": "meshes/base_animkna.nif",
+  "3p_female": "meshes/base_anim_female.nif",
+  "1p": "meshes/base_anim.1st.nif",
+  "1p_beast": "meshes/base_animkna.1st.nif",
+  "1p_female": "meshes/base_anim_female.1st.nif",
+  "own": "meshes/anim_dancinggirl.nif",
+  "werewolf_3p": "meshes/wolf/skin.nif",
+  "werewolf_1p": "meshes/wolf/skin.1st.nif"
+ },
+ "groups": {
+  "3p": [
+   "idle",
+   "idle2",
+   "idle3",
+   "idle4",
+   "idle5",
+   "idle6",
+   "idle7",
+   "idle8",
+   "idle9",
+   "idlehh",
+   "idle1h",
+   "idle2c",
+   "idle2w",
+   "idleswim",
+   "torch",
+   "hit1",
+   "hit2",
+   "hit3",
+   "hit4",
+   "hit5",
+   "death1",
+   "death2",
+   "death3",
+   "death4",
+   "death5",
+   "knockdown",
+   "knockout",
+   "swimdeath",
+   "swimknockout",
+   "swimdeathknockout",
+   "swimwalkforward",
+   "swimwalkback",
+   "swimwalkleft",
+   "swimwalkright",
+   "swimrunforward",
+   "swimrunback",
+   "swimrunleft",
+   "swimrunright",
+   "swimturnleft",
+   "swimturnright",
+   "walkforward",
+   "walkback",
+   "walkleft",
+   "walkright",
+   "turnleft",
+   "turnright",
+   "runforward",
+   "runback",
+   "runleft",
+   "runright",
+   "sneakforward",
+   "sneakback",
+   "sneakleft",
+   "sneakright",
+   "jump",
+   "walkforwardhh",
+   "walkbackhh",
+   "walklefthh",
+   "walkrighthh",
+   "turnlefthh",
+   "turnrighthh",
+   "runforwardhh",
+   "runbackhh",
+   "runlefthh",
+   "runrighthh",
+   "sneakforwardhh",
+   "sneakbackhh",
+   "sneaklefthh",
+   "sneakrighthh",
+   "jumphh",
+   "walkforward1h",
+   "walkback1h",
+   "walkleft1h",
+   "walkright1h",
+   "turnleft1h",
+   "turnright1h",
+   "runforward1h",
+   "runback1h",
+   "runleft1h",
+   "runright1h",
+   "sneakforward1h",
+   "sneakback1h",
+   "sneakleft1h",
+   "sneakright1h",
+   "jump1h",
+   "walkforward2c",
+   "walkback2c",
+   "walkleft2c",
+   "walkright2c",
+   "runforward2c",
+   "runback2c",
+   "runleft2c",
+   "runright2c",
+   "turnleft2c",
+   "turnright2c",
+   "sneakforward2c",
+   "sneakback2c",
+   "sneakleft2c",
+   "sneakright2c",
+   "jump2c",
+   "walkforward2w",
+   "walkback2w",
+   "walkleft2w",
+   "walkright2w",
+   "turnleft2w",
+   "turnright2w",
+   "runforward2w",
+   "runback2w",
+   "runleft2w",
+   "runright2w",
+   "sneakforward2w",
+   "sneakback2w",
+   "sneakleft2w",
+   "sneakright2w",
+   "jump2w",
+   "spellcast",
+   "idlespell",
+   "spellturnleft",
+   "spellturnright",
+   "handtohand",
+   "crossbow",
+   "bowandarrow",
+   "throwweapon",
+   "weapononehand",
+   "weapontwohand",
+   "weapontwowide",
+   "shield",
+   "pickprobe",
+   "deathknockdown",
+   "deathknockout",
+   "swimknockdown",
+   "swimdeathknockdown",
+   "idlecrossbow",
+   "idlesneak",
+   "idlestorm",
+   "inventoryhandtohand",
+   "inventoryweapononehand",
+   "inventoryweapontwohand",
+   "inventoryweapontwowide"
+  ],
+  "3p_beast": [
+   "idle",
+   "idle2",
+   "idle3",
+   "idle4",
+   "idle5",
+   "idle6",
+   "idle7",
+   "idle8",
+   "idle9",
+   "idle1h",
+   "idle2c",
+   "idle2w",
+   "idlehh",
+   "idleswim",
+   "spellcast",
+   "idlespell",
+   "torch",
+   "hit1",
+   "hit2",
+   "hit3",
+   "hit4",
+   "hit5",
+   "death1",
+   "death2",
+   "death3",
+   "deathknockdown",
+   "deathknockout",
+   "knockdown",
+   "knockout",
+   "swimdeath",
+   "swimdeathknockout",
+   "swimknockout",
+   "swimknockdown",
+   "swimdeathknockdown",
+   "swimwalkforward",
+   "swimrunforward",
+   "swimwalkback",
+   "swimwalkleft",
+   "swimwalkright",
+   "swimrunback",
+   "swimrunleft",
+   "swimrunright",
+   "swimturnleft",
+   "swimturnright",
+   "walkforward",
+   "walkback",
+   "walkleft",
+   "walkright",
+   "runforward",
+   "runback",
+   "runleft",
+   "runright",
+   "sneakforward",
+   "sneakback",
+   "sneakleft",
+   "sneakright",
+   "turnleft",
+   "turnright",
+   "jump",
+   "walkforwardhh",
+   "walkbackhh",
+   "walklefthh",
+   "walkrighthh",
+   "runforwardhh",
+   "runbackhh",
+   "runlefthh",
+   "runrighthh",
+   "sneakforwardhh",
+   "sneakbackhh",
+   "sneaklefthh",
+   "sneakrighthh",
+   "turnlefthh",
+   "turnrighthh",
+   "jumphh",
+   "walkforward1h",
+   "walkback1h",
+   "walkleft1h",
+   "walkright1h",
+   "runforward1h",
+   "runback1h",
+   "runleft1h",
+   "runright1h",
+   "sneakforward1h",
+   "sneakback1h",
+   "sneakleft1h",
+   "sneakright1h",
+   "turnleft1h",
+   "turnright1h",
+   "jump1h",
+   "walkforward2c",
+   "walkback2c",
+   "walkleft2c",
+   "walkright2c",
+   "runforward2c",
+   "runback2c",
+   "runleft2c",
+   "runright2c",
+   "sneakforward2c",
+   "sneakback2c",
+   "sneakleft2c",
+   "sneakright2c",
+   "turnleft2c",
+   "turnright2c",
+   "jump2c",
+   "walkforward2w",
+   "walkback2w",
+   "walkleft2w",
+   "walkright2w",
+   "runforward2w",
+   "runback2w",
+   "runleft2w",
+   "runright2w",
+   "sneakforward2w",
+   "sneakback2w",
+   "sneakleft2w",
+   "sneakright2w",
+   "turnleft2w",
+   "turnright2w",
+   "jump2w",
+   "spellturnleft",
+   "spellturnright",
+   "handtohand",
+   "crossbow",
+   "bowandarrow",
+   "throwweapon",
+   "weapononehand",
+   "weapontwohand",
+   "weapontwowide",
+   "shield",
+   "pickprobe",
+   "idlecrossbow",
+   "idlesneak",
+   "idlestorm",
+   "inventoryhandtohand",
+   "inventoryweapononehand",
+   "inventoryweapontwohand",
+   "inventoryweapontwowide"
+  ],
+  "3p_female": [
+   "idle4",
+   "idle5",
+   "walkforward"
+  ],
+  "1p": [
+   "shield",
+   "bowandarrow",
+   "hit1",
+   "hit2",
+   "hit3",
+   "idle1h",
+   "knockdown",
+   "walkforward1h",
+   "walkback1h",
+   "walkleft1h",
+   "walkright1h",
+   "turnleft1h",
+   "turnright1h",
+   "runforward1h",
+   "runback1h",
+   "runleft1h",
+   "runright1h",
+   "sneakforward1h",
+   "sneakback1h",
+   "sneakleft1h",
+   "sneakright1h",
+   "jump1h",
+   "torch",
+   "throwweapon",
+   "weapononehand",
+   "pickprobe",
+   "idle2c",
+   "walkforward2c",
+   "walkback2c",
+   "walkleft2c",
+   "walkright2c",
+   "turnleft2c",
+   "turnright2c",
+   "runforward2c",
+   "runback2c",
+   "runleft2c",
+   "runright2c",
+   "sneakforward2c",
+   "sneakback2c",
+   "sneakleft2c",
+   "sneakright2c",
+   "jump2c",
+   "weapontwohand",
+   "idle2w",
+   "walkforward2w",
+   "walkback2w",
+   "walkleft2w",
+   "walkright2w",
+   "turnleft2w",
+   "turnright2w",
+   "runforward2w",
+   "runback2w",
+   "runleft2w",
+   "runright2w",
+   "sneakforward2w",
+   "sneakback2w",
+   "sneakleft2w",
+   "sneakright2w",
+   "jump2w",
+   "weapontwowide",
+   "idlecrossbow",
+   "crossbow",
+   "idlehh",
+   "walkforwardhh",
+   "walkbackhh",
+   "walklefthh",
+   "walkrighthh",
+   "turnlefthh",
+   "turnrighthh",
+   "runforwardhh",
+   "runbackhh",
+   "runlefthh",
+   "runrighthh",
+   "sneakforwardhh",
+   "sneakbackhh",
+   "sneaklefthh",
+   "sneakrighthh",
+   "jumphh",
+   "handtohand",
+   "knockout",
+   "swimknockout",
+   "swimknockdown",
+   "spellcast",
+   "idlespell",
+   "spellturnleft",
+   "spellturnright",
+   "idlestorm",
+   "idle",
+   "walkforward",
+   "walkback",
+   "walkleft",
+   "walkright",
+   "turnleft",
+   "turnright",
+   "runforward",
+   "runback",
+   "runleft",
+   "runright",
+   "sneakforward",
+   "sneakback",
+   "sneakleft",
+   "sneakright",
+   "jump"
+  ],
+  "1p_beast": [
+   "idlehh",
+   "walkforwardhh",
+   "walkbackhh",
+   "walklefthh",
+   "walkrighthh",
+   "turnlefthh",
+   "turnrighthh",
+   "runforwardhh",
+   "runbackhh",
+   "runlefthh",
+   "runrighthh",
+   "sneakforwardhh",
+   "sneakbackhh",
+   "sneaklefthh",
+   "sneakrighthh",
+   "jumphh",
+   "handtohand"
+  ],
+  "1p_female": [
+   "idle"
+  ],
+  "own": [
+   "idle9"
+  ],
+  "werewolf_3p": [
+   "idle",
+   "idle2",
+   "idle3",
+   "idle4",
+   "idle5",
+   "idle6",
+   "idle7",
+   "idle8",
+   "idle9",
+   "hit1",
+   "hit2",
+   "hit3",
+   "hit4",
+   "hit5",
+   "death1",
+   "death2",
+   "death3",
+   "death4",
+   "death5",
+   "knockdown",
+   "deathknockdown",
+   "knockout",
+   "deathknockout",
+   "swimwalkforward",
+   "swimrunforward",
+   "swimwalkback",
+   "swimrunback",
+   "swimwalkleft",
+   "swimrunleft",
+   "swimwalkright",
+   "swimrunright",
+   "swimturnleft",
+   "swimturnright",
+   "idleswim",
+   "swimknockout",
+   "swimdeathknockout",
+   "swimknockdown",
+   "swimdeathknockdown",
+   "swimdeath",
+   "walkforward",
+   "walkback",
+   "walkleft",
+   "walkright",
+   "turnleft",
+   "turnright",
+   "runforward",
+   "runback",
+   "runleft",
+   "runright",
+   "sneakforward",
+   "sneakback",
+   "sneakleft",
+   "sneakright",
+   "idlesneak",
+   "jump",
+   "idlehh",
+   "jumphh",
+   "walkforwardhh",
+   "walkbackhh",
+   "walklefthh",
+   "walkrighthh",
+   "turnlefthh",
+   "turnrighthh",
+   "runforwardhh",
+   "runbackhh",
+   "runlefthh",
+   "runrighthh",
+   "sneakforwardhh",
+   "sneakbackhh",
+   "sneaklefthh",
+   "sneakrighthh",
+   "handtohand"
+  ],
+  "werewolf_1p": [
+   "idle",
+   "jump",
+   "jumphh",
+   "walkforward",
+   "walkback",
+   "walkleft",
+   "walkright",
+   "turnleft",
+   "turnright",
+   "runforward",
+   "runback",
+   "runleft",
+   "runright",
+   "sneakforward",
+   "sneakback",
+   "sneakleft",
+   "sneakright",
+   "swimwalkforward",
+   "swimwalkback",
+   "idleswim",
+   "swimwalkleft",
+   "swimwalkright",
+   "swimrunforward",
+   "swimrunback",
+   "swimrunleft",
+   "swimrunright",
+   "swimturnleft",
+   "swimturnright",
+   "swimknockdown",
+   "swimknockout",
+   "swimdeath",
+   "swimdeathknockdown",
+   "swimdeathknockout",
+   "idlehh",
+   "walkforwardhh",
+   "walkbackhh",
+   "walklefthh",
+   "walkrighthh",
+   "turnlefthh",
+   "turnrighthh",
+   "runforwardhh",
+   "runbackhh",
+   "runlefthh",
+   "runrighthh",
+   "sneakforwardhh",
+   "sneakbackhh",
+   "sneaklefthh",
+   "sneakrighthh",
+   "hit1",
+   "hit2",
+   "hit3",
+   "hit4",
+   "hit5",
+   "knockout",
+   "deathknockout",
+   "knockdown",
+   "deathknockdown",
+   "death1",
+   "death2",
+   "death3",
+   "death4",
+   "death5",
+   "handtohand",
+   "idlesneak"
+  ]
+ },
+ "families": {
+  "idle": "mwmechanics/character.cpp refreshIdleAnims (the stance's idle, the storm), aiwander.cpp getRandomIdle (idle2..9)",
+  "move": "character.cpp refreshMovementAnims (walk and run each way, by the stance's short group)",
+  "sneak": "character.cpp refreshMovementAnims and refreshIdleAnims while sneaking",
+  "turn": "character.cpp refreshMovementAnims (turning on the spot; the spell stance's own turns)",
+  "swim": "character.cpp refreshMovementAnims and refreshIdleAnims in water",
+  "jump": "character.cpp refreshJumpAnims",
+  "draw": "character.cpp updateWeaponState (equip start .. stop, unequip start .. stop of the weapon's group)",
+  "attack": "character.cpp updateWeaponState (chop, slash, thrust; shoot), chooseRandomAttackAnimation (a creature's attackN)",
+  "cast": "character.cpp updateWeaponState (spellcast: self, touch, target by the first effect's range)",
+  "hit": "character.cpp refreshHitRecoilAnims (a random hitN; swimhitN in water)",
+  "knock": "character.cpp refreshHitRecoilAnims (knockdown, knockout, in water too)",
+  "death": "character.cpp playRandomDeath (a random deathN, after a knockdown or knockout, in water)",
+  "block": "character.cpp refreshHitRecoilAnims (shield: block start .. stop)",
+  "use": "character.cpp updateWeaponState (a lockpick or probe used: pickprobe)",
+  "inventory": "mwrender/characterpreview.cpp (the inventory picture)",
+  "carry": "mwrender/animation.cpp (the held light's torch group on the left arm)"
+ },
+ "kinds": {
+  "npc": {
+   "table": "progs/humanoid.awsk",
+   "modes": "humanoid",
+   "original": "3p",
+   "what": "an NPC (and a two-legged creature on the humanoid skeleton)"
+  },
+  "npc_beast": {
+   "table": "progs/humanoid_kna.awsk",
+   "modes": "humanoid",
+   "original": "3p_beast",
+   "what": "an Argonian or Khajiit NPC"
+  },
+  "npc_female": {
+   "table": "progs/humanoid.awsk",
+   "view": "f:",
+   "modes": "humanoid",
+   "original": "3p_female",
+   "what": "a woman's own groups over the common ones"
+  },
+  "npc_own": {
+   "table": "progs/humanoid.awsk",
+   "view": "d:",
+   "modes": "humanoid",
+   "original": "own",
+   "what": "an NPC with an animation file of its own (the dancers)"
+  },
+  "player_3p": {
+   "table": "progs/humanoid.awsk",
+   "modes": "humanoid",
+   "original": "3p",
+   "player": true,
+   "what": "the player in third person"
+  },
+  "player_1p": {
+   "table": "progs/humanoid_1st.awsk",
+   "modes": "humanoid",
+   "original": "1p",
+   "hands": true,
+   "what": "the player in first person (the hands' stance poses)"
+  },
+  "werewolf_3p": {
+   "table": "progs/werewolf.awsk",
+   "modes": "humanoid",
+   "original": "werewolf_3p",
+   "what": "a werewolf (the player's or an NPC's), third person"
+  },
+  "werewolf_1p": {
+   "table": "progs/werewolf_1st.awsk",
+   "modes": "humanoid",
+   "original": "werewolf_1p",
+   "hands": true,
+   "what": "the werewolf in first person"
+  }
+ },
+ "modes": [
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_female",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkforward",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "3p_female",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkback",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkleft",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkright",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runforward",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runback",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runleft",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runright",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakforward",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakback",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakleft",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakright",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnleft",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnright",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "jump",
+   "group": "jump",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idlehh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "hands": "hh idle",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkforwardhh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkbackhh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walklefthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkrighthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runforwardhh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runbackhh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runlefthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runrighthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakforwardhh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakbackhh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneaklefthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakrighthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnlefthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnrighthh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "jump",
+   "group": "jumphh",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "hands": "1h idle",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkforward1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkback1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkleft1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkright1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runforward1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runback1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runleft1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runright1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakforward1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakback1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakleft1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakright1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnleft1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnright1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "jump",
+   "group": "jump1h",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "hands": "2c idle",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkforward2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkback2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkleft2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkright2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runforward2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runback2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runleft2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runright2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakforward2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakback2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakleft2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakright2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnleft2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnright2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "jump",
+   "group": "jump2c",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "hands": "2w idle",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkforward2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkback2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkleft2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "walkright2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runforward2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runback2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runleft2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "move",
+   "group": "runright2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakforward2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakback2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakleft2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "sneakright2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnleft2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "turnright2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "jump",
+   "group": "jump2w",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle2",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle3",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle4",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "3p_female",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle5",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "3p_female",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle6",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle7",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle8",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idle9",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "own",
+    "werewolf_3p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "sneak",
+   "group": "idlesneak",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "idleswim",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idlestorm",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idlespell",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "hands": "sps idle",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "idle",
+   "group": "idlecrossbow",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "hands": "xb idle",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "spellturnleft",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "turn",
+   "group": "spellturnright",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimwalkforward",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimwalkback",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimwalkleft",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimwalkright",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimrunforward",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimrunback",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimrunleft",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimrunright",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimturnleft",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "swim",
+   "group": "swimturnright",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "handtohand",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "hh draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "handtohand",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "hh lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "handtohand",
+   "variant": "chop",
+   "first_person": true,
+   "named": false,
+   "hands": "hh swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "handtohand",
+   "variant": "slash",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "handtohand",
+   "variant": "thrust",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "1p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "weapononehand",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "1h draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "weapononehand",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "1h lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapononehand",
+   "variant": "chop",
+   "first_person": true,
+   "named": false,
+   "hands": "1h swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapononehand",
+   "variant": "slash",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapononehand",
+   "variant": "thrust",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "weapontwohand",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "2c draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "weapontwohand",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "2c lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapontwohand",
+   "variant": "chop",
+   "first_person": true,
+   "named": false,
+   "hands": "2c swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapontwohand",
+   "variant": "slash",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapontwohand",
+   "variant": "thrust",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "weapontwowide",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "2w draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "weapontwowide",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "2w lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapontwowide",
+   "variant": "chop",
+   "first_person": true,
+   "named": false,
+   "hands": "2w swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapontwowide",
+   "variant": "slash",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "weapontwowide",
+   "variant": "thrust",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "bowandarrow",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "bow draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "bowandarrow",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "bow lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "bowandarrow",
+   "variant": "shoot",
+   "first_person": true,
+   "named": false,
+   "hands": "bow swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "crossbow",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "xb draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "crossbow",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "xb lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "crossbow",
+   "variant": "shoot",
+   "first_person": true,
+   "named": false,
+   "hands": "xb swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "throwweapon",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "1t draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "throwweapon",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "1t lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "attack",
+   "group": "throwweapon",
+   "variant": "shoot",
+   "first_person": true,
+   "named": false,
+   "hands": "1t swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "spellcast",
+   "variant": "equip",
+   "first_person": true,
+   "named": false,
+   "hands": "sps draw",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "draw",
+   "group": "spellcast",
+   "variant": "unequip",
+   "first_person": true,
+   "named": false,
+   "hands": "sps lower",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "cast",
+   "group": "spellcast",
+   "variant": "self",
+   "first_person": true,
+   "named": false,
+   "hands": "sps swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "cast",
+   "group": "spellcast",
+   "variant": "touch",
+   "first_person": true,
+   "named": false,
+   "hands": "spt swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "cast",
+   "group": "spellcast",
+   "variant": "target",
+   "first_person": true,
+   "named": false,
+   "hands": "sp swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "use",
+   "group": "pickprobe",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "hands": "pp swing",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "block",
+   "group": "shield",
+   "variant": "block",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "carry",
+   "group": "torch",
+   "variant": "",
+   "first_person": true,
+   "named": true,
+   "hands": "light idle",
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "hit",
+   "group": "hit1",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "hit",
+   "group": "hit2",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "hit",
+   "group": "hit3",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "hit",
+   "group": "hit4",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "hit",
+   "group": "hit5",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "knock",
+   "group": "knockdown",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "knock",
+   "group": "knockout",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "knock",
+   "group": "swimknockdown",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "knock",
+   "group": "swimknockout",
+   "variant": "",
+   "first_person": true,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "1p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "death1",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "death2",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "death3",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "death4",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "death5",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "deathknockdown",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "deathknockout",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "swimdeath",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "swimdeathknockdown",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "death",
+   "group": "swimdeathknockout",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast",
+    "werewolf_3p",
+    "werewolf_1p"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "inventory",
+   "group": "inventoryhandtohand",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "inventory",
+   "group": "inventoryweapononehand",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "inventory",
+   "group": "inventoryweapontwohand",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast"
+   ]
+  },
+  {
+   "kind": "humanoid",
+   "family": "inventory",
+   "group": "inventoryweapontwowide",
+   "variant": "",
+   "first_person": false,
+   "named": false,
+   "from": [
+    "3p",
+    "3p_beast"
+   ]
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle2",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle3",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle4",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle5",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle6",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle7",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle8",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "idle",
+   "group": "idle9",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "idleswim",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "walkforward",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "walkback",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "walkleft",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "walkright",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "runforward",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "runback",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "runleft",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "move",
+   "group": "runright",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "turn",
+   "group": "turnleft",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "turn",
+   "group": "turnright",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimwalkforward",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimwalkback",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimwalkleft",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimwalkright",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimrunforward",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimrunback",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimrunleft",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimrunright",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimturnleft",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "swim",
+   "group": "swimturnright",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "attack",
+   "group": "attack1",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "attack",
+   "group": "attack2",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "attack",
+   "group": "attack3",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "attack",
+   "group": "swimattack1",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "attack",
+   "group": "swimattack2",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "attack",
+   "group": "swimattack3",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "cast",
+   "group": "spellcast",
+   "variant": "self",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "cast",
+   "group": "spellcast",
+   "variant": "touch",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "cast",
+   "group": "spellcast",
+   "variant": "target",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "hit1",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "hit2",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "hit3",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "hit4",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "hit5",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "swimhit1",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "swimhit2",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "hit",
+   "group": "swimhit3",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "knock",
+   "group": "knockdown",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "knock",
+   "group": "knockout",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "knock",
+   "group": "swimknockdown",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "knock",
+   "group": "swimknockout",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "death1",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "death2",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "death3",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "death4",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "death5",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "deathknockdown",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "deathknockout",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "swimdeath",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "swimdeathknockdown",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  },
+  {
+   "kind": "creature",
+   "family": "death",
+   "group": "swimdeathknockout",
+   "variant": "",
+   "first_person": false,
+   "named": false
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Main quest rung 76 without the Mark, the fallback: out below Ghostgate, both switches used and each raised portcullis run through, up to the Ghostgate Shrine's blessing
+#% title: Ghostfence without the Mark
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
@@ -17,7 +18,7 @@
 #% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 709.0 316.0 global 20736 39700 1264 object "gatepass leg 2 end"
 #% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 92.2 741.9 337.9 global 20848.8 39831.5 1351.5 ref 437731 object "ex_gg_gateswitch_02"
 #% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 968.3 352.0 global 20736.1 40737.3 1408.0 ref 248225 object "ex_gg_portcullis_02"
-#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 92.0 -941.5 329.0 global 20848 41290 1316 object "gatepass leg 4 end"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 92.0 -941.5 339.0 global 20848 41290 1356 object "gatepass leg 4 end"
 #% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 956.0 28.0 1143.2 global 24304 45168 4573 object "shrineroad leg 1 end"
 #% expect: map vf1185; journal TT_Ghostgate = 100; item wraithguard = 1; item bk_red_mountain_map = 1; health > 0
 #% budget: 3000
@@ -47,7 +48,7 @@ call quests/main/seg_lever_leg gatepass 3 4 437731 "the inner switch of the seco
 echo ladder gatepass: leg 4 of 4, under the second portcullis while it is up and out north of the gate (2 road points)
 dbg logtofile r76-gatepass-leg4
 call quests/main/seg_road_point 20736 40950 1264
-call quests/main/seg_road_point 20848 41290 1316
+call quests/main/seg_road_point 20848 41290 1356
 dbg screenshot leg4
 assert health > 0
 echo ladder shrineroad: leg 1 of 1, up the mountain inside the Ghostfence to the Ghostgate Shrine (9 road points)

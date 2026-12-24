@@ -6,10 +6,13 @@ Every live BOOK record of the base master WITHOUT an enchantment (a magic scroll
 table marks it, tools/prepare_focus.py ACT_MAGIC_SCROLL): its display name and its TEXT. The game's HTML-like markup
 is reduced to plain text: <BR> ends a line, <P> and </P> start a paragraph (a blank line), <DIV> starts a line,
 <FONT> and other tags are dropped, character references are decoded. A picture (<IMG>, BOOK-PICTURE-MARKER-SHOWN-67)
-becomes a card line of its own (tools/book_pictures.py card: its number and its card's text) when its texture is in the
-game data, and is left out when it is not or its tag has no size, as the original leaves it out; its texture is written
-at its own size as bookart/NNN.awr beside the texts, with its map table's key when config/book-map-labels.json names
-the texture (the image step puts it on the game palette and letters the map: tools/build_aga.py install_books). Runs of
+becomes a line of its own when its texture is in the game data, and is left out when it is not or its tag has no size,
+as the original leaves it out: an inline line (tools/book_pictures.py inline: drawn in the text at its tag's size,
+aligned as the DIV or P ALIGN before it says, left when none, as the original aligns it) when it fits every page at
+that size and no map table names it, else a card line (tools/book_pictures.py card: its number and its card's text);
+its texture is written at its own size as bookart/NNN.awr beside the texts, with its map table's key when
+config/book-map-labels.json names the texture and its size in the text when it is inline (the image step puts it on
+the game palette, letters the map and draws the inline picture for the paper: tools/build_aga.py install_books). Runs of
 blank lines are cut to one and spaces inside a line to one. The engine lays the text out into pages (aw_reader.c); a
 form feed (12) in the text would start a new page (not written by this stage today).
 
@@ -63,16 +66,23 @@ def number(value):
     return int(m.group(1)) if m else 0
 
 
+_ALIGN = {'left': 'L', 'center': 'C', 'right': 'R'}
+
+
 def reduce_markup(source, picture=None):
     """The book's markup as plain text with line breaks; returns (text, pictures), PICTURES the number of IMG tags.
-    PICTURE(src, width, height) gives an IMG's card line (tools/book_pictures.py card), or None to leave it out;
-    without PICTURE every picture is left out."""
-    parts, pictures, at, held = [], 0, 0, []
+    PICTURE(src, width, height, align) gives an IMG's line (tools/book_pictures.py inline or card), or None to leave it
+    out; ALIGN is L, C or R, the alignment the last DIV or P with an ALIGN set (left before any: OpenMW 0.53
+    formatting.cpp BookFormatter::handleDiv, which a tag without the attribute leaves as it was). Without PICTURE every
+    picture is left out."""
+    parts, pictures, at, held, align = [], 0, 0, [], 'L'
     source = source.replace('\r\n', '\n').replace('\r', '\n').replace('\n', ' ')
     for match in _TAG.finditer(source):
         parts.append(html.unescape(source[at:match.start()]))
         at = match.end()
         tag = match.group(2).lower()
+        if tag in ('p', 'div'):
+            align = _ALIGN.get(attributes(match.group(0)).get('ALIGN', '').lower(), align)
         if tag == 'br':
             parts.append('\n')
         elif tag == 'p':
@@ -82,7 +92,7 @@ def reduce_markup(source, picture=None):
         elif tag == 'img':
             pictures += 1
             found = attributes(match.group(0))
-            line = picture(found.get('SRC', ''), number(found.get('WIDTH')), number(found.get('HEIGHT'))) \
+            line = picture(found.get('SRC', ''), number(found.get('WIDTH')), number(found.get('HEIGHT')), align) \
                 if picture else None
             if line:
                 parts.append(_STARTS + chr(_HOLD + len(held)) + _ENDS)
@@ -132,14 +142,18 @@ def is_scroll(bkdt):
 class Pictures:
     """The pictures of the books (BOOK-PICTURE-MARKER-SHOWN-67): each IMG resolved as the original resolves it,
     numbered by its texture in the order the books name them, its card from the map table (TABLES, the
-    config/book-map-labels.json of tools/book_pictures.py map_tables) by the texture's SHA-256. ART: exists(path) and
-    read(path) for a normalized asset path."""
+    config/book-map-labels.json of tools/book_pictures.py map_tables) by the texture's SHA-256. A picture that fits
+    every page at its tag's size (tools/book_pictures.py fits_inline) and no table names is drawn in the text at that
+    size: INLINE {path: (width, height)}, one size a texture (the image holds one inline file a number; a later tag of
+    the same texture at another size is a card), PAPERS {path: {0 book, 1 scroll}} the pages it is drawn on. ART:
+    exists(path) and read(path) for a normalized asset path."""
     def __init__(self, art, tables):
         self.art, self.tables = art, tables
         self.numbers, self.books, self.missing, self.cards, self.hashes, self.lines = {}, {}, {}, {}, {}, 0
+        self.inline, self.papers, self.entries = {}, {}, {}
 
-    def for_book(self, ident):
-        def picture(src, width, height):
+    def for_book(self, ident, scroll=0):
+        def picture(src, width, height, align='L'):
             if width <= 0 or height <= 0:
                 return None             # the original skips such a tag (OpenMW formatting.cpp: no width or height)
             path = book_pictures.resolve(src, width, height, self.art.exists)
@@ -151,9 +165,14 @@ class Pictures:
                     raise ValueError('More book pictures than the card line can number')
                 self.numbers[path] = len(self.numbers)
                 self.hashes[path] = book_pictures.digest(self.art.read(path))
-                self.cards[path] = book_pictures.card_text(book_pictures.map_entry(self.tables, self.hashes[path]))
+                self.entries[path] = book_pictures.map_entry(self.tables, self.hashes[path])
+                self.cards[path] = book_pictures.card_text(self.entries[path])
             self.books.setdefault(path, []).append(ident)
             self.lines += 1
+            if (self.entries[path] is None and book_pictures.fits_inline(width, height) and
+                    self.inline.setdefault(path, (width, height)) == (width, height)):
+                self.papers.setdefault(path, set()).add(1 if scroll else 0)
+                return book_pictures.inline(self.numbers[path], width, height, align, self.cards[path])
             return book_pictures.card(self.numbers[path], self.cards[path])
         return picture
 
@@ -175,9 +194,10 @@ def books_of(raw, pictures=None):
         ident = string(first(fields, 'NAME'), 'NAME', errors='replace').casefold()
         title = string(first(fields, 'FNAM'), 'FNAM', errors='replace') if first(fields, 'FNAM') else ''
         source = string(first(fields, 'TEXT'), 'TEXT', errors='replace') if first(fields, 'TEXT') else ''
-        text, count = reduce_markup(source, pictures.for_book(ident) if pictures else None)
+        scroll = is_scroll(first(fields, 'BKDT') or b'')
+        text, count = reduce_markup(source, pictures.for_book(ident, scroll) if pictures else None)
         text, _ = text_defines.encode(text)     # %PCName ... as the engine's codes (BOOK-TEXT-MACROS-58)
-        out.append((ident, title.strip(), text, count, is_scroll(first(fields, 'BKDT') or b'')))
+        out.append((ident, title.strip(), text, count, scroll))
     return out, scrolls
 
 
@@ -248,7 +268,11 @@ def build(data_files):
                      'texture_sha256': pictures.hashes[path], 'width': struct.unpack_from('<H', raw, 4)[0],
                      'height': struct.unpack_from('<H', raw, 6)[0], 'card': pictures.cards[path],
                      'map': entry['key'] if entry and 'labels' in entry else None, 'bytes': len(raw),
-                     'sha256': book_pictures.digest(raw), 'books': sorted(set(pictures.books[path]))})
+                     'sha256': book_pictures.digest(raw), 'books': sorted(set(pictures.books[path])),
+                     # drawn in the text at this size (tools/book_pictures.py inline), on a scroll's paper or a book's
+                     'inline': list(pictures.inline[path]) if path in pictures.papers else None,
+                     'paper': (None if path not in pictures.papers else
+                               'scroll' if pictures.papers[path] == {1} else 'book')})
     report = {'format': 'AWB1', 'books': len(books) - len(left), 'left_out': left,
               'scrolls': sum(1 for b in books if b[4] and b[0] not in left),
               'magic_scrolls_not_read': scrolls, 'words': words,
@@ -259,6 +283,7 @@ def build(data_files):
               # BOOK-PICTURE-MARKER-SHOWN-67: the cards in the texts, their pictures, and the pictures whose texture the
               # game data does not hold (left out, as the original leaves them out)
               'picture_lines': pictures.lines, 'picture_files': rows,
+              'inline_lines': sum(len(book_pictures.inlines_of(b[2])) for b in books if b[0] not in left),
               'pictures_missing': {src: sorted(set(ids)) for src, ids in sorted(pictures.missing.items())}}
     return payload, files, report
 
@@ -279,10 +304,10 @@ def main():
     print('[books] %d readable books (%d scrolls, %d with pictures, %d left out), %d bytes' %
           (report['books'], report['scrolls'], report['books_with_pictures'], len(report['left_out']), report['bytes']),
           flush=True)
-    print('[books] %d cards in the texts for %d pictures (%d bytes, %d of them lettered maps); %d picture names not in '
-          'the game data' % (report['picture_lines'], len(files), sum(len(r) for r in files.values()),
-                             sum(1 for r in report['picture_files'] if r['map']), len(report['pictures_missing'])),
-          flush=True)
+    print('[books] %d pictures in the texts (%d of them drawn in the text) for %d pictures (%d bytes, %d of them '
+          'lettered maps); %d picture names not in the game data' %
+          (report['picture_lines'], report['inline_lines'], len(files), sum(len(r) for r in files.values()),
+           sum(1 for r in report['picture_files'] if r['map']), len(report['pictures_missing'])), flush=True)
 
 
 if __name__ == '__main__':

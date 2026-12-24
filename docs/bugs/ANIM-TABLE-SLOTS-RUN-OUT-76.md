@@ -5,11 +5,11 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.76-dev1 |
-| Last checked | 22 December 2026, in v0.0.76-dev1, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76 (6676830b, branch v0.0.76-skelslots, not yet gated or merged), 22 December 2026; not in a release yet. |
+| Last checked | 23 December 2026, in v0.0.76-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.76-dev2 (00d3fbb05), 23 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 22 December 2026 at 10:03 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
-| Where | the engine's animation table store (engine/aga/src/aw_skel_load.c) |
+| Where | the engine's animation table store (engine/aga/src/aw_skel_load.c); reproduced by the automated run of the macro mechanics/animation/anim_table_slots_many_kinds (tests/macros/mechanics/animation/anim_table_slots_many_kinds.session, the step at line 1; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 December 2026, in v0.0.76-dev1 |
@@ -35,11 +35,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch | v0.0.76 (6676830b, branch v0.0.76-skelslots, not yet gated or merged) | 2026-12-22 | tests/test_skel_slots.py: the real store over a journey of 30 places, a long stay meeting 90 kinds, and more kinds in use at once than there are slots | every kind met has its own table and animates; a freed slot takes the next table and the store holds 64; the same test fails on the store before the change (154 checks failed) |
+| confirmed in play | a session | v0.0.76-dev2 (84e7854) | 2026-12-23 | the macro mechanics/animation/anim_table_slots_many_kinds at 32 MB Fast: five groups of creature kinds over seven map changes, ending in the West Gash (cell -10,17, global -77824 143360 355, facing 000) | the memory census at the end: 11 of 64 animation table slots in use, 0 refused; each map change gives its tables back (351 KiB over 7 changes); the last group is drawn (still of group 5); its movement is not judged by this run |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commit 6676830b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.76-dev1
 - 2026-12-22: fixed in source: a worker branch, v0.0.76 (6676830b, branch v0.0.76-skelslots, not yet gated or merged); tests/test_skel_slots.py: the real store over a journey of 30 places, a long stay meeting 90 kinds, and more kinds in use at once than there are slots: every kind met has its own table and animates; a freed slot takes the next table and the store holds 64; the same test fails on the store before the change (154 checks failed)
+- 2026-12-23: confirmed in play: a session, v0.0.76-dev2 (84e7854); the macro mechanics/animation/anim_table_slots_many_kinds at 32 MB Fast: five groups of creature kinds over seven map changes, ending in the West Gash (cell -10,17, global -77824 143360 355, facing 000): the memory census at the end: 11 of 64 animation table slots in use, 0 refused; each map change gives its tables back (351 KiB over 7 changes); the last group is drawn (still of group 5); its movement is not judged by this run
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit 6676830b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -19,6 +19,8 @@ static int category(void *ctx,int row){(void)ctx;return row==1 || row==8?3:row>=
 /* the filter values of the test rows (GYM-MENU-SPAR-PICKER-75): odd rows 1, even rows 2, Vivec, Arena 0 (not known) */
 static int filter_calls;
 static int filter(void *ctx,int row){(void)ctx;filter_calls++;return row==11?0:row%2?1:2;}
+/* the same, with Vivec, Foreign Quarter (row 12) a place not in this build yet: of no button's category */
+static int unbuilt_category(void *ctx,int row){return row==12?AW_TP_CAT_UNBUILT:category(ctx,row);}
 static int blocked_wall_table(void *ctx,const float *p,float *out){
     (void)ctx;
     if(p[0]>20)return 0;                                              /* the wall */
@@ -102,6 +104,20 @@ int main(void){
     AW_ListBoxChoose(&b,9);assert(b.chosen==2);                                          /* no such button */
     AW_ListBoxReset(&b,PLACES,label,NULL,shown,5);
     assert(!b.categories && AW_ListBoxKey(&b,AW_LBKEY_LEFT)==AW_LB_NONE && b.shown_count==PLACES);   /* no buttons */
+    /* a row of no button's category is never shown (DBG-TP-ALL-NAMED-PLACES-68: a place not in this build yet), under
+     * All or any button, searched or not */
+    AW_ListBoxReset(&b,PLACES,label,NULL,shown,5);
+    AW_ListBoxCategories(&b,unbuilt_category,AW_TP_CATS);
+    assert(b.shown_count==PLACES-1);
+    for(i=0;i<b.shown_count;i++)assert(b.shown[i]!=12);
+    type(&b,"foreign");assert(b.shown_count==0);
+    AW_ListBoxChoose(&b,2);assert(b.shown_count==0);
+    for(i=0;i<7;i++)AW_ListBoxKey(&b,AW_LBKEY_BACKSPACE);
+    assert(!b.search[0]);
+    AW_ListBoxChoose(&b,0);type(&b,"vivec");assert(b.shown_count==2 && b.shown[0]==10 && b.shown[1]==11);
+    assert(AW_TpPlacesCategory(AW_TP_ABSENT|AW_TP_HAS_Z|AW_TP_DOOR)==AW_TP_CAT_UNBUILT && AW_TP_CAT_UNBUILT==AW_TP_CATS);
+    assert(AW_TpPlacesCategory(AW_TP_REGION|AW_TP_HAS_Z)==AW_TP_CAT_EXTERIOR);
+    assert(AW_TpPlacesCategory(AW_TP_ROOM)==AW_TP_CAT_INTERIOR && AW_TpPlacesCategory(AW_TP_BEING)==AW_TP_CAT_BEING);
 
     /* the filter row (GYM-MENU-SPAR-PICKER-75, dbg spawn's Hostile / Not hostile): none on at first, so every row; it
      * combines with the category and the search; its value is asked only while a button is on; a row of value 0 (not
@@ -271,6 +287,29 @@ int main(void){
         AW_TpKindRow(k,0,&p);assert(!strcmp(p.id,"slaughterfish") && !p.map[0] && p.x==100 && !(p.flags&AW_TP_ROOM));
         AW_TpKindRow(k,1,&p);assert(!strcmp(p.map,"rroom1") && p.z==-8 && (p.flags&AW_TP_ROOM));
         k[0]='X';assert(AW_TpKindRows(k,sizeof(k))==-1);
+    }
+    /* DBG-SCRIPT-MENU-PLAYTHROUGH-76, the script browser's additions: a search set as if typed (its limit and its
+     * spaces as typing makes them), a caller's row selected and scrolled into view, the wide frame; every other box
+     * keeps x 24, 272 wide */
+    {
+        int x,w;
+        AW_ListBoxReset(&b,PLACES,label,NULL,shown,5);
+        AW_ListBoxSearch(&b," Tel  Br\n");assert(!strcmp(b.search,"Tel Br") && b.shown_count==1 && AW_ListBoxSelected(&b)==8);
+        AW_ListBoxSearch(&b,NULL);assert(!b.search[0] && b.shown_count==PLACES && AW_ListBoxSelected(&b)==8);
+        AW_ListBoxSearch(&b,"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz");assert(strlen(b.search)==AW_LISTBOX_SEARCH && !b.shown_count);
+        AW_ListBoxSearch(&b,"");assert(b.shown_count==PLACES);
+        assert(AW_ListBoxSelectRow(&b,12) && AW_ListBoxSelected(&b)==12 && b.top==PLACES-5);   /* the last: at the end */
+        assert(AW_ListBoxSelectRow(&b,6) && AW_ListBoxSelected(&b)==6 && b.top==4);            /* the middle row of 5 */
+        assert(AW_ListBoxSelectRow(&b,0) && AW_ListBoxSelected(&b)==0 && b.top==0);
+        AW_ListBoxSearch(&b,"vivec");
+        assert(!AW_ListBoxSelectRow(&b,2) && AW_ListBoxSelected(&b)==10);   /* not shown: the selection stays */
+        assert(AW_ListBoxSelectRow(&b,12) && AW_ListBoxSelected(&b)==12 && b.selection==2);
+        assert(!AW_ListBoxSelectRow(&b,-1) && !AW_ListBoxSelectRow(&b,99));
+        /* with categories: the search filters within the button chosen */
+        AW_ListBoxReset(&b,PLACES,label,NULL,shown,5);AW_ListBoxCategories(&b,category,4);
+        AW_ListBoxChoose(&b,2);AW_ListBoxSearch(&b,"arena");assert(b.shown_count==1 && AW_ListBoxSelected(&b)==11);
+        AW_ListBoxFrame(0,&x,&w);assert(x==24 && w==272 && x==AW_LISTBOX_X && w==AW_LISTBOX_W);
+        AW_ListBoxFrame(1,&x,&w);assert(x==AW_LISTBOX_WIDE_X && w==AW_LISTBOX_WIDE_W && x+w<=320 && w>272);
     }
     puts("listbox rules ok");
     return 0;

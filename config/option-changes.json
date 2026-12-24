@@ -1411,6 +1411,42 @@
       "to": "originals",
       "source": "tools/build.py scene_command, tools/clean_room_palette.py (PALETTE-CLEAN-ROOM-OPTION-76)",
       "note": "originals (the default) = the scene palette sampled from your own game files, as before; clean-room = the project's own formula palette, no colour read from the game: the scene stage and every stage after it rebuild (docs/PALETTE_PER_AREA.md \"Two choices of scene palette\")"
+    },
+    {
+      "version": "0.0.76-dev2",
+      "option": "surface_extent",
+      "flag": "--surface-extent",
+      "change": "added",
+      "to": null,
+      "source": "tools/build.py, tools/build_aga.py, tools/surface_extent.py, engine/aga/src/aw_surfext.h (ENGINE-SURFACE-EXTENT-67)",
+      "note": "null = 256, Quake's surface extent limit, the engine source's own value: nothing changes; 384, 512, 768 or 1024 (the tested values only) = the engine compiled with -DAW_SURF_EXTENT=N (load check, surface-cache block, lightmap scratch) and the models of config/surface-extent-models.json cut at N instead of 256"
+    },
+    {
+      "version": "0.0.76-dev2",
+      "option": "surface_route",
+      "flag": "--surface-route",
+      "change": "added",
+      "to": null,
+      "source": "tools/build.py, tools/surface_extent.py, tools/chim/interior.py (ENGINE-SURFACE-EXTENT-67)",
+      "note": "null = off: every model is converted by method 1, the listed ones too (nothing changes, the default since the option came into the game in 0.0.76); own = the models of config/surface-extent-models.json (by path and the NIF's SHA-256) are converted by their row (texel density, repeat bake) on unit kinds of their own, and the CHIM rooms stage lists the models whose triangles repeat their texture more than 16 times (surface-catcher.json)"
+    },
+    {
+      "version": "0.0.76-dev2",
+      "option": "surface_density",
+      "flag": "--surface-density",
+      "change": "added",
+      "to": null,
+      "source": "tools/build.py, tools/surface_extent.py (ENGINE-SURFACE-EXTENT-67)",
+      "note": "null = each row's own texel density; off or fit = every routed model with that density, whatever its row says (an A/B of the one switch); read only with --surface-route own"
+    },
+    {
+      "version": "0.0.76-dev2",
+      "option": "repeat_bake",
+      "flag": "--repeat-bake",
+      "change": "added",
+      "to": null,
+      "source": "tools/build.py, tools/surface_extent.py (ENGINE-SURFACE-EXTENT-67)",
+      "note": "null = each row's own repeat bake; off or on = every routed model with that repeat bake, whatever its row says (an A/B of the one switch); read only with --surface-route own"
     }
   ],
   "current": {
@@ -1576,6 +1612,7 @@
       "quick_character": null,
       "quiet": false,
       "readiness_id": [],
+      "repeat_bake": null,
       "resource_check": "fail",
       "resource_from": [],
       "resource_memory_gb": null,
@@ -1614,6 +1651,9 @@
       "stair_walk_sample": null,
       "stair_watch": null,
       "start_disabled": null,
+      "surface_density": null,
+      "surface_extent": null,
+      "surface_route": null,
       "texinfo_snap": null,
       "tree_sprites": false,
       "vis_mode": "fast",

@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,9 +8,11 @@ _Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 - [Engine boot and map-load smoke](#engine-boot-and-map-load-smoke)
   - [Batches](#batches)
   - [Scripts](#scripts)
+  - [The script browser](#the-script-browser)
   - [Shots and console logs](#shots-and-console-logs)
   - [Saves from the console](#saves-from-the-console)
   - [Go to and use](#go-to-and-use)
+  - [Routes that worked](#routes-that-worked)
   - [Talking by script](#talking-by-script)
   - [Persuading by script](#persuading-by-script)
   - [Travelling by script](#travelling-by-script)
@@ -73,6 +75,26 @@ mounted read-only), the game boots to the console, loads a map with the music pl
 must keep reading, `dbg music off` must stop the reads while the game goes on, a second map loads (`dbg tp` into
 Balmora), and `dbg music on` must start the reads again. If the emulator exits, the game clock stops or a step is
 missing, the smoke fails (exit 1). The emulator side is the shell script `PROBE` in the same tool.
+
+Every map load, the first map of a scripted session included, waits until the map is in play: the game's state file
+shows the client's world (`signon 4` and its world leaves) and the game screen, not a menu. Since v0.0.76 that wait
+follows the load instead of ending a fixed 30 s after the server has the map:
+
+- it goes on while the load moves: the state file's `signon` or `world_leafs` changes, or its `ticks` while the
+  client's load is not finished (inside a load's long frame the engine's heartbeat moves the ticks; once the world is
+  in, the ticks are only the game's frames, so a map loaded under a menu still stops at 30 s);
+- it stops when nothing of the load has moved for 30 s, as the fixed window stopped a load that stood still, and at
+  150 s in any case, the smoke's own load limit (the server's map is given 150 s too). With `--prof interp` both are
+  three times as long, as the smoke's other waits are;
+- a wait that went past 30 s is logged with how long it took and what moved, and the stop's line says whether the
+  load stood still or the wait reached its limit;
+- the stop is examined like any other. When the state read after the examination has the map in play, the load ended
+  just as the wait ran out: an `in play at the examination` line says so and the run goes on. An emulator disk stall
+  is never passed this way.
+
+Before, a client signon of 37 s (one session of four run side by side, 33 s of it a single frame of disk reads) failed
+as not in play although the stop's own reading was in play
+([SMOKE-INPLAY-WINDOW-SLOW-SIGNON-76](BUGS.md)).
 
 On that plain route (the first map Seyda Neen, the gate's and the delivery's smoke) the creatures of Seyda Neen must
 be alive once its first load has joined them. The count (`chim actors creatures`, with `chim actors table` and
@@ -163,7 +185,9 @@ step is a console line as typed, or one of two words of the game's own:
   - `loaded` holds once the map is in play (its world loaded, the game or a message box on the screen, no load and no
     saved game waiting) for a second and five frames.
   - `map NAME` is the same, on a map or scene whose name holds NAME.
-  - `screen NAME` reads the same screen names as the state file.
+  - `screen NAME` reads the same screen names as the state file. After a death, `death` names the death box while it
+    asks (load the most recent save, the menu, or the fight again); the map is not in play then, so `loaded` waits for
+    the load a choice starts ([the death box](DEBUG_SCREEN_REPORT.md#the-other-windows-targets)).
   - `line TEXT` finds TEXT in the console's lines printed while the step before it and this one ran, so the reply of
     the command just before it counts, however much that command printed after it (a map load prints dozens of lines
     after the reply of the command that started it). A line two steps back is not seen, except
@@ -295,6 +319,18 @@ comparing test sessions with and without that append, once the candidate trigger
 `tests/sessions/load_repeat_hops_nolog.txt`. The comparison of 15 and 16 November 2026 showed the stall with the
 append off as well, so the append was not the trigger; the cause is below.
 
+The console setting `aw_remote_period S` sets how often the remote console looks for the command file while it is on:
+every S seconds, 0.5 by default (the period it always had). Each look also rewrites the state file (whose `poll_ms`
+line names the period in effect) and appends the collected console lines. A test session may ask for a shorter period,
+down to 0.05 (one frame at 20 frames a second), so a command or a batch is taken sooner: the round trip of one command
+was that half second ([the test channel](performance/CONSOLE-CHANNEL.md#a-faster-look)). A value is kept in whole
+milliseconds; below 0.05 or above 5 the nearest end is used, and 0, a negative number or a word give the default. A new
+period counts from the last look at once. The heartbeat that rewrites the state file during long work inside one frame
+(a load) keeps its half second. The setting is not saved. `tools/engine_smoke.py --remote-period S` puts it in the play
+copy's start-up commands; a session script can set it with `cmd aw_remote_period S`. Every look is file calls on the
+remote folder, the folder the test sessions' stops were traced to, so a shorter period is measured against those
+sessions before a harness relies on it.
+
 **The load stall of the test sessions and `deterministic = 1`.** The remote-console folder is a host folder that
 FS-UAE mounts as a drive. In FS-UAE 3.1.66 such a drive is served by a host thread, and the completion of each file
 request is announced to the emulated machine through one shared interrupt-request word that is written without
@@ -354,7 +390,14 @@ lines and trace, never a second interpreter.
 - `dbgscript loadfile NAME` (or `dbgscript run NAME`) runs the file NAME, with `.awdbg` added when the name has no dot:
   one step a line, blank lines and lines starting with `#` or `//` left out. `--quiet` and `--silent` set the console's
   level (`aw_consolestream` 1 or 0) while it runs, and `--continue` goes on after a step that did not complete.
-- `dbgscript status`, `dbgscript list` (the script files of both folders) and `dbgscript stop` (or `cancel`).
+  `--loaded` (since v0.0.76) puts one step before the file's: `waitfor loaded timeout 300`, so a script started in the
+  same line of commands as a map change or a load waits for the game in play, as a harness session's `until loaded`
+  does; the script browser starts its runs this way.
+- `dbgscript status` and `dbgscript stop` (or `cancel`).
+- `dbgscript list` names the script files at the top of both folders, each with its title (the `#% title:` row of its
+  header, or else its name made readable), then counts the library's scripts the image ships; `dbgscript list WORDS`
+  also lists every one of those whose title, name or rung number holds WORDS, as the list box's search finds them.
+- `dbgscript menu [WORDS]` opens the script browser, as `dbg scriptmenu` (below).
 
 A step can also be `assert CONDITION`, with the conditions of `waitfor`. It looks once, as the step starts, and fails
 with what it saw (`assert failed: ...`) when the condition does not hold; `loaded` and `map` hold as soon as the map is
@@ -387,6 +430,16 @@ steps report the line of the call in the script, and a part never cuts a call: a
 part, and one longer than a part is refused. Macros are read when the file is checked, so a missing macro or a word
 the call does not give refuses the script before anything runs. `call` works in script files only.
 
+Since v0.0.76 the console names the macros as they run. With the console's level on (`dbg verbose on`, the
+default), each called macro gives one line as its steps begin, `dbgscript NAME: macro M begins (call M WORDS, at line L)`
+(a nested one also names the macro that called it: `(call M WORDS in P, at line L)`), and one as they end,
+`dbgscript NAME: macro M ends`, or `stops with its part: STATE` when its part ended inside it (a step that did not
+complete). The result file gets the same lines. At a lower level (`--quiet`, `--silent`, `dbg verbose off`) only the
+script's own start and end lines are shown. `dbgscript status` names the macros running, outermost first, at every
+level: `..., in macro M > N (the call at line L)`. These lines are printed as the executor's own, so no `waitfor
+line` or other line condition ever sees them, and a handler's macro is named by its own event line. Their table is
+held only while a script runs.
+
 A script file can answer events. `on EVENT call NAME [WORD ...]` names a macro to run when EVENT comes: `messagebox`,
 `levelup` or `dialogue` (that box or window opens), `death` (the player dies) or `arrest` (a guard reaches the player
 and opens the arrest talk). It is not a step: it holds for the whole script wherever it is written, one handler an
@@ -409,8 +462,9 @@ result.
 
 A script file's name is relative to the script folders: letters, digits, `_`, `-`, `.` and `/` between folder names,
 with no device, no absolute path and no `..`. It is looked for first in `awdbg/` of the remote folder (only while the
-remote console is on, since a player's game has no such folder), then in the game folder's own `awdbg/` (the image
-ships none yet). A file holds at most 64 KiB and a line at most 255 characters. The whole file is checked before
+remote console is on, since a player's game has no such folder), then in the game folder's own `awdbg/` (since v0.0.76
+the image ships the macro library's listed scripts and every file they call there, with the browser's catalogue
+`menu.idx`). A file holds at most 64 KiB and a line at most 255 characters. The whole file is checked before
 anything of it runs, and a bad line refuses it, named by its line number. It then runs in parts of up to 64 steps (the
 batch limit), each part read from where the last one stopped, and the console line of each step ends with
 `at NAME:LINE`. One script or batch runs at a time. A step that does not complete stops the script unless `--continue`
@@ -422,6 +476,73 @@ start line, the line of every step whatever the console's level, the end line of
 part ends. The console's level from before the script is put back when the script ends, fails or is stopped.
 
 With no script running the command costs nothing: no work on the frames, one test in the console's Enter key.
+
+### The script browser
+
+`dbg scriptmenu` (also `dbg scripts` and `dbg script menu`; since v0.0.76) lists the scripts of this copy of the game
+by their titles in the console-font list box that `dbg tp` and `dbg give` use, wider, so a title and its main quest
+rung fit on a row. Typing finds a script by its title, its file name or its rung number (letters and digits anywhere,
+case ignored), and the category buttons narrow the list: All, MSQ (the main quest, by rung), Quests, Tests, Gym and
+User (the files at the top of the script folders: the player's own and the recorder's macros saved without a folder).
+The line under the list says where the selected script starts and what it leaves (`From save sharn_errand >
+llevule_skull`), with `Assisted,` first when it takes a shortcut (a teleport, a forced target or a debug command).
+
+- `dbg scriptmenu msq` opens on a category (`all`, `msq`, `quests`, `tests`, `gym`, `user`); `dbg scriptmenu 29`
+  selects rung 29 of the main quest; other words open with them in the search; `dbg scriptmenu last` selects the script
+  the browser ran last.
+- Enter (or a click) on a script opens its confirmation, with four choices:
+  - Load checkpoint and run: the map it starts on (`map ID`) or its named save file (`dbg loadgame file NAME`), then
+    `dbgscript run NAME --loaded`. It is dim, and does nothing, when this copy cannot get there itself: a start from a
+    character's quick save another run keeps (the line under it names that run: `Run first: TITLE`), or a save file
+    that is not on the disk.
+  - Run from the current game: `dbgscript run NAME` as the game is now (dim with no game in play).
+  - View the script's information: its file, its kind, where it starts, what it leaves, its rung and category.
+  - Back to the list, with its search, category and selection as they were. Esc is Back too.
+- It opens in play and at the title (typed in the title's console), over the title's background; at the title its
+  close gives the keys back to the console. One list box at a time, as for every other picker.
+
+Its rows are `awdbg/menu.idx`, which the image step writes from the macro library (`tools/macro_library.py
+catalogue`; the rows are described in `tests/macros/README.md`, "The script browser"), and the files at the top of the
+script folders, each with its title row. Nothing of it is held while it is closed: it costs nothing then. Opening it
+reads `menu.idx` (23,094 bytes on 23 December 2026), one row record a script (22 bytes each on the Amiga), the
+chain's steps (8 bytes each), 95 bytes for each script of the folders' own (its name and title) and the box's list
+of shown rows (one int a row); in play the box also keeps its copy of
+the view behind it, one byte a pixel, as every list box does. The opening's console line says what it holds:
+`Scripts: N (L of the library, U of your own), B bytes held while open (...); freed on close`. Everything is freed when
+the browser closes, after a run is started or with Esc.
+
+#### The whole main quest in one session
+
+The browser's first main quest row, "The whole main quest" (`rungs 0 to 83`), and `dbg scripts chain FROM TO` (also
+`dbg scriptmenu chain`) play the main quest's rungs in order in one session, from rung FROM to rung TO: the scripts of
+`menu.idx`'s chain rows, each started by the console's own `dbgscript run NAME` once the one before it has ended, so
+each rung plays on from the game the rung before it left (the save a rung starts from is the one the rung before it
+keeps). A rung whose save another entry keeps plays its bridge after it, the part that goes on to the save the next
+rung starts from (`tests/macros/README.md`, "The script browser"). Every script it plays on 23 December 2026 is a
+played one: 85 scripts for 84 rungs, none with a shortcut.
+
+- `dbg scripts chain FROM TO` plays the rungs FROM to TO, `dbg scripts chain FROM` from FROM to the last, `dbg scripts
+  chain all` all of them; `dbg scripts chain` alone says where a running chain is, and `dbg scripts chain stop` stops
+  the running script and the chain. From the browser, Load checkpoint and run starts at rung 0's map (a new game at
+  Seyda Neen) and Run from the current game plays the rungs from the game as it is. A typed chain starts from its first
+  rung's checkpoint when this copy can get there itself (a map or a named save file), else from the game in play; at
+  the title, one whose first rung starts from a character's quick save is refused (its line says why). A chain does
+  not start while a script or batch runs, and the browser does not open while a chain runs.
+- One line a rung, to the console and so to the log (`DEBUG.TXT`, and the remote console's `console.log` while it is
+  on), such as `Chain rung 2 of 0 to 83: PASS: Puzzle box to Hasphat's notes
+  (quests/main/from_puzzle_box_to_hasphat_notes), N s` with N the rung's seconds. A rung whose script completes after
+  a shortcut (a teleport-assisted, forced-target or debug-intervention kind) is `INTERVENED: ...; a shortcut taken:
+  not counted as a pass`, never a PASS.
+- It stops at the first rung that does not complete: `Chain rung R of F to T: FAILED (STATE): TITLE (NAME), at
+  SCRIPT, after N s`, then `Chain stops at rung R: P PASS, I INTERVENED before it, in N s (dbg scripts chain R T: that
+  rung again, from its start)`; a stop is `STOPPED`. At the end: `Chain done: rungs F to T: P PASS, I INTERVENED, in N
+  s`. Each script's own lines, and its `.result` file with the remote console on, are as for a script run alone.
+- While it runs, `dbg watchpace` and `dbg menudelay` stay as they were set over New Game and loads (only a turn or an
+  input still waiting is dropped), so a run a person follows keeps its pace from the new game to the end. Once the
+  chain ends, New Game and a load set them off again, as before.
+- Cost: nothing while no chain runs (no frame work; a script's end makes one test). While one runs it holds `menu.idx`
+  and the browser's row records (about 28 KB on 23 December 2026; its start line says the bytes) and frees them when it
+  ends.
 
 ### Shots and console logs
 
@@ -440,19 +561,40 @@ are console commands, so a script step or a macro line runs them as typed: a `db
   `Shot: shots/run1/arrival.pcx; map bitter; exterior; base game; cell CELL -2,-9; region Bitter Coast Region; global
   XYZ -11766 -71567 94; local XYZ 1234 -567 89; facing E 090; tilt -12; game day 16.8.427 09:05; clicked: none`.
   Typed at the open console the picture shows the console, as the screenshot command's does; a script's step shows the
-  view.
+  view. Since v0.0.76-dev3 the picture carries the palette the screen is shown in: a film's while one plays, else a
+  window's own (a book's, a scroll's or the journal's paper and inks, the dialogue window's, a menu's, the loading
+  screen's), else the game's, before the colour shifts of damage and the gamma, so a reading screen comes out in its
+  paper's colours. Before, every shot carried the game's palette and a reading screen's paper came out in the status
+  bar's colours. `aw_test_shot` writes its pictures the same way.
+- `tools/pcx_to_png.py PATH ... [--out DIR]` turns these pictures into PNG files (Pillow). PATH is a `.pcx` file or a
+  folder, searched with its subfolders, so `shots/` gives every segment's shots. Without `--out` each PNG goes next to
+  its PCX; with `--out DIR` into DIR, keeping a folder's subfolders. An 8-bit picture stays an 8-bit PNG with the same
+  colour numbers and palette. A PNG already there is replaced, and its line says so; a picture that cannot be read is
+  named and the others are still written (exit status 1; 2 when no picture was found).
 - `dbg logtofile NAME` writes the console's lines, at the level the console prints them (`dbg consolestream`), also
   into `logs/NAME.log` of the game folder, appended to what is there. A second `dbg logtofile NAME2` closes the first
   (its lines written) and opens the next, so one run gives one log and one shot folder a segment. Each segment starts
   with `=== Console log NAME opened (AmiWind vX[; after OLD]): PLACE` and ends with `=== Console log NAME closed (WHY;
   N lines): PLACE`, the place as in the shot's line with the game time. `dbg logtofile off` closes it, `dbg logtofile`
   alone says which segment is open. Quitting closes it, and a fatal error writes what was collected and the error.
+- Each segment also writes two tables in its own folder, `logs/NAME/` (the name with `.log` already takes the 30
+  characters a file name may have): `frames.csv`, a row a second of real time (the second since the segment opened, the
+  game time, the map, the cell, the local XYZ, the facing and tilt, the frames drawn in that second, the FPS, the mean
+  and the worst frame time in milliseconds, the Hunk in use and the free Fast RAM), and `combat.csv`, a row a blow as the
+  combat readout resolves it, with the readout's lines on or off (the second, the game time, the map and local XYZ, the
+  attacker, the target, the attack, the outcome, critical and knockdown, the damage and whether it took health or
+  fatigue, the chance and the roll, and the target's fatigue and health after the blow where the readout knows them).
+  A file that was not there starts with its header row; a segment of the same name later appends to it. When the
+  folder or the files cannot be written the log goes on without them and says so. `tools/playthrough_report.py` reads
+  them from each run (the session brings the game folder's `logs/` out as `RUN/game-logs/`) into its frame and combat
+  columns.
 - NAME: letters, digits, `-` and `_`, at most 26, so that `NAME.pcx` and `NAME.log` keep to the 30 characters a name may
   have on the Amiga's own file system; any other name is refused with the reason. The folders `shots/`, `logs/` and
   `shots/NAME/` are made when missing (dos.library's CreateDir on the Amiga, `mkdir` in a host build).
 - The log is off by default and never saved; a load or New Game leaves it as it is. Off it costs one pointer test a
-  console print and one flag test a frame. On, it holds an 8 KiB buffer and writes it in one append about twice a
-  second, when it is full, at a segment's close and at quit, so no print waits on the disk
+  console print, one flag test a frame and one pointer test a blow. On, it holds an 8 KiB buffer for the log and two
+  2 KiB buffers for the tables and writes them in one append each about twice a second, when one is full, at a
+  segment's close and at quit, so no print waits on the disk
   ([the debug cost page](performance/DEBUG_COST.md)).
 
 A script that walks a route and keeps its own record:
@@ -473,6 +615,7 @@ dbg logtofile off
 
 The pictures land in `shots/seyda-walk/start.pcx`, `shots/seyda-walk/at-fargoth.pcx` and
 `shots/seyda-talk/shot0001.pcx`, the lines in `logs/seyda-walk.log` and `logs/seyda-talk.log`.
+`python3 tools/pcx_to_png.py GAME/shots` then writes `start.png`, `at-fargoth.png` and `shot0001.png` beside them.
 
 ### Saves from the console
 
@@ -563,6 +706,38 @@ A load of a save the script did not write itself is the `checkpoint` shortcut, a
 console commands; the list's rows (about 6 KB) are held only while its box is open, and the marks (about 3 KB) for the
 session.
 
+`dbg savecheck list LABEL [PART ...]` prints the same parts entry by entry, so a difference names its part and its
+entry: the quest, the item, the actor's reference, the script and variable. The lines are
+
+```
+dbg savecheck list at: begin
+sc|journal|index:A1_1_FindSpymaster|v=18
+sc|inventory|item:bk_a1_1_caiuspackage|count=1 flags=0 cond=0 charge=0
+sc|actors|here:REFERENCE|x=X y=Y z=Z yaw=DEGREES health=PERCENT dead=0 fight=0 follow=0
+sc|locals|REFERENCE:SCRIPT:SLOT|b=BITS var=NAMEHASH
+dbg savecheck list at: end, N entries
+```
+
+one `sc|PART|KEY|FIELDS` line an entry between a begin and an end line that counts them. LABEL (1 to 24 letters,
+digits, `-` and `_`) names the snapshot; the PARTs after it list only those (the 14 above and `locals`; none: all).
+It reads the game as it is now, where `dbg savecheck`'s parts hash what a save keeps:
+
+- the scripts' globals (`global:NAME`), quest indices (`index:QUEST`), known topics (`topic:NAME`) and every object's
+  and global script's local variables (`locals`, `REFERENCE:SCRIPT:SLOT`, and `running:SCRIPT` for a global script
+  running against its start) come from the script interpreter itself. The world change list holds copies of them that
+  only a save fills and a load reads, so between two saves only the live values tell;
+- the actors of the place as they stand (`here:REFERENCE`: place, facing, health as a share of the maximum, dead,
+  fighting, following), every changed actor record (`record:REFERENCE`: level, health, magicka and fatigue, the four behaviour
+  ratings, the disposition, whom it fights, its items and spells changed as `recitem:` and `recspell:` entries), and
+  every owner's active effects with the time left (`fx:OWNER:EFFECT:ARG:SOURCE`);
+- an entry at its start value is not printed (a global at its start, a local at 0, a quest index at 0): a missing
+  entry is that value.
+
+It keeps and changes nothing: no capture of an actor, no record made, no mark. A late game prints a few thousand
+lines. `tools/save_equivalence.py` compares two runs' snapshots part by part (tests/macros/README.md, "Save and load
+equivalence"). Cost: none while it is not typed; typed, one console line an entry and, for the scripts' parts, the
+names read from the compiled script file as the console's other reads take them.
+
 ### Go to and use
 
 Since v0.0.73 two console commands take the player to one placed person, creature or object and use it the way a
@@ -631,6 +806,27 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
   stops where the ground rises across it. Whether the engine's walk goes down such a stretch as planned is shown
   only by a run in the game. On v0.0.75-dev11 the valley from the Ghostgate Shrine meets the valley of Citadel
   Vemynal only over such a band (cell -1,9).
+  `tools/road_point_check.py --world BUILD` (since v0.0.76) reads every `seg_road_point` line of the macros
+  against a build's standing hull and judges each point as the engine judges a player standing on it: the
+  floors of its column (the land, a deck or a bridge over it, a passage under it), its height within the
+  player's height of his box's middle, and the floor the engine's surface probe finds there the one he
+  stands on. It lists the points that would not count when stood on, the ones more than a step from their
+  floor (and whether the height given is the box's middle, a place copied off the debug HUD, rather than the
+  floor), the ones in the water (a swim, not judged by it) and the ones counted on a floor other than the
+  nearest to their height, one line per macro line; it exits 1 when a point would not count.
+  `tests/test_road_point_world.py` holds its rules and, given a build (`AW_LOCALROUTE_WORLD`), the main
+  quest's first rung, leg 6, at its fourth point (cell -1,-6): there the v0.0.76-dev2 image stood on the
+  point and stopped `blocked ... 0 from it, in the way: nothing (it is overhead or underfoot)`, four times.
+  The point lay in the frame the streamed crossing had brought into the CHIM window, past the running map's
+  terrain, and that image counted a place in play by the map's terrain alone, so the walk to it had no
+  arrival. Since v0.0.76-dev3 a place in play is the map's terrain or a cell whose frame the window holds,
+  and on the build's ground the test counts the point from each of the four places that run stopped at;
+  that the walk there ends `reached` in the game is shown only by a run of the rung on such an image.
+  Its first sweep, on the v0.0.76-dev2 build, found one point that would not count: the last point of the
+  walk through Ghostgate, out north of the gate (cell 2,5, rungs 76 and 80), typed off the master's land
+  and so 40 units under the build's ground there, which on a slope often stands over the land record's
+  height (the floor the player's box rests on); since v0.0.76-dev3 it is on that ground, and the test's
+  `GatepassLegFour` judges it on a build: counted, and the old height not.
 - `dbg goto route [walk|run] [path] X Y Z [X Y Z ...]` (since v0.0.75): up to 16 points walked one after the other,
   each from where the walk to the one before it ended (the first from where the player stands), each as `dbg goto
   point` walks it; never a teleport (but in the assisted lane, above). Each point reached gives `goto: route: point K
@@ -642,6 +838,18 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
   done: "`). `dbg goto stop` ends the route with the point walked to.
 - `dbg interact ...`: the same words, then the use.
 - `noorbit`, after the target among those words: no orbit round an object (below), for a test of one spot.
+- `usable`, after the target among those words, `dbg goto` and `dbg interact` (since v0.0.76): the walk asks the use
+  key's focus as it goes and ends the moment it is the target, as a player stops where the crosshair first takes
+  it. The ask is the one a walk stopped short already makes (from where the player stands, the view turned and tilted
+  to the aim point, then to the face's aim points over its box, in the use key's own order), made only within the
+  use key's reach for the target and at most once every 4 frames, on the straight walk, the path grid's route and
+  the local route. Where it is the target the run says `reached ...: (usable: the use key's focus was it D from the
+  eye, within its reach R, after L units walked in T s, asked N times on the way)` and the face takes it from there:
+  `dbg interact` uses it, `dbg goto` ends faced. The done line's route then ends `usable: the use key's focus was it
+  D from the eye after L units walked (N asks on the way)`, or, when the walk ended by its own rules first, `usable:
+  the use key's focus asked N times on the way, never it before the walk's own end`. Refused at a point (no target to
+  focus) and with `tp` (a teleport walks nothing). A flight (`fly`) does not ask. Without the word nothing is asked
+  during a walk.
 - `jump`, after the target among those words, `dbg interact` only (since v0.0.75): when nothing else puts the use key's
   focus on a target above the eye, the player's own jump, twice at most (below). `dbg goto` refuses it, for a goto uses
   nothing at its end.
@@ -777,6 +985,16 @@ at least 256 units nearer, and at most 64 times in a run; otherwise he walks str
 can take minutes: it is never too long while it still gets nearer, and it ends when it stops getting nearer (gone round
 once on a `path` run first). Only `tp` and `auto` ever teleport (and `walk`, `run`, an outdoor point and `fly` in
 the assisted lane, `dbg lane`, above).
+Not every map edge is a handoff: a streamed crossing (CHIM's window, type 1) brings the next frame in while the
+running map keeps its name and its units, so the scene in play is the map's own terrain and every frame the window
+holds. Since v0.0.76 a frame the window holds is in play: a target placed there is a target of this scene, walked to
+as any other, and the path grid's points there are used. Up to v0.0.76-dev1 only the map's terrain counted, so a point
+in the next frame was walked to as one on another map, a walk that ends only at a handoff that never came: leg 6 of
+the main quest's first rung stood on its point and stopped `0 from it, in the way: nothing (it is overhead or
+underfoot)`, four tries (map vf0930, its terrain ending 44 units short of the point, in cell -1,-6 of the frame vf0931
+the window held). A walk toward another map that stands at its point (`dbg goto point`) still ends there, judged by
+the point's four checks below, with `no map border crossed, MAP in play` in its done line; one on another floor plans
+the way to that floor first (the local route, its height counted), then ends `not reached` by name.
 
 A walk ends at a good place to use the target from, with a clear line to it: the eye within the use reach less 8 units
 (the talk reach of 72 for a person or creature; 56 for a door, as the use key reaches a door, up to v0.0.75-dev5 taken
@@ -835,10 +1053,17 @@ height above its feet (33.25 units times its race and sex's height times its own
 head in the frame; a male wood elf 22.4 units up, a high elf 27.4), a creature at the middle of its drawn body (a
 mudcrab low, a cliff racer in flight high), an object at the point of its box nearest the eye, kept 12 units in from
 its faces, so a small object at its middle, a tall stone at the eye's height and a stump
-sunk in the ground at its rim. The box is measured as `dbg tp id` measures it, indoors and outdoors alike: first the
-box the use key's focus itself tests (a named activator's, such as a sign board, a shrine or a bar's hinged flap, and
-an outdoor container's), then a load door's use box (its door bank row's box, the one the use key tests for it), then
-the room's own placement, then the model the placed list draws for an item. Only an object with none of these is
+sunk in the ground at its rim. The box is measured as `dbg tp id` measures it, indoors and outdoors alike: a hinged
+door first by its leaf as it stands now (`its leaf as it stands now`: its model's own bounds turned by its present
+pose, the shape the use key's trace meets; since v0.0.76), then the box the use key's focus itself tests (a named
+activator's, such as a sign board, a shrine or a bar's hinged flap, and an outdoor container's), then a load door's use
+box (its door bank row's box, the one the use key tests for it), then the room's own placement, then the model the
+placed list draws for an item. A room's placement box of a hinged door is the square the room keeps round the hinge for
+every pose, on both sides of the doorway: up to v0.0.76-dev2 the door was measured by it, so in Andrano Ancestral Tomb
+(map `ri8c361151ce`) the wooden door to the skull's room (reference 332329, its leaf x 624..656, y 1215..1217 round
+its hinge at local 656 1217 3312) was judged 0 from the eye from beside the doorway, at local 678 1243 3328, inside
+that square, and aimed at over the square instead of the leaf (`DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74`). Only an
+object with none of these is
 aimed at its placed point, and the line says so and why. Aimed at its placed point, a load door set deep in its
 doorway could not be reached: outside Andrano Ancestral Tomb the doorway held the walk 42 units from the door's middle
 while the use key took the door from 50, so `auto` teleported (`INTERACT-AIMS-UNMEASURED-PLACED-POINT-74`). The reach
@@ -1006,6 +1231,17 @@ are judged past it, by the walls and fixed shapes, away from it first, and a sta
 as a player would: a step back with the back key for half a second, then no key, until it is off the way or has
 moved 8 units, for 8 seconds at most; then the walk goes on and may go round it again. Three such waits at one
 point at most, then `blocked` by name as before. Each stretch ends after 90 seconds.
+What a stall names (WHAT in its lines): a hinged door by its name, reference, pose and lock; a person or creature by
+its id; the map (`the map (a wall or a fixed shape)`) or an entity the player's box meets 24 units on. When that box
+sweeps ahead clear, the ground ahead is judged by the player's own step rule, the local route's (since v0.0.76, each
+of 3 steps of 8 units a floor probe and up to two sweeps), and named: `a slope too steep to walk (its floor steeper
+than the walkable 46.4 degrees)`, `a step too high (a rise past the step's 8.5 units and the walkable slope)`, `a drop
+(no floor ahead within a step and the walkable slope)`, `water ahead (the box's middle under its surface there)`, `the
+ground ahead, not loaded yet`, or the map or a shape met a step up (`the map, met a step up on the ground ahead`); only
+a way that rule walks reads `nothing in the box's way, and the ground ahead walkable by the player's step rule (the
+controls held, or someone moving)`. Up to v0.0.76-dev1 every such stall read `nothing in the box's way (a step too
+high, a slope, or the controls held)`, whichever it was. The target straight over or under the player reads `nothing
+(it is overhead or underfoot)`.
 
 The local route (since v0.0.75) is how a `path` run walks every way the grid's links do not cover: to the grid
 route's first point, from its last point to the target, toward a target nearer than the grid's points, toward one
@@ -1015,7 +1251,14 @@ apart, 1,008 units a side), each step between two points judged by the player's 
 the next point to find its floor, a rise within the move's step height (8.5) or the steepest floor it walks (46.4
 degrees), that floor no steeper, not under water, the box carried level from the one point to the other without
 meeting anything (the map's ground and walls, rocks, tree trunks, posts and their ropes, a placed model's hull);
-a diagonal step needs both its side steps open. The way found may lead away from the target first (out of a U of
+a diagonal step needs both its side steps open. The land comes before an object's top (since v0.0.76): in the
+open world a step onto a rock's, a roof's or a platform's top instead of the land costs twice its run more, and a
+plan that finds only part of the way ends on the land rather than on an object's top (128 units' worth). Off the
+path grid the way keeps to the land and goes round the rocks in it; it crosses an object where the land offers no
+way (a dock, a bridge) or the target is on it. Up to v0.0.76-dev3 the search took a walkable rock side like the
+land: from Seyda Neen to the crossroads signpost east of it, the walk without road points went up the big rock east
+of the town and ended its plans on its top, with no way on toward the signpost; now it goes round the rock's west
+foot and on south of it, as the road does. The way found may lead away from the target first (out of a U of
 rocks, round a fence's end). When the target lies beyond the lattice, the plan walks the part of the way it
 found, and the next plan is searched from its end while the player walks. The search takes at most 16 probes a
 frame (the player stands still while the first plan of a stretch is searched) and 3,000 a plan. The route is
@@ -1027,7 +1270,13 @@ step in that heading again, while the same place from another side stays open; t
 from where he stands, 8 times at most. A grid route is weighed against the local route over the whole way left:
 the grid's length with the ways to its first point and from its last one, against the length the local route
 checked and its estimate of the rest; never against the straight line. The local route plans on the player's own
-floor and ends within the walk's stop of the target on the level, its height not counted; so when no place on his
+floor and ends on the level within the walk's stop of a person, a creature or a target without a measured box, and
+within the use reach less its margin of a measured object's box (since v0.0.76: at the height of the box's point
+nearest the eye, never nearer than the walk's stop; a stall's way round keeps the stop); from there the walk goes
+on as every walk does and ends where the target is in reach. A load door's use box can lie behind its doorway,
+further than the walk's stop from every place the player can stand: the Lower Waistworks door of Vivec's Foreign
+Quarter, 35 behind the canton's entrance piece, had no way on any lattice from v0.0.75-dev12 to v0.0.76-dev2, and
+the walk ended `blocked` in front of it. The route's height is not counted; so when no place on his
 floor can use the target (its stand band there empty: the aim point past the use reach above or below the eye, or the
 view's 70 degrees up and 80 down meeting the reach nowhere) and a place on the floor of the grid route's last point
 can, the grid route is kept and no local route is weighed against it (since v0.0.76:
@@ -1048,6 +1297,33 @@ goto: path: the grid route, G by estimate (to its first point, along it, on to t
 goto: no nearer for a second and a half, in the way: WHAT; this approach (heading NE 045) remembered as failed; a local route round it (stall 1 of 8); at PLACE
 goto: path: local route walked toward ID; at PLACE
 goto: done: reached: ...; route grid, K of N points walked, ..., local route: P plans (T probes, F frames with the keys let go), R re-plans, A failed approaches remembered
+```
+
+Drops to a floor below (since v0.0.76). When no place on the player's floor can use the target and it lies below
+him (a door or an object; with `dbg goto point`, a point on another floor below), the local route also takes drops:
+a step whose floor probe finds no floor within a step's height is probed again further down, and a walkable floor
+there, out of water, no deeper than the fall the player survives makes a drop step, one way, down only. That fall is
+judged by the game's own fall damage (the original's settings, as the engine applies it on landing): nothing below
+400 original units (100 map units); past that it grows with the height beyond 400 less 1.5 times Acrobatics and the
+Jump effect, less for a high Acrobatics and for a rested character. The deepest fall whose landing leaves him at
+least 1 health is the most a plan takes (no limit in god mode, which takes no fall damage). A drop costs its run, its height and 64 more, so a stair near by is taken instead. The plan ends on the
+floor the target is used from (the eye heights where the view's tilt and the use reach meet its box), reached by a
+drop or a stair. The walk follows the route to the drop's top, walks on toward its landing with the forward key until
+the player leaves the ground, keeps the key held until he is over the landing, lets go (he falls straight down), and
+plans on from where he lands, with his health then; never a teleport, a levitation or any move but the keys. A step
+off that does not leave the ground (a rail, a lip) is remembered as a failed approach and planned again from there.
+At most 4 drops a run. When every way down is a fall deeper than he survives, the shallowest is named with what its
+landing would cost, and the run ends `blocked` or `out of reach` with that refusal. The floor probe also tries a lower top where the room above
+the box is low (a beam 7 over the box closed such steps as `solid` up to v0.0.76-dev2, the main quest's Hall of Fyr
+included, every plan). The lines:
+
+```
+goto: path: the stand band on this floor is empty: ...: the local route takes drops, stepping off a ledge as the player does, to the floor where the box's middle stands at LO to HI (he stands at Z); a fall of at most M (N of the original's): the deepest whose landing leaves him at least 1 health
+goto: path: the drop: from local X Y Z to local X Y Z, D down (N of the original's), after K points of the route: its landing costs H of his HP health; then planned on from where he lands
+goto: path: at the drop's top, local X Y Z (D from it on the level): walking off the ledge toward its landing at local X Y Z; at PLACE
+goto: path: stepped off the ledge D from the drop's top on the level, H over its landing; at PLACE
+goto: path: landed D below where he stepped off (N of the original's), E from the landing planned on the level and F above it, health H1 to H2; drop 1 of at most 4 a run; at PLACE; planned on from here
+goto: done: failed: blocked: no way to ...; refused: the way down by a drop of D (N of the original's), the shallowest found: its landing would cost C of his H health, and a fall of M at most leaves him 1
 ```
 
 Since v0.0.75 a hinged door that stops a walk is met as a player meets one, on a `path` walk or a straight one: it is
@@ -1100,6 +1376,7 @@ goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between t
 goto: map border: A to B by the engine's handoff, the player's place kept (D from where he stood); the walk goes on from PLACE
 goto: route walked, K of N points, the end of its window; on from PLACE
 goto: walk toward its map stopped D from ID after L units in T s: WHY, in the way: WHAT; at PLACE
+goto: done: reached: ID (walked L units in T s; D from it on the level, within a route point's reach R, H above it, STATE; no map border crossed, MAP in play); at PLACE; full gameplay; route ...
 goto: walk stopped D from ID after L units in T s: WHY, in the way: WHAT; at PLACE
 goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at the person, 3/4 of its height: A of H above its feet (RACE SEX, race height F, scale S); PLACE
 goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at the creature, the middle of its drawn body, A above its position; PLACE
@@ -1241,6 +1518,48 @@ runs, the commands cost one test of a pointer in each frame's move; a `path` run
 plans its route, and keeps only the route's points while it walks; a `fly` run traces the player's box along the legs of
 at most four routes a frame while it chooses one (126 routes at most, about thirty-two frames; the first 49 in about a
 dozen), then, while it flies, one line from the eye a frame once the target is within the stop.
+
+### Routes that worked
+
+`dbg route` keeps a way the player walked, by hand or with `dbg goto`, under a name, and walks it again with the
+player's own movement. A test run then reuses a way that worked instead of searching for it again, and a way that no
+longer works is a finding: something in the world or in the walk changed.
+
+| Command | What it does |
+|---|---|
+| `dbg route record NAME` | From where the player stands, keeps the walk's points, each place it passes (the open world or a room) and the load door each place is left by. A name is 1 to 31 of A-Z, a-z, 0-9, `-` and `_` |
+| `dbg route stop` | A recording: writes it as `awdbg/routes/NAME.route` in the game folder (a route of that name is replaced) and says how many points, places and doors it holds. A play: stops it, and its walk with it |
+| `dbg route list` | One line for each route in that folder: its points, places, doors, the build that recorded it and where it starts |
+| `dbg route play NAME [run] [path]` | Walks the route from here: each place's points with `dbg goto route` (16 points a leg; `run` with the run key; `path` each point over the path grid and the local route), each door with `dbg interact ref DOOR` (the player's own use key), then waits up to 60 seconds for the next place |
+| `dbg route status` | What runs: a recording's points so far, or the place and leg a play is on |
+
+**What is kept.** The walk is sampled every 16 units. A sample becomes a point when the straight line from the last
+point to the newest sample passes more than 24 units beside, or more than 24 above or below, a place walked since, or
+is longer than 512 units: a straight road keeps its two ends and one point every 512 units, a corner and the foot and
+top of a stair are kept. Each place's last spot is a point too. A route holds at most 256 points and 16 places; past
+that, the way after the last point is not kept, and the recording and `stop` say so.
+
+**Places and doors.** A new place starts when the player goes from the open world into a room or back, into another
+room, or jumps more than 512 units in one frame (a door into the same map). The door kept is the load door that was
+under the crosshair in the last 3 seconds in play before the change. When none was, the change is a gap (a travel, a
+script or a teleport), and a play stops there: nothing is guessed across it.
+
+**The file.** Plain text, one line each: `aw-route 1`; `name NAME`; `build` (the version that recorded it); `units`
+(open world points are in the original's global units, the debug HUD's global; room points in the room's own, its
+local); then for each place `seg world` or `seg room MAP`, `at` with the debug HUD's words for where it begins, one
+`p X Y Z f FACING` line a point (an open world point adds `cell X,Y`), and `door REFERENCE` or `gap` when the place is
+left; last `end N points N segments N doors`. A file that breaks any of these rules is refused with its line number
+and the rule.
+
+**A play never teleports.** It starts only when the player is in the route's first place, and says where that is when
+not. A leg counts only when its `goto` ends `reached`, a door only when its `interact` ends `door used`. It ends with
+one line, `route: done: reached: NAME ...` or `route: done: failed: NAME REASON`, with the place where the player
+stands, the debug HUD's words. It is waypoint-assisted, as `dbg goto` is: each leg's own goto line says how it was
+walked. New Game ends a recording or a play.
+
+**What it costs.** Off (the default), one test of a pointer each frame. A recording or a play holds one route, about
+10 KB, from its start to its end, and the file's text, at most about 19 KB, only while it is written or read
+([what the debug features cost](performance/DEBUG_COST.md)).
 
 ### Talking by script
 
@@ -1628,7 +1947,10 @@ selection without the Magic window.
   A scroll is cast by it, one a word: the use key closes the window and casts it at once, as for the player, with the
   same refusals, which the word prints (`REFUSED: not cast:` magic is off, the player is paralysed, a cast is still
   under way: about a second after the last one). Selected in the Magic window instead (below), a scroll waits for the
-  attack.
+  attack. Since v0.0.76 a book, a note or a scroll to read is read by it, one a word: the use key closes the window
+  and the reader opens it, as for the player (`done: ... carried 1 -> 1; the reader opened it`), and the reader's own
+  words go on from there (`dbg reader status`, `view N`, `original`, `back`, `close`); its script taking the use or a
+  fight keeps the window open with its line (`REFUSED: the window refused: ...: "You cannot read during battle."`).
 - `dbg inventory equip ITEM`: the same with the use key once on a thing that is put on (a weapon, armour, clothing, a
   ring or amulet, a light, a lockpick or probe); the window's own equip, its refusal line (a beast race's boots), its
   sound and the item's script.
@@ -1657,7 +1979,7 @@ inventory: equip: done: 1 chitin_cuirass ("Chitin Cuirass") with the inventory w
 inventory: use: REFUSED: window shut: the inventory key (I) opened nothing: the player is a werewolf (the inventory stays shut)
 inventory: use: done: 1 sc_ondusisunhinging ("Ondusi's Unhinging") with the inventory window's own keys (row 9 of 12, All; E), carried 1 -> 0; the scroll was cast; the inventory window closed
 inventory: use: REFUSED: not cast: sc_ondusisunhinging ("Ondusi's Unhinging"): the player is paralysed (the use key E), carried 1 -> 1; the inventory window closed
-inventory: use: REFUSED: not usable: iron_dagger ("Iron Dagger")'s action is Equip, not a drink, a meal or a scroll's cast; the inventory window closed
+inventory: use: REFUSED: not usable: iron_dagger ("Iron Dagger")'s action is Equip, not a drink, a meal, a scroll's cast or a read; the inventory window closed
 magic: select: done: sc_ondusisunhinging ("Ondusi's Unhinging"), a magic item, with the Magic window's own keys (row 9 of 9; Enter); the window says "Ondusi's Unhinging: cast once, 1 carried"; the Magic window closed
 ```
 

@@ -50,7 +50,7 @@ class Landing(unittest.TestCase):
         self.assertIn('#define AW_EFFECT_MARK 60', code('aw_spellmark.h'))
         self.assertIn('#define AW_EFFECT_RECALL 61', code('aw_spellmark.h'))
         # before the magnitude and the resistance (they have neither), after a Touch or Target absorption
-        self.assertLess(self.land.index('AW_CastAbsorbs('), self.land.index(self.branch))
+        self.assertLess(self.land.index('AW_CastProtection('), self.land.index(self.branch))
         self.assertLess(self.land.index(self.branch), self.land.index('mag=m[i].flags&AW_MGEF_NO_MAGNITUDE'))
         self.assertIn('AW_SpellMarkLand(e[i].effect,on_player,caster==sv_player || (!caster && on_player))', self.branch)
 
@@ -123,12 +123,13 @@ class SavedGame(unittest.TestCase):
         self.assertNotIn('static aw_spellmark_t', glue)  # nothing of the mark held in memory
         for line in glue.splitlines():
             if line.startswith('static ') and '(' not in line.split('=')[0]:
-                self.assertTrue(line.startswith('static unsigned long '), line)   # the report's counts only
+                # the report's counts, and the last travel spell's record (LastTravelSpell: never read by a landing)
+                self.assertTrue(line.startswith('static unsigned long ') or line == 'static aw_spelltrip_t trip;', line)
         names = re.findall(r'"(amiwind:mark\w*)"', code('aw_spellmark_rules.c'))
         self.assertEqual(len(names), 9)
         self.assertEqual(len(set(names)), 9)
         # the kind goes to 0 first and is set last: no half mark when the facts are full
-        store = body(glue, 'static int mark_store(', 'static int place_now(')
+        store = body(glue, 'static int mark_store(', 'static edict_t *the_player(void)')
         self.assertLess(store.index('fact_put(0,0)'), store.index('fact_put(i,v[i])'))
         self.assertLess(store.index('fact_put(i,v[i])'), store.index('return fact_put(0,v[0]);'))
 
@@ -196,6 +197,86 @@ class CastAfterLoad(unittest.TestCase):
         frame = body(self.cast, 'void AW_CastFrame(void){', 'int AW_CastCommand(void){')
         self.assertLess(frame.index('lock_new_map();'), frame.index('if(pending && sv.time>=release_at)cast_release();'))
         self.assertEqual(self.cast.count('if(lock_until>(float)sv.time+CAST_SECONDS)lock_until=0;'), 1)
+
+
+class LastTravelSpell(unittest.TestCase):
+    """MARK-RECALL-73, the macros' verdict line: dbg mark spell names the last travel spell that landed on the player
+    (where he stood, where it sent him, what it did, the followers it left behind) and judges the place he stands now
+    against it (aw_spellmark_rules.c AW_SpellTripVerdict, run natively by Rules). Before it, a macro had to compare the
+    coordinates of two dbg pos lines itself, and no line named a follower a Recall or an intervention left behind
+    (OpenMW ActionTeleport with teleportFollowers false prints nothing either). The old code fails here: no record, no
+    verdict, no follower line."""
+
+    def setUp(self):
+        self.glue = code('aw_spellmark.c')
+        self.mark = body(self.glue, 'int AW_SpellMarkLand(', 'static const char *trip_effect_name(')
+        self.intervention = body(self.glue, 'int AW_SpellInterventionLand(', 'void AW_SpellInterventionReport(')
+
+    def test_every_landing_on_the_player_is_recorded_with_its_place(self):
+        for land in (self.mark, self.intervention):
+            self.assertIn('if(!on_player || !place_read(&here))memset(&here,0,sizeof(here));', land)
+            self.assertIn('trip_begin(effect,AW_SPELLTRIP_REFUSED,&here);', land)
+        for result in ('KEPT', 'NOT_KEPT', 'NO_MARK', 'NOT_POSSIBLE'):
+            self.assertIn('trip_begin(effect,AW_SPELLTRIP_%s,&here);' % result, self.mark)
+        self.assertIn('trip_begin(effect,AW_SPELLTRIP_NO_MARKER,&here);', self.intervention)
+        self.assertIn('trip.result=AW_SPELLTRIP_NOT_HELD;', self.intervention)
+        # on anyone else: nothing recorded (the landing returns before any record)
+        for land, invalid in ((self.mark, 'case AW_SPELLMARK_INVALID:'), (self.intervention, 'case AW_INTERVENTION_INVALID:')):
+            case = body(land, invalid, 'return 0;')
+            self.assertNotIn('trip', case)
+
+    def test_sent_only_once_the_route_took_it_and_the_followers_named_then(self):
+        recall = body(self.mark, 'case AW_SPELLMARK_DO_RECALL:', 'default:')
+        self.assertLess(recall.index('if(!AW_SceneSpellRecall('), recall.index('trip_sent(&m,"the mark",0,"Recall");'))
+        self.assertLess(self.intervention.index('if(!AW_SceneSpellRecall('), self.intervention.index('trip_sent(&to,m.cell,m.reference,name);'))
+        sent = body(self.glue, 'static void trip_sent(', 'static const char *effect_name(')
+        self.assertIn('AW_AmbientFollowersRead(the_player(),name)', sent)
+        # the marker as the mark keeps a place: "global" outdoors, else a room's units
+        self.assertIn('to.kind=strcmp(m.map,"global")?AW_SPELLMARK_ROOM:AW_SPELLMARK_OUTDOORS;', self.intervention)
+
+    def test_the_landing_never_reads_the_record_back(self):
+        # the Recall goes where the saved game's mark is, read from its facts each time, never to the record's copy
+        self.assertIn('aw_spellmark_t m;aw_spellplace_t here;int has=mark_read(&m)==1;', self.mark)
+        self.assertIn('AW_SceneSpellRecall(m.kind==AW_SPELLMARK_OUTDOORS?m.point:NULL,m.map,m.point,m.yaw,m.pitch)',
+                      self.mark)
+        for land in (self.mark, self.intervention):
+            self.assertNotIn('=trip.', land.replace(' ', ''))
+            self.assertNotIn('trip.to.', land)
+            self.assertNotIn('trip.from.', land)
+
+    def test_dbg_mark_spell_prints_the_record_and_its_verdict(self):
+        report = body(self.glue, 'void AW_SpellMarkReport(void) {', '/* ---- Divine and Almsivi Intervention')
+        self.assertLess(report.index('AW_SpellInterventionReport();'), report.index('trip_report();'))
+        lines = body(self.glue, 'static void trip_report(void) {', 'void AW_SpellMarkReport(void) {')
+        for text in ('Last travel spell: none since the start.', 'Last travel spell: %s from %s: sent to %s%s, %s; '
+                     'followers left behind: %s.', 'Last travel spell, the place now: %s: verdict: %s (%.1f across, '
+                     '%.1f up, within %.0f).', 'Followers with you on this map: %d.',
+                     'the game\'s mark is %s.'):
+            self.assertIn(text, lines)
+        self.assertIn('verdict=AW_SpellTripVerdict(&trip,&now.at,&across,&up);', lines)
+        self.assertIn('AW_AmbientFollowersRead(the_player(),NULL)', lines)
+
+    def test_the_followers_reading_changes_nothing(self):
+        ambient = code('aw_ambient.c')
+        read = body(ambient, 'int AW_AmbientFollowersRead(edict_t *p,const char *left_by) {', 'int AW_AmbientTravel(')
+        for change in ('keep_package', 'pend[', 'st.', 'AW_CombatActorEnd', 'AW_ActorsCapture', 'set_field',
+                       'package_end', 'AW_MwvmStateChanged', 'aw_ambient_script_local'):
+            self.assertNotIn(change, read)
+        self.assertIn('if(!p || slots_world!=sv.worldmodel)return -1;', read)
+        self.assertIn('left behind, %s takes nobody (it %s you)', read)
+        self.assertIn('int AW_AmbientFollowersRead (struct edict_s *player, const char *left_by);', code('aw_ambient.h'))
+
+    def test_documented(self):
+        page = ' '.join((ROOT / 'docs' / 'MAGIC_EFFECTS.md').read_text(encoding='utf-8').split())
+        for text in ('Last travel spell: EFFECT from PLACE: RESULT', 'Last travel spell, the place now: PLACE: verdict:',
+                     'Followers with you on this map: N.', 'left behind, Recall takes nobody (it follows you)'):
+            self.assertIn(text, page)
+        verdicts = body(code('aw_spellmark_rules.c'), 'const char *AW_SpellTripVerdictWords(int verdict){', 'default:')
+        for words in re.findall(r'return "([^"]+)";', verdicts):
+            self.assertIn(words, page)   # every verdict's phrase, as the page names it
+        self.assertIn('the last travel spell', (ROOT / 'docs' / 'CAMERA_MARKS.md').read_text(encoding='utf-8'))
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn("the last travel spell's verdict and your followers", catalogue)
 
 
 class Console(unittest.TestCase):

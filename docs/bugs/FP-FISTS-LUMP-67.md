@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
+| Status | Closed, since 23 December 2026, in v0.0.76-dev2 |
 | Last checked | 4 December 2026 13:02 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
+| Status reason | Closed: a duplicate of [VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72](VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md). |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 23 December 2026 at 06:07 UTC, in v0.0.76-dev2; the maintainer was not asked; a duplicate of [VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72](VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md) |
 | Where | First-person view, the fists drawn with the ready key (outdoors, Seyda Neen region) |
 | Map | not recorded |
 | Coordinates | not recorded |
@@ -38,6 +38,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-17 | v0.0.66 | noticed | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 | - | - | - | maintainer | - |
 | 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the maintainer | - |
 | 2026-12-04 15:02 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1: after a while of play, first person with the fists or a weapon readied shows a lump of a body model at a fixed place in the view and the weapon without arms; a race change brings the arms back. |
+| 2026-12-23T06:07Z | v0.0.76-dev2 | closed | - | - | - | - | the developer | a duplicate of [VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72](VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md); the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 

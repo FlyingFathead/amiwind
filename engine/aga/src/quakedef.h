@@ -997,7 +997,11 @@ int AW_UISetFontSize(int size);
 void AW_UIBookEnd(void);
 void AW_UISmallBegin(void);
 void AW_UISmallEnd(void);
+/* aw_reader.c: a note of the generic reader (reading/STEM.txt), 1 when open. AW_ReaderOpen shows its first line, a
+ * speaker's name, above its text; AW_ReaderOpenRecord a note made from a book record of the game (the release papers),
+ * its text only, as the original's scroll window (READER-TITLE-SHOWN-TWICE-76). */
 int AW_ReaderOpen(const char *stem,int action);
+int AW_ReaderOpenRecord(const char *stem,int action);
 /* The player's text defines of an original line (%PCName, %PCRace, %PCClass), as in books. */
 void AW_ExpandDialogue(char *out,int capacity,const char *source);
 int AW_ReaderActive(void);

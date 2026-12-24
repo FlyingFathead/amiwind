@@ -352,10 +352,11 @@ def image_start_check(id1, start, report=None):
         from arrival_spot import Collision, standing_spot
         from map_files import is_chim_room
         try:
-            # a CHIM room's floors are its store placements (chim.room_scene.room_collision), not its map's world
-            # (IMAGE-ROOM-MAPS-LATE-PASSES-48)
+            # a CHIM room's floors are its store placements, not its map's world (IMAGE-ROOM-MAPS-LATE-PASSES-48),
+            # traced as the engine traces them: each by its piece table (chim.placed_clip.room_collision,
+            # ROOM-TOOLS-TRACE-TURNED-HULL-76)
             if is_chim_room(found):
-                from chim.room_scene import room_collision
+                from chim.placed_clip import room_collision
                 collision = room_collision(found)
             else:
                 collision = Collision(found.read_bytes())

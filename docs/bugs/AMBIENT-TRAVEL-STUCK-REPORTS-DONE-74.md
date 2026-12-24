@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 15 December 2026, in v0.0.74-dev6 |
-| Last checked | 15 December 2026, in v0.0.74-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev6. |
+| Last checked | 23 December 2026 07:10 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 23 December 2026, in v0.0.74. |
 | Filed | By the developer, on 15 December 2026 at 23:26 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | people and creatures walking on a script's order; seen with Mehra Milo in the Library of Vivec; reproduced by the automated run of the macro quests/main/probe_mehra_walk_undisturbed (tests/macros/quests/main/probe_mehra_walk_undisturbed.awdbg, the step at line 39; page docs/macros/quest-main.md) |
@@ -26,6 +26,25 @@
 | Platform or emulator | fs-uae |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-15 | v0.0.74-dev6 | noticed | v0.0.74-dev6 | `vpi011` (interior, the base game) | local -1 417 -32; cell Vivec, Library of Vivec; from a session report | - | developer | - |
+| 2026-12-15T23:26Z | v0.0.74-dev6 | filed | - | - | - | - | the developer | - |
+| 2026-12-23 09:10 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `seyda` (exterior, the base game) | global -10648 -71234 249; local 153 111 62; facing NE 045, tilt P:22; cell Seyda Neen (-2,-9); Bitter Coast Region; from a session report | - | session | Seen again on the v0.0.74 release: a script's walk to a point inside a house wall in Seyda Neen ended as done after ten blocked steps, 110 units short of the point and 0.23 s before the two-second rule for a walker standing near its target ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-15: reported in v0.0.74-dev6
+- 2026-12-23 09:10 +0200: seen again in v0.0.74: Seen again on the v0.0.74 release: a script's walk to a point inside a house wall in Seyda Neen ended as done after ten blocked steps, 110 units short of the point and 0.23 s before the two-second rule for a walker standing near its target ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -91,6 +110,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AMBIENT-UNSTUCK-FLOOD-61](AMBIENT-UNSTUCK-FLOOD-61.md): Walking residents in Seyda Neen keep falling back to the stuck-movement retry
 - [AMBIENT-WALK-STUCK-COLLISION-54](AMBIENT-WALK-STUCK-COLLISION-54.md): Eight of 15 resident walks in the Seyda Neen MiniWind ended stuck: the step trace against the CHIM frame collision blocks most routes
 - [AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75](AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75.md): A person with a wander distance but no path grid point within it never moves from her spot, and holds a narrow corridor for good
+- [ANIM-TABLE-REUSE-FREEZES-CASTER-76](ANIM-TABLE-REUSE-FREEZES-CASTER-76.md): An actor casting out of view freezes in its cast's first frame, and a scripted animation loop ends, when its animation table's slot is reused for another kind
 - [ANIMKIT-ACTOR-ABI-SITES-35](ANIMKIT-ACTOR-ABI-SITES-35.md): With the animation kit on, the image step stopped late, one tool at a time, on actor models with more than the previous 8 or 21 frames (guard torch companions last)
 - [ANIMKIT-COVERAGE-35](ANIMKIT-COVERAGE-35.md): NPCs that move or fight have no walk, run or attack animation: Fargoth and other Seyda Neen villagers glitch toward the player
 - [ANIMKIT-GROUND-CHECK-LAYOUT-35](ANIMKIT-GROUND-CHECK-LAYOUT-35.md): With the animation kit on, every image step stopped: the actor ground check refused resident models with more than 8 frames
@@ -172,6 +192,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
@@ -179,8 +200,11 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FIGHT-START-HEALS-HURT-RESIDENT-74](FIGHT-START-HEALS-HURT-RESIDENT-74.md): A fight started by a blow, a shot, a spell or being seen starts a hurt character at full health, so earlier damage is lost
 - [FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74](FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74.md): Someone following the player halts about 20 units too close, as the gap is taken from their feet up to the centre of the player's body
 - [FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76](FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76.md): A follower stops closer to the one it follows than in the original: about 152 game units instead of 256 for a person following a person, and later followers keep no extra space
+- [FOLLOW-FINAL-POINT-MAP-UNITS-76](FOLLOW-FINAL-POINT-MAP-UNITS-76.md): A follow with a final point that starts in a room or crosses an area map never ends at its point outdoors
+- [FOLLOW-POINT-ENDS-IN-ROOM-76](FOLLOW-POINT-ENDS-IN-ROOM-76.md): A follow with a final point and no cell ends at the point inside a room
 - [FOLLOW-START-SIGHT-FROM-FEET-74](FOLLOW-START-SIGHT-FROM-FEET-74.md): The sight check that starts a follow package runs from the follower's feet, not its eyes: a low obstacle can stop the follow
 - [FOLLOWER-FIRST-BLOW-HOSTILE-74](FOLLOWER-FIRST-BLOW-HOSTILE-74.md): A follower turns hostile at the first accidental blow
+- [FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76](FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76.md): A follower's own follower stays behind when the player goes through a door
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
-| Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48-dev2 (27 releases); the last look: first noticed, 23 October 2026. |
+| Status | Open, since 23 October 2026, in v0.0.48-dev2 |
+| Last checked | 23 December 2026 13:18 UTC, in v0.0.76-dev2, a report |
+| Status reason | Fixed in source in v0.0.76-roofrule (b8e782474), 23 December 2026; not in a release yet. |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | room collision of 57 meshes/x models (config/collision-room-roof.json) |
@@ -26,7 +26,48 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's commit on branch v0.0.76-roofrule | v0.0.76-roofrule (b8e782474) | 2026-12-23 | tests/test_room_roof.py RoomRoofListing and SurveyedRoofMeshes: fail on c24607da1's table for all nine meshes, pass with the rows | Nine surveyed meshes are listed for the room roof rule (fort05, bridge00, molagbal, mehrunesdagon, pillar_03, azura, redwall_b_01, terrain_volcano, vivec_h_15): closed floor points 18,169 -> 439 over 61 placements in 36 rooms, +2,924,776 bytes over 45 room models, the least 32 MB headroom left 11,740,156 bytes. Not listed, no measured walk change: fort05_half (walked in its 5 rooms), ruin60, redwall_b_02, redwall_corner_01, vivec_h_05. Every room batch unit re-keys, so it goes into dev4. Not yet seen in play. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-23 | v0.0.48-dev2 | noticed | 2026_10_23_v0.0.48-dev2_dev2-try10_96f4928a | - | - | - | developer | - |
+| 2026-10-24 | v0.0.48 | filed | - | - | - | - | the developer | - |
+| 2026-12-23 15:18 +0200 | v0.0.76-dev2 | seen again | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | `ri0affe0bf72` (interior, the base game; map file `Morrowind.esm`) | global -872 2624 1424; local -218 656 356; facing NE 024, tilt P:0; cell Arkngthand, Hall of Centrifuge; from a session report | - | developer | Hall of Centrifuge, Arkngthand: the Dwemer bridge blocked the way out, with five of its convex parts rising above the walkway higher than a player can step. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-23: reported in v0.0.48-dev2
+- 2026-12-23: fixed in source: a worker's commit on branch v0.0.76-roofrule, v0.0.76-roofrule (b8e782474); tests/test_room_roof.py RoomRoofListing and SurveyedRoofMeshes: fail on c24607da1's table for all nine meshes, pass with the rows: Nine surveyed meshes are listed for the room roof rule (fort05, bridge00, molagbal, mehrunesdagon, pillar_03, azura, redwall_b_01, terrain_volcano, vivec_h_15): closed floor points 18,169 -> 439 over 61 placements in 36 rooms, +2,924,776 ...
+- 2026-12-23 15:18 +0200: seen again in v0.0.76-dev2: Hall of Centrifuge, Arkngthand: the Dwemer bridge blocked the way out, with five of its convex parts rising above the walkway higher than a player can step.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.48-dev2 (23 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Symptom
 
@@ -60,6 +101,12 @@ Open. Measure the clip-node cost of the authored plates in every room that place
 in `config/collision-room-roof.json`.
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76](ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76.md) (open): The room collision's roof rule misses a convex piece standing over a deck that other triangles of the same mesh make. Why: the rule gap left the Dwemer bridge of the survey list closing a walk; the survey measures the other listed meshes against the same rule
 
 ## Bugs in the same category
 
@@ -104,6 +151,8 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [RECIPE-ROW-MOVES-COLLISION-57](RECIPE-ROW-MOVES-COLLISION-57.md): A mesh reduction row changed the Imperial ship's collision: the dev4 build stopped at the collision surface gate in Vivec City (64 units)
 - RED-MOUNTAIN-SLOPE-TOO-STEEP-51 (no report page): Red Mountain (cell 2,7): a slope too steep to walk up, the player cannot go forward
 - [ROOM-PYLON-ROOF-48](ROOM-PYLON-ROOF-48.md): Grand Inquisitor and Tamira Vian (Hall of Processing) stand inside collision: a convex piece of ex_stronghold_pylon01 slopes 14 units over the floor they stand on
+- [ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76](ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76.md): The room collision's roof rule misses a convex piece standing over a deck that other triangles of the same mesh make
+- [ROOM-TOOLS-TRACE-TURNED-HULL-76](ROOM-TOOLS-TRACE-TURNED-HULL-76.md): The room-actor bake and the start and arrival checks trace a turned room placement by its rotated stored hull, where the game traces the model's piece table
 - [SEYDA-BLOCK-31](SEYDA-BLOCK-31.md): Invisible obstacle blocks the path on a Seyda Neen slope
 - [SEYDA-CROSSROADS-PLAYER-STUCK-72](SEYDA-CROSSROADS-PLAYER-STUCK-72.md): The player stays stuck beside the crossroads signpost north of Seyda Neen after a debug teleport there
 - [STAIR-DETECT-POSITION-41](STAIR-DETECT-POSITION-41.md): Stair step detection depends on where a frame puts the placement: a few borderline steps are found in one frame's copy and not in another's

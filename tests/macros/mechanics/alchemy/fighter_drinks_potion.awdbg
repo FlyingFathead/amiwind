@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A hurt fighter drinks the Restore Health potion it carries: the gym's partner given one, hurt by a script, then fighting the player
+#% title: Hurt fighter drinks a potion
 #% feature: alchemy
 #% register: none
 #% todo: NPC-DRINK-POTIONS-74, MACRO-LIBRARY-73

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A fight started by the player's shot on a resident already hurt by a script: the start takes his record's values
+#% title: Fight from a shot, hurt foe
 #% feature: melee-ranged
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74

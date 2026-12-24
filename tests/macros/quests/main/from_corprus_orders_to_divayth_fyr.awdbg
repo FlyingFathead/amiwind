@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save corprus_orders: to Divayth Fyr at Tel Fyr, the Dwemer artifact given, his corprus talk and the cure he offers for Yagrum Bagarn's boots, kept over divayth_fyr
+#% title: To Divayth Fyr at Tel Fyr
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A fighter uses the Cast When Used ring it wears: the gym's partner given a Dire Flamebolt Ring, then fighting the player, casts it at him until its charge runs short
+#% title: Fighter casts its ring
 #% feature: casting
 #% register: none
 #% todo: NPC-USE-MAGIC-ITEMS-74, MACRO-LIBRARY-73

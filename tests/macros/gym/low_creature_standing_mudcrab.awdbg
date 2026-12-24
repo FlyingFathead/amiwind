@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The player's blows standing at a mudcrab in the gym ring, view level then on its body, the fighters' cone off: each blow found by the crosshair's column or not at all
+#% title: Blows at a standing mudcrab
 #% feature: melee-ranged
 #% register: PLAYER-MELEE-MISSES-LOW-CREATURE-73
 #% todo: PLAYER-MELEE-MISSES-LOW-CREATURE-73

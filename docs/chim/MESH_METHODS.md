@@ -1,6 +1,6 @@
 # CHIM mesh methods
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -14,6 +14,7 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
   - [The everywhere rows in the rooms](#the-everywhere-rows-in-the-rooms)
   - [Method 2: hand-made meshes](#method-2-hand-made-meshes)
   - [Stronger rows for the camps and Ald'ruhn](#stronger-rows-for-the-camps-and-aldruhn)
+- [The surface route](#the-surface-route)
 - [Selecting a method](#selecting-a-method)
 - [Determinism, keys and checks](#determinism-keys-and-checks)
 - [Licence](#licence)
@@ -454,6 +455,82 @@ after: an open edge the source does not have is a crack, a source open edge that
 the part or model it meets. `simplify_locked` keeps a part whole when either count is not zero; with locked
 borders it does not trigger on any model measured, so outputs and unit keys are those of the method before the
 gate. `tests/test_meshopt_seams.py` keeps it.
+
+## The surface route
+
+**Why.** The engine draws each visible lit surface from a surface-cache block of its texture extent (texels
+across and down, halved per mip level) and lights it from a lightmap of one sample per 16 texels. Quake's
+limit is 256 texels, so the converter cuts every face whose texture span passes it into pieces: a guarded span
+over 240 texels is cut 224 texels from its low 16-texel grid line, and the pieces again until each fits. A large
+face with a dense texture, or a face that repeats its texture many times, becomes many faces. In the v0.0.66
+release build's rooms the Dagoth scaffold of Akulakhan's Chamber is 360 triangles in the game's files and 1,599
+faces after the cut: its ropes repeat their texture 999 times along their length, a span of about 64,000 texels
+that no limit holds. Cutting does not change the lit texels in total; it adds faces, edges, spans and duplicated
+lightmap borders. A census of the v0.0.66 conversion found hundreds of models converting to more triangles than
+the original game's, most of them for this reason (CONVERT-HEAVIER-THAN-ORIGINAL-67).
+
+**What.** The models that need it take their own route instead of method 1, each by its own row in
+`config/surface-extent-models.json`, keyed by the model's path and the SHA-256 of its NIF file, so only those
+model types change and every other model keeps its conversion, its unit keys and its bytes (decided for the
+project on 17 November 2026: no world-wide rebuild). The route is experimental and off by default since it came
+into the game in v0.0.76: a default build converts every model by method 1, the listed ones too, with the same
+unit keys, command lines and stage settings as before; a build takes the route with `--surface-route own`. A
+row chooses among three switches, none of which deletes the method before:
+
+| Switch | Where it is set | What it does |
+| --- | --- | --- |
+| The surface extent limit | the build: `--surface-extent 384`, `512`, `768` or `1024` (the tested values only; 256, Quake's, is the default) | The engine is compiled with it (the load check, the cache block and the lightmap scratch, `engine/aga/src/aw_surfext.h`); the routed models are cut at it with the same margin as today: a guarded span over the limit less 16 texels is cut the limit less 32 texels from its low grid line (240 and 224 at 256). A row may cap its own model lower (`"limit"`). |
+| Texel density | the row: `"density": "fit"` | A face the limit would cut gets, along each axis that needs it, its texture at half or quarter resolution (box-filtered from the full-size texture) and a texel scale to match, the least coarsening that fits. Where each repeat lies and the geometry stay the original's; the face is less sharp up close and takes a half or a quarter of the cache bytes and lightmap samples. |
+| Repeat bake | the row: `"repeat_bake": "on"` | Along an axis where a face repeats its texture more than 16 times, the texture is averaged along that axis (what so many repeats look like at any distance the screen resolves) and the axis gets one texel per unit, or fewer where that would still be cut. The other axis keeps its mapping and the geometry is kept; no vertex's texture coordinates are wrapped, which would change the interpolation and open seams. |
+
+The textures a planned face draws are derived from the material's own texture at build time, from the game
+files of whoever builds, like every texture; none ships. The routed models run on unit kinds of their own (the
+mesh, its derived textures, and its variants and tiles when its limit is over 256), whose workers are the
+default ones with the cut and the brush check at the route's limit: no default unit kind reaches the route's
+code (`tests/test_code_key.py`), and a routed model's row is part of its key, so a new row re-keys only its own
+model. A method-2 mesh (a hand-made drawn mesh) never takes the route. Today the route applies in the CHIM rooms;
+the open world keeps method 1.
+
+**A/B.** `--surface-route off` (the default) converts every model by method 1 (the method before) and
+`--surface-route own` takes the rows' route; with the route taken, `--surface-density off|fit` and
+`--repeat-bake off|on` set one switch for every routed model whatever its row says, so each switch can be
+measured alone and together on the same build. The engine limit and the routes are separate: an engine built
+at a larger limit draws every room made at a smaller one.
+
+**The repeat catcher.** A build that takes the route has its CHIM rooms stage list the models with a triangle that repeats its texture
+more than 16 times (more than 64 counted apart), with the rooms they stand in and whether they are routed or
+carry a recorded exception (`"exceptions"` in the same file, with the reason they keep method 1): the
+stage's `surface-catcher.json` and `surface-catcher.md`. It never fails a build; a model with neither is the
+next row or exception to write (UV-REPEAT-CATCHER-67).
+
+**Measured** (17 November 2026, offline: the v0.0.66 release build's room work folders converted by the room
+conversion itself, method 1 matching that build's room store face for face; faces and triangles one placement
+puts in the store; cache bytes = every face of a placement at that mip, of which the engine builds only the
+faces in view, at the mip their distance asks):
+
+| Akulakhan's Chamber, the six models measured | Placed faces | Placed triangles | Cache bytes, mip 0 | Largest block | Lightmap samples |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Method 1 (today) | 29,120 | 38,086 | 95.4 MB | 56 KB | 617,351 |
+| 256, density | 25,391 | 30,628 | 47.9 MB | 56 KB | 353,011 |
+| 256, repeat bake | 22,100 | 24,046 | 18.0 MB | 18 KB | 172,773 |
+| 256, density and repeat bake | 22,090 | 24,026 | 17.9 MB | 18 KB | 172,484 |
+| 512 | 25,059 | 29,964 | 92.9 MB | 240 KB | 582,672 |
+| 512, density and repeat bake | 22,090 | 24,026 | 18.3 MB | 18 KB | 174,570 |
+
+| Model (one placement) | Source triangles | Method 1: faces / triangles | Own route (256, its row): faces / triangles |
+| --- | ---: | ---: | ---: |
+| `in_dagoth_scaffold00` (3 placed) | 360 | 1,599 / 3,016 | 237 / 292 |
+| `in_dagoth_plate00` | 52 | 661 / 1,310 | 31 / 50 |
+| `in_dagoth_plate10` | 52 | 700 / 1,386 | 32 / 50 |
+| `in_dagoth_plate20` | 52 | 796 / 1,562 | 40 / 50 |
+| `in_akulacave00` | 6,532 | 7,210 / 8,310 | 6,321 / 6,532 |
+| `furn_pathspear_04` (Zanabi, 17 placed; density only) | 70 | 81 / 118 | 57 / 70 |
+
+Every routed model ends at or under its source's triangles. In Zanabi's egg mine the cavern beams already convert
+to 98 faces and their source's 192 triangles, so they need no row. The limit alone (512) removes about a fifth of
+the chamber's triangles but keeps nearly all of the cache bytes and makes blocks up to 240 KB; the repeat bake
+removes the most, at 256, with the smallest blocks. The in-game A/B (faces drawn, surface-cache use and
+rebuilds, settled frame time at 32 MB Fast) follows on the first build that carries the rows.
 
 ## Selecting a method
 

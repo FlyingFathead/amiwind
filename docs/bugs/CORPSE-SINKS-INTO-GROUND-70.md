@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75 |
 | Last checked | 22 December 2026 16:31 UTC, in v0.0.75, a report |
-| Status reason | Came back (reopened 1 time; last between v0.0.71-dev3 and v0.0.75). |
+| Status reason | Fixed in source in v0.0.76 (d094496dc on v0.0.76-corpse, from 105b5b280), 22 December 2026; not in a release yet. Came back 1 time; last between v0.0.71-dev3 and v0.0.75. |
 | Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 22 December 2026, 16:31 UTC, version v0.0.75 |
@@ -44,6 +44,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's commit (not yet gated) | v0.0.76 (d094496dc on v0.0.76-corpse, from 105b5b280) | 2026-12-22 | tests/test_corpse_rest.py (43 tests: the lie rules natively on the reported slopes at several facings, flat, steep, rock, strip, step, the angle steps, the fall's progress; fails on 105b5b280: the harness does not build there, 3 failures and 4 errors), tests/aga_combat_test.c's share of the fall, the engine precheck (6 units x 4 variants), an offline measure on the v0.0.76-dev1 models over the original terrain | a dead body on a slope is turned onto a plane fitted to the ground under its drawn pose (pitch and roll as far as its death has played), its floor through the plane's height under the root: on the reported places its deepest drawn point goes from 6.4 to 8.5 units under the ground to at most 1.8; not yet seen in play |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -70,6 +76,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-01: Before the regression: confirmed in play, v0.0.71-dev3 (c8f15ac81; build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) (a play session; a scripted session on the dev3 image, FS-UAE JIT 32 MB, first-person stills, aw_placed body look ...
 - 2026-12-01 02:40 +0200: seen again in v0.0.71-dev2: On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far.
 - 2026-12-01 07:11 +0200: Before the regression: shipped, v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) (the v0.0.71-dev3 snapshot build; the delivered build's commit 823b45b77 holds the fix commits 28f47fa8c, c8f15ac81 (in its ...
+- 2026-12-22: fixed in source: a worker's commit (not yet gated), v0.0.76 (d094496dc on v0.0.76-corpse, from 105b5b280); tests/test_corpse_rest.py (43 tests: the lie rules natively on the reported slopes at several facings, flat, steep, rock, strip, step, the angle steps, the fall's progress; fails on 105b5b280: the harness does not build there, 3 failures and 4 errors), tests/aga_combat_test.c's share of the fall, the engine precheck (6 units x 4 variants), an offline measure on the v0.0.76-dev1 models over the original terrain: a dead body on a slope is turned onto a plane fitted to the ground under its drawn pose (pitch and roll as far as its death has played), its floor through the plane's height under the root: on the reported places its deepest drawn point ...
 - 2026-12-22 18:31 +0200: seen again in v0.0.75: Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
 - 2026-12-22 18:31 +0200: v0.0.75: Came back in v0.0.75 after its fix (v0.0.71-dev2, v0.0.71-dev3, closed internally) did not hold: Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
 - 2026-12-22T16:31Z: came back in v0.0.75 (closed internally in v0.0.71-dev3 before): Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
@@ -150,6 +157,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AMBIENT-UNSTUCK-FLOOD-61](AMBIENT-UNSTUCK-FLOOD-61.md): Walking residents in Seyda Neen keep falling back to the stuck-movement retry
 - [AMBIENT-WALK-STUCK-COLLISION-54](AMBIENT-WALK-STUCK-COLLISION-54.md): Eight of 15 resident walks in the Seyda Neen MiniWind ended stuck: the step trace against the CHIM frame collision blocks most routes
 - [AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75](AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75.md): A person with a wander distance but no path grid point within it never moves from her spot, and holds a narrow corridor for good
+- [ANIM-TABLE-REUSE-FREEZES-CASTER-76](ANIM-TABLE-REUSE-FREEZES-CASTER-76.md): An actor casting out of view freezes in its cast's first frame, and a scripted animation loop ends, when its animation table's slot is reused for another kind
 - [ANIMKIT-ACTOR-ABI-SITES-35](ANIMKIT-ACTOR-ABI-SITES-35.md): With the animation kit on, the image step stopped late, one tool at a time, on actor models with more than the previous 8 or 21 frames (guard torch companions last)
 - [ANIMKIT-COVERAGE-35](ANIMKIT-COVERAGE-35.md): NPCs that move or fight have no walk, run or attack animation: Fargoth and other Seyda Neen villagers glitch toward the player
 - [ANIMKIT-GROUND-CHECK-LAYOUT-35](ANIMKIT-GROUND-CHECK-LAYOUT-35.md): With the animation kit on, every image step stopped: the actor ground check refused resident models with more than 8 frames
@@ -230,6 +238,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
@@ -237,8 +246,11 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FIGHT-START-HEALS-HURT-RESIDENT-74](FIGHT-START-HEALS-HURT-RESIDENT-74.md): A fight started by a blow, a shot, a spell or being seen starts a hurt character at full health, so earlier damage is lost
 - [FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74](FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74.md): Someone following the player halts about 20 units too close, as the gap is taken from their feet up to the centre of the player's body
 - [FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76](FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76.md): A follower stops closer to the one it follows than in the original: about 152 game units instead of 256 for a person following a person, and later followers keep no extra space
+- [FOLLOW-FINAL-POINT-MAP-UNITS-76](FOLLOW-FINAL-POINT-MAP-UNITS-76.md): A follow with a final point that starts in a room or crosses an area map never ends at its point outdoors
+- [FOLLOW-POINT-ENDS-IN-ROOM-76](FOLLOW-POINT-ENDS-IN-ROOM-76.md): A follow with a final point and no cell ends at the point inside a room
 - [FOLLOW-START-SIGHT-FROM-FEET-74](FOLLOW-START-SIGHT-FROM-FEET-74.md): The sight check that starts a follow package runs from the follower's feet, not its eyes: a low obstacle can stop the follow
 - [FOLLOWER-FIRST-BLOW-HOSTILE-74](FOLLOWER-FIRST-BLOW-HOSTILE-74.md): A follower turns hostile at the first accidental blow
+- [FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76](FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76.md): A follower's own follower stays behind when the player goes through a door
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0

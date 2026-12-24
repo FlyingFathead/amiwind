@@ -608,7 +608,9 @@
           "path": "docs/WORLD_TREE_SPRITES.md#study-cheap-trees-with-some-depth-29-october-2026"
         }
       ],
-      "bugs": ["HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47"],
+      "bugs": [
+        "HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47"
+      ],
       "commits": []
     },
     {
@@ -1656,6 +1658,40 @@
       ],
       "bugs": [
         "VISUAL-EVERYWHERE-ROOMS-67"
+      ],
+      "commits": []
+    },
+    {
+      "id": "surface-route",
+      "name": "The surface route: big or much repeated faces without the cut into pieces",
+      "area": "builder",
+      "summary": "Models whose large or much repeated faces the 256-texel cut turns into many pieces are converted by their own row: a coarser texel density along the axis that needs it, the texture averaged along an axis repeated more than 16 times, optionally a larger engine surface extent limit (tested values only). Off by default: only a build with --surface-route own changes the listed models.",
+      "status": "in-progress",
+      "version": null,
+      "gains": [
+        {
+          "text": "Akulakhan's Chamber, the six models routed: 38,086 placed triangles to 24,026, the cache bytes of their faces 95.4 MB to 17.9 MB, the largest cache block 56 KB to 18 KB; the Dagoth scaffold 1,599 faces a placement to 237 (360 triangles in the game's files); every routed model at or under its source's triangles",
+          "compared": "the v0.0.66 release build's rooms converted by the room conversion itself, method 1 (equal to that build's room store) against the route",
+          "basis": "count",
+          "date": "2026-11-17"
+        }
+      ],
+      "gain_short": "Akulakhan's Chamber: 37 % fewer triangles on the routed models, 81 % fewer cache bytes",
+      "gain_note": "Counts from the build's own room conversion; frame time and surface-cache rebuilds not measured in game yet.",
+      "caveats": [
+        "Off by default: a default build converts every model as before, with the same unit keys; the route is taken with --surface-route own, and such a build also lists the models whose triangles repeat their texture more than 16 times.",
+        "The open world keeps method 1 for now; the route applies in the CHIM rooms.",
+        "A routed face is less sharp up close where its density is coarser; the averaged axis of a repeat bake shows the texture's average colour along it."
+      ],
+      "vis": "No change: the same placements and the same collision; only the drawn faces and textures of the listed model types change.",
+      "links": [
+        {
+          "title": "Mesh methods: the surface route",
+          "path": "docs/chim/MESH_METHODS.md#the-surface-route"
+        }
+      ],
+      "bugs": [
+        "CONVERT-HEAVIER-THAN-ORIGINAL-67"
       ],
       "commits": []
     }

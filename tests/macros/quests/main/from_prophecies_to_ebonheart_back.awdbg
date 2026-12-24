@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From prophecies: waits in Holamayan Monastery until dusk, out by its door, down to Vevrana Aryon on the dock, her return to Vivec answered Yes, and her boat to Ebonheart by her Travel service
+#% title: Prophecies, back to Ebonheart
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

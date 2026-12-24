@@ -330,6 +330,15 @@ int AW_RouteWindowGoal(const float from[3],const float goal[3],float out[3]);
  * -2,-3 between Seyda Neen and Balmora among them); 0 rows: no grid route at all. */
 int AW_RouteCellRows(FILE *f,const aw_pg_file_t *t,long cx,long cy,long gx,long gy,aw_pg_row_t rows[AW_PF_GRIDS],
                      short gap[AW_PF_GRIDS][2],int *gaps);
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: a place of the open world is in play when the running map's terrain holds it
+ * (IN_MAP: aw_world.c AW_WorldContains, its region row's cover less the 24-unit margin) or the CHIM window holds the
+ * frame of its cell (WINDOW: there is a window, HELD: its cell is one of the window's; chim_chunks.c
+ * ChimChunks_WindowCell). A type 1 crossing streams the next frame in while the running map keeps its name and its
+ * units, so the map's own terrain ends where the window's next frame begins: up to v0.0.76-dev1 the walk's "here" and
+ * the path grid's usable points read the map's terrain alone, and a point of the next frame stood on was never in
+ * play (leg 6 of the main quest's first rung, map vf0930, its terrain ending 44 short of the point, in cell -1,-6 of
+ * the frame vf0931 the window held). 1 in play, else 0 (the walk goes on toward its map). */
+int AW_RouteInPlay(int in_map,int window,int held);
 
 /* ---- the engine's half (aw_pathfind.c; only a running dbg goto ... path or dbg interact ... path calls it) ---- */
 #define AW_PF_NEAR_MAX 16        /* the people and creatures near the walker looked at, at most */
@@ -400,6 +409,17 @@ int AW_BodyStateOf(struct edict_s *e,aw_body_t *b,int trace);
  * height found (the feet's), *KIND (may be NULL): what closed the walk (aw_localroute.h AW_LR_). At most
  * 2 + 3 x (its level distance / AW_LR_STEP + 1) box traces. */
 int AW_PathfindPointSurface(struct edict_s *p,const float point[3],int middle,float *floor_z,int *kind);
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: 1 when LOCAL (the scene's units) is in play (AW_RouteInPlay above: the running map's
+ * terrain, or a cell whose frame the CHIM window holds). The walk's "here" (aw_interact.c) and the outdoor path grid's
+ * usable points (AW_PathfindPlan) ask it; read only, one region row and one window lookup */
+int AW_PathfindInPlay(const float *local);
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the ground AHEAD units on toward TO (at most to it), judged by the player's own step
+ * rule (aw_localroute.h AW_LocalWalk, the map and the brush models; the people and creatures are the walk's waits):
+ * AW_LR_OPEN, or what closes it: AW_LR_STEEP (a slope too steep to walk), AW_LR_RISE (a step too high), AW_LR_DROP,
+ * AW_LR_WATER, AW_LR_UNLOADED, AW_LR_SOLID (*BLOCKER as AW_PathfindBlockerName reads it; may be NULL). A walk's stall
+ * whose box sweeps ahead clear names it by this (aw_interact.c walk_blocker); at most 3 x (AHEAD / AW_LR_STEP + 1) box
+ * traces, only at a stall */
+int AW_PathfindWayAhead(struct edict_s *p,const float to[3],float ahead,int *blocker);
 
 /* ---- the local route (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, aw_localroute.h): the engine's half ----
  * AW_PathfindLocalBegin: a plan for the player P from FROM (NULL: where his box stands now; a route's end, to plan the
@@ -410,9 +430,15 @@ int AW_PathfindPointSurface(struct edict_s *p,const float point[3],int middle,fl
  * AW_PathfindLocalRoute: the route followed. AW_PathfindLocalFree: the block freed (the run's end, New Game).
  * The failed approaches of the scene in play (aw_localroute.h AW_LocalFailAdd): AW_PathfindFailAdd at AT heading DIR
  * (BEING: a person's or creature's, it expires), AW_PathfindFails the ones alive, AW_PathfindFailsClear (New Game; a
- * scene change clears them by itself). AW_PathfindBlockerName: the words of a probe's blocker (0 the map). */
+ * scene change clears them by itself). AW_PathfindBlockerName: the words of a probe's blocker (0 the map).
+ * GOTO-NO-DROP-TO-LOWER-FLOOR-76: AW_PathfindLocalDrops: every plan begun from now takes drops of at most MOST units,
+ * their floor looked for down to LOOK, its region the box heights LAND_LO to LAND_HI (aw_localroute.h DROPS;
+ * MOST 0: none, as before). AW_PathfindLocalDrop: the route followed's drop: the index of its top (-1 none), its top
+ * and its landing in FROM and TO. */
 unsigned long AW_PathfindLocalBytes(void);
 int AW_PathfindLocalBegin(struct edict_s *p,const float goal[3],int goal_level,float reach,int k,const float *from);
+void AW_PathfindLocalDrops(float most,float look,float land_lo,float land_hi);
+int AW_PathfindLocalDrop(float from[3],float to[3]);
 int AW_PathfindLocalRun(void);
 const aw_lr_search_t *AW_PathfindLocal(void);
 int AW_PathfindLocalTake(void);

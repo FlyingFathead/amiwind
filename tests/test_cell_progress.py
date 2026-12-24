@@ -1253,7 +1253,9 @@ class ReleaseUiTests(unittest.TestCase):
         # NPC gallery's stills ranked and marked), after Gallery; nothing else in the header changed.
         # 2026-12-21 (maintainer, TOOLKIT-PLAYTEST-LAUNCHER-75): one more tab button, "Playtest" (amiwind-toolkit/playtest.html,
         # start an automated playtest and follow it), after Live Feed; nothing else in the header changed.
-        self.assertEqual(sha(header), 'ce6a051c402f560b8d91c8ee17bd18e40ef05db2244d9069771e954aaa9bc206')
+        # 2026-12-23 (maintainer, TOOLKIT-TRACKER-TAB-76): one more tab button, "Dev Tracker" (amiwind-toolkit/tracker.html,
+        # the bug register as one table), after Playtest; nothing else in the header changed.
+        self.assertEqual(sha(header), '9e92807a8993c4fa589f8e3e07e96c7497f8f9db55bf08c577cd0b508d4565b4')
         # 2026-11-10 (maintainer, TOOLKIT-DLC-VIEWS-64): auto-refresh.js loaded by every page; the CSS fingerprint moves with the
         # script tag, the header markup and its rules are unchanged.
         # 2026-11-11 (maintainer): the help button's rule and the frame comment; the header rules themselves are unchanged.
@@ -1264,7 +1266,9 @@ class ReleaseUiTests(unittest.TestCase):
         # header markup); the header rules themselves are unchanged.
         # 2026-12-21 (maintainer, TOOLKIT-PLAYTEST-LAUNCHER-75): moves with the Playtest button above (the fingerprint spans the
         # header markup); the header rules themselves are unchanged.
-        self.assertEqual(sha(css), '2ccb7f5ac1a5af036125f044c5276b9083fe1198a4e827faba486622cdbe4677')
+        # 2026-12-23 (maintainer, TOOLKIT-TRACKER-TAB-76): moves with the Dev Tracker button above (the fingerprint spans the
+        # header markup); the header rules themselves are unchanged.
+        self.assertEqual(sha(css), 'f720672a8c7b3757417613a6caa5c8d02b1e0a9d6fa53232a442471d9fd52ac3')
         head = (self.KIT / 'chim-head.js').read_bytes()
         # K-OCEAN (v0.0.36) added the open-sea row on purpose; TRACKER-OCEAN-COUNTED-DONE-36 (maintainer, 2026-10-11) made it silver and renamed it.
         # 2026-10-17: the approved row's label reads "maintainer-approved" (public wording); nothing else changed.

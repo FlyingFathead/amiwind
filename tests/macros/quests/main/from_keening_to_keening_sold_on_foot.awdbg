@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Main quest rung 79 without the Leaguestep, the fallback: on foot from Odrosal through both portcullises to Ghostgate, the same sales and purchases for the last fights
+#% title: Home on foot, sales
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73

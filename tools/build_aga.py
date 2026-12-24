@@ -361,7 +361,10 @@ def install_books(stage, id1):
     (BOOK-PICTURE-MARKER-SHOWN-67, tools/book_pictures.py): each stage picture (AWR1, checked against the receipt) on
     this image's final palette (id1/gfx/palette.lmp, after the sky and interface reservations) as its original art,
     id1/bookart/NNN.awi, and a map its table letters as its lettered view, id1/bookart/NNN.awm, from the image's own
-    fonts (id1/gfx); a map whose lettering fails a check keeps its original art alone, the problems in the report."""
+    fonts (id1/gfx); a map whose lettering fails a check keeps its original art alone, the problems in the report. A
+    picture the texts draw inline (the receipt row's "inline" size) also as id1/bookart/NNN.awd, at that size for the
+    page: its clear part transparent, its soft edges laid over the paper it lies on (book_pictures.paper_tone, from the
+    image's own reading art when it is here), never on the paper's entries."""
     import book_pictures
     stage = Path(stage)
     receipt = json.loads((stage/'books-receipt.json').read_text(encoding='utf-8'))
@@ -388,6 +391,12 @@ def install_books(stage, id1):
         original = book_pictures.original_art(picture, palette)
         (Path(id1)/('bookart/%03d.awi' % row['number'])).write_bytes(original)
         done = {'number': row['number'], 'texture': row['texture'], 'card': row['card'], 'awi_bytes': len(original)}
+        if row.get('inline'):
+            width, height = row['inline']
+            tone = book_pictures.paper_tone(id1, row.get('paper') == 'scroll')
+            drawn = book_pictures.inline_art(picture, palette, width, height, tone)
+            (Path(id1)/('bookart/%03d.awd' % row['number'])).write_bytes(drawn)
+            done.update(inline=[width, height], paper=row.get('paper'), tone=list(tone), awd_bytes=len(drawn))
         entry = book_pictures.map_entry(tables, row['texture_sha256']) if row.get('map') else None
         if entry is not None and entry['key'] == row['map'] and 'labels' in entry:
             view, problems = book_pictures.lettered(picture, tables, entry, id1, palette)
@@ -406,7 +415,9 @@ def install_books(stage, id1):
         pictures.append(done)
     return {'file': 'id1/books.awb', 'sha256': receipt['sha256'], 'bytes': len(raw), 'books': receipt.get('books'),
             'books_with_pictures': receipt.get('books_with_pictures'), 'how': how,
-            'pictures': pictures, 'picture_bytes': sum(p['awi_bytes'] + p.get('awm_bytes', 0) for p in pictures),
+            'pictures': pictures,
+            'picture_bytes': sum(p['awi_bytes'] + p.get('awm_bytes', 0) + p.get('awd_bytes', 0) for p in pictures),
+            'inline_pictures': [p['number'] for p in pictures if 'inline' in p],
             'lettered_maps': lettered,
             'palette_sha256': hashlib.sha256(palette).hexdigest() if rows else None}
 
@@ -469,6 +480,51 @@ def stage_debug_catalogues(id1, debug_luma=False):
         (Path(id1)/name).write_bytes(raw)
     return {name: {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
             for name, raw in payloads}
+
+
+SCRIPT_FILES_LIMIT = 8 * 1024 * 1024      # the library's play tests the image carries (2.4 MB on 23 December 2026)
+
+
+def stage_script_catalogue(id1):
+    """The script browser (dbg scriptmenu; DBG-SCRIPT-MENU-PLAYTHROUGH-76): id1/awdbg/menu.idx, every library entry
+    that runs alone by its title and the whole main quest in one session, and every library file those entries run
+    (tests/macros, byte for byte, at their names under awdbg/), so any copy of the game runs them with no host
+    (tools/macro_library.py catalogue). What it ships that does not check (macro_library.catalogue_problems: an
+    entry's own errors, a title, a name, a call naming no macro), or files over SCRIPT_FILES_LIMIT, stop the build.
+    The library rules that read the register and the feature rows (Library.check) are the gate's library check, never
+    this step's: the step reads the library as the catalogue does (CatalogueLibrary), so a tracker or docs edit
+    neither re-keys nor stops the image (BUILD-AGA-KEY-UNCERTAIN-SCRIPT-CATALOGUE-76). The record goes into
+    build.json "script_catalogue"."""
+    import macro_library
+    lib = macro_library.CatalogueLibrary(ROOT)
+    errors = macro_library.catalogue_problems(lib)
+    if errors:
+        raise ValueError('The script browser\'s entries do not check (%d refusals; tools/macro_library.py check): %s'
+                         % (len(errors), errors[0]))
+    try:
+        record = macro_library.write_catalogue(lib, Path(id1) / 'awdbg')
+    except macro_library.MacroError as error:
+        raise ValueError(f'Invalid script catalogue: {error}') from None
+    if record['bytes'] + record['catalogue_bytes'] > SCRIPT_FILES_LIMIT:
+        raise ValueError('The script browser\'s files are %d bytes, over %d' % (
+            record['bytes'] + record['catalogue_bytes'], SCRIPT_FILES_LIMIT))
+    # the names the image's filesystem holds and the formats its palette overlay knows, as the payload preflight checks
+    # them (IMAGE-SCRIPT-NAMES-OVER-30-76: the v0.0.76-dev3 image step stopped there on these files after the world)
+    from amiga_fs import check_payload_names
+    from sky_palette_overlay import unknown_formats
+    folder = Path(id1) / 'awdbg'
+    check_payload_names(folder)
+    bad = unknown_formats(['awdbg/' + p.relative_to(folder).as_posix() for p in sorted(folder.rglob('*'))
+                           if p.is_file()])
+    if bad:
+        raise ValueError('The script browser\'s files have %d formats the image step does not know (first: %s)'
+                         % (len(bad), bad[0]))
+    record['folder'] = 'id1/awdbg'
+    print('[script browser] id1/awdbg/%s: %d entries, the main quest in %d steps (%d bytes); %d library files of '
+          '%d bytes, %d under a hashed name' % (macro_library.image_name(macro_library.CATALOGUE), record['rows'],
+                                                record['chain'], record['catalogue_bytes'], record['files'],
+                                                record['bytes'], record['hashed']), flush=True)
+    return record
 
 
 LIVE_LOGS_LINE = b'aw_logs_live 1\n'
@@ -830,6 +886,10 @@ def engine(args):
                      ([coord_range.RANGES[coords]['define']] if coord_range.RANGES[coords]['define'] else []))
     if experiments:
         print('EXPERIMENTAL engine switches: '+', '.join(experiments)+' ('+defines+')',flush=True)
+    # the surface extent limit (tools/surface_extent.py): 256 (Quake's, the engine source's) unless asked
+    import surface_extent
+    surface_limit=surface_extent.limit(getattr(args,'surface_extent',None))
+    print(f'Surface extent limit: {surface_limit} texels'+(' (EXPERIMENTAL, -DAW_SURF_EXTENT)' if surface_limit!=surface_extent.DEFAULT else ''),flush=True)
     print(f"Coordinate range: {coords} (bound {coord_range.RANGES[coords]['bound']}, "
           f"{coord_range.RANGES[coords]['bytes']} bytes per coordinate, protocol {coord_range.RANGES[coords]['protocol']})",flush=True)
     # The engine profile (docs/ENGINE_PROFILES.md): c = the C paths at -O1, the make command unchanged.
@@ -871,6 +931,7 @@ def engine(args):
         'heap_mb':heap['heap_mb'],'heap_mb_selected_by':heap['selected_by'],'heap_default_mb':heap['heap_default_mb'],
         'heap_safe_mb':heap['heap_safe_mb'],'heap_warning':heap['heap_warning'],
         'coord_range':coords,'protocol':coord_range.RANGES[coords]['protocol'],
+        'surface_extent':surface_limit,
         **({'engine_experiments':experiments} if experiments else {})},indent=2)+'\n', newline='\n')
     print(binary)
     write_world_coverage(out,'engine',getattr(args,'world_coverage',None))
@@ -891,8 +952,16 @@ def engine_experiment_variables(args):
     import coord_range
     experiments=sorted(set(getattr(args,'engine_experiment',None) or []))
     narrow=coord_range.RANGES[coord_range.current(getattr(args,'coord_range',None) or coord_range.DEFAULT)]['define']
-    defines=[ENGINE_EXPERIMENTS[name] for name in experiments]+([narrow] if narrow else [])
+    defines=[ENGINE_EXPERIMENTS[name] for name in experiments]+([narrow] if narrow else [])+surface_extent_defines(args)
     return [f'EXTRA_DEFINES={" ".join(defines)}'] if defines else []
+
+def surface_extent_defines(args):
+    """The surface extent limit's compile switch (tools/surface_extent.py; engine/aga/src/aw_surfext.h): none at 256,
+    the engine source's own value, so the default make command and binary are unchanged; a tested larger value sizes
+    the load check, the cache block and the lightmap scratch (ENGINE-SURFACE-EXTENT-67)."""
+    import surface_extent
+    define=surface_extent.engine_define(surface_extent.limit(getattr(args,'surface_extent',None)))
+    return [define] if define else []
 
 def _frame_heap_cache():
     """The image pass cache's folder for the CHIM frame-map heap reports (tools/pass_cache.py), or None when off."""
@@ -2256,6 +2325,8 @@ def image(args):
     # (BUILD-IMAGE-NO-RESUME-33). finalize_image runs it again on what the steps in between added.
     # The Seyda Neen region maps this step converts (or installs, --seyda-recorded) further down are
     # checked as planned here and as written there (BUILD-SEYDA-CONVERTED-NOT-STAGED-35).
+    # The script browser's files are staged before it, so the layout plan counts them (DBG-SCRIPT-MENU-PLAYTHROUGH-76).
+    args.image_script_catalogue_record=stage_script_catalogue(boot/'id1')  # build.json "script_catalogue"
     payload_preflight(args, out, excluded, jobs, pending=None if mini else seyda_pending(args, scene))
     cfg=boot/'id1/default.cfg'
     cfg.write_text(startup_config(cfg.read_text(), mini['draw_distance'] if mini else DEFAULT_FOG_DISTANCE), newline='\n')
@@ -2968,6 +3039,11 @@ def write_world_doors(args, id1, out, chim_frames):
     # the route of dbg goto ... path and dbg interact ... path, read only while such a run plans it
     from path_grid_lut import image_step as path_grid_step
     path_grid_step(id1, rooms, master_raw, room_offsets(), out)
+    # and one outdoor row for every district this build presents outdoors (Mournhold's), at its console name's arrival
+    # (else a door's into it), from the build's own presentation (DBG-TP-ALL-NAMED-PLACES-68); none without that stage
+    import expansion_arrivals
+    from tp_places_lut import image_presented as tp_places_presented
+    tp_places_presented(id1, places, presented, doors, out, expansion_arrivals.load())
     # the exterior cells the build plans (exterior_plan.planned_cells): a door in a cell only an expansion adds is
     # held back, named (EXPANSION-DOORS-HELD-BACK-66)
     from exterior_plan import planned_cells
@@ -4323,6 +4399,8 @@ def finalize_image(args):
         build_json.update(build_json['build_recipe'].pop('toolchain', None) or {})
     if getattr(args, 'image_debug_torch_record', None):
         build_json['debug_torch'] = args.image_debug_torch_record
+    if getattr(args, 'image_script_catalogue_record', None):
+        build_json['script_catalogue'] = args.image_script_catalogue_record
     build_json['player_view'] = {'player_body': not getattr(args, 'no_player_body', False),
                                  'death_retry': not getattr(args, 'no_death_retry', False)}
     if getattr(args, 'miniwind', False):
@@ -4363,6 +4441,8 @@ def main():
                         +', '.join('%s (%s)'%(k,v) for k,v in sorted(ENGINE_EXPERIMENTS.items())))
     e.add_argument('--coord-range',choices=('wide','narrow'),help="How the engine sends positions (tools/coord_range.py): wide (default, 24 bits of 1/256 units) or narrow (Quake's 1/8-unit shorts, -DAW_COORD_NARROW)")
     e.add_argument('--heap-mb',type=int,metavar='N',help="Game heap (Quake's Hunk) in MiB, exactly as asked (default: the engine source's AMIWIND_HEAP_MB); above the measured safe size one warning, recorded in engine-build.json and printed by the boot check")
+    import surface_extent
+    e.add_argument('--surface-extent',type=int,choices=surface_extent.SUPPORTED,help="EXPERIMENTAL surface extent limit in texels (tools/surface_extent.py, engine/aga/src/aw_surfext.h): 256 (default, Quake's) or a tested larger value; sizes the load check, the surface cache block and the lightmap scratch; recorded in engine-build.json")
     luma=e.add_mutually_exclusive_group()
     luma.add_argument('--disallow-luma-controls','--no-luma-controls',dest='debug_luma',action='store_false',help='Compile out brightness settings, scaling and menu; retain explanatory console messages')
     luma.add_argument('--interior-brightness','--debug-luma',dest='debug_luma',action='store_true',help='Enable brightness controls (the default); legacy aliases retained')

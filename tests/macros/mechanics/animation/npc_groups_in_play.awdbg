@@ -1,0 +1,91 @@
+#% macro 1
+#% what: An NPC's groups in play: a Seyda Neen woman's wander idles, Fargoth sneaking under ForceSneak and upright again, a caster readying the spell stance and casting from it
+#% title: NPC animation groups in play
+#% feature: animation
+#% register: none
+#% todo: ANIM-ALL-CHARACTERS-57
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, set-stats, god
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 ref 128964 object fargoth
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 (its register entry is still to come in this tree; docs/ANIMKIT.md "The wander
+# idles", "Sneaking by a script", "An NPC's spell stance"): three of the callers v0.0.76 gave the groups an NPC's
+# table holds. The places are the rows above, copied from the entries that go there (travel/striders_own_rows for
+# Darvame Hleran, npc-ai/wander_centred_here for Fargoth, casting/fighter_spell_pays_magicka for the gym's ring). The two Seyda Neen rows carry no facing or
+# tilt of their own: `dbg tp id NAME 1` turns the camera onto the person and prints the facing on its "dbg tp id:
+# facing" line, which the session's log keeps for the picture.
+# 1. Darvame Hleran at the silt strider (Morrowind.esm: a Dark Elf woman, a Wander package of distance 0 whose idle
+#    chances are idle2 60, idle3 20, idle4 10, idle5 10): her package plays a wander idle by those chances, as OpenMW's
+#    getRandomIdle picks it; the ambient trace of her reference prints "ai: plays idleN, a wander idle by its
+#    record's chances" as each starts.
+# 2. Fargoth (no quest started, so his own lookoutScript leaves him alone): the console's ForceSneak sneaks him, its
+#    flag read back (GetForceSneak 1) and his pick line says "sneak 1 (a script's ForceSneak)" (idlesneak standing, the
+#    sneak gaits walking); ClearForceSneak puts him upright again (GetForceSneak 0, "sneak 0").
+# 3. Vodunius Nuccius in the gym (no spell, no weapon of his own), taught Fireball with Destruction 100 and magicka for
+#    many casts, fights the player: his fists' put-away, then spellcast equip, idlespell, and his casts from the stance;
+#    the readout's "casts Fireball" line and his pick line's "stance -2" (the spell stance, aw_animpick.h AW_PW_SPELL)
+#    while the fight lasts. God mode: the fire does the player no harm.
+echo npc groups step 1: a woman of Seyda Neen at her wander idles
+call smoke/hors_new_game
+dbg camera third
+chim actors ambient trace 270748 400 64
+dbg tp id "darvame hleran" 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor line "ai: plays idle" timeout 180
+sleep 1
+dbg screenshot npc_groups_idle_darvame
+chim actors ambient trace off
+echo npc groups step 2: Fargoth under a script's ForceSneak
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+"fargoth"->forcesneak
+sleep 1
+"fargoth"->getforcesneak
+waitfor line "getforcesneak -> 1" timeout 5
+sleep 2
+dbg animkit pick
+waitfor line "sneak 1 (a script's ForceSneak)" timeout 10
+dbg screenshot npc_groups_sneak_fargoth
+"fargoth"->clearforcesneak
+sleep 1
+"fargoth"->getforcesneak
+waitfor line "getforcesneak -> 0" timeout 5
+sleep 2
+dbg animkit pick
+waitfor line ", sneak 0, wander idle " timeout 10
+dbg screenshot npc_groups_upright_fargoth
+echo npc groups step 3: a caster readies the spell stance and casts from it
+call gym/gym_enter animgroups 76
+dbg god on
+dbg combat readout on
+dbg gym spawn "vodunius nuccius"
+waitfor line "(vodunius nuccius, ref " timeout 30
+"vodunius nuccius"->addspell fireball
+waitfor line "addspell fireball -> 1" timeout 5
+"vodunius nuccius"->setdestruction 100
+"vodunius nuccius"->setmagicka 200
+dbg tp id "vodunius nuccius" 1
+waitfor line "dbg tp id: facing" timeout 60
+"vodunius nuccius"->startcombat player
+waitfor line "Vodunius Nuccius casts Fireball (chance " timeout 90
+dbg screenshot npc_groups_cast_vodunius
+sleep 2
+dbg animkit pick
+waitfor line "), stance -2, sneak " timeout 10
+dbg combat
+waitfor line "Spell stance: the weapon put away for it " timeout 10
+dbg screenshot npc_spell_stance_vodunius
+"vodunius nuccius"->stopcombat
+sleep 2
+dbg combat readout off
+dbg god off
+call gym/gym_close animgroups
+assert health > 0
+echo npc groups: done

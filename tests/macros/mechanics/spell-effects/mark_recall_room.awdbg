@@ -1,0 +1,107 @@
+#% macro 1
+#% what: The Scroll of Mark read inside Arrille's Tradehouse, the walk out through its door, the Scroll of Leaguestep read in Seyda Neen: back in the room at the mark, judged by the game's own verdict line
+#% title: Mark, Recall in a room
+#% feature: spell-effects
+#% register: none
+#% todo: MARK-RECALL-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -68.1 27.6 60.0 ref 331479 object ex_nord_door_01
+#% expect: loaded; map tradehouse; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MARK-RECALL-73, a room. The setup is the debug help, before any of the play: the known start (Hors at Seyda Neen's
+# centre) and the two scrolls given by script (sc_mark: Cast Once, Self Mark; sc_leaguestep: Cast Once, Self Recall).
+# Then everything is played: the walk to Arrille's Tradehouse and its door used with the use key (dbg interact ...
+# walk path: the route walked with the player's own keys, the key pressed only on the game's own focus); the Mark
+# read just inside, at the arrival from that door; the walk out through the shop's own door (reference 331479,
+# ex_nord_door_01, local -68.1 27.6 60.0 of the room tradehouse); the Recall read outside in Seyda Neen. Each scroll is
+# selected in the Magic window with its own keys, the magic readied with the R key and cast with the attack key.
+# THE VERDICT IS THE GAME'S OWN (dbg mark spell, engine/aga/src/aw_spellmark.c): the Mark kept in the room's own units
+# ("room", map tradehouse) and "stayed, where it was cast"; after the Recall, from Seyda Neen outdoors, the room loaded
+# and "arrived, at the destination" within 16 of the room's units across (64 of the original's). Each line is waited
+# for after its own dbg mark spell (a report prints all its lines at once). dbg pos before and after each cast prints
+# the place with the facing. The map is waited for before the load: the spell sounds for a second before the engine
+# loads the marked room (aw_scene.c), and until then Seyda Neen still counts as loaded. Not run in play yet: no
+# session has run this entry.
+echo mark recall in a room: the Scroll of Mark inside Arrille's Tradehouse, out through its door, the Recall back in
+call smoke/hors_new_game
+dbg logtofile mark-recall-room
+player->AddItem sc_mark 1
+waitfor item sc_mark = 1 timeout 10
+player->AddItem sc_leaguestep 1
+waitfor item sc_leaguestep = 1 timeout 10
+sleep 1
+echo mark recall in a room step 1: in through Arrille's door
+dbg interact ref 113973 walk path
+waitfor line "interact: done: door used" timeout 300
+waitfor map tradehouse timeout 120
+waitfor loaded timeout 120
+sleep 2
+echo mark recall in a room step 2: the Scroll of Mark read inside
+dbg mark spell
+waitfor line "The game's mark (the Mark spell): none" timeout 10
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot mark_place_tradehouse
+dbg hud off
+dbg magic select sc_mark
+waitfor line "magic: select: done: sc_mark " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Mark (cast once): " timeout 30
+-attack
+sleep 1
+dbg mark spell
+waitfor line "The game's mark (the Mark spell): map tradehouse room " timeout 10
+dbg mark spell
+waitfor line "Last travel spell: Mark from map tradehouse room " timeout 10
+dbg mark spell
+waitfor line ": kept as the mark; the game's mark is that place." timeout 10
+dbg mark spell
+waitfor line "verdict: stayed, where it was cast" timeout 10
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+echo mark recall in a room step 3: out through the shop's door
+dbg interact ref 331479 walk path
+waitfor line "interact: done: door used" timeout 120
+waitfor map seyda timeout 120
+waitfor loaded timeout 120
+sleep 2
+echo mark recall in a room step 4: the Scroll of Leaguestep read in Seyda Neen, back into the room
+dbg pos
+dbg magic select sc_leaguestep
+waitfor line "magic: select: done: sc_leaguestep " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Leaguestep (cast once): " timeout 30
+-attack
+waitfor map tradehouse timeout 300
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Recall from map seyda outdoors, original " timeout 10
+dbg mark spell
+waitfor line ": sent to the mark, map tradehouse room " timeout 10
+dbg mark spell
+waitfor line "Last travel spell, the place now: map tradehouse room " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot recalled_tradehouse
+dbg hud off
+assert map tradehouse
+assert health > 0

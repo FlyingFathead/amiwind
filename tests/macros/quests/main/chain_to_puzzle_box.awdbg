@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The main quest as segments from the census office to the Dwemer puzzle box: the opening, Hasphat's favor, the box taken in Arkngthand and the journal kept over the waypoint save puzzle_box
+#% title: Opening to the puzzle box
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

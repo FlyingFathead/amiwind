@@ -62,7 +62,7 @@ class Rules(unittest.TestCase):
         self.assertIn('    lane_checks();\n', (ROOT / 'tests' / 'aga_goto_test.c').read_text(encoding='latin-1'))
         native.NativeSourceTests().compile_run(
             'aga_goto_test.c', [SRC / 'aw_interact_rules.c', SRC / 'aw_listbox_rules.c', SRC / 'mathlib.c',
-                                SRC / 'aw_pathfind_rules.c'], cflags=UBSAN)
+                                SRC / 'aw_pathfind_rules.c', SRC / 'aw_move_rules.c'], cflags=UBSAN)
 
     def test_the_debug_huds_mark(self):
         hud = (ROOT / 'tests' / 'aga_hud_test.c').read_text(encoding='latin-1')
@@ -84,8 +84,13 @@ class EngineWiring(unittest.TestCase):
         # each fallback teleport is asked by the rule: the stops of the straight walk, the route, the walk toward
         # another map, the step back, the local route, no route, the detour's lost point, no stand on the level, and
         # a locked or trapped door in the way left to the stall's teleport; since 30faf5331 also a point's walk that
-        # stops and a point on another floor (spot_frame); the far way is auto's in the lane
-        self.assertEqual(glue.count('if(falls_back()){'), 10)
+        # stops and a point on another floor (spot_frame); since GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 also a point on
+        # another floor where the walk toward another map reaches it (far_at_point); the far way is auto's in the lane
+        self.assertEqual(glue.count('if(falls_back()){'), 11)
+        far = function(glue, 'static int far_at_point(edict_t *p,const float *at,float distance){')
+        self.assertEqual(far.count('if(falls_back()){'), 1)
+        self.assertIn('to_teleport();return 1;', far[far.index('if(falls_back()){'):])
+        self.assertRegex(far[far.index('if(falls_back()){'):], r'fail\("not reached"')
         self.assertIn('if(stop && falls_back())return 0;', glue)
         self.assertIn('way=AW_InteractFarWay(falls_back()?AW_IX_AUTO:ix.how,!ix.map[0],ix.cross);', glue)
         for head in ('static void walk_frame(edict_t *p,usercmd_t *cmd){', 'static void far_frame(edict_t *p,'

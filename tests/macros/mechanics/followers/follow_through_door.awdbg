@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A follower within reach goes through a load door with the player and keeps following at once on the other side, both ways; a follower far from the door stays behind
+#% title: Follower through a door
 #% feature: followers
 #% register: FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74, PURSUER-GOES-THROUGH-DOOR-74, FOLLOWER-STANDS-AFTER-DOOR-74, FOLLOW-START-SIGHT-FROM-FEET-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

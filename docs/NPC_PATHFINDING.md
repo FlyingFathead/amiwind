@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -436,8 +436,8 @@ units, choose again. Decisions every 0.25 s (OpenMW's reaction time), steps ever
 step trace set per walking actor per think, nothing for idle or far actors. A greeting pauses the walk; combat
 owns a fighting actor and the package resumes after; ten failed steps in a row end a walk; an idle actor far from
 all its destinations walks back. `chim actors ambient` prints the counters and cost (with how the script packages ended: each travel, follow and escort by its reason, as the trace names it below), `chim actors ambient list` the actors
-(a travelling one with a second line: its target, the distance in the plane and less its half height, the stuck steps,
-straight or on routes, the ground here and at the target, and how its next step moves), `chim actors ambient steplog on` one line per failed step (where, which way,
+(a travelling one with a second line: its target, the distance in the plane and less its half height, its obstacle
+check's state and side-steps, straight or on routes, the ground here and at the target, and how its next step moves), `chim actors ambient steplog on` one line per failed step (where, which way,
 what the standing hull met, and a walker that starts its step inside solid) (no console command or
 variable of its own: the resident registry budget). `chim actors ambient trace REF [LINES] [RADIUS]` (v0.0.74-dev7;
 `off` stops it) follows one actor: a line before and after each of its thinks while its travel runs within RADIUS map
@@ -445,11 +445,13 @@ units of the target (64 by default) and at every change of its walk, with its pl
 original's, the distance in the plane less its half height, the arrival distance, its speed and step, the ground and
 how its next step moves, the greeting's pause and the player's distance; why a frame passed it by, and what held
 its package (a fight, a death, a greeting, a followed actor that is not here); how its travel, follow or escort
-ended, on an `ai end` line with its distance in the plane to the target and the target point: ARRIVED (within the
-arrival distance at its last point, or a follow's or an escort's final point), PROXIMITY (a travel near its target
-for two seconds, `AW_AmbientTravelNear` below), STUCK (its stuck steps ran out, or a flyer was blocked on its
-straight leg), INTERRUPTED (a new package, its slot let go, a pursuit called off), GROUND (a travel's stuck steps ran
-out waiting for ground under its next step) or DURATION (a follow's or an escort's hours ran out); a fight, a
+ended, on an `ai end` line with its distance in the plane to the target and the target point: ARRIVED (a travel
+within its arrival of the target, or a follow's or an escort's final point), PROXIMITY (a travel near its target
+for two seconds, `AW_AmbientTravelNear` below), STUCK (a travel given up by the old end rule after its side-steps,
+"How a travel ends" below), INTERRUPTED (a new package, its slot let go, a pursuit called off), GROUND (as STUCK, its
+walker waiting for ground under its next step) or DURATION (a follow's or an escort's hours ran out); a travel's
+record also says what the reason means: "came to its target" (ARRIVED, PROXIMITY) or "gave up" (STUCK, GROUND),
+which the macro `mechanics/npc-ai/aitravel_ends_near` reads; a fight, a
 script's Disable, a death and a followed or escorted actor that is not here end nothing, they hold the package (a
 follow waits for its target, as in OpenMW). `chim actors ambient` counts the ends by kind and reason, beside the
 travels done near their target. Beside each script travel the module also runs OpenMW's own ending rule
@@ -459,7 +461,7 @@ that is longer) for 2 seconds, or the path's end, taken as the target itself, wi
 apart. Each travel's record at its end, its replacement or the trace's end names the actor, its record id, the script
 that ordered it, the dialogue answer whose result ran it (its topic and its entry in the dialogue table) and the quest
 that run named (its journal index at the start and now), the target and where it stands in original units, the
-distance left, its half height, the stuck steps, its longest time near the target, our reason, whether and when
+distance left, its half height, its side-steps in a row, its longest time near the target, our reason, whether and when
 OpenMW's rule would have finished it, and the greeting's seconds. Where ours ended by itself the record gives the
 shadow's verdict: QUALIFIED (its rule had finished the travel), NEAR_PENDING (within its tolerance with the seconds
 its timer still needed), OUTSIDE (farther); INTERRUPTED when the observation ended otherwise. Only OUTSIDE at our
@@ -674,6 +676,16 @@ water) they pick a random spot near their start at the start's depth, take it on
 step out of the water. A fighting swimmer chases the same straight way and waits at the shore when the player is
 on land (it never leaves the water).
 
+**Actors a script places (v0.0.76).** A person or creature a script makes in play (PlaceAtPC, PlaceAtMe, PlaceItem,
+PlaceItemCell) has a reference of its own, which no row compiled for a placed reference can name. The table now holds
+its record's Wander package under a key of the record alone, as it does for the creatures a levelled list gives, and
+the engine uses that row for a reference made in play: the actor stands at the spot it was placed on, plays its
+record's idles and is checked for starting a fight like anyone. In the base game the scripts place nine records, five
+of which get such a row (the other four are creatures that already have one through a levelled list). It does not
+walk yet: the original picks random points near the spot in play, which needs no prepared route; that is tracked as
+its own piece of work. A summoned creature is not part of this: it follows its caster
+([SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69](bugs/SCRIPT-PLACED-ACTOR-NO-RECORD-PACKAGE-69.md)).
+
 ## Travel packages, from the scripts (v0.0.57)
 
 Since v0.0.57 a script's `AITravel X Y Z` moves the actor on the same compiled routes as its Wander package
@@ -681,14 +693,38 @@ Since v0.0.57 a script's `AITravel X Y Z` moves the actor on the same compiled r
 OpenMW 0.51's (`apps/openmw/mwmechanics/aitravel.cpp`), our own code: a target more than 7168 original units away
 does not start the package (`isWithinMaxRange`); the actor walks its routes from the point nearest it to the
 destination nearest the target, then straight to the target; it never crosses a door (the routes are one cell's or
-one room's); it has arrived within the walk's arrival distance (64 original units), and a walk stuck for the usual
-number of steps also ends the package. The scripts' `GetCurrentAIPackage` then reads 1 (Travel) and
-`GetAIPackageDone` reads 1 once it arrived; a fight pauses it and the actor goes on straight to the target after.
-An actor without compiled routes walks straight there. Since v0.0.74-dev7 a travel is also done once its actor has
-stood near the target for two seconds, as in OpenMW (its distance in the plane, less its half height, within 64
-original units or the frame's step): a target the walk cannot reach exactly, against a shelf or a wall, ends there
-instead of keeping the package running and the script waiting (`AW_AmbientTravelNear`). A travel's wait for ground
-under its next step counts toward the stuck end too. Not yet: travel into another cell. Kept by `tests/aga_ambient_test.c` (the route ends, the range and the end near the target).
+one room's). The scripts' `GetCurrentAIPackage` then reads 1 (Travel) and `GetAIPackageDone` reads 1 once it
+arrived; a fight pauses it and the actor goes on straight to the target after. An actor without compiled routes
+walks straight there. Since v0.0.74-dev7 a travel is also done once its actor has stood near the target for two
+seconds, as in OpenMW (its distance in the plane, less its half height, within 64 original units or the frame's
+step): a target the walk cannot reach exactly, against a shelf or a wall, ends there instead of keeping the package
+running and the script waiting (`AW_AmbientTravelNear`). Not yet: travel into another cell.
+
+**How a travel ends** (v0.0.76, NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74; OpenMW's rules from the OpenMW 0.53 tree:
+`aitravel.cpp` `execute`, `aipackage.cpp` `pathTo` and `evadeObstacles`, `pathfinding.cpp` `PathFinder::update`,
+`obstacle.cpp`; our own code, `AW_AmbientObstacleUpdate` in `engine/aga/src/aw_ambient.c`):
+
+- Arrived: strictly within 32 original units of the target (OpenMW's path tolerance), in the plane for a walker and
+  in 3D for a flyer or a swimmer. The routes' own points keep the walk's arrival distance (64); a route that ends
+  farther than 32 from the target goes on straight to it. Before v0.0.76 a travel had arrived within 64 of the target,
+  so Mehra Milo at the back of the Library of Vivec stopped 56.5 units short of her point.
+- Near: two seconds within 64 original units, as above (OpenMW's timer).
+- Blocked: a walker that came no nearer its next point by half its step for 1.5 seconds side-steps for one second in
+  the next of seven ways (right and forward, right, right and back, back, left and back, left, left and forward:
+  OpenMW's order; it still faces its point), then walks on, as OpenMW's obstacle check. Not modelled: OpenMW first
+  opens a door near the actor (our routes never cross one) and skips a way the actor has no animation for.
+- Given up, by the end rule `chim actors ambient travelend openmw|old` (`dbg travelend`; not saved; old is the
+  default until the maintainer decides): old gives the travel up (STUCK, or GROUND when the walker waited for ground
+  it could not hold) when a side-step would start after seven in a row that took it neither to another leg nor 64
+  original units nearer its target, about 19 seconds for a walker held still from its first think, and its script
+  goes on; openmw never gives it up, as OpenMW's AiTravel, so the script waits until the walker arrives or stands near
+  the target. Before v0.0.76 ten steps that did not move ended a travel (one second), and a flyer ended at its first
+  blocked step; on Fargoth's walk in Seyda Neen that ended the travel 110 units short, 0.23 s before OpenMW's near
+  timer would have done so.
+
+Kept by `tests/aga_ambient_test.c` (the route ends, the range, the arrival at, under and over its line, the near end,
+the obstacle check's timers, ways and give-up, on Fargoth's and Mehra Milo's numbers) and
+`tests/test_travel_obstacle.py` (a walker behind a wall on the engine's own walk).
 
 **AIFollow** (v0.0.57, the same module, `AW_AmbientFollow`; rules from OpenMW 0.51 `aifollow.cpp`, our own code): the
 follow distance is 64 original units plus the target's half width plus twice the actor's; the package becomes active
@@ -718,8 +754,9 @@ package runs on the code the scripts' packages use, so it walks the same routes 
 
 - Wander: the record's first Wander is the row it always had; a later one wanders around where the actor stands, for
   its duration in game hours.
-- Travel: `AITravel`'s rules above (OpenMW `aitravel.cpp`: no start beyond 7168 units; done within 64 units of the
-  point or after two seconds near it). A placement whose list starts with a Travel gets routes from the builder that
+- Travel: `AITravel`'s rules above (OpenMW `aitravel.cpp`: no start beyond 7168 units; done within 32 units of the
+  point or after two seconds within 64 of it; a blocked walker side-steps, and the end rule `travelend` says whether it
+  gives up). A placement whose list starts with a Travel gets routes from the builder that
   reach its travel points.
 - Follow: `AIFollow`'s rules above; with a cell (`CNDT`), `AIFollowCell`'s, done at its point only in that room. A
   target that is not here holds the package (OpenMW `aifollow.cpp`: it waits).

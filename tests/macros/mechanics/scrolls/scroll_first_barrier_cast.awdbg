@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A scroll taken where it lies and cast: The First Barrier in Veloth Ancestral Tomb, used up by the cast, its Shield 5 acting on the player for 30 seconds
+#% title: Cast The First Barrier
 #% feature: scrolls
 #% register: none
 #% todo: MACRO-LIBRARY-73

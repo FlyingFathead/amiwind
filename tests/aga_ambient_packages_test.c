@@ -8,7 +8,7 @@
  *   next COUNT AT REPEAT GONE NEXT GONE_AFTER   the package after AT ends (the Python model of OpenMW's queue)
  *   travel REF HASH TX TY TZ    a list's Travel to the offset T (map units from the placement) on the placement's routes
  *                               (its row: routes only): the walk from the placement reaches the target, hop by hop, and
- *                               the travel ends there (AW_AmbientTravelEnd ARRIVED)
+ *                               the travel ends there (AW_AmbientTravelEnd ARRIVED) or goes straight on to it
  *   range DX DY DZ IN           the travel's maximum range (AW_AmbientTravelInRange)
  *   escort PLACE ROOM TARGET2 DEST2 HULL STEP   one decision of a list's Escort (AW_AmbientEscortStep, from a fresh MAX)
  *   followdone PLACE ROOM DIST2 FD DONE         a list's Follow's final point (AW_AmbientFollowDone)
@@ -104,9 +104,12 @@ int main(int argc,char **argv) {
             for(at=from;at!=goal;steps++){at=AW_AmbientHop(&pkg,at,goal);assert(at>=0 && steps<r.points);}
             AW_AmbientPoint(&pkg,goal,xyz,&kind);
             dx=(float)(tx-xyz[0]);dy=(float)(ty-xyz[1]);
-            /* the routes end at the target (a grid point of the travel within the arrival distance) */
+            /* the routes end at the target (a grid point of the travel within the walk's arrival distance); the travel
+             * ends there when that is strictly within its own arrival (v0.0.76: 32 original units), else its last leg
+             * goes straight on to the target */
             assert(dx*dx+dy*dy<=16.0f*16.0f);
-            assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,dx*dx+dy*dy,16.0f,0,10)==AW_AMBIENT_END_ARRIVED);
+            assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,dx*dx+dy*dy,AW_AMBIENT_TRAVEL_ARRIVE)==
+                   (dx*dx+dy*dy<AW_AMBIENT_TRAVEL_ARRIVE*AW_AMBIENT_TRAVEL_ARRIVE?AW_AMBIENT_END_ARRIVED:AW_AMBIENT_GO_ON));
             free(blob);travels++;
         }else if(!strcmp(w[0],"range")){
             assert(n==5);

@@ -44,6 +44,11 @@ int aw_move_werewolf;   /* the player's werewolf form (aw_move.c; WEREWOLF-FORM-
 int AW_CrimeWerewolfRefuse(const char *what);   /* aw_crime.c (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
 int (*aw_combat_werewolf)(struct edict_s *e);   /* aw_combat.c: a character a script turned (the host's list) */
 static edict_t *turned;static int test_turned(struct edict_s *e){return e==turned;}
+/* SPELL-EFFECTS-57: a character with a Vampirism magnitude on it (aw_crime.c aw_crime_vampire, the host's effect read).
+ * Weak, so aw_crime.c's own definition wins; the code before v0.0.76 has none, and case (f2) fails there by its
+ * assault rather than by the link. */
+__attribute__((weak)) int (*aw_crime_vampire)(struct edict_s *e);
+static edict_t *vampire;static int test_vampire(struct edict_s *e){return e==vampire;}
 static client_t client;
 #define EDICTS 48
 static edict_t ents[EDICTS];
@@ -317,6 +322,17 @@ int main(void){
      assert(!AW_CrimeCanCommit(w) && !AW_CrimeAssault(w) && AW_StandingCrime()==0);
      dies(w);assert(!AW_CrimeKilled(w,-1) && AW_StandingCrime()==0);
      turned=NULL;aw_combat_werewolf=NULL;}
+    /* (f2) SPELL-EFFECTS-57: a vampire (a Vampirism magnitude on it) is no crime's victim either (canCommitCrimeAgainst
+     * 1567): the player's blow in front of a guard is no assault, its death no murder; the same person without it is an
+     * assault (40). Fails on the code before: the vampire argument was always 0, an assault. */
+    {edict_t *v;
+     street();npc("Guard",111,100,1,100);v=npc("Clan member",112,0,0,60);
+     aw_crime_vampire=test_vampire;vampire=v;
+     assert(!AW_CrimeCanCommit(v) && !AW_CrimeAssault(v) && AW_StandingCrime()==0);
+     dies(v);assert(!AW_CrimeKilled(v,-1) && AW_StandingCrime()==0);
+     street();npc("Guard",113,100,1,100);v=npc("Clan member",114,0,0,60);vampire=NULL;
+     assert(AW_CrimeCanCommit(v) && AW_CrimeAssault(v) && AW_StandingCrime()==40);
+     aw_crime_vampire=NULL;}
     /* (g) WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (OpenMW 0.51 mwworld/class.cpp getWerewolfRefusalAction 362-379): the one
      * refusal every use route asks. In his own form nothing is refused and no box shows; in werewolf form every kind is
      * refused with the image's sWerewolfRefusal line as the game's message box, once per use. Fails on the code before:

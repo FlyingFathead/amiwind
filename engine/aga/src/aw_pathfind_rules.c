@@ -540,3 +540,5 @@ int AW_RouteWindowGoal(const float from[3],const float goal[3],float out[3]){
     else if(c[k]-window_cell(out[k])>=AW_PF_CELLS_SIDE)out[k]=(float)((c[k]-AW_PF_CELLS_SIDE+1)*(long)AW_PG_CELL);
     return 1;
 }
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (aw_pathfind.h) */
+int AW_RouteInPlay(int in_map,int window,int held){return in_map || (window && held);}

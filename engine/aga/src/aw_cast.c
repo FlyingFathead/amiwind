@@ -165,14 +165,52 @@ static void eye(vec3_t at,vec3_t fwd){
  * of the focus when no actor is in reach (OpenMW 0.53 spelleffects.cpp 1269-1322: they work on what canLock); 1 when
  * one of them was cast on it */
 int (*aw_cast_touch_lock)(const aw_spell_effect_t *e,int n);
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: the area burst where a landing of the RANGE effects of E (their records M)
+ * reached AT: a Touch spell or item, a strike, a round, a Target landing at once (no bolt), a script's or a trap's
+ * cast. OpenMW 0.53 spellcasting.cpp inflict 202-203 and explodeSpell 41-125 (read, not copied): after the effects of a
+ * range land on the one they reached, each of them with an area above 0 shows its area look and sound at the hit
+ * (AW_MagicAreaLook), whoever is near, and lands on every actor within its area around the hit (the area in feet)
+ * but the caster and the one already struck; an actor several of them reach gets them together, in one landing, and
+ * the player is one of them for another's cast. CASTER lands them (NULL: none known, a trap's or an object's); STRUCK
+ * the one the landing reached (NULL: none); SOURCE and COST as that landing's (so a second burst of the same source
+ * renews its effects, as OpenMW's same spell id). How many actors it landed on. Cost: one pass over the edicts per
+ * landing with an area effect; nothing at all when none of the range's effects has an area. Not here: a Self effect
+ * with an area (the masters have none), a Touch on a door's or a container's lock, a round that strikes a wall. */
+static unsigned long bursts,burst_hits;
+static int burst(edict_t *caster,edict_t *struck,const vec3_t at,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
+                 int range,int source,int cost){
+    aw_spell_effect_t pick[AW_MADE_EFFECTS];aw_mgef_t pm[AW_MADE_EFFECTS];int i,j,k,hits=0;float radius=0;edict_t *t;
+    if(n>AW_MADE_EFFECTS)n=AW_MADE_EFFECTS;
+    for(i=0;i<n;i++)if(e[i].range==range && e[i].area>0){
+        if((float)e[i].area*UNITS_PER_FOOT*SCALE>radius)radius=(float)e[i].area*UNITS_PER_FOOT*SCALE;
+        AW_MagicAreaLook(at,e[i].effect,(float)e[i].area);   /* each effect's own look and sound (explodeSpell 63-92) */
+    }
+    if(radius<=0 || !sv_player)return 0;
+    bursts++;
+    for(i=1,t=NEXT_EDICT(sv.edicts);i<sv.num_edicts;i++,t=NEXT_EDICT(t)){
+        vec3_t d;float dist;
+        if(t->free || t==caster || t==struck)continue;
+        if(t!=sv_player && !GetEdictFieldValue(t,"aw_ref"))continue;
+        VectorSubtract(t->v.origin,at,d);dist=(float)Length(d);
+        if(dist>radius)continue;
+        if(t!=sv_player && !AW_MwscriptActorOf(t,NULL))continue;   /* only near actors: no record made for the rest */
+        for(j=k=0;j<n;j++)
+            if(e[j].range==range && e[j].area>0 && dist<=(float)e[j].area*UNITS_PER_FOOT*SCALE){pick[k]=e[j];pm[k]=m[j];k++;}
+        if(k && AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,pick,pm,k,range,source,cost)>0){hits++;landed++;}
+    }
+    burst_hits+=(unsigned long)hits;
+    return hits;
+}
 /* COST: the magicka a Spell Absorption on the one it lands on gains from each effect it takes (SPELL-ABSORPTION-NOT-IN-
  * ENGINE-72: the spell's cost, an item use's cost by the player's Enchant skill) */
 static void touch_effects(const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int source,int cost){
-    float reach=aw_combat_settings.fCombatDistance*SCALE+16;
+    float reach=aw_combat_settings.fCombatDistance*SCALE+16;vec3_t at;
     edict_t *t=AW_NPCTargetReach(sv_player,sv_player->v.v_angle,reach);
     if(!t && aw_cast_touch_lock && aw_cast_touch_lock(e,n)){landed++;return;}
     if(!t){Con_DPrintf("Touch: no actor within %.0f units in front\n",reach);return;}
+    VectorCopy(t->v.origin,at);
     if(AW_MwscriptLandFrom(sv_player,t,e,m,n,AW_RANGE_TOUCH,source,cost)>0)landed++;   /* the player's: his Absorb gains */
+    burst(sv_player,t,at,e,m,n,AW_RANGE_TOUCH,source,cost);   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: the others near */
 }
 static void touch(void){touch_effects(spell.e,spell.m,spell.n,sel_kind==0?sel_index:-1,spell.cost);}
 /* OPEN-SPELL-TARGET-BOLT-LOCKS-70 (aw_security.c sets them; NULL: none): as bolt SLOT leaves, the first lock along its
@@ -284,7 +322,12 @@ int AW_CastOn(edict_t *caster,edict_t *target,int row){
             if(caster!=sv_player && !AW_MwscriptActorOf(caster,NULL))continue;   /* an object: nothing to change */
             on=caster==sv_player?NULL:caster;
         }else on=target;
-        if(AW_MwscriptLandFrom(caster,on,pick,pm,k,range,row,-1)>0)hits++;   /* an actor caster: its Absorb gains */
+        {   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: a Touch or Target landing at once bursts around the one it reached */
+            edict_t *struck=on?on:sv_player;vec3_t at;
+            if(struck)VectorCopy(struck->v.origin,at);
+            if(AW_MwscriptLandFrom(caster,on,pick,pm,k,range,row,-1)>0)hits++;   /* an actor caster: its Absorb gains */
+            if(range!=AW_RANGE_SELF && struck)burst(caster,struck,at,pick,pm,k,range,row,-1);
+        }
     }
     landed+=(unsigned long)hits;
     return hits;
@@ -324,7 +367,11 @@ int AW_CastActorRelease(edict_t *caster,edict_t *target,int row,float reach){
         vec3_t d;float gap;
         VectorSubtract(t->v.origin,caster->v.origin,d);d[2]=0;
         gap=(float)Length(d)-caster->v.maxs[0]-t->v.maxs[0];
-        if(gap<=reach){if(AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row,-1)>0)landed++;}
+        if(gap<=reach){
+            vec3_t at;VectorCopy(t->v.origin,at);
+            if(AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row,-1)>0)landed++;
+            burst(caster,t,at,e,m,n,AW_RANGE_TOUCH,row,-1);   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 */
+        }
         else if(t==sv_player && Cvar_VariableValue("aw_combat_readout"))   /* FIGHTALL-ALLY-IN-LINE-STALL-74 */
             Con_Printf("Combat: %s's touch spell misses you: gap %.0f, its reach %.0f\n",
                        caster->v.netname?pr_strings+caster->v.netname:"an actor",(double)gap,(double)reach);
@@ -357,7 +404,12 @@ int AW_CastScripted(edict_t *caster,edict_t *target,int row){
     }
     /* an object: no actor, so nothing of Self; Touch on the target, Target as a bolt from the object (OpCast 1297-1305) */
     ranges=AW_CastRanges(e,n);
-    if(ranges&(1<<AW_RANGE_TOUCH)){if(AW_MwscriptLand(target,e,m,n,AW_RANGE_TOUCH,row)>0)landed++;hits++;}
+    if(ranges&(1<<AW_RANGE_TOUCH)){
+        vec3_t at;VectorCopy(t->v.origin,at);
+        if(AW_MwscriptLand(target,e,m,n,AW_RANGE_TOUCH,row)>0)landed++;
+        burst(NULL,t,at,e,m,n,AW_RANGE_TOUCH,row,-1);   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: no actor casts it */
+        hits++;
+    }
     if(ranges&(1<<AW_RANGE_TARGET)){
         aw_spell_effect_t pick[AW_MADE_EFFECTS];aw_mgef_t pm[AW_MADE_EFFECTS];int k=0;vec3_t from;
         for(i=0;i<n;i++)if(e[i].range==AW_RANGE_TARGET){pick[k]=e[i];pm[k]=m[i];k++;}
@@ -554,13 +606,21 @@ static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_
     }
     if(ranges&(1<<AW_RANGE_TOUCH)){
         if(gone){}
-        else if(target){if(AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,src,use_cost)>0)landed++;}
+        else if(target){
+            vec3_t at;VectorCopy(target->v.origin,at);
+            if(AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,src,use_cost)>0)landed++;
+            burst(sv_player,target,at,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,src,use_cost);   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 */
+        }
         else if(bolt)touch_effects(mg->e,mg->m,mg->n,src,use_cost);
         if(bolt)AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TOUCH),AW_RANGE_TOUCH,0,0);
     }
     if(ranges&(1<<AW_RANGE_TARGET)){
         if(bolt){if(!gone)launch_effects(mg->e,mg->m,mg->n,src,use_cost);AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
-        else if(!gone && target && AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,src,use_cost)>0)landed++;
+        else if(!gone && target){   /* a strike's Target effects land at once (OpenMW cast(item) 309-310, no bolt) */
+            vec3_t at;VectorCopy(target->v.origin,at);
+            if(AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,src,use_cost)>0)landed++;
+            burst(sv_player,target,at,mg->e,mg->m,mg->n,AW_RANGE_TARGET,src,use_cost);
+        }
     }
     if(gone && (ranges&((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET))))vanish_held++;
     return 1;
@@ -650,8 +710,13 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
         k=AW_EffectsItemSource(NULL,item);
         AW_MwscriptLand(attacker,mg.e,mg.m,mg.n,AW_RANGE_SELF,k);
         if(victim==sv_player && god)return;
-        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,k,cost);   /* its Absorb gains */
-        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TARGET,k,cost);
+        {   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: each range's area effects burst around the one struck */
+            vec3_t at;VectorCopy(victim->v.origin,at);
+            AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,k,cost);   /* its Absorb gains */
+            burst(attacker,victim,at,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,k,cost);
+            AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TARGET,k,cost);
+            burst(attacker,victim,at,mg.e,mg.m,mg.n,AW_RANGE_TARGET,k,cost);
+        }
     }
 }
 /* ENCHANTING-61 (aw_combat.c aw_combat_shot_enchant): the round of SHOOTER's shot struck VICTIM: the player's round by
@@ -661,8 +726,9 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
  * (248-250: the charge is for When Used, and When Strikes not from a projectile); the player's Enchant has its
  * Enchant_CastOnStrike use (293-297); every effect lands on the one struck, its Self effects too (299-300), its Touch
  * and Target (304-310), each with its hit look and sound (AW_MwscriptLandFrom). God mode: the player struck takes no
- * harm from it, as from the blow. Not here: the area burst of an area effect on the others near the hit, and a round
- * that hits a wall (projectileHit casts there too, for its area effects). */
+ * harm from it, as from the blow. Since v0.0.76 (MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76) each range's area effects burst
+ * around the one struck (burst: explodeSpell from inflict, its Self range too, as the round's inflict(mTarget, Self)).
+ * Not here: a round that hits a wall (projectileHit casts there too, for its area effects). */
 static unsigned long shot_strikes;
 static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int item){
     item_magic_t mg;aw_actor_t *a;int k,cost;edict_t *on;
@@ -686,9 +752,12 @@ static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int ite
     shot_strikes++;
     on=victim==sv_player?NULL:victim;
     {   /* the round's own source (MAGIC-STAT-EFFECTS-IN-RULES-72): a second round of the kind renews its effects */
-        int src=AW_EffectsItemSource(id,item);
-        for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)
+        int src=AW_EffectsItemSource(id,item);vec3_t at;
+        VectorCopy(victim->v.origin,at);
+        for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++){
             if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,src,cost)>0)landed++;
+            burst(shooter,victim,at,mg.e,mg.m,mg.n,k,src,cost);   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 */
+        }
     }
 }
 /* Constant Effect: each equipment slot's worn item; a changed slot's effects go (undone) and the new item's land, each
@@ -1148,6 +1217,9 @@ static void spell_command(int A){
         if(npc_spent || AW_ChargeCount())   /* ENCHANTING-61 */
             Con_Printf("Other actors' items: %d partly spent charges kept, %lu strikes short of charge\n",AW_ChargeCount(),npc_spent);
         if(shot_strikes)Con_Printf("Enchanted rounds: %lu cast on the one they struck\n",shot_strikes);   /* ENCHANTING-61 */
+        /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: the area bursts of strikes, rounds, Touch casts and landings at once */
+        Con_Printf("Area bursts (a strike, a round, a Touch, a landing at once): %lu, %lu others in their area reached\n",
+                   bursts,burst_hits);
         if(vanish_held)Con_Printf("Vanish (dbg vanish): %lu touch or target casts landed on no one\n",vanish_held);
         if(paralysed_refused)Con_Printf("Paralysed: %lu scrolls not used from the inventory\n",paralysed_refused);
         /* INVISIBILITY-NEVER-BROKEN-75: the Invisibility an act ended (break_invisibility), and the player's last act */
@@ -1397,7 +1469,11 @@ static int npc_item_cast(edict_t *caster,edict_t *target,const aw_spell_effect_t
         vec3_t d;float gap;
         VectorSubtract(t->v.origin,caster->v.origin,d);d[2]=0;
         gap=(float)Length(d)-caster->v.maxs[0]-t->v.maxs[0];
-        if(gap<=reach && AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,src,cost)>0)landed++;
+        if(gap<=reach){
+            vec3_t at;VectorCopy(t->v.origin,at);
+            if(AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,src,cost)>0)landed++;
+            burst(caster,t,at,e,m,n,AW_RANGE_TOUCH,src,cost);   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 */
+        }
         hits++;
     }
     if((ranges&(1<<AW_RANGE_TARGET)) && !t->free){

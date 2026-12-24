@@ -165,11 +165,31 @@ class _RoomSupportScene(_SupportScene):
     8 units over his floor raises it, an 8-unit one finds the floor) is made again as consecutive shorter probes
     over the same span, top down (8, then 4, then 2 units each): the first segment with a hit gives the support, as
     the long probe's first hit would. Only the bake's fitting reads this; the packaged check traces as before.
-    WHOLE: the room's complete RoomScene (the final contact test, _RoomFitter.contact)."""
+    WHOLE: the room's complete scene (the final contact test, _RoomFitter.contact). A room traced as the engine traces
+    it (chim.placed_clip.RoomTableScene: each placement by its piece table) is traced the same way here, over the
+    brushes near the trace (chim.placed_clip.trace_room); a RoomScene by its stored hulls, as before."""
 
     def __init__(self, original, bounds):
         super().__init__(original, bounds)
         self.whole = original
+        places = getattr(original, 'places', None)
+        self.table_bounds = None
+        if places is not None:
+            place_of = {id(place[1]): place for place in places}
+            self.table_bounds = [(place_of.get(id(brush)), brush, box) for brush, box in bounds]
+
+    def trace(self, start, end):
+        if self.table_bounds is None:
+            return super().trace(start, end)
+        from chim.placed_clip import trace_room
+        shell, places = [], []
+        for place, brush, box in self.table_bounds:
+            if box is None or all(max(start[k], end[k]) >= box[k] and min(start[k], end[k]) <= box[k+2] for k in (0, 1)):
+                if place is None:
+                    shell.append(brush)
+                else:
+                    places.append(place)
+        return trace_room(self, start, end, shell, places)
 
     def floor(self, point, drop):
         # once a probe of this room raised the guard, longer probes go straight to segments (the guard is reached only
@@ -206,20 +226,25 @@ class _RoomSupportScene(_SupportScene):
 
 
 class _RoomFitter(_Fitter):
-    """Support fitting for the residents of CHIM room maps (maps/<room>.chim) on the collision the packaged check
-    measures them on: chim.room_scene.RoomScene, the room map's own world and clip models plus every placement of its
-    room record (the store models)."""
+    """Support fitting for the residents of CHIM room maps (maps/<room>.chim) on the room's collision as the engine
+    traces it: chim.placed_clip.RoomTableScene, the room map's own world and clip models plus every placement of its
+    room record (the store models), each by its piece table (ROOM-TOOLS-TRACE-TURNED-HULL-76)."""
 
     def __init__(self, maps):
         super().__init__(maps)
         self._boxes = {}
         self.hull = lru_cache(maxsize=4)(self._hull)
 
+    @staticmethod
+    def _room_scene(path, hull):
+        """The room map PATH's collision for HULL (0: a point, 1: the standing box), as the engine traces it"""
+        from chim.placed_clip import RoomTableScene
+        return RoomTableScene(path, hull=hull)
+
     def _hull(self, name):
         """The room's standing-hull collision (the converted humanoid box, the resident's own box), for fits()."""
-        from chim.room_scene import RoomScene
         from map_files import map_file
-        whole = RoomScene(map_file(self.maps, name), hull=1)
+        whole = self._room_scene(map_file(self.maps, name), 1)
         boxes = self.boxes(name)
         if len(boxes) != len(whole.brushes):
             return _RoomSupportScene(whole, [(brush, None) for brush in whole.brushes])
@@ -229,10 +254,9 @@ class _RoomFitter(_Fitter):
                                          for brush, box in zip(whole.brushes, boxes)])
 
     def _scene(self, name):
-        from chim.room_scene import RoomScene
         from map_files import map_file
         try:
-            return RoomScene(map_file(self.maps, name), hull=0)
+            return self._room_scene(map_file(self.maps, name), 0)
         except ValueError as error:   # every failure names its unit (the room map)
             raise ValueError(name + '.chim: ' + str(error)) from error
 
@@ -609,9 +633,10 @@ def actor_state_classes(maps, master):
 
 
 def bake_room_ground(maps, jobs=1, master=None):
-    """Fit the ground residents of every CHIM room map in MAPS (maps/<room>.chim) on exactly the collision the
-    packaged check measures (chim.room_scene.RoomScene): the first walkable surface under the resident within the
-    probe (8 units over, 32 under: the headroom bound), the origin 0.25 over it (OpenMW's 1 game unit), every idle sole
+    """Fit the ground residents of every CHIM room map in MAPS (maps/<room>.chim) on the room's collision as the
+    engine traces it (chim.placed_clip.RoomTableScene: each placement by its piece table; a sole is a point, which
+    meets the same surfaces in the packaged check's chim.room_scene.RoomScene): the first walkable surface under the
+    resident within the probe (8 units over, 32 under: the headroom bound), the origin 0.25 over it (OpenMW's 1 game unit), every idle sole
     within the check's -0.5..1.0 on the room's whole collision, else the map bake's offset search for the nearest spot;
     anything else is refused and reported. Residents decided case by case (ROOM_PLACEMENTS) are kept where the game
     data puts them ('authored', marked aw_ground_mode 1) or placed as given ('placements'). With MASTER (the game data's

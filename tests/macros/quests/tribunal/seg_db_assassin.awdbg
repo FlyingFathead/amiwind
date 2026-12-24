@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The assassin dbattackScript placed beside the sleeper fought by dbg fightallhostiles and read dead, his death writing TR_DBAttack 10
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 facing 264 tilt 0 ref 57329 object "active_de_p_bed_04"
+#% expect: journal TR_DBAttack >= 10; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73, stage assassin (a fight stage whose foe a script placed: tools/quest_ladder.py
+# fight_placed). The assassin has no reference of the master: dbattackScript's PlaceAtPC makes one in the run, so the
+# fight is read by his record id, db_assassin1b, on dbg fightallhostiles' enemy line, and his death by waitfor dead.
+# His script's OnDeath writes TR_DBAttack 10 (Tribunal.esm db_assassinScript, at index 0). He may throw his one dart
+# in the fight (NPCs use thrown weapons: engine/aga/src/aw_combat.c); the next stage reads whether it is still his.
+echo ladder assassin: the assassin dbattackScript placed fought by dbg fightallhostiles and read dead, his death writing TR_DBAttack 10
+waitfor hostile timeout 30
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+waitfor dead "db_assassin1b" timeout 30
+waitfor journal TR_DBAttack = 10 timeout 10
+assert health > 0

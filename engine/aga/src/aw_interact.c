@@ -118,6 +118,10 @@ static const char *const stage_words[]={"off","waiting for the game","walking","
                                          "using his own magic for it",
                                          "opening a door in the way","planning or walking the local route"};
 #define IX_LR_APPROACH 32.0f
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the step off a ledge (drop_frame): walking to its top and off it, in the air; the
+ * top and the landing counted reached this near on the level (or passed along the drop) */
+enum {IX_DROP_NONE,IX_DROP_STEP,IX_DROP_AIR};
+#define IX_DROP_OVER 2.0f
 /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: a point more than the player's height above or below him (33.25, the box), and what
  * the slope between gives, is on another floor */
 #define IX_SPOT_FLOOR (2*AW_LR_LEVEL)  /* a way off the grid this long or longer is planned as a local route (aw_localroute.h) */
@@ -259,6 +263,14 @@ static struct {
     double lr_best_at;
     long lr_traces,lr_frames;
     char lr_why[96];
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76 (aw_interact.h AW_InteractDropWanted): the plans to the target take drops (1), the
+     * deepest fall taken (map units) and the landing's box heights; the route followed has a drop (its top's index, -1
+     * none: its top and its landing); the step off it (IX_DROP_*: walking off the ledge, in the air), the top passed
+     * (1), the nearest to the landing on the level so far, where he left the ground and his health then; the drops
+     * taken in the run */
+    int lr_drop,lr_drop_route,lr_falling,lr_drops,lr_at_top;
+    float lr_drop_most,lr_land_lo,lr_land_hi,lr_drop_from[3],lr_drop_to[3],lr_fall_from[3],lr_fall_health,lr_drop_best;
+    char lr_drop_said[224];   /* the last plan with drops that took none: why (the run's end says it) */
     /* DBG-INTERACT-FIND-LADDER-75 (aw_interact.h "the find ladder"): the height line said (1), a step back taken in this
      * run (1), the use key's focus asked where the walk stopped short (1), why the orbit ended (a fixed text, NULL none),
      * the use key's command waiting for its send check (1), and that check's verdict when it dropped the key
@@ -299,6 +311,9 @@ static struct {
     /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: 1 the target has no row of the id table, the map in play's own placement
      * (aw_tpplaces.c AW_TpMapRow: a static); its teleport is dbg tp id ref, its box its record's drawn box */
     int maprow;
+    /* DBG-USE-WHEN-FOCUS-75, the word usable: asked during the walk, the frame of the last ask, how often, and where
+     * the focus was it (found: the walk ended there; at: the eye's distance; walked: the units walked to there) */
+    int usable,usable_asks,usable_found;unsigned long usable_frame;float usable_at,usable_walked;
     /* DBG-INTERACT-FIND-LADDER-75, dbg npcaim (aw_aimpoint.h "the other heights"): 1 when this run may look at a person at
      * the other heights (the command's setting when it started), the height it looks at now (0 the one aim point), the
      * others the face tried */
@@ -374,6 +389,10 @@ int AW_InteractPlaceWords(char *out,int size){
     place_words(p,out,size);
     return 1;
 }
+/* DBG-INTERACT-ROUTES-73 part 2 (aw_interact.h; dbg route play): the last done line's outcome and the count of them */
+static char last_done[80];static unsigned long done_count;
+static void done_said(const char *outcome){Q_snprintf(last_done,sizeof(last_done),"%s",outcome);done_count++;}
+const char *AW_InteractLastDone(unsigned long *count){if(count)*count=done_count;return last_done;}
 static void fail(const char *reason,const char *fmt,...);
 /* DBG-STUCK-TEST-75 (aw_stucktest.c): the walk's last refusal of a point while a walk runs (why the place where it
  * stopped did not count), "" when none runs or none was refused; the STUCK line names it */
@@ -442,6 +461,9 @@ static void route_words(char *out,int size){
         Q_snprintf(out+strlen(out),size-(int)strlen(out),", local route: %d plan%s (%ld probes, %ld frames with the keys "
                    "let go), %d re-plan%s, %d failed approach%s remembered",ix.lr_plans,ix.lr_plans==1?"":"s",
                    ix.lr_traces,ix.lr_frames,ix.lr_replans,ix.lr_replans==1?"":"s",ix.lr_fails,ix.lr_fails==1?"":"es");
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the drops stepped off on the way */
+    if(ix.lr_drops)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d drop%s to a floor below",ix.lr_drops,
+                              ix.lr_drops==1?"":"s");
     if(ix.path && ix.route!=IX_RK_GRID && !ix.grid_used && ix.sidesteps)
         Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d side step%s",ix.sidesteps,ix.sidesteps==1?"":"s");
     /* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the waits for someone in the way */
@@ -469,6 +491,14 @@ static void route_words(char *out,int size){
                    "key's reach %ld, its focus on it from there",(long)ix.stall_at,ix.stall_what,(long)ix.stall_reach);
     /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: a stall at a load door, then its front walked to */
     if(ix.front)Q_snprintf(out+strlen(out),size-(int)strlen(out),", by the door's front after a stall at its side");
+    /* DBG-USE-WHEN-FOCUS-75: the word usable: where the walk ended on the use key's focus, or how often it was asked */
+    if(ix.usable_found)
+        Q_snprintf(out+strlen(out),size-(int)strlen(out),", usable: the use key's focus was it %ld from the eye after "
+                   "%ld units walked (%d ask%s on the way)",(long)ix.usable_at,(long)ix.usable_walked,ix.usable_asks,
+                   ix.usable_asks==1?"":"s");
+    else if(ix.usable)
+        Q_snprintf(out+strlen(out),size-(int)strlen(out),", usable: the use key's focus asked %d time%s on the way, "
+                   "never it before the walk's own end",ix.usable_asks,ix.usable_asks==1?"":"s");
     /* over the map borders: the plans and the maps walked through (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) */
     if(ix.plans>1)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d plans",ix.plans);
     if(ix.crossings)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d map border%s walked over (%s)",ix.crossings,
@@ -494,6 +524,7 @@ static void route_words(char *out,int size){
 static struct {aw_ix_route_t r;int point,next,teleported;} rt;   /* teleported: MSQ-ASSISTED-LANE-75, below */
 static void route_next(void);
 static int use_gate(void);
+static int usable_now(edict_t *p);   /* DBG-USE-WHEN-FOCUS-75, below the stall's ask */
 /* the end of a run: its one done line (OUTCOME "failed: REASON" or what it did), then nothing runs; a route's point
  * reached with more to go: its own line, and the next point walked to from here */
 static void finish(const char *outcome,const char *detail){
@@ -530,6 +561,7 @@ static void finish(const char *outcome,const char *detail){
                 rt.r.points,ix.label,detail,place,run_kind(),route,rt.point+1);
     else say("%s: done: %s: %s %s; at %s; %s; route %s",verb(),outcome,ix.label,detail,place,
              rt.r.points && rt.teleported?"teleport-assisted":run_kind(),route);
+    if(!next)done_said(outcome);   /* DBG-INTERACT-ROUTES-73: the done line just said, for dbg route play */
     ix.stage=IX_OFF;aw_interact_frame=NULL;
     if(aw_use_gate==use_gate)aw_use_gate=NULL;   /* DBG-INTERACT-FIND-LADDER-75: no send check outlives its run */
     AW_PathfindFree();
@@ -573,13 +605,20 @@ static int live_actor(edict_t *e){
     if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))return 0;
     return !AW_ActorIsDead(e);
 }
-/* the placement in this scene's units: 1 when its scene is the one in play */
+/* the placement in this scene's units: 1 when its scene is the one in play. GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: outdoors
+ * the ground in play (aw_pathfind.h AW_PathfindInPlay): the running map's terrain, or a cell whose frame the CHIM
+ * window holds. A type 1 crossing streams the next frame in and the running map keeps its name, so up to v0.0.76-dev1
+ * (the map's terrain alone) the walk to a point past the map's terrain went on as a walk toward another map, which ends
+ * only at a map border it never reached: leg 6 of the main quest's first rung stood on its point and stopped "0 from
+ * it, in the way: nothing", four tries, at map vf0930, Exterior, cell -1,-6 (Ascadian Isles Region), local -387 1939
+ * 97, global -5647 -45490 389, facing N 000, tilt 0 (vf0930's terrain ends 44 short of the point; cell -1,-6 is the
+ * frame vf0931, streamed in by the crossing before it) */
 static int here(float *local){
     if(ix.map[0]){
         if(strcmp(ix.map,sv.name))return 0;
         VectorCopy(ix.point,local);return 1;
     }
-    return AW_SourceToWorld(sv.name,ix.point,local) && AW_WorldContains(sv.name,local);
+    return AW_SourceToWorld(sv.name,ix.point,local) && AW_PathfindInPlay(local);
 }
 /* the being's live edict: the one with its reference, else the nearest with its id within 2048 units of its place */
 static edict_t *being_now(const float *near){
@@ -636,10 +675,10 @@ static int measure_by(int placed,const float *point,float *lo,float *hi){
  * row's box, the one the use key tests for it (aw_scene.c AW_SceneLoadDoorBox, door_hit); before, its placed point, and
  * outside Andrano Ancestral Tomb the doorway held the walk 42 from that point (the reach less its margin is 40) while
  * the use key took the door 50 from it, so auto gave way to the teleport. */
-enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_MAP,IX_BOX_KINDS};
+enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_MAP,IX_BOX_LEAF,IX_BOX_KINDS};
 static const char *const box_words[IX_BOX_KINDS]={"no box","the use key's own box","its room placement",
                                                   "its drawn model","its load door's use box",
-                                                  "its map placement's drawn box"};
+                                                  "its map placement's drawn box","its leaf as it stands now"};
 static edict_t *own_box(void);
 static int measure(const float *point){
     float lo[3],hi[3];unsigned long other=AW_InteractRefOther(ix.reference);edict_t *brush;int k;
@@ -652,7 +691,12 @@ static int measure(const float *point){
         for(k=0;k<3;k++){lo[k]=brush->v.absmin[k]+1;hi[k]=brush->v.absmax[k]-1;}
         AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);ix.box_from=IX_BOX_FOCUS;
     }else
-    if(AW_PlacedBoxRef((unsigned)ix.reference,ix.box_centre,ix.box_axis) ||
+    /* DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: a hinged door by its leaf as it stands now (aw_hinged_door.c
+     * AW_HingedDoorBox), the shape the use key's own trace meets, before its room placement's box: the square round
+     * its hinge that holds every pose, on both sides of the doorway */
+    if(AW_HingedDoorBox((unsigned)ix.reference,ix.box_centre,ix.box_axis) ||
+       (other!=ix.reference && AW_HingedDoorBox((unsigned)other,ix.box_centre,ix.box_axis)))ix.box_from=IX_BOX_LEAF;
+    else if(AW_PlacedBoxRef((unsigned)ix.reference,ix.box_centre,ix.box_axis) ||
        (other!=ix.reference && AW_PlacedBoxRef((unsigned)other,ix.box_centre,ix.box_axis)))ix.box_from=IX_BOX_FOCUS;
     else if(AW_SceneLoadDoorBox((unsigned)ix.reference,lo,hi) ||
             (other!=ix.reference && AW_SceneLoadDoorBox((unsigned)other,lo,hi)))ix.box_from=IX_BOX_DOOR;
@@ -662,7 +706,7 @@ static int measure(const float *point){
      * last: its record's drawn box (aw_tpplaces.c AW_TpMapBox) */
     else if(ix.maprow && AW_TpMapBox(ix.reference,lo,hi))ix.box_from=IX_BOX_MAP;
     else return 0;
-    if(ix.box_from!=IX_BOX_FOCUS)AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);
+    if(ix.box_from!=IX_BOX_FOCUS && ix.box_from!=IX_BOX_LEAF)AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);
     AW_BoxBounds(ix.box_centre,(const float (*)[3])ix.box_axis,ix.lo,ix.hi);   /* the aim tries' upright box */
     AW_BoxExtent((const float (*)[3])ix.box_axis,&ix.box_half,NULL);
     return 1;
@@ -828,8 +872,8 @@ static void no_stand(edict_t *p){
     }
     if(ix.use)unreachable_from(p,eye,"no place on this level within the use reach");
     fail("out of reach","its aim point is %ld %s the eye: no place on this level is within the use reach %ld of it with "
-         "the view tilted at most %d down or %d up (%s)",by<0?-by:by,by<0?"below":"above",(long)use_reach(),
-         AW_IX_TILT_DOWN,AW_IX_TILT_UP,band);
+         "the view tilted at most %d down or %d up (%s)%s",by<0?-by:by,by<0?"below":"above",(long)use_reach(),
+         AW_IX_TILT_DOWN,AW_IX_TILT_UP,band,ix.lr_drop_said);   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the drops' why */
 }
 /* the box's look ahead at a stall: its move IX_AHEAD units toward TO on the level (walk_blocker, door_next); 0 when TO
  * is overhead or underfoot */
@@ -857,11 +901,26 @@ static void way_door_words(const aw_hinged_way_t *w,char *out,int size){
     AW_InteractDoorWords(&d,out,size);
 }
 /* what the player's box meets right ahead on the way to TO (the walk's stall): a hinged door by its name, reference,
- * pose and lock (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74), never as the map; else the map or the entity */
+ * pose and lock (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74), never as the map; else the map or the entity.
+ * GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: a box that sweeps ahead clear is stopped by the ground: judged by the player's own
+ * step rule (aw_pathfind.c AW_PathfindWayAhead) and named (aw_interact.h AW_InteractGroundWords: a slope too steep to
+ * walk, a step too high, a drop, water, the ground not loaded), the map or a shape met a step up by name; only a way
+ * that rule walks is "nothing in the box's way" */
 static const char *walk_blocker(edict_t *p,const float *to){
-    static char door[192];vec3_t end;trace_t t;edict_t *e;aw_hinged_way_t w;
+    static char door[192],ground[128];vec3_t end;trace_t t;edict_t *e;aw_hinged_way_t w;int kind,blocker;
+    const char *words;char name[96];
     if(!box_ahead(p,to,end,&t))return "nothing (it is overhead or underfoot)";
-    if(t.fraction>=1)return "nothing in the box's way (a step too high, a slope, or the controls held)";
+    if(t.fraction>=1){
+        kind=AW_PathfindWayAhead(p,to,IX_AHEAD,&blocker);
+        if((words=AW_InteractGroundWords(kind))!=NULL)return words;
+        if(kind==AW_LR_SOLID){
+            AW_PathfindBlockerName(blocker,name,(int)sizeof(name));
+            Q_snprintf(ground,sizeof(ground),"%s, met a step up on the ground ahead",name);
+            return ground;
+        }
+        return "nothing in the box's way, and the ground ahead walkable by the player's step rule (the controls held, "
+               "or someone moving)";
+    }
     if(door_in_way(p,end,&t,&w)){way_door_words(&w,door,(int)sizeof(door));return door;}
     e=t.ent;
     if(!e || e==sv.edicts)return "the map (a wall or a fixed shape)";
@@ -1391,6 +1450,11 @@ static void lr_words(const aw_lr_search_t *s,int st,char *out,int size){
                s->traces,s->expanded,s->stood);
     for(k=1;k<AW_LR_KINDS;k++)
         if(s->closed[k])Q_snprintf(out+strlen(out),size-(int)strlen(out)," %s %ld",AW_LocalKindName(k),s->closed[k]);
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: its drops */
+    if(s->drop_most>0)Q_snprintf(out+strlen(out),size-(int)strlen(out),"; drops of at most %ld: %ld open%s",
+                                 (long)s->drop_most,s->drop_steps,s->fall_least>0?"":", none too deep");
+    if(s->drop_most>0 && s->fall_least>0)Q_snprintf(out+strlen(out),size-(int)strlen(out),", the shallowest too deep %ld",
+                                                    (long)(s->fall_least+.5f));
     if(s->blocker_n)Q_snprintf(out+strlen(out),size-(int)strlen(out),"; met:");
     for(k=0;k<s->blocker_n;k++){
         AW_PathfindBlockerName(s->blockers[k],name,sizeof(name));
@@ -1421,7 +1485,89 @@ static void lr_start(edict_t *p,const float *goal,int level,float reach,int end,
     if(!ix.lr_used || ix.lr_end!=end || fabs(goal[0]-ix.lr_goal[0])+fabs(goal[1]-ix.lr_goal[1])>1)ix.lr_stalls=0;
     VectorCopy(goal,ix.lr_goal);ix.lr_level=level;ix.lr_reach=reach;ix.lr_end=end;ix.lr_k=0;
     Q_snprintf(ix.lr_why,sizeof(ix.lr_why),"%s",why);
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: its plans' drops (lr_target), none to a grid point; a fall no landing survives:
+     * every drop probed and refused, so the plan's end names the shallowest */
+    if(end!=LR_END_TARGET)ix.lr_drop=0;
+    ix.lr_drop_route=-1;ix.lr_falling=IX_DROP_NONE;
+    AW_PathfindLocalDrops(ix.lr_drop?ix.lr_drop_most>0?ix.lr_drop_most:0.01f:0,AW_LR_FALL_LOOK,ix.lr_land_lo,
+                          ix.lr_land_hi);
     lr_plan(p);
+}
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76 (aw_interact.h AW_InteractDropMost): the health a landing from HEIGHT original units
+ * costs the player now, by aw_move.c player_fall's own rule (AW_MoveFallLoss from his Acrobatics, the Jump effect and
+ * his fatigue: fFallDamageDistanceMin and the Acrobatics rule of OpenMW apps/openmw/mwmechanics/character.cpp) */
+static float drop_loss(void *ctx,float height){
+    const aw_move_inputs_t *in=(const aw_move_inputs_t *)ctx;
+    return AW_MoveFallLoss(height,in->acrobatics,in->jump,in->fatigue,in->fatigue_max,NULL);
+}
+/* no fall damage in god mode (aw_move.c player_fall) */
+static int no_fall_damage(edict_t *p){return ((int)p->v.flags&FL_GODMODE)!=0;}
+/* whether the plans to GOAL take drops: a path run's target in this scene (not toward another map, not a window's
+ * end) that no place on his floor can use and that lies below (aw_interact.h AW_InteractDropWanted), the floor it is
+ * used from in *LO *HI as the box's middle stands on it (AW_InteractDropWindow from the eye's height over it); a point
+ * (dbg goto point) once it was reached on the level on another floor (spot_frame), more than a step below, within a
+ * step of its height; never past the run's AW_IX_DROPS_MAX */
+static int drop_wanted(edict_t *p,const float *goal,float *lo,float *hi){
+    float eye[3],over,eye_lo,eye_hi;
+    if(!ix.path || ix.far || ix.window || ix.lr_drops>=AW_IX_DROPS_MAX)return 0;
+    if(ix.spot){
+        if(!ix.lr_floor || !(goal[2]<p->v.origin[2]-AW_LR_STEP_HEIGHT))return 0;
+        *lo=goal[2]-AW_LR_STEP_HEIGHT;*hi=goal[2]+AW_LR_STEP_HEIGHT;
+        return 1;
+    }
+    eye_of(p,eye);
+    if(!AW_InteractDropWanted(ix.half,ix.aim[2]-eye[2],use_reach(),stop_distance()))return 0;
+    if(!AW_InteractDropWindow(0,!ix.being && ix.measured?ix.lo[2]:ix.aim[2],!ix.being && ix.measured?ix.hi[2]:ix.aim[2],
+                              use_reach(),stop_distance(),&eye_lo,&eye_hi))return 0;
+    over=eye[2]-p->v.origin[2];
+    *lo=eye_lo-over;*hi=eye_hi-over;
+    return 1;
+}
+/* the drops of the plans to GOAL (drop_wanted): the deepest fall he survives now with his health (AW_IX_DROP_SPARE
+ * left; no limit to AW_LR_FALL_LOOK in god mode), said */
+static void drop_setup(edict_t *p,const float *goal){
+    aw_move_inputs_t in;float lo,hi,eye[3];char band[224];int god=no_fall_damage(p);
+    ix.lr_drop=drop_wanted(p,goal,&lo,&hi);
+    if(!ix.lr_drop)return;
+    AW_MovePlayerInputs(&in);
+    ix.lr_land_lo=lo;ix.lr_land_hi=hi;
+    ix.lr_drop_most=AW_InteractDropMost(god?NULL:drop_loss,&in,AW_ActorHealth(p),AW_LR_FALL_LOOK/AW_MOVE_UNIT_SCALE)*
+                    AW_MOVE_UNIT_SCALE;
+    eye_of(p,eye);
+    if(ix.spot)Q_snprintf(band,sizeof(band),"the point is %ld below him on another floor",
+                          (long)(p->v.origin[2]-goal[2]+.5f));
+    else AW_InteractBandWords(ix.half,ix.aim[2]-eye[2],use_reach(),stop_distance(),band,(int)sizeof(band));
+    say("%s: path: %s: the local route takes drops, stepping off a ledge as the player does, to the floor where the "
+        "box's middle stands at %ld to %ld (he stands at %ld); a fall of at most %ld (%ld of the original's): %s",verb(),
+        band,(long)lo,(long)hi,(long)p->v.origin[2],(long)ix.lr_drop_most,(long)(ix.lr_drop_most/AW_MOVE_UNIT_SCALE),
+        god?"no fall damage in god mode":ix.lr_drop_most>0?"the deepest whose landing leaves him at least 1 health":
+        "no landing leaves him 1 health");
+    if(!god)say("%s: path: his health %ld, Acrobatics %ld, the Jump effect %ld, fatigue %ld of %ld (the game's fall rule)",
+                verb(),(long)AW_ActorHealth(p),(long)in.acrobatics,(long)in.jump,(long)in.fatigue,(long)in.fatigue_max);
+}
+/* the health a fall of HEIGHT map units costs him now (0 in god mode) */
+static float drop_cost(edict_t *p,float height){
+    aw_move_inputs_t in;
+    if(no_fall_damage(p) || !(height>0))return 0;
+    AW_MovePlayerInputs(&in);
+    return drop_loss(&in,height/AW_MOVE_UNIT_SCALE);
+}
+/* INTERACT-WAISTWORKS-DOOR-NO-WAY-76: how near on the level the local route to the run's target ends. A measured
+ * object's box (its goal: a load door's use box's middle, plan_route, else its point nearest the eye): within the use
+ * reach less its margin at the height of that point over the eye (aw_interact.h AW_InteractLocalReach, at least the
+ * walk's stop), the reach the use itself measures, so within it of the box too; the walk on from there is the WALK
+ * stage's (a good place, or stalled within the reach with a clear line, or its focus). A stalled walk (local_stall
+ * from the WALK stage) keeps the walk's stop: a way round what is in its line. A person or creature, an unmeasured
+ * target: the walk's stop; a point: a route point's reach; toward another map or past a window: twice the least
+ * reach. Up to this fix (since 548ca76b9) a measured box's was the stop too: the Lower Waistworks door's use box lies
+ * 34.8 behind where its doorway stops the player's box, and no lattice had a place within 32 of it */
+static float lr_target_reach(edict_t *p){
+    float eye[3];
+    if(ix.spot)return AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
+    if(ix.far || ix.window)return AW_PF_REACH_MIN*2;
+    if(ix.being || !ix.measured || ix.stage==IX_WALK)return stop_distance();
+    eye_of(p,eye);
+    return AW_InteractLocalReach(ix.aim[2]-eye[2],use_reach(),stop_distance());
 }
 /* to the run's target: plan_route's goal (a door's use box, a person's feet, a window's end), else the aim point; a
  * point given (dbg goto point) is the box's middle there, as the HUD gives the player's place, and its height counts
@@ -1433,8 +1579,8 @@ static void lr_target(edict_t *p,const char *why){
     if(!ix.spot)goal[2]-=p->v.mins[2];
     /* a point's height counts once it was reached on another floor (spot_frame); before that the reach on the level
      * decides, as the walk judges it (a point typed a little off the ground's height is still reached) */
-    lr_start(p,goal,ix.spot && ix.lr_floor,ix.spot?AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime):
-             ix.far || ix.window?AW_PF_REACH_MIN*2:stop_distance(),LR_END_TARGET,why);
+    drop_setup(p,goal);   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76 */
+    lr_start(p,goal,ix.spot && ix.lr_floor,lr_target_reach(p),LR_END_TARGET,why);
 }
 /* to the grid route's point LEG (its way off the grid, or a stalled stretch of it) */
 static void lr_leg(edict_t *p,const char *why){
@@ -1465,6 +1611,23 @@ static int grid_back(edict_t *p){
     return 1;
 }
 static void lr_planned(edict_t *p,int st);
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76: a plan with drops that found none it survives: the shallowest refused and what its
+ * landing would cost ("" none refused) */
+static const char *drop_refused(edict_t *p,const aw_lr_search_t *s){
+    static char out[224];float cost;
+    out[0]=0;
+    if(!ix.lr_drop || !(s->fall_least>0))return out;
+    cost=drop_cost(p,s->fall_least);
+    if(no_fall_damage(p))
+        Q_snprintf(out,sizeof(out),"; refused: the way down by a drop of %ld, the shallowest found, deeper than the %ld a "
+                   "drop's floor is looked for",(long)(s->fall_least+.5f),(long)AW_LR_FALL_LOOK);
+    else
+        Q_snprintf(out,sizeof(out),"; refused: the way down by a drop of %ld (%ld of the original's), the shallowest "
+                   "found: its landing would cost %ld of his %ld health, and a fall of %ld at most leaves him 1",
+                   (long)(s->fall_least+.5f),(long)(s->fall_least/AW_MOVE_UNIT_SCALE+.5f),(long)(cost+.5f),
+                   (long)AW_ActorHealth(p),(long)ix.lr_drop_most);
+    return out;
+}
 /* a plan's end: the grid weighed, the next lattice, the route followed */
 static void lr_planned(edict_t *p,int st){
     const aw_lr_search_t *s=AW_PathfindLocal();char words[448],to[48];
@@ -1479,10 +1642,13 @@ static void lr_planned(edict_t *p,int st){
         (long)ix.lr_goal[0],(long)ix.lr_goal[1],(long)ix.lr_goal[2],(long)s->start_left,(long)s->reach,
         ix.lr_level?", its height counted":"",words);
     if(ix.lr_grid_estimate>0){
-        /* the grid against the checked way, both over the whole way left (aw_localroute.h AW_LocalPreferGrid) */
-        int grid=st==AW_LR_NONE || AW_LocalPreferGrid(s->length,s->left,ix.lr_grid_estimate);
+        /* the grid against the checked way, both over the whole way left (aw_localroute.h AW_LocalPreferGrid).
+         * GOTO-NO-DROP-TO-LOWER-FLOOR-76: a plan with drops is not weighed: the grid route ends on a floor that cannot
+         * use the target either (floor_grid keeps it when its last floor can), so only no way here takes it */
+        int grid=st==AW_LR_NONE || (!ix.lr_drop && AW_LocalPreferGrid(s->length,s->left,ix.lr_grid_estimate));
         say("%s: path: the grid route, %ld by estimate (to its first point, along it, on to the target), against %s: "
-            "the %s",verb(),(long)ix.lr_grid_estimate,st==AW_LR_NONE?"no way found here off it":"the checked way",
+            "the %s",verb(),(long)ix.lr_grid_estimate,st==AW_LR_NONE?"no way found here off it":ix.lr_drop?
+            "the checked way down by drops (its last point's floor cannot use it either)":"the checked way",
             grid?"grid route":"local route");
         if(grid){ix.lr_searching=0;grid_go(p);return;}
         /* the local route instead: the grid plan's totals taken back */
@@ -1505,13 +1671,31 @@ static void lr_planned(edict_t *p,int st){
         }
         else if(grid_back(p))return;
         lr_blocked(p,"no way to %s within the local route's lattices (the widest %d by %d points %ld apart, %ld units "
-                   "a side) round local %ld %ld %ld: %s",to,s->size,s->size,(long)s->step,(long)AW_LocalSearchSpan(s),
-                   (long)(s->ox+AW_LocalSearchSpan(s)*.5f),(long)(s->oy+AW_LocalSearchSpan(s)*.5f),(long)s->z0,words);
+                   "a side) round local %ld %ld %ld: %s%s",to,s->size,s->size,(long)s->step,(long)AW_LocalSearchSpan(s),
+                   (long)(s->ox+AW_LocalSearchSpan(s)*.5f),(long)(s->oy+AW_LocalSearchSpan(s)*.5f),(long)s->z0,words,
+                   drop_refused(p,s));
         return;
     }
     AW_PathfindLocalTake();
     ix.lr_searching=0;ix.lr_ahead=0;ix.lr_seg=0;ix.lr_partial=st==AW_LR_PARTIAL;ix.lr_k=0;
     ix.lr_best_along=0;ix.lr_best_at=realtime;
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the route's drop, walked by drop_frame */
+    ix.lr_drop_route=AW_PathfindLocalDrop(ix.lr_drop_from,ix.lr_drop_to);ix.lr_falling=IX_DROP_NONE;ix.lr_at_top=0;
+    if(ix.lr_drop && ix.lr_drop_route<0){
+        const char *why=drop_refused(p,s);
+        Q_snprintf(ix.lr_drop_said,sizeof(ix.lr_drop_said),"%s",why[0]?why:
+                   "; no drop to the floor it is used from within the local route's lattice from here");
+    }
+    if(ix.lr_drop_route>=0){
+        float down=ix.lr_drop_from[2]-ix.lr_drop_to[2],cost=drop_cost(p,down);
+        ix.lr_drop_said[0]=0;
+        say("%s: path: the drop: from local %ld %ld %ld to local %ld %ld %ld, %ld down (%ld of the original's), after %d "
+            "point%s of the route: its landing costs %s%ld of his %ld health; then planned on from where he lands",verb(),
+            (long)ix.lr_drop_from[0],(long)ix.lr_drop_from[1],(long)ix.lr_drop_from[2],(long)ix.lr_drop_to[0],
+            (long)ix.lr_drop_to[1],(long)ix.lr_drop_to[2],(long)(down+.5f),(long)(down/AW_MOVE_UNIT_SCALE+.5f),
+            ix.lr_drop_route,ix.lr_drop_route==1?"":"s",no_fall_damage(p)?"nothing in god mode, ":"",
+            (long)(cost+.5f),(long)AW_ActorHealth(p));
+    }
     lr_walk_again();run_key();
 }
 /* the route's end reached: the next plan (part of the way), the grid route's point, or the target's last stretch */
@@ -1556,6 +1740,95 @@ static int local_stall(edict_t *p,const float *to,const char *what,int being){
     lr_target(p,"a stalled walk");
     return 1;
 }
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the route's drop (aw_localroute.h DROPS), walked as the player steps off a ledge, by
+ * his forward key and his view only (no teleport, no levitation, nothing but the keys): from the route's way to the
+ * drop's top (local_frame follows it no further), the view level on the top, then on the landing past it; off the
+ * ground the key held until he is over the landing (IX_DROP_OVER on the level, or past it along the drop), then let go
+ * (no air control left: he falls straight down); on the ground again more than a step lower he has landed: said with
+ * the height and his health before and after, and the next plan from where he landed (lr_target, its drops weighed
+ * again with the health he has now). A step down within a step's height is no drop: the walk to the landing goes on.
+ * No nearer to the landing for AW_IX_STALL_SECONDS on the ground: that approach remembered as failed and planned again
+ * from here (blocked once the stalls are spent). 1 when it took the frame */
+static float drop_side(edict_t *p,const float *at){   /* where he is past AT along the drop (from its top on) */
+    float dx=ix.lr_drop_to[0]-ix.lr_drop_from[0],dy=ix.lr_drop_to[1]-ix.lr_drop_from[1],len=(float)sqrt(dx*dx+dy*dy);
+    if(len<1e-3f)return 0;
+    return ((p->v.origin[0]-at[0])*dx+(p->v.origin[1]-at[1])*dy)/len;
+}
+static int drop_frame(edict_t *p,usercmd_t *cmd){
+    aw_body_t body;float to[3],left,down,after;char place[256];
+    if(ix.lr_falling==IX_DROP_NONE)return 0;
+    AW_BodyStateOf(p,&body,0);
+    cmd->forwardmove=0;cmd->sidemove=0;cmd->upmove=0;
+    if(ix.lr_falling==IX_DROP_STEP && !body.onground){   /* off the ledge */
+        ix.lr_falling=IX_DROP_AIR;
+        VectorCopy(p->v.origin,ix.lr_fall_from);ix.lr_fall_health=AW_ActorHealth(p);
+        place_words(p,place,sizeof(place));
+        say("%s: path: stepped off the ledge %ld from the drop's top on the level, %ld over its landing; at %s",verb(),
+            (long)flat_to(p,ix.lr_drop_from),(long)(p->v.origin[2]-ix.lr_drop_to[2]),place);
+    }
+    if(ix.lr_falling==IX_DROP_AIR){
+        if(!body.onground){   /* in the air: on toward the landing until over it */
+            ix.lr_best_at=realtime;
+            if(flat_to(p,ix.lr_drop_to)>IX_DROP_OVER && drop_side(p,ix.lr_drop_to)<0){
+                face_way(p,ix.lr_drop_to);cmd->forwardmove=walk_speed();
+            }
+            return 1;
+        }
+        down=ix.lr_fall_from[2]-p->v.origin[2];
+        if(down<=AW_LR_STEP_HEIGHT){ix.lr_falling=IX_DROP_STEP;return 1;}   /* a step down, no drop: on to the landing */
+        ix.lr_drops++;ix.lr_falling=IX_DROP_NONE;ix.lr_drop_route=-1;
+        after=AW_ActorHealth(p);
+        place_words(p,place,sizeof(place));
+        say("%s: path: landed %ld below where he stepped off (%ld of the original's), %ld from the landing planned on the "
+            "level and %ld %s it, health %ld to %ld%s; drop %d of at most %d a run; at %s; planned on from here",verb(),
+            (long)(down+.5f),(long)(down/AW_MOVE_UNIT_SCALE+.5f),(long)flat_to(p,ix.lr_drop_to),
+            (long)(fabs(p->v.origin[2]-ix.lr_drop_to[2])+.5f),p->v.origin[2]<ix.lr_drop_to[2]?"below":"above",
+            (long)ix.lr_fall_health,(long)after,no_fall_damage(p)?" (god mode: no fall damage)":"",ix.lr_drops,
+            AW_IX_DROPS_MAX,place);
+        lr_walk_again();
+        lr_target(p,"from where he landed");
+        return 1;
+    }
+    /* on the ground, walking off: to the top, then over the edge toward the landing */
+    if(!ix.lr_at_top && (flat_to(p,ix.lr_drop_from)<=IX_DROP_OVER || drop_side(p,ix.lr_drop_from)>=0))ix.lr_at_top=1;
+    {const float *on=ix.lr_at_top?ix.lr_drop_to:ix.lr_drop_from;VectorCopy(on,to);}
+    left=flat_to(p,ix.lr_drop_to);
+    if(left<ix.lr_drop_best-AW_PF_PASSED){ix.lr_drop_best=left;ix.lr_best_at=realtime;}
+    if(realtime-ix.lr_best_at>AW_IX_STALL_SECONDS || (ix.lr_at_top && (left<=IX_DROP_OVER ||
+                                                                      drop_side(p,ix.lr_drop_to)>=0))){
+        /* he does not leave the ground there: what holds him is in the way, or the floor goes on */
+        float dir[2];
+        place_words(p,place,sizeof(place));
+        ix.lr_falling=IX_DROP_NONE;ix.lr_drop_route=-1;ix.lr_best_at=realtime;
+        dir[0]=ix.lr_drop_to[0]-p->v.origin[0];dir[1]=ix.lr_drop_to[1]-p->v.origin[1];
+        {float len=(float)sqrt(dir[0]*dir[0]+dir[1]*dir[1]);if(len>1e-3f){dir[0]/=len;dir[1]/=len;}}
+        if(ix.lr_stalls>=AW_LR_REPLANS){
+            lr_blocked(p,"the step off the ledge toward local %ld %ld %ld did not leave the ground (%ld from its landing "
+                       "on the level, after %d stall%s); at %s",(long)ix.lr_drop_to[0],(long)ix.lr_drop_to[1],
+                       (long)ix.lr_drop_to[2],(long)left,ix.lr_stalls,ix.lr_stalls==1?"":"s",place);
+            return 1;
+        }
+        AW_PathfindFailAdd(p->v.origin,dir,0);ix.lr_fails++;ix.lr_stalls++;ix.lr_replans++;
+        say("%s: path: the step off the ledge did not leave the ground, %ld from its landing on the level: this approach "
+            "remembered as failed, planned again from here (stall %d of %d); at %s",verb(),(long)left,ix.lr_stalls,
+            AW_LR_REPLANS,place);
+        lr_walk_again();
+        lr_target(p,"the step off the ledge did not leave the ground");
+        return 1;
+    }
+    face_way(p,to);cmd->forwardmove=walk_speed();
+    return 1;
+}
+/* the route followed as far as its drop's top (drop_frame then): its points up to it */
+static void drop_begin(edict_t *p){
+    char place[256];
+    ix.lr_falling=IX_DROP_STEP;ix.lr_at_top=0;ix.lr_drop_best=flat_to(p,ix.lr_drop_to);ix.lr_best_at=realtime;
+    place_words(p,place,sizeof(place));
+    say("%s: path: at the drop's top, local %ld %ld %ld (%ld from it on the level): walking off the ledge toward its "
+        "landing at local %ld %ld %ld; at %s",verb(),(long)ix.lr_drop_from[0],(long)ix.lr_drop_from[1],
+        (long)ix.lr_drop_from[2],(long)flat_to(p,ix.lr_drop_from),(long)ix.lr_drop_to[0],(long)ix.lr_drop_to[1],
+        (long)ix.lr_drop_to[2],place);
+}
 /* LOCAL: the plan searched (the keys let go, AW_LR_FRAME_TRACES probes a frame), then its route walked by the player's
  * own forward key, the view on a point AW_LR_LOOK on along it (aw_localroute.h AW_LocalFollow); judged by the way made
  * along the route (a way round, away from the goal first, is progress); aside for people as every walk is; off the
@@ -1571,6 +1844,7 @@ static void local_frame(edict_t *p,usercmd_t *cmd){
     }
     if(ix.far?!far_point(ix.aim):!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
     track(p);
+    if(ix.usable && !ix.far && usable_now(p))return;   /* DBG-USE-WHEN-FOCUS-75 */
     if(ix.lr_searching){
         cmd->forwardmove=0;cmd->sidemove=0;cmd->upmove=0;
         ix.lr_frames++;
@@ -1578,15 +1852,21 @@ static void local_frame(edict_t *p,usercmd_t *cmd){
         lr_planned(p,st);
         return;
     }
+    if(drop_frame(p,cmd))return;   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: off the ledge, in the air, the landing */
     r=AW_PathfindLocalRoute(&n);
     if(ix.lr_ahead==1 && AW_PathfindLocalRun()!=AW_LR_RUNNING)ix.lr_ahead=2;   /* the next plan, searched meanwhile */
     reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
-    if(!r || n<1 || AW_LocalFollow(r,n,p->v.origin,&ix.lr_seg,AW_LR_LOOK,reach,to,&along,&off)==AW_LR_FOLLOW_END){
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: a route with a drop followed to its top, then walked off it (drop_frame) */
+    if(ix.lr_drop_route>=0 && ix.lr_drop_route<n)n=ix.lr_drop_route+1;
+    if(!r || n<1 || AW_LocalFollow(r,n,p->v.origin,&ix.lr_seg,AW_LR_LOOK,ix.lr_drop_route>=0?IX_DROP_OVER:reach,to,
+                                   &along,&off)==AW_LR_FOLLOW_END){
+        if(ix.lr_drop_route>=0){drop_begin(p);return;}
         lr_end_reached(p);
         return;
     }
-    /* part of the way: the next plan from its end, searched while this one is walked */
-    if(ix.lr_partial && !ix.lr_ahead && !ix.wait_until && !ix.evade_until &&
+    /* part of the way: the next plan from its end, searched while this one is walked (not past a drop: planned again
+     * from where he lands) */
+    if(ix.lr_partial && !ix.lr_ahead && !ix.wait_until && !ix.evade_until && ix.lr_drop_route<0 &&
        AW_PathfindLocalBegin(p,ix.lr_goal,ix.lr_level,ix.lr_reach,0,r[n-1])){ix.lr_ahead=1;ix.lr_plans++;}
     if(off>AW_LR_OFF_TRACK && ix.lr_stalls<AW_LR_REPLANS){
         place_words(p,place,sizeof(place));
@@ -1869,6 +2149,7 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
     /* the aim point; toward another map, its place in this scene's units (the look ahead's distance) */
     if(ix.far?!far_point(ix.aim):!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
     track(p);
+    if(ix.usable && !ix.far && usable_now(p))return;   /* DBG-USE-WHEN-FOCUS-75 */
     if(!(s=AW_PathfindStep(ix.leg))){last_leg(p);return;}
     distance=flat_to(p,s->at);
     reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
@@ -1977,9 +2258,48 @@ static void far_start(edict_t *p){
     stage(IX_FAR);
     if(ix.path)plan_route(p);   /* IX_ROUTE over the grid, or FAR straight on */
 }
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the walk toward another map at its point (dbg goto point) although the scene in play
+ * never said it holds it (here()): judged as spot_frame judges a point, by its four checks (aw_pathfind.h
+ * AW_RoutePointCredit: its height, his body's state, its floor), and reached when they count (aw_interact.h
+ * AW_InteractFarAtPoint), never a stall "0 from it". On another floor: a path run plans the way to its floor (the local
+ * route, its height counted, AW_LR_REPLANS plans), then the run stops by name (the assisted lane: the teleport), as
+ * spot_frame. 1 when the run ended or a plan began; 0 the walk goes on. A backstop of here(): up to v0.0.76-dev1 such a
+ * walk ended only at a map border or with the point in the scene (leg 6 of the main quest's first rung: here()) */
+static int far_at_point(edict_t *p,const float *at,float distance){
+    float reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime),dz;int credit,diag,floor_off;
+    aw_pf_credit_t c;char how[256];
+    if(!ix.spot || distance>reach)return 0;
+    credit=point_credit(p,at,1,NULL,IX_SPOT_KEY,place_expect(p,at,1,IX_SPOT_KEY),distance,reach,&c,&diag);
+    dz=at[2]-p->v.origin[2];
+    if(AW_InteractFarAtPoint(ix.spot,distance,reach,AW_PF_COUNTS(credit))){
+        stop_run_key();
+        if(credit==AW_PF_CREDIT_WARNING){sanity_line(p,"the point",at,&c,diag,1);ix.warnings++;}
+        if(ix.refused_key==IX_SPOT_KEY){ix.recovered++;ix.refused_key=0;}
+        Q_snprintf(how,sizeof(how),"(walked %ld units in %ld s; %ld from it on the level, within a route point's reach "
+                   "%ld, %ld %s it, %s; no map border crossed, %s in play)",(long)ix.walked,
+                   (long)(realtime-ix.walk_began),(long)distance,(long)c.reach,(long)fabs(dz),dz>0?"below":"above",
+                   AW_BodyStateName(c.state),sv.name);
+        finish("reached",how);
+        return 1;
+    }
+    floor_off=diag==AW_PF_CREDIT_FLOOR || (diag==AW_PF_CREDIT_SURFACE && c.surface==AW_PF_SURF_OTHER);
+    if(!floor_off || !ix.path)return 0;
+    if(ix.lr_stalls<AW_LR_REPLANS){ix.lr_stalls++;ix.lr_floor=1;lr_target(p,"its point is on another floor");return 1;}
+    stop_run_key();
+    if(falls_back()){
+        say("%s: teleport-assisted from here",verb());
+        Q_snprintf(ix.route_why,sizeof(ix.route_why),"the point is %ld %s him on another floor after %d local routes",
+                   (long)fabs(dz),dz>0?"above":"below",ix.lr_stalls);
+        to_teleport();return 1;
+    }
+    fail("not reached","%ld from it on the level but %ld %s it: another floor",(long)distance,(long)fabs(dz),
+         dz>0?"below":"above");
+    return 1;
+}
 /* FAR: straight toward a target on another map by the player's own forward key (no grid route, or its end reached):
- * until the engine's handoff at the map border (CROSS), the target in this scene (KEYS), or the walk stops: once round a
- * stalled stretch on a path run, then blocked or too long by name (auto: the teleport from there) */
+ * until the engine's handoff at the map border (CROSS), the target in this scene (KEYS), a point reached where it lies
+ * (far_at_point), or the walk stops: once round a stalled stretch on a path run, then blocked or too long by name
+ * (auto: the teleport from there) */
 static void far_frame(edict_t *p,usercmd_t *cmd){
     float at[3],distance;int verdict;const char *what;char place[256];
     if(cross_now())return;
@@ -1991,9 +2311,11 @@ static void far_frame(edict_t *p,usercmd_t *cmd){
     if(!far_point(at)){fail("not reached","its place cannot be put in the units of %s",sv.name);return;}
     VectorCopy(at,ix.aim);
     track(p);
+    distance=flat_to(p,at);
+    if(far_at_point(p,at,distance))return;
+    move_seen(p);
     if(waiting(p,at,cmd))return;
     if(going_round(p,at,cmd))return;
-    distance=flat_to(p,at);
     verdict=AW_InteractLongWalkJudge(&ix.walk,distance,-1,1,realtime);   /* a long way: only a stall ends it */
     if(verdict!=AW_IX_GOING){
         if(verdict==AW_IX_STALLED && door_next(p,at))return;   /* a hinged door in the way */
@@ -2468,6 +2790,37 @@ static int stall_use(edict_t *p,const float *eye,float distance,const char *what
     to_face(p,how);
     return 1;
 }
+/* DBG-USE-WHEN-FOCUS-75 (aw_interact.h AW_InteractUsableAsk), the word usable: on the walk (straight, the path grid's
+ * route, the local route), within the use key's reach, the focus is asked as the stall above asks it (the view turned
+ * and tilted to the aim point, then to the face's aim points over its box: use_focus_from, the use key's own order)
+ * every AW_IX_USABLE_FRAMES frames; the moment it is the target the walk ends there and the face takes it, which
+ * reads the focus again from the view it sets (never forced: a focus the face does not see again goes on to the
+ * face's own tries). 1 when the walk ended; 0 it goes on. The view the player walks with is not moved by the ask. */
+static int usable_now(edict_t *p){
+    float eye[3],at[3],angles[3],distance,reach=use_reach();unsigned r=0;edict_t *actor=NULL;int k,kind,focus=0,opening;
+    char how[256];
+    eye_of(p,eye);distance=reach_of(eye);
+    if(!AW_InteractUsableAsk(distance,reach,(unsigned long)host_framecount,ix.usable_frame))return 0;
+    ix.usable_frame=(unsigned long)host_framecount;if(!ix.usable_frame)ix.usable_frame=1;
+    ix.usable_asks++;
+    for(k=0;k<AW_IX_AIM_TRIES && !focus;k++){
+        if(!k){VectorCopy(ix.aim,at);}
+        else if(ix.being || !ix.measured || !AW_InteractAimTry(ix.lo,ix.hi,eye,k,at))break;
+        angles[1]=cl.viewangles[1];angles[2]=0;AW_InteractView(eye,at,&angles[1],&angles[0]);
+        kind=use_focus_from(p,angles,&r,&actor,&opening);
+        if(ix.being)focus=kind==AW_FOCUS_ACTOR && actor && ix.edict>0 && actor==EDICT_NUM(ix.edict);
+        else if(ix.kind==AW_TPI_DOOR)focus=(kind==AW_FOCUS_DOOR || kind==AW_FOCUS_HINGED) && is_it(r);
+        else focus=kind==AW_FOCUS_THING && is_it(r);
+    }
+    if(!focus)return 0;
+    stop_run_key();
+    ix.usable_found=1;ix.usable_at=distance;ix.usable_walked=ix.walked;
+    Q_snprintf(how,sizeof(how),"(usable: the use key's focus was it %ld from the eye, within its reach %ld, after %ld "
+               "units walked in %ld s, asked %d time%s on the way)",(long)distance,(long)reach,(long)ix.walked,
+               (long)(realtime-ix.walk_began),ix.usable_asks,ix.usable_asks==1?"":"s");
+    to_face(p,how);
+    return 1;
+}
 /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: a walk to a load door stalled at its side, its focus not the door from there
  * (stall_use): the door's front first, as a player lines up with a doorway before he walks to it (aw_interact.h
  * AW_InteractDoorFront: straight out from the face's middle on the player's side), once a run, before going round. 1
@@ -2628,6 +2981,7 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     track(p);
     if(ix.spot){spot_frame(p,cmd);return;}   /* a point: there within a route point's reach (spot_frame) */
     if(ix.front==IX_FRONT_WALK){front_frame(p,cmd);return;}   /* to a load door's front first (front_next) */
+    if(ix.usable && usable_now(p))return;   /* DBG-USE-WHEN-FOCUS-75: the focus is it: no further */
     if(waiting(p,ix.aim,cmd))return;
     if(going_round(p,ix.aim,cmd))return;
     eye_of(p,eye);
@@ -3905,10 +4259,14 @@ static int gym_row(int use,const aw_ix_args_t *a,aw_tp_place_t *row,long *count)
     return 1;
 }
 static void usage(int use){
-    say("Usage: dbg %s <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit]%s | ref <reference> [walk|run|tp|auto|fly] "
-        "[path] [noorbit]%s | stop | status (fly: a levitating player's own flight, no path: straight, up and across "
+    say("Usage: dbg %s <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] [usable]%s | ref <reference> "
+        "[walk|run|tp|auto|fly] [path] [noorbit] [usable]%s | stop | status (fly: a levitating player's own flight, no path: straight, up and across "
         "beside the target, rising first beside him, or straight up or down first)",use?"interact":"goto",
         use?" [jump] [magic active|any|NAME]":"",use?" [jump] [magic ...]":"");
+    /* DBG-USE-WHEN-FOCUS-75 */
+    say("       usable: the walk asks the use key's focus as it goes (within its reach, every %d frames) and ends the "
+        "moment it is the target: %s there; never with tp or at a point",AW_IX_USABLE_FRAMES,
+        use?"the use":"faced");
     /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76 */
     say("       ref: a placement of tp-ids.lut (any map), else of the map in play's own placements (a static too: a tree, "
         "a rock, a wall; its teleport dbg tp id ref)");
@@ -3917,6 +4275,12 @@ static void usage(int use){
                "own range); a target over or under him is used from a floor the use reach and that tilt meet: with path, "
                "the grid route to that floor (up the stairs), never a local route on the floor under it",AW_IX_TILT_UP,
                AW_IX_TILT_DOWN);
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76 */
+    say("       drops: with path, a target below that no place on his floor %s (a point: below on another floor): the "
+        "local route walks off a ledge to the floor it is %s from, as the player steps off it (no teleport, no "
+        "levitation), lands and plans on from there; at most %d a run; a fall whose landing he would not survive (the "
+        "game's fall damage from his health, Acrobatics and fatigue; none in god mode) is refused by name",
+        use?"can use":"is within reach of",use?"used":"reached",AW_IX_DROPS_MAX);
     /* DBG-INTERACT-FIND-LADDER-75 */
     if(use)say("       jump: when nothing else puts the use key's focus on a target above the eye, up to %d of the player's "
                "own jumps, the focus read in the air (each costs fatigue and trains Acrobatics)",AW_IX_JUMP_TRIES);
@@ -3944,7 +4308,13 @@ static void status(void){
     /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 */
     if(ix.lr_used)say("%s: local route: %d plan%s (%ld probes), %d re-plan%s, %d failed approach%s; %s",verb(),
                       ix.lr_plans,ix.lr_plans==1?"":"s",ix.lr_traces,ix.lr_replans,ix.lr_replans==1?"":"s",ix.lr_fails,
-                      ix.lr_fails==1?"":"es",ix.stage==IX_LOCAL?ix.lr_searching?"searching":"following it":"done");
+                      ix.lr_fails==1?"":"es",ix.stage==IX_LOCAL?ix.lr_searching?"searching":
+                      ix.lr_falling==IX_DROP_AIR?"in the air off a drop":ix.lr_falling==IX_DROP_STEP?
+                      "walking off a ledge":"following it":"done");
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76 */
+    if(ix.lr_drop || ix.lr_drops)say("%s: drops: %d taken (at most %d a run), %s",verb(),ix.lr_drops,AW_IX_DROPS_MAX,
+                                     ix.lr_drop_route>=0 && ix.stage==IX_LOCAL?"the route followed has one":ix.lr_drop?
+                                     "the plans take them":"the plans take none");
     if(rt.r.points)say("%s: dbg goto route: point %d of %d",verb(),rt.point,rt.r.points);
     if(ix.plans>1 || ix.crossings || ix.far)
         say("%s: %d plan%s, %d map border%s walked over%s%s%s",verb(),ix.plans,ix.plans==1?"":"s",ix.crossings,
@@ -4052,8 +4422,10 @@ static void command(int use){
     else if(!find_row(use,&a,p,&row,&count))return;
     memset(&ix,0,sizeof(ix));
     AW_PathfindLeaveOutClear();
+    ix.lr_drop_route=-1;AW_PathfindLocalDrops(0,0,0,0);   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: no drop until planned */
     ix.use=use;ix.how=a.how;ix.kind=row.kind;ix.layer=row.layer;ix.reference=row.reference;ix.path=a.path;
     ix.noorbit=a.noorbit;ix.jump=a.jump;ix.magic=a.magic;
+    ix.usable=a.usable;   /* DBG-USE-WHEN-FOCUS-75 */
     ix.lane=lane;   /* MSQ-ASSISTED-LANE-75: dbg lane's lane now, kept to the run's end */
     ix.npc_heights=npc_aim;   /* DBG-INTERACT-FIND-LADDER-75: dbg npcaim's setting now, kept the same way */
     ix.gym=!a.point && row.layer==IX_LAYER_GYM;
@@ -4156,6 +4528,7 @@ static void route_next(void){
     command(0);
     if(!ix.stage && rt.r.points){   /* refused before it started (no game, its words): the route's end, by name */
         say("goto: done: failed: not reached: route point %d of %d (%s) did not start",rt.point,rt.r.points,line+8);
+        done_said("failed: not reached");
         rt.r.points=0;
     }
 }
@@ -4173,6 +4546,7 @@ static void interact_reset(int new_game){
     AW_PathfindFree();
     AW_PathfindLeaveOutClear();
     AW_PathfindLocalFree();     /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the local route's block */
+    ix.lr_drop_route=-1;AW_PathfindLocalDrops(0,0,0,0);   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: none outlives its run */
     AW_PathfindFailsClear();    /* ... and the failed approaches remembered */
     memset(&rt,0,sizeof(rt));   /* ... and no route goes on */
 }

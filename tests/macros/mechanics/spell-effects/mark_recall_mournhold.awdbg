@@ -1,0 +1,200 @@
+#% macro 1
+#% what: Mark in Mournhold's Reception Area, Effe-Tei's transport home to Ebonheart, Recall back, then Divine and Almsivi Intervention read there: each arrival judged by the game's own verdict line
+#% title: Travel spells in Mournhold
+#% feature: spell-effects
+#% register: none
+#% todo: MARK-RECALL-73, DIVINE-ALMSIVI-INTERVENTION-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, journal-set, teleport, waypoint
+#% start: map seyda
+#% place: map rid3587e40b7 interior tribunal cell "Mournhold, Royal Palace: Reception Area" local 29.2 167.4 -31.5 object effe_tei
+#% place: map ri39916f0eea interior base cell "Ebonheart, Grand Council Chambers" object "asciene rane"
+#% expect: loaded; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# MARK-RECALL-73 and DIVINE-ALMSIVI-INTERVENTION-74, Mournhold. The setup is the debug help, before any of the play:
+# the known start, the scrolls given by script (sc_mark: Cast Once, Self Mark; two sc_leaguestep: Self Recall;
+# sc_divineintervention and sc_almsiviintervention), the quest stage that makes the transports' topics known (Journal
+# TR_DBAttack 60, as the dialogue sessions of the way to Mournhold set it), and the player taken to Mournhold by the
+# debug teleport (dbg tp mournhold: the Reception Area at the place Asciene Rane's MHTransportScript puts him, beside
+# Effe-Tei; config/expansion-arrivals.json). Then everything is played:
+# 1. the Mark read in the Reception Area (map rid3587e40b7);
+# 2. Effe-Tei (reference 4202843, effe_tei, local 29.2 167.4 -31.5 of the room, the image's own table of 19 November
+#    2026) walked to and talked to with the use key; his topic "transport to Vvardenfell", its first Choice row and
+#    Goodbye clicked in the conversation window (dbg autodialogue guided: the pointer and the button, as a player
+#    clicks); his VVTransportScript puts the player in Ebonheart's Grand Council Chambers (map ri39916f0eea);
+# 3. there the Recall read, back to the mark in the Reception Area;
+# 4. Divine Intervention read from the Reception Area; 5. the second Recall back to the mark; 6. Almsivi Intervention
+#    read from the Reception Area.
+# Each scroll is selected in the Magic window with its own keys (dbg magic select), the magic readied (dbg ready
+# magic, the R key) and cast with the attack key held until the use line; the HUD is off while casting (with it on the
+# attack key picks the thing in the crosshair and casts nothing).
+# THE VERDICT IS THE GAME'S OWN (dbg mark spell, engine/aga/src/aw_spellmark.c): the Mark "stayed, where it was cast";
+# after each Recall and each Intervention "arrived, at the destination" (the mark, or the marker the intervention
+# table names; where each intervention leads from the Reception Area is read before its scroll is spent). Each report
+# line is waited for after its own dbg mark spell (a report prints all its lines at once). dbg pos before and after
+# each cast prints the place with the facing. An intervention's map is not waited for by name (the image's table names
+# it, and the lines print it); the load is waited for three seconds after the cast, as the scroll sounds first. Not
+# run in play yet: no session has run this entry; the topic's name and its Choice row are the masters' (Tribunal.esm).
+echo travel spells in mournhold: Mark in the Reception Area, Effe-Tei home, Recall back, Divine and Almsivi from there
+call smoke/hors_new_game
+dbg logtofile travel-mournhold
+player->AddItem sc_mark 1
+waitfor item sc_mark = 1 timeout 10
+player->AddItem sc_leaguestep 2
+waitfor item sc_leaguestep = 2 timeout 10
+player->AddItem sc_divineintervention 1
+waitfor item sc_divineintervention = 1 timeout 10
+player->AddItem sc_almsiviintervention 1
+waitfor item sc_almsiviintervention = 1 timeout 10
+Journal TR_DBAttack 60
+sleep 1
+dbg tp mournhold
+waitfor map rid3587e40b7 timeout 300
+waitfor loaded timeout 300
+sleep 2
+echo travel spells in mournhold step 1: the Scroll of Mark read in the Reception Area
+dbg mark spell
+waitfor line "The game's mark (the Mark spell): none" timeout 10
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot mark_place_reception
+dbg hud off
+dbg magic select sc_mark
+waitfor line "magic: select: done: sc_mark " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Mark (cast once): " timeout 30
+-attack
+sleep 1
+dbg mark spell
+waitfor line "The game's mark (the Mark spell): map rid3587e40b7 room " timeout 10
+dbg mark spell
+waitfor line "Last travel spell: Mark from map rid3587e40b7 room " timeout 10
+dbg mark spell
+waitfor line ": kept as the mark; the game's mark is that place." timeout 10
+dbg mark spell
+waitfor line "verdict: stayed, where it was cast" timeout 10
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+echo travel spells in mournhold step 2: Effe-Tei's transport to Vvardenfell
+dbg interact ref 4202843 walk path
+waitfor line "interact: done" timeout 120
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:transport_to_vvardenfell choice:1 goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor map ri39916f0eea timeout 300
+waitfor loaded timeout 300
+sleep 2
+echo travel spells in mournhold step 3: the Scroll of Leaguestep read in the Grand Council Chambers, back to the mark
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot ebonheart_chambers
+dbg hud off
+dbg magic select sc_leaguestep
+waitfor line "magic: select: done: sc_leaguestep " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Leaguestep (cast once): " timeout 30
+-attack
+waitfor map rid3587e40b7 timeout 300
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Recall from map ri39916f0eea room " timeout 10
+dbg mark spell
+waitfor line ": sent to the mark, map rid3587e40b7 room " timeout 10
+dbg mark spell
+waitfor line "Last travel spell, the place now: map rid3587e40b7 room " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot recalled_reception
+dbg hud off
+echo travel spells in mournhold step 4: Divine Intervention read in the Reception Area
+dbg mark spell
+waitfor line "Teleporting allowed by the scripts" timeout 10
+dbg mark spell
+waitfor line "Divine Intervention from " timeout 10
+dbg magic select sc_divineintervention
+waitfor line "magic: select: done: sc_divineintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Divine Intervention (cast once): " timeout 30
+-attack
+sleep 3
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+sleep 2
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Divine Intervention from map rid3587e40b7 room " timeout 10
+dbg mark spell
+waitfor line "; followers left behind: " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot divine_from_reception
+dbg hud off
+echo travel spells in mournhold step 5: the second Scroll of Leaguestep, back to the Reception Area
+dbg magic select sc_leaguestep
+waitfor line "magic: select: done: sc_leaguestep " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Leaguestep (cast once): " timeout 30
+-attack
+waitfor map rid3587e40b7 timeout 300
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg pos
+dbg mark spell
+waitfor line ": sent to the mark, map rid3587e40b7 room " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+echo travel spells in mournhold step 6: Almsivi Intervention read in the Reception Area
+dbg mark spell
+waitfor line "Almsivi Intervention from " timeout 10
+dbg magic select sc_almsiviintervention
+waitfor line "magic: select: done: sc_almsiviintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Almsivi Intervention (cast once): " timeout 30
+-attack
+sleep 3
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+sleep 2
+dbg pos
+dbg mark spell
+waitfor line "Last travel spell: Almsivi Intervention from map rid3587e40b7 room " timeout 10
+dbg mark spell
+waitfor line "; followers left behind: " timeout 10
+dbg mark spell
+waitfor line "verdict: arrived, at the destination" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot almsivi_from_reception
+dbg hud off
+assert health > 0

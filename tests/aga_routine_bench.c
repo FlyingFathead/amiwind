@@ -25,9 +25,11 @@
  *   data DIR                      the folder with mwscript.awm and npc-ambient.lut
  *   map ext [X Y HALF] | room NUMBER ID
  *                                 the map: outdoors (game units / 4; the square of half-size HALF around X Y, game
- *                                 units, as an area map holds a part of the island), or the room NUMBER (its cell id
- *                                 ID, no spaces: '_' for ' ')
- *   shift X Y Z                   a recentred room's shift (map units)
+ *                                 units, as an area map holds a part of the island; named as an area map, vf4095, so
+ *                                 the modules read it as an exterior), or the room NUMBER (its cell id ID, no spaces:
+ *                                 '_' for ' ')
+ *   shift X Y Z                   the map's shift (map units = game units / 4 + shift): a recentred room's, or an
+ *                                 exterior area map's origin, negated (ESCORT-FOLLOW-QUESTS-IN-PLAY-74)
  *   clock HOUR MINUTE             the game clock at the start
  *   player X Y Z                  the player, in game units
  *   actor REF ID npc|creature X Y Z [dead] [health H]   an actor edict (in every ID, a room's and a quest's
@@ -35,6 +37,8 @@
  *   object REF ID X Y Z           an activator, door or container edict with its reference
  *   enable REF                    the actor REF enabled when the game starts it disabled (the console's Enable)
  *   console TEXT                  a line of the original's console (aw_mwhost.c AW_MwConsoleLine)
+ *   ambient [WORDS]               the engine console's "chim actors ambient WORDS" (aw_ambient.c AW_AmbientCommand:
+ *                                 bare, its counters and the travels' records; travelend openmw|old, reset, ...)
  *   tick                          run one frame now (the first loads the scripts and attaches the map's; a local,
  *                                 a StartScript or a trace needs it first)
  *   watch SCRIPT [REF]            report SCRIPT's instance (REF: the placed one; 0 or none: the global one)
@@ -67,9 +71,12 @@
  *                                 player now and every actor spawned after this line
  *   floor                         a floor at the player's feet as it stands now: a trace going down onto it stops there
  *                                 (one that starts below it is not stopped, so the actors' own steps are as before)
- *   door X Y Z YAW                the player through a load door into another map of the same kind, at X Y Z (game
- *                                 units) facing YAW (degrees): its followers go along and arrive (the walls and the
- *                                 floor stay)
+ *   door X Y Z YAW [ext [cross] | room NUMBER ID] [SX SY SZ]
+ *                                 the player through a load door into another map, of the same kind or the one named
+ *                                 (an exterior area map, or the room NUMBER with its cell id ID), with the shift SX SY
+ *                                 SZ (else the same), at X Y Z (game units) facing YAW (degrees): its followers go
+ *                                 along and arrive (the walls and the floor stay); "ext cross" is a region map's load
+ *                                 (the player walks on into the next area map: AW_SceneLoadVia "region crossing")
  *   frames N DT                   N frames of DT seconds
  * Output (stdout), one line an event: call, pkg, moved, near, local, run, journal, con, span, spanout, door, arrive,
  * stub, end. */
@@ -165,6 +172,11 @@ void Con_Printf(char *format,...){va_list a;va_start(a,format);con_line("con",fo
 void Con_DPrintf(char *format,...){va_list a;va_start(a,format);con_line("con",format,a);va_end(a);}
 void Con_SafePrintf(char *format,...){va_list a;va_start(a,format);con_line("con",format,a);va_end(a);}
 void Sys_Printf(char *format,...){va_list a;va_start(a,format);con_line("con",format,a);va_end(a);}
+/* the words of the Quake console command the scenario's "ambient" line runs (cmd.c Cmd_Argc and Cmd_Argv: an
+ * argument past the last is the empty string) */
+static int bench_argc;static char *bench_argv[16];
+int Cmd_Argc(void){return bench_argc;}
+char *Cmd_Argv(int arg){return arg>=0 && arg<bench_argc?bench_argv[arg]:"";}
 void Sys_Error(char *format,...){va_list a;va_start(a,format);con_line("error",format,a);va_end(a);exit(4);}
 void Host_Error(char *format,...){va_list a;va_start(a,format);con_line("error",format,a);va_end(a);exit(4);}
 double Sys_FloatTime(void){return clock_now;}
@@ -187,26 +199,30 @@ int Q_atoi(char *s){return atoi(s);}
 
 /* ---------------------------------------------------------------- the map: open flat ground, the quarter scale */
 static int outdoors;
-static float shift[3],window[3];   /* an exterior map: the square of half-size window[2] around window[0..1] (game) */
+#define EXT_ID 4095            /* an exterior map's name: an area map's (vfNNNN), from the last ID down, door by door */
+#define EXT_NAME "vf4095"
+/* an exterior map: the square of half-size window[2] around window[0..1] (game); SHIFT: the map's frame, map units =
+ * game units / 4 + SHIFT (a recentred room's shift; an exterior's: its area map's origin, negated) */
+static float shift[3],window[3];
 static int in_window(const float *source){
     return window[2]<=0 || (fabs(source[0]-window[0])<=window[2] && fabs(source[1]-window[1])<=window[2]);
 }
 int AW_SourceToWorld(const char *name,const float *source,float *out){
     int i;
     if(!outdoors || !name || strcmp(name,sv.name) || !in_window(source))return 0;
-    for(i=0;i<3;i++)out[i]=source[i]*0.25f;
+    for(i=0;i<3;i++)out[i]=source[i]*0.25f+shift[i];
     return 1;
 }
 int AW_WorldToSource(const char *name,const float *local,float *out){
     int i;
     if(!outdoors || !name || strcmp(name,sv.name))return 0;
-    for(i=0;i<3;i++)out[i]=local[i]*4.0f;
+    for(i=0;i<3;i++)out[i]=(local[i]-shift[i])*4.0f;
     return 1;
 }
 int AW_WorldContains(const char *name,const float *local){
     float s[3];
     if(!outdoors || !name || strcmp(name,sv.name))return 0;
-    s[0]=local[0]*4.0f;s[1]=local[1]*4.0f;s[2]=0;
+    s[0]=(local[0]-shift[0])*4.0f;s[1]=(local[1]-shift[1])*4.0f;s[2]=0;
     return in_window(s);
 }
 static unsigned long steps,traces;
@@ -312,12 +328,17 @@ static edict_t *spawn_at(uint32_t ref,const char *id,int creature,const float or
 }
 static edict_t *spawn(uint32_t ref,const char *id,int creature,const float game[3]){
     float o[3];int i;
-    for(i=0;i<3;i++)o[i]=outdoors?game[i]*0.25f:game[i]*0.25f+shift[i];
+    for(i=0;i<3;i++)o[i]=game[i]*0.25f+shift[i];
     return spawn_at(ref,id,creature,o);
 }
 
 /* ---------------------------------------------------------------- a load door: the followers' arrival */
 void (*aw_scene_followers)(struct edict_s *player,int leave);   /* aw_scene.c's in the engine; aw_mwhost.c sets it */
+/* aw_scene.c's load in flight: its map and how it started. Only the bench's region crossing ("door ... ext cross")
+ * names them, while its followers leave; any other door has none pending, as before */
+static char crossing_to[16];static int crossing_now;
+const char *AW_SceneLoadTarget(void){return crossing_now?crossing_to:NULL;}
+const char *AW_SceneLoadVia(void){return crossing_now?"region crossing":"door";}
 #define ARRIVALS 8
 static struct {unsigned ref;float origin[3],yaw;} arrivals[ARRIVALS];static int narrivals;
 /* aw_actors.c: REFERENCE's row of the world change list puts it in this map at ORIGIN; here the place its spawn takes */
@@ -540,7 +561,10 @@ int main(int argc,char **argv){
         if(!strcmp(word,"data") && sscanf(line,"%*s %511s",data_dir)==1)continue;
         if(!strcmp(word,"map")){
             if(sscanf(line,"%*s %159s",a)==1 && !strcmp(a,"ext")){
-                outdoors=1;strcpy(sv.name,"bench_ext");
+                /* named as an open-world area map (aw_maps.h AW_TerrainId), so the ambient module reads it as an
+                 * exterior (aw_ambient.c AW_AmbientMapExterior), the last ID of Vvardenfell's block: no area of the
+                 * island (the world change list's rows by map) */
+                outdoors=1;strcpy(sv.name,EXT_NAME);
                 if(sscanf(line,"%*s %*s %f %f %f",&window[0],&window[1],&window[2])!=3)window[2]=0;
                 snprintf(entities_text,sizeof(entities_text),"{\n\"classname\" \"worldspawn\"\n}\n");
             }else{
@@ -555,7 +579,7 @@ int main(int argc,char **argv){
         if(!strcmp(word,"clock") && sscanf(line,"%*s %lu %lu",&r,&s)==2){AW_ClockSetTime((int)r,(int)s);continue;}
         if(!strcmp(word,"player") && sscanf(line,"%*s %f %f %f",&x,&y,&z)==3){
             float g[3];int i;g[0]=x;g[1]=y;g[2]=z;
-            for(i=0;i<3;i++)sv_player->v.origin[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            for(i=0;i<3;i++)sv_player->v.origin[i]=g[i]*0.25f+shift[i];
             continue;
         }
         if(!strcmp(word,"actor") && sscanf(line,"%*s %lu %159s %159s %f %f %f",&r,a,b,&x,&y,&z)==6){
@@ -575,7 +599,7 @@ int main(int argc,char **argv){
             edict_t *e=ED_Alloc();int i;float g[3];
             g[0]=x;g[1]=y;g[2]=z;underscores(a);
             e->v.classname=string_of("aw_placed");
-            for(i=0;i<3;i++)e->v.origin[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            for(i=0;i<3;i++)e->v.origin[i]=g[i]*0.25f+shift[i];
             GetEdictFieldValue(e,"aw_ref")->_float=(float)r;
             GetEdictFieldValue(e,"aw_source_id")->string=string_of(a);
             continue;
@@ -592,6 +616,16 @@ int main(int argc,char **argv){
         if(!strcmp(word,"console")){
             int ok=AW_MwConsoleLine(line+8);
             printf("set %d console ok %d\n",frame,ok);continue;
+        }
+        if(!strcmp(word,"ambient")){
+            /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (v0.0.76): "chim actors ambient WORDS" (aw_ambient.c
+             * AW_AmbientCommand, its answer on con lines): the words after it, 12 at most */
+            static char words[512];char *p;
+            Q_strcpy_bounded(words,line,sizeof(words));
+            bench_argv[0]="chim";bench_argv[1]="actors";bench_argv[2]="ambient";bench_argc=3;
+            strtok(words," \t\r\n");
+            while(bench_argc<16 && (p=strtok(NULL," \t\r\n"))!=NULL)bench_argv[bench_argc++]=p;
+            AW_AmbientCommand();bench_argc=0;continue;
         }
         if(!strcmp(word,"tick")){tick(0.1f);continue;}
         if(!strcmp(word,"watch") && (n=sscanf(line,"%*s %lu %lu",&s,&r))>=1 && nwatches<WATCHES){
@@ -617,7 +651,7 @@ int main(int argc,char **argv){
         if(!strcmp(word,"follow") && sscanf(line,"%*s %lu %lu",&r,&s)==2){
             int i,j=-1,ok=0;edict_t *target=sv_player;float hours=0,g[3],to[3];
             n=sscanf(line,"%*s %*s %*s %f %f %f %f",&hours,&g[0],&g[1],&g[2]);
-            for(i=0;i<3 && n==4;i++)to[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            for(i=0;i<3 && n==4;i++)to[i]=g[i]*0.25f+shift[i];
             for(i=0;i<nactors;i++){if(actors[i].ref==r)j=i;if(s && actors[i].ref==s)target=actors[i].e;}
             if(j>=0)ok=aw_mwscript_follow(actors[j].e,target,n>=1?hours:0,n==4?to:NULL);
             printf("set %d follow %lu %lu ok %d\n",frame,r,s,ok);continue;
@@ -625,7 +659,7 @@ int main(int argc,char **argv){
         if(!strcmp(word,"escort") && sscanf(line,"%*s %lu %lu %f %f %f",&r,&s,&x,&y,&z)==5){
             int i,j=-1,ok=0;edict_t *target=sv_player;float hours=0,g[3],to[3];
             g[0]=x;g[1]=y;g[2]=z;sscanf(line,"%*s %*s %*s %*s %*s %*s %f",&hours);
-            for(i=0;i<3;i++)to[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            for(i=0;i<3;i++)to[i]=g[i]*0.25f+shift[i];
             for(i=0;i<nactors;i++){if(actors[i].ref==r)j=i;if(s && actors[i].ref==s)target=actors[i].e;}
             if(j>=0)ok=aw_mwscript_package(actors[j].e,target,2,hours,to,0);
             printf("set %d escort %lu %lu ok %d\n",frame,r,s,ok);continue;
@@ -633,7 +667,7 @@ int main(int argc,char **argv){
         if(!strcmp(word,"travel") && sscanf(line,"%*s %lu %f %f %f",&r,&x,&y,&z)==4){
             int i,j=-1,ok=0;float g[3],to[3];
             g[0]=x;g[1]=y;g[2]=z;
-            for(i=0;i<3;i++)to[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            for(i=0;i<3;i++)to[i]=g[i]*0.25f+shift[i];
             for(i=0;i<nactors;i++)if(actors[i].ref==r)j=i;
             if(j>=0)ok=aw_mwscript_travel(actors[j].e,to);
             printf("set %d travel %lu ok %d\n",frame,r,ok);continue;
@@ -700,19 +734,19 @@ int main(int argc,char **argv){
         if(!strcmp(word,"moveplayer") &&sscanf(line,"%*s %f %f %f %f",&x,&y,&z,&t)==4){
             float g[3];int i;g[0]=x;g[1]=y;g[2]=z;
             VectorCopy(sv_player->v.origin,player_from);
-            for(i=0;i<3;i++)player_to[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            for(i=0;i<3;i++)player_to[i]=g[i]*0.25f+shift[i];
             player_seconds=player_left=t;continue;
         }
         if(!strcmp(word,"wall") && sscanf(line,"%*s %159s %f",a,&x)==2 && (a[0]=='x' || a[0]=='y') && !a[1] &&
            nwalls<WALLS){
             int axis=a[0]=='x'?0:1;
-            walls[nwalls].axis=axis;walls[nwalls].at=outdoors?x*0.25f:x*0.25f+shift[axis];
+            walls[nwalls].axis=axis;walls[nwalls].at=x*0.25f+shift[axis];
             walls[nwalls].from=walls[nwalls].to=0;   /* endless */
             walls[nwalls].low=0;walls[nwalls].top=0;  /* endless in height */
             n=sscanf(line,"%*s %*s %*f %f %f %f",&y,&z,&t);
             if(n>=2 && y<z){
-                walls[nwalls].from=outdoors?y*0.25f:y*0.25f+shift[1-axis];walls[nwalls].to=outdoors?z*0.25f:z*0.25f+shift[1-axis];}
-            if(n==3){walls[nwalls].low=1;walls[nwalls].top=outdoors?t*0.25f:t*0.25f+shift[2];}   /* a low wall */
+                walls[nwalls].from=y*0.25f+shift[1-axis];walls[nwalls].to=z*0.25f+shift[1-axis];}
+            if(n==3){walls[nwalls].low=1;walls[nwalls].top=t*0.25f+shift[2];}   /* a low wall */
             nwalls++;continue;
         }
         if(!strcmp(word,"bodies")){
@@ -729,19 +763,37 @@ int main(int argc,char **argv){
             /* the old map's entity text holds its actors' blocks; the followers leave with theirs and their packages
              * (aw_scene.c load_scene); the next map's spawn takes every edict of the old one and resets the ambient
              * and script modules' map state (sv_main.c SV_SpawnServer); once the player stands there, they arrive
-             * (aw_scene.c AW_SceneSpawn) */
-            static int doors;int i,len=(int)strlen(entities_text);float g[3];char *cut;
+             * (aw_scene.c AW_SceneSpawn). The next map: of the same kind, or "ext" an exterior ("ext cross": the
+             * player walks on into it, a region map's load, not a door), or "room NUMBER ID"; then its shift (map
+             * units), else the same */
+            static int doors;int i,len=(int)strlen(entities_text),kind=outdoors,o=0;float g[3],next[3];char *cut,*rest;
+            static char room_id[160];unsigned long number=0;
+            VectorCopy(shift,next);
+            rest=line;for(i=0;i<5 && rest;i++){rest=strpbrk(rest," \t");if(rest)rest+=strspn(rest," \t");}
+            if(rest && !strncmp(rest,"ext",3) && (rest[3]==' ' || rest[3]=='\n' || rest[3]=='\r' || !rest[3])){kind=1;rest+=3;
+                rest+=strspn(rest," \t");
+                if(!strncmp(rest,"cross",5)){crossing_now=1;rest+=5;}}
+            else if(rest && sscanf(rest,"room %lu %159s%n",&number,room_id,&o)==2){kind=0;underscores(room_id);rest+=o;}
+            if(rest)sscanf(rest,"%f %f %f",&next[0],&next[1],&next[2]);
             for(i=0;i<nactors;i++)if(!actors[i].e->free && len<(int)sizeof(entities_text)-256)
                 len+=snprintf(entities_text+len,sizeof(entities_text)-(size_t)len,
                               "{\n\"classname\" \"%s\"\n\"aw_ref\" \"%lu\"\n\"aw_source_id\" \"%s\"\n}\n",
                               pr_strings+actors[i].e->v.classname,(unsigned long)actors[i].ref,actors[i].id);
+            snprintf(crossing_to,sizeof(crossing_to),"vf%04d",EXT_ID-doors-1);   /* the next area map's name */
             if(aw_scene_followers)aw_scene_followers(sv_player,1);
+            crossing_now=0;
             for(i=0;i<nactors;i++)if(!actors[i].e->free)ED_Free(actors[i].e);
             if((cut=strstr(entities_text,"}\n"))!=NULL)cut[2]=0;   /* the next map's text: its worldspawn */
-            snprintf(sv.name,sizeof(sv.name),"%s_door%d",outdoors?"bench_ext":"bench_room",++doors);
+            ++doors;
+            if(kind)snprintf(sv.name,sizeof(sv.name),"vf%04d",EXT_ID-doors);   /* another area map */
+            else snprintf(sv.name,sizeof(sv.name),"bench_room_door%d",doors);
+            if(number)snprintf(entities_text,sizeof(entities_text),"{\n\"classname\" \"worldspawn\"\n\"_aw_cell_int\" "
+                               "\"%lu\"\n\"_aw_cell_id\" \"%s\"\n}\n",number,room_id);
+            else if(kind && !outdoors)snprintf(entities_text,sizeof(entities_text),"{\n\"classname\" \"worldspawn\"\n}\n");
+            outdoors=kind;VectorCopy(next,shift);
             AW_AmbientServerReset();AW_MwscriptServerReset();
             g[0]=x;g[1]=y;g[2]=z;
-            for(i=0;i<3;i++)sv_player->v.origin[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            for(i=0;i<3;i++)sv_player->v.origin[i]=g[i]*0.25f+shift[i];
             sv_player->v.angles[1]=t;player_left=0;
             printf("door %d to %s at %.1f %.1f %.1f yaw %.0f\n",frame,sv.name,sv_player->v.origin[0],
                    sv_player->v.origin[1],sv_player->v.origin[2],t);

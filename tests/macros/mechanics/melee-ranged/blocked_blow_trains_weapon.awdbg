@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A blocked blow that passed the hit chance trains the weapon skill: twenty full swings at a Hlaalu guard with a shield in the gym's ring, none missed, some blocked, and twenty uses of Long Blade
+#% title: Blocked blow trains weapon
 #% feature: melee-ranged
 #% register: MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74
 #% todo: SEEN-IN-PLAY-SWEEP-73

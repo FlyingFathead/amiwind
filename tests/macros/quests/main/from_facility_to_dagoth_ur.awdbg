@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Main quest rung 81 from the save facility: Wraithguard and Sunder taken up, down through Dagoth Ur's Facility to its Cavern, Dagoth Ur spoken with and his first body fought to its death
+#% title: Dagoth Ur fought
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73

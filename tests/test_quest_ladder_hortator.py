@@ -2345,6 +2345,11 @@ class ChartTests(unittest.TestCase):
     def test_every_index_a_rung_sets_is_one_the_master_has(self):
         rows = {j.lower(): s for r in ql.CHART for j, s in tuple(r['journals']) + tuple(r.get('route', ()))}
         for name, spec in ql.QUESTS.items():
+            # the chart is the main quest's: the Tribunal ladder has its own, TRIBUNAL_CHART
+            # (tests/test_quest_ladder_tribunal.py TribunalChartTests); a side, guild or Bloodmoon entry's indexes
+            # are held to the escort table's rows (tests/test_quest_ladder_escorts.py)
+            if not name.startswith('quests/main/'):
+                continue
             for st in spec['stages']:
                 # the stage's journal, and a second index its own step sets (an effect row of also_sets)
                 also = [(m.group('quest'), int(m.group('index'))) for rx, _ in st.get('effects', ())
@@ -2380,6 +2385,10 @@ class ChartTests(unittest.TestCase):
             bad = [n for n in others if not (lib.get(n) and lib.get(n)['header'] and not lib.get(n)['errors'])]
             self.assertEqual(bad, [], 'named in the chart, neither a rung of the ladder nor an entry of the library')
         for name, spec in ql.QUESTS.items():
+            # the Tribunal ladder's rungs cover rows of TRIBUNAL_CHART, the others a row of the escort table
+            # (tests/test_quest_ladder_escorts.py)
+            if not name.startswith('quests/main/'):
+                continue
             sets = {s['journal'][0].lower() for s in spec['stages'] if s.get('journal')}
             self.assertTrue(sets & ids or name in named, '%s covers no row of the chart' % name)
 

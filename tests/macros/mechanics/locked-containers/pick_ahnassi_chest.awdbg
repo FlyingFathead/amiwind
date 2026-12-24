@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A lock picked in the world with the player's own pick: the chest nobody owns in Ahnassi's House in Pelagiad (lock 15, no trap), one pick that opens it, no crime
+#% title: Pick Ahnassi's chest lock
 #% feature: locked-containers
 #% register: none
 #% todo: MACRO-LIBRARY-73

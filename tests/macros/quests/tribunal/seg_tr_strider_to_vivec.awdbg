@@ -1,0 +1,56 @@
+#% macro 1
+#% what: Out of The Razor Hole and across Balmora to Selvil Sareloth, walked, then his silt strider to Vivec by his Travel service, the gold read before and after
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local -32.0 -32.0 -32.0 facing 90 tilt 0 ref 56457 object in_hlaalu_door
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 facing 0 tilt 0 ref 270749 object "selvil sareloth"
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -140.3 4984.4 251.2 global 32206.9 -72222.4 1004.6 facing 180 tilt 0 object "the ride's arrival at Vivec's silt strider port"
+#% expect: map vivec_city; journal TR_DBAttack = 30; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stages portroad and strider of quests/tribunal/from_db_guard_word_to_mournhold, as the base
+# game's quests/main/seg_strider_to_vivec plays them from Caius's house: leg 1 out of The Razor Hole by its door
+# (reference 56457, to the street of cell -3,-2), leg 2 across Balmora over the town's path grid to the caravaner Selvil
+# Sareloth (reference 270749, cell -3,-3), fought back on the way; then his Travel row to Vivec chosen in his window and
+# ridden from his travel menu, the fare paid (the master: AI travel record DODT 32206.9 -72222.4 1004.6, Vivec, cell
+# 3,-9, on the Vivec town map), the gold read before and after. No teleport.
+call quests/main/seg_door_leg portroad 1 2 56457 balmora "the door out of The Razor Hole, reference 56457"
+echo ladder portroad: leg 2 of 2, across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 270749 walk path
+waitfor line "goto: done" timeout 900
+end
+echo ladder strider: Selvil Sareloth's silt strider to Vivec by his Travel service, the gold read before and after the ride
+waitfor alive "selvil sareloth" timeout 30
+assert map balmora
+player->getitemcount gold_001
+dbg interact ref 270749 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot tr2-talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot tr2-travel-menu
+dbg travel ride vivec
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vivec_city timeout 300
+player->getitemcount gold_001
+dbg screenshot tr2-arrived
+dbg time
+assert health > 0

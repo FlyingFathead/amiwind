@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,10 +9,15 @@ _Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 - [The header](#the-header)
   - [Evidence levels and shortcuts](#evidence-levels-and-shortcuts)
 - [Running one](#running-one)
+  - [The script browser](#the-script-browser)
   - [Pictures and a log from the run itself](#pictures-and-a-log-from-the-run-itself)
   - [Saves from the console](#saves-from-the-console)
+  - [Save and load equivalence](#save-and-load-equivalence)
   - [Reading a batch of runs](#reading-a-batch-of-runs)
+  - [Save ancestry](#save-ancestry)
+  - [Trying a batch](#trying-a-batch)
 - [Quest runs](#quest-runs)
+  - [The Tribunal main quest](#the-tribunal-main-quest)
 - [Tries and outcomes](#tries-and-outcomes)
 - [The seen-in-play sweep](#the-seen-in-play-sweep)
 - [The claims list and the checks of each row](#the-claims-list-and-the-checks-of-each-row)
@@ -73,6 +78,8 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | Key | Value |
 | --- | --- |
 | `what` | what it tests, in one plain line |
+| `title` | its name in the game's script browser (`dbg scriptmenu`): a short plain line taken from its `what` row, 3 to 30 characters of printable ASCII without `\|`, no two alike; every entry the browser lists has one: each `.awdbg` entry with no `args` row, no `seg_` name, no `draft` status and no `menu: no` |
+| `menu` | `no` leaves a runnable entry out of the script browser (a helper the others call, such as `mechanics/saves/console_quicksave`); `yes` is the default |
 | `feature` | the row key of `docs/complete-game.json` |
 | `register` | the register entries it checks (`docs/bugs/bugs.json`), or `none`; a long list may go on more lines |
 | `todo` | the work items it belongs to (optional) |
@@ -193,7 +200,12 @@ player's box through) from the master's land, the path grids where they
 exist and the walk's slope and step limits, and prints the lines for the macro (`--macro`; `--compare` judges a
 hand-written way by the same measures; `--swim` only where no dry way exists, each swim named with its length and the
 creatures near it; `--levels`, or an end with its height, for the floors above the ground: a ramp round a tower, a
-deck or a balcony over the land). A leg that still needs the teleport keeps `auto path` in a road stage whose `needs`
+deck or a balcony over the land). `tools/road_point_check.py --world BUILD` judges every
+`seg_road_point` line of the library against a build's ground as the engine judges a player standing on the point,
+and lists the ones that would not count, the ones more than a step from their floor and the ones in the water
+(`tests/test_road_point_world.py`). A point typed off the master's land record is checked so too: on a slope the
+build's ground (the floor the player's box rests on) often stands over the record's height, and the last point of the walk
+through Ghostgate (rungs 76 and 80) lay 40 under it until v0.0.76-dev3. A leg that still needs the teleport keeps `auto path` in a road stage whose `needs`
 names the capability (`seg_assisted_door_leg`, or the leg written out in its rung).
 
 The main quest's gold is one ledger over the whole ladder (since v0.0.75, `tests/test_quest_ladder_hortator.py`
@@ -229,10 +241,16 @@ two Exclusive Restore Health on her page.
 
 ## Running one
 
-- In the game: copy the `.awdbg` files it calls with it into `awdbg/` of the game folder (or of the remote console's
-  folder) and type `dbg script run NAME` (also `dbgscript run NAME`).
+- In the game: type `dbg script run NAME` (also `dbgscript run NAME`). The image carries every entry the script
+  browser lists and every file those entries run in `awdbg/` of the game folder (below, "The script browser"); any
+  other entry: copy the `.awdbg` files it calls with it into `awdbg/` of the game folder (or of the remote console's
+  folder). A file of the remote console's folder is found first.
 - With the harness: `python3 tools/engine_smoke.py --macro NAME --out RUN ...`; or write the session with
   `python3 tools/macro_library.py session NAME --out FILE` for any tool that takes a session file (`--script FILE`).
+  The harness loads the start map and waits until it is in play before the first step. Since v0.0.76 that wait goes
+  on while the load moves, up to 150 s; a load that stands still for 30 s is stopped and examined as before, and a
+  stop whose examination finds the map in play passes
+  ([the smoke's in-play wait](../../docs/FS-UAE-DEVELOPMENT.md#engine-boot-and-map-load-smoke)).
 - On a farm: `python3 tools/macro_library.py plan NAME` lists the runs of an entry or a stack as commands, with
   `{out}` for the run's folder and `{harness}` for the emulator's arguments; a run passes when every command does.
 - From a waypoint save: an entry with `start: save NAME from ENTRY` runs on the saves a run of ENTRY kept. ENTRY's
@@ -255,6 +273,58 @@ After every run, passed or not: `python3 tools/macro_library.py try NAME RUN --v
 try from the run folder (below, "Tries and outcomes"); after a pass it also writes the entry's last-pass row, and it
 renders the index and the quest pages again.
 
+### The script browser
+
+The game lists the library's runnable entries by their titles (`dbg scriptmenu`): every `.awdbg` entry that runs
+alone (no `args` row, no `seg_` name, not a `draft`, no `menu: no`), and one more row, the whole main quest, which
+plays the chain's rungs ([main-chain.json](main-chain.json)) one after another in one session. Its catalogue is
+written from this folder by `python3 tools/macro_library.py catalogue` (on the output; `catalogue write DIR` writes it
+and the files into DIR), and the image step (`tools/build_aga.py`, `stage_script_catalogue`, before the payload
+preflight, so the layout plan counts it) writes it into `id1/awdbg/` beside every file those entries run (each
+entry, the macros it and its handlers call, a recorded macro's recording), byte for byte, and records it in
+`build.json` as `script_catalogue`. A library that does not check stops the image step.
+
+The image stores each of these files under a name its disk holds (`macro_library.image_name`): the image's
+filesystem holds 30 bytes per name, while a library name may be longer, and the image step knows `.txt` and `.awr`
+files but not `.awdbg` or `.idx`. So in the image a script and `menu.idx` end in `.txt` (`menu.txt`,
+`gym/kit_give.txt`), a recording keeps `.awr`, and a name that is still over 30 bytes is stored as `h` and the FNV-1a
+32 hash of its whole name under `awdbg/` (in lower case) in 8 hex digits, with that extension
+(`quests/main/h1a2b3c4d.txt`). The game asks for every script by its library name and finds the stored file by the
+same rule (`engine/aga/src/aw_script.c`, `image_name`); the remote folder and the game's own scripts keep their names.
+The staging step checks the names and the formats as the payload preflight does, and a test does the same in the
+gate (`tests/test_script_catalogue.py`). On 23 December 2026: 191 entries, the main quest in 85 steps (84 rungs and
+one bridge), `menu.idx` 23,094 bytes, 733 library files of 2,476,088 bytes.
+
+`menu.idx` is text, one row a line, the fields between `|`:
+
+| Row | Fields | What it is |
+|---|---|---|
+| `AWSM1` | | the first line |
+| `#` | a comment | |
+| `e` | `NAME`, `TITLE`, `CATEGORY`, `RUNG`, `START`, `LEAVES`, `KIND` | an entry the browser lists |
+| `m` | `TITLE`, `FROM`, `TO` | the whole main quest: the `c` rows from rung FROM to TO |
+| `c` | `RUNG`, `NAME`, `ROLE` | the main quest in one session, in order |
+
+`CATEGORY` is 1 for the main quest, 2 the other quests, 3 the tests (mechanics, smoke, routes, sweep, regression) and
+4 the gym. `RUNG` is the chain's number or `-`. `START` is `m:MAP`, `s:SAVE` (its character's quicksave), `f:SAVE` (the
+named save file), `t` (the title menu) or `p` (in play). `LEAVES` is the `saves` row or `-`. `KIND` is one letter:
+`f` full-gameplay, `w` waypoint-assisted, `r` recorded, `t` teleport-assisted, `x` forced-target, `d`
+debug-intervention. `ROLE` is `r` for the rung's entry, `v` for a variant played in its place (the rung's entry takes
+a shortcut and the variant, which starts from the same save, does not) and `b` for a bridge played after the rung
+(the part one session plays on to the save the next rung starts from). The chain ends before the first rung whose
+entry is not written yet.
+
+A rung of [main-chain.json](main-chain.json) whose save another entry keeps (`keeps_in`) may name a `"bridge"`,
+`{"entry": NAME, "why": ...}`: an entry that starts from a save the rung's own entry keeps (`start: save NAME from`
+that entry) and keeps the save the next rung starts from, so one session plays on from where the rung ends
+(`tools/main_chain.py check` refuses one that does not join both ends). Rung 1's is
+`quests/main/from_caius_orders_to_puzzle_box`: rung 1's entry ends at Caius Cosades's orders and keeps
+`caius_orders`, and the entry that keeps rung 2's `puzzle_box` (`chain_to_puzzle_box`) is a debug intervention, so the
+bridge plays the same road (`seg_from_caius_orders` checks the place, the journal and the package first) and the
+whole main quest takes no shortcut. The game's chain (`dbg scripts chain FROM TO`, in
+[FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md), "The whole main quest in one session") prints one line a
+rung, counting a rung that took a shortcut as INTERVENED, never as a pass.
+
 ### Pictures and a log from the run itself
 
 A macro can take its own pictures and keep its own console log, without the harness: `dbg screenshot [NAME]` writes the
@@ -263,7 +333,9 @@ file and its place (map id, interior or exterior, base game, Tribunal or Bloodmo
 facing, tilt, game time and the clicked object); `dbg logtofile NAME` keeps the console's lines in `logs/NAME.log` and
 puts the shots in `shots/NAME/`, and a second NAME starts the next segment
 ([Shots and console logs](../../docs/FS-UAE-DEVELOPMENT.md#shots-and-console-logs)). Neither is a shortcut: they change
-nothing in play. For example, a picture at each stage of a walk, one log a stage:
+nothing in play. A picture carries the palette shown on the screen, so a book or a scroll comes out in its paper's
+colours; `tools/pcx_to_png.py` turns the pictures into PNG files. For example, a picture at each stage of a walk, one
+log a stage:
 
 ```
 dbg logtofile stage-1
@@ -299,6 +371,60 @@ objects, actors, levelled, packages, spells, effects, standing, clock) and compa
 `save_load_all_parts_map_change` does it across a change of map, after the check has named the place as changed. A
 part the load did not bring back is named in the verdict line (`K of 14 parts differ from ...: NAMES`).
 
+### Save and load equivalence
+
+The same play, run straight and run with a save and its load in the middle, must end in the same state. A rung marks
+a stage boundary where a player could save with `call mechanics/saves/equiv_point LABEL`, and near its end `call
+mechanics/saves/equiv_final LABEL` (LABEL: 1 to 17 of `a-z 0-9 - _`). In a run of the library each prints one echo
+line and does nothing else. Its two sessions run the same entry with those two files' bodies replaced:
+
+```
+python3 tools/engine_smoke.py --macro NAME --equiv straight --out RUN-A [--saves-in DIR] ...
+python3 tools/engine_smoke.py --macro NAME --equiv reload --out RUN-B [--saves-in DIR] ...
+python3 tools/save_equivalence.py compare RUN-A RUN-B --point LABEL [--final]
+```
+
+(`tools/macro_library.py session NAME --equiv straight|reload` writes the session text alone.) Both sessions list the
+game's state entry by entry with `dbg savecheck list LABEL [PART ...]`
+([FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md#saves-from-the-console)): one `sc|PART|KEY|FIELDS` line an
+entry, between `dbg savecheck list LABEL: begin` and `dbg savecheck list LABEL: end, N entries`, the 14 parts of `dbg
+savecheck` and `locals`, read from the game as it is now (the scripts' globals, quest indices, known topics and locals
+from the interpreter itself, the actors of the place as they stand, every owner's effects with the time left).
+
+| List | straight (`mechanics/saves/equiv_point_straight`) | reload (`mechanics/saves/equiv_point_reload`) |
+| --- | --- | --- |
+| `LABEL-before` | at the point | the save written into `saves/files/equiv-LABEL.aws`, then listed (it holds what the save itself writes, as `dbg savecheck`'s mark does) |
+| `LABEL-at` | once the place has settled | the same file loaded, the place settled; `dbg savecheck` prints the save's own verdict before it |
+| `LABEL-later` | ten seconds later | ten seconds later |
+| `LABEL-final` | at `equiv_final` (`mechanics/saves/equiv_final_list`) | the same |
+
+`tools/save_equivalence.py compare` judges, field by field:
+
+- `load`: the reloaded run's `LABEL-before` against its `LABEL-at`, what the load gave back against what was saved;
+- `at`, `later`, `final`: the straight run against the reloaded run; a field that already differed between the two
+  runs' `LABEL-before` (each run's own pace, a roll before the point) is printed as `NOT JUDGED` and never judged
+  across them, since the save cannot have caused it.
+
+A difference is a `DIFF` line with its stage, part, entry and field and both values (`DIFF load objects ref:481184
+fields: 01 before the save, 03 after the load`): the quest by its id, the item by its id, the actor by its reference,
+a script's local by its object's reference, its script and the variable's slot in the script's declared order. The
+differences the game makes by itself (the clock and `GameHour` running on, fatigue coming back, the people of the
+place walking, an effect's time counting down) are allowed only by name in
+[save-equivalence.json](save-equivalence.json): each allowance names one part, its entries by their key (a pattern
+only for the actors of a place and the active effects; a script's locals by the script), each field it allows with a
+tolerance, the stages where it holds and its reason. `tools/save_equivalence.py check` refuses one that would take a
+whole part or a whole entry. `CONTROL` lines show what the straight run changed by itself between its own
+`LABEL-before` and `LABEL-at`, the reading for a new allowance. The last line is `SAVE EQUIVALENCE RESULT PASS|FAIL
+point LABEL: ...`; a list that is missing or cut (fewer lines than its end line counts) is a FAIL, never a pass.
+
+`tools/macro_library.py check` checks each entry with a point in both forms, with the variants' bodies in place: the
+executor's parts of 64 steps fall elsewhere then, and a line wait must still never open a part after the line it
+waits for. The first entries with a point: `quests/main/opening_restart_to_seyda` (`released`: the first place a save
+is allowed, the stage the game's scripts and dialogue set in the census office), `quests/main/opening_seyda_to_caius`
+(`caius`: the arrival in Caius Cosades' house through its door, before his dialogue sets the quest's stages) and
+`quests/main/from_heart_to_the_end` (`azura`: the Ring of Azura enabled by her script before the kept save, where a
+reload that let the ring's own script run its cell-change branch again disabled it).
+
 ### Reading a batch of runs
 
 `python3 tools/playthrough_report.py RUN [RUN ...] --out SUMMARY.txt` reads any number of run folders (or a folder
@@ -316,7 +442,82 @@ that fails counts its rests by what ended them; a try keeps them in its `happene
 A gym end line that breaks its station's rule fails the row even when the script completed: Marksman's uses equal
 the hits, one Acrobatics use per jump and per landing that cost health without a knockdown, one use of the spell's
 school per success. The summary also names the gym logs a run wrote (for `tools/gym_reference.py check`) and, for a
-quest entry, the quest ladder's verdict. It exits 0 when every row passed, 1 otherwise, 2 when no run was found.
+quest entry, the quest ladder's verdict. Each run's rows also carry its frame and combat figures, read from the
+tables every `dbg logtofile` segment of the run wrote (`RUN/game-logs/NAME/frames.csv` and `combat.csv`): `fps_mean`
+(all the frames over all their time), `fps_min` (the slowest second), `worst_frame_ms` and `slowest_second` (the
+longest frame, its second, its segment and the place it was drawn at), `blows`, `hits` (the blows that landed),
+`damage_dealt` (the player's blows on health) and `damage_taken` (the blows on the player's health); the summary prints
+them under the run, or says the run wrote no tables. It exits 0 when every row passed, 1 otherwise, 2 when no run was
+found.
+
+### Save ancestry
+
+A run that starts from the saves an earlier run kept judges only itself: its rung can pass in play from a save that an
+earlier rung made with a teleport or a given item. `tools/save_ancestry.py` keeps the history of every kept save, back
+to a new game, so a chain of rungs counts as played only when every rung in it was.
+
+    python3 tools/save_ancestry.py write RUN --entry NAME [--start-saves DIR | --new-game] [--ladder LINE] [--commit SHA]
+    python3 tools/save_ancestry.py check RUN/saves
+    python3 tools/save_ancestry.py chart RUN/saves [RUN/saves ...]
+    python3 tools/save_ancestry.py inspect SAVE.aws [...]
+
+`write` puts `ANCESTRY.json` (schema `aw-save-ancestry 1`) beside the saves the run kept (`RUN/saves`, written by
+`tools/engine_smoke.py --saves-out`). It holds:
+
+- every save file with its size and SHA-256;
+- the build and image of the run, the entry, its file's SHA-256 and the commit;
+- the start: a new game (the entry starts at the title, or a `dbg completegamerestart` step and its "new game started"
+  line), a map start, or the saves of an earlier run, with that run's record and its SHA-256;
+- the quest ladder's result line for a quest entry, else the script's done line, and the run's kind (played or
+  assisted, as the tries ledger reads it);
+- every completed step that stood in for the player, by the macro checker's own shortcut rules (a teleport, a given
+  item, set stats, god mode, noclip and the rest of the bypasses), with its line;
+- the lane (honest, or the assisted lane of `dbg lane assisted`);
+- the gym witnesses: a `dbg gym` step that went there or changed anything there (its listing words do not count), and
+  any `aw_gym_` item id in the bytes of a kept save. The item check is an extra witness, never proof: the game takes
+  the gym's copies away when the player leaves the gym.
+
+`check` walks the chain from a record back to its origin and judges every record again by its own run, never by the
+verdict written in it. It ends with `ANCESTRY RESULT UNINTERRUPTED`, `INTERRUPTED` (the rungs that were not played,
+the oldest first) or `UNKNOWN`, and exits 0, 1 or 2. The chain is unknown, never uninterrupted, when a start save has no
+record, when a record names a start record that is gone or was changed after it, or when a start save was changed
+after its record was written. A map start is not a new game. Each record names its start record by its place beside
+it, so the chain still reads when the run folders are moved together.
+
+`chart` gives two counts, kept apart: the rungs passed in play (each run judged by itself), and the longest
+uninterrupted played chain from a new game.
+
+### Trying a batch
+
+```
+python3 tools/macro_library.py batch --untried [--lanes N] [--json]
+python3 tools/macro_library.py batch NAME [NAME ...] [--lanes N] [--json]
+```
+
+lists the batch that tries every entry with no try in the tries ledger (or the entries named; a stack, its entries),
+each by the runner its plan names: `session` for an `.awdbg` entry or a plain session (one harness session,
+`macro_library.py session`), `journey` for a journey (its parts, as the plan's commands run them) and `lookbook` for a
+look book page (the book's session of that page). The runs are in chains: an entry that starts from a save comes
+after the entry that keeps that save, in the same chain; an entry the batch would not run for its own try is put in
+for its saves when an entry after it needs them (marked so, and tried again by the same run). The chains do not depend
+on each other and can run side by side (`--lanes`, 4 by default); they are listed longest first.
+
+An entry is not run alone, and the batch lists it under `LEFT` with the reason, when it is a stack (its entries are
+run, each tried by its own name), a macro with an `args` row (it runs when an entry calls it), an entry that starts
+`in-play` and is called by another entry (it runs inside them, from where they stand), or an entry whose start save
+comes from no entry that runs alone. Named on the command line, an entry called by others is run all the same.
+
+A runner of the batch keeps the ledger to the runs that ran:
+
+- a try is read only from a run folder that holds the console log `try` reads (`logs/console.log`; for a journey a
+  part's, for a look book run a session's);
+- a run that starts from a save runs only after the run that keeps it passed; when a rung of a chain fails or does not
+  run, every run after it that needs its saves is not run, and the batch's own summary says so, `not run (the chain
+  stopped at rung N, NAME)`, with no try: the entry keeps no try and the next `--untried` batch lists it again.
+
+The batch's time comes from the run times the ledger recorded (`took`, the median of an entry's tries). An entry
+with none is counted at its budget, the run's timeout, without the session's start: the line says how many runs are
+measured and how many are only budgeted, and a time with budgeted runs in it is an upper bound, never a measured one.
 
 ## Quest runs
 
@@ -428,7 +629,13 @@ The character windows are worked with their own keys by `dbg charactermenu` (doc
 creation by script"); the verdict judges them as `chargen` stages, outside the ladder and played: each step's done
 line, in order, with no FAILED line. Its quicksave is the waypoint save `seyda_released`. `tests/test_quest_ladder_restart.py`
 plays its steps against a model of the game's lines: two characters pass, and a failing window, a missing greeting
-and a run cut off on the ship fail at their stage.
+and a run cut off on the ship fail at their stage. The papers, the dagger and the ring are judged by what their own
+scripts do in the master, each effect after the use itself (`interact: use on ...`): the papers taken with the
+reader's Take, then CharGenStatsSheet's box; CharGenDagger's box, then the dagger carried; the ring carried, then
+CharGen_ring_keley's box. The courtyard barrel's use is the opening's own rule, which takes the ring at the use, so its
+outcome is `message box` (the ring's script's box) or `item taken`. The same file keeps the v0.0.76-dev2 run's log,
+cut to the lines the verdict reads, as a fixture: the whole opening passes on it, and the same log without one of
+those lines, or with them before the use, fails the stage.
 
 `quests/main/chain_to_puzzle_box` is that chain one rung further: the road into Arkngthand, Cells of Hollow Hand
 (stage `ark`, five legs, all walked: out of the guild, then over the map borders by the points `tools/walk_route.py`
@@ -1193,6 +1400,127 @@ the sale in Dagon Fel, `journal-dutadalk-1` after Dutadalk's answer, `sinnammu-p
 the name, `journal-ahemmusasafe-1` and `journal-ahemmusasafe-5` after her answers that move her quest. The harness
 brings them out as the run's `game-logs/` and `game-shots/`.
 
+### The Tribunal main quest
+
+The Tribunal main quest has its own ladder under `tests/macros/quests/tribunal/` (feature row `quest-tribunal-main`),
+judged by the same verdict (`tools/quest_ladder.py`, its Tribunal section). Each rung starts from the save the rung
+before keeps; the first starts from a save of the base game's ladder. `tools/quest_ladder.py` `TRIBUNAL_CHART` holds
+the quest's journals with every index Tribunal.esm writes, in the quest's order, and the rungs that play them.
+
+| Rung | Entry | Starts from | Stages | Keeps |
+| --- | --- | --- | --- | --- |
+| 0 | `quests/tribunal/from_blades_apprentice_to_db_attacked` | `blades_apprentice` (base game rung 7: Caius's house, level 1, `TR_DBAttack` 0) | `start`, `ambush`, `assassin`, `dart`, `attackkept`, `end` | `db_attacked` |
+| 1 | `quests/tribunal/from_db_attacked_to_guard_word` | `db_attacked` (rung 0: Caius's house, `TR_DBAttack` 10 or 20) | `start`, `guardroad`, `guard`, `guardkept`, `end` | `db_guard_word` |
+| 2 | `quests/tribunal/from_db_guard_word_to_mournhold` | `db_guard_word` (rung 1: The Razor Hole, `TR_DBAttack` 30) | `start`, `portroad`, `strider`, `dockroad`, `boat`, `ebonroad`, `apelles`, `chambers`, `asciene`, `transport`, `royalguard`, `mhkept`, `end` | `mournhold_arrived` |
+| 3 | `quests/tribunal/from_mournhold_arrived_to_db_hideout` | `mournhold_arrived` (rung 2: the Royal Palace's Reception Area, `TR_DBAttack` 100) | `start`, `sewerroad`, `hideout`, `dbhkept`, `end` | `db_hideout` |
+
+Rung 0 plays the Dark Brotherhood's first attack. The quest begins with no conversation: Tribunal's global script
+`dbattackScript` rolls once a sleep, anywhere but the Census and Excise Office, while `TR_dbAttack` is below 50. Below
+level 4 the chance is 20 in 100, less 10 for each attack before. When the roll succeeds, the script wakes the sleeper,
+shows a notice with no buttons and places the assassin `db_assassin1b` beside the player, who attacks at once.
+
+- `ambush`: Caius's bed (reference 57329) is walked to on the house's path grid, then rested in by the rest window's
+  own rules (`dbg rest 8 bed 57329`). The rest is taken again after every rest that does not end in the attack (a full
+  night, or the first dream's box, which the run's handler answers), at most 30 times.
+- `ambush` verdict: the journal before the first rest, the room, and every rest's report and OK line. On the last
+  rest it also needs the roll's line (`the assassin comes`) and the rest's end line naming `db_assassin1b`, placed by
+  `PlaceAtPC from global script dbattackScript`.
+- `assassin`: a fight stage whose foe a script placed (spec `placed`, read by the record id on `dbg fightallhostiles`'
+  enemy line and by `waitfor dead "db_assassin1b"`). His death's script writes `TR_DBAttack` 10.
+- `dart`: the body is emptied by its window's Take All (`dbg npcloot db_assassin1b`). The record leaves two outcomes,
+  and both pass:
+  - the dart (`ebony dart_db_unique`) was still on the body: its Item added line, then `TR_DBAttack` 20 written by the
+    dart's own script and waited for;
+  - the dart was thrown in the fight: the index read at 10.
+
+  The guards' greeting that follows writes 30 either way.
+- `attackkept`: the quicksave and its load, with `TR_DBAttack` read back at 10 or 20.
+
+The start is `blades_apprentice` because no rung before it rests. Rung 8 of the base game's ladder levels up in the
+same bed, so the attack can already have come by the time `vivec_informants` is kept.
+
+| Wakes before the attack | Verdict | Why |
+| --- | --- | --- |
+| A full night (the roll over the chance) | the rest taken again | `seg_db_ambush` loops until the roll's line |
+| The first dream's box | answered by `seg_box_ok`, the rest taken again | the box is a message box over the game |
+| 30 rests without the attack | FAIL, evidence step 6 (`ambush`) | about one run in 800 at 20 in 100 a sleep |
+| A refused rest (out of the bed's reach) | FAIL, evidence step 2 (`ambush`) | the wait for the OK line times out |
+
+Rung 1 takes the news of the attack from a guard. After the attack, every guard's first greeting (Greeting 0, speaker
+class Guard) names the attackers and sends the player to Ebonheart: `TR_DBAttack` 30, with or without the dart.
+
+- `guardroad`: two legs, both walked. Out of Caius's house by its door (reference 57327), then across Balmora over the
+  town's path grid to The Razor Hole's door (reference 32815), fought back on the way as the base game's legs are.
+- `guard`: a greeting's talk stage. The Razor Hole's guard (reference 440509, no wander) is walked to and used; no
+  topic is asked. Its verdict needs the index 30 between the use's start line and its `dialogue opened` line, the
+  greeting the game picks as the window opens.
+- `guardkept`: the quicksave and its load, with `TR_DBAttack` read back at 30.
+
+Rung 2 takes the player to Mournhold. Ebonheart's Imperial agent Apelles Matius names Asciene Rane (`TR_DBAttack` 50);
+her answer on the transport to Mournhold (60) starts `MHTransportScript`, whose `PositionCell` puts the player in the
+Royal Palace's Reception Area; a guard of Mournhold then answers on the Dark Brotherhood (100, the quest finished).
+
+- `portroad` and `strider`: out of The Razor Hole by its door (reference 56457) and across Balmora to Selvil Sareloth
+  (reference 270749), walked; his Travel row to Vivec, the gold read before and after the ride (as the base game's
+  `seg_strider_to_vivec` plays it).
+- `dockroad` and `boat`: from the strider's arrival down the shore to the Foreign Quarter's docks, then the shipmaster
+  Ano Andaram (reference 470781) and her Travel row to Ebonheart (7 gold before the barter, 1 hour). The dock road's 13
+  points were planned offline by `tools/walk_route.py` on the standing hull of a build's world: Vivec's path grid does
+  not reach the docks, and the planner found no way over land to Ebonheart without swimming.
+- `ebonroad` and `apelles`: up from Ebonheart's docks to Apelles Matius (Tribunal.esm reference 7294, the game's
+  4201598) by 25 planned points; his greeting's link "Dark Brotherhood", then "the mainland", then "Asciene Rane", whose
+  answer writes 50.
+- `chambers`: the Grand Council Chambers' door (reference 125670), walked over the town's path grid. The planner found
+  no way to that door within its lattice, while the cell's path grid joins the two places; this leg is the engine's own
+  walk and is not checked in play.
+- `asciene`: Asciene Rane (Tribunal.esm reference 7404) asked "transport to Mournhold"; the first of her two answers
+  writes 60, starts the script and ends the conversation by itself.
+- `transport`, a stage of kind `moved` (`Verdict.stage_moved`): the script's move, rung 6. Its steps only wait and
+  read: a completed `assert journal TR_DBAttack = 60`, then `waitfor map` of the Reception Area and its load. A step
+  that moves the player or uses something (a goto, an interact, a travel ride, a `coc`, the movement keys) or a door's
+  use line in the stage fails it: the arrival must be the script's, never the run's.
+- `royalguard`: a Royal Guard of the Reception Area (`guard_helseth`, Tribunal.esm reference 25593). The answer that
+  writes 100 needs disposition 40; his toward the character works out at 39 from the records (34 with a weapon drawn),
+  so the weapon is put away and one Bribe 10 on the Persuasion window raises it (59 rolls in 100 succeed; a failure
+  takes no gold). The purse is read before and after (spec `paid` `bribes`), and the ledger counts the one success.
+- `mhkept`: the quicksave and its load, with `TR_DBAttack` read back at 100; the waypoint save `mournhold_arrived`.
+
+| What goes wrong in `transport` | Verdict |
+| --- | --- |
+| The script never moves the player | FAIL, evidence step 6: the wait for the Reception Area times out |
+| A door's use line in the stage | FAIL, evidence step 6: a door was used in a script's move |
+| A goto or interact of the run in the stage | FAIL, evidence step 6: a step of the run moves the player |
+
+Rung 3 finds the Dark Brotherhood's hideout. Three markers in Old Mournhold's Manor District (`active_dbhideout`,
+references 24793, 24794 and 24795) carry `dbHideoutScript`, which writes `TR_DBHunt` 1 once, with `TR_DBAttack` at 100
+or more, when the player comes within 512 units of one.
+
+- `sewerroad`: four door legs, each walked over its room's path grid (`quests/main/seg_door_leg`, a fight on the way
+  fought first). The doors are the fewest between the Reception Area and the Manor District in the masters: the
+  Reception Area's door to the Royal Palace's Basement (reference 17879), the Basement's trapdoor into the Palace
+  Sewers (20967), their door to the Bazaar Sewers (10809), and that one's door to the Manor District (9693). Each
+  room's path grid joins its arrival to its next door.
+- `hideout`, a stage of kind `near` (`Verdict.stage_near`): the walk over the Manor District's grid to its point
+  beside the marker 24794 (217 units from it), then the index waited for. Its verdict needs the room, the player's own
+  walk (reached, never taken over by a teleport), the index's Event line and its wait, and no step of the run's
+  writing a journal itself (a console `Journal` or `SetJournalIndex`, `dbg quest` with an index).
+- `dbhkept`: the quicksave and its load, with `TR_DBHunt` read back at 1; the waypoint save `db_hideout`.
+
+| What goes wrong in `hideout` | Verdict |
+| --- | --- |
+| The marker's script never writes the index | FAIL, evidence step 6: the wait for `TR_DBHunt` 1 times out |
+| A step of the run writes the journal | FAIL, evidence step 6: a step of the run writes the journal itself |
+| The walk is taken over by a teleport | FAIL, evidence step 2 |
+
+Not checked in play: what lives on the way against a character of level 1 (diseased rats, a wild durzog of level 10
+and leveled goblins in the Palace Sewers, the leveled undead of the Bazaar Sewers, the Manor District's eleven leveled
+Dark Brotherhood assassins).
+
+The next rung, from `db_hideout`, is the hideout itself: Moril Manor's North Building by its door (reference 10316),
+its assassins, and Dandras Vules (level 55, 402 health), whose script holds him at 50 health or less for his deathbed
+greeting (`TR_DBHunt` 100) before the contract on his body (110). The cell's path grid does not join its entry to
+his place (two parts), and the ladder's character is still at level 1 there; that rung is not written yet.
+
 ## Tries and outcomes
 
 Every run of an entry is a try, and every try is kept: [tries.json](tries.json), the tries ledger (its schema:
@@ -1237,6 +1565,8 @@ other in order. The row holds:
 - the place as the run printed it (map, Interior or Exterior, the cell, local and global X Y Z, facing and tilt): the
   last place before the failure, or the run's last;
 - the stills and the clips, by their names in the run folder;
+- the seconds the run took (`took`: its sessions' `SESSION-REPORT.json` `host_s_whole`, summed for a journey or a
+  look book run), when every session says it; a batch's time is estimated from it ([Trying a batch](#trying-a-batch));
 - the SHA-256 of the console log (one try a run) and the row's seal, the SHA-256 of its other fields.
 
 `try` refuses a folder whose `script.txt` names another entry or that holds no run of the entry, a version or commit

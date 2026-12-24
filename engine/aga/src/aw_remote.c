@@ -30,6 +30,25 @@
 int AW_GuardTorchNight(void);
 #define REMOTE_CMD_MAX 4096
 #define REMOTE_PERIOD .5
+/* CONSOLE-HOST-CHANNEL-FAST-73 (the faster look): aw_remote_period, the seconds between two looks for the command file
+ * (each look also rewrites the state file and appends the collected console lines) while aw_remote is on. Default 0.5,
+ * the period before it. A test session may ask for a shorter one, down to 0.05 (one frame at 20 a second), so a
+ * command or a batch is taken sooner: the round trip of one command was the half second of this look (docs/performance/
+ * CONSOLE-CHANNEL.md). Each look is file calls on the remote folder, the folder the test sessions' stops were traced
+ * to, so a shorter period is measured against those sessions before a harness relies on it. Kept in whole
+ * milliseconds; below 0.05 or above 5 the nearest end; 0, a negative number or not a number: the default. Not saved.
+ * The long-work heartbeat (AW_RemoteBusy, inside one frame: loads) keeps the half second. */
+#define REMOTE_PERIOD_MIN_MS 50
+#define REMOTE_PERIOD_MAX_MS 5000
+static cvar_t aw_remote_period={"aw_remote_period","0.5"};
+static long poll_ms(void)
+{
+    double p=aw_remote_period.value;long ms;
+    if(!(p>0))return (long)(REMOTE_PERIOD*1000);
+    if(p>REMOTE_PERIOD_MAX_MS/1000.0)return REMOTE_PERIOD_MAX_MS;
+    ms=(long)(p*1000+.5);
+    return ms<REMOTE_PERIOD_MIN_MS?REMOTE_PERIOD_MIN_MS:ms;
+}
 static cvar_t aw_remote={"aw_remote","0"};
 static cvar_t aw_remote_dir={"aw_remote_dir","AWCTL:"};
 /* CHIM-SEYDA-BALMORA-LOAD-HANG-43: the candidate trigger of the test sessions' stops is the console log's append on the
@@ -37,7 +56,8 @@ static cvar_t aw_remote_dir={"aw_remote_dir","AWCTL:"};
  * inside it). aw_remote_log 0 keeps the console log off that folder entirely (the lines stay on the in-game console;
  * the command and state files are untouched), so sessions with and without it can be compared. Default 1: as before. */
 static cvar_t aw_remote_log={"aw_remote_log","1"};
-static double next_poll,next_busy;
+/* the last look's time (the first frame looks at once, as before); a changed period counts from it at once */
+static double last_poll=-1e9,next_busy;
 static long command_files;
 /* LOAD-STALL-SESSIONS-59: "ticks" advances on every host frame and on every long-work heartbeat
  * (AW_RemoteBusy), so a reader tells a paused game clock (a window open, a long step inside one
@@ -53,6 +73,8 @@ int aw_remote_watch;
 int AW_MenuDelayMs(void);   /* aw_menudelay.c (a fixture without it: 0) */
 int AW_DialWindowActive(void);int AW_LevelupBoxActive(void);int AW_MsgBoxActive(void);
 int AW_ListBoxActive(void);int AW_QuickCharActive(void);int AW_CharacterActive(void);int AW_SaveMenuActive(void);
+/* DBG-SCREEN-NO-DEATH-BOX-74: 1 while the death box is drawn (aw_view.c sets it; NULL in a fixture without the view) */
+int (*aw_death_box_up)(void);
 static const char *screen_name(void)
 {
     const char *w;
@@ -65,6 +87,9 @@ static const char *screen_name(void)
     if(AW_CharacterActive() || AW_QuickCharActive())return "character";
     if(AW_ReaderActive())return "book";
     if(AW_MsgBoxActive())return "messagebox";
+    /* DBG-SCREEN-NO-DEATH-BOX-74: the death box over play, under a message box (keys still on the game: it read "game",
+     * so the executor's "in play" held while it asked whether to load the most recent save) */
+    if(aw_death_box_up && aw_death_box_up())return "death";
     if(AW_ListBoxActive())return "listbox";
     /* CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67: the container window over the game (it keeps key_dest on the game,
      * so a check read "game" while it was open) */
@@ -211,6 +236,7 @@ static void write_state(void)
     fprintf(f,"local %s %s %s\n",fixed(a,r_refdef.vieworg[0],0),fixed(b,r_refdef.vieworg[1],0),fixed(c,r_refdef.vieworg[2],0));
     fprintf(f,"angles %s %s\n",fixed(a,cl.viewangles[PITCH],1),fixed(b,cl.viewangles[YAW],1));
     fprintf(f,"pace %d %d\n",aw_remote_watch,AW_MenuDelayMs());
+    fprintf(f,"poll_ms %ld\n",poll_ms());   /* the look's period in effect (aw_remote_period, CONSOLE-HOST-CHANNEL-FAST-73) */
     if(have_global)fprintf(f,"global %s %s %s\n",fixed(a,global[0],0),fixed(b,global[1],0),fixed(c,global[2],0));
     if(AW_ClockEnsure()){AW_ClockDate(&year,&month,&day,&hour,&minute);fprintf(f,"time %02d:%02d\nday %d %d %d\n",hour,minute,day,month,year);}
     fprintf(f,"daynight %s\n",AW_DayNightFrozen()?"off":"on");
@@ -236,8 +262,8 @@ void AW_RemotePoll(void)
     ticks++;
     /* switched off: what was collected still goes out, then the block is given back */
     if(aw_remote.value<=0){AW_RemoteLogFlush();remote_release();return;}
-    if(realtime<next_poll)return;
-    next_poll=realtime+REMOTE_PERIOD;
+    if(realtime<last_poll+poll_ms()/1000.0)return;
+    last_poll=realtime;
     AW_RemoteLogFlush();
     remote_refused=0;   /* a refused block is asked for again here, at most twice a second */
     {long files=command_files;
@@ -276,4 +302,5 @@ void AW_RemoteBusy(double now)
 void AW_RemoteInit(void)
 {
     Cvar_RegisterVariable(&aw_remote);Cvar_RegisterVariable(&aw_remote_dir);Cvar_RegisterVariable(&aw_remote_log);
+    Cvar_RegisterVariable(&aw_remote_period);
 }

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Nels Llendo's body east of Seyda Neen: one gold taken through the count box, then Take All, then Dispose of Corpse; the body gone, still dead, and still gone after a save and its load
+#% title: Loot and dispose of a corpse
 #% feature: death-corpses
 #% register: CORPSE-DISPOSE-MISSING-65
 #% todo: CORPSE-DISPOSE-MISSING-65, LOOT-STACK-TAKEN-ONE-BY-ONE-76

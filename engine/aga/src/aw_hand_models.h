@@ -87,6 +87,31 @@ void AW_HandItemPlace(const float view_origin[3],const float view_angles[3],cons
 #define AW_HAND_PICKPROBE_STANCE 11
 #define AW_HAND_CAST_RELEASE_FRAME 6
 #define AW_HAND_CAST_FRAMES 10
+/* ATTACK-TYPE-ANIMS-62 (v0.0.76): the first-person arms play the attack the fight chose. A melee stance's own swing (the
+ * hands' frames AW_HAND_SWING_FIRST .. +AW_HAND_SWING_FRAMES-1, the punch clip of gfx/hand-anims.txt: tools/hand_metadata.py
+ * CLIPS) is the chop; the arms from parts' table holds, after its stances, a slash and a thrust of 10 frames for each of
+ * the stances 0 (the bare hands) to AW_HAND_SWING_STANCES-1 (two-handed wide), the groups AW_HandSwingGroup names
+ * (tools/prepare_player_fp_parts.py SWING_STANCES), each on the chop's clock: the blow lands on the same frame in all
+ * three. The attack is the fight's own (aw_combat.c AW_CombatPlayerAttackType: the movement at the swing's start, or the
+ * best attack), the one the damage and the third-person body take (OpenMW 0.51 character.cpp, read not copied: the
+ * player's attack type picks '<attack> start' .. '<attack> <size> follow stop' of the weapon's group, hand to hand
+ * included). Without the group (the baked arms, aw_hand_parts 0; an older image; the werewolf's claws; the bare hand
+ * beside a held light, whose stance is the light's) the stance's own chop plays, as before. */
+#define AW_HAND_SWING_FIRST 18
+#define AW_HAND_SWING_FRAMES 10
+#define AW_HAND_SWING_STANCES 4
+#define AW_HAND_SWING_ATTACKS 3     /* 0 chop, 1 slash, 2 thrust: aw_animpick.h AW_PA_CHOP, AW_PA_SLASH, AW_PA_THRUST */
+/* The table's group of STANCE's (0 .. AW_HAND_SWING_STANCES-1) swing of ATTACK (1 slash, 2 thrust): "1h-slash"; NULL for
+ * the chop (the stance's own frames) or any other stance. Pure. */
+const char *AW_HandSwingGroup(int stance,int attack);
+/* The arms' table frame at the stance's FRAME (0..27) for the swing's ATTACK. FIRSTS[stance x AW_HAND_SWING_ATTACKS +
+ * attack] is the first frame of that stance's AW_HandSwingGroup in the table (-1 none; the chop's entry is not read). A
+ * frame of the swing whose group the table holds plays that group's frame (FIRSTS + FRAME - AW_HAND_SWING_FIRST); every
+ * other frame, stance and attack the stance's own (STANCE x 28 + FRAME). Pure. */
+int AW_HandSwingFrame(int stance,int frame,int attack,const int *firsts);
+/* aw_view.c installs it (hand_swing_frame): the table frame the arms from parts draw for the stance's FRAME, AT the
+ * stance's own (its table's groups looked up once, the fight's attack read); NULL in fixtures without it (AT). */
+extern int (*aw_hand_swing_frame)(int stance,int frame,int at);
 /* aw_cast.c sets it from the selected spell's first effect (AW_PR_SELF, AW_PR_TOUCH, AW_PR_TARGET); 2 when none */
 extern int aw_magic_cast_range;
 /* aw_cast.c, a cast that goes: the hands play the cast (the attack clip) from the ready stance. 1 = started. */

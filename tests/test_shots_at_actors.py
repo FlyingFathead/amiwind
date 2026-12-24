@@ -76,9 +76,12 @@ class ShotsAtActorsTests(unittest.TestCase):
         self.assertIn('(a=AW_MwscriptActorOf(v->e,NULL))!=NULL', hit)
 
     def test_the_weapons_are_weighed_against_the_actor_fought(self):
-        rerate = body(self.combat, 'static void rerate(slot_t *s,edict_t *p) {')
+        rerate = body(self.combat, 'static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {')
         self.assertIn('slot_t *foe_slot=s->target_num?actor_target(s):NULL;', rerate)
-        self.assertIn('AW_CombatReach(&aw_combat_settings,foe)', rerate)
+        # ACTOR-RANGED-RATING-MELEE-REACH-74: beyond that actor's greatest attack distance (rateWeapon 55)
+        self.assertIn('enemy_attack_distance(s,p)', rerate)
+        distance = body(self.combat, 'static float enemy_attack_distance(slot_t *s,edict_t *p) {')
+        self.assertIn('slot_t *v=s->target_num?actor_target(s):NULL;', distance)
 
     def test_a_stray_shot_hurts_an_actor_in_no_fight(self):
         """SHOT-STRAY-ACTOR-NO-DAMAGE-70: a shot that meets an actor in no fight (a person or a creature) hurts it by the

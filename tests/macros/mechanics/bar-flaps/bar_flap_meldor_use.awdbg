@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A bar counter flap swung up by its use: the flap in Meldor's armour shop in Balmora, judged by dbg interact as a scripted mover away from its start
+#% title: Meldor's bar counter flap
 #% feature: bar-flaps
 #% register: none
 #% todo: MACRO-LIBRARY-73

@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save vivec_informants: Mehra Milo met in the Library of Vivec, her walk watched for 60 s with the player still and no talk, then the backroom stage as the rung runs it
+#% title: Probe: Mehra's walk watched
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73

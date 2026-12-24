@@ -3,7 +3,9 @@
 read through the merging reader of exactly the selected layers (src/mwad/masters.py). With the base game alone the
 table is byte-identical to the base master's own table and its unit key is unchanged; each of the four selections
 (base, base + Tribunal, base + Bloodmoon, base + both) holds exactly its own places, never a place of an unselected
-expansion; a layer's outdoor place is listed only where the image holds a frame of one of its cells."""
+expansion; a layer's outdoor place is in the game where the image holds a frame of one of its cells, and since v0.0.68
+(DBG-TP-ALL-NAMED-PLACES-68) one whose cells the image holds none of is listed as not in this image (F_ABSENT), which
+the engine refuses on choose, instead of being left out."""
 import struct
 import sys
 import tempfile
@@ -85,14 +87,18 @@ class LayerSelections(unittest.TestCase):
         base_names = self.table(SELECTIONS['base'])[2]
         for what, masters in SELECTIONS.items():
             with self.subTest(what):
-                _, report, names, rooms = self.table(masters)
+                data, report, names, rooms = self.table(masters)
                 self.assertTrue(base_names <= names)
                 has_t, has_b = 'Tribunal.esm' in masters, 'Bloodmoon.esm' in masters
                 self.assertEqual('Mournhold, Great Bazaar' in rooms, has_t)
                 self.assertEqual('Skaal Village, Greathall' in rooms, has_b)
                 self.assertEqual('Raven Rock' in names, has_b)
-                self.assertEqual(names - base_names, {'Raven Rock'} if has_b else set())
-                self.assertNotIn('Fort Frostmoth', names)          # unbuilt: never listed
+                # unbuilt: listed as not in this image (before v0.0.68: left out), never a place to travel to
+                unbuilt = 'Fort Frostmoth' + T.ABSENT_SUFFIX
+                self.assertEqual(names - base_names, {'Raven Rock', unbuilt} if has_b else set())
+                self.assertNotIn('Fort Frostmoth', names)
+                absent = {r['name'] for r in T.read_table(data) if r['flags'] & T.F_ABSENT}
+                self.assertEqual(absent, {unbuilt} if has_b else set())
                 if has_b:
                     self.assertEqual(report['places_not_built'], ['Fort Frostmoth'])
 
@@ -106,8 +112,9 @@ class LayerSelections(unittest.TestCase):
     def test_no_frames_no_layer_exteriors(self):
         sel, base, frames = T.layer_inputs(self.data, None, SELECTIONS['bloodmoon'])
         path = master_path(self.data, sel, merged_dir=Path(self.tmp.name) / 'merged')
-        names = {r['name'] for r in T.read_table(T.build_master(path, base, frames)[0])}
-        self.assertNotIn('Raven Rock', names)
+        rows = {r['name']: r for r in T.read_table(T.build_master(path, base, frames)[0])}
+        self.assertNotIn('Raven Rock', rows)
+        self.assertTrue(rows['Raven Rock' + T.ABSENT_SUFFIX]['flags'] & T.F_ABSENT)
 
     def test_image_step_passes_the_world(self):
         # the image step hands over its own options: the step reads the base CHIM world and the expansions' stores

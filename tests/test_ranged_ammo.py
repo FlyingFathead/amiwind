@@ -64,7 +64,8 @@ class RoundsTests(unittest.TestCase):
         self.assertIn('if(a && record_sig(a)!=s->inv_sig)rerate(s,p);', think)   # rounds back: weighed again
         self.assertIn('if(a && record_sig(a)!=s->inv_sig)s->ammo_known=0;', think)   # rounds taken: counted again
         self.assertNotIn('ammo_out', self.combat)
-        rerate = body(self.combat, 'static void rerate(slot_t *s,edict_t *p) {')
+        # ACTOR-FIGHT-WEAPON-NEVER-RERATED-69: the weighing and the take-up are two parts since v0.0.76
+        rerate = body(self.combat, 'static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {') + body(self.combat, 'static void weapons_take(slot_t *s,const weigh_t *w,int decided) {')
         # weighed against the enemy: the player, or since v0.0.70 the actor it fights (ACTOR-SHOTS-ONLY-AT-PLAYER-69)
         self.assertIn('const aw_fighter_t *foe=foe_slot?&foe_slot->f:&you;', rerate)
         self.assertIn('AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,it.type,0,0,melee,', rerate)  # rateAmmo

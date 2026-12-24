@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Creeper, the scamp merchant in Caldera's Ghorak Manor: his greeting, his own wares only, a weapon, armour, potion and misc thing sold at base value, a ring refused, his gold down by the sum
+#% title: Sell to Creeper in Caldera
 #% feature: barter
 #% register: none
 #% todo: MUDCRAB-MERCHANT-MARK-RECALL-MONEY-75, DBG-GOLD-TRANSACTION-LOG-75

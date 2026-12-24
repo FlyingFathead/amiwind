@@ -1,0 +1,27 @@
+#% macro 1
+#% what: The start of a Tribunal rung from the save db_guard_word: the events on, the save's place and journal read after its load, the level and the gold read
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save db_guard_word from quests/tribunal/from_db_attacked_to_guard_word
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 33.9 23.0 -61.1 facing 180 tilt 0 ref 440509 object "hlaalu guard"
+#% expect: map bmrazorhole; journal TR_DBAttack = 30; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage start of quests/tribunal/from_db_guard_word_to_mournhold. The save db_guard_word holds
+# The Razor Hole by its guard, TR_DBAttack 30 (the guard's word: Ebonheart's Imperial agent Apelles Matius knows more),
+# level 1, and the gold the base game's rungs and the attack left (read here, as the strider's fare is read after).
+echo ladder start: from the waypoint save db_guard_word in The Razor Hole, TR_DBAttack 30, at level 1
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map bmrazorhole
+assert journal TR_DBAttack = 30
+assert health > 0
+dbg levelup
+waitfor line "Level 1, level progress " timeout 10
+player->getitemcount gold_001
+dbg autoheal 50 any

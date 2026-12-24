@@ -335,6 +335,9 @@ static void book_free(void){
     free(book);book=NULL;
 }
 int aw_worldui_panel_holds_escape;   /* set by the panel's opener after AW_WorldUIOpenPanel; cleared on every close */
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76 (aw_statswin.h AW_WorldUIOpenTitlePanel): the panel is open at the title; its close
+ * gives the keys to title_return */
+static int title_panel;static keydest_t title_return;
 void (*aw_worldui_panel_drag)(int mouse_x,int mouse_y);   /* set by the opener; called while the left button is held */
 static void close_panel(void){
     aw_worldui_panel_holds_escape=0;aw_worldui_panel_drag=NULL;
@@ -351,7 +354,8 @@ static void close_panel(void){
     free(map_places);map_places=NULL;map_place_count=0;map_place_hover=-1;
     free(fog_mask);fog_mask=NULL;local_free();map_local=0;mm_close_all();
     book_free();
-    if(modal && key_dest==key_menu)key_dest=key_game;
+    if(modal && key_dest==key_menu)key_dest=title_panel?title_return:key_game;
+    title_panel=0;
     modal=drag=marker_click=teleport_mode=teleport_selected=0;teleport_message=marker_message=NULL;IN_AWClearButtons();
 }
 int AW_WorldUIActive(void){return modal!=0;}
@@ -427,6 +431,13 @@ static void opened(int kind){
 int AW_WorldUIOpenPanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void)){
     if(!draw || !key || !allowed())return 0;
     panel_draw=draw;panel_key=key;panel_closed=closed;opened(4);return 1;
+}
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76 (aw_statswin.h): the same panel at the title */
+int AW_WorldUIOpenTitlePanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void),
+                             int return_to){
+    if(!draw || !key || modal || sv.active)return 0;
+    panel_draw=draw;panel_key=key;panel_closed=closed;opened(4);
+    title_panel=1;title_return=return_to==key_menu?key_menu:key_console;return 1;
 }
 /* RC2-SELLUS-NO-TALK-65: the dialogue window (OpenMW: the use key on a person is ActionTalk, GM_Dialogue) is never one
  * of the menus the opening keeps shut until a script switches it on; it opens whenever the game is in play, so Sellus
@@ -4493,7 +4504,8 @@ static void journal_draw(void){
 }
 int AW_WorldUIDraw(void){
     if(!modal)return 0;
-    if(!sv.active || strcmp(opened_scene,sv.name) || key_dest!=key_menu){close_panel();return 0;}
+    /* a panel in play closes when the game ends or its scene changes; a title panel when a game starts */
+    if((title_panel?sv.active!=0:(!sv.active || strcmp(opened_scene,sv.name))) || key_dest!=key_menu){close_panel();return 0;}
     if(modal==1){
         map_world_place();   /* MAP-WORLD-TAB-BLANK-67: the in-game World view's first placement in a game */
         /* Bounded ocean margin also keeps float-to-pixel casts in range. */

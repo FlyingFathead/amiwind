@@ -53,8 +53,12 @@ SIZE, LINE = 12, 14
 # the mockup's sizes, Topics and Quests at 14, Cancel and Back at 13. A word is drawn at its size only when every one
 # of its letters is in that size's file; else the whole word at 12 (engine/aga/src/aw_ui.c AW_UIReadingText).
 # Another word at a larger size is one more entry here (and its draw call); a new size also needs SIZES and the
-# engine's READING_LETTER_SIZES.
+# engine's READING_LETTER_SIZES. READER-BUTTON-WORDS-ILLEGIBLE-76: a scroll's buttons at 13 too, the journal's button
+# size (engine/aga/src/aw_reader.c scroll_button: Take, Close, Next, Prev, the owned scroll's Steal, the opening notes'
+# Duties and Accept; the game's own words for Take and Close come from books.awb and are drawn at 12 when one of their
+# letters is not here).
 CAPITAL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+SCROLL_BUTTON_WORDS = ('Take', 'Close', 'Next', 'Prev', 'Steal', 'Duties', 'Accept')
 
 
 def letters_of(*words):
@@ -63,7 +67,7 @@ def letters_of(*words):
 
 
 READING_SETS = {
-    13: letters_of('Cancel', 'Back'),
+    13: letters_of('Cancel', 'Back', *SCROLL_BUTTON_WORDS),
     14: letters_of('Topics', 'Quests'),
     15: CAPITAL_LETTERS,
 }

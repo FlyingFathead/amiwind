@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save vivec_informants: save S1 made mid-walk, after Mehra Milo's AiTravel started and before it is done, the run continued without a load
+#% title: Probe: Mehra S1 continued
 #% feature: quest-main
 #% register: none
 #% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73

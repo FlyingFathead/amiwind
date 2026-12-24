@@ -26,6 +26,9 @@ for _p in (ROOT / 'tools', ROOT / 'src'):
     sys.path.insert(0, str(_p))
 
 MACROS = ROOT / 'tests/macros'
+# the macros that spawn a room resident on purpose, to check dbg spawn's refusal names the room
+# (DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74); each waits for the refusal's words after the spawn
+REFUSAL_CHECKS = {'tests/macros/mechanics/tooling/spawn_room_resident_refusal.awdbg'}
 MASTERS = ('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm')
 WORD = r'(?:"([^"]+)"|(\S+))'
 SPAWN = re.compile(r'^(?:dbg gym spawn|dbg spawn|call gym/ring_partner)\s+' + WORD, re.I)
@@ -96,7 +99,7 @@ class MacroIdsInTheGame(unittest.TestCase):
         for f, n, line in macro_lines():
             m = SPAWN.match(line)
             ident = word(m, 1) if m else ''
-            if not ident or '$' in ident or ident not in self.people:
+            if not ident or '$' in ident or ident not in self.people or f in REFUSAL_CHECKS:
                 continue
             if ident not in self.outdoors:
                 bad.append('%s:%d %s: a person who lives only in a room, which dbg spawn cannot find '

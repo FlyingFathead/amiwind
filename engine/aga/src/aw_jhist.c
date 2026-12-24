@@ -33,6 +33,10 @@ int AW_JHistAdd(aw_jhist_t *h,uint32_t quest,int32_t stage,int32_t days,int32_t 
 int AW_JHistJournal(aw_jhist_t *h,uint32_t quest,int32_t current,int32_t index,int exists,int32_t days,int32_t milliseconds){
     int dated;
     if(index>current){
+        /* JOURNAL-NO-ROW-NOTICE-76: no row for that stage (OpenMW 0.53 mwscript/dialogueextensions.cpp OpJournal:
+         * JournalEntry::idFromIndex throws and the catch sets the index alone, read, not copied): the kept index
+         * rises, nothing is dated and no notice is owed */
+        if(!exists)return AW_JH_RAISE;
         dated=AW_JHistAdd(h,quest,index,days,milliseconds);(void)dated;
         return AW_JH_RAISE|AW_JH_NOTICE;
     }

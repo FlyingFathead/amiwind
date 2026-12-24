@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A person who casts Bound Dagger and Bound Helm on itself wears both at once, fights with the bound dagger in the ring, and wears its own blade again at the spells' end
+#% title: Gym: bound dagger and helm
 #% feature: spell-effects
 #% register: MAGIC-BOUND-ITEMS-NOT-GIVEN-72
 #% todo: MAGIC-BOUND-ITEMS-NOT-GIVEN-72

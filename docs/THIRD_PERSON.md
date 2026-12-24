@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.76 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
   - [Every stance, one mapping (v0.0.71)](#every-stance-one-mapping-v0071)
   - [The inventory picture](#the-inventory-picture)
 - [First-person arms](#first-person-arms)
+  - [The swing follows the attack (v0.0.76)](#the-swing-follows-the-attack-v0076)
   - [The first-person view](#the-first-person-view)
   - [What the hands hold in first person](#what-the-hands-hold-in-first-person)
 - [The werewolf](#the-werewolf)
@@ -411,8 +412,10 @@ stops the image when a seam is left more than 16 off or a hand is another race's
 Switches (in the source, the shipped default first): `tools/player_own_skin.py` `OWN_HAND_MESHES` (True; False = the
 records' meshes as the game names them); `tools/prepare_player_fp_parts.py` `SEAM_MATCH` ('seams'; 'forearm' = the
 first v0.0.67 method, each hand tinted to its forearm's whole colour; 'off' = no tint, the seams only reported) and
-`OWN_SKIN` (True: a hand of another race's or sex's textures takes the race's own). The original's look: `SEAM_MATCH`
-'off', `OWN_SKIN` False and `OWN_HAND_MESHES` False.
+`OWN_SKIN` (True: a hand of another race's or sex's textures takes the race's own) and `SWING_STANCES` (the bare hands,
+one-handed, two-handed close and wide stances, v0.0.76: their slash and thrust swings; `()` = none, the arms chop for
+every attack as before, "The swing follows the attack" below). The original's look: `SEAM_MATCH` 'off', `OWN_SKIN`
+False and `OWN_HAND_MESHES` False.
 
 **Part models are released when they leave.** On a race, sex or outfit change the part models the new body and arms
 no longer draw are released at once (their slots in the engine's model table freed), and `dbg race` releases both sets
@@ -434,6 +437,18 @@ a map change or a change of view. `dbg camera` prints "First-person arms' model 
 through K map changes", with a "!" after any part another model has taken. The readied weapon or fists through doors
 are the server's (HANDS-STATE-LOST-THROUGH-DOORS-67). Register: VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72. Tests:
 `tests/test_fp_arms_map_change.py`.
+
+### The swing follows the attack (v0.0.76)
+
+The arms from parts swing the attack the blow deals, as the body does in third person (the table above): a chop, a
+slash or a thrust of the drawn weapon's first-person group, chosen once at the swing's start by the same rule as the
+damage. The first-person table holds a slash and a thrust for the bare hands and the one-handed, two-handed close and
+two-handed wide stances (80 frames, on the chop's clock, so the blow lands at the same moment); the weapon and a held
+light ride the frame drawn. The baked arms, the werewolf's claws, the bare hand beside a held light and an older image
+keep the chop. Before, the arms always chopped (`ATTACK-TYPE-ANIMS-62`). The weapon groups, the fallbacks, the memory,
+the coarser vertex grid of the arm parts it costs, and `dbg camera swings`, a line per swing naming the attack and the
+clips the arms and the body played:
+[COMBAT.md](COMBAT.md#first-person-attacks-v0076).
 
 ### The first-person view
 
@@ -765,6 +780,7 @@ crime` counts the changes seen and reported. Tests: `tests/aga_werewolf_change_t
 | `dbg camera stances on/off` | The drawn weapon's stance on the assembled body (on, the default) or the body's own poses (off); `aw_player_stances`, saved. |
 | `dbg camera fpview on/off` | The original's first-person view (on, the default: the arms, weapon and held light with their own 60-degree field of view, lagging the pitch) or the world's projection with the arms following the whole pitch (off, the previous method); `aw_fp_view`, saved. `dbg camera` shows it with the view's and the arms' pitch. |
 | `dbg camera hands on/off` | The first-person arms assembled from what is worn (on, the default) or the baked arms (off); `aw_hand_parts`, saved. `dbg camera` lists the arms' parts, their frame and the last assembly's time. |
+| `dbg camera swings [on/off]` | One console line per swing (off by default, not saved): the attack, the first-person arms' group and the body's group and first key, each with whether it follows the attack, their table frames, and what chose the attack ([COMBAT.md](COMBAT.md#first-person-attacks-v0076)). Alone: on or off, and the arms' table's slash and thrust groups. |
 | `dbg camera motion restart on/off` | The restart of the body's animation on camera and control changes (on, the default); off is the earlier way, for a before/after comparison (not saved). |
 | `dbg camera die` | Test the death scene: the player dies as from world damage (like lava). |
 

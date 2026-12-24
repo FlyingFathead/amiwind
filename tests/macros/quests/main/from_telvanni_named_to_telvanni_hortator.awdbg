@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the named save telvanni_named: the boats to Sadrith Mora, Tel Mora and Vos, up Tel Vos to Aryon's pod by a Standard potion, his Robe of the Hortator, the flight down, Vos' dock
+#% title: Telvanni Hortator
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75

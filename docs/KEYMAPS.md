@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -71,8 +71,9 @@ world is not drawn while Options is open.
 [ Prefs ]  [ Audio ]  [ Controls ]  [ Video ]
 Prefs     Show crosshairs, Crosshair colour, Crosshair shape, Mouse cursor,
           Gold frame, UI font, Voice speaker names, Dialogue style,
-          Text box, Topic colours, Aimed NPC names, NPC (name place), Objects (name place),
-          Name labels, Always use best attack, Plant and mushroom picking,
+          Text box, Topic colours, Alchemy window, Aimed NPC names, NPC (name place),
+          Objects (name place), Name labels, Always use best attack,
+          Plant and mushroom picking,
           Autosave history, Difficulty
 Audio     Master, Music, Effects, Dialogue (sliders)
 Controls  Mouse sensitivity (slider), Invert Y axis, the gameplay actions,
@@ -122,6 +123,12 @@ Neen, Ahnassi's two barrels and the guild supply chests. The small mushrooms and
 the bracket fungi keep their one-press pick under both values for now.
 `dbg plantpick 1` and `dbg plantpick 0` do the same from the console; the choice
 is saved in `config.cfg` (`aw_plant_pick`).
+
+Prefs > Alchemy window chooses how the alchemy window draws its apparatus and its
+four ingredient slots: Text (the default) as lines with their names, or Pictures
+as boxes with the items' pictures, as the original game's window does
+([ALCHEMY.md](ALCHEMY.md#two-layouts-since-v0076)). The choice is saved in
+`config.cfg` (`aw_alchemy_layout`).
 
 Prefs > Difficulty is the original game's difficulty, from -100 to 100 (0, the
 default, changes nothing). Left and Right change it by 10 (with Shift by 1) and

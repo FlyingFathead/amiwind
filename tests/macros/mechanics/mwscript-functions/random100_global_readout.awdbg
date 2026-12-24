@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The compiled scripts' globals read by name in play: Random100 in three frames apart outside the menus, the hour, and a name that is no global
+#% title: Read the globals
+#% feature: mwscript-functions
+#% register: MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69
+#% todo: DBG-GLOBAL-READOUT-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-GLOBAL-READOUT-73 (docs/MWSCRIPT_BYTECODE.md, dbg mwscript global). Random100 is a short of Morrowind.esm, 0 at
+# its start; the game's Main script sets it to a new roll of 0 to 100 on every frame outside the menus
+# (MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69): read three times a second apart, its lines must say "short; 0 at the start"
+# (moved) at least once and differ from each other most of the time (101 values: two equal reads are 1 in 101). A
+# script cannot compare two numbers, so the values are read from the log; each line is waited for. GameHour is a float
+# of the clock; NoSuchGlobal must be refused by name.
+call smoke/hors_new_game
+echo globals 1: Random100 and the hour, three reads a second apart outside the menus
+dbg mwscript global Random100 GameHour
+waitfor line "dbg mwscript global: Random100 = " timeout 5
+waitfor line "dbg mwscript global: GameHour = " timeout 1
+sleep 1
+dbg mwscript global Random100
+waitfor line "dbg mwscript global: Random100 = " timeout 5
+sleep 1
+dbg mwscript global Random100
+waitfor line "dbg mwscript global: Random100 = " timeout 5
+echo globals 2: a name that is no global
+dbg mwscript global NoSuchGlobal
+waitfor line "dbg mwscript global: NoSuchGlobal: no such global" timeout 5
+assert health > 0

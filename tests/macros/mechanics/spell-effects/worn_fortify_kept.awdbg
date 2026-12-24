@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Two worn Constant Effect items at Seyda Neen, Mentor's Ring (Fortify Intelligence and Willpower 10) and a Sanguine belt (Fortify Athletics 5): each on through a quicksave and load, off and on
+#% title: Worn Fortify items kept
 #% feature: spell-effects
 #% register: INVISIBILITY-NEVER-BROKEN-75
 #% todo: INVISIBILITY-NEVER-BROKEN-75

@@ -17,4 +17,20 @@ int AW_ScriptStepLine(char *line);
 int AW_ScriptRunning(void);
 int AW_ScriptFindFile(const char *name,char *path,int size);
 void AW_ScriptStop(void);
+/* DBG-SCRIPT-MENU-PLAYTHROUGH-76: the script files of the script folders' top level (the remote folder's awdbg/ while
+ * the remote console is on, then the game's): EACH with 1 for the remote folder and the file's name; their count. A
+ * script's title row ("#% title: ..." in its header) into TITLE: 1 when it has one. */
+int AW_ScriptFolderWalk(void (*each)(void *ctx,int remote,const char *file),void *ctx);
+int AW_ScriptTitleOf(const char *name,char *title,int size);
+/* the script browser (aw_scriptmenu.c): its command's words (dbg scriptmenu, dbg script menu, dbg scripts), the
+ * library's scripts dbg script list WORDS finds (NULL: their count; the lines printed), its command registered and
+ * the two hooks below set (aw_debug.c, after AW_ScriptInit); without it dbg script menu and the library rows are none */
+void AW_ScriptMenuCommand(const char *words);
+int AW_ScriptMenuList(const char *words);
+void AW_ScriptMenuInit(void);
+extern void (*aw_script_menu)(const char *words);
+extern int (*aw_script_menu_list)(const char *words);
+/* the browser's chain (dbg scripts chain): a script file's end, after its end line, with its name (as run, with its
+ * suffix) and its end state (aw_exec.h AW_EXEC_*); NULL without the browser */
+extern void (*aw_script_ended)(const char *name,int state);
 #endif

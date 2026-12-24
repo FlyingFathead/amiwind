@@ -1034,6 +1034,15 @@ gives on TOPIC now (or its N-th answer on the topic, from 1, whatever its condit
 runs it, without opening the window, and prints the script and whether it ran. An in-game check of a PositionCell,
 AIFollowCell or control switch answer needs no conversation then. Its cost is one conversation read, at the command only.
 
+A readout of the globals (since v0.0.76): `dbg mwscript global NAME [NAME ...]` prints each global by its id, one
+line each, as the scripts read it from the interpreter's own table: `dbg mwscript global: Random100 = 37 (short; 0
+at the start in the game data)`, or `(float; its start in the game data)` when it has not moved; the name as the
+game data writes it, its type (short, long or float) from its row of the compiled file, a float with three places
+at most; a name that is no global gets `NAME: no such global`. A script can wait for its line
+(`waitfor line "Random100 = "`). The console's `Show NAME` prints one global's value alone; `dbg mwscript call
+getglobal NAME` one with a fraction. Its cost: the globals' names read once a file (as Show and getglobal read
+them), at the command only; nothing a frame.
+
 `GetCurrentAIPackage` and `GetAIPackageDone` (v0.0.54; rules from OpenMW's aiextensions.cpp): the actor's package as
 the ambient tables run it (`AW_AmbientAiPackage`, through the engine's `aw_mwscript_ai_package`), with OpenMW's
 numbers (-1 none, 0 Wander, 1 Travel, 2 Escort, 3 Follow; Activate is not run yet and reads -1), -1 for a dead actor,

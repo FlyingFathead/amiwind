@@ -449,6 +449,11 @@ def frame_input(*, frame, centre, models, references, prepared, profiles, mesh_f
     timer = timer or Timer()
     cache = cache or UnitCache()
     references = snap_scales(references, prepared)
+    # The surface route (tools/surface_extent.py, ENGINE-SURFACE-EXTENT-67): a routed mesh whose texel density or
+    # repeat bake changed a surface's texture names derived materials (lod 'texel_materials'); they and their derived
+    # texture records join this frame's lists here. Without a routed mesh both lists come back as they were.
+    import surface_extent
+    models, texture_records = surface_extent.extend_records(models, prepared, texture_records)
     # EXPERIMENTAL world format 0.8 (build setting placement_format, chim.placed): one model per mesh + scale, the
     # full rotation in the record; off (default), nothing below changes
     placed = None
@@ -566,30 +571,40 @@ def frame_input(*, frame, centre, models, references, prepared, profiles, mesh_f
                          for r in references if vkey(r)==k]
                 task['terrain_clip'] = dict(clip_spec, placements=poses)
                 fp = fingerprint('variant', fp, 'terrain-render-clip-v1', task['terrain_clip'])
+            extent = surface_extent.variant_limit(profile)
+            if extent:
+                # a routed model at a limit over 256: its faces may pass 256 texels, so its variant (and tiles) run on
+                # the twin kinds with the brush check at that limit (surface_extent.run_twinned); other keys unchanged
+                task['surface_extent'] = extent
+                fp = fingerprint('variant', fp, 'surface-extent', extent)
             if shared(ref):
                 # format 0.8: the untilted model with its piece table (chim.placed; own unit kind and key)
                 task['placed'] = True
                 fp = fingerprint('variant-placed', fp, 'piece-table-1')
             items.append((fp, task))
         from chim.budget_tiles import run_fitting
+
+        def fitting(units, kind, group, worker, j, c):
+            return run_fitting(units, kind, group, worker, j, c, _log)
         if any('bevel_tolerance' in t for _, t in items):
             from chim.bevels import variant_unit_bevels
-            results = run_units('variant-bevels', items, variant_unit_bevels, jobs, cache)
+            results = surface_extent.run_twinned(run_units, 'variant-bevels', items, variant_unit_bevels, jobs, cache)
         elif placed is not None:
             results = [None] * len(items)
             for kind, run in (('variant', variant_unit), ('variant-placed', placed.variant_unit_placed)):
                 at = [i for i, (_, t) in enumerate(items) if bool(t.get('placed')) == (kind == 'variant-placed')]
                 if at:
-                    for i, res in zip(at, run_fitting(run_units, kind, [items[i] for i in at], run, jobs, cache,
-                                                      _log)):
+                    for i, res in zip(at, surface_extent.run_twinned(run_units, kind, [items[i] for i in at], run,
+                                                                     jobs, cache, runner=fitting)):
                         results[i] = res
         else:
-            results = run_fitting(run_units, 'variant', items, variant_unit, jobs, cache, _log)
+            results = surface_extent.run_twinned(run_units, 'variant', items, variant_unit, jobs, cache, runner=fitting)
             # a listed mesh whose collision union the compiler refused (config/collision-union-bsp2.json): the same
             # variant again with the union compiled in BSP2, its own unit kind (chim.union_bsp2,
-            # CHIM-COLLISION-UNION-FALLBACK-41); taken only when it compiled. Every other result as it was.
+            # CHIM-COLLISION-UNION-FALLBACK-41); taken only when it compiled. Every other result as it was. A model on
+            # the surface route at a limit over 256 is not redone (the BSP2 worker checks its brushes at 256)
             from chim.union_bsp2 import redo_indices, variant_unit_bsp2
-            redo = redo_indices(results, items)
+            redo = [i for i in redo_indices(results, items) if not items[i][1].get('surface_extent')]
             if redo:
                 # run_fitting: a union over one image's compiled-node budget comes back as over_budget, not as a
                 # stopped stage; that variant keeps its fallback
@@ -631,8 +646,8 @@ def frame_input(*, frame, centre, models, references, prepared, profiles, mesh_f
                               ('tiles-budget-union', budget_tile_unit_union)):
                 at = [j for j, item in enumerate(tile_items) if item[0] == kind]
                 if at:
-                    for j, (grain, tiles) in zip(at, run_units(kind, [tile_items[j][1:] for j in at], run, jobs,
-                                                               cache)):
+                    for j, (grain, tiles) in zip(at, surface_extent.run_twinned(
+                            run_units, kind, [tile_items[j][1:] for j in at], run, jobs, cache)):
                         i = over[j]
                         lo, hi, mats = whole_of(tiles)
                         budget_tiled[order[i]] = (grain, tiles)
@@ -673,26 +688,40 @@ def frame_input(*, frame, centre, models, references, prepared, profiles, mesh_f
                 ti = None if flat else (index_of_sha[tkey[1]] if isinstance(tkey[1], str) else tkey[1])
                 flat_rgb = prepared[mi][4].get('_flat_rgb') if flat else None
                 source_archive = model.get('_archive', archive)
+                # a derived texture of the surface route (its record's texel_filter, surface_extent.extend_records):
+                # never see-through (the route plans no see-through material), so no fence check on it
+                texel = ti is not None and bool(texture_records[ti].get('texel_filter'))
                 # a see-through texture (its alpha channel, chim.fence) becomes a fence texture: its own unit kind,
                 # so every other texture keeps its unit key and its bytes (ROOM-DECAL-ALPHA-62)
                 # the material's own record, which pairs with the model's own archive: ti is found by hash and can be
                 # another archive's record of the same texture (CHIM-FENCE-WRONG-ARCHIVE-64)
-                if kind == 'surface' and not glow and ti is not None and source_archive and \
+                if kind == 'surface' and not glow and ti is not None and source_archive and not texel and \
                         fence.is_fence(str(source_archive), fence.material_record(texture_records, model, material)):
                     kind = 'fence'
                 task = {'archive': str(source_archive) if source_archive else None, 'textures': texture_records,
                         'model': model,
                         'material': material, 'size': tkey[3] if flat else tkey[2], 'palette': palette,
                         'flat_rgb': flat_rgb, 'kind': kind, 'glow': glow}
+                # a derived texture: its own unit kind (surface_extent.texture_unit_texel), so every other texture keeps
+                # its unit key
+                if texel:
+                    task['texel'] = True
                 # by content: the texture's hash, not its position in this stage's texture list
-                fp = fingerprint('texture-fence' if kind == 'fence' else 'texture',
+                fp = fingerprint(surface_extent.TEXTURE_KIND if task.get('texel') else
+                                 'texture-fence' if kind == 'fence' else 'texture',
                                  [tkey[0], None if ti is not None else tkey[1], *tkey[2:]],
                                  texture_records[ti].get('sha256') if ti is not None else None,
                                  flat_rgb, palette)
                 tasks[tkey] = (fp, task)
-        keys = [k for k in tasks if tasks[k][1]['kind'] != 'fence']
-        fence_keys = [k for k in tasks if tasks[k][1]['kind'] == 'fence']
+        keys = [k for k in tasks if tasks[k][1]['kind'] != 'fence' and not tasks[k][1].get('texel')]
+        fence_keys = [k for k in tasks if tasks[k][1]['kind'] == 'fence' and not tasks[k][1].get('texel')]
+        texel_keys = [k for k in tasks if tasks[k][1].get('texel')]
         built = run_units('texture', [tasks[k] for k in keys], texture_unit, jobs, cache)
+        if texel_keys:
+            built += run_units(surface_extent.TEXTURE_KIND, [tasks[k] for k in texel_keys],
+                               surface_extent.texture_unit_texel, jobs, cache)
+            keys += texel_keys
+            _log('derived textures of the surface route: %d (surface_extent)' % len(texel_keys))
         if fence_keys:
             built += run_units('texture-fence', [tasks[k] for k in fence_keys], fence.fence_texture_unit, jobs, cache)
             keys += fence_keys
@@ -853,18 +882,21 @@ def frame_input(*, frame, centre, models, references, prepared, profiles, mesh_f
                 task.pop('collision_cache', None)
                 items.append((fingerprint('tiles-placed' if task.get('placed') else 'tiles', variant_fps[k], grain), task))
                 keys.append(k)
+            # a routed model at a limit over 256 cuts on the twin kinds (surface_extent.run_twinned); the rest as before
             if any('bevel_tolerance' in t for _, t in items):
                 from chim.bevels import tile_unit_bevels
-                tile_results = run_units('tiles-bevels', items, tile_unit_bevels, jobs, cache)
+                tile_results = surface_extent.run_twinned(run_units, 'tiles-bevels', items, tile_unit_bevels, jobs,
+                                                          cache)
             elif placed is not None:
                 tile_results = [None] * len(items)
                 for kind, run in (('tiles', tile_unit), ('tiles-placed', placed.tile_unit_placed)):
                     at = [i for i, (_, t) in enumerate(items) if bool(t.get('placed')) == (kind == 'tiles-placed')]
                     if at:
-                        for i, res in zip(at, run_units(kind, [items[i] for i in at], run, jobs, cache)):
+                        for i, res in zip(at, surface_extent.run_twinned(run_units, kind, [items[i] for i in at], run,
+                                                                         jobs, cache)):
                             tile_results[i] = res
             else:
-                tile_results = run_units('tiles', items, tile_unit, jobs, cache)
+                tile_results = surface_extent.run_twinned(run_units, 'tiles', items, tile_unit, jobs, cache)
             for k, tiles in zip(keys, tile_results):
                 tiled[k] = tiles
                 for t in tiles:
@@ -886,7 +918,9 @@ def frame_input(*, frame, centre, models, references, prepared, profiles, mesh_f
                 fp = fingerprint('cut', variant_fps[k], origin, task['yaw'], list(low), g, nx, ny, ref['number'],
                                  task['cut_mode'])
                 items.append((fp, task))
-            for (_, task), pieces in zip(items, run_units('cut', items, cut_unit, jobs, cache)):
+            # a routed model at a limit over 256 has no twin here: refused by name (surface_extent.twin)
+            for (_, task), pieces in zip(items, surface_extent.run_twinned(run_units, 'cut', items, cut_unit, jobs,
+                                                                           cache)):
                 cuts[task['ref']['number']] = (task['ref'], pieces)
     placements = []
     for ref in references:
@@ -1585,7 +1619,8 @@ def detail_budget(name):
 SHORELINE_MODES = ('on', 'off')   # chim_build.py --terrain-shoreline (CHIM-STITCH-SHORELINE-36)
 
 
-def shoreline_ground(sample, materials, low, high, step, liquids=(), shoreline=True, grid_origin=(0.,0.), detail=()):
+def shoreline_ground(sample, materials, low, high, step, liquids=(), shoreline=True, grid_origin=(0.,0.), detail=(),
+                     land_fit=None):
     """The frame's ground as the legacy region maps triangulate it: every tile through
     prepare_world_regions.terrain_triangles (the shared sampler; Seyda Neen's frame uses it too), over
     sample(x, y) -> (height, material) in frame-local units. A tile where land and water flip between
@@ -1593,7 +1628,15 @@ def shoreline_ground(sample, materials, low, high, step, liquids=(), shoreline=T
     triangles 0-1-2, 0-2-3, exactly the corner grid. Each triangle takes its tile's material
     (materials: rows by y, one per tile, as the plain grid). Returns a chim.ground.TriangleGround
     with .refined = {(i, j)} of the refined tiles. detail: further tiles (their low corners) that keep the
-    original 32-unit LAND samples, as the lava tiles do (resident_detail_tiles)."""
+    original 32-unit LAND samples, as the lava tiles do (resident_detail_tiles).
+    land_fit: the land fit's tolerance (chim.land_fit.TOLERANCE; None: the method before). A tile whose ground
+    would stand more than it off the original LAND on walkable dry land (over it, or under it on a slope too steep to
+    stand on; chim.land_fit.tile_over) takes original samples (terrain_triangles land_fit). One that still does at
+    a point of its border has that edge's samples laid on both tiles of the edge; one that still does after that
+    (or inside it) keeps every original sample (full detail), its neighbours the shared edges' samples; until no tile
+    does (TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75). .land_fit = {(i, j)} of the tiles the land fit laid otherwise
+    than the method before, .land_fit_full = {(i, j)} of those it laid in full, .land_fit_edges = the edges it laid
+    with their samples (('h' along x | 'v' along y, x, y) of the edge's lower corner)."""
     from chim.ground import TriangleGround
     from prepare_world_regions import STEP, Terrain, terrain_triangles
     if step != STEP:
@@ -1619,21 +1662,110 @@ def shoreline_ground(sample, materials, low, high, step, liquids=(), shoreline=T
             for x in range(math.floor(min(xs) / step) * step,
                            math.floor(max(xs) / step) * step + step, step):
                 detailed.add((x, y))
+    xs = list(range(int(low[0]), int(high[0]), step))
+    ys = list(range(int(low[1]), int(high[1]), step))
+    fit_full = set()                        # low corners the land fit lays in full
+    fit_edges = set()                       # edges the land fit lays with their samples: ('h' | 'v', x, y) of the
+                                            # edge's lower corner, 'h' along x, 'v' along y
+
+    def tile_edges(x, y):
+        """The edge keys of the tile at (x, y), south, east, north, west (terrain_triangles' order)."""
+        return (('h', x, y), ('v', x + step, y), ('h', x, y + step), ('v', x, y))
+
+    def lay(i, j, fit=land_fit, before=False):
+        x, y = xs[i], ys[j]
+        full = detailed if before else detailed | fit_full
+        neighbours = ((x, y-step), (x+step, y), (x, y+step), (x-step, y))
+        edges = [edge for edge, neighbour in enumerate(neighbours)
+                 if neighbour in full or (not before and tile_edges(x, y)[edge] in fit_edges)]
+        full_detail = (x, y) in full
+        rows = [[list(p) for p in tri] for tri in terrain_triangles(terrain, x, y, edges, full_detail, grid_origin,
+                                                                    None if full_detail or before else fit)]
+        return rows, bool(full_detail or edges or terrain.shoreline_detail(x, y) or len(rows) != 2)
+
+    laid = {(i, j): lay(i, j) for j in range(len(ys)) for i in range(len(xs))}
+    fitted, fitted_full = set(), set()
+    if land_fit is not None:
+        from chim.land_fit import Original, tile_over
+        height = lambda x, y: sample(x, y)[0]
+
+        def misses(t):
+            """The tile's worst point (off, x, y) when it stands more than the tolerance off, else None."""
+            if (xs[t[0]], ys[t[1]]) in detailed or (xs[t[0]], ys[t[1]]) in fit_full:
+                return None             # full detail: the original samples themselves
+            over = tile_over(Original(height, xs[t[0]], ys[t[1]], step, grid_origin), laid[t][0])
+            return over if over is not None and over[0] > land_fit else None
+
+        def border_edge(t, px, py):
+            """The key of the tile's edge the point lies on, None inside."""
+            x, y = xs[t[0]], ys[t[1]]
+            for key, on in zip(tile_edges(x, y), (abs(py - y), abs(px - x - step), abs(py - y - step), abs(px - x))):
+                if on < 1e-6:
+                    return key
+            return None
+
+        index = {(x, y): (i, j) for j, y in enumerate(ys) for i, x in enumerate(xs)}
+        todo = set(laid)
+        while todo:
+            # a tile its samples did not bring onto the land at a point of its border takes that edge's samples, on
+            # both tiles of the edge; one that still misses there, or misses inside, keeps every original sample, its
+            # neighbours the shared edges. Either can move the neighbours' ground, so they are measured again
+            worst = {t: m for t in todo for m in (misses(t),) if m is not None}
+            if not worst:
+                break
+            touched, earlier = set(), set(fit_edges)
+            for t, (_, px, py) in sorted(worst.items()):
+                key = border_edge(t, px, py)
+                i, j = t
+                if key is not None and key not in earlier:
+                    # the edge this round (both of its tiles may name it): laid with its samples on both
+                    fit_edges.add(key)
+                    kind, ex, ey = key
+                    other = (ex, ey - step) if kind == 'h' else (ex - step, ey)
+                    touched.update(u for u in (t, index.get(other)) if u is not None)
+                else:
+                    fitted_full.add(t)
+                    fit_full.add((xs[i], ys[j]))
+                    touched.update(u for u in ((i, j), (i, j - 1), (i + 1, j), (i, j + 1), (i - 1, j)) if u in laid)
+            for t in touched:
+                laid[t] = lay(*t)
+            todo = touched
+        # the tiles the land fit changed: laid otherwise than the method before would lay them
+        fitted = fitted_full | {t for t, (rows, refined_tile) in laid.items()
+                                if refined_tile and t not in fitted_full and rows != lay(*t, before=True)[0]}
     tris, refined = [], set()
-    for j, y in enumerate(range(int(low[1]), int(high[1]), step)):
-        for i, x in enumerate(range(int(low[0]), int(high[0]), step)):
-            neighbours = ((x, y-step), (x+step, y), (x, y+step), (x-step, y))
-            edges = [edge for edge, neighbour in enumerate(neighbours) if neighbour in detailed]
-            full_detail = (x, y) in detailed
-            if full_detail or edges or terrain.shoreline_detail(x, y):
+    for j in range(len(ys)):
+        for i in range(len(xs)):
+            rows, refined_tile = laid[(i, j)]
+            if refined_tile:
                 refined.add((i, j))
             m = int(materials[j][i])
-            tris.extend(([list(p) for p in tri], m)
-                        for tri in terrain_triangles(terrain, x, y, edges, full_detail, grid_origin))
+            tris.extend((tri, m) for tri in rows)
     size = ((int(high[0]) - int(low[0])) // step, (int(high[1]) - int(low[1])) // step)
     ground = TriangleGround(tris, step, low, size)
     ground.refined = refined
+    ground.land_fit = fitted
+    ground.land_fit_full = fitted_full
+    ground.land_fit_edges = fit_edges
     return ground
+
+
+def land_fit_check(name, height, low, high, step, ground, heights, centre, enforced=True, scale=0.25):
+    """The frame ground as it ships against the original LAND surface (height(x, y), frame-local), exactly, on
+    walkable dry land (chim.land_fit.failures): a tile standing more than one step (chim.land_fit.TOLERANCE) off it,
+    over it or under it on a slope too steep to stand on, refuses the frame (ValueError naming the line, its reason,
+    the count and the worst tiles). ground: the frame's TriangleGround, or None for the plain grid of corner HEIGHTS.
+    ENFORCED False (the land fit off, the method before): measured and printed, not refused. Returns the failures
+    [(off, i, j, x, y)]."""
+    from chim.land_fit import failure_text, failures
+    misses = failures(height, low, high, step, ground=ground, heights=heights,
+                      grid_origin=tuple(v * scale for v in centre))
+    if misses and enforced:
+        raise ValueError(failure_text(name, misses, scale, centre=centre))
+    if misses:
+        print('[chim] %s: measured, not enforced (terrain_land_fit off): %s'
+              % (name, failure_text(name, misses, scale, centre=centre)), flush=True)
+    return misses
 
 
 RESIDENT_DETAIL_MODES = ('on', 'off')
@@ -2488,10 +2620,24 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
             print('[chim] %s: %d terrain tiles keep the original LAND samples at entrances the coarse ground buries'
                   % (town, len(door_tiles - detail)), flush=True)
             detail = detail | door_tiles
+        # The land fit (chim.land_fit, TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75): original LAND samples wherever the
+        # coarse ground would stand more than a step off walkable original ground (over it, or under it on a slope too
+        # steep to stand on); 'off' keeps the coarse tiles there (the method before v0.0.76)
+        from chim.land_fit import TOLERANCE as LAND_FIT_TOLERANCE, land_fit_on
+        land_fit = land_fit_on(settings_override)
         tri_ground = (shoreline_ground(lambda x, y: terrain_at(grids, settings, x, y), materials, low, high, step,
                                        frame_liquids(pools, centre), shoreline=mode == 'on',
-                                       grid_origin=tuple(v*SCALE for v in centre), detail=detail)
-                      if mode == 'on' or pools or detail else None)
+                                       grid_origin=tuple(v*SCALE for v in centre), detail=detail,
+                                       land_fit=LAND_FIT_TOLERANCE if land_fit else None)
+                      if mode == 'on' or pools or detail or land_fit else None)
+        land_fit_record = None
+        if tri_ground is not None and getattr(tri_ground, 'land_fit', None):
+            land_fit_record = {'tolerance': LAND_FIT_TOLERANCE, 'tiles': len(tri_ground.land_fit),
+                               'full_detail': len(tri_ground.land_fit_full), 'edges': len(tri_ground.land_fit_edges)}
+            print('[chim] %s: %d terrain tiles take original LAND samples where the coarse ground stood more than a '
+                  'step off walkable ground (%d of them all the samples; %d tile edges with all theirs)'
+                  % (town, land_fit_record['tiles'], land_fit_record['full_detail'], land_fit_record['edges']),
+                  flush=True)
         if tri_ground is not None and not tri_ground.refined:
             tri_ground = None          # no shoreline tile: the plain grid is the same ground (frame unchanged)
         # Hand-listed ground vertices at the original height (the town config's terrain_fixups,
@@ -2509,6 +2655,11 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
             print('[chim] %s: %d ground vertices at the original height (%s), %d triangles more; %s'
                   % (town, fixup_record['vertices'], fixups['bug'], fixup_record['triangles_added'],
                      fixup_record['check']), flush=True)
+        # THE MEASURE THAT DECIDES (TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75): the ground as it ships (drawn and
+        # standing hull alike) against the original LAND surface on walkable dry land; more than one step off it
+        # refuses the frame (land_fit_check)
+        land_fit_check(town, lambda x, y: terrain_at(grids, settings, x, y)[0], low, high, step, tri_ground, heights,
+                       centre, land_fit, SCALE)
         height_at = None
         if terrain_refs_on(settings_override):
             # terrain references: heights one tile past the ground too (the ring of an edge chunk's hull)
@@ -2554,6 +2705,8 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
                'lava': lava_section(pools), 'terrain_liquids': frame_liquids(pools, centre), 'lava_depth': 8.0}
     if fixups:
         section['terrain_fixups'] = dict(fixup_record, bug=fixups['bug'])
+    if land_fit_record:
+        section['terrain_land_fit'] = land_fit_record
     if ocean_source is not None:
         section['ocean_runtime'] = ocean_source
     if support.report['used']:

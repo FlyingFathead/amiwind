@@ -50,6 +50,11 @@ static void lower_index_test(void){
     JOURNAL(55,0);assert(kept==100 && notices==4 && h.count==4);
     /* a higher index: the kept index rises, with the box; the last mark (60, finished) still holds */
     JOURNAL(120,1);assert(kept==120 && notices==5 && replayed_finished(&h,kept));
+    /* JOURNAL-NO-ROW-NOTICE-76: a higher index the table has no row for (MG_EscortScholar1 30 in Morrowind.esm): the
+     * kept index rises alone, nothing dated, no box (OpenMW's OpJournal sets the index in its catch) */
+    JOURNAL(130,0);assert(r==AW_JH_RAISE && kept==130 && notices==5 && h.count==5 && replayed_finished(&h,kept));
+    /* and a row above it after that: dated, with the box, as before */
+    JOURNAL(140,1);assert(kept==140 && notices==6 && h.count==6);
 #undef JOURNAL
     AW_JHistClear(&h);
 }

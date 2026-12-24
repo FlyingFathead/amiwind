@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Meldor's Repair window in Balmora read for an iron cuirass at 40 % condition: the price on its row, for the original's formula, with the gold and both sides' stats printed beside it
+#% title: Meldor's repair price
 #% feature: repair
 #% register: none
 #% todo: REPAIR-ALL-WORD-75, GEAR-DURABILITY-REPAIR-PLAY-73

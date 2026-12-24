@@ -12,6 +12,13 @@ Usage:
                                 page of every live entry that lacks one and lists it in release-files.json
   bug_register.py check         validate bugs.json; fail if any generated part is stale, a live entry has
                                 no report page or a page is missing from tools/release-files.json
+  bug_register.py render --touched ID...
+  bug_register.py check --touched ID...
+                                the same for the named entries only (the intake after one write): their pages,
+                                the pages that list them, BUGS.md, README.md and (for a CHIM entry) the CHIM
+                                tracker; the check validates those entries and the rules between entries that a
+                                write can break. The full render and check (no --touched) stay the gates' and
+                                the folds' (see "ONE WRITE, ITS OWN PAGES" below)
   bug_register.py add ID --title T --found VERSION --reported-by WHO --where TEXT
                          --severity S --severity-reason TEXT --family KEY
                          [--found-date YYYY-MM-DD] [--reproduction R] [--related ID...]
@@ -90,6 +97,11 @@ checkout (.bug_register/register.lock, ignored by git and by the source package)
 archives are written by compare-and-swap (the file read is checked again just before it is replaced) and every file
 through a temporary file that is moved into place.
 
+One write, its own pages: add, set, report, reopen, step, note, link and checked validate and render only what the
+write changed (the entries it touched, the pages that show them, BUGS.md, README.md, the CHIM tracker for a CHIM
+entry); --all on any of them validates and renders the whole register as before. render, check, backfill,
+backfill-since and feature are whole-register commands.
+
 Schema (docs/bugs/bugs.schema.json): a list of objects, one per bug, unique "id"; "state" is
 open, fixed (a correction shipped in "fixed_in" with verification) or closed (not a bug, a
 duplicate, superseded or outdated); every entry carries its "filed" record, a fixed or closed one its
@@ -101,6 +113,7 @@ import argparse
 import collections
 import datetime
 import errno
+import functools
 import hashlib
 import json
 import os
@@ -457,6 +470,41 @@ WRITE_TRIES = 6
 WRITE_RETRY_ERRNOS = {errno.EINVAL, errno.EACCES, errno.EPERM, errno.EBUSY, errno.ENOMEM, errno.EAGAIN}
 _READ = {}               # what load() read: {resolved path: SHA-256 of its bytes, or None when it was not there}
 
+# ONE WRITE, ITS OWN PAGES (REGISTER-INTAKE-QUEUE-SLOW-73, 23 December 2026). Every intake filing ran the write, then
+# render, then check, and each of the three read, rendered and compared every one of the register's 2,800 report pages
+# (127 MB) over the shared folder of the register worktree: about 30 s a command on a quiet local disk, minutes on the
+# shared folder of a busy host, so the filings queued on the register lock for 30 to 60 minutes. Now:
+# - a write (WRITES_INCREMENTAL) finds the entries it changed by comparing each entry before and after the command
+#   (touched_ids), validates those and the rules between entries a write can break (validate only=), renders their
+#   pages and the pages that show them (affected: the same family's pages when an entry's title, page or family
+#   changes, the pages that name it when its title, page, state or fixed version changes), BUGS.md and README.md (they
+#   list every entry) and the CHIM tracker when a touched entry is a CHIM bug, and writes the files whose text changed;
+#   `render --touched ID...` and `check --touched ID...` do the same for named entries (the intake after its page step);
+# - --all on a write, and render and check without --touched, are the whole-register commands as before: the gates, the
+#   folds and the release call them, and the full check still finds whatever an incremental one cannot see (a new
+#   release note that turns untouched entries Unknown, a hand edit of an untouched page, a regression guard that drifted;
+#   tests/test_bug_register_incremental.py);
+# - in every command each report page is read once (read_page), not three times, and a page's family list is sorted
+#   once per render, not once per page. The results are the same bytes; only the work is less.
+WRITES_INCREMENTAL = ('add', 'set', 'report', 'reopen', 'step', 'note', 'link', 'checked')
+_PAGE_TEXT = None        # {path: text or None} while a command runs (read_page), else None: every read is a read
+
+
+def read_page(path):
+    """The text of a generated or report page (read_text, UTF-8), or None when it is not a file. While a command runs
+    (run_command) a page is read once and its text kept for the rest of the command; write_file forgets what it
+    replaces. Outside a command every call reads the file."""
+    key = str(path)
+    if _PAGE_TEXT is not None and key in _PAGE_TEXT:
+        return _PAGE_TEXT[key]
+    try:
+        text = Path(path).read_text(encoding='utf-8')
+    except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+        text = None
+    if _PAGE_TEXT is not None:
+        _PAGE_TEXT[key] = text
+    return text
+
 
 class RegisterBusy(Exception):
     """The register lock stayed held past the wait: nothing was written."""
@@ -589,8 +637,16 @@ def file_digest(path):
         return None
 
 
+_KEYS = {}
+
+
 def _key(path):
-    return str(Path(path).resolve())
+    """The resolved path of a register file: the key of its digest in _READ. Resolved once per process: each resolve
+    walks the path's folders, a round trip each on a shared folder (REGISTER-INTAKE-QUEUE-SLOW-73)."""
+    s = str(path)
+    if s not in _KEYS:
+        _KEYS[s] = str(Path(path).resolve())
+    return _KEYS[s]
 
 
 def unchanged(expect, paths):
@@ -608,6 +664,8 @@ def write_file(path, text, root=None, check=None):
     refused for a moment (WRITE_RETRY_ERRNOS) is tried again; the temporary file of a write that failed is removed by
     this code, which made it."""
     path = Path(path)
+    if _PAGE_TEXT is not None:
+        _PAGE_TEXT.pop(str(path), None)
     base = ROOT if root is None else Path(root)
     try:
         path.resolve().relative_to(base.resolve())
@@ -747,13 +805,21 @@ def save(bugs, path=DATA, archives=ARCHIVES, retired=RETIRED_ARCHIVES, rotate=No
     else:
         files = rotation(bugs, archives, retired, path)
     if expect is not None:
-        unchanged(expect, list(files))
+        # the files this write replaces or removes, compared with what was read before the first of them is written (the
+        # others stay as read: nothing of theirs is lost, and the command compared every file before its pages); when
+        # bugs.json is the only one, its own comparison just before it is moved into place (below) is that comparison,
+        # and the file is not read a third time over a shared folder (REGISTER-INTAKE-QUEUE-SLOW-73)
+        writes = [p for p, text in files.items() if text is None or expect.get(_key(p)) != _sha(text.encode('utf-8'))]
+        if [p for p in writes if p != path]:
+            unchanged(expect, writes)
     done = dict(expect or {})
     for p, text in sorted(files.items(), key=lambda kv: kv[0] == path):
         if text is None:
             p.unlink()
             done[_key(p)] = None
             continue
+        if expect is not None and expect.get(_key(p)) == _sha(text.encode('utf-8')):
+            continue                # the same bytes as read (and checked unchanged above): nothing to write
         p.parent.mkdir(parents=True, exist_ok=True)
         last = (lambda p=p: unchanged(expect, [p])) if expect is not None and p == path else None
         write_file(p, text, check=last)
@@ -994,9 +1060,10 @@ def page_images(text):
 def bug_images(b, pages=None):
     """The frames of one bug: docs/images files its report page links to (file names)."""
     pages = PAGES if pages is None else pages
-    if not b.get('report') or not (pages / ('%s.md' % b['id'])).is_file():
+    text = read_page(pages / ('%s.md' % b['id'])) if b.get('report') else None
+    if text is None:
         return []
-    refs = page_images((pages / ('%s.md' % b['id'])).read_text(encoding='utf-8'))
+    refs = page_images(text)
     return [r.rsplit('/', 1)[-1] for r in refs if r.startswith('../images/')]
 
 
@@ -1011,31 +1078,37 @@ def release_media(root=ROOT):
     return set(release.DOCUMENTATION_IMAGES), set(release.DOCUMENTATION_CLIPS), shipped, exceptions
 
 
-def unshipped_pages(bugs, root=ROOT):
+def in_scope(b, only):
+    """True when ONLY (a set of entry ids, the scope of one write) is None or holds B's id."""
+    return only is None or (isinstance(b, dict) and b.get('id') in only)
+
+
+def unshipped_pages(bugs, root=ROOT, only=None):
     """Report pages (docs/bugs/<ID>.md) missing from tools/release-files.json. The gate stages only the files of
     that list, so a page left out is missing there although it is in the checkout (gates 4499 and 4500, 29 October
-    2026: DOOR-MOVERS-NOT-IN-55 and DOOR-TRAPS-NOT-SPRUNG-55)."""
+    2026: DOOR-MOVERS-NOT-IN-55 and DOOR-TRAPS-NOT-SPRUNG-55). ONLY: the entries of that set alone."""
     listing = root / 'tools' / 'release-files.json'
     if not listing.is_file():
         return []
     shipped = set(json.loads(listing.read_text(encoding='utf-8')))
     return sorted('docs/' + b['report'] for b in bugs if isinstance(b, dict) and b.get('report')
-                  and 'docs/' + b['report'] not in shipped)
+                  and in_scope(b, only) and 'docs/' + b['report'] not in shipped)
 
 
-def page_problems(bugs, pages=None):
+def page_problems(bugs, pages=None, only=None):
     """One line per LIVE entry without its report page: report empty or the file missing. Every entry has its page,
     made by the tool (add, render), never written by hand (the maintainer, 19 November 2026; TRACKER-ENTRIES-WITHOUT-
-    PAGES-67: 643 of 1307 live entries had none). Archived entries are not listed here."""
+    PAGES-67: 643 of 1307 live entries had none). Archived entries are not listed here. ONLY: the entries of that set
+    alone."""
     pages = PAGES if pages is None else pages
-    live, _ = split([b for b in bugs if isinstance(b, dict)])
+    live, _ = split([b for b in bugs if isinstance(b, dict) and in_scope(b, only)])
     out = []
     for b in live:
         page = pages / ('%s.md' % b['id'])
         if not b.get('report'):
             out.append('%s: no report page%s (run tools/bug_register.py render, which makes it)'
-                       % (b['id'], ' linked (the file exists)' if page.is_file() else ''))
-        elif not page.is_file():
+                       % (b['id'], ' linked (the file exists)' if read_page(page) is not None else ''))
+        elif read_page(page) is None:
             out.append('%s: report page missing (run tools/bug_register.py render, which makes it)' % b['id'])
     return out
 
@@ -1045,15 +1118,16 @@ def new_page_text(b):
     return '# %s: %s\n' % (b['id'], b['title'])
 
 
-def ensure_pages(bugs, pages=None):
+def ensure_pages(bugs, pages=None, only=None):
     """Give every live entry its report page: link an existing file, or create the page from the entry. Returns the IDs
-    of the pages created. The title line is all that is written; rendered_page fills the rest from bugs.json."""
+    of the pages created. The title line is all that is written; rendered_page fills the rest from bugs.json. ONLY: the
+    entries of that set alone."""
     pages = PAGES if pages is None else pages
-    live, _ = split([b for b in bugs if isinstance(b, dict)])
+    live, _ = split([b for b in bugs if isinstance(b, dict) and in_scope(b, only)])
     made = []
     for b in live:
         page = pages / ('%s.md' % b['id'])
-        if not page.is_file():
+        if read_page(page) is None:
             write_file(page, new_page_text(b))
             made.append(b['id'])
         b['report'] = 'bugs/%s.md' % b['id']
@@ -1113,19 +1187,21 @@ def orphan_pages(bugs, pages=None):
             for p in sorted(pages.glob('*.md')) if p.name not in GENERATED_PAGES and p.stem not in ids]
 
 
-def image_problems(bugs, pages=None, images=None, media=None):
+def image_problems(bugs, pages=None, images=None, media=None, only=None):
     """Every frame a report page shows is a public documentation image: docs/images/amiwind-v<version>-
     <name>.png (or a .gif clip), present, a real PNG/GIF under the release size limit, listed in
-    tools/release.py, tools/release-files.json and the .gitignore exceptions."""
+    tools/release.py, tools/release-files.json and the .gitignore exceptions. ONLY: the pages of that set of entries
+    alone."""
     pages = PAGES if pages is None else pages
     images = IMAGES if images is None else images
     pngs, gifs, shipped, exceptions = release_media() if media is None else media
     errors = []
-    for b in sorted((x for x in bugs if isinstance(x, dict) and x.get('report')), key=lambda x: x['id']):
-        page = pages / ('%s.md' % b['id'])
-        if not page.is_file():
+    for b in sorted((x for x in bugs if isinstance(x, dict) and x.get('report') and in_scope(x, only)),
+                    key=lambda x: x['id']):
+        text = read_page(pages / ('%s.md' % b['id']))
+        if text is None:
             continue
-        for ref in page_images(page.read_text(encoding='utf-8')):
+        for ref in page_images(text):
             where = '%s.md: %s' % (b['id'], ref)
             name = ref.rsplit('/', 1)[-1]
             if ref != '../images/%s' % name:
@@ -1155,9 +1231,12 @@ def image_problems(bugs, pages=None, images=None, media=None):
     return errors
 
 
-def validate(bugs, families=None, features=None):
+def validate(bugs, families=None, features=None, only=None):
     """Every problem of the register. FEATURES is the {key: name} of the rows of docs/complete-game.json (default read
-    from the checkout: feature_rows())."""
+    from the checkout: feature_rows()). ONLY (a set of entry ids, the entries one write touched): the checks of those
+    entries, the unique ids of every entry, and the rules between two entries where one of them is in ONLY (related and
+    links both ways, no related inside one family): what a write can break. The other entries' own checks are the full
+    check's (only=None), which the gates run."""
     errors = []
     if not isinstance(bugs, list):
         return ['bugs.json must be a list']
@@ -1172,6 +1251,15 @@ def validate(bugs, families=None, features=None):
     by_id = {}
     for i, b in enumerate(bugs):
         where = b.get('id', '#%d' % i) if isinstance(b, dict) else '#%d' % i
+        if only is not None and not in_scope(b, only):
+            # outside the write: its id still counts once (a write that adds an id twice is refused), and it takes part
+            # in the rules between entries below
+            if isinstance(b, dict) and isinstance(b.get('id'), str):
+                if b['id'] in seen:
+                    errors.append('%s: duplicate ID' % where)
+                seen.add(b['id'])
+                by_id[b['id']] = b
+            continue
         if not isinstance(b, dict):
             errors.append('%s: not an object' % where)
             continue
@@ -1239,7 +1327,7 @@ def validate(bugs, families=None, features=None):
                     errors.append('%s: %s must be %s' % (where, k, what))
         if b['report'] and b['report'] != 'bugs/%s.md' % b['id']:
             errors.append('%s: report must be bugs/%s.md' % (where, b['id']))
-        if b['report'] and not (REGISTER.parent / b['report']).is_file():
+        if b['report'] and read_page(REGISTER.parent / b['report']) is None:
             errors.append('%s: report page missing' % where)
         if '|' in b['title'] + b['status'] or '\n' in b['title'] + b['status']:
             errors.append('%s: no | or line breaks in title/status' % where)
@@ -1259,7 +1347,10 @@ def validate(bugs, families=None, features=None):
         errors += validate_guard(b, where)
         errors += validate_feature(b, features, where)
     for b in by_id.values():
+        mine = in_scope(b, only)
         for other_id, lk in (b.get('links') or {}).items() if isinstance(b.get('links'), dict) else ():
+            if not (mine or other_id in only):
+                continue            # a pair the write did not touch
             other = by_id.get(other_id)
             back = (other.get('links') or {}).get(b['id']) if other and isinstance(other.get('links'), dict) else None
             if other is not None and (not isinstance(back, dict) or not isinstance(lk, dict)
@@ -1268,7 +1359,7 @@ def validate(bugs, families=None, features=None):
                               'are both ways: bug_register.py link)' % (b['id'], other_id, other_id, b['id']))
         for r in b.get('related') or []:
             other = by_id.get(r)
-            if other is None or not isinstance(other.get('related'), list):
+            if other is None or not isinstance(other.get('related'), list) or not (mine or r in only):
                 continue
             if b['id'] not in other['related']:
                 errors.append('%s: related lists %s, but %s does not list %s (links are both ways)'
@@ -1711,6 +1802,9 @@ def feature_rows(path=None):
     outside parts, in that order: complete_game.py row_keys), or None when the file cannot be read (an unread row list
     passes nothing)."""
     path = Path(path or COMPLETE_GAME)
+    once = ('feature_rows', str(path))
+    if _PAGE_TEXT is not None and once in _PAGE_TEXT:
+        return _PAGE_TEXT[once]          # asked once per page: looked at once per command (read_page)
     try:
         st = path.stat()
     except OSError:
@@ -1726,6 +1820,8 @@ def feature_rows(path=None):
             _FEATURE_ROWS[key] = rows
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             _FEATURE_ROWS[key] = None
+    if _PAGE_TEXT is not None:
+        _PAGE_TEXT[once] = _FEATURE_ROWS[key]
     return _FEATURE_ROWS[key]
 
 
@@ -2524,20 +2620,37 @@ def persists_text(b):
 _RELEASES = {}
 
 
-def releases(notes=None):
+def _note_head(path, lines):
+    """The first LINES lines of a release note, as read_text(encoding='utf-8', errors='replace').split('\\n')[:LINES]
+    gives them (universal newlines), reading only as much of the file as they take: a note is read in 4 KiB pieces
+    until they hold LINES line ends or the file ends (REGISTER-INTAKE-QUEUE-SLOW-73)."""
+    data = b''
+    with open(path, 'rb') as f:
+        while True:
+            piece = f.read(4096)
+            data += piece
+            text = data.decode('utf-8', errors='replace').replace('\r\n', '\n').replace('\r', '\n')
+            if not piece or text.count('\n') >= lines:
+                return text.split('\n')[:lines]
+
+
+def releases(notes=None, finals_only=False):
     """{"dates": {version: YYYY-MM-DD or None}, "finals": [the final releases, oldest first]} from the release notes
     (docs/releases/notes/RELEASE-v*.md): a note's date is its "Release, D Month YYYY" (or "Development snapshot",
-    "Release candidate") line, else the first date in its first lines. Read once per notes folder."""
+    "Release candidate") line, else the first date in its first lines. Read once per notes folder. FINALS_ONLY: the
+    dates of the final releases alone, all the register's own rows use (_later_releases, stale_since): the notes of
+    the development snapshots and release candidates, three in four of them, are not read (each read is a round trip
+    to the register worktree's shared folder; REGISTER-INTAKE-QUEUE-SLOW-73)."""
     notes = Path(notes) if notes else NOTES_DIR
-    key = str(notes)
+    key = str(notes) if not finals_only else (str(notes), 'finals')
     if key not in _RELEASES:
         dates = {}
         if notes.is_dir():
             for p in sorted(notes.iterdir()):
                 m = NOTE_NAME_RE.match(p.name)
-                if not m:
+                if not m or finals_only and not FINAL_RE.match(m.group(1)):
                     continue
-                head = p.read_text(encoding='utf-8', errors='replace').split('\n')[:12]
+                head = _note_head(p, 12)
                 found = [DATE_TEXT_RE.search(x) for x in head if NOTE_DATE_LINE_RE.match(x)]
                 found = [x for x in found if x] or [x for x in (DATE_TEXT_RE.search(y) for y in head) if x]
                 date = None
@@ -2613,7 +2726,7 @@ def _later_releases(look, rel):
 
 def releases_without_look(b, rel=None):
     """The final releases since the entry's newest look at its fault (all of them when it has none)."""
-    rel = rel or releases()
+    rel = rel or releases(finals_only=True)
     ls = looks(b)
     return min((_later_releases(x, rel) for x in ls), key=len) if ls else list(rel['finals'])
 
@@ -2633,7 +2746,7 @@ def look_word(x):
 
 def stale_since(b, rel=None):
     """(date, version) of the release from which on an entry had no look for STALE_RELEASES releases, or None."""
-    rel = rel or releases()
+    rel = rel or releases(finals_only=True)
     later = releases_without_look(b, rel)
     if len(later) < STALE_RELEASES:
         return None
@@ -2935,7 +3048,7 @@ def reopened_text(b):
 
 
 def status_rows(b, by_id=None, rel=None):
-    rel = rel or releases()
+    rel = rel or releases(finals_only=True)
     return [(STATUS_LABEL, status_text(b, rel)), (CHECKED_LABEL, last_checked_text(b)),
             (REASON_LABEL, reason_text(b, by_id, rel)), (FILED_LABEL, filed_text(b)), (CLOSED_LABEL, closed_text(b, by_id))]
 
@@ -3228,9 +3341,22 @@ def page_link(b):
     return '[%s](%s.md)' % (b['id'], b['id']) if b['report'] else '%s (no report page)' % b['id']
 
 
-def category_section(b, bugs, by_id, families):
+def family_members(bugs):
+    """{family key: its entries sorted by id}, the lists the category sections show (sorted once per render, not once
+    per page)."""
+    out = {}
+    for x in sorted(bugs, key=lambda x: x['id']):
+        out.setdefault(x.get('family'), []).append(x)
+    return out
+
+
+def category_section(b, bugs, by_id, families, members=None):
+    """The page's category block; MEMBERS (family_members of BUGS) when the caller has it."""
     fam = families[b['family']]
-    same = [x for x in sorted(bugs, key=lambda x: x['id']) if x.get('family') == b['family'] and x['id'] != b['id']]
+    if members is None:
+        same = [x for x in sorted(bugs, key=lambda x: x['id']) if x.get('family') == b['family'] and x['id'] != b['id']]
+    else:
+        same = [x for x in members.get(b['family'], ()) if x['id'] != b['id']]
     out = [CAT_BEGIN, ''] + links_section(b, by_id) + [CAT_HEADING, '',
            'Family: %s (`%s`). %s See [families](README.md#families).' % (fam['title'], fam['key'], fam['rule']), '']
     if same:
@@ -3415,7 +3541,7 @@ def with_contents_lists(pages):
     return out
 
 
-def rendered_page(text, b, bugs, by_id, families, rel=None):
+def rendered_page(text, b, bugs, by_id, families, rel=None, members=None):
     lines = text.rstrip('\n').split('\n')
     lines, _ = _strip_block(lines, FACTS_BEGIN, FACTS_END)
     lines, _ = _strip_block(lines, CAT_BEGIN, CAT_END)
@@ -3439,7 +3565,7 @@ def rendered_page(text, b, bugs, by_id, families, rel=None):
         out += ['', timeline_block(b, by_id)]
     out += [''] + body if body else []
     if b.get('family') in families:
-        out += ['', category_section(b, bugs, by_id, families)]
+        out += ['', category_section(b, bugs, by_id, families, members)]
     return '\n'.join(out) + '\n'
 
 
@@ -3460,7 +3586,13 @@ def status_cell(b):
 
 def _version_key(v):
     """Sort key of a version string: release numbers, then final > rc > dev, then the number ("" sorts first)."""
-    m = re.match(r'^v?(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)(\d*))?$', str(v or ''))
+    return _version_key_of(str(v or ''))
+
+
+@functools.lru_cache(maxsize=8192)
+def _version_key_of(text):
+    """_version_key of one text, kept: a render asks for the same few hundred versions over a million times."""
+    m = re.match(r'^v?(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)(\d*))?$', text)
     if not m:
         return (-1,)
     kind = {'dev': 0, 'rc': 1}.get(m.group(4), 2) if m.group(4) else 2
@@ -3508,7 +3640,7 @@ def table(bugs):
     head = ['| ID | Issue | %s | %s | Severity | Found in | State | Fixed in | Maintainer accepted | Waiting on | Notes |'
             % (STATUS_LABEL, CHECKED_LABEL),
             '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
-    rel = releases()
+    rel = releases(finals_only=True)
     group = {b['id']: status_group(b, rel) for b in bugs}
     for state, title, lead, key, newest_first in SECTIONS:
         rows = sorted((b for b in bugs if group[b['id']] == state), key=key, reverse=newest_first)
@@ -3577,7 +3709,7 @@ def rendered(text, bugs, families=None):
 def counts_line(bugs, rel=None):
     """'N bugs: X open (Open a, Unknown (stale) b, Unknown (judged) c), F fixed, C closed.': the open ones by status
     group, which add up to the open count (an Unknown entry is open, never closed)."""
-    rel = rel or releases()
+    rel = rel or releases(finals_only=True)
     counts = {s: sum(1 for x in bugs if x['state'] == s) for s in STATES}
     groups = collections.Counter(status_group(x, rel) for x in bugs if x['state'] == 'open')
     return '%d bugs: %d open (Open %d, Unknown (stale) %d, Unknown (judged) %d), %d fixed, %d closed.' % (
@@ -3616,19 +3748,90 @@ def validate_families(families):
     return errors
 
 
-def outputs(bugs, families):
-    """Every generated file as {path: new text}."""
+def _page_input(path):
+    """The text a generated file is rendered from (read_page); a missing file fails as read_text does."""
+    text = read_page(path)
+    return Path(path).read_text(encoding='utf-8') if text is None else text
+
+
+def outputs(bugs, families, only=None, chim=True):
+    """Every generated file as {path: new text}. ONLY (a set of entry ids, from affected()): the report pages of those
+    entries alone, with BUGS.md and README.md (they list every entry) and the CHIM tracker when CHIM or when it is not
+    there yet (a new register): for each of them the same text the whole render gives."""
     fam = {f['key']: f for f in families}
     by_id = {b['id']: b for b in bugs}
-    out = {REGISTER: rendered(REGISTER.read_text(encoding='utf-8'), bugs, families),
-           README: rendered_readme(README.read_text(encoding='utf-8'), bugs, families)}
-    rel = releases()
+    members = family_members(bugs)
+    out = {REGISTER: rendered(_page_input(REGISTER), bugs, families),
+           README: rendered_readme(_page_input(README), bugs, families)}
+    rel = releases(finals_only=True)
     for b in bugs:
-        if b['report']:
+        if b['report'] and in_scope(b, only):
             path = REGISTER.parent / b['report']
-            out[path] = rendered_page(path.read_text(encoding='utf-8'), b, bugs, by_id, fam, rel)
-    out[CHIM_TRACKER] = chim_tracker(bugs, '', chim_version())
+            out[path] = rendered_page(_page_input(path), b, bugs, by_id, fam, rel, members)
+    if only is None or chim or read_page(CHIM_TRACKER) is None:
+        out[CHIM_TRACKER] = chim_tracker(bugs, '', chim_version())
     return out
+
+
+def entry_text(b):
+    """An entry as one canonical JSON text (sorted keys): what a write's touched entries are found by."""
+    return json.dumps(b, sort_keys=True, ensure_ascii=False)
+
+
+def entry_texts(bugs):
+    """{id: entry_text} of every entry."""
+    return {b['id']: entry_text(b) for b in bugs if isinstance(b, dict) and isinstance(b.get('id'), str)}
+
+
+def touched_ids(before, after):
+    """The ids of the entries a command added, changed or removed: BEFORE and AFTER are entry_texts of the register as
+    read and as it will be saved."""
+    return {i for i, t in after.items() if before.get(i) != t} | (set(before) - set(after))
+
+
+# What another entry's page shows of an entry. Its family's pages list it, by its link (id, report) and title, in their
+# category block (category_section); a page whose own data names it (related, links, duplicate_of, a closing's "of")
+# shows its link, its title and, in "Possibly related", its state and fixed version (links_section, facts_table,
+# _id_ref).
+FAMILY_SHOWN = ('id', 'title', 'report', 'family')
+NAMED_SHOWN = ('id', 'title', 'report', 'state', 'fixed_in')
+
+
+def _shown(b, fields):
+    return None if b is None else tuple(b.get(k) for k in fields)
+
+
+def affected(bugs, touched, before, texts=None):
+    """The ids of the entries whose report pages a write that changed the TOUCHED entries can alter: the touched
+    entries; for each touched entry whose FAMILY_SHOWN fields changed, every entry of its old and new family; for each
+    whose NAMED_SHOWN fields changed, every entry whose data names its id (related, links, duplicate_of, a closing's
+    "of", a text that names it). A page reads other entries only through its own data and its family (rendered_page:
+    facts_table, timeline_block, category_section). BEFORE and TEXTS are the entry_texts as read and as saved (TEXTS
+    made here when not given)."""
+    by_id = {b['id']: b for b in bugs}
+    out = set(touched)
+    for t in sorted(touched):
+        old = json.loads(before[t]) if t in before else None
+        new = by_id.get(t)
+        if _shown(old, FAMILY_SHOWN) != _shown(new, FAMILY_SHOWN):
+            fams = {x.get('family') for x in (old, new) if x is not None and x.get('family')}
+            out |= {b['id'] for b in bugs if b.get('family') in fams}
+        if _shown(old, NAMED_SHOWN) != _shown(new, NAMED_SHOWN):
+            if texts is None:
+                texts = entry_texts(bugs)
+            out |= {b['id'] for b in bugs if b['id'] != t and t in texts.get(b['id'], '')}
+    return out
+
+
+def touches_chim(bugs, touched, before=None):
+    """True when a touched entry is, or was (BEFORE: entry_texts as read), a CHIM bug: the CHIM tracker lists it."""
+    by_id = {b['id']: b for b in bugs}
+    for t in touched:
+        if t in by_id and is_chim(by_id[t]):
+            return True
+        if before is not None and t in before and is_chim(json.loads(before[t])):
+            return True
+    return False
 
 
 def symmetric(bugs):
@@ -3939,7 +4142,7 @@ def backfill_since_report(bugs, by_id, changed, guards, snaps, rel=None):
     the approvals and explanations, the reopenings, the status reason kinds by state and the open entries shown
     Unknown."""
     import collections
-    rel = rel or releases()
+    rel = rel or releases(finals_only=True)
     print('backfill-since: %d register snapshots read (%s)' % (
         len(snaps), '%s %s to %s %s' % (snaps[0][0], snaps[0][1], snaps[-1][0], snaps[-1][1]) if snaps else 'none'))
     for i in sorted(changed):
@@ -4132,7 +4335,12 @@ def place_args(x, map_help, clear):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='cmd', required=True)
-    sub.add_parser('render'); sub.add_parser('check')
+    for name in ('render', 'check'):
+        sub.add_parser(name).add_argument(
+            '--touched', nargs='+', metavar='ID',
+            help='only these entries: their pages, the pages that show them, BUGS.md, README.md and the CHIM tracker '
+                 'for a CHIM entry; %s validates them and the rules between entries a write can break (the intake '
+                 'after one write; without it the whole register, as the gates run it)' % name)
     rp = sub.add_parser('report', help='add a report line: the bug was found or reported again')
     rp.add_argument('id'); rp.add_argument('--version', required=True)
     rp.add_argument('--at', required=True, help='YYYY-MM-DD HH:MM +ZZZZ (host clock), or a date alone')
@@ -4266,6 +4474,10 @@ def main(argv=None):
     ln.add_argument('id'); ln.add_argument('other')
     ln.add_argument('--kind', required=True, choices=LINK_KIND_KEYS)
     ln.add_argument('--why', required=True, help='one line: why the two are linked (shown on both pages)')
+    for x in (a, s, rp, ro, st, nt, ln, ck):          # WRITES_INCREMENTAL
+        x.add_argument('--all', action='store_true',
+                       help='validate and render the whole register (default: the entries this write changes, the '
+                            'pages that show them, BUGS.md, README.md and the CHIM tracker for a CHIM entry)')
     lk = sub.add_parser('lock', help='hold the register lock across several commands, or say who holds it')
     mode = lk.add_mutually_exclusive_group(required=True)
     mode.add_argument('--hold', action='store_true', help='take the lock, print "LOCKED <token>", hold it until '
@@ -4288,9 +4500,15 @@ def main(argv=None):
                 try:
                     return run_command(args)
                 except RegisterChanged as exc:
+                    # what that writer changed was never rendered or checked: the next try is over the whole register
+                    # (a write as with --all, a render or check without --touched), as every command was before
+                    if args.cmd in WRITES_INCREMENTAL:
+                        args.all = True
+                    if args.cmd in ('render', 'check'):
+                        args.touched = None
                     print('bug_register: %s (a writer that does not take the register lock); %s' % (
-                        exc, 'reading the register again and applying %s again (try %d of %d)' % (
-                            args.cmd, attempt + 1, CAS_TRIES) if attempt < CAS_TRIES else 'giving up'),
+                        exc, 'reading the register again and applying %s again over the whole register (try %d of %d)'
+                        % (args.cmd, attempt + 1, CAS_TRIES) if attempt < CAS_TRIES else 'giving up'),
                           file=sys.stderr)
             print('bug_register: REFUSED: the register kept changing under %s; it was not written from an old copy. '
                   'Find the writer that does not take the lock, then run the command again.' % args.cmd,
@@ -4345,7 +4563,16 @@ def lock_command(args):
 
 def run_command(args):
     """One command of main() on a fresh read of the register (main holds the lock and applies it again when the
-    register changed under it: RegisterChanged)."""
+    register changed under it: RegisterChanged). Each page is read once in it (read_page)."""
+    global _PAGE_TEXT
+    _PAGE_TEXT = {}
+    try:
+        return _run_command(args)
+    finally:
+        _PAGE_TEXT = None
+
+
+def _run_command(args):
     bugs = load()
     expect = dict(_READ)
     families = load_families()
@@ -4384,6 +4611,12 @@ def run_command(args):
             len(rows), LONG_PERSISTING, len(missing), '' if todo is not None else ' (no --todo given)'),
             file=sys.stderr)
         return 1 if args.fail and missing else 0
+    # ONE WRITE, ITS OWN PAGES: a write remembers every entry as read, to find the ones it changes (touched_ids);
+    # render --touched and check --touched name theirs
+    as_read = entry_texts(bugs) if args.cmd in WRITES_INCREMENTAL and not getattr(args, 'all', False) else None
+    named = set(getattr(args, 'touched', None) or ()) if args.cmd in ('render', 'check') else set()
+    if named - set(by_id):
+        raise SystemExit('--touched: unknown IDs: ' + ' '.join(sorted(named - set(by_id))))
 
     def apply_facts(b):
         for opt, key in (('reported_by', 'reported_by'), ('found_date', 'found_date'), ('where', 'where'),
@@ -4688,21 +4921,34 @@ def run_command(args):
         if marked and args.cmd == 'render':
             # the marking is kept even when validation then fails
             expect = save([_order(b) for b in bugs], expect=expect)
+            if named:
+                named |= set(marked)        # a page that now shows its CHIM part
     bugs[:] = [_order(b) for b in bugs]
-    errors = validate_families(families) + validate(bugs, families) + image_problems(bugs)
+    # the scope: None for the whole register, else the ids of the entries this command changed or names
+    as_saved = None
+    if as_read is not None:
+        as_saved = entry_texts(bugs)
+        scope = touched_ids(as_read, as_saved)
+    else:
+        scope = named or None
+    errors = validate_families(families) + validate(bugs, families, only=scope) + image_problems(bugs, only=scope)
     if errors:
         print('\n'.join(errors), file=sys.stderr)
         return 1
     if args.cmd == 'check':
-        missing = page_problems(bugs) + orphan_pages(bugs) + [
-            '%s: not in tools/release-files.json' % p for p in unshipped_pages(bugs)]
+        missing = page_problems(bugs, only=scope) + orphan_pages(bugs) + [
+            '%s: not in tools/release-files.json' % p for p in unshipped_pages(bugs, only=scope)]
         if missing:
             print('every register entry has its report page, made by the tool, every page has its entry, and every '
                   'page is listed in tools/release-files.json; %d problems:' % len(missing), file=sys.stderr)
             print('\n'.join(missing), file=sys.stderr)
             return 1
-        # the regression guards, both ways (REGISTER-REGRESSIONS-UNIFIED-72)
-        guards = guard_problems(bugs) if (ROOT / 'tests' / 'lookbook' / 'pages.json').is_file() else []
+        # the regression guards, both ways (REGISTER-REGRESSIONS-UNIFIED-72): the whole check only. They read every
+        # REGRESSION marker in the code (70 s on the register worktree's shared folder) and only backfill-since writes a
+        # guard; the one write that can make them differ is an add of an id a marker or look book page already names,
+        # which the next whole check (every gate) refuses (tests/test_bug_register_incremental.py)
+        guards = guard_problems(bugs) if scope is None and (ROOT / 'tests' / 'lookbook' / 'pages.json').is_file() \
+            else []
         if guards:
             print('the regression guards of the register and the look book pages and REGRESSION markers differ; %d '
                   'problems (tools/bug_register.py backfill-since writes them):' % len(guards), file=sys.stderr)
@@ -4714,37 +4960,49 @@ def run_command(args):
         for line in orphan_pages(bugs):
             print('warning: ' + line, file=sys.stderr)
         # the tool makes the page of every live entry (add, reopen, render, ...) and lists it for the release
-        made = ensure_pages(bugs)
+        made = ensure_pages(bugs, only=scope)
         if made:
             print('made %d report pages: %s' % (len(made), ', '.join(made) if len(made) <= 20 else
                                                  ', '.join(made[:20]) + ', ...'))
         for path in list_pages(bugs):
             if len(made) <= 20:
                 print('listed %s in tools/release-files.json' % path)
-    new = with_contents_lists(outputs(bugs, families))
+    if scope is None:
+        new = with_contents_lists(outputs(bugs, families))
+    else:
+        # a write: the pages that show a touched entry (after ensure_pages, which links a page: a change other pages
+        # show); --touched: the named entries' own pages (what other pages show of an entry is its data, rendered by
+        # the write that changed it; a page's own text, which the intake's page step writes, is shown on it alone)
+        shown = affected(bugs, scope, as_read, as_saved) if as_read is not None else set(scope)
+        new = with_contents_lists(outputs(bugs, families, only=shown, chim=touches_chim(bugs, scope, as_read)))
     live, old = split(bugs)
-    rotated = rotation(bugs)
     if args.cmd == 'check':
+        rotated = rotation(bugs)
         stale = [p.relative_to(ROOT).as_posix() for p, t in new.items()
-                 if not p.is_file() or p.read_text(encoding='utf-8') != t]
+                 if read_page(p) != t]
         stale += [p.relative_to(ROOT).as_posix() for p, t in rotated.items()
                   if t is None or not p.is_file() or p.read_text(encoding='utf-8') != t]
         if stale:
             print('stale generated files (run tools/bug_register.py render): ' + ', '.join(stale), file=sys.stderr)
             return 1
-        print('bug register ok: %d bugs (%d live, %d archived), %d with report pages' % (
-            len(bugs), len(live), len(old), sum(1 for b in bugs if b['report'])))
+        print('bug register ok: %d bugs (%d live, %d archived), %d with report pages%s' % (
+            len(bugs), len(live), len(old), sum(1 for b in bugs if b['report']),
+            '' if scope is None else '; checked %d touched (%s), %d pages' % (
+                len(scope), ', '.join(sorted(scope)), len(new))))
         return 0
     if args.cmd in ('add', 'set', 'backfill', 'report', 'reopen', 'render', 'step', 'note', 'link', 'checked',
                     'backfill-since', 'feature'):
         save(bugs, expect=expect)
     changed = 0
     for path, text in new.items():
-        if not path.is_file() or path.read_text(encoding='utf-8') != text:
+        if read_page(path) != text:
             write_file(path, text)
             changed += 1
-    print('rendered %d bugs (%d files changed)' % (len(bugs), changed))
-    for page in unshipped_pages(bugs):
+    print('rendered %d bugs (%d files changed)%s' % (
+        len(bugs), changed, '' if scope is None else '; %d touched (%s), %d pages rendered' % (
+            len(scope), ', '.join(sorted(scope)) if len(scope) <= 10 else ', '.join(sorted(scope)[:10]) + ', ...',
+            len(new))))
+    for page in unshipped_pages(bugs, only=scope):
         print('warning: %s is not in tools/release-files.json: add it, or check and the gate fail' % page)
     return 0
 

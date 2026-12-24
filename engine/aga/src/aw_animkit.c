@@ -35,8 +35,10 @@ typedef struct {
     int staged;vec3_t home,home_angles;float home_nextthink;
     edict_t *items[AW_ITEMS_KINDS];
     /* a spell cast (AW_AnimKitCast): the spellcast group from its variant's start to stop frame, once, then back to
-     * the group it had (prev_group, -1 none) or, when it was taken only for the cast, given back whole */
-    int casting,cast_group,cast_to,prev_group,cast_only;float prev_t;
+     * the group it had (prev_group, -1 none) or, when it was taken only for the cast, given back whole; it steps at its
+     * table's rate (cast_rate), read when it started, so it plays on to its stop while its table is away (the slot
+     * given to another table, AW_AnimkitTableForget: ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76) */
+    int casting,cast_group,cast_to,prev_group,cast_only;float prev_t,cast_rate;
 } forced_t;
 static forced_t forced[AW_ANIMKIT_STAGE_MAX];
 static int forced_count;
@@ -284,11 +286,13 @@ static void cycle_next(void) {
 }
 
 static void pick_command(void);
+static void modes_command(void);
 static void command(void) {
     const char *argv[4];int i,argc=Cmd_Argc();aw_animkit_cmd_t c;edict_t *e;forced_t *f;
     if(argc>4)argc=4;
     for(i=0;i<argc;i++)argv[i]=Cmd_Argv(i);
     if(argc>=2 && !strcmp(argv[1],"pick")){pick_command();return;}   /* every group by state (below) */
+    if(argc>=2 && !strcmp(argv[1],"modes")){modes_command();return;} /* every mode of the original (below) */
     if(argc>=2 && !strcmp(argv[1],"tables")){
         /* WALK-CYCLES-57: the tables' frames paged (only the groups played held) or whole; the next table loaded */
         unsigned long held,disk,index;
@@ -300,7 +304,7 @@ static void command(void) {
     }
     if(!AW_AnimKitParse(argc,argv,&c)){
         Con_Printf("dbg animkit: %s\n",c.name);
-        Con_Printf("dbg animkit [on/off / list / groups / play <group> / cycle [all] / stage [1..8] / stop / speed <0.1..4> / pick ...]\n");
+        Con_Printf("dbg animkit [on/off / list / groups / play <group> / cycle [all] / stage [1..8] / stop / speed <0.1..4> / pick ... / modes ...]\n");
         return;
     }
     switch(c.kind){
@@ -378,8 +382,14 @@ typedef struct {
     char group[AW_PICK_NAME];const char *rule;
     float saved;int applied;
     const aw_skel_table_t *table;           /* the table the picks are on (the werewolf's for a turned NPC) */
+    /* ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76: whose table that is (the model index, -1 the werewolf's), and whether
+     * its slot was given to another table since (AW_AnimkitTableForget): the same file back on the same body goes on */
+    short src;unsigned char forgot;
     unsigned char hit_rolled;               /* ACTOR-ATTACK-ONE-CLOCK-69: roll is the hit the fight timed (AW_AnimKitHitTiming) */
     unsigned char rearm;                    /* ARENA-RANGED-NO-AMMO-69: the fists' draw comes after the put-away playing */
+    /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the stance's standing group held on the torso over a gait that serves the legs
+     * only (the pick's upper group: its index, -1 none, its span and clock; set with every pick) */
+    int ugi,ufrom,uto;float ut;
     unsigned char own_only;                 /* CREATURE-NIXHOUND-HUMAN-MOVES-67: a creature not two-legged: own groups only */
     /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: the swing's three sections by its strength (swing_plan), kept for the group,
      * attack type and strength they were read for (plan_ok 0: none, the one span) */
@@ -412,11 +422,13 @@ extern const aw_skel_table_t *AW_ViewWereNpcTable(void);               /* aw_vie
 int AW_MwscriptWerewolfNpcs(void);                                      /* aw_mwhost.c */
 int AW_MwscriptWerewolfNpc(struct edict_s *e);                          /* aw_mwhost.c */
 int AW_MwscriptCreatureNotBiped(struct edict_s *e);                     /* aw_mwhost.c */
+int AW_MwscriptForcedSneak(struct edict_s *e);                          /* aw_mwhost.c */
 static picker_t pickers[PICKERS];
 static model_t *pick_world;
 static unsigned long pick_driven,pick_changes;
 /* ACTOR-DRAW-STOPS-LEGS-69: the sends (AW_AnimPickPreSend), the torso layers set in this one, all of them */
 static unsigned long pick_sends,torso_layered;static int torso_now;
+static unsigned long upper_layered;   /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: sends of a stance's standing group over legs-only gaits */
 /* ACTOR-STORM-POSE-51: the storm poses set in this send (nothing is looked up while none is), all of them */
 static int storm_now;static unsigned long storm_posed;
 static void storm_step(picker_t *p,edict_t *e,const aw_skel_table_t *t,int were);
@@ -609,12 +621,18 @@ void AW_CombatSheathed(edict_t *e);
 /* ARENA-RANGED-NO-AMMO-69 (aw_combat.c): the weapon type E's fight holds once it changed weapons (0..11, -3 hand to
  * hand), -100 when it never did */
 int AW_CombatWieldType(edict_t *e);
+/* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 (aw_combat.c): 1 while E's fight has a spell or a magic item as its action or casts
+ * one (the spell stance); the weapon out of E's hand for the stance (0) and back for the next draw (1) */
+int AW_CombatSpellStance(edict_t *e);
+void AW_CombatSpellHand(edict_t *e,int in_hand);
 /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: the over at FRAME (ENDING: it ends or is cut off now) tells the fight, once, when
  * its key has passed: a draw puts the weapon in the hand, a put-away takes it out */
 static void over_items(picker_t *p,int frame,int ending) {
     if(!p->over_event || p->over_told || !p->e || (!ending && p->over_key>=0 && frame<p->over_key))return;
     p->over_told=1;
     if(p->over_event==AW_PE_EQUIP)AW_CombatItemsInHand(p->e,1);else AW_CombatSheathed(p->e);
+    /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: a put-away into the spell stance takes the weapon out of the hand here */
+    if(p->over_event==AW_PE_UNEQUIP && p->weapon==AW_PW_SPELL)AW_CombatSpellHand(p->e,0);
 }
 /* HEART-OF-LORKHAN-LOOK-62: the 'sound: ID' text keys of the over's frames after over_said up to FRAME, each played
  * once at the actor (rule from OpenMW 0.53 character.cpp handleTextKey: playSound3D of the SOUN record at the actor;
@@ -660,7 +678,9 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         p->weapon=were?AW_PW_HANDTOHAND:weapon_of(e);s.weapon=(signed char)p->weapon;s.event=AW_PE_EQUIP;over(p,t,s);
         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: the weapon out of the hand until the draw's attach key (over_items) */
         if(p->over_from>=0 && p->over_event==AW_PE_EQUIP)AW_CombatItemsInHand(e,0);
+        p->rearm=0;   /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: no draw left over from a stance change of a fight before */
     }else if(!fighting && p->fighting && !(f && f->dead)){
+        p->rearm=0;
         s.weapon=(signed char)p->weapon;s.event=AW_PE_UNEQUIP;over(p,t,s);
         /* the set the fight left in the hand goes at the put-away's detach key; with no put-away to play, now */
         if(p->over_from<0 || p->over_event!=AW_PE_UNEQUIP)AW_CombatSheathed(e);
@@ -668,9 +688,29 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         /* ARENA-RANGED-NO-AMMO-69: the fight changed its weapon (its rounds ran out, or came back): from weapon to weapon
          * the new stance at once, no draw (OpenMW 0.53 character.cpp updateWeaponState 1359-1360, 1426-1442); into the
          * fists the weapon's put-away first, the fists' draw after it (1381-1412, 1442-1480); from the fists the new
-         * weapon's draw, which holds it out of the hand to its attach key (read, not copied) */
+         * weapon's draw, which holds it out of the hand to its attach key (read, not copied).
+         * ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the spell stance while the fight's action is a spell or a magic item
+         * (AW_CombatSpellStance; OpenMW 0.53 aicombataction.cpp ActionSpell::prepare and ActionEnchantedItem::prepare
+         * set the Spell draw state): the weapon's or the fists' put-away first, then the spell readied (spellcast
+         * equip); out of it the spell lowered (spellcast unequip), then the weapon the fight holds drawn, its record's
+         * when the fight never changed it (the same updateWeaponState rules for every change of stance). The weapon is
+         * out of the hand from its put-away's detach key to its next draw's attach key (AW_CombatSpellHand); standing
+         * the stance plays idlespell, turning spellturnleft and spellturnright (the pick); the cast itself is the
+         * fight's (AW_AnimKitCast: spellcast by the range of the first effect). */
         int w=AW_CombatWieldType(e);
+        int drew=p->rearm;
+        if(AW_CombatSpellStance(e))w=AW_PW_SPELL;
+        else if(w==-100 && p->weapon==AW_PW_SPELL)w=weapon_of(e);
         if(p->rearm){p->rearm=0;s.weapon=(signed char)p->weapon;s.event=AW_PE_EQUIP;over(p,t,s);}
+        else if(w!=-100 && w!=p->weapon && (w==AW_PW_SPELL || p->weapon==AW_PW_SPELL)){
+            s.weapon=(signed char)p->weapon;s.event=AW_PE_UNEQUIP;over(p,t,s);
+            p->weapon=w;
+            if(p->over_from>=0 && p->over_event==AW_PE_UNEQUIP)p->rearm=1;   /* the next stance's draw once it played */
+            else{
+                if(w==AW_PW_SPELL)AW_CombatSpellHand(e,0);else AW_CombatSheathed(e);   /* none to play: now */
+                s.weapon=(signed char)w;s.event=AW_PE_EQUIP;over(p,t,s);drew=1;
+            }
+        }
         else if(w!=-100 && w!=p->weapon && (w==AW_PW_HANDTOHAND || (w>=0 && w<=AW_PW_LAST))){
             if(w>=0 && p->weapon>=0)p->weapon=w;
             else if(w==AW_PW_HANDTOHAND){
@@ -684,10 +724,17 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
                 if(p->over_from>=0 && p->over_event==AW_PE_EQUIP)AW_CombatItemsInHand(e,0);
             }
         }
+        /* a weapon drawn after the spell stance: out of the hand to its attach key, back now when it has no draw */
+        if(drew && p->weapon>=0){
+            if(p->over_from>=0 && p->over_event==AW_PE_EQUIP)AW_CombatItemsInHand(e,0);else AW_CombatSpellHand(e,1);
+        }
     }
     p->fighting=fighting;
     memset(&s,0,sizeof(s));s.weapon=(signed char)(fighting?p->weapon:AW_PW_NONE);
-    s.swim=g==AW_ANIM_SWIM || g==AW_ANIM_SWIMIDLE;s.sneak=p->sneak;s.storm=(unsigned char)storm;
+    s.swim=g==AW_ANIM_SWIM || g==AW_ANIM_SWIMIDLE;s.storm=(unsigned char)storm;
+    /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: a script's ForceSneak sneaks it, never in water (OpenMW 0.53 character.cpp
+     * 2011-2012: the sneak stance and not flying, not swimming; read, not copied); dbg animkit pick sneak as before */
+    s.sneak=(unsigned char)(p->sneak || (!s.swim && AW_MwscriptForcedSneak(e)));
     switch(g){
     case AW_ANIM_IDLE:case AW_ANIM_SWIMIDLE:
         /* turning on the spot (Quake's yaw grows to the left), held a moment past the last turning frame (OpenMW holds
@@ -764,7 +811,7 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
     }
     if(!p->picked || memcmp(&s,&p->last,sizeof(s))){
         int gi=-1;
-        p->last=s;p->picked=1;
+        p->last=s;p->picked=1;p->ugi=-1;
         if(AW_AnimPick(&s,has_of(p,e),(void *)t,&o) && (gi=AW_SkelGroup(t,o.group))>=0){
             int from=key_frame(t,gi,o.start),to=key_frame(t,gi,o.stop);
             if(from<0 || to<from){aw_skel_group_t gg;AW_SkelGroupAt(t,gi,&gg);from=(int)gg.first;to=(int)gg.last;}
@@ -773,6 +820,11 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
             p->lfrom=o.loop_start[0]?key_frame(t,gi,o.loop_start):-1;p->lto=o.loop_stop[0]?key_frame(t,gi,o.loop_stop):-1;
             if(p->lto<p->lfrom)p->lfrom=p->lto=-1;
             p->inner=0;memcpy(p->group,o.group,sizeof(p->group));p->rule=o.rule;pick_changes++;
+            if(o.upper[0] && (p->ugi=AW_SkelGroup(t,o.upper))>=0){
+                aw_skel_group_t ug;int uf=key_frame(t,p->ugi,"start"),ue=key_frame(t,p->ugi,"stop");
+                AW_SkelGroupAt(t,p->ugi,&ug);
+                p->ufrom=uf>=0?uf:(int)ug.first;p->uto=uf>=0 && ue>=uf?ue:(int)ug.last;p->ut=0;
+            }
         }
         p->gi=gi;p->kclock=p->kdone=0;
     }
@@ -827,6 +879,19 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
     if(s.event==AW_PE_DEATH){p->death_first=p->from;p->death_frame=out;}else p->death_first=-1;   /* CORPSE-SINKS-INTO-GROUND-70 */
     /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: the knockdown or knockout this send shows, from its group's start key */
     if(s.event==AW_PE_KNOCKOUT || s.event==AW_PE_KNOCKDOWN){p->knock_first=p->from;p->knock_frame=out;}else p->knock_first=-1;
+    /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: a gait that serves the legs only (the spell stance's walk and run, the
+     * crossbow's) keeps the stance's standing group on the torso and arms (OpenMW 0.53 character.cpp
+     * refreshMovementAnims 683-688 and fallbackShortWeaponGroup 597-632: the lower-body mask, the idle over the upper
+     * body; read, not copied), as the player's body does (PLAYER-READY-MOVEMENT-39). Before, the NPC walked with the
+     * whole body's walk, its arms swinging in the stance. */
+    if(p->ugi>=0 && p->torso_root<0 && !were && s.move!=AW_PM_NONE && s.event==AW_PE_NONE){
+        int root=AW_ItemsTorsoRoot(sv.models[(int)e->v.modelindex],t);
+        if(root>=0){
+            p->torso_frame=AW_AnimKitSpanFrame((unsigned)p->ufrom,(unsigned)p->uto,t->rate,&p->ut,dt*aw_anim_kit_speed,1,NULL);
+            p->torso_root=root;p->torso_num=NUM_FOR_EDICT(e);p->torso_send=pick_sends;torso_now++;torso_layered++;
+            upper_layered++;
+        }
+    }
     p->saved=e->v.frame;e->v.frame=(float)out;p->applied=1;pick_driven++;
 }
 /* CORPSE-SINKS-INTO-GROUND-70 (aw_corpse_rest.c, which declares it): the death pose E was last sent in: its table, its
@@ -897,11 +962,19 @@ void AW_AnimPickPreSend(void) {
          * turned person asks as a fighter does (its werewolf body is drawn by its picks) */
         if(!(p=picker_of(e,were?2:1))){pick_past++;pick_past_now++;continue;}
         pick_drove_now++;
-        if(p->table!=t){   /* into or out of the werewolf: the picks start again on the other table */
+        if(p->table!=t){
+            /* ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76: the same table file back on the same body after its slot held
+             * another table (the actor out of view meanwhile, AW_AnimkitTableForget): the picks go on as if it had
+             * never left (a script's PlayGroup or LoopGroup, a draw or put-away, the fight's stance); its groups and
+             * frames are the same file's. Walking or running is the actor's driver's either way (drive: s.run) */
+            if(p->forgot && p->src==(short)(were?-1:mi))p->table=t;
+            else{   /* into or out of the werewolf: the picks start again on the other table */
             if(p->over_from>=0)over_items(p,0,1);   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a draw or put-away ends */
             p->table=t;p->picked=0;p->gi=-1;p->over_from=-1;p->over_loops=0;p->t=0;p->inner=0;p->fighting=0;
             p->plan_gi=0;                          /* ACTOR-SWING-STRENGTH-NOT-SHOWN-69: no plan of the other table */
             p->own_only=(unsigned char)(!were && AW_MwscriptCreatureNotBiped(e));   /* read once: a record lookup */
+            }
+            p->src=(short)(were?-1:mi);p->forgot=0;
         }
         drive(p,e,t,a,g,storm,were);
         storm_step(p,e,t,were);   /* ACTOR-STORM-POSE-51: on the frame the pick sends */
@@ -965,16 +1038,27 @@ static int storm_keys(const aw_skel_table_t *t,int k[4]) {
     return k[0]>=0;
 }
 /* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
- * slot): its storm keys, the picks made on it (the actor's picks start again on its table, as into or out of the
- * werewolf) and a stage's group on it are not the new table's */
+ * slot): its storm keys, the picks made on it and a stage's group on it are not the new table's. The picks wait for
+ * the actor's own table: the same file back on the same body goes on with them, another table starts them again
+ * (AW_AnimPickPreSend). A cast plays on to its stop by its own rate and gives the actor back (ANIM-TABLE-RELEASE-KEEPS-
+ * ACTOR-STATE-76, the register's ANIM-TABLE-REUSE-FREEZES-CASTER-76: before, the cast stopped here and its entry
+ * stayed, so the caster stood on its cast's first frame with its think held until the next map change, and a script's
+ * loop ended). */
 void AW_AnimkitTableForget(const void *t);
 void AW_AnimkitTableForget(const void *t) {
     int i;
     for(i=0;i<STORM_KEY_TABLES;i++)if(!t || (const void *)cache[i].t==t)cache[i].t=NULL;
-    for(i=0;i<PICKERS;i++)if(!t || (const void *)pickers[i].table==t)pickers[i].table=NULL;
-    for(i=0;i<forced_count;i++)if(!t || (const void *)forced[i].table==t){   /* its cast stops too (it steps by the rate) */
-        forced[i].table=NULL;forced[i].group=-1;forced[i].casting=0;
+    for(i=0;i<PICKERS;i++)if(!t || (const void *)pickers[i].table==t){pickers[i].table=NULL;pickers[i].forgot=1;}
+    for(i=0;i<forced_count;i++)if(!t || (const void *)forced[i].table==t){
+        forced[i].table=NULL;forced[i].group=-1;forced[i].prev_group=-1;
     }
+}
+/* ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76: the table E's picks were last made on (NULL none, or its slot given to
+ * another table since), for the store's make-room while E's model is out of the cache (aw_skel_release.c) */
+const void *AW_AnimkitTableOf(edict_t *e);
+const void *AW_AnimkitTableOf(edict_t *e) {
+    const picker_t *p=e && pick_world==sv.worldmodel?picker_of(e,0):NULL;
+    return p?(const void *)p->table:NULL;
 }
 static void storm_step(picker_t *p,edict_t *e,const aw_skel_table_t *t,int were) {
     float dir[2],dt;int want,k[4],storm;
@@ -1129,6 +1213,19 @@ int AW_AnimKitHitTiming(edict_t *e,float *seconds) {
 /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: only a draw the send still plays (driven in this send or the one before): one it
  * stopped playing (the actor's model out of the cache, its picker past the table) no longer holds the fight for good;
  * the fight's own limit puts the set in the hand then (aw_combat.c items_hold_until) */
+/* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76 (aw_combat.c action_turn and the fight frame, which declare it): 1 while the send
+ * has not yet brought E's stance round to the one its fight's action needs (SPELL: the spell stance, else the weapon's
+ * or the fists'): a put-away whose next draw is still to come, a draw that plays, or the other stance still up. No
+ * attack or cast starts under it (OpenMW 0.53 character.cpp readyToStartAttack 3034-3040: only with the weapon or
+ * the spell equipped; read, not copied). 0 when the send does not drive E (a baked actor, the kit off, out of the
+ * cache, a turned NPC on the werewolf's table, a script's group held): the fight goes on as before. Cost: one picker
+ * lookup a reaction. */
+int AW_AnimKitStanceWaits(edict_t *e,int spell);
+int AW_AnimKitStanceWaits(edict_t *e,int spell) {
+    picker_t *p=e?picker_of(e,0):NULL;
+    if(!p || !p->fighting || p->send+1<pick_sends || p->src<0 || p->over_hold)return 0;
+    return p->rearm || (p->over_from>=0 && p->over_event==AW_PE_EQUIP) || (p->weapon==AW_PW_SPELL)!=(spell!=0);
+}
 int AW_AnimKitDrawing(edict_t *e) {
     picker_t *p=e?picker_of(e,0):NULL;
     return p && p->over_from>=0 && p->over_event==AW_PE_EQUIP && p->send+1>=pick_sends;
@@ -1175,6 +1272,35 @@ int AW_AnimPickScripted(edict_t *e,const char *group,int count) {
     strncpy(p->group,gg.name,sizeof(p->group)-1);p->group[sizeof(p->group)-1]=0;p->rule="script PlayGroup";
     return 1;
 }
+/* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: a turned NPC's wander idle (aw_ambient.c play_idle and idle_over, which declare
+ * both). OpenMW 0.53 aiwander.cpp playIdle and checkIdle 719-745 (read, not copied): playAnimationGroup(actor,
+ * "idleN", 0, 1), once, then checkAnimationPlaying, on the body the actor has; an NPC in werewolf form has the
+ * werewolf's skeleton and animation (npcanimation.cpp updateNpcBase). The package plays the idle's frames of the
+ * actor's own table, which the send leaves alone for a person; a turned NPC is drawn at its picks on the werewolf's
+ * table, where the send stood it on the werewolf's idle whatever the package played, so the werewolf's idle2 to
+ * idle9 never showed. Here the werewolf's own idleN, once, over what its state plays, as a script's PlayGroup plays
+ * it (AW_AnimPickScripted). Returns the seconds it plays (its frames at its table's rate and the kit's speed); 0 when
+ * the werewolf has no such group (a bad idle, aiwander.cpp mBadIdles); -1 when no send has picked the actor on the
+ * werewolf's table yet (the first frames after the change): the package chooses again at its next think. Cost: a
+ * picker lookup and a group lookup by name per idle chosen; nothing for a person. */
+static const char were_idle_rule[]="wander idle (aiwander.cpp playIdle)";
+static unsigned long were_idles;
+float AW_AnimPickWereIdle(edict_t *e,const char *group);
+float AW_AnimPickWereIdle(edict_t *e,const char *group) {
+    picker_t *p=e?picker_of(e,0):NULL;const aw_skel_table_t *t;aw_skel_group_t gg;int g;
+    if(!p || !(t=p->table) || p->src!=-1 || !(t->rate>0) || !AW_MwscriptWerewolfNpc(e))return -1;
+    if(!group || (g=AW_SkelGroup(t,group))<0 || !AW_AnimPickScripted(e,group,0))return 0;
+    AW_SkelGroupAt(t,g,&gg);
+    p->rule=were_idle_rule;were_idles++;
+    return (float)(gg.last-gg.first+1)/t->rate/(aw_anim_kit_speed>.05f?aw_anim_kit_speed:.05f);
+}
+/* aiwander.cpp checkIdle: 1 while the idle AW_AnimPickWereIdle started still plays over the turned NPC (a hit, a fall,
+ * a death, a script's group, a cast or the change back end it) */
+int AW_AnimPickWereIdlePlaying(edict_t *e);
+int AW_AnimPickWereIdlePlaying(edict_t *e) {
+    picker_t *p=e?picker_of(e,0):NULL;
+    return p && p->over_from>=0 && p->rule==were_idle_rule;
+}
 void AW_AnimPickSneak(edict_t *e,int on) {picker_t *p=picker_of(e,1);if(p)p->sneak=(unsigned char)(on!=0);}
 void AW_AnimPickIdleChances(edict_t *e,const unsigned char chances[8]) {
     picker_t *p=picker_of(e,1);int i,any=0;
@@ -1203,9 +1329,14 @@ static void pick_command(void) {
         /* ACTOR-DRAW-STOPS-LEGS-69 */
         Con_Printf("Draws and put-aways over the walk: %lu frames sent with the torso on the draw (%d this send).\n",
                    torso_layered,torso_now);
+        /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: a stance without its own gait (the spell stance, the crossbow) */
+        Con_Printf("Stances on the torso over a gait for the legs only: %lu frames sent (the spell stance's idlespell, "
+                   "the crossbow's).\n",upper_layered);
         /* CREATURE-SHIELD-ON-STRIKING-HAND-69: the picks dropped with the old server's edicts and at an actor's spawn */
         Con_Printf("Picks started afresh: %lu new servers, %lu spawns into an edict that had picks.\n",pick_resets,
                    pick_spawn_drops);
+        /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the turned NPCs' wander idles played on the werewolf's table */
+        Con_Printf("Wander idles of turned NPCs on the werewolf's table: %lu.\n",were_idles);
         {   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: the picker table */
             int i,used=0;
             for(i=0;i<PICKERS;i++)used+=pickers[i].e && !pickers[i].e->free && pickers[i].send+1>=pick_sends;
@@ -1252,8 +1383,9 @@ static void pick_command(void) {
                               info[0],info[1],info[2]);
         }
         if(e && (p=picker_of(e,0))!=NULL){
-            Con_Printf("%s: %s (%s), stance %d, sneak %d, wander idle %d%s.\n",name_of(e),p->group[0]?p->group:"-",p->rule?p->rule:"-",
-                       p->fighting?p->weapon:AW_PW_NONE,p->sneak,p->idle,p->has_chances?"":" (no chances given)");
+            Con_Printf("%s: %s (%s), stance %d, sneak %d%s, wander idle %d%s.\n",name_of(e),p->group[0]?p->group:"-",p->rule?p->rule:"-",
+                       p->fighting?p->weapon:AW_PW_NONE,p->sneak || AW_MwscriptForcedSneak(e),
+                       AW_MwscriptForcedSneak(e)?" (a script's ForceSneak)":"",p->idle,p->has_chances?"":" (no chances given)");
             /* ACTOR-STORM-POSE-51: its storm pose now, and how many were posed in this send */
             Con_Printf("%s: storm pose %s (frame %d); %d people shield their eyes now, %lu poses since the start.\n",
                        name_of(e),p->storm_frame>=0 && p->storm_send==pick_sends?(p->storm.tail?"lowering":"on"):"off",
@@ -1289,6 +1421,68 @@ static void pick_command(void) {
     Con_Printf("dbg animkit pick [on/off / cast self/touch/target / sneak on/off / idle C2 .. C9]\n");
 }
 #undef ARG
+
+/* ANIM-ALL-CHARACTERS-57: dbg animkit modes [all / play / player / 1p] (the kit's command: no command record or setting
+ * of its own, the resident registry budget unchanged). Every animation mode the original has (aw_animpick_rules.inc
+ * AW_PickModes) checked against the table of the actor under the crosshair (a creature that is not two-legged: a
+ * creature's states, by its own groups only), else of the player's third-person body (player: that body always), each
+ * mode by the group choice the game plays it with (AW_PickModeVerdict): present, falls back to another group, its group
+ * without the section's key, or missing. One line per mode that is not present (all: every mode), the counts by family,
+ * then "Animation modes: ..." in all. 1p: the first-person hands, each mode of the original's first-person file by the
+ * hands' stance poses (AW_PickHandsPose). play: then the target's every group in turn (as cycle). Cost: only while
+ * typed; nothing a frame, nothing allocated (docs/performance/DEBUG_COST.md). */
+const aw_skel_table_t *AW_ViewBodyTable(void);    /* aw_view.c: the player's third-person body's table, NULL none */
+const aw_skel_table_t *AW_ViewHandsTable(void);   /* aw_view.c: the first-person hands' table, NULL none */
+typedef struct {const aw_skel_table_t *t;aw_pick_has_t has;int all,hands,count[AW_PV_COUNT],family[AW_PFAM_COUNT][AW_PV_COUNT];} modes_ctx_t;
+static int modes_key(void *c,const char *group,const char *key) {
+    const aw_skel_table_t *t=(const aw_skel_table_t *)c;int g=AW_SkelGroup(t,group);
+    return g>=0 && key_frame(t,g,key)>=0;
+}
+static void modes_visit(const aw_pick_mode_t *m,void *v) {
+    static const char *const words[AW_PV_COUNT]={"present","falls back to ","its group without the key","missing"};
+    static const char *const parts[4]={"idle","draw","lower","swing"};
+    modes_ctx_t *c=(modes_ctx_t *)v;char played[AW_PICK_NAME],stance[AW_PICK_STANCE];int r,part=0;
+    const char *sep=m->variant[0]?" ":"";
+    if(c->hands){
+        if(!(m->flags&AW_PMF_FP))return;    /* not in the original's first-person file */
+        r=AW_PickHandsPose(m,stance,&part) && AW_SkelGroup(c->t,stance)>=0?AW_PV_PRESENT:AW_PV_MISSING;
+        c->count[r]++;c->family[m->family][r]++;
+        if(r==AW_PV_PRESENT && c->all)Con_Printf("  %s%s%s: the hands' %s %s\n",m->group,sep,m->variant,stance,parts[part&3]);
+        else if(r!=AW_PV_PRESENT)Con_Printf("  %s%s%s: no first-person pose\n",m->group,sep,m->variant);
+        return;
+    }
+    r=AW_PickModeVerdict(m,c->has,modes_key,(void *)c->t,played);
+    c->count[r]++;c->family[m->family][r]++;
+    if(r!=AW_PV_PRESENT || c->all)
+        Con_Printf("  %s%s%s: %s%s\n",m->group,sep,m->variant,words[r],r==AW_PV_FALLBACK?played:"");
+}
+static void modes_command(void) {
+    const char *w=Cmd_Argc()>2?Cmd_Argv(2):"",*who="the player";edict_t *e=NULL;modes_ctx_t c;int kind=AW_PK_HUMANOID,i,n;
+    memset(&c,0,sizeof(c));c.all=!strcmp(w,"all");c.hands=!strcmp(w,"1p");c.has=table_has;
+    if(c.hands){c.t=AW_ViewHandsTable();who="the player's first-person hands";}
+    else if(strcmp(w,"player") && (e=target())!=NULL && (c.t=table_of(e))!=NULL){
+        who=name_of(e);c.has=has_of(NULL,e);
+        if(AW_MwscriptCreatureNotBiped(e))kind=AW_PK_CREATURE;
+    }else{e=NULL;c.t=AW_ViewBodyTable();}
+    if(!c.t){
+        Con_Printf("dbg animkit modes: %s.\n",c.hands?"no first-person hands loaded":
+                   "no skeletal actor under the crosshair and no third-person body loaded");
+        return;
+    }
+    Con_Printf("Animation modes of %s (%s table, %d groups; %s): %s.\n",who,c.hands?"hands":table_name(c.t),c.t->groups,
+               kind==AW_PK_CREATURE?"a creature's states":c.hands?"the original's first-person file":"the original's humanoid file",
+               c.all?"every mode":"the modes not present");
+    n=AW_PickModes(kind,modes_visit,&c);
+    if(c.hands)n=c.count[AW_PV_PRESENT]+c.count[AW_PV_MISSING];
+    for(i=0;i<AW_PFAM_COUNT;i++){
+        const int *f=c.family[i];
+        if(f[0]+f[1]+f[2]+f[3])Con_Printf("  %s: %d present, %d fall back, %d without the key, %d missing.\n",
+                                          AW_PickFamilyName(i),f[0],f[1],f[2],f[3]);
+    }
+    Con_Printf("Animation modes: %d present, %d fall back, %d without the key, %d missing, of %d.\n",
+               c.count[AW_PV_PRESENT],c.count[AW_PV_FALLBACK],c.count[AW_PV_NO_KEY],c.count[AW_PV_MISSING],n);
+    if(!strcmp(w,"play")){if(e)begin_cycle(0);else Con_Printf("dbg animkit modes play: no skeletal actor under the crosshair.\n");}
+}
 void AW_AnimPickInit(void) {
     pick_on=1;R_AliasTorsoLayer=torso_render;aw_items_torso_layer=torso_items;
     aw_items_spawned=pick_spawned;   /* CREATURE-SHIELD-ON-STRIKING-HAND-69: an actor's spawn drops its edict's picks */
@@ -1385,7 +1579,7 @@ float AW_AnimKitCast(edict_t *e,const char *variant) {
         if(!(f=take(e)))return -1;
         f->table=t;f->cast_only=1;f->prev_group=-1;
     }else if(!f->casting){f->prev_group=f->group;f->prev_t=f->t;}
-    f->casting=1;f->cast_group=g;f->cast_to=stop;
+    f->casting=1;f->cast_group=g;f->cast_to=stop;f->cast_rate=t->rate;
     e->v.frame=(float)start;
     return (rel-start)/t->rate;
 }
@@ -1425,7 +1619,7 @@ void AW_AnimKitTick(void) {
         }else if(f->casting){
             /* the cast: start to stop of the variant, once (aw_magic.c plays the effect and its sounds) */
             float to=(float)f->cast_to;
-            e->v.frame+=dt*aw_anim_kit_speed*f->table->rate;
+            e->v.frame+=dt*aw_anim_kit_speed*f->cast_rate;
             if(e->v.frame>=to){
                 f->casting=0;
                 if(f->cast_only){release(f);memmove(f,f+1,(size_t)(forced_count-1-i)*sizeof(*f));forced_count--;i--;continue;}

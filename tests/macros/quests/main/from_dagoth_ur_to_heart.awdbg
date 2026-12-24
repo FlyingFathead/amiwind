@@ -1,5 +1,6 @@
 #% macro 1
 #% what: Main quest rung 82 from the save dagoth_ur_defeated: into Akulakhan's Chamber and down to the Heart of Lorkhan, struck with Sunder, then with Keening until it falls, and the end begun off the bridge
+#% title: The Heart of Lorkhan
 #% feature: quest-main
 #% register: HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73

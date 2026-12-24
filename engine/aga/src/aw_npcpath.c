@@ -99,6 +99,9 @@ void AW_PathReset(aw_path_t *s,int x,int y) {
     release(s);memset(s,0,sizeof(*s));s->x=x;s->y=y;s->mode=AW_PATH_FOLLOW;
 }
 void AW_PathIdle(aw_path_t *s,int x,int y) {AW_PathReset(s,x,y);}
+void AW_PathResume(aw_path_t *s,int x,int y) {
+    release(s);s->x=x;s->y=y;s->mode=AW_PATH_FOLLOW;s->stall=s->run=s->commit=s->cursor=s->steps=s->at=0;
+}
 
 /* Did the last think's move cover at least a quarter step along its heading? */
 static int progress(const aw_path_t *s,const int self[3],int step) {

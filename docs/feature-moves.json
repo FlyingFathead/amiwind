@@ -1510,6 +1510,20 @@
     "entry": "SOL-ACTORS-860-DEFERRED-76"
    },
    "why": "An open fault found in play holds it back."
+  },
+  {
+   "row": "load-doors",
+   "version": "v0.0.75-dev1",
+   "commit": "1ee433f3bc",
+   "at": "2026-12-23 20:19 UTC",
+   "by": "developer",
+   "why": "An open fault found in play holds it back.",
+   "from": "plays",
+   "to": "seen",
+   "kind": "regression",
+   "evidence": {
+    "entry": "TEL-NAGA-LOWER-DOOR-SET-DOWN-ABOVE-GROUND-76"
+   }
   }
  ],
  "works": [

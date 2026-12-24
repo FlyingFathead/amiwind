@@ -1,12 +1,13 @@
 # CHIM regions: exterior cells on CHIM inside the legacy open world
 
-_Last updated with AmiWind v0.0.68 (24 November 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [How a cell joins](#how-a-cell-joins)
 - [The frame and its margin](#the-frame-and-its-margin)
+- [The ground on the land](#the-ground-on-the-land)
 - [Selecting cells](#selecting-cells)
 - [The recordless open sea](#the-recordless-open-sea)
 - [Preflight (seconds, before any stage)](#preflight-seconds-before-any-stage)
@@ -100,6 +101,55 @@ Two build settings take that back (both the default since v0.0.36; `--chim-terra
 
 Together, measured on two scratch worlds of 7 and 6 cells, the CHIM frames take 0.91 and 0.93 times the
 bytes of the open-world maps they replace (copies with the routed hull: 4.3 and 3.6 times).
+
+## The ground on the land
+
+A frame's ground is laid on tiles of 128 units (`terrain_step`): every fourth LAND sample, two triangles per tile, the
+drawn faces and the standing hull alike (`tools/chim/terrain.py`). The original's land has a sample every 32 units. On
+a steep band beside a road or a bench that coarse plane stood up to 50 units (200 original units) over the original's
+walkable ground below the band, and as far under it above the band, on a slope too steep to stand on: a box on the
+original's ground (the player, every actor, a path grid) met a wall or slid off
+([TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](../bugs/TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md); the Ghostgate road
+to Citadel Vemynal and the path inside Dagoth Ur's crater among them).
+
+Since v0.0.76 the ground follows the land there (`tools/chim/land_fit.py`, the land fit, on by default; the build
+setting `terrain_land_fit` `off` keeps the method before):
+
+- **The rule.** Wherever the original is walkable dry land (an original triangle no steeper than the walk takes,
+  about 46 degrees, with its corners above the water), the ground stands no more than one step (8.5 units, 34 original
+  units: the height a box steps up) over the original surface, and no more than one step under it where only ground
+  too steep to stand on holds the point. The original surface is the LAND samples with the original's own diagonals.
+  Cliffs and water are not judged.
+- **How a tile meets it.** A tile that would miss takes original samples: an edge takes the samples on walkable land
+  that stand more than a step under it (or over a piece of it too steep along the edge to stand on), decided from the
+  edge alone, so both tiles of the edge take the same samples and the ground stays closed; then samples inside the
+  tile, the one furthest off the ground at the worst point first, laid in the Delaunay order with the original's
+  diagonal on every whole quad. A tile still off the land at a point of its border lays that edge with all its samples,
+  on both tiles; one still off the land after that keeps every sample (full detail), its neighbours the shared edges.
+- **The check that decides.** After the ground is laid (and the hand-listed fixups applied), the whole frame's ground
+  is measured against the original surface exactly (every vertex of the overlay of the two triangulations). A tile
+  more than one step off walkable land refuses the frame: the build stops with the frame, the number of tiles and the
+  five worst (`chim.build.land_fit_check`). With the land fit off, the same measure is printed and not enforced.
+- **The coverage check on the new edges.** The frame checks cover 49 points of every tile with exactly one ground
+  face. The land fit lays edges between any two original samples of a tile, and the ones that step one sample across
+  and three along pass through some of those points (tile-local 79.9, 47.7 lies on the edge from 64, 0 to 96, 96).
+  Such a point is checked on both sides of the edge, each side covered exactly once, so two faces meeting there pass
+  and a face missing, an opening or an overlap on either side still fails (BUILD-SOLSTHEIM-LAND-FIT-GROUND-HOLE-76:
+  the first full build with the land fit stopped at a Solstheim frame whose ground was whole). A point within four
+  float32 steps of an edge (about 0.0005 units in a region frame) counts as on it: the compiler splits faces at
+  vertices on these edges, and their stored coordinates sit up to a few hundred-thousandths of a unit off the line.
+  An opening or an overlap of twice that still fails, and the frame check log names every point decided this way
+  (frame, chunk, tile, tile-local place, distance from the edge).
+- **What it costs.** Measured on the v0.0.76-dev1 world's own terrain inputs (every land region frame, laid without
+  the door, resident and lava detail tiles): 244,707 frame tiles (70,590 tiles of the island, in 939 exterior cells)
+  stood more than a step off walkable land before, none after. The ground's triangles grow from 2,651,073 to
+  3,579,054 (+35 %): 267,132 tiles take samples, 8,717 of them every sample, and 158,539 of the 299,025 chunks change.
+  Balmora's frame had 1,355 such tiles (8,688 triangles, 13,685 after), Vivec's 1,016 (28,883, 33,541 after). In the
+  heap gate's ring the frames measured grow by up to 274 KB at their peak; the tightest frame (x+10/y+00) goes from
+  7,276,000 to about 7,326,500 bytes of the 7,340,032 the 32 MB bank allows, and x+18/y+04 moves over the 16 MB budget
+  (6,109,792 to about 6,267,600). The heap gate decides at build time, as for any other change.
+- **Not yet.** Seyda Neen's frame lays its own ground (`tools/chim/seyda.py`) and is neither fitted nor checked:
+  measured on the v0.0.76-dev1 world, 957 of its 6,552 tiles stand more than a step off walkable land.
 
 ## Selecting cells
 

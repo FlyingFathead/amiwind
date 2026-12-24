@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the save vivec_informants: save S2 made after Mehra Milo's walk is done while the journal is still at 10, before she is spoken to again, the run continued without a load
+#% title: Probe: Mehra S2 continued
 #% feature: quest-main
 #% register: none
 #% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73

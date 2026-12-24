@@ -222,6 +222,112 @@ class Table(unittest.TestCase):
         self.assertIn('tools=[(s, hh) for s in fp.TOOL_STANCES]', werewolf)
         self.assertEqual(fp.FRAMES * (len(fp.STANCES) + 1 + len(fp.SPELL_STANCES) + len(fp.TOOL_STANCES)), 336)
 
+    # ATTACK-TYPE-ANIMS-62: the one-handed group's chop, slash and thrust (the thrust's hit missing: even), the bare
+    # hands' chop without a hit key and its slash (even), nothing of the two-handed groups (missing)
+    SWING_KEYS = {'weapononehand: chop start': 72.0, 'weapononehand: chop hit': 72.6,
+                  'weapononehand: chop large follow stop': 73.0,
+                  'weapononehand: slash start': 80.0, 'weapononehand: slash hit': 80.3,
+                  'weapononehand: slash large follow stop': 81.5,
+                  'weapononehand: thrust start': 82.0, 'weapononehand: thrust large follow stop': 82.9,
+                  'handtohand: chop start': 86.0, 'handtohand: chop large follow stop': 86.8,
+                  'handtohand: slash start': 90.0, 'handtohand: slash hit': 90.5,
+                  'handtohand: slash large follow stop': 91.0}
+
+    def test_swings_are_sampled_on_the_chops_clock(self):
+        """ATTACK-TYPE-ANIMS-62: each melee stance's slash and thrust over SWING_FRAMES frames, the attack's start, hit
+        and large follow stop where the chop's are among the swing's frames (the strike lands between the same two
+        frames in all three attacks); a chop or attack without a hit key evenly; an attack the skeleton lacks not made,
+        named 'missing'."""
+        import numpy as np
+        import prepare_player_fp_parts as fp
+        sk = FakeSkeleton()
+        sk.events = dict(self.SWING_KEYS)
+        report = {}
+        swings = fp.swing_times(sk, report)
+        self.assertEqual(fp.SWING_STANCES, ('hh', '1h', '2c', '2w'))
+        self.assertEqual(fp.SWING_FRAMES, 10)
+        self.assertEqual(report, {'hh-slash': 'even', 'hh-thrust': 'missing', '1h-slash': 'chop clock',
+                                  '1h-thrust': 'even', '2c-slash': 'missing', '2c-thrust': 'missing',
+                                  '2w-slash': 'missing', '2w-thrust': 'missing'})
+        self.assertEqual([(name, stance) for name, stance, _ in swings],
+                         [('hh-slash', 'hh'), ('1h-slash', '1h'), ('1h-thrust', '1h')])
+        times = dict((name, np.array(t)) for name, _, t in swings)
+        self.assertTrue(np.allclose(times['hh-slash'], np.linspace(90.0, 91.0, 10)))
+        self.assertTrue(np.allclose(times['1h-thrust'], np.linspace(82.0, 82.9, 10)))
+        slash, chop = times['1h-slash'], np.linspace(72.0, 73.0, 10)
+        self.assertAlmostEqual(slash[0], 80.0)
+        self.assertAlmostEqual(slash[-1], 81.5)
+        self.assertTrue((np.diff(slash) > 0).all())
+        self.assertEqual(list(slash <= 80.3), list(chop <= 72.6))      # the hit between frames 5 and 6 in both
+        self.assertEqual(int((chop <= 72.6).sum()), 6)
+        # the shares: before the hit the chop's share of its start to hit, after it of its hit to its stop
+        k = 3
+        self.assertAlmostEqual((slash[k] - 80.0) / 0.3, (chop[k] - 72.0) / 0.6)
+        k = 8
+        self.assertAlmostEqual((slash[k] - 80.3) / 1.2, (chop[k] - 72.6) / 0.4)
+
+    def test_swings_follow_the_tool_stance_in_their_stances_view(self):
+        """ATTACK-TYPE-ANIMS-62: the swing groups come after the lockpick's stance, '<stance>-<attack>', each frame the
+        skeleton's pose at its time in the view of its stance's first frame (as the stance's own swing); a caller that
+        gives its own stances (the werewolf's) gets none."""
+        import numpy as np
+        import prepare_player_fp_parts as fp
+        import skeletal_actor as sa
+        sk = FakeSkeleton()
+        sk.events = dict(sk.events, **self.SWING_KEYS)
+        stances = [(s, [i * 4.0 + k * 0.1 for k in range(fp.FRAMES)]) for i, s in enumerate(fp.STANCES)]
+        spells = [(s, [30.0 + i * 4.0 + k * 0.1 for k in range(fp.FRAMES)]) for i, s in enumerate(fp.SPELL_STANCES)]
+        tools = [(s, [44.0 + i * 4.0 + k * 0.1 for k in range(fp.FRAMES)]) for i, s in enumerate(fp.TOOL_STANCES)]
+        saved = fp.stance_times, fp.spell_times, fp.tool_times
+        fp.stance_times = lambda skeleton: stances
+        fp.spell_times = lambda skeleton: spells
+        fp.tool_times = lambda skeleton, fallbacks=None: tools
+        try:
+            data, bones, _, times = fp.fp_table(sk)
+            werewolf = sa.read_table(fp.fp_table(sk, stances=stances)[0])
+        finally:
+            fp.stance_times, fp.spell_times, fp.tool_times = saved
+        table = sa.read_table(data)
+        base = fp.FRAMES * (len(fp.STANCES) + 1 + len(fp.SPELL_STANCES) + len(fp.TOOL_STANCES))
+        self.assertEqual(table['frames'], base + 3 * fp.SWING_FRAMES)
+        self.assertEqual([table['groups'][g] for g in ('hh-slash', '1h-slash', '1h-thrust')],
+                         [(base + i * 10, base + i * 10 + 9) for i in range(3)])
+        self.assertEqual(table['groups']['pp'], (base - fp.FRAMES, base - 1))
+        swings = dict((name, (stance, t)) for name, stance, t in fp.swing_times(sk))
+        for name in ('hh-slash', '1h-thrust'):
+            stance, ts = swings[name]
+            first = dict(stances)[stance][0]
+            view = fp.view_matrix(sk.pose(first)('camera')[3, :3])
+            for k in (0, 6, fp.SWING_FRAMES - 1):
+                world = sa.table_world(table, table['groups'][name][0] + k)
+                for bone in ('bip01 r hand', 'weapon bone'):
+                    want = np.asarray(sk.pose(ts[k])(bone)) @ view
+                    self.assertTrue(np.allclose(world[bones.index(bone)], want, atol=2e-2), (name, k, bone))
+        self.assertEqual(werewolf['frames'], base)
+        self.assertFalse([g for g in werewolf['groups'] if '-' in g])
+
+    def test_swing_contract_is_the_engines(self):
+        """ATTACK-TYPE-ANIMS-62: the engine's swing contract (aw_hand_models.h, aw_hand_models.c AW_HandSwingGroup) is
+        the builder's: the swing's first frame of the hands (idle 8, draw 6, lower 4), its 10 frames, the four melee
+        stances in the engine's order and the groups' names; the humanoid parts' key counts the 80 frames, the
+        werewolf's does not."""
+        import prepare_player_fp_parts as fp
+        header = (SRC / 'aw_hand_models.h').read_text(encoding='utf-8')
+        for line in ('#define AW_HAND_SWING_FIRST 18', '#define AW_HAND_SWING_FRAMES %d' % fp.SWING_FRAMES,
+                     '#define AW_HAND_SWING_STANCES %d' % len(fp.SWING_STANCES), '#define AW_HAND_SWING_ATTACKS 3'):
+            self.assertIn(line, header)
+        self.assertEqual(fp.SWING_TABLE_FRAMES, 80)
+        code = (SRC / 'aw_hand_models.c').read_text(encoding='utf-8')
+        names = code[code.index('const char *AW_HandSwingGroup(int stance,int attack) {'):]
+        names = names[:names.index('\n}\n')]
+        for stance in fp.SWING_STANCES:
+            self.assertIn('{NULL,"%s","%s"}' % (fp.swing_name(stance, 'slash'), fp.swing_name(stance, 'thrust')), names)
+        self.assertEqual(fp.STANCES[:4], fp.SWING_STANCES)      # the engine's stances 0 to 3
+        human = fp.unit_inputs(('/d', b'pal', {'slot': 3, 'id': 'b_n_nord_m_forearm'}, 64))
+        were = fp.unit_inputs(('/d', b'pal', {'slot': 3, 'id': 'were', 'skeleton': 'were.nif'}, 64))
+        self.assertEqual(human['table_frames'], 336 + 80)
+        self.assertEqual(were['table_frames'], 336)
+
 
 class Items(unittest.TestCase):
     def kinds(self):

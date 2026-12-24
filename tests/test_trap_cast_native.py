@@ -83,6 +83,8 @@ class TrapCastNativeTests(unittest.TestCase):
         self.assertEqual(self.line('unknown'), 'unknown 0')
         self.assertEqual(self.line('unknown lands'), 'unknown lands:')
         self.assertEqual(self.line('lookups'), 'lookups 3')
+        # the traps' spells have no area: no burst's look is asked (MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76)
+        self.assertEqual(self.line('area looks'), 'area looks 0')
 
 
 class TrapSourceTests(unittest.TestCase):

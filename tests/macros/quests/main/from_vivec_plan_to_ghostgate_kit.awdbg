@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From vivec_plan: the sheet read first, the kit of the last rungs bought in Vivec, Caldera and Balmora (the scrolls of Open, Mark and Leaguestep, healing, a Petty Soul Gem) from two gifts sold
+#% title: The last rungs' kit
 #% feature: quest-main
 #% register: BARTER-STOCK-OWNED-CONTAINERS-MISSING-75, MERCHANT-RESTOCK-WARES-RUN-OUT-75
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

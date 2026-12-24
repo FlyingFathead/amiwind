@@ -917,6 +917,17 @@ def resolve_coord_range(args):
             'selected_by': '--coord-range' if name != coord_range.DEFAULT else 'shipped default'}
 
 
+def resolve_surface_extent(args):
+    """The surface extent limit and the surface route (--surface-extent, --surface-route, --surface-density,
+    --repeat-bake; tools/surface_extent.py, ENGINE-SURFACE-EXTENT-67), set for every stage: the engine is compiled with
+    the limit, the CHIM rooms route the models of config/surface-extent-models.json. Only a given option sets anything,
+    so a default build's stage environment and commands are unchanged; the table is checked here, before any stage."""
+    import surface_extent
+    record = surface_extent.apply_args(args)
+    surface_extent.load_table()
+    return record
+
+
 CHIM_SOL_TEST_STAGES = ('chim-sol-data', 'chim-sol')
 
 
@@ -1196,7 +1207,10 @@ def chim_interior_commands(args, steps, tool, run, tools, jobs):
         # the game data: the harvest source's master, and the scripts and models of the end poses of the scripts'
         # animation groups on placed objects (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68: the Halls of Penumbra's ice wall, the
         # Clockwork City's lever doors)
-        '--data-files', args.data_files)))
+        '--data-files', args.data_files,
+        # the surface route's settings (tools/surface_extent.py), only those not at their default (the route off):
+        # a default build's command for this stage, so its key, is unchanged
+        *__import__('surface_extent').stage_arguments())))
     return [(name, command + ['--chim-interiors', str(run / 'chim-interiors')] if name == 'image' else command)
             for name, command in steps]
 
@@ -1534,7 +1548,7 @@ def commands(args, tools, run):
             ("bsp", tool("prepare_mesh_bsp.py", "--scene", run / "alias-scene", "--scenery", run / "scenery", "--out", run / "bsp-scene", "--jobs", jobs,
                 *[part for name in ("qbsp", "vis", "light") for part in ("--" + name, tools[name])],
                 *seyda_scene_options(args))),
-            ("npcs", tool("prepare_npcs.py", "--data-files", args.data_files, "--scene", run / "bsp-scene", "--out", run / "npc-scene", "--ffmpeg", tools["ffmpeg"])),
+            ("npcs", tool("prepare_npcs.py", "--data-files", args.data_files, "--scene", run / "bsp-scene", "--out", run / "npc-scene", "--ffmpeg", tools["ffmpeg"], "--jobs", jobs)),
             ("hands", tool("prepare_hands.py", "--data-files", args.data_files, "--scene", run / "npc-scene", "--out", run / "hands-scene", "--jobs", jobs)),
             ("interior", tool("prepare_interior.py", "--data-files", args.data_files, "--scene", run / "hands-scene", "--out", run / "interior-scene", "--jobs", jobs,
                 *[part for name in ("qbsp", "vis", "light") for part in ("--" + name, tools[name])])),
@@ -1605,7 +1619,11 @@ def commands(args, tools, run):
                             # EXPERIMENTAL engine switches, only when asked (the default command line is unchanged)
                             *[part for name in (getattr(args, "engine_experiment", None) or []) for part in ("--engine-experiment", name)],
                             # narrow coordinates only when asked: the default (wide) command line has no option
-                            *(["--coord-range", "narrow"] if getattr(args, "coord_range", "wide") == "narrow" else []))),
+                            *(["--coord-range", "narrow"] if getattr(args, "coord_range", "wide") == "narrow" else []),
+                            # a surface extent limit over 256 only when asked (tools/surface_extent.py): the default
+                            # command line has no option
+                            *(["--surface-extent", str(__import__("surface_extent").limit())]
+                              if __import__("surface_extent").limit() != __import__("surface_extent").DEFAULT else []))),
             ("image", tool("build_aga.py", "image", "--jobs", jobs, *(["--chim-actor-table", "on"] if chim_actor_table(args) == "on" else []), *(["--chim-region-actors", "on"] if chim_region_actors(args) == "on" else []), *(["--kickstart-file", args.kickstart_file] if getattr(args,"kickstart_file",None) else []), *(["--allow-known-actor-ground-findings", args.allow_known_actor_ground_findings] if getattr(args,"allow_known_actor_ground_findings",None) else []), *[part for fid in (getattr(args, "accept_known_stair_findings", None) or []) for part in ("--accept-known-stair-findings", fid)], *(["--intro-captions", args.intro_captions] if getattr(args,"intro_captions",None) else []), "--sdk", args.sdk, "--data-files", args.data_files, "--hands", args.hands, *__import__("gallery_v2").image_option(args, run), "--scene", run / "intro-scene", "--world-scenery", run / "world-scenery", "--music", run / "music", "--media", run / "media", "--talk", run / "talk", "--engine", binary, "--out", run / "image",
                 *[part for name in ("qcc", "qbsp", "vis", "light", "xdftool", "rdbtool") for part in ("--" + name, tools[name])])),
         ]
@@ -3598,6 +3616,7 @@ def plan_stage_environment(argv):
     args._argv = argv
     build_recipe.configure(parser, args, argv, VERSION, out=sys.stderr)
     resolve_coord_range(args)
+    resolve_surface_extent(args)
     if getattr(args, "npc_anim", None) is None:
         args.npc_anim = ANIM_KIT_PROFILES[getattr(args, "anim_kit", "on")]
     args.log_level_record = resolve_log_level(args)
@@ -3905,6 +3924,7 @@ def _main(argv=None):
     # follows the engine's coordinate bound, before any stage.
     try:
         args.coord_range_record = resolve_coord_range(args)
+        args.surface_extent_record = resolve_surface_extent(args)
     except ValueError as exc:
         p.exit(2, f'Error: {exc}\n')
     if scene_palette_problem(args):

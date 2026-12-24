@@ -1,5 +1,6 @@
 #% macro 1
 #% what: A resident killed in a fight: her death on her record at once, her body read dead with no fight slot, and still dead over a save and its load
+#% title: Resident killed, stays dead
 #% feature: death-corpses
 #% register: none
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74

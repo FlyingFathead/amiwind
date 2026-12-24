@@ -1,5 +1,6 @@
 #% macro 1
 #% what: The console's sub-word routes reach their command with their own word: the camera's fpview, hands and parts, the casting words, the camera shots' off, help type and repair, each with its own reply
+#% title: Console sub-word routes
 #% feature: tooling
 #% register: DBG-SUBWORD-ROUTE-DROPPED-62
 #% todo: SEEN-IN-PLAY-SWEEP-73

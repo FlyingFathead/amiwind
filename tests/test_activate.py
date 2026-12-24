@@ -123,7 +123,8 @@ class ActivateSourceTests(unittest.TestCase):
         # mwgui/bookwindow.cpp and scrollwindow.cpp setInventoryAllowed); the reader's Take path refuses too
         self.assertIn('if(!inventory_allowed())return 0;', body('aw_inventory.c', 'int AW_PlacedTake(unsigned reference){'))
         self.assertIn("(key=='e' || key=='E' || key==K_ENTER) && take_allowed())close_reader(1);",
-                      body('aw_reader.c', 'int AW_ReaderKey(int key)'))
+                      body('aw_reader.c', 'static int reader_key(int key)\n{'))
+        self.assertIn('r=reader_key(key);', body('aw_reader.c', 'int AW_ReaderKey(int key)'))
         self.assertIn('if(take_allowed()){', body('aw_reader.c', 'void AW_ReaderDraw(void)'))
 
     def test_a_container_gives_its_use_to_a_script_that_reads_onactivate(self):

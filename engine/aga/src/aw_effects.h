@@ -64,7 +64,8 @@ enum {AW_EFFECT_WATER_BREATHING=0,AW_EFFECT_SWIFT_SWIM=1,AW_EFFECT_WATER_WALKING
       AW_EFFECT_FIRE_DAMAGE=14,AW_EFFECT_SHOCK_DAMAGE=15,AW_EFFECT_FROST_DAMAGE=16,AW_EFFECT_POISON=27,
       AW_EFFECT_INVISIBILITY=39,AW_EFFECT_CHAMELEON=40,AW_EFFECT_LIGHT=41,AW_EFFECT_NIGHT_EYE=43,
       AW_EFFECT_CHARM=44,AW_EFFECT_PARALYZE=45,AW_EFFECT_SILENCE=46,AW_EFFECT_SOUND=48,AW_EFFECT_SUN_DAMAGE=135,
-      AW_EFFECT_SPELL_ABSORPTION=67,   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (aw_cast.h AW_CastAbsorbs) */
+      AW_EFFECT_SPELL_ABSORPTION=67,   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (aw_cast.h AW_CastProtection) */
+      AW_EFFECT_REFLECT=68,            /* SPELL-EFFECTS-57 (aw_cast.h AW_CastProtection) */
       AW_EFFECT_DISPEL=57,             /* MAGIC-DISPEL-NO-EFFECT-72 (AW_EffectsDispel) */
       /* the Fight and Flee effects (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72, aw_combat.h AW_CombatAiEffects) */
       AW_EFFECT_CALM_HUMANOID=49,AW_EFFECT_CALM_CREATURE=50,AW_EFFECT_FRENZY_HUMANOID=51,AW_EFFECT_FRENZY_CREATURE=52,
@@ -169,6 +170,15 @@ extern aw_actor_t *(*aw_effects_caster)(uint32_t caster,int *dead);
 extern void (*aw_effects_caster_done)(aw_actor_t *c);
 /* dbg cast resist: the caster's gains made (OUT[0]) and the Absorbs ended by their caster's death (OUT[1]). */
 void AW_EffectsCasterCounts(unsigned long out[2]);
+/* SPELL-EFFECTS-57: Disintegrate Weapon (37) and Disintegrate Armor (38) wear their owner's gear (OpenMW 0.53
+ * spelleffects.cpp 931-961 and disintegrateSlot 139-174): each second of the effect its magnitude of condition points,
+ * built up on the entry and given out in whole points as OpenMW keeps the part below a point on the item (its charge
+ * remainder); one without a duration all of its magnitude as it lands. The host's AW_EffectsWear (aw_mwhost.c; NULL in
+ * the fixtures that set none: nothing worn) takes POINTS off A's piece: the weapon in the right hand (37), else the first
+ * armour piece worn with a condition in the original's order (38). */
+#define AW_EFFECT_DISINTEGRATE_WEAPON 37
+#define AW_EFFECT_DISINTEGRATE_ARMOR 38
+extern int (*aw_effects_wear)(aw_actor_t *a,int effect,int points);
 /* v0.0.57's call: KIND AW_FX_* on the AWA_* STAT (the effect number is found from them). */
 int AW_EffectsAdd(aw_actor_t *a,int kind,int stat,float magnitude,float seconds);
 /* The game clock moved DT seconds for A: its per-second effects act, ended ones are undone and leave. 1 when A
@@ -197,6 +207,10 @@ float AW_EffectsMagnitude(uint32_t owner,int effect,int arg);
  * in turn, until a gem of its caster takes the soul; aw_soulgem.h). */
 #define AW_EFFECT_SOULTRAP 58
 int AW_EffectsTrapCasters(uint32_t owner,uint32_t *out,int max);
+/* SPELL-EFFECTS-57: who commands OWNER (OpenMW 0.53 actors.cpp isCommanded 70-87: an active entry of EFFECT, Command
+ * Humanoid on a person or Command Creature on a creature, whose own magnitude is at least the owner's LEVEL): the
+ * caster of the first such entry in the pool's order, AW_EFFECT_NO_CASTER none (or one cast by no one known). */
+uint32_t AW_EffectsCommander(uint32_t owner,int effect,float level);
 /* NIGHT-EYE-DETECT-NO-EFFECT-71: the light the player's Night Eye of MAGNITUDE adds to everything lit, in the
  * renderer's light units (255 is full light: a colour map row 0 texel shows its own colour). OpenMW 0.53 player.cpp
  * 502-503 takes min(1, (int)magnitude / 100) as the factor and renderingmanager.cpp updateAmbient 1328-1329 adds 0.7

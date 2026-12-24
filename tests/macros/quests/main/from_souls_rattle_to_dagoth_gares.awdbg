@@ -1,5 +1,6 @@
 #% macro 1
 #% what: From the waypoint save souls_rattle: Dagoth Gares walked to in Soul's Rattle, his greeting and his answers heard, then fought to his death, the quest's end kept over dagoth_gares
+#% title: Dagoth Gares fought
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74

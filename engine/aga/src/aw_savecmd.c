@@ -414,12 +414,371 @@ static void check_mark_load(int slot,int generation,const char *name)
         if(check_marks[slot].valid && check_generation[slot]==generation)check_against=&check_marks[slot];
     }else if(name && check_file.valid && !strcmp(check_file_name,name))check_against=&check_file;
 }
-/* dbg savecheck [mark]: each part's line and the verdict against the mark; mark: a mark of the game now */
+/* ---- dbg savecheck list LABEL [PART ...] (SAVE-LOAD-EQUIVALENCE-REGRESSION-76; aw_savecmd.h): the game's state
+ * entry by entry between a begin and an end line, so a run straight and a run over a save and its load can be
+ * compared part by part and entry by entry (tools/save_equivalence.py). Nothing is kept and nothing is changed: every
+ * line is printed as it is read, no buffer of its own (the levelled points' and the packages' lists are the ones the
+ * hashes above take). */
+/* aw_mwhost.c and aw_actors.c (declared here, as the ones above: the CHIM world stage keys their headers): the
+ * scripts' live state, and the actors of the place as they stand */
+int AW_MwhostCheckList(int what,void (*out)(void *user,const char *key,const char *fields),void *user);
+int AW_ActorsHereEach(void (*fn)(void *user,uint32_t reference,const float *origin,float yaw,int health,int state),
+                      void *user);
+static int list_entries;
+static void list_put(const char *part,const char *key,const char *fields)
+{
+    char line[AW_SAVECHECK_LIST_LINE];
+    AW_SaveCheckListLine(line,sizeof(line),part,key,fields);
+    Con_Printf("%s\n",line);
+    list_entries++;
+}
+static void list_script(void *user,const char *key,const char *fields){list_put((const char *)user,key,fields);}
+static long whole(float v){return AW_SaveCheckRound(v,1.0f);}
+/* an id as one word of a field (its blanks as _): "iron dagger" -> iron_dagger */
+static const char *word(const char *id,char *out,int size)
+{
+    int i;
+    for(i=0;id && id[i] && i<size-1;i++)out[i]=id[i]==' '?'_':id[i];
+    out[i]=0;
+    return out;
+}
+static void list_here(void *user,uint32_t reference,const float *origin,float yaw,int health,int state)
+{
+    char key[24],f[128];
+    (void)user;
+    snprintf(key,sizeof(key),"here:%lu",(unsigned long)reference);
+    snprintf(f,sizeof(f),"x=%ld y=%ld z=%ld yaw=%ld health=%d dead=%d fight=%d follow=%d",whole(origin[0]),
+             whole(origin[1]),whole(origin[2]),whole(yaw),health,state&1,(state>>1)&1,(state>>2)&1);
+    list_put("actors",key,f);
+}
+/* apart from dbg_savecheck: the list's buffers are on the stack only while a list is printed, never in the frame of
+ * every dbg savecheck (inlined, they took that frame from 572 to 1188 bytes in the 68040 build) */
+#if defined(__GNUC__)
+#define LIST_APART __attribute__((noinline))
+#else
+#define LIST_APART
+#endif
+#define S AW_SAVECHECK_START
+#define ON(part) (parts&(1UL<<(part)))
+static LIST_APART void check_list(const char *label,unsigned long parts)
+{
+    char key[112],f[200],id[64],w[64];int i,k,n;const aw_ledger_t *l=&aw_ledger;
+    edict_t *p=svs.clients && sv.active?svs.clients[0].edict:NULL;
+    list_entries=0;
+    Con_Printf("dbg savecheck list %s: begin\n",label);
+    if(ON(AW_SAVECHECK_PLACE)){
+        snprintf(f,sizeof(f),"map=%.15s x=%ld y=%ld z=%ld yaw=%ld",sv.active && sv.name[0]?sv.name:"none",
+                 whole(p?p->v.origin[0]:0.0f),whole(p?p->v.origin[1]:0.0f),whole(p?p->v.origin[2]:0.0f),
+                 whole(anglemod(cl.viewangles[1])));
+        list_put("place","player",f);
+    }
+    if(ON(AW_SAVECHECK_BARS)){
+        static const char *const bars[3]={"health","magicka","fatigue"};
+        for(k=0;k<3;k++){
+            snprintf(f,sizeof(f),"cur=%ld max=%ld",whole(k==0 && p?p->v.health:aw_character.current[k]),
+                     whole(aw_character.maximum[k]));
+            list_put("bars",bars[k],f);
+        }
+    }
+    if(ON(AW_SAVECHECK_CHARACTER)){
+        snprintf(f,sizeof(f),"race=%d female=%d head=%d hair=%d class=%d birth=%d",aw_character.race,aw_character.female,
+                 aw_character.head,aw_character.hair,aw_character.clas,aw_character.birth);
+        list_put("character","body",f);
+        snprintf(f,sizeof(f),"v=%d progress=%d",aw_character.level,(int)aw_character.level_progress);
+        list_put("character","level",f);
+        for(k=0;k<8;k++){
+            snprintf(key,sizeof(key),"attribute:%d",k);
+            snprintf(f,sizeof(f),"v=%d mod=%d damage=%d raises=%d",(int)aw_character.attributes[k],
+                     (int)aw_character.modifiers[k],(int)aw_character.damage[k],(int)aw_character.raises[k]);
+            list_put("character",key,f);
+        }
+        for(k=0;k<27;k++){
+            snprintf(key,sizeof(key),"skill:%d",k);
+            snprintf(f,sizeof(f),"v=%d progress=%ld",(int)aw_character.skills[k],
+                     AW_SaveCheckRound(aw_character.progress[k],0.001f));
+            list_put("character",key,f);
+        }
+        for(k=0;k<3;k++){
+            snprintf(key,sizeof(key),"special:%d",k);snprintf(f,sizeof(f),"v=%d",(int)aw_character.special[k]);
+            list_put("character",key,f);
+        }
+        snprintf(f,sizeof(f),"fnv=%08lx",(unsigned long)AW_SaveCheckBytes(S,aw_character.books_read,
+                                                                          sizeof(aw_character.books_read)));
+        list_put("character","books",f);
+    }
+    if(ON(AW_SAVECHECK_INVENTORY)){
+        for(i=0;i<aw_state.items.count;i++){
+            const aw_item_row_t *r=AW_ITEM_ROW(&aw_state,i);
+            if(r->value==0)continue;
+            snprintf(key,sizeof(key),"item:%.100s",AW_ITEM_ID(&aw_state,i));
+            snprintf(f,sizeof(f),"count=%ld flags=%lu cond=%ld charge=%ld",(long)r->value,
+                     (unsigned long)(AW_ITEM_FLAGS(r)&(AW_ITEM_CONDITION|AW_ITEM_CHARGE)),
+                     AW_SaveCheckRound(r->condition,0.01f),AW_SaveCheckRound(r->charge,0.01f));
+            list_put("inventory",key,f);
+        }
+        for(i=0;i<aw_state.items.inst_count;i++){
+            const aw_item_inst_t *in=&aw_state.items.inst[i];
+            snprintf(key,sizeof(key),"inst:%lu",(unsigned long)in->serial);
+            snprintf(f,sizeof(f),"item=%s count=%ld flags=%lu cond=%ld charge=%ld",
+                     word(in->row>=0 && in->row<aw_state.items.count?AW_ITEM_ID(&aw_state,in->row):"",w,sizeof(w)),
+                     (long)in->count,(unsigned long)in->flags,AW_SaveCheckRound(in->condition,0.01f),
+                     AW_SaveCheckRound(in->charge,0.01f));
+            list_put("inventory",key,f);
+        }
+        for(k=0;k<AW_INVENTORY_SLOTS;k++){
+            if(!aw_state.inventory.equipped[k][0] && !aw_state.inventory.equipped_serial[k])continue;
+            snprintf(key,sizeof(key),"slot:%d",k);
+            snprintf(f,sizeof(f),"item=%s serial=%lu",word(aw_state.inventory.equipped[k],w,sizeof(w)),
+                     (unsigned long)aw_state.inventory.equipped_serial[k]);
+            list_put("inventory",key,f);
+        }
+        if(aw_state.magic.selected[0] || aw_state.magic.selected_serial){
+            snprintf(f,sizeof(f),"item=%s serial=%lu",word(aw_state.magic.selected,w,sizeof(w)),
+                     (unsigned long)aw_state.magic.selected_serial);
+            list_put("inventory","selected",f);
+        }
+    }
+    if(ON(AW_SAVECHECK_JOURNAL)){
+        n=aw_state.count[AW_JOURNAL]<AW_STATE_VALUES?aw_state.count[AW_JOURNAL]:AW_STATE_VALUES;
+        for(i=0;i<n;i++){
+            snprintf(key,sizeof(key),"stage:%.100s",aw_state.values[AW_JOURNAL][i].id);
+            snprintf(f,sizeof(f),"v=%ld",(long)aw_state.values[AW_JOURNAL][i].value);
+            list_put("journal",key,f);
+        }
+        for(i=0;i<aw_state.journal_count && i<AW_JOURNAL_ENTRIES;i++){
+            const aw_journal_entry_t *e=&aw_state.journal[i];
+            snprintf(key,sizeof(key),"entry:%d",i);
+            snprintf(f,sizeof(f),"quest=%d stage=%ld days=%ld ms=%ld",e->quest,(long)e->stage,(long)e->days,
+                     (long)e->milliseconds);
+            list_put("journal",key,f);
+        }
+        for(i=0;aw_jhist.entry && i<aw_jhist.count;i++){
+            const aw_jhist_entry_t *e=&aw_jhist.entry[i];
+            snprintf(key,sizeof(key),"dated:%08lx:%ld",(unsigned long)e->quest,(long)e->stage);
+            snprintf(f,sizeof(f),"days=%ld ms=%ld",(long)e->days,(long)e->milliseconds);
+            list_put("journal",key,f);
+        }
+        AW_MwhostCheckList(2,list_script,(void *)"journal");   /* the scripts' quest indices, live */
+    }
+    if(ON(AW_SAVECHECK_GLOBALS)){
+        n=aw_state.count[AW_GLOBAL]<AW_STATE_VALUES?aw_state.count[AW_GLOBAL]:AW_STATE_VALUES;
+        for(i=0;i<n;i++){
+            if(!strncmp(aw_state.values[AW_GLOBAL][i].id,"amiwind:clock:",14))continue;
+            snprintf(key,sizeof(key),"state:%.100s",aw_state.values[AW_GLOBAL][i].id);
+            snprintf(f,sizeof(f),"v=%ld",(long)aw_state.values[AW_GLOBAL][i].value);
+            list_put("globals",key,f);
+        }
+        AW_MwhostCheckList(1,list_script,(void *)"globals");   /* the scripts' globals, live */
+        AW_MwhostCheckList(3,list_script,(void *)"globals");   /* the known topics, live */
+        for(i=0;i<l->fact_count;i++){
+            if(!strncmp(l->fact[i].id,"amiwind:clock:",14))continue;
+            snprintf(key,sizeof(key),"fact:%.100s",l->fact[i].id);snprintf(f,sizeof(f),"v=%ld",(long)l->fact[i].value);
+            list_put("globals",key,f);
+        }
+        for(i=0;i<l->value_count[AW_LEDGER_DISPOSITIONS];i++){
+            snprintf(key,sizeof(key),"disposition:%lu",(unsigned long)l->value[AW_LEDGER_DISPOSITIONS][i].key);
+            snprintf(f,sizeof(f),"v=%ld",(long)l->value[AW_LEDGER_DISPOSITIONS][i].value);
+            list_put("globals",key,f);
+        }
+        for(i=0;i<l->rank_count;i++){
+            snprintf(key,sizeof(key),"rank:%lu",(unsigned long)l->rank[i].key);snprintf(f,sizeof(f),"v=%d",(int)l->rank[i].rank);
+            list_put("globals",key,f);
+        }
+    }
+    if(ON(AW_SAVECHECK_OBJECTS)){
+        for(i=0;i<l->count;i++){
+            const aw_ledger_row_t *r=&l->row[i];
+            snprintf(key,sizeof(key),"ref:%lu",(unsigned long)r->key);
+            k=snprintf(f,sizeof(f),"fields=%02x at=%d lock=%d last=%d where=%ld",(unsigned)r->fields,(int)r->at,
+                       (int)r->lock,(int)r->last_lock,(long)r->where);
+            if(r->extra && k>0 && k<(int)sizeof(f))
+                snprintf(f+k,sizeof(f)-(size_t)k," x=%ld y=%ld z=%ld yaw=%ld cond=%ld count=%ld item=%s",
+                         whole(r->extra->position[0]),whole(r->extra->position[1]),whole(r->extra->position[2]),
+                         whole(r->extra->yaw),AW_SaveCheckRound(r->extra->condition,0.01f),(long)r->extra->count,
+                         word(r->extra->item,w,sizeof(w)));
+            list_put("objects",key,f);
+        }
+        for(i=0;i<l->stolen_count;i++){
+            snprintf(key,sizeof(key),"stolen:%.40s:%.40s:%d",l->stolen[i].item,l->stolen[i].owner,(int)l->stolen[i].faction);
+            snprintf(f,sizeof(f),"count=%ld",(long)l->stolen[i].count);
+            list_put("objects",key,f);
+        }
+        for(i=0;i<l->content_count;i++){
+            snprintf(key,sizeof(key),"content:%lu:%.60s",(unsigned long)l->content[i].key,l->content[i].item);
+            snprintf(f,sizeof(f),"count=%ld",(long)l->content[i].count);
+            list_put("objects",key,f);
+        }
+        for(i=0;i<l->pose_count;i++){
+            snprintf(key,sizeof(key),"pose:%lu",(unsigned long)l->pose[i].key);
+            snprintf(f,sizeof(f),"pitch=%ld roll=%ld scale=%ld",AW_SaveCheckRound(l->pose[i].pitch,0.1f),
+                     AW_SaveCheckRound(l->pose[i].roll,0.1f),AW_SaveCheckRound(l->pose[i].scale,0.001f));
+            list_put("objects",key,f);
+        }
+        snprintf(f,sizeof(f),"slots=%lu fnv=%08lx",(unsigned long)aw_state.harvest.slots,
+                 (unsigned long)AW_SaveCheckBytes(S,aw_state.harvest.facts,sizeof(aw_state.harvest.facts)));
+        list_put("objects","harvest",f);
+    }
+    if(ON(AW_SAVECHECK_LIST_LOCALS))AW_MwhostCheckList(4,list_script,(void *)"locals");   /* every instance's values */
+    if(ON(AW_SAVECHECK_ACTORS)){
+        int rows=0;const aw_saved_actor_t *a=AW_SaveActorRows(&rows);
+        for(i=0;i<l->actor_count;i++){
+            const aw_ledger_actor_t *c=&l->actor[i];
+            if(!AW_LedgerActorSaved(c))continue;
+            snprintf(key,sizeof(key),"row:%lu",(unsigned long)c->key);
+            snprintf(f,sizeof(f),"dead=%d moved=%d fight=%d follow=%d pick=%ld cleared=%d room=%ld x=%ld y=%ld z=%ld "
+                     "health=%ld died=%ld",(int)c->dead,(int)c->moved,(int)c->fight,(int)c->follow,(long)c->pick,
+                     (int)c->cleared,(long)c->room,whole(c->origin[0]),whole(c->origin[1]),whole(c->origin[2]),
+                     whole(c->health),AW_SaveCheckRound(c->died,0.01f));
+            list_put("actors",key,f);
+        }
+        for(i=0;i<rows;i++){
+            snprintf(key,sizeof(key),"saved:%d:%lu",(int)a[i].scene,(unsigned long)a[i].reference);
+            snprintf(f,sizeof(f),"fields=%d x=%ld y=%ld z=%ld yaw=%ld health=%ld hello=%d manual=%d done=%d",
+                     (int)a[i].fields,whole(a[i].position[0]),whole(a[i].position[1]),whole(a[i].position[2]),
+                     whole(a[i].angles[1]),whole(a[i].health),a[i].hello_count,a[i].manual_count,a[i].hello_done);
+            list_put("actors",key,f);
+        }
+        AW_ActorsHereEach(list_here,NULL);
+        /* the changed live records (a save keeps these, aw_mwhost.c actor_records_export): stats, behaviour settings, disposition,
+         * the items and spells changed against the game data */
+        n=AW_ActorRecordSlots();
+        for(i=0;i<n;i++){
+            const aw_actor_t *rec=AW_ActorRecordAt(i);uint32_t stats=S;int j;
+            if(!rec || !(rec->flags&AWL_CHANGED) || rec->reference==AW_ACTOR_PLAYER_REF)continue;
+            stats=AW_SaveCheckBytes(stats,rec->attr_base,sizeof(rec->attr_base));
+            stats=AW_SaveCheckBytes(stats,rec->attr_mod,sizeof(rec->attr_mod));
+            stats=AW_SaveCheckBytes(stats,rec->skill_base,sizeof(rec->skill_base));
+            stats=AW_SaveCheckBytes(stats,rec->skill_mod,sizeof(rec->skill_mod));
+            snprintf(key,sizeof(key),"record:%lu",(unsigned long)rec->reference);
+            snprintf(f,sizeof(f),"flags=%x level=%d health=%ld/%ld magicka=%ld/%ld fatigue=%ld/%ld ai=%d,%d,%d,%d "
+                     "disposition=%d fight=%lu stats=%08lx",(unsigned)(rec->flags&~(AWL_USED|AWL_CHANGED)),
+                     (int)rec->level,whole(rec->dyn_cur[0]),whole(rec->dyn_base[0]),whole(rec->dyn_cur[1]),
+                     whole(rec->dyn_base[1]),whole(rec->dyn_cur[2]),whole(rec->dyn_base[2]),rec->ai[0],rec->ai[1],
+                     rec->ai[2],rec->ai[3],(int)rec->disposition,(unsigned long)rec->fight_ref,(unsigned long)stats);
+            list_put("actors",key,f);
+            for(j=0;rec->items && j<rec->nitems;j++){
+                if(!AW_ActorItemId(rec->items[j].item,id,sizeof(id)))snprintf(id,sizeof(id),"#%d",(int)rec->items[j].item);
+                snprintf(key,sizeof(key),"recitem:%lu:%.60s",(unsigned long)rec->reference,id);
+                snprintf(f,sizeof(f),"change=%d",(int)rec->items[j].change);
+                list_put("actors",key,f);
+            }
+            for(j=0;rec->spells && j<rec->nspells;j++){
+                if(!AW_ActorSpellId(rec->spells[j].spell,id,sizeof(id)))
+                    snprintf(id,sizeof(id),"#%d",(int)rec->spells[j].spell);
+                snprintf(key,sizeof(key),"recspell:%lu:%.60s",(unsigned long)rec->reference,id);
+                snprintf(f,sizeof(f),"change=%d",(int)rec->spells[j].change);
+                list_put("actors",key,f);
+            }
+        }
+    }
+    if(ON(AW_SAVECHECK_LEVELLED)){
+        uint32_t *pairs=NULL;int queued=0,standing=0,points=AW_ActorsLevelledHere(&pairs,&queued,&standing);
+        for(i=0;i<points;i++){
+            snprintf(key,sizeof(key),"point:%lu",(unsigned long)pairs[2*i]);
+            snprintf(f,sizeof(f),"record=%08lx",(unsigned long)pairs[2*i+1]);
+            list_put("levelled",key,f);
+        }
+        free(pairs);
+        if(points<0)list_put("levelled","unread","why=no_memory");
+    }
+    if(ON(AW_SAVECHECK_PACKAGES)){
+        uint32_t *list=NULL;int window=0,waiting=0,pk=AW_AmbientPackagesHere(&list,&window,&waiting);
+        for(i=0;i<pk;i++){
+            snprintf(key,sizeof(key),"package:%lu:%lu",(unsigned long)list[3*i],(unsigned long)list[3*i+1]);
+            snprintf(f,sizeof(f),"other=%lu",(unsigned long)list[3*i+2]);
+            list_put("packages",key,f);
+        }
+        free(list);
+        if(pk<0)list_put("packages","unread","why=no_memory");
+    }
+    if(ON(AW_SAVECHECK_SPELLS)){
+        const aw_actor_t *player=AW_ActorPlayer();
+        /* the player's list as the part's hash reads it (its first 256), off the stack */
+        int *spells=(int *)AW_TryMalloc(256*sizeof(int));
+        n=player && spells?AW_ActorSpells(player,spells,256):0;
+        for(i=0;i<n;i++){
+            if(!AW_ActorSpellId(spells[i],id,sizeof(id)))snprintf(id,sizeof(id),"#%d",spells[i]);
+            snprintf(key,sizeof(key),"spell:%.100s",id);
+            list_put("spells",key,"have=1");
+        }
+        if(spells)free(spells);
+        else list_put("spells","unread","why=no_memory");
+        {
+            unsigned char *buf=(unsigned char *)AW_TryMalloc(16384);
+            k=buf?AW_ActorPlayerSpellsExport(buf,16384):-1;
+            snprintf(f,sizeof(f),"bytes=%d fnv=%08lx",k,(unsigned long)(k>0?AW_SaveCheckBytes(S,buf,(unsigned long)k):0));
+            if(buf)free(buf);
+            list_put("spells","changes",f);
+        }
+    }
+    if(ON(AW_SAVECHECK_EFFECTS)){
+        aw_effect_info_t e;int at=0;
+        while(AW_EffectsNext(&at,&e)){
+            if(e.owner==AW_ACTOR_PLAYER_REF)snprintf(w,sizeof(w),"player");
+            else snprintf(w,sizeof(w),"%lu",(unsigned long)e.owner);
+            snprintf(key,sizeof(key),"fx:%s:%d:%d:%d",w,e.effect,e.arg,e.source);
+            snprintf(f,sizeof(f),"mag=%ld left=%ld kind=%d",AW_SaveCheckRound(e.magnitude,0.1f),
+                     AW_SaveCheckRound(e.left,0.1f),e.kind);
+            list_put("effects",key,f);
+        }
+    }
+    if(ON(AW_SAVECHECK_STANDING)){
+        snprintf(f,sizeof(f),"v=%d",AW_StandingCrime());list_put("standing","bounty",f);
+        snprintf(f,sizeof(f),"v=%d",AW_StandingReputation());list_put("standing","reputation",f);
+        for(i=0;i<AW_StandingCount();i++){
+            const char *fa=AW_StandingAt(i);
+            if(!fa)continue;
+            snprintf(key,sizeof(key),"faction:%.40s",fa);
+            snprintf(f,sizeof(f),"rank=%d expelled=%d reputation=%d",AW_StandingRank(fa),AW_StandingExpelled(fa),
+                     AW_StandingFactionReputation(fa));
+            list_put("standing",key,f);
+        }
+        snprintf(f,sizeof(f),"last=%d",AW_StandingCrimeLast());list_put("standing","crime",f);
+    }
+    if(ON(AW_SAVECHECK_CLOCK)){
+        snprintf(f,sizeof(f),"minutes=%ld",AW_ClockReady()?(long)AW_ClockDays()*1440L+
+                 (long)AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")/60000L:-1L);
+        list_put("clock","now",f);
+    }
+    Con_Printf("dbg savecheck list %s: end, %d entries\n",label,list_entries);
+}
+#undef ON
+#undef S
+/* dbg savecheck list's words after "list": the label and the parts (all when none is named); 0 refused (said) */
+static LIST_APART int list_words(const char **label,unsigned long *parts)
+{
+    char why[200];int i,part;
+    *label=Cmd_Argc()>2?Cmd_Argv(2):"";*parts=0;
+    if(!AW_SaveCheckListLabel(*label)){
+        snprintf(why,sizeof(why),"name the list: dbg savecheck list LABEL [PART ...] (LABEL 1 to %d letters, digits, "
+                 "- and _; the parts as dbg savecheck names them, and locals)",AW_SAVECHECK_LABEL_MAX);
+        refused("savecheck",why);return 0;
+    }
+    for(i=3;i<Cmd_Argc();i++){
+        if((part=AW_SaveCheckListPart(Cmd_Argv(i)))<0){
+            snprintf(why,sizeof(why),"%.40s is no part (place, bars, character, inventory, journal, globals, objects, "
+                     "locals, actors, levelled, packages, spells, effects, standing, clock)",Cmd_Argv(i));
+            refused("savecheck",why);return 0;
+        }
+        *parts|=1UL<<part;
+    }
+    if(!*parts)*parts=(1UL<<AW_SAVECHECK_LIST_PARTS)-1;
+    return 1;
+}
+/* dbg savecheck [mark]: each part's line and the verdict against the mark; mark: a mark of the game now; list LABEL
+ * [PART ...]: the parts entry by entry (check_list) */
 static void dbg_savecheck(void)
 {
-    aw_savecheck_t now;char line[400];
+    aw_savecheck_t now;char line[400];const char *label;unsigned long parts;
+    if(Cmd_Argc()>=2 && !Q_strcasecmp(Cmd_Argv(1),"list")){
+        if(!list_words(&label,&parts))return;
+        if(!sv.active){refused("savecheck","no game in play");return;}
+        check_list(label,parts);
+        return;
+    }
     if(Cmd_Argc()>2 || (Cmd_Argc()==2 && Q_strcasecmp(Cmd_Argv(1),"mark"))){
-        refused("savecheck","dbg savecheck prints the parts and compares them with the mark; dbg savecheck mark marks now");
+        refused("savecheck","dbg savecheck prints the parts and compares them with the mark; dbg savecheck mark marks "
+                "now; dbg savecheck list LABEL [PART ...] lists them entry by entry");
         return;
     }
     if(!sv.active){refused("savecheck","no game in play");return;}

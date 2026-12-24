@@ -1220,7 +1220,9 @@ class RelayTests(unittest.TestCase):
             self.assertEqual(parts[0][0], 'header')
             self.assertEqual(parts[1][0], 'cluster')
             self.assertIsNotNone(parts[1][2])                                       # the first cluster has a keyframe
-            self.assertLess(first, 15)
+            # the encoder's first bytes well inside the 30 s open timeout; 15 s failed at 15.4 s on a fully loaded
+            # build host (TOOLKIT-LIVE-TEST-FIRST-BYTE-UNDER-LOAD-76), so the bound leaves room for a busy machine
+            self.assertLess(first, 25)
             # the player is closed: within the linger and the encoder's stop time, nothing runs any more
             end = time.monotonic() + live_feed.LINGER_S + live_feed.RELAY_STOP_S + 10
             while time.monotonic() < end and not any('bytes sent' in line for line in said):

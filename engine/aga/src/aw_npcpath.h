@@ -65,6 +65,10 @@ extern const signed char aw_path_fan[AW_PATH_FAN][2];
 void AW_PathReset(aw_path_t *s, int x, int y);
 /* The follower is close enough: stand, forget any search, no traces. */
 void AW_PathIdle(aw_path_t *s, int x, int y);
+/* Walk straight at the goal again from (x,y) after the owner moved the follower itself (an evade, or the stuck
+ * response's retry; aw_companion.c): the search in hand is dropped, its count of failed detours is kept, so a stall
+ * that keeps coming back still reaches the flood fill (FOLLOWER-FALLS-BEHIND-ON-WALK-74). */
+void AW_PathResume(aw_path_t *s, int x, int y);
 /* One think. self and goal are feet positions in whole units. step is the
  * distance the owner walks this think. Writes the heading index to walk
  * (*heading) and returns 1, or returns 0 to stand this think (searching). */

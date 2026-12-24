@@ -271,7 +271,7 @@ class Landing(unittest.TestCase):
         self.assertIn('#include "aw_intervention.h"', code('aw_mwhost.c'))
         self.assertIn('#define AW_EFFECT_DIVINE_INTERVENTION 62', code('aw_intervention.h'))
         self.assertIn('#define AW_EFFECT_ALMSIVI_INTERVENTION 63', code('aw_intervention.h'))
-        self.assertLess(self.land.index('AW_CastAbsorbs('), self.land.index(self.branch))
+        self.assertLess(self.land.index('AW_CastProtection('), self.land.index(self.branch))
         self.assertLess(self.land.index(self.branch), self.land.index('mag=m[i].flags&AW_MGEF_NO_MAGNITUDE'))
         self.assertLess(self.branch.index('AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);'),
                         self.branch.index('AW_SpellInterventionLand(e[i].effect,on_player,caster==sv_player || '
@@ -291,7 +291,10 @@ class Landing(unittest.TestCase):
         self.assertIn('AW_HudRoomNumber()', find)
         for line in code('aw_spellmark.c').splitlines():
             if line.startswith('static ') and '(' not in line.split('=')[0]:
-                self.assertTrue(line.startswith('static unsigned long '), line)   # counts only: no table kept
+                # counts only, and the last travel spell's record (tests/test_spell_mark.py LastTravelSpell): no
+                # table kept
+                self.assertTrue(line.startswith('static unsigned long ') or line == 'static aw_spelltrip_t trip;',
+                                line)
 
     def test_the_summon_look_once_there(self):
         # OpenMW: VFX_Summon_end on the caster after the move (Recall has none); the engine's summon look on arrival

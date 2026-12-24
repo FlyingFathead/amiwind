@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The transport to Mournhold by MHTransportScript: no step of the run moves the player; the Reception Area of the Royal Palace waited for and read
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rid3587e40b7 interior tribunal cell "Mournhold, Royal Palace: Reception Area" local 0.7 239.8 -26.5 facing 180 tilt 0
+#% expect: map rid3587e40b7; journal TR_DBAttack = 60; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage transport of quests/tribunal/from_db_guard_word_to_mournhold, a stage of kind moved
+# (tools/quest_ladder.py stage_moved). What the master says (Tribunal.esm SCPT MHTransportScript, started by Asciene
+# Rane's answer): it returns while a menu is open; then it plays the sound "conjuration hit", runs Player->PositionCell
+# 2.730 959.274 -105.817 180 into "Mournhold, Royal Palace: Reception Area" and stops itself. The engine loads that room
+# the way a door loads it (aw_mwhost.c host_player_move, aw_scene.c AW_SceneLoadRoom). So the stage's steps only wait
+# and read: the index the answer set, the room's map, its load; a step that moves or uses anything would make the
+# arrival the run's own, and the verdict refuses it.
+echo ladder transport: MHTransportScript moves the player to the Royal Palace's Reception Area in Mournhold, the room waited for
+assert journal TR_DBAttack = 60
+waitfor map rid3587e40b7 timeout 60
+waitfor loaded timeout 300
+assert map rid3587e40b7
+dbg screenshot tr2-mournhold-arrived
+assert health > 0

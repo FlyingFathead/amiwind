@@ -34,7 +34,7 @@ static aw_weather_state_t state={AW_WEATHER_CLEAR,AW_WEATHER_NONE,AW_WEATHER_NON
 static int instant=1,have_last,last_target=AW_WEATHER_NONE;
 static double last_time=-1;
 static float last_source[3];
-static long last_hour;
+static int last_days,last_ms;
 
 static void load(void)
 {
@@ -180,7 +180,7 @@ float AW_WeatherSunVisibility(void)
 }
 int AW_WeatherFrame(int days,int milliseconds,aw_weather_blend_t *out)
 {
-    float source[3];int target,region,step,key;double now=realtime,seconds;long hour;
+    float source[3];int target,region,step,key,day=days<0?0:days;double now=realtime,seconds;
     storm=0;falling=AW_PRECIP_NONE;falling_strength=0;mountain_pull=0;look_on=0;torches=1;
     load();
     if(!loaded || (aw_weather.value<=0 && forced<0)){
@@ -190,8 +190,9 @@ int AW_WeatherFrame(int days,int milliseconds,aw_weather_blend_t *out)
      * forgotten: the next exterior frame decides from where the player is then. */
     if(!player_source(source)){last_time=-1;return 0;}
     target=target_weather(days,milliseconds,source,&region);
-    hour=(long)(days<0?0:days)*24+milliseconds/3600000;
-    if(instant || AW_WeatherIsArrival(have_last,source[0]-last_source[0],source[1]-last_source[1],hour-last_hour)){
+    /* an hour or more of game time at once (waiting, resting, travel), never the clock passing a full hour */
+    if(instant || AW_WeatherIsArrival(have_last,source[0]-last_source[0],source[1]-last_source[1],
+                                      AW_WeatherHoursPassed(last_days,last_ms,day,milliseconds))){
         AW_WeatherForce(&state,target);
     }else{
         if(target!=last_target)AW_WeatherAddTransition(&state,target);
@@ -200,7 +201,7 @@ int AW_WeatherFrame(int days,int milliseconds,aw_weather_blend_t *out)
         if(seconds>2.0)seconds=2.0;
         if(seconds>0.0)AW_WeatherAdvance(&state,&table,seconds);
     }
-    instant=0;have_last=1;last_time=now;last_target=target;last_hour=hour;
+    instant=0;have_last=1;last_time=now;last_target=target;last_days=day;last_ms=milliseconds;
     last_source[0]=source[0];last_source[1]=source[1];last_source[2]=source[2];
     /* the storm's own wind (v0.0.68: a blizzard blows north, SOL-WEATHER-SKY-SNOW-68) */
     storm=AW_WeatherStormDirectionOf(AW_WeatherStormOf(state.current,state.next,state.progress),source,storm_dir);
