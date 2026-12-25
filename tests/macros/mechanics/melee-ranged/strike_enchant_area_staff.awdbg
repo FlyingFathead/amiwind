@@ -1,0 +1,65 @@
+#% macro 1
+#% what: A weapon's Cast When Strikes with an area reaches everyone in it: the Hellfire Staff's strike on a kwama worker casts its Fire Damage of 5 feet on the two beside it, not on one 60 units away
+#% title: Strike enchantment area
+#% feature: melee-ranged
+#% register: WEAPON-STRIKE-ENCHANT-NOT-CAST-61, MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76
+#% todo: MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, god, give-items, console-equip, state-set, force-cast, force-target
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# WEAPON-STRIKE-ENCHANT-NOT-CAST-61 and MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 (engine/aga/src/aw_cast.c strike_enchant and
+# burst; OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp applyOnStrikeEnchantment, spellcasting.cpp inflict and
+# explodeSpell: each effect with an area lands on every actor within it around the one struck, but the caster).
+# Before v0.0.76 a strike's area effects landed on the one struck alone.
+# The weapon is the game's Hellfire Staff (Morrowind.esm we_hellfirestaff, enchantment we_hellfirestaff_en: Burden 0
+# to 10 for 10 s on touch, Fire Damage 4 to 15 for 1 s on touch in an area of 5 feet, 26.7 map units). The actors are
+# the game's own records spawned in the stats gym (docs/STATS_GYM.md): the player at the ring (local -60 80 17, facing
+# +x), the struck kwama worker 30 map units ahead (local -30 80), Vori and Fargoth 30 units ahead at 20 degrees to
+# either side (10.4 units from the kwama worker: in the area), a scrib 30 units behind (60 units from it: outside).
+# Each is told to wander 0 (AIWander), so it stands where it was spawned.
+# 1. dbg cast strike lands the held weapon's blow on the actor in reach and casts its enchantment (the strike path of
+#    a hit; the console line counts the player's strikes cast).
+# 2. dbg cast spell list counts the area bursts and the others they reached: 1 burst, 2 others (Vori and Fargoth),
+#    not the scrib and never the player. On the old code: 0 bursts.
+# Each report command prints its line in its own step, so each is followed by one wait only (the wait rule).
+echo strike area: the Hellfire Staff's strike in the gym
+call smoke/hors_new_game
+call gym/gym_enter strikearea 76
+dbg god on
+dbg give we_hellfirestaff
+sleep 1
+player->Equip we_hellfirestaff
+sleep 1
+call gym/ring_partner "kwama worker"
+"kwama worker"->AIWander 0 0 0
+dbg aim 20 0
+dbg spawn vori
+waitfor line "(vori, ref " timeout 30
+vori->AIWander 0 0 0
+dbg aim 340 0
+dbg spawn fargoth
+waitfor line "(fargoth, ref " timeout 30
+fargoth->AIWander 0 0 0
+dbg aim 180 0
+dbg spawn scrib
+waitfor line "(scrib, ref " timeout 30
+scrib->AIWander 0 0 0
+dbg aim actor "kwama worker"
+waitfor line "aw_aim actor: " timeout 5
+dbg screenshot strike_area_before
+echo strike area step 1: the strike
+dbg cast strike
+waitfor line "Strike on Kwama Worker: 1 of your strikes cast." timeout 5
+dbg screenshot strike_area_after
+echo strike area step 2: the burst and the others it reached
+dbg cast spell list
+waitfor line "a landing at once): 1, 2 others in their area reached" timeout 5
+dbg despawn all
+call gym/gym_close strikearea
+assert health > 0

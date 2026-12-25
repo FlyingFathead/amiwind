@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026 23:04 UTC, in v0.0.68-dev2, a report |
-| Status reason | Not seen or checked since v0.0.68-dev2 (7 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev2 (8 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The image step: the CHIM room heap check (tools/chim/heap.py require_room_map_heap) |
@@ -114,6 +114,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -205,6 +206,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

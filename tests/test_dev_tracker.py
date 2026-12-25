@@ -143,6 +143,72 @@ class RowTests(unittest.TestCase):
         self.assertTrue(all(r['status'] in keys for r in doc['rows']))
 
 
+class ArchiveFolderTests(unittest.TestCase):
+    """DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76: a register folder that is not the repository's reads the frozen
+    archives in its own archive/ folder, under the register's file names and in its order (bug_register.ARCHIVES, then
+    RETIRED_ARCHIVES), for the table and the entry panel; a change to one of them makes the rows again; a folder
+    without archive/ reads its bugs.json alone, as before."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name) / 'bugs'
+        shutil.copytree(FIX / 'bugs', self.folder)
+        live = json.loads((self.folder / 'bugs.json').read_text(encoding='utf-8'))
+        self.live = [b['id'] for b in live]
+        self.fixed = next(b for b in live if b['id'] == 'FIXTURE-DOOR-FIXED-02')
+
+    def archived(self, number):
+        """A fixed entry of the made-up register, as an archive holds it."""
+        name = 'FIXTURE-DOOR-ARCHIVED-%02d' % number
+        return dict(self.fixed, id=name, report='bugs/%s.md' % name)
+
+    def write(self, name, entries):
+        path = self.folder / 'archive' / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(br.archive_text(entries), encoding='utf-8')
+        return path
+
+    def ids(self, table):
+        return [r['id'] for r in json.loads(table.answer(now=NOW)[0])['rows']]
+
+    def test_without_an_archive_folder_its_bugs_json_alone(self):
+        table = dev_tracker.BugTable(self.folder)
+        self.assertEqual(table.archives(), ((), ()))
+        self.assertEqual(self.ids(table), self.live)
+        self.assertEqual(table.ids(), set(self.live))
+
+    def test_its_own_archives_in_the_registers_order(self):
+        self.write(br.ARCHIVES[-1][0].name, [self.archived(9)])        # written first: the order is the register's
+        self.write(br.ARCHIVES[0][0].name, [self.archived(8)])
+        self.write(br.RETIRED_ARCHIVES[0].name, [self.archived(10)])   # a retired archive still present: read last
+        self.write('bugs-v9.9.9.json', [self.archived(11)])            # not one of the register's names: not read
+        table = dev_tracker.BugTable(self.folder)
+        archived = ['FIXTURE-DOOR-ARCHIVED-08', 'FIXTURE-DOOR-ARCHIVED-09', 'FIXTURE-DOOR-ARCHIVED-10']
+        self.assertEqual(self.ids(table), self.live + archived)
+        self.assertEqual(table.ids(), set(self.live + archived))       # the entry panel reads them too
+        doc = table.entry('FIXTURE-DOOR-ARCHIVED-09', dev_tracker.Links(table.ids(), ()))
+        self.assertEqual((doc['id'], doc['state']), ('FIXTURE-DOOR-ARCHIVED-09', 'fixed'))
+        self.assertIsNone(table.entry('FIXTURE-DOOR-ARCHIVED-11', dev_tracker.Links(table.ids(), ())))
+        self.assertEqual([p.name for p, _ in table.archives()[0]], [p.name for p, _ in br.ARCHIVES])
+        self.assertTrue(all(p.parent == self.folder / 'archive' for p in br.archive_paths(*table.archives())))
+
+    def test_a_changed_or_added_archive_makes_the_rows_again(self):
+        table = dev_tracker.BugTable(self.folder)
+        alone = table.answer(now=NOW)
+        path = self.write(br.ARCHIVES[0][0].name, [self.archived(8)])  # the folder gets its archive/
+        first = table.answer(now=NOW)
+        self.assertEqual(json.loads(first[0])['count'], len(self.live) + 1)
+        self.assertNotEqual(first[2], alone[2])
+        self.assertIs(table.answer(now=NOW), first)                    # nothing changed: the answer is kept
+        path.write_text(br.archive_text([self.archived(8), self.archived(9)]), encoding='utf-8')
+        again = table.answer(now=NOW)
+        self.assertEqual(json.loads(again[0])['count'], len(self.live) + 2)
+        self.assertNotEqual(again[2], first[2])                        # a new ETag
+        self.write(br.ARCHIVES[-1][0].name, [self.archived(12)])       # another archive of the register's
+        self.assertEqual(json.loads(table.answer(now=NOW)[0])['count'], len(self.live) + 3)
+
+
 class TodoTests(unittest.TestCase):
     def test_the_format(self):
         doc, status = dev_tracker.TodoFile(FIX / 'todo.json').answer()
@@ -699,12 +765,13 @@ class ConfirmedChipsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / 'docs.json'
             f.write_text(json.dumps({'bugs': bugs_doc(todo=True), 'todo': dev_tracker.TodoFile(FIX / 'todo.json').answer()[0]}), encoding='utf-8')
-            r = subprocess.run([node, '-e', part + r'''
+            # the code on stdin (as PageTests.node): the page's own text is longer than one command-line argument may be
+            r = subprocess.run([node, '-e', "eval(require('fs').readFileSync(0, 'utf8'))", str(f)], input=part + r'''
 const docs = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'));
 const rows = docs.bugs.rows.concat(docs.todo.rows), r = ranks(docs.bugs), st = defaults();
 const chips = statusChips(rows, st, r), shown = visible(rows, st, r);
 console.log(JSON.stringify({chips, html: quickHtml(chips), summary: summary(shown.length, rows.length, st, r, {}, chips)}));
-''', str(f)], capture_output=True, text=True, timeout=60)
+''', capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         got = json.loads(r.stdout)
         # the statuses in the server's order, each with its count; Closed hidden by default
@@ -758,9 +825,11 @@ class PageTests(unittest.TestCase):
         node = shutil.which('node')
         if not node:
             self.skipTest('node is not installed')
-        # the browser's zone is UTC here, so a full stamp reads the same on every machine ("+0000 / ... UTC")
-        r = subprocess.run([node, '-e', code] + [str(a) for a in args], capture_output=True, text=True, timeout=60,
-                           env=dict(os.environ, TZ='UTC'))
+        # the browser's zone is UTC here, so a full stamp reads the same on every machine ("+0000 / ... UTC"). The code
+        # goes in on stdin, read and run by a one-line -e: the page's own text is longer than one command-line argument
+        # may be (128 KiB on Linux), and process.argv[1] stays the first of ARGS as with -e alone
+        r = subprocess.run([node, '-e', "eval(require('fs').readFileSync(0, 'utf8'))"] + [str(a) for a in args], input=code,
+                           capture_output=True, text=True, timeout=60, env=dict(os.environ, TZ='UTC'))
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 

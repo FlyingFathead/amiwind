@@ -1,0 +1,248 @@
+#% macro 1
+#% what: From the waypoint save addhiranirr: Tarvyn Faren asked by Vivec's silt strider port (stage 50) and walked with him over the Ascadian Isles to Pelagiad, his script setting 70 in the Halfway Tavern
+#% title: Tarvyn Faren to Pelagiad
+#% feature: quest-hlaalu
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save addhiranirr from quests/main/from_huleeya_to_addhiranirr
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -732.0 4748.0 110.2 global 29840.0 -73168.0 441.0 object "the planned way's end by Tarvyn Faren"
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -774.0 4730.5 116.3 global 29671.9 -73238.2 465.2 ref 399159 object "tarvyn faren"
+#% place: map vf1160 exterior base cell "2,-8" region "Ascadian Isles Region" local 796.0 324.0 23.8 global 23664.0 -60144.0 95.0 object "the planned way's end on the bay's south shore"
+#% place: map vf1089 exterior base cell "1,-7" region "Ascadian Isles Region" local 916.0 -676.0 145.0 global 15952.0 -55952.0 580.0 object "the planned way's end west of Dren's Villa"
+#% place: map vf1017 exterior base cell "0,-7" region "Ascadian Isles Region" local 980.0 -812.0 319.5 global 8016.0 -56496.0 1278.0 object "the planned way's end east of Pelagiad"
+#% place: map vf1017 exterior base cell "0,-7" region "Ascadian Isles Region" local -20.0 -244.0 377.5 global 4016.0 -54224.0 1510.0 object "the planned way's end north of Pelagiad's fort"
+#% place: map vf1017 exterior base cell "0,-7" region "Ascadian Isles Region" local -500.0 -836.0 367.2 global 2096.0 -56592.0 1469.0 object "the planned way's end before the Halfway Tavern"
+#% place: map vf1160 exterior base cell "2,-8" region "Ascadian Isles Region" local 492.0 804.0 18.2 global 22448.0 -58224.0 73.0 object "the swim's end on the bay's north shore"
+#% place: map vf1164 exterior base cell "2,-7" region "Ascadian Isles Region" local 588.0 -596.0 231.8 global 22832.0 -55632.0 927.0 object "the front of Dren's Villa"
+#% place: map vf1089 exterior base cell "1,-7" region "Ascadian Isles Region" local -908.0 -812.0 261.0 global 8656.0 -56496.0 1044.0 object "the fifth leg's end east of Pelagiad"
+#% place: map vf1017 exterior base cell "0,-7" region "Ascadian Isles Region" local -396.0 -716.0 371.5 global 2512.0 -56112.0 1486.0 object "the last point before the Halfway Tavern's door"
+#% place: map vf1017 exterior base cell "0,-7" region "Ascadian Isles Region" local -428.9 -696.0 396.1 global 2380.3 -56031.8 1584.4 ref 3374 object ex_common_door_01
+#% place: map ri869f3eb4ce interior base cell "Pelagiad, Halfway Tavern" local 58.6 -65.3 21.4
+#% expect: map ri869f3eb4ce; journal HH_EscortMerchant = 70; health > 0
+#% budget: 4800
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74 (the coordinator's brief of 2026-12-23: the side, guild and Bloodmoon escort and
+# follow rows of config/escort-table.json, played with real travel and walking, no debug shortcut on the way): House
+# Hlaalu's HH_EscortMerchant (Morrowind.esm, "Escort Tarvyn Faren"), the escort row info:2686832383110910524:1; played
+# from the main quest's named save addhiranirr (Vivec's St. Olms Underworks, the three informants heard; the harness
+# loads it first). The quest is not asked of Edryno Arethi first: Tarvyn Faren's own travel together carries no journal
+# condition below 70, so a player who finds him plays the escort the same way; his answer sets 50 and his script runs
+# from stage 50 on.
+# THE MASTER'S ROWS (ids and numbers):
+# - Tarvyn Faren (reference 399159, cell 3,-9 at 29671.9 -73238.2 465.2, on the road west of Vivec's silt strider
+#   port, Vivec's own map vivec_city) greets with DIAL "Greeting 5" INFO 728629519153927551 (HH_EscortMerchant 10) and
+#   INFO 21800791734686798 (50), whose words name the topic; below 10 his greeting does not, so the topic must be known
+#   already: travel together is known since the main quest's Huleeya (quests/main/seg_huleeya_cornerclub asks it before
+#   the save), read known with dbg savecheck list before it is asked (its entry's key topic:travel together waited
+#   for); his DIAL "Tarvyn Faren" INFO 1102239892086015388 (no condition) names it too;
+# - DIAL "travel together": INFO 9509103641617322860 (HH_EscortMerchant 70 on), INFO 219122411367810847 (his local
+#   followNow 1: the Choice again while he follows), INFO 9012220871253825033 (no condition: the Choice); its first,
+#   INFO 2686832383110910524 (Choice 1): AiFollow Player (duration 0 and no point: it runs until another package or a
+#   script ends it) and Journal HH_EscortMerchant 50, no Goodbye; the second, INFO
+#   2643027222215926988 (Choice 2): AiWander, he stays;
+# - the journal's rows: 0 (its name), 10, 50, 70 and 100 (finished): 50 has its row, so its notice and dated entry
+#   come with it; Edryno Arethi's topic "Tarvyn Faren" sets 10 (after HH_BuriedTreasure 100) and 100 (from 70);
+# - his script tarvynFollow (config/escort-table.json, its actor script's rows): while his follow runs
+#   (GetCurrentAiPackage), Journal HH_EscortMerchant 70 at the follow's end (GetAIPackageDone) or with the player in
+#   "Pelagiad, Halfway Tavern" (GetPCCell); its functions hold AiWander and no ForceGreeting (no window opens), so the
+#   macro waits for 70 in the tavern;
+# - the Halfway Tavern's door 3374 (ex_common_door_01, cell 0,-7 at 2380.3 -56031.8 1584.4, the open world's map
+#   vf1017), into "Pelagiad, Halfway Tavern" (ri869f3eb4ce), the door Itermerel's escort uses.
+# THE ROAD: out of St. Olms by the main quest's way (seg_vivec_portway, rung 12's points over the canal walkways) and
+# west on the strider port's road to him by the points tools/walk_route.py planned on the v0.0.76-dev2 world; with him
+# at the walking pace north-west over the Ascadian Isles by the planner's points of the same world (leg 1), over the
+# map border of cell 2,-8 (vf1160) to the bay's south shore; the swim over the bay and the north shore up to the front
+# of Dren's Villa by the main quest's own points (quests/main/from_yngling_vote_to_dren_vote, its drenswim legs), over
+# the map border of 2,-7 (vf1164). No dry way: no placed object of the master's cells 2,-8 to 3,-6 has an id holding
+# "bridge" (docks and signposts are there), and on that world's hull the planner's flood west of the road's junction (the Pelagiad signpost
+# 318676, cell 3,-7) reached no ground past the river at x 25760 between y -59000 and -50000; the river there is
+# waded or swum as the bay is, and the bay's way is the main quest's. Then west from the villa by the planner's
+# points round the plantation's north side over 1,-7 (vf1089) and into 0,-7 (vf1017) north of Pelagiad's fort (a
+# way kept in 0,-7: the planner's shortest one turns south through 0,-8, the Seyda Neen map), Itermerel's last points
+# to the tavern's door. Every point and each leg's end walked with him, and a door or a map border takes him along
+# only within 800 of the original's units.
+# The stages: start (seg_from_addhiranirr: the save's place, its journals and books, the level read, the automatic
+# healing set; HH_EscortMerchant not begun); portway (four legs: the Underworks' door, the Canalworks' door, the
+# Waistworks' door out, the walkways and the road to him); tarvyn (the topic read known, travel together and its first
+# answer: 50 with its notice, goodbye, his follow read, package 3); escort (six legs, each judged at its end: his
+# health, distance and package read; the swim the second); tavern (the tavern's door used with him near, his script's
+# 70 in the room); tarvynkept (the journal over a quicksave and its load). NOT CHECKED in play: the walk west from the
+# strider port to him, Tarvyn Faren keeping the walking pace over the open world's map borders (the engine's walk may
+# hand over at the corner of cell 3,-8 too, which the model does not print), his swim behind the player over the
+# bay (the engine's follow in water), the planner's way west of the villa, his script's run in the tavern.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_addhiranirr
+dbg logtofile side-tarvyn-start
+dbg hud on
+dbg screenshot start
+assert journal HH_EscortMerchant = 0
+call quests/main/seg_vivec_portway
+echo ladder portway: leg 4 of 4, over the canal walkways to the strider port's road and west on it to the trader Tarvyn Faren, reference 399159, cell 3,-9
+dbg logtofile side-tarvyn-portway-leg4
+call quests/main/seg_road_point 31312 -72304 880
+call quests/main/seg_road_point 31440 -72208 912
+call quests/main/seg_road_point 30320 -72944 519
+call quests/main/seg_road_point 29840 -73168 441
+dbg pos
+dbg screenshot portway-leg4
+assert map vivec_city
+assert health > 0
+echo ladder tarvyn: Tarvyn Faren asked to travel together, the topic read known first, the first answer chosen: stage 50 with its journal notice, and he follows the player
+dbg logtofile side-tarvyn-talk
+waitfor alive "tarvyn faren" timeout 30
+assert map vivec_city
+assert journal HH_EscortMerchant = 0
+dbg pos
+dbg screenshot tarvyn
+dbg interact ref 399159 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot tarvyn-talk
+dbg savecheck list tarvyn-topic globals
+waitfor line "topic:travel together" timeout 60
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal HH_EscortMerchant = 50 timeout 10
+dbg screenshot stage-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+"tarvyn faren"->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 3" timeout 5
+dbg screenshot tarvyn-follows
+assert health > 0
+echo ladder escort: leg 1 of 6, with Tarvyn Faren north-west from the strider port's road over the Ascadian Isles and the map border into cell 2,-8 to the bay's south shore
+dbg logtofile side-tarvyn-escort-leg1
+call quests/side/seg_follower_road_point 26960 -70160 479 "tarvyn faren"
+call quests/side/seg_follower_road_point 25232 -66480 720 "tarvyn faren"
+call quests/side/seg_follower_road_point 24336 -64176 1100 "tarvyn faren"
+call quests/side/seg_follower_road_point 24208 -63728 1117 "tarvyn faren"
+call quests/side/seg_follower_road_point 23664 -60144 95 "tarvyn faren"
+sleep 6
+assert map vf1160
+call quests/side/seg_follower_read "tarvyn faren"
+dbg pos
+dbg screenshot escort-leg1
+assert health > 0
+echo ladder escort: leg 2 of 6, with Tarvyn Faren into the water and the swim over the bay of cell 2,-8 to its north shore
+dbg logtofile side-tarvyn-escort-leg2
+call quests/side/seg_follower_road_point 23600 -59952 0 "tarvyn faren"
+call quests/side/seg_follower_road_point 22448 -58224 73 "tarvyn faren"
+sleep 6
+assert map vf1160
+call quests/side/seg_follower_read "tarvyn faren"
+dbg pos
+dbg screenshot escort-leg2
+assert health > 0
+echo ladder escort: leg 3 of 6, with Tarvyn Faren up the north shore and over the map border of cell 2,-7 to the front of Dren's Villa
+dbg logtofile side-tarvyn-escort-leg3
+call quests/side/seg_follower_road_point 22288 -58032 211 "tarvyn faren"
+call quests/side/seg_follower_road_point 22224 -57712 396 "tarvyn faren"
+call quests/side/seg_follower_road_point 22128 -57616 435 "tarvyn faren"
+call quests/side/seg_follower_road_point 21872 -57360 562 "tarvyn faren"
+call quests/side/seg_follower_road_point 22000 -56912 794 "tarvyn faren"
+call quests/side/seg_follower_road_point 22224 -56688 889 "tarvyn faren"
+call quests/side/seg_follower_road_point 22288 -56336 946 "tarvyn faren"
+call quests/side/seg_follower_road_point 22384 -55888 885 "tarvyn faren"
+call quests/side/seg_follower_road_point 22480 -55760 881 "tarvyn faren"
+call quests/side/seg_follower_road_point 22800 -55600 907 "tarvyn faren"
+call quests/side/seg_follower_road_point 22832 -55600 910 "tarvyn faren"
+call quests/side/seg_follower_road_point 22832 -55632 927 "tarvyn faren"
+sleep 6
+assert map vf1164
+call quests/side/seg_follower_read "tarvyn faren"
+dbg pos
+dbg screenshot escort-leg3
+assert health > 0
+echo ladder escort: leg 4 of 6, with Tarvyn Faren west from Dren's Villa over the land and the map border of cell 1,-7
+dbg logtofile side-tarvyn-escort-leg4
+call quests/side/seg_follower_road_point 22768 -55472 890 "tarvyn faren"
+call quests/side/seg_follower_road_point 20624 -53840 651 "tarvyn faren"
+call quests/side/seg_follower_road_point 17360 -53872 632 "tarvyn faren"
+call quests/side/seg_follower_road_point 16880 -54352 610 "tarvyn faren"
+call quests/side/seg_follower_road_point 16368 -54896 643 "tarvyn faren"
+call quests/side/seg_follower_road_point 15952 -55952 580 "tarvyn faren"
+sleep 6
+assert map vf1089
+call quests/side/seg_follower_read "tarvyn faren"
+dbg pos
+dbg screenshot escort-leg4
+assert health > 0
+echo ladder escort: leg 5 of 6, with Tarvyn Faren on west over cell 1,-7 toward Pelagiad
+dbg logtofile side-tarvyn-escort-leg5
+call quests/side/seg_follower_road_point 15760 -55824 529 "tarvyn faren"
+call quests/side/seg_follower_road_point 15696 -55792 493 "tarvyn faren"
+call quests/side/seg_follower_road_point 14896 -55600 168 "tarvyn faren"
+call quests/side/seg_follower_road_point 12368 -55824 424 "tarvyn faren"
+call quests/side/seg_follower_road_point 9680 -56528 915 "tarvyn faren"
+call quests/side/seg_follower_road_point 8656 -56496 1044 "tarvyn faren"
+sleep 6
+assert map vf1089
+call quests/side/seg_follower_read "tarvyn faren"
+dbg pos
+dbg screenshot escort-leg5
+assert health > 0
+echo ladder escort: leg 6 of 6, with Tarvyn Faren over the map border of cell 0,-7 into Pelagiad to the door of the Halfway Tavern, reference 3374 (walked to, not used)
+dbg logtofile side-tarvyn-escort-leg6
+call quests/side/seg_follower_road_point 8016 -56496 1278 "tarvyn faren"
+call quests/side/seg_follower_road_point 7472 -55408 1712 "tarvyn faren"
+call quests/side/seg_follower_road_point 7216 -54896 1843 "tarvyn faren"
+call quests/side/seg_follower_road_point 6960 -54384 1850 "tarvyn faren"
+call quests/side/seg_follower_road_point 6928 -54352 1867 "tarvyn faren"
+call quests/side/seg_follower_road_point 6192 -54288 1872 "tarvyn faren"
+call quests/side/seg_follower_road_point 4016 -54224 1510 "tarvyn faren"
+call quests/side/seg_follower_road_point 3248 -54928 1629 "tarvyn faren"
+call quests/side/seg_follower_road_point 3248 -54992 1609 "tarvyn faren"
+call quests/side/seg_follower_road_point 3152 -55120 1555 "tarvyn faren"
+call quests/side/seg_follower_road_point 3088 -55120 1536 "tarvyn faren"
+call quests/side/seg_follower_road_point 2992 -55216 1529 "tarvyn faren"
+call quests/side/seg_follower_road_point 3024 -56400 1550 "tarvyn faren"
+call quests/side/seg_follower_road_point 2992 -56432 1548 "tarvyn faren"
+call quests/side/seg_follower_road_point 2800 -56464 1534 "tarvyn faren"
+call quests/side/seg_follower_road_point 2736 -56496 1528 "tarvyn faren"
+call quests/side/seg_follower_road_point 2192 -56560 1475 "tarvyn faren"
+call quests/side/seg_follower_road_point 2096 -56592 1469 "tarvyn faren"
+call quests/side/seg_follower_road_point 2288 -56560 1482 "tarvyn faren"
+call quests/side/seg_follower_road_point 2384 -56528 1491 "tarvyn faren"
+call quests/side/seg_follower_road_point 2448 -56464 1495 "tarvyn faren"
+call quests/side/seg_follower_road_point 2512 -56112 1486 "tarvyn faren"
+call quests/side/seg_follower_leg_end 3374 vf1017 "tarvyn faren"
+echo ladder tavern: the Halfway Tavern's door used with Tarvyn Faren near, his script run in the tavern sets 70
+dbg logtofile side-tarvyn-tavern
+assert map vf1017
+dbg interact ref 3374 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor loaded timeout 300
+assert map ri869f3eb4ce
+waitfor journal HH_EscortMerchant = 70 timeout 60
+dbg screenshot journal-escortmerchant-70
+dbg pos
+assert health > 0
+echo ladder tarvynkept: the journal over a quicksave and its load in the Halfway Tavern
+dbg logtofile side-tarvyn-kept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri869f3eb4ce
+assert journal HH_EscortMerchant = 70
+assert journal A1_V_VivecInformants = 1
+dbg quest HH_EscortMerchant
+waitfor line "stage 70 now, active" timeout 10
+assert health > 0
+call quests/main/seg_end

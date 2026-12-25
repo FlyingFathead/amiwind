@@ -211,7 +211,9 @@ def expected(tag, fields, records):
             e['scale'] = round(scale, 3) if abs(scale - 1.0) > 1e-4 else None
     aidt = first(fields, 'AIDT')
     if len(aidt) >= 5:
-        e['hello'] = min(255, struct.unpack_from('<H', aidt)[0])
+        # the record's Hello whole (16 bits): a table before v0.0.76 cut it at 255 (ACTOR-HELLO-CLAMPED-61), which this
+        # audit shows as "different" on such a build
+        e['hello'] = struct.unpack_from('<H', aidt)[0]
         e['fight'], e['flee'], e['alarm'] = aidt[2], aidt[3], aidt[4]
         services = struct.unpack_from('<I', aidt, 8)[0] if len(aidt) >= 12 else 0
         e['services'] = services or None
@@ -557,7 +559,7 @@ def read_build(run):
         aspl = [struct.unpack_from('>H', f['ASPL'], 2 * i)[0] for i in range(f.get('ASPL_rows', 0))]
         string = lambda s: None if s == 0xFFFF else names[s].casefold()  # noqa: E731
         for i in range(f.get('ACTB_rows', 0)):
-            r = read_actor(f['ACTB'], i)
+            r = read_actor(f['ACTB'], i, f['ACTB_rows'])
             inv = []
             for j in range(r['inv_count']):
                 item, count, flags, _ = struct.unpack_from('>HhBB', f['AINV'], 6 * (r['inv_first'] + j))

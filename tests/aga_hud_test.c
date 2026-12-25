@@ -11,6 +11,8 @@ void AW_NpcLodDrawLabels(void){label_draws++;}
 /* DIALOGUE-BACKDROP-HUD-60: aw_ui.c's hook, set by aw_dialwin.c while the dialogue window is open */
 int (*aw_ui_dialogue_backdrop)(void);
 static int talking;static int dialogue_open(void){return talking;}
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: aw_scene.c's travel box, up while the test says so */
+static int travel_up;int AW_TravelBoxUp(void){return travel_up;}
 static int photo_mode;int AW_PhotoModeActive(void){return photo_mode;}
 static int fill_x=-1,fill_w=-1,hint_draws;
 /* aw_inspect.c / aw_ui.c (INSPECT-OVER-VIEWPORT-42). */
@@ -366,6 +368,11 @@ int main(void) {
   talking=1;Sbar_Draw();assert(hud_draws==h+2 && label_draws==l+2 && compass_draws==c+2);
   talking=0;Sbar_Draw();assert(hud_draws==h+3 && compass_draws==c+3);
   aw_ui_dialogue_backdrop=NULL;arg="off";compass_command();}
+ /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: under the travel box the strip is still painted (AW_UIHud: nothing drawn on it
+  * there, aga_ui_test.c) but no names are drawn behind the box; with the box gone they are again */
+ {int h=hud_draws,l=label_draws;
+  travel_up=1;Sbar_Draw();assert(hud_draws==h+1 && label_draws==l);
+  travel_up=0;Sbar_Draw();assert(hud_draws==h+2 && label_draws==l+1);}
  /* DEBUG-TEXT-STREAM-SWITCH-73: dbg all off turns every debug display off at once: the console stream, the debug HUD,
   * the overlays and coordinates, the FPS counter, the RAM icon and the pushed reports (their settings, and the commands
   * a build has); the map compass is a player's setting and stays. dbg all on brings the overlays, coordinates and the

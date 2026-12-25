@@ -25,6 +25,7 @@ dbg logtofile r64-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map vf2251
 assert journal B7_GothrenHort = 30
 assert journal B7_NelothHort = 5

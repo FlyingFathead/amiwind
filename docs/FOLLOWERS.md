@@ -1,6 +1,6 @@
 # Followers and escorts
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,8 @@ _Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 - [Through a door](#through-a-door)
   - [The point through doors and maps (v0.0.76)](#the-point-through-doors-and-maps-v0076)
   - [Followers of followers (v0.0.76)](#followers-of-followers-v0076)
+- [Keeping up (v0.0.76)](#keeping-up-v0076)
+- [In a fight (v0.0.76)](#in-a-fight-v0076)
 - [How it is checked](#how-it-is-checked)
 - [The packages of the three masters](#the-packages-of-the-three-masters)
   - [How each kind runs](#how-each-kind-runs)
@@ -44,7 +46,9 @@ The scripts that wait for the end read it with `GetAIPackageDone` and `GetCurren
 ## Through a door
 
 When the player goes through a load door, the actors that follow him come along: every AiFollow (or AiFollowCell) of
-the player, and the followers of those followers, each within 800 units of the player. An escort, a guard's pursuit,
+the player, and the followers of those followers, each within 800 units of the player, measured from feet to feet as
+OpenMW does (since v0.0.76; before, from the middle of the player's body, so a follower on the player's floor just
+inside 800 units was left behind, and one standing higher up was taken from a little beyond). An escort, a guard's pursuit,
 an actor that fights the player, a dead one and one whose script sets `stayoutside` to 1 (going from the open world
 into an interior) stay. A follower keeps its whole package through the door: its remaining hours, its point, its cell,
 and whether it had started. It arrives behind the player, on the player's side of the door.
@@ -73,15 +77,64 @@ original.
 Before v0.0.76 only the player's own followers came through a door; an actor following one of them (a pack guar behind
 the merchant the player escorts) stayed behind. Now they come too, by the same rules.
 
+## Keeping up (v0.0.76)
+
+A follower walks toward the player while the player is farther than its follow distance and stands facing the player
+when near: OpenMW's distance, 64 units plus half the player's width plus the follower's own width, with 30 units either
+way before it starts and stops, measured from feet to feet (before v0.0.76, from the middle of the player's body, so
+the follower stood a little too close). It runs while the player is farther than 450 units and walks again once nearer
+than 325, keeping its pace in between, as OpenMW's follow does (before v0.0.76 it ran beyond twice its follow distance,
+about 300 units, and walked under it). The walk and run speeds are AmiWind's own fixed speeds, both faster than a
+walking player; OpenMW takes them from each actor's attributes and skills.
+
+When the straight way to the player is shut (a corner, someone standing in the way, a crowd), the follower walks the
+way the player walked, keeps to the player's floor (a stair down beside the way is not taken), and steps aside round
+someone in its way as OpenMW's obstacle check does. A follower that stays held says so on the console with its place,
+how far behind it is and what its search is doing, every few seconds.
+
+## In a fight (v0.0.76)
+
+A follower or an escort is on the side of the actor it goes with, and that actor's followers and escorts are on its
+side, one level each way, as OpenMW's follow and escort packages side with their target. Once a second, an actor near
+the player that does not fight yet and sees an actor on its side in a fight joins that fight against the same enemy:
+the player's own followers and escorts take on anyone who fights the player. A guard's pursuit of the player to
+arrest him is on no one's side: the guard walks after the player, as a follow does, but is not his follower. Before
+v0.0.76 the pursuit was taken for one, so two guards who came after the player for the same crime ended up fighting
+each other: the one pursuing joined the fight against the one the player was fighting.
+
+The player's own melee blow or harmful spell on his follower or escort, while that actor fights no one, is a friendly
+hit, as on his summons: the first three start nothing, and the fourth is an attack, so the follower fights him. The
+count goes back to 0 when a fight of the follower's own has ended, and is not kept in a saved game (a load and a new
+game start every count at 0); AmiWind keeps the counts of eight followers at once, the least hit giving way to a new
+one. A shot is never a friendly hit, and an actor who is not on the player's side (a stranger, a guard pursuing him)
+answers the first blow as before. Not yet as in the original: the follower says no line at a friendly hit (the
+original's Hit lines for a friendly hit are not in the game's voice table), and the friendly blow does no damage
+(the original's still does).
+
+`dbg mwscript status` counts the fights joined by an ally's side and by a guard against a fighting creature, the
+player's friendly hits on his followers and those that turned one on him; with the combat readout on
+(`dbg combat readout`), each friendly hit prints a `Follower:` line with its count.
+
 ## How it is checked
 
 - `tests/test_follow_final_point.py`: the point out of a room and across area maps of different origins, inside a
   room, in a saved game, a follower's follower through a door, and an escort across an area map's border and in a
   saved game, run through the real script host and ambient actor module (the routine bench).
 - `tests/test_follow_through_door.py` and `tests/test_followers_door.py`: who comes through a door or across an area
-  map's border, where each arrives, and that a started follow goes on.
+  map's border (the distance feet to feet), where each arrives, and that a started follow goes on.
+- `tests/test_companion_native.py` (the walk in `tests/aga_follow_walk_test.c`): a follower keeps up with the player on
+  the escort's last leg in Vivec's Lower Waistworks, past a resident and through a crowd, to within the door's reach on
+  the player's floor; it runs and walks at OpenMW's distances; a follower held for good says so.
 - `tests/test_follow_kind.py`: what `GetCurrentAIPackage` and `GetAIPackageDone` read after a follow or an escort ends.
 - `tests/test_escort_table.py`: the table below, read from the records.
+- `tests/test_guard_sides.py` (the fights in `tests/aga_guard_sides_test.c`, run through the engine's own side rule,
+  joins and friendly-hit hook): a guard pursuing the player sides with no one and never joins against the guard
+  fighting the player, while a follower and an escort do; a guard still joins against a fighting creature; three
+  friendly hits on a follower, the fourth an attack, the count back to 0 after a fight; a stranger and a pursuing guard
+  answer the first blow. `tests/test_anim_table_keep.py`: a pursuing guard keeps its animation table while it walks
+  after the player as a follower does.
+- `mechanics/crime/guards_one_side` in the macro library: two guards of Seyda Neen after the player for one crime,
+  each guard's fight, pursuit and blows logged for 30 s.
 - The macro library's quest macros walk the escorts in play (docs/MACROS.md): the main quest's Huleeya (rung 10) and
   Sinnammu Mirpal (rung 52) escorts among them.
 

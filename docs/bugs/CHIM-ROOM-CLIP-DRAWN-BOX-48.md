@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
-| Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48-dev2 (27 releases); the last look: first noticed, 23 October 2026. |
+| Status | Open, since 23 October 2026, in v0.0.48-dev2 |
+| Last checked | 24 December 2026, in v0.0.76-dev3, a build, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev3, a build, the fault not seen (time not recorded). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | engine/aga/src/chim/chim_room.c ChimRoom_Clip |
@@ -26,6 +26,23 @@
 | Platform or emulator | not in game (found reading the code and the build's collision) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a build | developer | v0.0.76-dev3 (the try3 build, source 31a9c924a3) | 2026-12-24 | Every room placement's stored box now holds its whole collision (eaa2c7b64e, with 57f774260d for Akulakhan's Chamber); in the v0.0.76-dev3 build none of 141,991 room placements has collision past its box. | Checked against the build's own outputs; it still has to be seen in play before it is closed. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-23: reported in v0.0.48-dev2
+- 2026-12-24: confirmed by a build: developer, v0.0.76-dev3 (the try3 build, source 31a9c924a3); Every room placement's stored box now holds its whole collision (eaa2c7b64e, with 57f774260d for Akulakhan's Chamber); in the v0.0.76-dev3 build none of 141,991 room placements has collision past its box.: Checked against the build's own outputs; it still has to be seen in play before it is closed.
+
+<!-- END GENERATED TIMELINE -->
 
 ## Status: 23 October 2026
 
@@ -109,6 +126,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water

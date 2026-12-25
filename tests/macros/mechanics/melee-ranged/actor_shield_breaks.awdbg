@@ -1,0 +1,54 @@
+#% macro 1
+#% what: A person's shield wears with each blow it blocks and leaves the arm when it breaks: the player's full swings with a daedric dai-katana at Baleni Salavel and her netch leather shield in the ring
+#% title: A person's shield breaks
+#% feature: melee-ranged
+#% register: COMBAT-NO-CONDITION-33, ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69
+#% todo: NPC-WEAPON-USE-PARITY-69
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, console-equip, set-stats
+#% start: map seyda
+#% place: map gym interior base local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# COMBAT-NO-CONDITION-33 and ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69 in play (docs/COMBAT.md "Weapons, wear and break";
+# OpenMW combat.cpp blockMeleeAttack: a block takes the blow's damage from the shield's condition, and a shield at 0 is
+# taken off). Baleni Salavel (Morrowind.esm NPC_ baleni salavel: a Dark Elf shipmaster of level 4 who stands outdoors,
+# so dbg spawn finds her; a steel shortsword and a netch leather shield of condition 100) is the ring's partner (the
+# gym, Interior of the base game, map gym, local -60 80 17, facing east 090, tilt 0), her health set to 20000 so no
+# partner is put back with a whole shield. From v0.0.54 to v0.0.76-dev3 a person's
+# sheet never read the condition the builder wrote for its weapon and shield, so his shield never wore, never broke and
+# blocked to the end. The player (dbg maxstats: Long Blade 100, so no blow misses) swings a daedric dai-katana in full
+# swings: a blocked one takes far more than half of the shield's condition, and her block chance is at least the
+# floor, one blow in ten (iBlockMinChance), so sixty blows break it with a chance of at least 98 in 100.
+# 1. the ring's strike, 60 blows: the readout's line "Combat: NAME's shield breaks" (on the old code: never). 2. the
+# ring is stopped; dbg combat's "Broken in a fight" line counts one shield.
+call smoke/hors_new_game
+call gym/gym_enter shieldbreak 76
+dbg maxstats
+player->additem "daedric dai-katana" 1
+player->equip "daedric dai-katana"
+call gym/ring_partner "baleni salavel"
+"baleni salavel"->sethealth 20000
+"baleni salavel"->gethealth
+waitfor line "gethealth -> 20000" timeout 5
+dbg combat readout on
+dbg screenshot shield_break_partner
+echo shield break step 1: the ring's strike, 60 full swings
+dbg gym ring strike 60
+waitfor line "Gym: the ring, strike 60, partner " timeout 10
+waitfor line "'s shield breaks" timeout 1200
+dbg screenshot shield_break_broken
+dbg gym stop
+sleep 3
+dbg combat
+waitfor line "Broken in a fight: " timeout 5
+if line "Broken in a fight: 0 weapons and 0 shields"
+echo shield break: dbg combat counts no shield broken
+assert map no_shield_broken
+end
+dbg combat readout off
+call gym/gym_close shieldbreak
+assert health > 0

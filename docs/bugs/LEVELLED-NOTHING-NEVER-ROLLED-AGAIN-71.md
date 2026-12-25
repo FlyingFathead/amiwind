@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev7 (5 releases); the last look: first noticed, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (6 releases); the last look: first noticed, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. |
 | Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_actors.c: the levelled roll of an outdoor cell's join (TableJoinKinds) and of a room's levelled creature (LevelledEntity) |
@@ -195,6 +195,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

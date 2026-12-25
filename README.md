@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,108 +33,62 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.75: Waiting For The Nerevarine.** It is about trade and the main quest, with no new space of its own:
-money works as in the original game, with haggling and the Mercantile skill, silt strider fares that follow the driver's
-disposition and services that charge their gold. The character and creature models do not pass the model shape check yet
-and ship as an exception (the release notes' Known list). The headlines:
+**The newest release is v0.0.76: Groove Is In The Heart Chamber.** It is about the end of the main quest in Akulakhan's
+Chamber and about the game keeping to the original's rules around it, with no new space of its own. The character and
+creature models do not pass the model shape check yet and ship as an exception (the release notes' Known list). The
+headlines:
 
 *New*
 
-- Trading has a window of its own, as in the original: the merchant's wares and the player's as item pictures, tabs for
-  each kind, an information box beside the item pointed at, and an offer box where the player names a price and the
-  merchant accepts or refuses it. The player's side lists everything carried, a thing the merchant does not buy is refused
-  with the game's own line, and a stack's count box asks the game's question.
-- The hours of a rest age the spell effects of the people nearby, so a calm runs out with them. Water Walking holds every
-  person and creature on the water, and a rest is refused while an aggressive actor is near.
-- Personality and Luck count at their modified values in how people treat the player, and a person's disposition and
-  own reputation are read and changed by scripts as in the original.
-- Books, scrolls, notes and the journal use a new reading font by default: the game's book lettering with smoothed edges
-  in the page's own colours. Pictures in books are shown again, on the page and in a picture view of their own.
-- The journal draws its headings, topic names and quest names in the original's red, with the topic links in the
-  original's colours.
-- Repair works out its amount as the original does. The loading bar is a thinner bar in shaded gold.
-- Tel Aruhn's arch floor is solid, and the passage through Ghostgate's gate building is open again.
-- The automated walk searches a short way round rocks, fences and steep ground. `dbg gold` prints the player's gold and
-  `dbg transactionlog` lists every change of it. The Toolkit's Live Feed can show a scripted session as video while
-  someone watches it.
-- Merchants' restocking wares stay on sale after they are bought, as in the original. Up to 64 magic effects are active
-  on the player at once, where 32 were before.
-- Models that are drawn stay in memory, and the program itself takes less of it: 246,760 bytes smaller, with 312,516
-  bytes less reserved while it runs.
-- Books, scrolls and the journal are laid out on the original's paper with the same margins.
-- The Toolkit has a Playtest page, which starts an automated playtest and follows it with its log.
-- The main quest's automated playthrough is written to rung 79, the way home from Red Mountain's citadels.
-
-**Seen working in play**, by automated runs on the snapshots' images: the Barter window by its keys, a haggled offer and
-a sale; a merchant's gold running out and coming back; the merchant's price under Charm, Fortify Personality and Fortify
-Mercantile; silt strider fares under a Charm and an Admire, and the ride refused to a taunting player; paid services and
-their gold, the gold of a bribe, a training session and a bought spell; persuasion kept through a save; the end lines of
-a rest and a wait. On the v0.0.75-dev11 image, 18 of the 19 trade, travel and service checks passed. In the main
-quest's automated playthrough, as that image left it, two of the 28 rungs up to Caius Cosades' recall had passed in play
-with no teleport and no debug step: from Mehra Milo to Huleeya, and from the Souls' Rattle to Dagoth Gares. Eighteen more
-had passed on earlier snapshots only through a declared intervention (seventeen with a teleport standing in for part of
-the way, one with debug steps); they count as intervened, not played. The climb to the Ministry of Truth had not passed,
-and the rungs after it were written and checked by the tests but not yet played on an image. How far each rung has been
-played since is on [the main quest: tries and outcomes](docs/macros/quest-main.md#the-chain-rung-by-rung).
-
-**Being worked on now:** every written rung of the main quest's automated playthrough, to its last (Dagoth Ur and the
-Heart), run in play on an image; the creature merchants' trading and the restocking seen in play; the frame rate at the opening's docks and
-ship; and the transaction log covering every item, not only gold.
-
-**Known.** While a container's window, the console or the question after the player's death stays open outdoors, the frames
-get longer within about ten seconds; closing it ends that. The fix is made for v0.0.76.
-
-The detail of v0.0.75: the [v0.0.75 release notes](docs/releases/notes/RELEASE-v0.0.75.md), with its thirteen development
-snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.75-FS-UAE.fs-uae` and
-`AmiWind-v0.0.75-WinUAE.uae`, both with 32 MB of Fast RAM. Being made next: that fix, a world built again from nothing, a
-smaller use of memory, and the main quest played through end to end by script ([the roadmap](docs/ROADMAP.md)).
-
-## Current development version
-
-The development line is **v0.0.76-dev3**, the third snapshot of v0.0.76
-([its notes](docs/releases/notes/RELEASE-v0.0.76-dev3.md); the one before: [v0.0.76-dev2](docs/releases/notes/RELEASE-v0.0.76-dev2.md)).
-The first-person arms play the chop, slash or thrust the attack chooses, more of the original's magic is in
-(Command Creature and Humanoid, Cure Corprus Disease, Reflect, Disintegrate Weapon and Armor, the burst of an area
-effect), every fighter weighs its weapons and load by its own stats, followers keep up with the player, a dead body
-lies along a slope, Red Mountain keeps its blight, the automated walk reaches Ghostgate and drops to a lower floor by
-the fall rule, and the Toolkit has a Dev Tracker page. These changes are made and tested, not yet seen in play. Its
-emulator presets are `AmiWind-v0.0.76-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.76-dev3-WinUAE.uae`, both with 32 MB of
-Fast RAM. The creature and character models are not repaired yet.
-
-**What v0.0.76 is for.** The main quest played through to its end in play by the automated playthrough, on the player's
-own keys and windows, with no teleport and no debug step; the end of the main quest in Akulakhan's Chamber working as in
-the original; and the game keeping its memory over a long session.
-
-The automated playthrough is written to the end of the main quest in this snapshot (rungs 80 to 83 are new). How far
-each rung has been played is on [the main quest: tries and outcomes](docs/macros/quest-main.md#the-chain-rung-by-rung).
-
-**New in v0.0.76 so far**, snapshot by snapshot:
 - The blow finds the Heart of Lorkhan, and Dagoth Ur's fight in the Heart chamber goes on when the player drops below his
-  balcony: a fighter's harmful spell that lands counts as its attempt to hit, as in the original.
+  balcony: a fighter's harmful spell that lands counts as its attempt to hit, as in the original. The Heart's shells and
+  death light are drawn from its own model.
+- A save made by another build keeps its characters' changes and who is dead, a script's greeting and flight settings
+  reach the actor it names, and a death script runs once after a load and not again.
 - Scripts see a change of place on every step from one outdoor cell to the next, and a loaded save no longer counts as
   one.
-- The map of a room is a picture of the room from above, textured, with the parts placed in it and a soft edge to the
-  unexplored part, in place of a grid of lines.
-- The battle music ends when the fight is over: a fighter more than 7,168 units away no longer counts, and one that fled
-  holds it for 10 seconds at most.
-- Animation tables no model uses are given back at every map change, so the free Fast RAM no longer falls with every new
-  kind of creature or person met; the renderer and the start take 59,392 bytes less.
-- A room's floor holds under its rocks and boulders, where the ground under a rock reaching past its drawn shape was
-  missed, mostly in the ice caves of Solstheim.
-- A large room's fog and draw distance can be set in play, and less work is done each frame.
-- The automated main quest is written to its end: from Ghostgate into Dagoth Ur's citadel, to the Heart, and out to Azura.
+- Followers keep up by the original's distances, people wander near their start by its rules, creatures and people keep
+  their size and carry out their orders, hostile creatures in the wild attack, and guards chasing the player no longer
+  fight each other.
+- Magic follows the original more closely: raised and lowered attributes and skills count in play, Command Creature and
+  Command Humanoid, Reflect, Cure Corprus Disease and the burst of an area effect work, and the first-person arms play
+  the chop, slash or thrust the player's move chooses.
+- The map of a room is a picture of the room from above, textured, turned by the room's north marker; the loot window has
+  Dispose of Corpse and a count box; the inventory's key line names the action each kind of item has; the travel menu
+  takes the pointer.
+- The battle music ends when the fight is over, dead bodies lie along a slope, Red Mountain keeps its blight, and the
+  Seyda Neen houses have windows with depth.
+- The free Fast RAM no longer falls with every new kind of creature or person met, and the renderer and the start take
+  59,392 bytes less.
+- The main quest's automated playthrough is written to its end, from Ghostgate into Dagoth Ur's citadel, to the Heart and
+  out to Azura. A build reuses more of its work and makes the same scene palette on every machine, and the Toolkit's
+  header says what runs.
 
-**Seen working in play**: nothing of this snapshot yet; its first image is being built. What v0.0.75 was seen doing
-stands ([its notes](docs/releases/notes/RELEASE-v0.0.75.md)).
+**Seen working in play**: nothing of this version yet. The changes are made and tested by the native and Python tests;
+what v0.0.75 was seen doing stands ([its notes](docs/releases/notes/RELEASE-v0.0.75.md)). The main quest has not been
+played to its end in the honest automated run; how far each rung has been played is on
+[the main quest: tries and outcomes](docs/macros/quest-main.md#the-chain-rung-by-rung).
 
-**Being worked on now:** every rung of the main quest run in play on the new image, the way back from Tel Fyr by Divine
-Intervention among them; spells, potions and enchantments that raise or lower a stat changing what the stat does in play;
-hostile creatures that run from the player on open ground; a room's map turned by the room's north marker; and the
-Toolkit's Playtest page starting a real session.
+**Next, in v0.0.77:** first the long-standing entries set aside for this release (the inland shores, the loot window's
+layout, the creatures of the wild, and the builder's speed and reuse), and the character and creature models repaired
+so that the model shape check stops a build again; then every rung of the main quest run in play on the new image, the
+way back from Tel Fyr by Divine Intervention among them; the Heart of Lorkhan's floor, blow and fight seen in play; and
+the frame rate at the opening's docks and ship on the Raspberry Pi 4B.
+
+**Known.** The frame rate drops on the opening ship and at the docks on the Raspberry Pi 4B. The entry of the floor in front
+of the Heart of Lorkhan stays open until it is seen holding in play.
+
+The detail of v0.0.76: the [v0.0.76 release notes](docs/releases/notes/RELEASE-v0.0.76.md), with its four development
+snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.76-FS-UAE.fs-uae` and
+`AmiWind-v0.0.76-WinUAE.uae`, both with 32 MB of Fast RAM. After v0.0.77: the main quest played through end to end by
+script and a world built again from nothing ([the roadmap](docs/ROADMAP.md)).
 
 ## Earlier releases
 
-The release before it, **v0.0.74: In Good Company**, brought followers who go through load doors with the player, alchemy
+The release before it, **v0.0.75: Waiting For The Nerevarine**, brought trading with haggling and the Mercantile skill,
+silt strider fares that follow the driver's disposition and services that charge their gold ([its
+notes](docs/releases/notes/RELEASE-v0.0.75.md), with its thirteen development snapshots in the changelog). Before it,
+**v0.0.74: In Good Company**, brought followers who go through load doors with the player, alchemy
 with every apparatus, and fights from a character's real health ([its notes](docs/releases/notes/RELEASE-v0.0.74.md), with
 its nine development snapshots in the changelog). Before it, **v0.0.73: Enchant, Automate And Repair** brought enchanting with soul gems, wear and repair as in
 the original, and a game that can be played by script ([its notes](docs/releases/notes/RELEASE-v0.0.73.md), with its eleven
@@ -155,14 +109,14 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 ## What already works
 
 <!-- BEGIN GENERATED README-WORKS: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**Where the game stands (11 December 2026):** you can go everywhere: every one of the 2,874 places of Vvardenfell, Mournhold and Solstheim (towns, wilderness, rooms, caves and ruins) is in the game. The road below follows 117 parts of the game: 9 for the lands and their places, 45 game systems, 8 for the game's scripts, 37 kinds of things you use in the world and the 18 quest lines. **6 of them play as in the original**, 73 work but are not complete yet, 0 are missing, and 38 are in the game but not yet tried in play. In 5 of them AmiWind does more than the original.
+**Where the game stands (25 December 2026):** you can go everywhere: every one of the 2,874 places of Vvardenfell, Mournhold and Solstheim (towns, wilderness, rooms, caves and ruins) is in the game. The road below follows 118 parts of the game: 9 for the lands and their places, 46 game systems, 8 for the game's scripts, 37 kinds of things you use in the world and the 18 quest lines. **6 of them play as in the original**, 74 work but are not complete yet, 0 are missing, and 38 are in the game but not yet tried in play. In 5 of them AmiWind does more than the original.
 
 - **Vvardenfell.** 1,390 of its 1,390 outdoor cells of land and seabed and 1,131 of its 1,131 rooms, caves and ruins are in the game on CHIM, streamed as you walk, with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md), [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)); every load door of the base game leads in and back out, except the few that are one-way in the original.
 - **Tribunal, Mournhold.** Its city districts (11 of 11 cells) and 91 of its 91 rooms are in the game, reached from Ebonheart as in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell.
 - **Bloodmoon, Solstheim.** 150 of its 150 outdoor cells of land and sea and 101 of its 101 rooms are built; one open sea joins it to Vvardenfell, so you can take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its werewolves, its weathers and its ice are in.
 - **Play.** Character creation through the opening; the inventory, the journal and the map; saving and loading, with what you change staying changed; combat and casting by the original's rules, with bows, crossbows and thrown weapons shot by you and by the people and a difficulty setting; keys, lockpicks, probes, traps and repair tools; skill books; talking, persuasion, the services and a companion's share; crime with witnesses, guards, fines and jail; alchemy; containers and bodies to search and to rest where they fall; people who react to a werewolf; plants picked; torches and lanterns that burn out after their time and go out in water, also in the hands of the people who carry them; weather with its storms and sounds, music and travel by silt strider, boat, gondola and guild guide; levelling and resting as in the original ([game features](docs/GAME_FEATURES.md)).
 - **Dialogue, the journal and the quests.** The clickable topic words in conversation, lit under the pointer in the original's colours; the journal with dated entries and the quest book, its indexes kept by the dialogue and the scripts so that quests progress, the entry of the ending each quest reaches, quests moving under the finished ones (success and failure alike), a restart entry that reopens a quest, and dates read as in the original; the topic pages of the journal carry working links.
-- **The game's scripts.** Of Morrowind's 528 scripts that do something, 520 run whole and 8 more are carried out by AmiWind's own code, which does every step of the script; Tribunal's 236 of 236 and Bloodmoon's 310 of 310 run whole. Of the 259 functions they call, 171 have the original's whole effect so far and 84 a part of it ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
+- **The game's scripts.** Of Morrowind's 528 scripts that do something, 520 run whole and 8 more are carried out by AmiWind's own code, which does every step of the script; Tribunal's 236 of 236 and Bloodmoon's 310 of 310 run whole. Of the 259 functions they call, 174 have the original's whole effect so far and 82 a part of it ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
 
 **Beyond the original.** In 5 features AmiWind already does more than the original game:
 
@@ -191,13 +145,13 @@ The next work, feature by feature, as the roadmap keeps it:
 - **Vvardenfell exteriors:** Smoother shores.
 - **Wander, idle and travel:** Schedules by the time of day.
 - **Weapons:** The last of every character's and creature's weapon use: a fighter changing its weapon in a fight, what a person holds following what it carries, a shown hit outside a fight, and a creature's hit travel.
+- **Journal and quests:** Link spans in the journal's dated quest entries.
 - **Dialogue:** Conversation with the creatures that have lines.
 - **The player's body and gear:** The rest of the werewolf form: its refusal sounds, the quick keys, its view and screen, and its icon.
-- **Journal and quests:** Link spans in the journal's dated quest entries.
-- **Weather:** The storm sprites' cost measured on the Raspberry Pi 4B, and the falling rain, snow and ash, which are off until measured.
 - **Enchanting:** The Soultrap effect filling a gem when its target dies, recharging an item from a filled soul gem, and enchanting ranged and thrown weapons.
 - **The in-game map:** Each of Solstheim's sites with a marker of its own on the world map.
 - **Sneaking and stealing:** Pickpocketing.
+- **Weather:** The storm sprites' cost measured on the Raspberry Pi 4B, and the falling rain, snow and ash, which are off until measured.
 - **Lights that can be carried:** Their frame cost on the Amiga, measured.
 - **Bloodmoon: the main quest:** Played through from its start to its finish.
 - **Tribunal: the main quest:** Played through from its start to its finish.
@@ -208,7 +162,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.76**, in development as the snapshot v0.0.76-dev3; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The newest version is v0.0.76**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -255,11 +209,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the current development version, v0.0.76-dev3, are
-[`AmiWind-v0.0.76-dev3-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.76-dev3-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.76-dev3-WinUAE.uae`](resources/emulators/AmiWind-v0.0.76-dev3-WinUAE.uae); those of the newest release, v0.0.75, are
-[`AmiWind-v0.0.75-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.75-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-WinUAE.uae); both start with 32 MB of Fast
+The emulator presets of the newest release, v0.0.76, are
+[`AmiWind-v0.0.76-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.76-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.76-WinUAE.uae`](resources/emulators/AmiWind-v0.0.76-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75-dev13 |
 | Last checked | 23 December 2026, in v0.0.76-dev2, in play, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 23 December 2026, in v0.0.76-dev2, in play, the fault not seen (time not recorded). |
+| Status reason | The fix shipped in v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 23 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 22 December 2026 at 00:11 UTC, in v0.0.75 |
 | Closed | Not closed |
 | Where | Seyda Neen and Balmora, the same camera spot on each visit (no HUD picture: the session's fixed camera marks); the engine's memory over map changes; reproduced by the automated run of the macro mechanics/performance/fast_ram_repeat_visits_level (tests/macros/mechanics/performance/fast_ram_repeat_visits_level.session, the step at line 1; page docs/MACROS.md) |
@@ -35,12 +35,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
+| fixed in source | developer | v0.0.76-ramfall (ff09f4a38b) | 2026-12-22 | tests/test_skel_map_change.py with tests/aga_skel_visits_test.c runs the real store over two places for four rounds and a fifth arrival; it fails on the previous engine (one more table and its buffer on the fourth visit, two on the fifth) | Free Fast RAM no longer falls on each later visit of a place: at every map change the animation tables that no loaded model uses are given back, and their files are opened without a buffer. dbg memcensus shows what was held and given back. Not yet seen in play. |
 | confirmed in play | a session | v0.0.76-dev2 (84e7854) | 2026-12-23 | the macro mechanics/performance/fast_ram_repeat_visits_level at 32 MB Fast: four rounds of Seyda Neen (cell -2,-9) and Balmora, the memory census at the end of each visit | after the first visit the free Fast RAM holds: Seyda Neen 2219 KiB in rounds 2 to 4, Balmora 2220 KiB in rounds 1 to 3 and 2188 KiB in round 4; the largest block stays at 2132 KiB from the end of the first visit on |
+| shipped | the v0.0.76-dev1 snapshot build | v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947) | 2026-12-23 00:18 +0200 | the delivered build's commit d1be9475e holds the fix commit ff09f4a38 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.75-dev13
+- 2026-12-22: fixed in source: developer, v0.0.76-ramfall (ff09f4a38b); tests/test_skel_map_change.py with tests/aga_skel_visits_test.c runs the real store over two places for four rounds and a fifth arrival; it fails on the previous engine (one more table and its buffer on the fourth visit, two on the fifth): Free Fast RAM no longer falls on each later visit of a place: at every map change the animation tables that no loaded model uses are given back, and their files are opened without a buffer.
 - 2026-12-23: confirmed in play: a session, v0.0.76-dev2 (84e7854); the macro mechanics/performance/fast_ram_repeat_visits_level at 32 MB Fast: four rounds of Seyda Neen (cell -2,-9) and Balmora, the memory census at the end of each visit: after the first visit the free Fast RAM holds: Seyda Neen 2219 KiB in rounds 2 to 4, Balmora 2220 KiB in rounds 1 to 3 and 2188 KiB in round 4; the largest block stays at 2132 KiB from the end of the first visit on
+- 2026-12-23 00:18 +0200: shipped: the v0.0.76-dev1 snapshot build, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947); the delivered build's commit d1be9475e holds the fix commit ff09f4a38 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.36 (date not recorded) |
-| Last checked | 8 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-dev (42 releases); the last look: first noticed, 8 October 2026. |
+| Status | Open, since 8 October 2026, in v0.0.33-dev |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Town-wide CHIM harvest catalogue (tools/harvest_build.py) |
@@ -31,10 +31,17 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest tests.test_harvest_build, and a read of `harvest_build.py` names. | Ran 27 tests, OK; names follow the one pattern of lower-case letters, digits and underscores up to 24 characters (line 47), and models are written as harvest models named by 24 hex characters (lines 196 and 400). |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.33-dev
 - 2026-10-08: CHIM harvest and payload parity findings: The CHIM Balmora statics match the pre-image region maps, but the image step later removes 20 harvest mushroom statics and adds 5 town flora references that the CHIM world does not see; a per-area ...
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest tests.test_harvest_build, and a read of `harvest_build.py` names.: Ran 27 tests, OK; names follow the one pattern of lower-case letters, digits and underscores up to 24 characters (line 47), and models are written as harvest models named by 24 hex characters (lines 196 and 400).
 
 <!-- END GENERATED TIMELINE -->
 

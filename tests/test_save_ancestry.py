@@ -8,10 +8,17 @@ rung named, even when the later rung itself was played; a start save without its
 record that is gone, or a start save changed after its record was written is "ancestry unknown", never uninterrupted;
 a map start is no new game; a failed run is no pass; a gym item id in a kept save is a witness too. The chart keeps the
 two counts apart. The chain still reads when the run folders are moved together.
+
+The second witness (SaveDebugMarkTests): saves the engine's own codec writes with the debug-use mark (clean, marked,
+an older build's form, loaded from one) read by inspect, kept in the record by write, and a marked kept save makes
+check interrupted at that rung though the run's own lines show no shortcut; a save without the mark is unknown, never
+clean.
 """
 import contextlib
 import io
 import json
+import os
+import re
 import shutil
 import sys
 import tempfile
@@ -233,10 +240,143 @@ class SaveAncestryTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn('kept no saves', out)
 
+    def test_an_unreadable_file_has_no_mark_and_is_never_clean(self):
+        self.assertEqual(sa.debug_mark(self.tmp / 'none.aws')['state'], 'unreadable')
+        p = self.tmp / 'short.aws'
+        p.write_bytes(SAVE)
+        self.assertEqual(sa.debug_mark(p)['state'], 'unreadable')
+        code, out = quiet(sa.main, ['inspect', str(p)])
+        self.assertEqual(code, 2, out)
+        self.assertIn('debug-use mark UNREADABLE', out)
+
     def test_listed_for_the_release(self):
         files = json.loads((ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8'))
         self.assertIn('tools/save_ancestry.py', files)
         self.assertIn('tests/test_save_ancestry.py', files)
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a C compiler is required')
+class SaveDebugMarkTests(unittest.TestCase):
+    """The second witness: saves written by the engine's own codec (tests/aga_debuguse_test.c write), each with the
+    mark as the engine keeps it, read by the inspector and by write and check."""
+    MARKS = {'clean': '8000', 'marked': '808a', 'older': 'none', 'unknown': 'c000', 'after-unknown': 'c001'}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='aw-debugmark-'))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def save(self, name):
+        """The engine-written save NAME (MARKS), made once for the class."""
+        files = {n: self.tmp / ('%s.aws' % n) for n in self.MARKS}
+        if not all(p.is_file() for p in files.values()):
+            sys.path.insert(0, str(ROOT / 'tests'))
+            from test_aga_native_source import NativeSourceTests
+            from test_debug_use_mark import SOURCES
+            src = ROOT / 'engine' / 'aga' / 'src'
+            NativeSourceTests.compile_run(self, 'aga_debuguse_test.c', [src / n for n in SOURCES],
+                                          defines=['AW_INVENTORY_RULES_ONLY'],
+                                          argument_sets=[['write', str(files[n]), m] for n, m in self.MARKS.items()])
+        return files[name]
+
+    def test_the_inspector_names_the_marks_bits(self):
+        mark = sa.debug_mark(self.save('marked'))
+        self.assertEqual(mark['state'], 'marked')
+        self.assertEqual(mark['word'], '0x808a')
+        self.assertEqual(mark['kinds'], ['teleport', 'god mode', 'world changed'])
+        self.assertIs(mark['unknown_before'], False)
+        code, out = quiet(sa.main, ['inspect', str(self.save('marked'))])
+        self.assertEqual(code, 1, out)
+        self.assertIn('debug-use mark MARKED 0x808a: teleport, god mode, world changed', out)
+        self.assertIn('  teleport: dbg tp, tp id', out)
+        self.assertIn('1 of 1 save carry the debug-use mark', out)
+        clean = sa.debug_mark(self.save('clean'))
+        self.assertEqual((clean['state'], clean['word'], clean['kinds']), ('clean', '0x8000', []))
+        self.assertEqual(quiet(sa.main, ['inspect', str(self.save('clean'))])[0], 0)
+        after = sa.debug_mark(self.save('after-unknown'))
+        self.assertEqual((after['state'], after['kinds'], after['unknown_before']), ('marked', ['gym visit'], True))
+        self.assertIn('before that unknown', after['why'])
+
+    def test_a_save_without_the_mark_is_unknown_never_clean(self):
+        for name in ('older', 'unknown'):
+            with self.subTest(save=name):
+                mark = sa.debug_mark(self.save(name))
+                self.assertEqual(mark['state'], 'unknown', mark)
+                code, out = quiet(sa.main, ['inspect', str(self.save(name))])
+                self.assertEqual(code, 2, out)
+                self.assertNotIn('CLEAN', out)
+        # the older form is the clean save's bytes but the mark's two and the checksum's four
+        a, b = self.save('older').read_bytes(), self.save('clean').read_bytes()
+        self.assertEqual(len(a), len(b))
+        self.assertTrue({i for i in range(len(a)) if a[i] != b[i]} <= {8, 9, 10, 11, 98, 99})
+
+    def test_the_bit_table_is_the_engines(self):
+        text = (ROOT / 'engine' / 'aga' / 'src' / 'aw_debuguse.c').read_text(encoding='utf-8')
+
+        def array(name):
+            body = re.search(r'%s\[16\]=\{(.*?)\};' % name, text, re.S).group(1)
+            items, cur = [], None
+            for tok in re.finditer(r'"((?:[^"\\]|\\.)*)"|(,)', body):
+                if tok.group(2):
+                    items.append(cur or '')
+                    cur = None
+                else:
+                    cur = (cur or '') + tok.group(1)
+            items.append(cur or '')
+            return items
+        names, families = array('names'), array('families')
+        self.assertEqual(len(names), 16)
+        self.assertEqual(len(families), 16)
+        self.assertEqual([n for n, _ in sa.DEBUG_USE_BITS], names[:len(sa.DEBUG_USE_BITS)])
+        self.assertEqual([f for _, f in sa.DEBUG_USE_BITS], families[:len(sa.DEBUG_USE_BITS)])
+        self.assertEqual(names[10:14], ['kind 10', 'kind 11', 'kind 12', 'kind 13'])
+
+    def runs_with(self, *saves):
+        """A chain from a new game: quests/main/a played and saved clean, then quests/main/b played (its lines show
+        no shortcut) whose kept save is SAVES; the records written; the root of the runs."""
+        root = self.tmp / ('runs-%s' % '-'.join(saves))
+        shutil.rmtree(root, ignore_errors=True)
+        runs = Runs(root)
+        r0 = runs.run('r0', 'quests/main/a', NEW_GAME + PLAYED, NEW_GAME_LINE)
+        (r0 / 'saves' / 'p0000abcd' / 'm00a.aws').write_bytes(self.save('clean').read_bytes())
+        sa.write(r0, 'quests/main/a', commit='5d9f9a2561')
+        r1 = runs.run('r1', 'quests/main/b', PLAYED)
+        for k, name in enumerate(saves):     # m00a.aws (over the run's own), m00b.aws, ...
+            (r1 / 'saves' / 'p0000abcd' / ('m00%s.aws' % 'abcdef'[k])).write_bytes(self.save(name).read_bytes())
+        sa.write(r1, 'quests/main/b', start_saves=r0 / 'saves', commit='5d9f9a2561')
+        return r0, r1
+
+    def test_write_keeps_the_marks_and_check_interrupts_at_a_marked_rung(self):
+        r0, r1 = self.runs_with('clean')
+        rec0 = json.loads((r0 / 'saves' / sa.RECORD).read_text(encoding='utf-8'))
+        self.assertEqual([m['state'] for m in rec0['marks']], ['clean'])
+        self.assertEqual(rec0['marks'][0]['path'], 'p0000abcd/m00a.aws')
+        code, lines = sa.check(r1 / 'saves')
+        self.assertEqual(code, 0, lines)
+        self.assertIn('debug-use marks: 1 clean', lines[1])
+        r0, r1 = self.runs_with('clean', 'marked')
+        rec1 = json.loads((r1 / 'saves' / sa.RECORD).read_text(encoding='utf-8'))
+        self.assertEqual([m['state'] for m in rec1['marks']], ['clean', 'marked'])
+        self.assertEqual(rec1['marks'][1]['kinds'], ['teleport', 'god mode', 'world changed'])
+        self.assertIs(rec1['uninterrupted'], False)
+        self.assertEqual(rec1['interventions'], [])          # the run's own lines show no shortcut: the mark does
+        code, lines = sa.check(r1 / 'saves')
+        self.assertEqual(code, 1, lines)
+        self.assertIn('interrupted at quests/main/b', lines[0])
+        self.assertIn('carries the debug-use mark (p0000abcd/m00b.aws: teleport, god mode, world changed)', lines[0])
+        self.assertEqual(sa.chart([r0 / 'saves', r1 / 'saves'])[:2], (1, 1))
+
+    def test_an_unknown_mark_is_shown_and_left_to_the_record(self):
+        r0, r1 = self.runs_with('older')
+        rec1 = json.loads((r1 / 'saves' / sa.RECORD).read_text(encoding='utf-8'))
+        self.assertEqual([m['state'] for m in rec1['marks']], ['unknown'])
+        code, lines = sa.check(r1 / 'saves')
+        self.assertEqual(code, 0, lines)                     # the record is the primary witness
+        self.assertIn('debug-use marks: 1 unknown', lines[1])
 
 
 if __name__ == '__main__':

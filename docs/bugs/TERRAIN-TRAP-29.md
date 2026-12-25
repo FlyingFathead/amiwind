@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.43-dev2 at 2026-10-18 17:03 +0300: maintainer: stuck on a rock, CHIM placement 89952, terrain_rocks_wg_01 (scaled), source ref 475844, cell -1,2, global -7617 17684 1259
 - Reported with v0.0.43-dev2 at 2026-10-18 17:05 +0300: maintainer: a second stuck-on-a-rock spot in the same playtest
 - Reported with v0.0.44-dev1 at 2026-10-19 15:01 +0300: maintainer: stuck on a rock again, West Gash cell -2,-1 (global -11842 -3885 614), CHIM placement 85930, mesh f/terrain_rocks_wg_01 tilted copy (model 8849), source ref 362864
+- Reported with v0.0.76-dev4 at 2026-12-24 11:33 +0200: Checked in today's source (v0.0.76-dev4 line), read from the collision: at the two rock spots of v0.0.43 and v0.0.44 the player now stands free on the rock tops and can leave in most directions; at the first spot of the report, beside the Balmora wall (global -21794 -17467 545), the ground is a closed strip about 40 units long between a rock and the wall that opens only to a climb of 24 to 32 units.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
-| Last checked | 19 October 2026 12:01 UTC, in v0.0.44-dev1, a report |
-| Status reason | Not seen or checked since v0.0.44-dev1 (31 releases); the last look: a sighting, 19 October 2026. |
+| Status | Open, since 5 October 2026, in v0.0.29-dev1 |
+| Last checked | 24 December 2026 09:33 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | exterior rocks beside structures near global -21794,-17467,545 |
@@ -44,6 +45,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-18 17:03 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: stuck on a rock, CHIM placement 89952, terrain_rocks_wg_01 (scaled), source ref 475844, cell -1,2, global -7617 17684 1259 |
 | 2026-10-18 17:05 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: a second stuck-on-a-rock spot in the same playtest |
 | 2026-10-19 15:01 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: stuck on a rock again, West Gash cell -2,-1 (global -11842 -3885 614), CHIM placement 85930, mesh f/terrain_rocks_wg_01 tilted copy (model 8849), source ref 362864 |
+| 2026-12-24 11:33 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Checked in today's source (v0.0.76-dev4 line), read from the collision: at the two rock spots of v0.0.43 and v0.0.44 the player now stands free on the rock tops and can leave in most directions; at the first spot of the report, beside the ... |
 | unknown | unknown | filed | - | - | - | - | the maintainer | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
@@ -53,6 +55,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-18 17:03 +0300: seen again in v0.0.43-dev2: maintainer: stuck on a rock, CHIM placement 89952, terrain_rocks_wg_01 (scaled), source ref 475844, cell -1,2, global -7617 17684 1259
 - 2026-10-18 17:05 +0300: seen again in v0.0.43-dev2: maintainer: a second stuck-on-a-rock spot in the same playtest
 - 2026-10-19 15:01 +0300: seen again in v0.0.44-dev1: maintainer: stuck on a rock again, West Gash cell -2,-1 (global -11842 -3885 614), CHIM placement 85930, mesh f/terrain_rocks_wg_01 tilted copy (model 8849), source ref 362864
+- 2026-12-24 11:33 +0200: seen again in v0.0.76-dev4: Checked in today's source (v0.0.76-dev4 line), read from the collision: at the two rock spots of v0.0.43 and v0.0.44 the player now stands free on the rock tops and can leave in most directions; at the first spot of the report, beside the ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +64,7 @@ _Last updated with AmiWind v0.0.45 (19 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 18 October 2026](#status-18-october-2026)
 - [Symptom](#symptom)
@@ -182,6 +185,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STAIRS-VIVEC-ROOMS-JOINT-36](STAIRS-VIVEC-ROOMS-JOINT-36.md): Six flight steps in three Vivec rooms are blocked where one stair piece meets the next
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water

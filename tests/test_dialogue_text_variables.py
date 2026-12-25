@@ -278,8 +278,10 @@ class GoodbyeHint(unittest.TestCase):
         self.assertIn('case K_ESCAPE:hint_until=realtime+AW_MsgBoxSeconds(CONTINUE_FIRST);return 1;', keys)
         self.assertIn('if(on_goodbye(mouse_x,mouse_y)){hint_until=realtime+AW_MsgBoxSeconds(CONTINUE_FIRST);return 1;}',
                       keys)
-        # Goodbye's button is one hit test for the choice keys and the window's keys
-        self.assertIn('if(on_goodbye(mouse_x,mouse_y))return 0;', body(win, 'static int key(int k,int mouse_x,int mouse_y){'))
+        # Goodbye's button is one hit test for the choice keys and the window's keys (and plays the menus' click,
+        # SFX-ALL-MAPPED-73)
+        self.assertIn('if(on_goodbye(mouse_x,mouse_y)){dial_click();return 0;}',
+                      body(win, 'static int key(int k,int mouse_x,int mouse_y){'))
         # the hint goes when the row is picked and when the window closes
         self.assertIn('choice_count=0;choice_focus=-1;hint_until=0;', body(win, 'static void pick_choice(int k){'))
         self.assertIn('choice_count=0;choice_focus=-1;hint_until=0;', body(win, 'static void release(void){'))

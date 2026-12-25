@@ -418,6 +418,118 @@ svg.dw{display:inline-block;flex:none}
 #entry .gm .gmr{display:block;margin-top:2px}
 #entry .hist .mnh{color:var(--muted)}
 @media (max-width:900px){#entry .ecols{grid-template-columns:minmax(0,1fr)}#entry .eright{border-left:0;border-top:1px solid var(--line)}}
+/* THE STALEMATE REVIEW (the server's --stalemate-file): the gear column at the very left of the table (a stale row's
+   verdict and its leading score), the gear button beside the parchment, and the review over the page: a card per
+   assessment, a card per nebula, the run of the stalemate hunter. The verdicts keep their colours everywhere: outdated
+   grey, likely fixed green, part of a bigger item violet, still live red, needs a look amber */
+th.c-sm,td.c-sm{width:1%;padding:3px 3px 3px 5px;text-align:center;white-space:nowrap}
+th.c-sm{font-size:15px;color:var(--brass)}
+.smb{display:inline-block;white-space:nowrap;border-radius:4px;padding:0 5px;font-size:11px;line-height:1.5;font-weight:600;color:var(--badge);
+  border:1px solid var(--quietedge);background:var(--quiet)}
+button.smb{cursor:pointer}
+button.smb:hover,button.smb:focus-visible{box-shadow:0 0 0 1px var(--accent)}
+.smb b{font-weight:700;margin-left:2px}
+.smb-outdated{background:var(--quiet);border-color:var(--quietedge)}
+.smb-likely-fixed{background:var(--work);border-color:var(--workedge)}  /* a proposal, not a fix: never the fixed colour */
+.smb-part-of-bigger{background:var(--back);border-color:var(--backedge)}
+.smb-still-live{background:var(--open);border-color:var(--openedge)}
+.smb-needs-a-look{background:var(--wait);border-color:var(--waitedge)}
+.smb-answered-by-maintainer{background:var(--panel);border-color:var(--line);color:var(--muted)}
+.saff{display:inline-block;white-space:nowrap;border:1px dashed var(--line);border-radius:4px;padding:0 4px;margin-left:3px;font-size:10px;line-height:1.5;color:var(--muted)}
+#stale-open{display:inline-flex;align-items:center;gap:6px;padding:1px 12px 1px 8px;font-size:14px;font-weight:600;line-height:1.4;border-radius:6px;border-color:var(--brass);color:var(--brass)}
+#stale-open .gear{font-size:22px;line-height:1}
+#stale-open:hover,#stale-open:focus-visible{color:var(--brasshi);border-color:var(--brasshi)}
+.smb .sgr{margin-right:3px;font-weight:400}
+.smb-hunted{background:var(--panel);border-color:var(--line);color:var(--muted);font-weight:400}
+.shunt{margin:4px 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.shunt .gear{color:var(--brass)}
+#stale .sc.shis,#stale .shis td{overflow-wrap:normal}
+#stale .shis .tw{overflow-x:auto}
+#stale .shis td{vertical-align:top}
+#stale .shis th,#stale .shis td.nw,#stale .shis td.mid{white-space:nowrap}
+#stale .shis td.wd{min-width:14em}
+#stale .shis td.tk{min-width:12em}
+#stale{position:fixed;inset:0;z-index:18;display:flex;align-items:flex-start;justify-content:center;padding:3vh 16px}
+#stale .scrim{position:absolute;inset:0;background:var(--scrim)}
+#stale .dlg{position:relative;width:min(1040px,100%);max-height:94vh;display:flex;flex-direction:column;background:var(--panel);
+  border:1px solid var(--brass);border-radius:8px;box-shadow:0 10px 40px #0008}
+#stale .ehead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#stale .ehead h3{font-size:15px;flex:0 1 auto}
+#stale .ehead .small{flex:1 1 14em}
+#stale-x{padding:2px 10px;font-size:18px;line-height:1}
+#stale .sbody{overflow:auto;padding:8px 16px 16px}
+#stale h4,#stale h5{margin:10px 0 4px}
+#stale h5{font-size:13px;color:var(--accent)}
+#stale .stabs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+#stale .stabs button[aria-pressed="true"],#stale .skind button[aria-pressed="true"],#stale .srv button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+#stale .srun{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;background:var(--rowalt)}
+#stale .srun .small{flex-basis:100%}
+#stale .srun-state{color:var(--ink)}
+#stale .srun-running,#stale .srun-requested{color:var(--waitedge)}
+#stale .srun-refused{color:var(--openedge)}
+#stale .sfilt{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 8px;font-size:12px}
+#stale .sfilt label{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
+#stale .sfilt select{font-size:12px;padding:2px 6px;color:var(--ink)}
+#stale .sgrp{margin:14px 0 4px;color:var(--accent);font-size:14px;border-bottom:1px solid var(--line)}
+#stale .sgrp .small{margin-left:6px}
+#stale .sc{margin:10px 0;padding:10px 14px;border:1px solid var(--line);border-left-width:4px;border-radius:8px;background:var(--rowalt);overflow-wrap:anywhere}
+#stale .sc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#stale .sc-outdated{border-left-color:var(--quietedge)}#stale .sc-likely-fixed{border-left-color:var(--workedge)}
+#stale .sc-part-of-bigger{border-left-color:var(--backedge)}#stale .sc-still-live{border-left-color:var(--openedge)}
+#stale .sc-needs-a-look{border-left-color:var(--waitedge)}#stale .snc{border-left-color:var(--brass)}
+#stale .sch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;color:var(--muted)}
+#stale .sch .stitle{color:var(--ink);font-size:13px}
+#stale .mid{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+#stale .sug{font-size:19px;line-height:1.3;margin:6px 0 6px;color:var(--ink)}
+#stale .sug a{color:var(--link)}
+#stale .etext{font-size:13px}
+#stale .sev{margin:4px 0;padding-left:18px;font-size:12px}
+#stale .sev .sevk{color:var(--muted)}
+#stale .sbars{display:grid;grid-template-columns:auto minmax(4em,1fr) 2.5em;gap:2px 8px;align-items:center;max-width:30em;margin:8px 0;font-size:12px}
+#stale .sbar{height:8px;border-radius:4px;background:var(--field);border:1px solid var(--fieldline);overflow:hidden}
+#stale .sbar i{display:block;height:100%;background:var(--brass)}
+#stale .sbars .lead{color:var(--accent);font-weight:700}
+#stale .sbars .lead+.sbar i{background:var(--accent)}
+#stale .sbars .sn{text-align:right}
+#stale .srv,#stale .sbigs,#stale .salts,#stale .slinks,#stale .nacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+#stale .srv button,#stale .skind button{font-size:12px;padding:1px 10px}
+#stale .srv input,#stale .sbigs input,#stale .nacts input{flex:1 1 14em;min-width:0;font-size:12px;padding:3px 8px}
+#stale .sdraft{margin-top:8px;padding:6px 10px;border:1px dashed var(--fieldline);border-radius:6px}
+#stale .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}
+#stale .tchip{font-size:12px;padding:1px 9px;border-radius:11px;color:var(--muted)}
+#stale .tchip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+#stale .spick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px}
+#stale .spick input{flex:1 1 16em;min-width:0;font-size:12px;padding:2px 8px}
+#stale textarea{width:100%;min-height:3.5em;margin-top:6px;resize:vertical;background:var(--field);color:var(--ink);border:1px solid var(--fieldline);border-radius:5px;padding:4px 8px;font:inherit;font-size:13px}
+#stale .sbig{font-size:15px;font-weight:600;padding:7px 18px}
+#stale .salt{font-size:14px;padding:5px 14px}
+#stale .sagree{border-color:var(--fixedge)}
+#stale .sdis{border-color:var(--openedge)}
+#stale .sagree:hover,#stale .sagree:focus-visible{background:var(--fix);color:var(--badge)}
+#stale .sdis:hover,#stale .sdis:focus-visible{background:var(--open);color:var(--badge)}
+#stale .sans{margin-top:8px;padding:5px 8px;border-left:3px solid var(--accent);background:var(--panel);font-size:12px}
+#stale .ssaid{min-height:1.2em;margin-top:4px;color:var(--waitedge)}
+#stale .lnk{border:0;background:none;padding:0;color:var(--link);font-size:12px;font-weight:400;text-decoration:underline}
+#stale .smem{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px}
+#stale .smem li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#stale .stick{display:inline-flex;align-items:center;gap:3px;font-size:11px}
+/* the lineage strip (every name a bug had: filed, seen, linked, homed, merged, fixed, came back) and a nebula's history */
+#stale .slin{list-style:none;display:flex;flex-wrap:wrap;gap:4px 6px;margin:4px 0 6px;padding:0;font-size:12px}
+#stale .sl{padding:2px 7px;border:1px solid var(--line);border-left-width:3px;border-radius:4px;background:var(--panel);max-width:24em}
+#stale .slk{font-weight:700}
+#stale .sl-filed{border-left-color:var(--quietedge)}#stale .sl-seen{border-left-color:var(--waitedge)}
+#stale .sl-linked,#stale .sl-merged{border-left-color:var(--backedge)}#stale .sl-homed{border-left-color:var(--workedge)}
+#stale .sl-fixed{border-left-color:var(--fixedge)}#stale .sl-reopened{border-left-color:var(--openedge)}
+#stale .shist{margin:6px 0 8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#stale .shh{font-size:15px;font-weight:700;color:var(--accent)}
+#stale .skeep{margin:2px 0 6px;font-size:13px}
+#stale .sinw{font-style:italic}#stale .sin-outside .mid{opacity:.8}
+#stale .shead{margin:0 0 8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:13px}
+#stale .ssig,#stale .sgone{margin:6px 0;padding:4px 10px;border-left:3px solid var(--line);font-size:13px}
+#stale .sgone{border-left-color:var(--quietedge)}
+#stale .srel table{border-collapse:collapse;font-size:13px}#stale .srel td,#stale .srel th{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}
+@media (max-width:760px){#stale{padding:0}#stale .dlg{max-height:100vh;border-radius:0}#stale .sbody{padding:6px 8px 12px}
+  #stale .sc{padding:8px 10px}#stale .sug{font-size:17px}#stale .sbig{flex:1 1 40%}}
 @media (max-width:760px){#tools,#active,#bar,#quick,#mode{padding-left:8px;padding-right:8px}#wrap,#panel{margin-left:8px;margin-right:8px}#textbox,#text{width:100%}
   #entry{padding:0}#entry .dlg{max-height:100vh;border-radius:0}}
 </style>
@@ -440,7 +552,7 @@ svg.dw{display:inline-block;flex:none}
 <symbol id="dw-clip" viewBox="0 0 16 16"><path style="fill:none;stroke:var(--dwl,var(--brass));stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round" d="M10.6 4.4L5.5 9.5A1.55 1.55 0 0 0 7.7 11.7L12.6 6.8A3 3 0 0 0 8.4 2.6L3.4 7.6A4.3 4.3 0 0 0 9.5 13.7L13.4 9.8"/></symbol>
 <symbol id="dw-pennant" viewBox="0 0 24 24"><path style="fill:none;stroke:var(--dwl,var(--brass));stroke-width:1.8;stroke-linecap:round" d="M6.2 4.2V21.4M3.6 21.4H8.8"/><circle style="fill:var(--dwf,var(--brassfill));stroke:var(--dwl,var(--brass));stroke-width:1.2" cx="6.2" cy="3" r="1.7"/><path style="fill:var(--dwg,var(--brass));stroke:var(--dwl,var(--brass));stroke-width:1.3;stroke-linejoin:round" d="M6.2 5.4H19.6L16 9.6L19.6 13.8H6.2Z"/></symbol>
 </defs></svg>
-<div id="bar"><h2>Dev Tracker</h2><span id="status" role="status">Loading...</span></div>
+<div id="bar"><h2>Dev Tracker</h2><button type="button" id="stale-open" hidden title="The stalemate review: what the stalemate hunter suggests for each stale entry, and what was applied" aria-label="Open the stalemate review" aria-haspopup="dialog"></button><span id="status" role="status">Loading...</span></div>
 <div id="mode" hidden></div>
 <div class="box" id="note" hidden><span id="note-text"></span></div>
 <div id="tools">
@@ -489,6 +601,12 @@ svg.dw{display:inline-block;flex:none}
     <div class="ehead"><h3 id="file-h">File a new issue</h3>
       <button type="button" id="file-x" title="Close (Esc); the draft is kept" aria-label="Close the form">&times;</button></div>
     <div class="fbody"><div id="file-form"></div><div id="file-filed"></div></div>
+  </section></div>
+<div id="stale" hidden><div class="scrim" data-sclose="1"></div>
+  <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="stale-h">
+    <div class="ehead"><h3 id="stale-h">&#9881;&#65038; The stalemate review</h3><span class="small" id="stale-sum" role="status"></span>
+      <button type="button" id="stale-x" title="Close (Esc); what you set on the cards is kept until the page is loaded again" aria-label="Close the stalemate review">&times;</button></div>
+    <div class="sbody" id="stale-body"></div>
   </section></div>
 <script src="header.js"></script>
 <script src="auto-refresh.js"></script>
@@ -969,7 +1087,7 @@ function entryRef(row) { return (row.kind === 'todo' ? 'todo' : 'bug') + '/' + r
 // a row: the eye (the entry and its notes) above the clipboard (the ticket line), both in the first cell, then the
 // chosen columns; a finished one greyed out
 function rowHtml(row, keys, r, pages) {
-  return '<tr' + (finished(row) ? ' class="fin"' : '') + '><td class="c-act"><div class="acts"><button type="button" class="ey" data-open="' + esc(entryRef(row)) +
+  return '<tr' + (finished(row) ? ' class="fin"' : '') + '>' + (r.stale ? '<td class="c-sm">' + staleCell(row, r.stale) + '</td>' : '') + '<td class="c-act"><div class="acts"><button type="button" class="ey" data-open="' + esc(entryRef(row)) +
     '" title="Open the entry and your notes" aria-label="Open the entry and your notes: ' + esc(row.id) + '">' + ICONS.eye + noteBadge(row) + '</button>' +
     (r.full ? '<button type="button" class="wr" data-open="' + esc(entryRef(row)) + '" data-wrench="1" title="Your actions on this entry: comment, tags, flags, priority, duplicate, the closing" aria-label="Your actions on ' +
       esc(row.id) + '">' + ICONS.wrench + '</button>' : '') +
@@ -993,7 +1111,7 @@ function rowsHtml(list, keys, r, pages, sort, limit) {
   let last = null, out = '';
   for (const x of list.slice(0, limit)) {
     const g = group ? group(x) : null;
-    if (group && g !== last) { out += '<tr class="grp"><td colspan="' + (keys.length + 1) + '">' + esc(g) + ' <span class="small">' + counts[g] + '</span></td></tr>'; last = g; }
+    if (group && g !== last) { out += '<tr class="grp"><td colspan="' + (keys.length + (r.stale ? 2 : 1)) + '">' + esc(g) + ' <span class="small">' + counts[g] + '</span></td></tr>'; last = g; }
     out += rowHtml(x, keys, r, pages);
   }
   return out;
@@ -1001,9 +1119,11 @@ function rowsHtml(list, keys, r, pages, sort, limit) {
 function dirWords(key, dir) {
   return key === 'updated' || key === 'last' || key === 'first' ? (dir === 1 ? 'oldest first' : 'newest first') : dir === 1 ? 'ascending' : 'descending';
 }
-// each heading: its name (a click: the primary sort) and the chips 1 and 2 (the primary and the secondary sort)
-function headHtml(keys, sort) {
-  return '<th class="c-act"><span class="sr">Open or copy</span></th>' + keys.map(k => {
+// each heading: its name (a click: the primary sort) and the chips 1 and 2 (the primary and the secondary sort); STALE:
+// the gear column of the stalemate review first, at the very left
+function headHtml(keys, sort, stale) {
+  return (stale ? '<th class="c-sm" title="' + esc(STALE_HEAD_TIP) + '"><span aria-hidden="true">' + GEAR + '</span><span class="sr">The stalemate review</span></th>' : '') +
+    '<th class="c-act"><span class="sr">Open or copy</span></th>' + keys.map(k => {
     const c = column(k), at = sort.findIndex(s => s[0] === k);
     const chips = [0, 1].map(rank => {
       const on = !!(sort[rank] && sort[rank][0] === k), dir = on ? sort[rank][1] : 0;
@@ -1126,7 +1246,11 @@ function entryHtml(doc, maintainer, row, r) {
     : '<button type="button" data-act="copy-json">Copy .json</button><button type="button" data-act="save-json">Save .json</button>');
   const fields = maintainer && r && r.suggest ? r.suggest[doc.kind] || [] : [];
   const titled = bug && fields.includes('title') && !(doc.facts || []).some(f => sugField(f) === 'title');
-  let left = '<div class="eid">' + esc(doc.id) + ' &middot; ' + (bug ? 'register entry' : 'work item') + (titled ? sugHtml('title', 'the title') : '') + '</div>' +
+  // its stalemate-hunted mark, with its status now beside it, and the way to its card in the stalemate review
+  const sd = r && r.stale, sa = sd && (sd.entries && sd.entries[doc.id] || sd.others && sd.others[doc.id]);
+  const hunt = sa && sa.hunted ? '<div class="shunt"><span class="gear" aria-hidden="true">' + GEAR + '</span> ' + esc(huntedText(sa.hunted, row)) +
+    (sd.entries && sd.entries[doc.id] ? ' <button type="button" class="lnk" data-stale="' + esc(doc.id) + '">Open its card in the stalemate review</button>' : '') + '</div>' : '';
+  let left = '<div class="eid">' + esc(doc.id) + ' &middot; ' + (bug ? 'register entry' : 'work item') + (titled ? sugHtml('title', 'the title') : '') + '</div>' + hunt +
     factsHtml(doc.facts, fields) + (doc.facts_error ? '<p class="small">The facts of this entry cannot be made from its record.</p>' : '');
   const extra = part('Work so far', workHtml(doc.work)) + (doc.media ? part('Pictures and clips (' + (doc.media.count || 0) + ')', mediaHtml(doc.media)) : '');
   if (bug) {
@@ -1423,8 +1547,9 @@ function notesHtml(state, thread, d, ui) {
 // THE MAINTAINER'S OTHER ACTIONS on an entry, under the flags (each a note of its own that a reviewer answers): a
 // priority proposed, with its reason; "the same as" another entry, picked from a search of the table; on a finished
 // entry its closing accepted or rejected (a rejection asks to reopen it, with the reason); and a field's change
-// suggested from the speech bubble beside the field. ASK is the one being asked on one line: {kind ('prio', 'dup',
-// 'accept', 'reject', 'suggest', 'mention'), to, of, q, field, label, from, why, hint}
+// suggested from the speech bubble beside the field; a link with another entry (Related to..., picked the same way).
+// ASK is the one being asked on one line: {kind ('prio', 'dup', 'link', 'accept', 'reject', 'suggest', 'mention'), to,
+// of, q, field, label, from, why, hint}
 const PRIO_WORDS = {P0: 'critical', P1: 'high', P2: 'medium', P3: 'low'};
 // the entries of ROWS that match the search Q (every word somewhere in the row, as the table's search), SELF left out,
 // the best LIMIT first: the id itself, an id that starts with it or holds it, then words in the title; open ones
@@ -1467,6 +1592,7 @@ function actNeeds(ask) {
   if (ask.kind === 'prio' && !why) return 'A proposed priority needs its reason.';
   if (ask.kind === 'reject' && !why) return 'Rejecting the closing needs the reason: it asks to reopen the entry.';
   if (ask.kind === 'dup' && !ask.of) return 'Pick the entry it is the same as.';
+  if (ask.kind === 'link' && !ask.of) return 'Pick the entry it is related to.';
   if (ask.kind === 'suggest' && !String(ask.to || '').trim()) return 'The suggested value is needed.';
   if (ask.kind === 'suggest' && String(ask.to).trim() === String(ask.from || '').trim()) return 'That is the value it has now.';
   return '';
@@ -1477,6 +1603,10 @@ function actPayload(entry, ask, tags) {
   const base = {entry_kind: entry.kind, entry_id: entry.id}, why = String(ask.why || '').trim();
   if (ask.kind === 'prio') return Object.assign(base, {kind: 'priority', to: ask.to, why});
   if (ask.kind === 'dup') return Object.assign(base, {kind: 'duplicate', of: ask.of}, why ? {text: why} : {});
+  // a link with another entry (the Related to... tag, the same one the stalemate review links with): a comment naming
+  // it, the relation in words its text
+  if (ask.kind === 'link') return Object.assign(base, {kind: 'comment', related_to: [ask.of], text: why || 'Related to ' + ask.of + '.'},
+    (tags || []).some(t => t.id === 'related-to') ? {tags: ['related-to']} : {});
   if (ask.kind === 'suggest') return Object.assign(base, {kind: 'suggestion', field: ask.field, from: String(ask.from || ''), to: String(ask.to).trim()}, why ? {text: why} : {});
   if (ask.kind === 'reject') return Object.assign(base, {kind: 'reopen', why, on_finished: {confirmed: true}});
   if (ask.kind === 'accept') {
@@ -1506,6 +1636,11 @@ function actionsHtml(ui) {
     (a && a.kind === 'dup' ? (a.of ? '<div class="small">Same as <span class="mid">' + esc(a.of) + '</span> ' + esc(a.title || '') +
       ' <button type="button" class="lnk" data-ak="other">pick another</button></div>' + askLine(a, 'Why (optional):', 'Mark it', false)
       : '<div class="nask npick">' + pickHtml('Same as which entry?', a.q, ui.found) + '<button type="button" data-ak="back">Cancel</button></div>') : '') + '</div>';
+  const link = '<div class="nsrow"><span class="nst">Link with another entry</span> <button type="button" data-ak="link" aria-pressed="' + !!(a && a.kind === 'link') +
+      '" title="Related to another entry: a different fault, the same place or system; pick it">Related to\u2026</button>' +
+    (a && a.kind === 'link' ? (a.of ? '<div class="small">Related to <span class="mid">' + esc(a.of) + '</span> ' + esc(a.title || '') +
+      ' <button type="button" class="lnk" data-ak="other">pick another</button></div>' + askLine(a, 'How they are related (optional):', 'Link them', false)
+      : '<div class="nask npick">' + pickHtml('Related to which entry?', a.q, ui.found) + '<button type="button" data-ak="back">Cancel</button></div>') : '') + '</div>';
   const closing = '<div class="nsrow"><span class="nst">The closing</span> ' + (ui.finished
     ? '<button type="button" data-ak="accept" aria-pressed="' + !!(a && a.kind === 'accept') + '" title="The closing is right">Accept the closing</button>' +
       '<button type="button" data-ak="reject" aria-pressed="' + !!(a && a.kind === 'reject') + '" title="It is not finished: asks to reopen it, with your reason">Reject it</button>' +
@@ -1515,7 +1650,7 @@ function actionsHtml(ui) {
   const suggest = a && a.kind === 'suggest' ? '<div class="nsrow nsug"><span class="nst">Suggest a change</span> <span>' + esc(a.label) + '</span>' +
     '<div class="small">Now: ' + esc(a.from || '(empty)') + '</div><label for="n-ato">The new value</label><textarea id="n-ato" rows="3" maxlength="2000">' + esc(a.to || '') +
     '</textarea>' + askLine(a, 'Why (optional):', 'Suggest it', false) + '</div>' : '';
-  return suggest + prio + dup + closing;
+  return suggest + prio + dup + link + closing;
 }
 // a fact's value as plain text (its markup taken out), for "now" and the suggestion's starting value
 function plainText(html) {
@@ -1747,6 +1882,652 @@ function filedHtml(doc, files, tags) {
         '</div></details>';
     }).join('') : '<p class="small">Nothing filed from here yet.</p>');
 }
+// ---- THE STALEMATE REVIEW (the server's --stalemate-file; docs/DEV_TRACKER.md "The stalemate review"): what the
+// stalemate hunter suggests for each stale entry, as the gear column of the table (a verdict badge with its leading
+// score) and as cards, one per assessment and one per nebula (a cluster of entries), each answered by the maintainer as
+// a note through the same route as every other note; the run of the hunter asked for the same way ----
+const GEAR = '\u2699\ufe0e';
+const STALE_HEAD_TIP = 'The stalemate review: on a stale entry, the verdict of the stalemate hunter and its leading score (the pointer on a badge shows all four; a click opens its card)';
+// the verdicts (the server names them: stalemate.json "verdicts"): its id, the badge's words, the card's words, what it
+// says, the score that leads it (null: the highest of the four)
+const STALE_VERDICTS = [['outdated', 'outdated', 'Outdated', 'the system it describes was replaced or rewritten', 'outdated'],
+  ['likely-fixed', 'likely fixed', 'Likely fixed', 'later work very probably fixed it', 'likely_fixed'],
+  ['part-of-bigger', 'part of bigger', 'Part of a bigger item', 'it is one case of a larger item', 'bigger_picture'],
+  ['still-live', 'still live', 'Still live', 'it very probably still happens', null],
+  ['needs-a-look', 'needs a look', 'Needs a look', 'the signals do not settle it', null],
+  ['answered-by-maintainer', 'answered', 'Answered by the maintainer', 'the maintainer already answered it: not judged again', null]];
+const STALE_SCORES = [['stale', 'Stale', 'nothing new about it for a long time'], ['outdated', 'Outdated', 'the system it describes was replaced or rewritten'],
+  ['likely_fixed', 'Likely fixed', 'later work very probably fixed it'], ['bigger_picture', 'Bigger picture', 'it is one case of a larger item']];
+const STALE_ACTIONS = [['merge-with', 'Merge with'], ['close-outdated', 'Close as outdated'], ['close-fixed-after-check', 'Close as fixed, after the check'],
+  ['keep-stale', 'Keep as stale'], ['rehome', 'Rehome under'], ['recheck', 'Recheck with'], ['park', 'Park it']];
+const STALE_SCOPES = [['unassessed', 'the stale entries not assessed yet'], ['all-stale', 'every stale entry, again'], ['ticked', 'the ticked ones']];
+const STALE_SORTS = [['lead', 'the leading score'], ['stale', 'the Stale score'], ['outdated', 'the Outdated score'], ['likely_fixed', 'the Likely fixed score'],
+  ['bigger_picture', 'the Bigger picture score'], ['id', 'the id']];
+const STALE_GROUPS = [['verdict', 'the verdict'], ['action', 'the suggestion'], ['nebula', 'the nebula'], ['', 'nothing']];
+const STALE_RUN_WORDS = {requested: 'requested', running: 'running', done: 'done', refused: 'refused'};
+// the review's filters at first: every verdict, suggestion, area and nebula; only the cards he has not answered yet
+function staleFilters() { return {verdict: '', action: '', area: '', nebula: '', answered: 'unanswered', sort: 'lead', group: 'verdict'}; }
+function staleVerdict(doc, v) { return ((doc && doc.verdicts) || STALE_VERDICTS).find(x => x[0] === v) || [v, v, v, '', null]; }
+function staleScores(doc) { return (doc && doc.scores) || STALE_SCORES; }
+function staleScoresText(a, doc) { return staleScores(doc).map(s => s[1] + ' ' + a.scores[s[0]]).join(', '); }
+// the suggestion in words: "Merge with ID", "Close as outdated", "Close as fixed, after the check: CHECK", "Keep as
+// stale", "Rehome under ID", "Recheck with CHECK"; LINK(id) makes the target's markup (a plain esc() without it)
+function suggestionHtml(action, link) {
+  const t = action.target || '', c = action.check || '', l = link || (x => esc(x));
+  switch (action.kind) {
+    case 'merge-with': return 'Merge with ' + l(t);
+    case 'close-outdated': return 'Close as outdated';
+    case 'close-fixed-after-check': return 'Close as fixed, after the check' + (c ? ': ' + esc(c) : '');
+    case 'keep-stale': return 'Keep as stale';
+    case 'rehome': return 'Rehome under ' + (/^[A-Z0-9][A-Z0-9-]*$/.test(t) ? l(t) : 'the work: ' + esc(t));
+    case 'recheck': return 'Recheck with ' + esc(c || 'a new look');
+    case 'park': return 'Park it';
+  }
+  return esc(action.kind);
+}
+function suggestionText(action) { return suggestionHtml(action, x => x).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); }
+// what the pointer on a badge says: the view, the verdict and what it means, all four scores, the suggestion
+function staleTip(a, doc) {
+  const v = staleVerdict(doc, a.verdict);
+  return 'The stalemate review: ' + v[2] + (v[3] ? ' (' + v[3] + ')' : '') + '. ' + staleScoresText(a, doc) + '. Suggests: ' + suggestionText(a.action) +
+    '. A click opens its card in the stalemate review.';
+}
+// the badge of assessment A: the verdict's short words and its leading score, in the verdict's colours; a button that
+// opens its card
+function staleBadge(a, doc, row) {
+  const v = staleVerdict(doc, a.verdict);
+  return '<button type="button" class="smb smb-' + esc(a.verdict) + '" data-stale="' + esc(a.id) + '" title="' + esc(staleTip(a, doc) + (a.hunted ? ' ' + huntedText(a.hunted, row) + '.' : '')) + '" aria-label="' +
+    esc('The stalemate review of ' + a.id + ': ' + v[2] + ', ' + staleScoresText(a, doc)) + '"><span class="sgr" aria-hidden="true">' + GEAR + '</span>' + esc(v[1]) + '<b>' + esc(a.lead[1]) + '</b></button>';
+}
+// the entry's own status now, in a word or two (the table's status text up to its first comma)
+function nowWord(row) { return String(row && (row.status_text || row.status) || '').split(',')[0].trim().toLowerCase() || 'of no status'; }
+function lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+// THE STALEMATE-HUNTED MARK H of an entry (the file's "hunted", or made from its judgment): when and in which version
+// it was hunted, the proposal, the maintainer's decision, and ALWAYS the entry's own status now beside it (ROW: its row
+// of the table), so the mark never reads as a fix: "Stalemate-hunted 2026-12-24 in v0.0.76-dev3: proposal recheck with
+// a still at the gate; no decision yet; the entry is open"
+function huntedText(h, row) {
+  if (!h) return '';
+  const p = h.proposal ? 'proposal ' + lowerFirst(suggestionText(h.proposal)) : h.verdict === 'answered-by-maintainer' ? 'answered by the maintainer already' : 'no proposal';
+  const d = h.decision ? 'decision: ' + h.decision.status + (h.decision.note && h.decision.note !== h.decision.status ? ' (' + h.decision.note + ')' : '') : 'no decision yet';
+  return 'Stalemate-hunted ' + (h.at ? h.at.slice(0, 10) : 'at a time not recorded') + (h.version ? ' in ' + h.version : '') + ': ' + p + '; ' + d + '; ' +
+    (row ? 'the entry is ' + nowWord(row) : 'the entry is not in this table');
+}
+// the quiet gear mark of a hunted entry whose row is no longer stale: the mark's line on the pointer, a click opens its card
+function huntedMark(a, row) {
+  return '<button type="button" class="smb smb-hunted" data-stale="' + esc(a.id) + '" title="' + esc(huntedText(a.hunted, row) + '. A click opens its card in the stalemate review.') + '" aria-label="' +
+    esc('The stalemate review of ' + a.id + ': hunted, the entry is ' + nowWord(row)) + '"><span class="sgr" aria-hidden="true">' + GEAR + '</span>hunted</button>';
+}
+// what an entry is affected by (the file's signals): a small chip naming how many, the pointer naming them and the
+// notes they bring (NOTES: [{entry, note}], e.g. that its age may be overstated)
+function affectedChip(list, notes) {
+  return (list || []).length ? '<span class="saff" title="' + esc('Affected by ' + list.join(', ') + (notes || []).map(n => '. ' + n.entry + ': ' + n.note).join('')) + '">affected by ' +
+    list.length + ((notes || []).length ? ' \u00b7 age?' : '') + '</span>' : '';
+}
+// the gear column's cell of ROW, on a row the file names: on a stale row the badge of its card, on a row that is no
+// longer stale the quiet "hunted" mark of its card (with the entry's status now on the pointer), a quiet "answered" when
+// the maintainer answered it already; and on a stale row what it is affected by; else empty
+function staleCell(row, doc) {
+  if (!doc) return '';
+  const a = doc.entries && doc.entries[row.id], o = !a && doc.others && doc.others[row.id], stale = row.status === 'stale';
+  if (a) return stale ? staleBadge(a, doc, row) + affectedChip(a.affected_by, a.affected_notes) : a.hunted ? huntedMark(a, row) : '';
+  if (!o || !stale && !o.answered) return '';
+  return (o.answered ? '<span class="smb smb-answered-by-maintainer" title="' + esc('The stalemate review: the maintainer answered it already (' + (o.answered.status || 'answered') + '); not judged again') +
+    (o.hunted ? '. ' + huntedText(o.hunted, row) : '') + '"><span class="sgr" aria-hidden="true">' + GEAR + '</span>answered</span>' : '') + (stale ? affectedChip(o.affected_by, o.affected_notes) : '');
+}
+// his answers on entry ID (state.json "stalemate"), oldest first; the newest one that answers the suggestion of
+// assessment A (a newer assessment is not answered by an answer to an older one), and the newest on its rationale
+function staleAnswersOf(st, id) { return st && st.entries && st.entries[id] || []; }
+function answerOf(st, a) {
+  const l = staleAnswersOf(st, a.id).filter(x => x.assessment && x.assessment.assessed === a.assessed && x.suggestion_verdict);
+  return l.length ? l[l.length - 1] : null;
+}
+function rationaleOf(st, a) {
+  const l = staleAnswersOf(st, a.id).filter(x => x.assessment && x.assessment.assessed === a.assessed && x.rationale_verdict);
+  return l.length ? l[l.length - 1] : null;
+}
+function nebulaAnswerOf(st, nid) { const l = st && st.nebulae && st.nebulae[nid] || []; return l.length ? l[l.length - 1] : null; }
+// the stale entries of the table the review has no assessment of yet
+function staleUnassessed(doc, rows) {
+  const answered = id => !!(doc && doc.others && doc.others[id] && doc.others[id].answered);
+  return (rows || []).filter(x => x.status === 'stale' && !(doc && doc.entries && doc.entries[x.id]) && !answered(x.id));
+}
+// what changes when the stalemate file is made again: when it was made and how many cards it has
+function staleKey(doc) { return doc && doc.ok ? (doc.generated && doc.generated.at || '') + ':' + doc.count : ''; }
+// the cards: every assessment of DOC with its row of the table (null: the table does not have it) and his answer,
+// filtered by F (verdict, action, area, nebula ('-': in none), answered: 'unanswered', 'answered' or 'all') and sorted
+// by F.sort: a score, largest first ('lead': the verdict's own), ties by id; or by the id
+function staleCards(doc, rows, st, f) {
+  if (!doc || !doc.entries) return [];
+  const byId = new Map((rows || []).map(x => [x.id, x])), out = [];
+  for (const a of Object.values(doc.entries)) {
+    const row = byId.get(a.id) || null, answer = answerOf(st, a);
+    if (f.verdict && a.verdict !== f.verdict) continue;
+    if (f.action && a.action.kind !== f.action) continue;
+    if (f.area && (!row || row.area !== f.area)) continue;
+    if (f.nebula && (f.nebula === '-' ? a.nebula : a.nebula !== f.nebula)) continue;
+    if (f.answered === 'unanswered' && answer) continue;
+    if (f.answered === 'answered' && !answer) continue;
+    out.push({a, row, answer});
+  }
+  const key = f.sort || 'lead', val = c => key === 'lead' ? c.a.lead[1] : c.a.scores[key] || 0;
+  out.sort((x, y) => key === 'id' ? x.a.id.localeCompare(y.a.id) : (val(y) - val(x)) || x.a.id.localeCompare(y.a.id));
+  return out;
+}
+// the cards in groups by F.group ('verdict' in the verdicts' order, 'action' in the suggestions' order, 'nebula' by its
+// id with "in no nebula" last, '' one group): [[its key, its heading, its cards]]; an empty group is left out
+function staleGroups(cards, doc, by) {
+  if (!by) return [['', '', cards]];
+  const order = by === 'verdict' ? ((doc && doc.verdicts) || STALE_VERDICTS).map(v => [v[0], v[2]])
+    : by === 'action' ? STALE_ACTIONS.map(x => [x[0], x[1]])
+      : Array.from(new Set(cards.map(c => c.a.nebula || ''))).sort((x, y) => (x === '') - (y === '') || x.localeCompare(y))
+        .map(n => [n, n ? n + ': ' + (((doc && doc.nebulae) || {})[n] || {}).title : 'In no nebula']);
+  const of = c => by === 'verdict' ? c.a.verdict : by === 'action' ? c.a.action.kind : c.a.nebula || '';
+  return order.map(([k, label]) => [k, label, cards.filter(c => of(c) === k)]).filter(g => g[2].length);
+}
+// the draft a card shows lit: the recommended note (FROM 'recommended') or an alternative ('alternative-1', '-2') of A,
+// as the tag buttons and the text of the comment box; CHANGED once he relit a button or changed the text; PROPOSAL: the
+// proposal it stands for ({kind, target, check}: the suggestion, or the alternative's), sent with it when agreed
+function staleDraft(a, from) {
+  const i = from === 'alternative-1' ? 0 : from === 'alternative-2' ? 1 : -1, d = (i < 0 ? a.recommend : (a.alternatives || [])[i]) || {};
+  const p = i < 0 ? a.action : d.action;
+  return {from: i < 0 ? 'recommended' : from, changed: false, kind: d.kind === 'request' ? 'request' : 'comment', tags: (d.tags || []).slice(),
+    text: d.text || '', same_as: d.same_as || '', keep: 'other', related_to: (d.related_to || []).slice(), area: d.area || '', priority: d.priority || '',
+    proposal: p && p.kind ? {kind: p.kind, target: p.target || null, check: p.check || null} : null};
+}
+// the entry a duplicate suggestion of A keeps (the one this entry is the same as), or '': the merge's keeper, else the
+// Same as of its recommended note, else a merge's target
+function staleKeeper(a) {
+  const r = a.recommend || {};
+  return a.merge && a.merge.keeper ? a.merge.keeper : (r.tags || []).includes('same-as') && r.same_as ? r.same_as
+    : a.action && a.action.kind === 'merge-with' && a.action.target ? a.action.target : '';
+}
+// the swap of a duplicate suggestion: the same two entries tied, but this one kept and the other folded into it
+function staleSwap(a) {
+  const keeper = staleKeeper(a);
+  return {from: 'swapped', changed: false, kind: 'comment', tags: ['same-as'], text: 'The same fault as ' + keeper + ': keep this one, and fold ' + keeper + ' into it.',
+    same_as: keeper, keep: 'this', related_to: [], area: '', priority: '', proposal: {kind: 'merge-with', target: keeper, check: null}};
+}
+// every duplicate pair the file suggests: [this entry, the one it keeps, its card (null: none), the merge {reason,
+// alternative} or null], by the id: the file's merges, and every card whose suggestion keeps another entry
+function staleDuplicates(doc) {
+  const es = doc && doc.entries || {}, out = new Map();
+  for (const m of doc && doc.merges || []) out.set(m.entry, [m.entry, m.keeper, es[m.entry] || null, m]);
+  for (const a of Object.values(es)) { const k = staleKeeper(a); if (k && !out.has(a.id)) out.set(a.id, [a.id, k, a, null]); }
+  return Array.from(out.values()).sort((x, y) => x[0].localeCompare(y[0]));
+}
+// a draft in words, as a heading of its button: an action kind's words, else "Merge with ID" (Same as), the closing,
+// "Keep as stale", or the kind and its tags
+function draftWords(d, tags) {
+  if (d.action) return suggestionText(d.action);
+  const t = d.tags || [];
+  if (t.includes('same-as') && d.same_as) return 'Merge with ' + d.same_as;
+  if (t.includes('closed')) return 'Close it';
+  if (t.includes('fixed')) return 'Close as fixed' + (t.includes('check-in-play') ? ', after the check' : '');
+  if (t.includes('stale')) return 'Keep as stale';
+  const words = t.map(x => tagLabel(tags, x)).join(', ');
+  return (d.kind === 'request' ? 'Ask' : 'Comment') + (words ? ': ' + words : '');
+}
+// why the answer cannot be sent yet ('' when it can): VERDICT 'agree' sends the lit draft, 'disagree' the suggestion
+// disagreed with, null the rationale's answer alone; STATUS: the ids of the status tags (each needs the reason)
+function answerProblem(card, verdict, status) {
+  if (!verdict) return card.rv ? '' : 'Say Agree or Disagree to the rationale first.';
+  if (verdict !== 'agree') return '';
+  const d = card.draft, text = String(d.text || '').trim();
+  if (!text && !d.tags.length) return 'The note needs its text or at least one tag.';
+  if (!text && d.tags.some(t => (status || []).includes(t))) return 'A status tag needs the reason in the text.';
+  if (!text && d.kind === 'request') return 'A request needs its text.';
+  if (d.tags.includes('same-as') && !d.same_as) return 'Pick the entry it is the same as.';
+  if (d.tags.includes('related-to') && !d.related_to.length) return 'Pick the entry it is related to.';
+  return '';
+}
+// the note that answers assessment A of ROW: the assessment it answers (its stamp, its suggestion, its verdict);
+// VERDICT 'agree' with the lit draft of CARD (which draft it was, or "changed"; the proposal it stands for as ACTION
+// {kind, target, check}; its kind, tags, text, the entry it is the same as or related to, area, priority), 'disagree', or
+// null (the rationale alone); his verdict on the rationale and why; his own words; the nebula
+function answerPayload(a, row, card, verdict) {
+  const body = {kind: 'stalemate-answer', entry_kind: row && row.kind === 'todo' ? 'todo' : 'bug', entry_id: a.id,
+    assessment: {assessed: a.assessed, suggestion: a.action.kind, verdict: a.verdict}};
+  if (verdict) body.suggestion_verdict = verdict;
+  if (card.rv) { body.rationale_verdict = card.rv; if (String(card.why || '').trim()) body.rationale_why = card.why.trim(); }
+  if (String(card.comment || '').trim()) body.comment = card.comment.trim();
+  if (a.nebula) body.nebula = a.nebula;
+  if (verdict === 'agree') {
+    const d = card.draft;
+    Object.assign(body, {draft: d.changed ? 'changed' : d.from, as: d.kind, tags: d.tags.slice()});
+    if (d.proposal) {
+      body.action = {kind: d.proposal.kind};
+      if (d.proposal.target) body.action.target = d.proposal.target;
+      if (d.proposal.check) body.action.check = d.proposal.check;
+    }
+    if (String(d.text || '').trim()) body.text = d.text.trim();
+    if (d.tags.includes('same-as') && d.same_as) { body.same_as = d.same_as; if (d.keep === 'this') body.keep = 'this'; }
+    if (d.tags.includes('related-to') && d.related_to.length) body.related_to = d.related_to.slice();
+    if (d.area) body.area = d.area;
+    if (d.priority) body.priority = d.priority;
+  }
+  return body;
+}
+// his answer on nebula NEB: rehome every member ('rehome-all'), the members he picked ('rehome-some'), or 'disagree'
+function nebulaPayload(neb, answer, picked, comment) {
+  const body = {kind: 'stalemate-nebula', nebula: neb.id, answer, members: answer === 'rehome-all' ? neb.members.slice() : answer === 'rehome-some' ? picked.slice() : []};
+  if (neb.umbrella && neb.umbrella.entry) body.umbrella = neb.umbrella.entry;
+  if (String(comment || '').trim()) body.comment = comment.trim();
+  return body;
+}
+// a request for a run of the stalemate hunter: SCOPE, and with 'ticked' the ticked entries
+function runPayload(scope, ticked) { return scope === 'ticked' ? {kind: 'stalemate-run', scope, ids: ticked.slice()} : {kind: 'stalemate-run', scope}; }
+function scopeWords(scope) { return (STALE_SCOPES.find(s => s[0] === scope) || [scope, scope || 'not said'])[1]; }
+// a count's key in words: a suggestion's or a verdict's words, else the key with spaces
+function countWords(k) {
+  const a = STALE_ACTIONS.find(x => x[0] === k), v = STALE_VERDICTS.find(x => x[0] === k);
+  return a ? a[1].toLowerCase() : v ? v[1] : String(k).replace(/[_-]+/g, ' ');
+}
+// counts in words: "8 judged; by suggestion: 1 merge with, 2 close as outdated"
+function countsText(counts) {
+  return Object.entries(counts || {}).map(([k, v]) => v && typeof v === 'object'
+    ? countWords(k) + ': ' + Object.entries(v).map(([a, n]) => n + ' ' + countWords(a)).join(', ') : v + ' ' + countWords(k)).join('; ');
+}
+// a run's state in words: requested (when, the scope), or done (when, on which version and commit, the scope, the counts)
+function runStateText(run) {
+  if (!run) return 'No run recorded yet.';
+  const n = run.entries ? ', ' + run.entries + (run.entries === 1 ? ' entry' : ' entries') : '', who = run.request ? ' (' + run.request + ')' : '';
+  const counts = countsText(run.counts), line = [run.version ? 'on ' + run.version : '', run.commit ? 'at ' + run.commit.slice(0, 10) : ''].filter(Boolean).join(' ');
+  switch (run.state) {
+    case 'requested': return 'Requested ' + (run.requested || '') + who + ': ' + scopeWords(run.scope) + n + '. It waits for the stalemate hunter.';
+    case 'done': return 'Done ' + (run.at || run.finished || '') + (line ? ' ' + line : '') + who + ': ' + scopeWords(run.scope) + n + (counts ? '; ' + counts : '') + '.';
+  }
+  return String(run.state);
+}
+// his answer in words: what he said to the suggestion (the note he agreed with) and to the rationale, and the reviewer's
+// answer
+function answerWords(ans, tags) {
+  if (!ans) return '';
+  const parts = [];
+  if (ans.suggestion_verdict === 'agree' && ans.keep === 'this') {
+    parts.push('the same as ' + ans.same_as + ', this one kept (' + ans.same_as + ' folded into it)');
+  } else if (ans.suggestion_verdict === 'agree') {
+    const d = {kind: ans.as, tags: ans.tags || [], same_as: ans.same_as};
+    parts.push('agreed: ' + draftWords(d, tags) + (ans.draft && ans.draft !== 'recommended' ? ' (' + ans.draft.replace('-', ' ') + ')' : '') +
+      ((ans.related_to || []).length ? '; related to ' + ans.related_to.join(', ') : ''));
+  } else if (ans.suggestion_verdict === 'disagree') parts.push('disagreed with the suggestion');
+  if (ans.rationale_verdict) parts.push((ans.rationale_verdict === 'agree' ? 'agreed' : 'disagreed') + ' with the rationale' + (ans.rationale_why ? ': ' + ans.rationale_why : ''));
+  return parts.join('; ');
+}
+function answerBoxHtml(ans, tags) {
+  return '<div class="sans">Your answer, ' + esc(ans.stamp) + ' <span class="mid">' + esc(ans.id) + '</span>: ' + esc(answerWords(ans, tags)) +
+    (ans.text ? '<div>' + esc(ans.text) + '</div>' : '') + (ans.comment ? '<div class="small">' + esc(ans.comment) + '</div>' : '') +
+    '<div class="small">' + (ans.review ? 'Answered ' + esc(ans.review.stamp) + ': ' + esc(OUTCOME_WORDS[ans.review.outcome] || ans.review.outcome) : 'Awaiting the reviewer.') + '</div></div>';
+}
+// the four scores as labelled bars; LEAD the score that leads (highlighted)
+function scoreBarsHtml(scores, doc, lead) {
+  return '<div class="sbars" role="list" aria-label="The scores">' + staleScores(doc).filter(s => scores[s[0]] != null).map(s =>
+    '<span role="listitem" class="' + (s[0] === lead ? 'lead' : '') + '" title="' + esc(s[2]) + '">' + esc(s[1]) + '</span><span class="sbar" aria-hidden="true"><i style="width:' +
+    Math.max(0, Math.min(100, Number(scores[s[0]]) || 0)) + '%"></i></span><span class="sn">' + esc(scores[s[0]]) + '</span>').join('') + '</div>';
+}
+// an entry id as a link to its entry panel (KINDOF(id): 'bug', 'todo' or null; null: plain, "not in the table")
+function staleLink(id, kindOf) {
+  const k = kindOf(id);
+  return k ? '<a class="mid" href="#entry=' + esc(k + '/' + id) + '">' + idHtml(id) + '</a>' : '<span class="mid">' + idHtml(id) + '</span> <span class="small">(not in the table)</span>';
+}
+// the evidence of a card; a name the line's history never held (in_line 'outside': a reference source, a tool of
+// another place, a branch never merged) is plain text "never in this code", never a commit link; one the line held and
+// removed ('vanished') says "removed from this code"; DOC: the assessments (their commit address)
+const IN_LINE_WORDS = {outside: 'never in this code', vanished: 'removed from this code'};
+function evidenceHtml(list, kindOf, doc) {
+  if (!list || !list.length) return '';
+  return '<ul class="sev">' + list.map(e => {
+    const outside = e.in_line === 'outside';
+    const ref = e.kind === 'entry' && !outside ? staleLink(e.ref, kindOf)
+      : e.kind === 'work' ? esc(e.ref) + (e.state ? ' <span class="small">' + esc(e.state) + '</span>' : '')
+        : e.kind === 'commit' && !outside && commitHtml(e.ref, doc) ? commitHtml(e.ref, doc) : '<span class="mid">' + esc(e.ref) + '</span>';
+    return '<li' + (e.in_line ? ' class="sin-' + esc(e.in_line) + '"' : '') + '><span class="sevk">' + esc(e.kind) + ':</span> ' + ref +
+      (IN_LINE_WORDS[e.in_line] ? ' <span class="small sinw">' + IN_LINE_WORDS[e.in_line] + '</span>' : '') + (e.note ? ' \u2014 ' + esc(e.note) : '') + '</li>';
+  }).join('') + '</ul>';
+}
+function paras(text) { return String(text || '').split(/\n\s*\n/).map(p => '<p>' + esc(p.trim()).replace(/\n/g, '<br>') + '</p>').join(''); }
+// THE LINEAGE: every name a bug had and what happened to it (filed, seen, linked, homed, merged, fixed, reopened), each
+// with its stamp and version; a commit is a link where the assessments name the address of a commit (commit_url)
+const LINEAGE_WORDS = {filed: 'filed', seen: 'seen', linked: 'linked', homed: 'homed', merged: 'merged', fixed: 'fixed', reopened: 'came back'};
+function commitHtml(sha, doc) {
+  const s = String(sha || '');
+  if (!/^[0-9a-f]{7,40}$/.test(s)) return '';
+  const url = doc && doc.commit_url;
+  return url ? '<a class="mid" href="' + esc(url.replace('{sha}', s)) + '" target="_blank" rel="noopener" title="' + esc('commit ' + s) + '">' + esc(s.slice(0, 10)) + '</a>'
+    : '<span class="mid" title="' + esc('commit ' + s) + '">' + esc(s.slice(0, 10)) + '</span>';
+}
+// one event of a lineage: what happened, when and in which version, what it names; AS: the other name it was filed as
+function lineageEventHtml(e, doc, link, as) {
+  const what = e.kind === 'filed' ? (e.entry ? 'filed as ' + link(e.entry) : 'filed') + (e.note ? ': ' + esc(e.note) : '')
+    : e.kind === 'seen' ? 'seen' + (e.note ? ': ' + esc(e.note) : '')
+      : e.kind === 'linked' ? 'linked with ' + (e.entry ? link(e.entry) : '?') + (e.note ? ' (' + esc(e.note) + ')' : '')
+        : e.kind === 'merged' ? 'merged with ' + (e.entry ? link(e.entry) : '?') + (e.note && e.note !== 'merged' ? ' (' + esc(e.note) + ')' : '')
+          : e.kind === 'homed' ? 'homed under ' + (e.entry ? link(e.entry) : '?')
+            : e.kind === 'fixed' ? 'fixed' + (e.commit ? ' in ' + (e.in_line === 'outside' ? '<span class="mid">' + esc(e.commit.slice(0, 10)) + '</span> <span class="small sinw">never in this code</span>'
+              : commitHtml(e.commit, doc)) : '') + (e.gate != null ? ', gate ' + esc(e.gate) : '') +
+              ((e.shipped_in || []).length ? ', shipped in ' + esc(e.shipped_in.join(', ')) : '') + (e.note ? ': ' + esc(e.note) : '')
+              : e.kind === 'reopened' ? 'came back' + (e.window ? ': ' + esc(e.window) : '') + (e.note ? '. ' + esc(e.note) : '') : esc(e.kind);
+  return '<li class="sl sl-' + esc(e.kind) + '"><span class="slk">' + esc(LINEAGE_WORDS[e.kind] || e.kind) + '</span> ' + (as ? '<span class="small">as ' + idHtml(as) + '</span> ' : '') +
+    '<span class="small">' + esc([e.stamp, e.version].filter(Boolean).join(' \u00b7 ') || 'when not recorded') + '</span><br>' + what + '</li>';
+}
+// the lineage strip of a card: its own events and, folded in, those of the entries it was ALSO filed as ([[id, its
+// lineage]]), in one timeline oldest first, each other name's events marked with it
+function lineageHtml(own, also, doc, link) {
+  const events = ((own && own.timeline) || []).map(e => [e, null]);
+  for (const [id, l] of also || []) for (const e of (l && l.timeline) || []) events.push([e, id]);
+  if (!events.length) return '';
+  events.sort((x, y) => (x[0].at ? 0 : 1) - (y[0].at ? 0 : 1) || String(x[0].at || '').localeCompare(String(y[0].at || '')));
+  const f = own && own.filed, counts = {};
+  for (const [e] of events) counts[e.kind] = (counts[e.kind] || 0) + 1;
+  const sum = ['seen', 'fixed', 'reopened'].filter(k => counts[k]).map(k => counts[k] + ' ' + LINEAGE_WORDS[k]).join(', ');
+  return '<h5>Lineage' + (sum ? ' <span class="small">' + esc(sum) + '</span>' : '') + '</h5>' +
+    (f && (f.kind || f.area || f.role) ? '<div class="small">Filed ' + esc([f.kind ? 'as ' + f.kind : '', f.area ? 'in ' + f.area : '', f.role ? 'by ' + f.role : '', f.version ? 'in ' + f.version : ''].filter(Boolean).join(', ')) + '</div>' : '') +
+    (also || []).map(([id]) => '<div class="small">Also filed as ' + link(id) + ': its lineage is folded in, marked "as ' + esc(id) + '".</div>').join('') +
+    '<ol class="slin" aria-label="Lineage, oldest first">' + events.map(([e, as]) => lineageEventHtml(e, doc, link, as)).join('') + '</ol>';
+}
+// how many finals, release candidates and dev snapshots, in words ("3 finals, 1 release candidate, 12 dev snapshots")
+function kindsText(k) {
+  if (!k) return '';
+  const one = (n, w, ws) => n == null ? '' : n + ' ' + (n === 1 ? w : ws);
+  return [one(k.finals, 'final', 'finals'), one(k.release_candidates, 'release candidate', 'release candidates'), one(k.dev_snapshots, 'dev snapshot', 'dev snapshots')].filter(Boolean).join(', ');
+}
+// a nebula's history: how long it has lingered (days since its first member was noticed, and the finals, release
+// candidates and dev snapshots since), its sightings in total, per version and the last one, the releases it spans,
+// the activity on it (a count of commits), and the fix attempts as a timeline with their versions and stages, a
+// comeback after one marked
+function nebulaHistoryHtml(h, doc, link) {
+  if (!h) return '';
+  const per = Object.entries(h.per_version || {}), rel = h.releases, act = h.activity, since = kindsText(h.since_first);
+  const head = 'Lingering ' + (h.age_days != null ? h.age_days + (h.age_days === 1 ? ' day' : ' days') : 'for a time not recorded') + (since ? ' over ' + since : '');
+  const line = (text) => text ? '<div class="small">' + esc(text) + '</div>' : '';
+  return '<div class="shist"><div class="shh">' + esc(head) + '</div>' +
+    line([h.first_filed ? 'first noticed ' + h.first_filed : '', h.first_version ? 'in ' + h.first_version : ''].filter(Boolean).join(' ')) +
+    (rel ? line('Spans ' + [rel.from, rel.to].filter(Boolean).join(' to ') + (kindsText(rel) ? ': ' + kindsText(rel) : '') +
+      ((rel.finals_list || []).length ? ' (the finals: ' + rel.finals_list.join(', ') + ')' : '')) : '') +
+    (h.sightings != null || per.length ? line((h.sightings != null ? h.sightings + (h.sightings === 1 ? ' sighting' : ' sightings') : 'Sightings') +
+      (per.length ? ': ' + per.map(([v, n]) => v + ' ' + n).join(', ') : '') + (h.last_seen || h.last_version ? '; the last ' + [h.last_seen, h.last_version].filter(Boolean).join(' in ') : '')) : '') +
+    (act && act.commits != null ? line(act.commits + (act.commits === 1 ? ' commit' : ' commits') + ' on it' + (act.from || act.to ? ', ' + [act.from, act.to].filter(Boolean).join(' to ') : '')) : '') +
+    ((h.fixes || []).length ? '<ol class="slin" aria-label="The fix attempts, oldest first">' + h.fixes.map(x => '<li class="sl ' + (x.came_back ? 'sl-reopened' : 'sl-fixed') + '"><span class="slk">' +
+      (x.came_back ? 'fix, came back' : 'fix') + '</span> <span class="small">' + esc([x.stamp, x.version, x.stage].filter(Boolean).join(' \u00b7 ') || 'when not recorded') + '</span><br>' +
+      (x.commit ? (x.in_line === 'outside' ? '<span class="mid">' + esc(x.commit.slice(0, 10)) + '</span> <span class="small sinw">never in this code</span>' : commitHtml(x.commit, doc)) + ' ' : '') +
+      (x.entry ? 'on ' + link(x.entry) : '') + (x.came_back ? ' <strong>came back' + (x.came_back_in ? ' in ' + esc(x.came_back_in) : '') + '</strong>' : '') + '</li>').join('') + '</ol>'
+      : '<div class="small">No fix attempt recorded.</div>') + '</div>';
+}
+// a work item as the file gives it: its public line and its state (never a planning id, never a link)
+function workText(w) { return w.work + (w.state ? ' (' + w.state + ')' : ''); }
+// an entry's signals on its card: its last look, the time since and the finals, release candidates and dev snapshots
+// since (each apart), the finals without a look, the code it names (there, removed, never in this code), the commits
+// since, what affects it with the note that brings (NOTES: [{entry, note}]), and the WORK it belongs to
+function signalsHtml(s, link, work, notes) {
+  if (!s) return '';
+  const parts = [], code = s.code || {}, names = (c, w) => c && c.n ? c.n + ' ' + w + (c.names.length ? ' (' + c.names.join(', ') + ')' : '') : '';
+  if (s.last_look) parts.push('Last looked at ' + [s.last_look.date, s.last_look.version ? 'in ' + s.last_look.version : '', s.last_look.what ? '(' + s.last_look.what + ')' : ''].filter(Boolean).join(' '));
+  if (s.days_since_look != null || s.since_look) parts.push([s.days_since_look != null ? s.days_since_look + (s.days_since_look === 1 ? ' day' : ' days') + ' since' : 'Since then',
+    s.since_look ? kindsText(s.since_look) + (s.since_look.from || s.since_look.to ? ' (' + [s.since_look.from, s.since_look.to].filter(Boolean).join(' to ') + ')' : '') : ''].filter(Boolean).join(': '));
+  if (s.register_finals_without_look) parts.push(s.register_finals_without_look + (s.register_finals_without_look === 1 ? ' final' : ' finals') + ' without a look at it');
+  const c = [names(code.existing, 'there'), names(code.vanished, 'removed from this code'), names(code.outside_history, 'never in this code')].filter(Boolean);
+  if (c.length) parts.push('The code it names: ' + c.join('; '));
+  if (s.commits_since_look != null) parts.push(s.commits_since_look + (s.commits_since_look === 1 ? ' commit' : ' commits') + ' since the look');
+  const homes = (work || []).concat(s.work || []).map(w => esc(workText(w)));
+  const aff = (s.affected_by || []).map(x => /^[A-Z0-9][A-Z0-9-]*$/.test(x) ? link(x) : esc(x));
+  if (!parts.length && !homes.length && !aff.length) return '';
+  return '<div class="ssig"><h5>Signals</h5>' + parts.map(p => '<div>' + esc(p) + '</div>').join('') + (homes.length ? '<div>The work: ' + homes.join('; ') + '</div>' : '') +
+    (aff.length ? '<div>Affected by: ' + aff.join(', ') + '</div>' : '') + (notes || []).map(n => '<div class="small">' + esc('Affected by ' + n.entry + ': ' + n.note + '.') + '</div>').join('') + '</div>';
+}
+// code that went: when, why, where, how
+function goneHtml(g) {
+  if (!g) return '';
+  return '<div class="sgone"><h5>The code it names went</h5>' + [['when', 'When'], ['why', 'Why'], ['where', 'Where'], ['how', 'How']].filter(([k]) => g[k])
+    .map(([k, w]) => '<div><strong>' + w + ':</strong> ' + esc(g[k]) + '</div>').join('') + '</div>';
+}
+// the entries filed as the same fault as A's entry, that the review suggests folding into it (A keeps them): [[id, its
+// lineage]]
+function alsoFiledAs(doc, a) { return staleDuplicates(doc).filter(p => p[1] === a.id).map(p => [p[0], (p[2] || (doc.others || {})[p[0]] || {}).lineage || null]); }
+// one card: the entry (its verdict, id, title, status), the suggestion as a heading with its target linked, the
+// rationale with its evidence (his own verdict on it under it), the scores, the links, the nebula, the recommended note
+// as the tag buttons pre-lit (relit by him), the alternatives (one click each), Agree and Disagree, his answer.
+// CARD: what he set on it (the draft, the rationale's verdict and why, his words); CTX: {doc, tags, can (he may write),
+// kindOf, st (his answers), ticked (a Set), said (by id), status (the status tags' ids)}
+function cardHtml(c, card, ctx) {
+  const a = c.a, row = c.row, v = staleVerdict(ctx.doc, a.verdict), id = esc(a.id), d = card.draft, tags = ctx.tags || [];
+  const link = x => staleLink(x, ctx.kindOf), can = ctx.can && !!row && !finished(row), rat = rationaleOf(ctx.st, a);
+  const head = '<div class="sch">' + (ctx.can ? '<label class="stick" title="Tick it for a run of the stalemate hunter on the ticked ones"><input type="checkbox" data-stick="' + id + '"' +
+      (ctx.ticked && ctx.ticked.has(a.id) ? ' checked' : '') + '> <span class="sr">Tick ' + id + ' for a run</span></label>' : '') +
+    '<span class="smb smb-' + esc(a.verdict) + '" title="' + esc(v[3]) + '">' + esc(v[2]) + '<b>' + esc(a.lead[1]) + '</b></span> ' + link(a.id) +
+    (row ? ' <span class="stitle">' + esc(row.title) + '</span> <span>' + esc(row.status_text || row.status) + (row.area_text || row.area ? ' \u00b7 ' + esc(row.area_text || row.area) : '') + '</span>'
+      : a.title ? ' <span class="stitle">' + esc(a.title) + '</span>' : '') +
+    ' <span>assessed ' + esc(a.assessed) + (a.judged_by ? ' (' + esc(a.judged_by) + ')' : '') + '</span>' + affectedChip(a.affected_by, a.affected_notes) + '</div>' +
+    (a.hunted ? '<div class="shunt"><span class="gear" aria-hidden="true">' + GEAR + '</span> ' + esc(huntedText(a.hunted, row)) + '</div>' : '');
+  const rv = w => '<button type="button" data-srv="' + w + '" aria-pressed="' + (card.rv === w) + '">' + (w === 'agree' ? 'Agree' : 'Disagree') + '</button>';
+  const rationale = '<h5>Why</h5><div class="etext">' + paras(a.reasoning) + '</div>' + evidenceHtml(a.evidence, ctx.kindOf, ctx.doc) +
+    (can ? '<div class="srv" role="group" aria-label="Your verdict on the rationale">The rationale: ' + rv('agree') + rv('disagree') +
+      '<input data-swhy="' + id + '" maxlength="4000" placeholder="Why (optional)" aria-label="Why, on the rationale" value="' + esc(card.why) + '">' +
+      '<button type="button" data-sact="rationale" title="Save your verdict on the rationale alone, without answering the suggestion">Save the rationale answer alone</button></div>' : '') +
+    (rat && (!c.answer || rat.id !== c.answer.id) ? '<div class="sans">Your verdict on the rationale, ' + esc(rat.stamp) + ': ' + esc((rat.rationale_verdict === 'agree' ? 'agreed' : 'disagreed') +
+      (rat.rationale_why ? ': ' + rat.rationale_why : '')) + '</div>' : '');
+  const links = (a.links || []).length ? '<div class="slinks"><span class="small">Links:</span>' + a.links.map(l => (can ? '<button type="button" data-slink="' + esc(l.entry) + '" aria-pressed="' +
+      d.related_to.includes(l.entry) + '" title="' + esc('Add Related to ' + l.entry + ' to your note' + (l.reason ? ': ' + l.reason : '')) + '">Link with ' + esc(l.entry) + '</button>' : link(l.entry)) +
+    ' <span class="small">' + esc(l.relation || 'related') + (l.reason ? ' \u2014 ' + esc(l.reason) : '') + '</span>').join(' ') + '</div>' : '';
+  const neb = a.nebula && ctx.doc.nebulae && ctx.doc.nebulae[a.nebula] ? '<div class="small">Part of the nebula <button type="button" class="lnk" data-sneb="' + esc(a.nebula) + '">' +
+    esc(a.nebula + ': ' + ctx.doc.nebulae[a.nebula].title) + '</button></div>' : '';
+  // the Same as and Related to buttons name their entries once picked ("Same as ID", pre-lit on a duplicate suggestion)
+  const chipLabel = t => t.id === 'same-as' && d.same_as && d.tags.includes(t.id) ? 'Same as ' + d.same_as
+    : t.id === 'related-to' && d.related_to.length && d.tags.includes(t.id) ? 'Related to ' + d.related_to.join(', ') : t.label;
+  const chip = t => '<button type="button" class="tchip" data-stag="' + esc(t.id) + '" aria-pressed="' + d.tags.includes(t.id) + '" title="' + esc(t.description || '') + '">' + esc(chipLabel(t)) + '</button>';
+  const known = new Set(tags.map(t => t.id)), extra = d.tags.filter(t => !known.has(t));
+  const draft = '<div class="sdraft"><h5>' + (d.changed ? 'Your note (changed from the ' + esc(d.from.replace('-', ' ')) + ')' : d.from === 'recommended' ? 'The recommended note' : 'The note of ' + esc(d.from.replace('-', ' '))) +
+    ' <span class="small">' + esc(d.kind === 'request' ? 'a request' : 'a comment') + '</span></h5>' +
+    (can ? '<div class="skind" role="group" aria-label="The kind of note"><button type="button" data-skind="comment" aria-pressed="' + (d.kind === 'comment') + '">Comment</button>' +
+      '<button type="button" data-skind="request" aria-pressed="' + (d.kind === 'request') + '">Request</button>' + (d.changed || d.from !== 'recommended' ? ' <button type="button" class="lnk" data-sact="reset">Back to the recommended note</button>' : '') + '</div>' +
+      '<div class="tgs" role="group" aria-label="Tags">' + tags.map(chip).join('') + extra.map(t => '<span class="tchip" aria-pressed="true">' + esc(t) + '</span>').join('') + '</div>' +
+      (d.tags.includes('same-as') ? '<label class="spick">Same as <input data-ssame="' + id + '" list="stale-ids" maxlength="120" autocomplete="off" value="' + esc(d.same_as) + '" placeholder="the entry it is the same as"></label>' : '') +
+      (d.tags.includes('related-to') ? '<label class="spick">Related to <input data-srel="' + id + '" list="stale-ids" autocomplete="off" value="' + esc(d.related_to.join(', ')) + '" placeholder="the entries, by id, with commas between"></label>' : '') +
+      '<textarea data-stext="' + id + '" rows="3" aria-label="The text of the note">' + esc(d.text) + '</textarea>'
+      : tagsHtml(d.tags, [], tags) + (d.same_as ? '<div class="small">Same as ' + link(d.same_as) + '</div>' : '') + (d.text ? '<div class="etext">' + paras(d.text) + '</div>' : '')) +
+    (d.area ? '<div class="small">Area: ' + esc(d.area) + '</div>' : '') + (d.priority ? '<div class="small">Priority: ' + esc(d.priority) + '</div>' : '') + '</div>';
+  // a duplicate suggestion: the entry it keeps beside it (its id, title and status, linked), and the swap
+  const keeper = staleKeeper(a), krow = keeper && ctx.rowOf ? ctx.rowOf(keeper) : null;
+  const keep = keeper ? '<div class="skeep"><span class="small">The same as, and kept:</span> ' + link(keeper) + (krow ? ' <span class="stitle">' + esc(krow.title) + '</span> ' +
+      '<span class="st st-' + esc(krow.status) + '">' + esc(krow.status_text || krow.status) + '</span>' : '') +
+    (a.merge && a.merge.keeper === keeper && a.merge.reason ? ' <span class="small">' + esc(a.merge.reason) + '</span>' : '') + '</div>' : '';
+  const swap = keeper && can ? '<button type="button" class="salt" data-sswap="1" title="' + esc('Write it at once: the same fault, but keep ' + a.id + ' and fold ' + keeper + ' into it') + '">' +
+    esc('Keep this one instead') + '</button> <span class="small">' + esc(keeper + ' is folded into ' + a.id) + '</span>' : '';
+  const alts = (a.alternatives || []).length || swap ? '<div class="salts"><span class="small">Or instead (one click writes it):</span>' + swap + (a.alternatives || []).map((x, i) =>
+    (can ? '<button type="button" class="salt" data-salt="' + i + '" title="' + esc('Write this note at once: ' + (x.text || '')) + '">' + esc(draftWords(x, tags)) + '</button>'
+      : '<strong>' + esc(draftWords(x, tags)) + '</strong>') + (x.reason ? ' <span class="small">' + esc(x.reason) + '</span>' : '')).join(' ') + '</div>' : '';
+  const why = answerProblem(card, 'agree', ctx.status);
+  const big = can ? '<div class="sbigs"><button type="button" class="sbig sagree" data-sact="agree"' + (why ? ' title="' + esc(why) + '"' : ' title="Post the lit note (Enter on the card)"') + '>Agree</button>' +
+    '<button type="button" class="sbig sdis" data-sact="disagree" title="Disagree with the suggestion; your words below say why">Disagree</button>' +
+    '<input data-scomment="' + id + '" maxlength="20000" placeholder="Your words (optional; with Disagree: why)" aria-label="Your words" value="' + esc(card.comment) + '"></div>'
+    : row && finished(row) && ctx.can ? '<p class="small">The entry is ' + esc(row.status_text || row.status) + ' now: answer it in its entry panel.</p>' : '';
+  return '<article class="sc sc-' + esc(a.verdict) + (c.answer ? ' answered' : '') + '" tabindex="0" data-card="' + id + '" aria-labelledby="sc-h-' + id + '">' + head +
+    '<h4 class="sug" id="sc-h-' + id + '">' + suggestionHtml(a.action, link) + '</h4>' + keep + (c.answer ? answerBoxHtml(c.answer, tags) : '') +
+    rationale + scoreBarsHtml(a.scores, ctx.doc, a.lead[0]) + signalsHtml(a.signals, link, a.work, a.affected_notes) + goneHtml(a.gone) + lineageHtml(a.lineage, alsoFiledAs(ctx.doc, a), ctx.doc, link) + links + neb +
+    ((a.problems || []).length ? '<div class="small">' + esc(a.problems.join('; ')) + '</div>' : '') +
+    draft + alts + big + '<div class="small ssaid" role="status">' + esc((ctx.said || {})[a.id] || '') + '</div></article>';
+}
+// one nebula's card: its title, members (each with its verdict and suggestion, picked or not), the umbrella or the
+// proposed new item, the rationale, the scores, his answer for the whole cluster (rehome all, the picked ones, or
+// disagree); PICKED: the members he picked (a Set)
+function nebulaCardHtml(neb, picked, comment, ctx) {
+  const link = x => staleLink(x, ctx.kindOf), ans = nebulaAnswerOf(ctx.st, neb.id), nid = esc(neb.id), es = ctx.doc.entries || {};
+  const words = {'rehome-all': 'rehome every member', 'rehome-some': 'rehome the picked ones', disagree: 'disagreed'};
+  const u = neb.umbrella;
+  const under = u ? 'under ' + [u.entry ? link(u.entry) : '', u.work ? (u.entry ? 'and ' : '') + 'the work: <strong>' + esc(u.work) + '</strong>' : ''].filter(Boolean).join(' ') +
+      (u.state ? ' <span class="small">' + esc(u.state) + '</span>' : '')
+    : neb.proposed_item ? 'under a new item: <strong>' + esc(neb.proposed_item.title) + '</strong>' +
+    (neb.proposed_item.public ? ' <span class="small">' + esc(neb.proposed_item.public) + '</span>' : '') : 'under no item named yet';
+  return '<article class="sc snc" tabindex="0" data-ncard="' + nid + '" aria-labelledby="sn-h-' + nid + '"><div class="sch"><span class="mid">' + nid + '</span> <span>' + neb.members.length + ' members</span></div>' +
+    '<h4 class="sug" id="sn-h-' + nid + '">' + esc(neb.title) + '</h4>' + nebulaHistoryHtml(neb.history, ctx.doc, link) + '<div>Rehome ' + under + '</div>' + (ans ? '<div class="sans">Your answer, ' + esc(ans.stamp) + ' <span class="mid">' + esc(ans.id) + '</span>: ' +
+      esc(words[ans.answer] || ans.answer) + ((ans.members || []).length && ans.answer !== 'disagree' ? ' (' + ans.members.join(', ') + ')' : '') + (ans.comment ? '. ' + esc(ans.comment) : '') +
+      '<div class="small">' + (ans.review ? 'Answered ' + esc(ans.review.stamp) + ': ' + esc(OUTCOME_WORDS[ans.review.outcome] || ans.review.outcome) : 'Awaiting the reviewer.') + '</div></div>' : '') +
+    '<h5>Why</h5><div class="etext">' + paras(neb.rationale) + '</div>' + (Object.keys(neb.scores || {}).length ? scoreBarsHtml(neb.scores, ctx.doc, '') : '') +
+    '<h5>Members</h5><ul class="smem">' + neb.members.map(m => {
+      const a = es[m];
+      return '<li>' + (ctx.can ? '<input type="checkbox" data-nmem="' + esc(m) + '" data-neb="' + nid + '" aria-label="' + esc('Pick ' + m) + '"' + (picked.has(m) ? ' checked' : '') + '>' : '') +
+        (a ? '<span class="smb smb-' + esc(a.verdict) + '">' + esc(staleVerdict(ctx.doc, a.verdict)[1]) + '<b>' + esc(a.lead[1]) + '</b></span>' : '<span class="small">no assessment</span>') + ' ' + link(m) +
+        (a ? ' <span class="small">' + esc(suggestionText(a.action)) + '</span>' : '') + '</li>';
+    }).join('') + '</ul>' +
+    (ctx.can ? '<div class="nacts"><button type="button" class="sbig sagree" data-nact="rehome-all">Rehome all ' + neb.members.length + '</button>' +
+      '<button type="button" class="sbig" data-nact="rehome-some"' + (picked.size ? '' : ' disabled title="Pick the members first"') + '>Rehome the picked ones (' + picked.size + ')</button>' +
+      '<button type="button" class="sbig sdis" data-nact="disagree">Disagree</button><input data-ncomment="' + nid + '" maxlength="20000" placeholder="Your words (optional)" aria-label="Your words on the nebula" value="' +
+      esc(comment || '') + '"></div>' : '') + '<div class="small ssaid" role="status">' + esc((ctx.said || {})[neb.id] || '') + '</div></article>';
+}
+// the run of the stalemate hunter: the scope to ask for, the button, the state of the open run (or the newest), the
+// earlier ones; RS: state.json "stalemate" (his requests with the runs that took them up; null without the notes),
+// N: how many stale entries are not assessed yet, CAN: he may write; GIVEN: the file's own run records (newest first),
+// shown to everyone when RS is null
+function runBoxHtml(rs, scope, ticked, n, can, given) {
+  const runs = rs ? rs.runs || [] : given || [], now = rs && rs.open || runs[0] || null;
+  const state = '<span class="small srun-state srun-' + esc(now ? now.state : 'none') + '">' + esc(now ? (rs && rs.open ? '' : 'The last run: ') + runStateText(now) : runStateText(null)) + '</span>';
+  const earlier = runs.length > 1 ? '<details class="small"><summary>Earlier runs (' + (runs.length - 1) + ')</summary><ul>' + runs.filter(r => r !== now).map(r => '<li>' + esc(runStateText(r)) + '</li>').join('') + '</ul></details>' : '';
+  if (!can) return '<div class="srun">' + state + earlier + '</div>';
+  return '<div class="srun"><label for="s-scope">Run the stalemate hunter on</label> <select id="s-scope">' + STALE_SCOPES.map(([k, w]) => '<option value="' + k + '"' + (k === scope ? ' selected' : '') + '>' +
+      esc(w + (k === 'unassessed' ? ' (' + n + ')' : k === 'ticked' ? ' (' + ticked + ')' : '')) + '</option>').join('') + '</select>' +
+    '<button type="button" id="s-run" data-sact="run" title="' + esc(rs && rs.open ? 'A run is ' + rs.open.state + ' already: a click shows it' : 'Ask for a run: it is written as a note, and the stalemate hunter takes it from there') + '">Request a run</button>' +
+    state + earlier + '</div>';
+}
+// the head of the review: the rule that makes an entry stale, the file's counts, and when, on which version and from
+// which commit the file was made
+function staleHeadHtml(doc) {
+  const g = doc.generated || {}, r = doc.rule || {}, c = doc.counts || {};
+  const many = {merges: ['merge', 'merges'], links: ['link', 'links'], nebulae: ['nebula', 'nebulae']};
+  const plain = ['stale', 'judged', 'answered', 'to_judge', 'merges', 'links', 'nebulae'].filter(k => c[k] != null).map(k => c[k] + ' ' + (many[k] ? many[k][c[k] === 1 ? 0 : 1] : countWords(k)));
+  const by = (k, w) => c[k] && Object.keys(c[k]).length ? w + ': ' + Object.entries(c[k]).map(([x, n]) => n + ' ' + countWords(x)).join(', ') : '';
+  const aff = c.affected_by && Object.keys(c.affected_by).length ? 'Affected by: ' + Object.entries(c.affected_by).map(([x, n]) => x + ' (' + n + ')').join(', ') : '';
+  const made = [g.at ? 'Made ' + g.at : 'Made', g.by ? 'by ' + g.by : '', g.version ? 'on ' + g.version : '', g.commit ? 'at ' + g.commit.slice(0, 10) : ''].filter(Boolean).join(' ');
+  const last = (doc.runs || [])[0];
+  return '<div class="shead">' + (r.stale ? '<div><strong>Stale:</strong> ' + esc(r.stale) + (r.newest_final ? ' <span class="small">(the newest final: ' + esc(r.newest_final) + ')</span>' : '') + '</div>' : '') +
+    [plain.join(', '), by('by_verdict', 'By verdict'), by('by_suggestion', 'By suggestion'), aff].filter(Boolean).map(x => '<div>' + esc(x) + '</div>').join('') +
+    (last ? '<div><strong>The last run:</strong> ' + esc(runStateText(last).replace(/^Done /, '')) + '</div>' : '') +
+    '<div class="small">' + esc(made + '.') + '</div></div>';
+}
+// the entries the maintainer answered already: shown as answered (his status of it, what affects it), no button
+function answeredHtml(doc, ctx) {
+  const list = Object.values(doc.others || {}).filter(o => o.answered).sort((x, y) => x.id.localeCompare(y.id)), link = x => staleLink(x, ctx.kindOf);
+  if (!list.length) return '';
+  return '<section class="sc snc" aria-labelledby="sa-h"><h4 class="sug" id="sa-h">Answered by the maintainer <span class="small">' + list.length + '</span></h4>' +
+    '<p class="small">Not judged again; nothing to answer here.</p><ul class="smem">' + list.map(o => '<li><span class="smb smb-answered-by-maintainer">answered</span> ' + link(o.id) +
+      (o.title ? ' <span class="stitle">' + esc(o.title) + '</span>' : '') + (o.answered.status ? ' <span class="small">' + esc(o.answered.status) + '</span>' : '') + affectedChip(o.affected_by, o.affected_notes) +
+      (o.hunted ? '<div class="shunt">' + esc(huntedText(o.hunted, ctx.rowOf ? ctx.rowOf(o.id) : null)) + '</div>' : '') + '</li>').join('') +
+    '</ul></section>';
+}
+// the release record the file was made against: how many finals, release candidates and dev snapshots, every version
+// with its date and kind and whether the CHANGELOG and a release note name it, and the two gaps between them
+function releasesHtml(rel) {
+  if (!rel) return '<p class="small">The stalemate file has no release record.</p>';
+  const yes = b => b ? 'yes' : '<strong>no</strong>', gap = (list, w) => '<div><strong>' + esc(w) + ':</strong> ' + ((list || []).length ? esc(list.join(', ')) : 'none') + '</div>';
+  return '<section class="sc srel" aria-labelledby="sr-h"><h4 class="sug" id="sr-h">Release record <span class="small">' + esc(kindsText(rel)) + '</span></h4>' +
+    (rel.source ? '<div class="small">From ' + esc(rel.source) + '</div>' : '') +
+    gap(rel.changelog_without_note, 'In the CHANGELOG without a release note') + gap(rel.note_without_changelog_line, 'A release note without a CHANGELOG line') +
+    ((rel.versions || []).length ? '<table><thead><tr><th>Version</th><th>Date</th><th>Kind</th><th>In the CHANGELOG</th><th>Release note</th></tr></thead><tbody>' +
+      rel.versions.map(v => '<tr><td class="mid">' + esc(v.version) + '</td><td>' + esc(v.date || '') + '</td><td>' + esc(v.kind || '') + '</td><td>' + yes(v.in_changelog) + '</td><td>' + yes(v.has_note) + '</td></tr>').join('') +
+      '</tbody></table>' : '') + '</section>';
+}
+// the filters and sorts of the cards: each select names its key (data-sf); every option with its count
+function staleFiltersHtml(f, doc, rows, st) {
+  const all = staleCards(doc, rows, st, {answered: 'all'}), count = (k, v) => all.filter(c => k(c) === v).length;
+  const sel = (key, label, opts) => '<label>' + esc(label) + ' <select data-sf="' + key + '">' + opts.map(([v, w]) => '<option value="' + esc(v) + '"' + (f[key] === v ? ' selected' : '') + '>' + esc(w) + '</option>').join('') + '</select></label>';
+  const areas = Array.from(new Set(all.filter(c => c.row && c.row.area).map(c => c.row.area))).sort().map(x => [x, (all.find(c => c.row && c.row.area === x).row.area_text || x) + ' (' + count(c => c.row && c.row.area, x) + ')']);
+  const nebs = Object.keys(doc.nebulae || {}).sort().map(x => [x, x + ': ' + doc.nebulae[x].title + ' (' + count(c => c.a.nebula, x) + ')']);
+  const answered = all.filter(c => c.answer).length;
+  return '<div class="sfilt">' + sel('verdict', 'Verdict', [['', 'every verdict']].concat(((doc && doc.verdicts) || STALE_VERDICTS).map(v => [v[0], v[2] + ' (' + count(c => c.a.verdict, v[0]) + ')']))) +
+    sel('action', 'Suggestion', [['', 'every suggestion']].concat(STALE_ACTIONS.map(x => [x[0], x[1] + ' (' + count(c => c.a.action.kind, x[0]) + ')']))) +
+    sel('area', 'Area', [['', 'every area']].concat(areas)) + sel('nebula', 'Nebula', [['', 'any'], ['-', 'in no nebula']].concat(nebs)) +
+    sel('answered', 'Answered', [['unanswered', 'not yet (' + (all.length - answered) + ')'], ['answered', 'answered (' + answered + ')'], ['all', 'both (' + all.length + ')']]) +
+    sel('sort', 'Sort by', STALE_SORTS) + sel('group', 'Group by', STALE_GROUPS) + '</div>';
+}
+// the review's line beside its heading: how many assessments, how many he answered, when they were written, what was
+// left out
+function staleSummary(doc, rows, st) {
+  if (!doc || !doc.ok) return '';
+  const all = staleCards(doc, rows, st, {answered: 'all'}), answered = all.filter(c => c.answer).length, n = staleUnassessed(doc, rows).length;
+  const g = doc.generated || {};
+  return all.length + (all.length === 1 ? ' assessment' : ' assessments') + ', ' + answered + ' answered' + (g.at ? '; made ' + g.at : '') +
+    (g.version ? ' on ' + g.version : '') + (g.commit ? ' at ' + g.commit.slice(0, 10) : '') + (n ? '; ' + n + ' stale ' + (n === 1 ? 'entry' : 'entries') + ' not assessed yet' : '') +
+    (doc.left_out ? '; ' + doc.left_out + ' left out: ' + (doc.errors || []).slice(0, 2).join('; ') : '');
+}
+// the Duplicates group of the Nebulae tab: every pair the assessments suggest tying together (this entry, the same as
+// the one kept), with his answer on it and a way to its card
+function duplicatesHtml(doc, ctx) {
+  const pairs = staleDuplicates(doc), link = x => staleLink(x, ctx.kindOf);
+  return '<section class="sc snc sdup" aria-labelledby="sd-h"><h4 class="sug" id="sd-h">Duplicates <span class="small">' + pairs.length + (pairs.length === 1 ? ' pair' : ' pairs') + '</span></h4>' +
+    (pairs.length ? '<ul class="smem">' + pairs.map(([id, keeper, a, m]) => {
+      const ans = a ? answerOf(ctx.st, a) : null;
+      return '<li>' + (a ? '<span class="smb smb-' + esc(a.verdict) + '">' + esc(staleVerdict(ctx.doc, a.verdict)[1]) + '<b>' + esc(a.lead[1]) + '</b></span> ' : '') + link(id) + ' <span class="small">the same as</span> ' + link(keeper) +
+        ' <span class="small">(kept)</span>' + (m && m.reason ? ' <span class="small">' + esc(m.reason) + '</span>' : '') + (m && m.alternative ? ' <span class="small">' + esc('or: ' + m.alternative) + '</span>' : '') +
+        (ans ? ' <span class="small">' + esc('answered: ' + answerWords(ans, ctx.tags)) + '</span>' : '') +
+        (a ? ' <button type="button" class="lnk" data-scard="' + esc(id) + '">its card</button>' : '') + '</li>';
+    }).join('') + '</ul>' : '<p class="small">No duplicate pair in these assessments.</p>') + '</section>';
+}
+// the whole review: the tabs (the entries, the nebulae), the run, then the filters and the cards in their groups, or
+// the Duplicates group and the nebulae's cards; V: {tab, f, scope, ticked (a Set), picks {nebula: Set}, ncomment
+// {nebula: text}}; CTX as for cardHtml, with card(a): what he set on that card
+// THE HISTORY: what was done on the hunter's proposals (the file's "applied"), newest first: its id and its words
+const STALE_APPLIED = [['merged', 'merged into'], ['parked', 'parked'], ['check-added', 'a check step added'], ['check-passed-closed', 'check passed, closed'],
+  ['check-failed-kept', 'check failed, kept open'], ['rehomed', 'rehomed under'], ['linked', 'linked with'], ['closed-outdated', 'closed as outdated'], ['kept-stale', 'kept as stale']];
+function appliedFilters() { return {what: '', q: ''}; }
+function appliedKinds(doc) { return (doc && doc.applied_kinds) || STALE_APPLIED; }
+function appliedWord(doc, w) { return (appliedKinds(doc).find(x => x[0] === w) || [w, w || 'not said'])[1]; }
+// the rows of the history HF lets through: one kind of action (what), and an id, ticket or commit it names (q)
+function appliedRows(doc, hf) {
+  const q = String(hf.q || '').trim().toUpperCase();
+  return (doc.applied || []).filter(x => (!hf.what || x.what === hf.what) && (!q || [x.entry, x.target, x.ticket, x.commit].some(v => v && String(v).toUpperCase().includes(q))));
+}
+// what the hunter proposes now, by kind, in the suggestions' order: [[kind, its words, how many]] (the queue)
+const STALE_QUEUE_WORDS = {'merge-with': 'merge', 'close-outdated': 'close as outdated', 'close-fixed-after-check': 'close as fixed after a check',
+  'keep-stale': 'keep as stale', rehome: 'rehome', recheck: 'recheck', park: 'park'};
+function proposedCounts(doc) {
+  const n = {};
+  for (const a of Object.values(doc.entries || {})) n[a.action.kind] = (n[a.action.kind] || 0) + 1;
+  return STALE_ACTIONS.filter(x => n[x[0]]).map(x => [x[0], STALE_QUEUE_WORDS[x[0]] || x[1].toLowerCase(), n[x[0]]]);
+}
+// the History tab: every action taken on a proposal, newest first (when, version, entry, what was done, the ticket, the
+// commit, the decision, and the entry's status now); the queue of proposals by kind above it; "Nothing applied yet"
+// while the file has no row
+function appliedHtml(doc, hf, ctx) {
+  const all = doc.applied || [], list = appliedRows(doc, hf), link = x => staleLink(x, ctx.kindOf), seen = {};
+  const whole = x => { const k = ctx.kindOf(x); return k ? '<a class="mid" href="#entry=' + esc(k + '/' + x) + '">' + esc(x) + '</a>' : '<span class="mid">' + esc(x) + '</span>'; };   // the id on one line
+  for (const x of all) seen[x.what || ''] = (seen[x.what || ''] || 0) + 1;
+  const kinds = appliedKinds(doc).filter(k => seen[k[0]]).concat(Object.keys(seen).filter(w => w && !appliedKinds(doc).some(k => k[0] === w)).map(w => [w, w]));
+  const queue = proposedCounts(doc);
+  const head = '<section class="sc srel shis" aria-labelledby="sh-h"><h4 class="sug" id="sh-h">What was applied <span class="small">' + all.length + '</span></h4>' +
+    '<p class="small">Every action taken on a proposal of the stalemate hunter, newest first: when, in which version, on which entry, what was done, the ticket it made, ' +
+    'the commit that carried it and the decision. A proposal is not a fix: each row shows the entry\u2019s status now.</p>' +
+    '<div class="small">' + esc(queue.length ? 'Proposed now, by kind: ' + queue.map(([k, w, n]) => w + ' ' + n).join(' \u00b7 ') : 'No proposal in the file.') + '</div>';
+  if (!all.length) return head + '<p><strong>Nothing applied yet.</strong></p></section>';
+  const filt = '<div class="sfilt"><label>What was done <select data-hf="what"><option value="">every kind (' + all.length + ')</option>' + kinds.map(([k, w]) => '<option value="' + esc(k) + '"' +
+      (hf.what === k ? ' selected' : '') + '>' + esc(w + ' (' + seen[k] + ')') + '</option>').join('') + '</select></label>' +
+    '<label>Search <input type="search" data-hf="q" maxlength="120" value="' + esc(hf.q || '') + '" placeholder="an id, a ticket or a commit" aria-label="Search the history by id"></label></div>';
+  const tr = x => {
+    const now = ctx.rowOf ? ctx.rowOf(x.entry) : null;
+    const done = esc(appliedWord(doc, x.what)) + (x.target ? ' ' + (/^[A-Z0-9][A-Z0-9-]*$/.test(x.target) ? link(x.target) : esc(x.target)) : '') +
+      (x.note ? '<div class="small">' + esc(x.note) + '</div>' : '') + (x.proposal ? '<div class="small">The proposal: ' + esc(suggestionText(x.proposal)) + '</div>' : '');
+    const dec = x.decision ? esc(x.decision.status) + (x.decision.note && x.decision.note !== x.decision.status ? ' <span class="small">' + esc(x.decision.note) + '</span>' : '') +
+      (x.decision.asks ? ' <span class="mid">' + esc(x.decision.asks) + '</span>' : '') : '<span class="small">not recorded</span>';
+    return '<tr><td class="nw"' + (x.at ? ' title="' + esc(x.at) + '">' + esc(x.at.slice(0, 16).replace('T', ' ')) : '>not recorded') + '</td><td class="mid">' + esc(x.version || '') +
+      '</td><td class="nw">' + whole(x.entry) + '</td><td class="wd">' + done + '</td><td class="small tk">' +
+      esc(x.ticket || '') + '</td><td class="mid">' + esc(x.commit ? x.commit.slice(0, 10) : '') + '</td><td>' + dec + '</td><td>' +
+      (now ? '<span class="st st-' + esc(now.status) + '">' + esc(nowWord(now)) + '</span>' : '<span class="small">not in this table</span>') + '</td></tr>';
+  };
+  return head + filt + (list.length ? '<div class="tw"><table><thead><tr><th>When</th><th>Version</th><th>Entry</th><th>What was done</th><th>Ticket</th><th>Commit</th>' +
+    '<th>Decision</th><th>The entry now</th></tr></thead><tbody>' + list.map(tr).join('') + '</tbody></table></div>' : '<p class="small">No row matches what is chosen.</p>') + '</section>';
+}
+function staleBodyHtml(doc, rows, v, ctx) {
+  const cards = staleCards(doc, rows, ctx.st, v.f), nebs = Object.values(doc.nebulae || {});
+  const tab = (k, w) => '<button type="button" data-stab="' + k + '" aria-pressed="' + (v.tab === k) + '">' + w + '</button>';
+  const ids = (rows || []).map(x => '<option value="' + esc(x.id) + '">' + esc(String(x.title || '').slice(0, 80)) + '</option>').join('');
+  return staleHeadHtml(doc) + '<div class="stabs" role="group" aria-label="The review">' + tab('entries', 'Entries (' + Object.keys(doc.entries || {}).length + ')') + tab('nebulae', 'Nebulae (' + nebs.length + ')') +
+    tab('history', 'History (' + (doc.applied || []).length + ')') + tab('releases', 'Release record') + '</div>' +
+    runBoxHtml(ctx.st, v.scope, v.ticked.size, staleUnassessed(doc, rows).length, ctx.can, doc.runs) +
+    (v.tab === 'history' ? appliedHtml(doc, v.hf || appliedFilters(), ctx) : v.tab === 'releases' ? releasesHtml(doc.releases) : v.tab === 'nebulae' ? duplicatesHtml(doc, ctx) +
+      (nebs.length ? nebs.map(n => nebulaCardHtml(n, v.picks[n.id] || new Set(), v.ncomment[n.id], ctx)).join('') : '<p class="small">No nebula in these assessments.</p>')
+      : staleFiltersHtml(v.f, doc, rows, ctx.st) + (cards.length ? staleGroups(cards, doc, v.f.group).map(([k, label, list]) => (label ? '<h4 class="sgrp">' + esc(label) + '<span class="small">' + list.length + '</span></h4>' : '') +
+        list.map(c => cardHtml(c, ctx.card(c.a), ctx)).join('')).join('')
+        : '<p class="small">' + (v.f.answered === 'unanswered' && Object.keys(doc.entries || {}).length ? 'Every card that matches is answered. "Answered" above shows them.' : 'No card matches what is chosen.') + '</p>') +
+      answeredHtml(doc, ctx)) +
+    (ctx.can ? '<datalist id="stale-ids">' + ids + '</datalist>' : '');
+}
 // ---- end of the page's own text ----
 const $ = id => document.getElementById(id);
 const THEME = new URLSearchParams(location.search).get('theme');
@@ -1827,6 +2608,8 @@ function draw() {
   $('file-new').hidden = !(N.state && N.state.can_write);
   $('file-new').title = 'File a new issue: a bug, a regression, a TODO, a comment or a question' +
     (fs && fs.count ? ' (' + fs.count + ' filed from here' + (fs.awaiting ? ', ' + fs.awaiting + ' awaiting an answer' : '') + ')' : '');
+  $('stale-open').hidden = !S.r.stale;                                     // the gear: only where the server has the review
+  if (S.r.stale) $('stale-open').title = 'The stalemate review: ' + staleSummary(S.r.stale, S.rows, staleSt());
   if (!S.bugs) return;
   S.r.now = Date.now();
   $('status').textContent = statusLine();
@@ -1838,11 +2621,11 @@ function draw() {
   if (focused.status) refocus($('quick'), '[data-status="' + focused.status + '"]');
   if (focused.quick) refocus($('quick'), '[data-quick="' + focused.quick + '"]');
   const keys = shownColumns(S.st, hasTodo()), shown = visible(S.rows, S.st, S.r);
-  $('head').innerHTML = headHtml(keys, S.st.sort);
+  $('head').innerHTML = headHtml(keys, S.st.sort, !!S.r.stale);
   $('table').style.setProperty('--idn', idWidth(shown.slice(0, S.limit).map(x => x.id)));
   if (focused.chip) refocus($('head'), '[data-chip="' + focused.chip + '"][data-rank="' + focused.rank + '"]');
   $('rows').innerHTML = shown.length ? rowsHtml(shown, keys, S.r, S.pages, S.st.sort, S.limit)
-    : '<tr><td colspan="' + (keys.length + 1) + '">Nothing matches what is chosen to show. The status chips above the table, or Reset to default (the eye button), show more.</td></tr>';
+    : '<tr><td colspan="' + (keys.length + (S.r.stale ? 2 : 1)) + '">Nothing matches what is chosen to show. The status chips above the table, or Reset to default (the eye button), show more.</td></tr>';
   if (focused.copy) refocus($('rows'), '[data-copy="' + focused.copy + '"]');
   if (focused.open) refocus($('rows'), '[data-open="' + focused.open + '"]');
   $('active').textContent = noteFilterWords(summary(shown.length, S.rows.length, S.st, S.r, S.areas, chips), S.st.filters, S.r.tags, closedN);
@@ -1869,6 +2652,7 @@ async function copyText(text) {
 }
 $('eye').innerHTML = ICONS.eye;
 $('file-new').innerHTML = ICONS.file;
+$('stale-open').innerHTML = '<span class="gear" aria-hidden="true">' + GEAR + '</span><span>Stalemate review</span>';
 // THE ENTRY PANEL: opened by a row's eye or by the address (#entry=KIND/ID), closed by its x, Esc, a click beside it
 // or Back; the focus goes back to the eye it was opened from
 const E = {ref: null, doc: null, from: null, asked: 0};
@@ -1944,7 +2728,7 @@ function drawNotes(focus) {
 // THE ACTION BEING ASKED on the open entry (N.ask, whose ref is the entry's): a priority, "the same as", the closing,
 // a suggestion, or a mention for the comment box; null when none
 function askOf() { return N.ask && N.ask.ref === E.ref ? N.ask : null; }
-function foundFor(ask) { return ask && (ask.kind === 'dup' && !ask.of || ask.kind === 'mention') ? entrySearch(S.rows, ask.q, E.doc && E.doc.id, 20) : []; }
+function foundFor(ask) { return ask && ((ask.kind === 'dup' || ask.kind === 'link') && !ask.of || ask.kind === 'mention') ? entrySearch(S.rows, ask.q, E.doc && E.doc.id, 20) : []; }
 function askFor(a, focus) { N.ask = a ? Object.assign({ref: E.ref}, a) : null; N.flagAsk = null; N.said = ''; drawNotes(focus); }
 function readAsk(a) {
   const why = document.getElementById('n-awhy'), to = document.getElementById('n-ato');
@@ -1953,14 +2737,15 @@ function readAsk(a) {
 }
 // on a finished entry the warning comes first: its "anyway" button and what it says, by the kind sent
 const ANYWAY = {flag: ['Flag it anyway', 'The flag is kept with that said.'], priority: ['Propose it anyway', 'The proposal is kept with that said.'],
-  duplicate: ['Mark it anyway', 'The mark is kept with that said.'], suggestion: ['Suggest it anyway', 'The suggestion is kept with that said.']};
+  duplicate: ['Mark it anyway', 'The mark is kept with that said.'], suggestion: ['Suggest it anyway', 'The suggestion is kept with that said.'],
+  link: ['Link them anyway', 'The link is kept with that said.']};
 function sendAsk() {
   const a = askOf();
   if (!a || !E.doc || a.kind === 'mention') return;
   readAsk(a);
   const need = actNeeds(a);
-  if (need) { a.hint = need; return drawNotes(a.kind === 'suggest' && !String(a.to || '').trim() ? 'n-ato' : a.kind === 'dup' && !a.of ? 'n-aq' : 'n-awhy'); }
-  const body = actPayload(E.doc, a, N.state && N.state.tags), any = ANYWAY[body.kind];
+  if (need) { a.hint = need; return drawNotes(a.kind === 'suggest' && !String(a.to || '').trim() ? 'n-ato' : (a.kind === 'dup' || a.kind === 'link') && !a.of ? 'n-aq' : 'n-awhy'); }
+  const body = actPayload(E.doc, a, N.state && N.state.tags), any = ANYWAY[a.kind === 'link' ? 'link' : body.kind];
   const warn = any && !N.confirmed.has(E.ref) && finishedWarning(rowOf(E.ref));
   if (warn) return showWarn(warn, {label: any[0], why: any[1], run: () => sendAct(body)});
   return sendAct(body);
@@ -1969,7 +2754,7 @@ function sendAsk() {
 function pickEntry(id) {
   const a = askOf(), row = S.rows.find(x => x.id === id);
   if (!a) return;
-  if (a.kind === 'dup') { a.of = id; a.title = row ? row.title : ''; a.hint = ''; return drawNotes('n-awhy'); }
+  if (a.kind === 'dup' || a.kind === 'link') { a.of = id; a.title = row ? row.title : ''; a.hint = ''; return drawNotes('n-awhy'); }
   if (a.kind !== 'mention') return;
   const d = draftOf(E.ref), m = insertMention(d.text, a.at, id);
   d.text = m.text; keepDrafts(); N.ask = null; N.stage = 'edit';
@@ -1985,6 +2770,7 @@ function askAct(what) {
   if (a && a.kind === what) return askFor(null);                       // its button again: the question taken back
   if (what === 'mention') return askFor({kind: 'mention', q: '', at: N.caret && N.caret.ref === E.ref ? N.caret.at : null}, 'n-aq');
   if (what === 'dup') return askFor({kind: 'dup', q: '', of: null}, 'n-aq');
+  if (what === 'link') return askFor({kind: 'link', q: '', of: null}, 'n-aq');
   if (what === 'accept' || what === 'reject') return askFor({kind: what}, 'n-awhy');
 }
 // the open entry's notes from the server; QUIET (an answer came in): the drawn ones stay until the new ones are here
@@ -2128,6 +2914,9 @@ async function boxAct(what) {
   }
 }
 $('entry-cols').addEventListener('click', async e => {
+  // the entry's stalemate-hunted line: its card in the review (the entry closes; the review comes up at the card)
+  const sm = e.target && e.target.closest && e.target.closest('[data-stale]');
+  if (sm && S.r.stale) { closeEntry(); return openStale(sm.dataset.stale); }
   if (!E.doc || !N.state || !e.target.closest) return;
   const t = e.target, ref = E.ref, d = draftOf(ref);
   const nb = t.closest('[data-nb]');
@@ -2407,11 +3196,213 @@ function closeEntry() {
   $('nwarn').hidden = true;
   $('entry').hidden = true; E.asked++;
   if (entryParse(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  if (staleShown()) { staleFocus(); return; }               // opened from a card: back to the card
   const back = E.from && $('rows').querySelector('[data-open="' + E.from + '"]');
   if (back) back.focus();
 }
 function route() { const e = entryParse(location.hash); if (e) openEntry(e); else closeEntry(); }
 window.addEventListener('hashchange', route);
+// THE STALEMATE REVIEW on the page: its document (/tracker/stalemate.json, only where bugs.json says the server has it),
+// the tab, the filters, what he set on each card (in this page only), the ticks for a run, the nebulae's picks, what was
+// said last on each card; his answers and the runs come with the notes' state (state.json "stalemate")
+const R = {doc: null, tab: 'entries', f: staleFilters(), hf: appliedFilters(), cards: {}, ticked: new Set(), picks: {}, ncomment: {}, scope: 'unassessed', said: {}, busy: false,
+  from: null, at: null};
+function staleShown() { return !$('stale').hidden; }
+function staleSt() { return N.state && N.state.can_write ? N.state.stalemate || null : null; }
+function staleStatusTags() { return (N.state && N.state.tags || []).filter(t => t.status).map(t => t.id); }
+// what he set on the card of assessment A, made again from the recommended note when the hunter assessed it anew
+function cardOf(a) {
+  const c = R.cards[a.id];
+  if (c && c.assessed === a.assessed) return c;
+  return (R.cards[a.id] = {assessed: a.assessed, draft: staleDraft(a, 'recommended'), rv: null, why: '', comment: ''});
+}
+// his answers can be written: the notes are there and this browser may write them (never from the public file alone)
+function staleCan() { return !!(N.state && N.state.can_write); }
+function staleCtx() {
+  const rows = new Map(S.rows.map(x => [x.id, x]));
+  return {doc: R.doc, tags: N.state && N.state.tags || null, can: staleCan(), kindOf: id => (rows.get(id) || {}).kind || null, rowOf: id => rows.get(id) || null,
+    st: staleSt(), ticked: R.ticked, said: R.said, status: staleStatusTags(), card: cardOf};
+}
+// the card (or the nebula's card) R.at names, or the first one, gets the focus
+function staleFocus() {
+  const body = $('stale-body');
+  const el = R.at && body.querySelector(R.at) || body.querySelector('[data-card],[data-ncard]');
+  if (el && el.focus) el.focus();
+}
+function drawStale(focus) {
+  if (!staleShown()) return;
+  const doc = R.doc;
+  if (!doc || !doc.ok) {
+    $('stale-sum').textContent = '';
+    $('stale-body').innerHTML = '<p>' + esc(doc ? 'The assessments cannot be shown: ' + doc.error + '.' : 'Loading...') + '</p>';
+    return;
+  }
+  $('stale-sum').textContent = staleSummary(doc, S.rows, staleSt());
+  $('stale-body').innerHTML = staleBodyHtml(doc, S.rows, R, staleCtx());
+  if (focus) { R.at = focus; staleFocus(); }
+}
+// opened by the gear button, or by a badge of the table at that entry's card (every card shown then)
+function openStale(id) {
+  if (!S.r.stale) return;
+  R.from = document.activeElement;
+  $('stale').hidden = false;
+  if (id) { R.tab = 'entries'; R.f = Object.assign(staleFilters(), {answered: 'all', group: R.f.group, sort: R.f.sort}); }
+  drawStale(id ? '[data-card="' + id + '"]' : null);
+  if (!id) { R.at = null; $('stale-x').focus(); }
+}
+function closeStale() {
+  if (!staleShown()) return;
+  $('stale').hidden = true;
+  if (R.from && R.from.focus) R.from.focus();
+}
+async function stalePost(body) {
+  let r = null, out;
+  try {
+    r = await fetch('/tracker/notes/add', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Tracker-Token': N.state && N.state.token || ''}, body: JSON.stringify(body)});
+    out = await r.json();
+  } catch (_) { out = {ok: false, error: 'the Toolkit server does not answer'}; }
+  if (!out.ok && r && r.status === 403) await notesState();
+  return out;
+}
+// his answer on the card of entry ID: 'agree' (the lit note), 'disagree', 'rationale' (that alone) or ALT (the
+// alternative's index, written at once); NEXT: the next card gets the focus (Enter on a card)
+async function staleAnswer(id, what, alt, next) {
+  const a = R.doc && R.doc.entries && R.doc.entries[id];
+  if (!a || R.busy || !staleCan()) return;
+  const row = S.rows.find(x => x.id === id) || null, card = cardOf(a);
+  const use = alt == null ? card : Object.assign({}, card, {draft: alt === 'swap' ? staleSwap(a) : staleDraft(a, 'alternative-' + (alt + 1))});
+  const verdict = what === 'rationale' ? null : what === 'disagree' ? 'disagree' : 'agree';
+  const why = answerProblem(use, verdict, staleStatusTags());
+  if (why) { R.said[id] = why; return drawStale('[data-card="' + id + '"]'); }
+  const before = staleCards(R.doc, S.rows, staleSt(), R.f).map(c => c.a.id), at = before.indexOf(id);
+  R.busy = true; R.said[id] = 'Sending...'; drawStale('[data-card="' + id + '"]');
+  const out = await stalePost(answerPayload(a, row, use, verdict));
+  R.busy = false;
+  if (!out.ok) { R.said[id] = 'Not saved: ' + out.error + '.'; return drawStale('[data-card="' + id + '"]'); }
+  R.said[id] = 'Saved as ' + out.note.id + ', ' + out.note.stamp + '. It waits for the reviewer.';
+  if (verdict) { card.comment = ''; } else { card.why = ''; card.rv = null; }
+  await notesState(); draw();
+  const after = staleCards(R.doc, S.rows, staleSt(), R.f).map(c => c.a.id);
+  const go = next || !after.includes(id) ? after.find((x, i) => i >= 0 && before.indexOf(x) > at) || after[Math.min(at, after.length - 1)] : id;
+  drawStale(go ? '[data-card="' + go + '"]' : null);
+}
+async function staleNebula(nid, answer) {
+  const neb = R.doc && R.doc.nebulae && R.doc.nebulae[nid];
+  if (!neb || R.busy || !staleCan()) return;
+  const picked = Array.from(R.picks[nid] || []);
+  if (answer === 'rehome-some' && !picked.length) { R.said[nid] = 'Pick the members first.'; return drawStale('[data-ncard="' + nid + '"]'); }
+  R.busy = true;
+  const out = await stalePost(nebulaPayload(neb, answer, picked, R.ncomment[nid]));
+  R.busy = false;
+  R.said[nid] = out.ok ? 'Saved as ' + out.note.id + ', ' + out.note.stamp + '. It waits for the reviewer.' : 'Not saved: ' + out.error + '.';
+  if (out.ok) { R.ncomment[nid] = ''; await notesState(); draw(); }
+  drawStale('[data-ncard="' + nid + '"]');
+}
+// a run of the stalemate hunter: one at a time (while one is requested or running, the click shows that one)
+async function staleRun() {
+  const rs = staleSt();
+  if (R.busy || !staleCan()) return;
+  if (rs && rs.open) { R.said.run = 'A run is ' + rs.open.state + ' already: ' + runStateText(rs.open); return drawStaleRun(); }
+  const ticked = Array.from(R.ticked);
+  if (R.scope === 'ticked' && !ticked.length) { R.said.run = 'Tick the cards to run on first.'; return drawStaleRun(); }
+  R.busy = true;
+  const out = await stalePost(runPayload(R.scope, ticked));
+  R.busy = false;
+  R.said.run = out.ok ? 'Requested as ' + out.note.id + ', ' + out.note.stamp + '.' : 'Not requested: ' + out.error + '.';
+  if (out.ok && R.scope === 'ticked') R.ticked = new Set();
+  await notesState(); draw(); drawStaleRun();
+}
+function drawStaleRun() {
+  drawStale('#s-run');
+  const st = $('stale-body').querySelector('.srun-state');
+  if (st && R.said.run) st.textContent = R.said.run + ' ' + st.textContent;
+}
+$('stale-open').addEventListener('click', () => openStale(null));
+$('stale-x').addEventListener('click', closeStale);
+$('stale').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.sclose) return closeStale();
+  if (!t.closest) return;
+  const tab = t.closest('[data-stab]');
+  if (tab) { R.tab = tab.dataset.stab; return drawStale('[data-stab="' + R.tab + '"]'); }
+  const nb = t.closest('[data-sneb]');
+  if (nb) { R.tab = 'nebulae'; return drawStale('[data-ncard="' + nb.dataset.sneb + '"]'); }
+  if (t.closest('[data-sact="run"]')) return staleRun();
+  const ncard = t.closest('[data-ncard]'), nact = t.closest('[data-nact]');
+  if (ncard && nact && !nact.disabled) return staleNebula(ncard.dataset.ncard, nact.dataset.nact);
+  const go = t.closest('[data-scard]');                       // a pair of the Duplicates group: its card
+  if (go) { R.tab = 'entries'; R.f = Object.assign(staleFilters(), {answered: 'all', group: R.f.group, sort: R.f.sort}); return drawStale('[data-card="' + go.dataset.scard + '"]'); }
+  const el = t.closest('[data-card]');
+  if (!el) return;
+  const id = el.dataset.card, a = R.doc && R.doc.entries && R.doc.entries[id];
+  if (!a) return;
+  const card = cardOf(a), d = card.draft, at = sel => drawStale('[data-card="' + id + '"] ' + sel);
+  const act = t.closest('[data-sact]'), alt = t.closest('[data-salt]');
+  if (t.closest('[data-sswap]')) return staleAnswer(id, 'agree', 'swap');
+  if (alt) return staleAnswer(id, 'agree', Number(alt.dataset.salt));
+  if (act && act.dataset.sact === 'reset') { card.draft = staleDraft(a, 'recommended'); return at('[data-sact="agree"]'); }
+  if (act) return staleAnswer(id, act.dataset.sact);
+  const tag = t.closest('[data-stag]');
+  if (tag) {
+    const k = tag.dataset.stag;
+    d.tags = d.tags.includes(k) ? d.tags.filter(x => x !== k) : d.tags.concat([k]); d.changed = true;
+    if (k === 'related-to' && !d.tags.includes(k)) d.related_to = [];
+    return at('[data-stag="' + k + '"]');
+  }
+  const kind = t.closest('[data-skind]');
+  if (kind) { d.kind = kind.dataset.skind; d.changed = true; return at('[data-skind="' + d.kind + '"]'); }
+  const rv = t.closest('[data-srv]');
+  if (rv) { card.rv = card.rv === rv.dataset.srv ? null : rv.dataset.srv; return at('[data-srv="' + rv.dataset.srv + '"]'); }
+  const ln = t.closest('[data-slink]');
+  if (ln) {
+    const x = ln.dataset.slink;
+    d.related_to = d.related_to.includes(x) ? d.related_to.filter(y => y !== x) : d.related_to.concat([x]); d.changed = true;
+    if (d.related_to.length && !d.tags.includes('related-to')) d.tags = d.tags.concat(['related-to']);
+    if (!d.related_to.length) d.tags = d.tags.filter(y => y !== 'related-to');
+    return at('[data-slink="' + x + '"]');
+  }
+});
+$('stale').addEventListener('input', e => {
+  const t = e.target, ds = t.dataset || {};
+  if (ds.hf === 'q') {                                        // the history's search: the caret stays at its end
+    R.hf.q = t.value; drawStale('[data-hf="q"]');
+    const el = $('stale-body').querySelector('[data-hf="q"]');
+    if (el && el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length);
+    return;
+  }
+  const a = R.doc && R.doc.entries && R.doc.entries[ds.stext || ds.swhy || ds.scomment || ds.ssame || ds.srel];
+  if (ds.ncomment) { R.ncomment[ds.ncomment] = t.value; return; }
+  if (!a) return;
+  const card = cardOf(a);
+  if (ds.stext) { card.draft.text = t.value; card.draft.changed = true; }
+  else if (ds.swhy) card.why = t.value;
+  else if (ds.scomment) card.comment = t.value;
+  else if (ds.ssame) { card.draft.same_as = t.value.trim().toUpperCase(); card.draft.changed = true; }
+  else if (ds.srel) { card.draft.related_to = Array.from(new Set(t.value.toUpperCase().split(/[\s,;]+/).filter(Boolean))); card.draft.changed = true; }
+});
+$('stale').addEventListener('change', e => {
+  const t = e.target, ds = t.dataset || {};
+  if (ds.stick) { if (t.checked) R.ticked.add(ds.stick); else R.ticked.delete(ds.stick); return drawStale('[data-stick="' + ds.stick + '"]'); }
+  if (ds.nmem) { const s = R.picks[ds.neb] || (R.picks[ds.neb] = new Set()); if (t.checked) s.add(ds.nmem); else s.delete(ds.nmem); return drawStale('[data-nmem="' + ds.nmem + '"]'); }
+  if (ds.sf) { R.f[ds.sf] = t.value; return drawStale('[data-sf="' + ds.sf + '"]'); }
+  if (ds.hf === 'what') { R.hf.what = t.value; return drawStale('[data-hf="what"]'); }
+  if (t.id === 's-scope') { R.scope = t.value; return drawStale('#s-scope'); }
+});
+// in the review: Esc closes it; Enter on a card (the card itself in focus) agrees with its lit note and the next card
+// comes up; Tab stays inside
+$('stale').addEventListener('keydown', e => {
+  const t = e.target;
+  if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); return closeStale(); }
+  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && t && t.dataset && t.dataset.card && !t.closest('button,input,textarea,select')) {
+    e.preventDefault(); return staleAnswer(t.dataset.card, 'agree', null, true);
+  }
+  if (e.key !== 'Tab') return;
+  const all = Array.from($('stale').querySelectorAll('button:not([disabled]), a[href], summary, textarea, input, select, [tabindex="0"]')).filter(x => x.offsetParent !== null);
+  if (!all.length) return;
+  const first = all[0], last = all[all.length - 1];
+  if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+  else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+});
 function saveBytes(name, bytes, type) {
   const url = URL.createObjectURL(new Blob([bytes], {type})), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -2442,6 +3433,8 @@ $('entry').addEventListener('keydown', e => {
   else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
 });
 $('rows').addEventListener('click', async e => {
+  const sm = e.target.closest('[data-stale]');                // a badge of the gear column: its card in the review
+  if (sm) return openStale(sm.dataset.stale);
   const o = e.target.closest('[data-open]');
   if (o) {
     E.from = o.dataset.open; N.wrench = !!o.dataset.wrench; N.toNotes = !!(o.dataset.wrench || o.dataset.notes);
@@ -2505,6 +3498,7 @@ document.addEventListener('keydown', e => {
   if (!$('nwarn').hidden) { hideWarn(); return; }
   if (fileShown()) { closeFile(); return; }
   if (entryShown()) { closeEntry(); return; }
+  if (staleShown()) { closeStale(); return; }
   if (!$('panel').hidden) { openPanel(false); $('eye').focus(); }
 });
 document.addEventListener('mousedown', e => { if (!$('panel').hidden && !$('panel').contains(e.target) && !$('eye').contains(e.target)) openPanel(false); });
@@ -2516,9 +3510,16 @@ async function refresh() {
   if (bugs.todo) { try { [todo] = await ask('/tracker/todo.json'); } catch (_) { todo = {ok: false, error: 'the server does not answer'}; } }
   const key = tag + '|' + bugs.today + '|' + (todo ? (todo.ok ? todo.written + ':' + todo.count : todo.error) : '');
   if (key !== S.key) { S.key = key; take(bugs, todo); }
+  const was = staleKey(R.doc);
+  if (bugs.stalemate) { try { [R.doc] = await ask('/tracker/stalemate.json'); } catch (_) { R.doc = {ok: false, error: 'the Toolkit server does not answer'}; } }
+  else R.doc = null;                                    // the stalemate review: its column, button and cards only with it
+  S.r.stale = R.doc && R.doc.ok ? R.doc : null;
+  const answers = staleSt() ? JSON.stringify(staleSt()) : '';
   await notesState();                                   // the maintainer's notes: their badges and tags on the rows
   draw();                                               // the same rows too: the ages move on
   if (threadMoved()) loadThread(true);                  // an answer came in on the open entry: its notes again
+  const typing = document.activeElement && $('stale').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName || '');
+  if (staleShown() && !typing && !R.busy && (was !== staleKey(R.doc) || answers !== (staleSt() ? JSON.stringify(staleSt()) : ''))) drawStale();
 }
 (async () => {
   draw();

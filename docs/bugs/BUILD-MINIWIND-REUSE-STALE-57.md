@@ -1,12 +1,21 @@
 # BUILD-MINIWIND-REUSE-STALE-57: The MiniWind build launcher reused the v0.0.53 final run instead of the newest passed run
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.70-dev5 at 2026-11-29 19:00 +0200: A MiniWind build without a named reuse run stopped at its check: the launcher's default reuse run no longer existed, so the default still has to be moved by hand.
+- Reported with v0.0.76-dev4 at 2026-12-24 09:56 +0200: Still true on the v0.0.76-dev4 line: the small test world build reuses the units of a single run written into its settings by hand in November (a v0.0.67-dev1 run) and never moves to the line's latest passed run.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 29 November 2026 17:00 UTC, in v0.0.70-dev5, a report |
-| Status reason | Not seen or checked since v0.0.70-dev5 (5 releases); the last look: a sighting, 29 November 2026. |
+| Status | Open, since 30 October 2026, in v0.0.56 |
+| Last checked | 24 December 2026 07:56 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | The project's MiniWind build launcher: its default reuse source |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-30 | v0.0.56 | noticed | source | - | - | - | maintainer | - |
 | 2026-10-31 | v0.0.57 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-29 19:00 +0200 | v0.0.70-dev5 | seen again | - | - | - | - | - | A MiniWind build without a named reuse run stopped at its check: the launcher's default reuse run no longer existed, so the default still has to be moved by hand. |
+| 2026-12-24 09:56 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Still true on the v0.0.76-dev4 line: the small test world build reuses the units of a single run written into its settings by hand in November (a v0.0.67-dev1 run) and never moves to the line's latest passed run. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-30: reported in v0.0.56
 - 2026-11-29 19:00 +0200: seen again in v0.0.70-dev5: A MiniWind build without a named reuse run stopped at its check: the launcher's default reuse run no longer existed, so the default still has to be moved by hand.
+- 2026-12-24 09:56 +0200: seen again in v0.0.76-dev4: Still true on the v0.0.76-dev4 line: the small test world build reuses the units of a single run written into its settings by hand in November (a v0.0.67-dev1 run) and never moves to the line's latest passed run.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -178,6 +198,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [MESH-TABLE-SECOND-LAYER-REKEY-67](MESH-TABLE-SECOND-LAYER-REKEY-67.md): A row of a second expansion in a measured mesh table would re-key every unit recorded with the first expansion's rows
 - [MWAD-WALK-ORDER-35](MWAD-WALK-ORDER-35.md): Input check results depend on directory listing order
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
+- [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit

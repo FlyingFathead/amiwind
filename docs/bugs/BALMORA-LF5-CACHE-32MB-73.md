@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 12 December 2026, in v0.0.73-dev6 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 12 December 2026 15:29 UTC, in v0.0.73-dev5, a report |
-| Status reason | The fix shipped in v0.0.73-dev6 (2a78e1693, build 2026_12_12_v0.0.73-dev6_full-v0.0.73-dev6_2a78e16), 12 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.73-dev5 (3 releases); the last look: a sighting, 12 December 2026. Its last fix step: shipped, v0.0.73-dev6 (2a78e1693, build 2026_12_12_v0.0.73-dev6_full-v0.0.73-dev6_2a78e16), 12 December 2026. |
 | Filed | By the developer, on 12 December 2026 at 15:09 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | Balmora, outside, on arrival by teleport after two earlier visits in the same session (no HUD in the picture: it shows the message box) |

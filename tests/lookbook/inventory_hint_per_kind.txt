@@ -1,28 +1,61 @@
-# Look book page INVENTORY-HINT-PER-KIND (tests/lookbook/pages.json; a draft): the inventory's key line per item kind
-# (EQUIP-ACTION-REGRESSION-62, INVENTORY-EQUIPPED-LABEL-67). The number check waits for a readout of the key line
-# drawn under the open inventory (proposed: "aw_inventory keys", the line as drawn, for the selected item), which the
-# key-hint repair of the inventory adds; until then the page is a draft and only its pictures are taken.
+# Look book page INVENTORY-HINT-PER-KIND (tests/lookbook/pages.json): the inventory's key line per item kind
+# (EQUIP-ACTION-REGRESSION-62, INVENTORY-EQUIPPED-LABEL-67). Each tab is opened by Tab (the selection goes to its first
+# row) and the key line drawn under the list is read back by aw_inventory keys (v0.0.76: the selected row, its tab,
+# whether it is worn, the action the line names as drawn, both rows; read only). The items: Hors after the census
+# carries the iron dagger (Weapons, carried, not worn), his worn clothes and Fargoth's ring (Clothing: the worn
+# "Common ..." pieces sort before the ring), the package and the directions for Caius Cosades (Books); a common shirt is
+# worn, a potion and bread are given. The list is sorted by name (the window's default), so each tab's first row is:
+#   Weapons      a weapon            equip (unequip only if it is worn)
+#   Clothing     a worn piece        unequip
+#   Potions      a potion            drink (the window's word for a potion's use since v0.0.74)
+#   Ingredients  an ingredient       eat
+#   Books        a book              read
+# and the line never offers equip on the potion, the ingredient or the book. The window is closed by Q, its close key
+# in style 2 (the default since v0.0.76, where I opens the item's information box): no Escape, because the page of the
+# windows' colours after this one needs no Escape before it.
 cmd aw_inventory give "steel longsword"
 cmd aw_inventory wear common_shirt_01
 cmd aw_inventory give p_restore_health_s 3
+cmd aw_inventory give ingred_bread_01 1
 wait 3
 key i
 wait 3
+# Weapons
 key Tab
 wait 2
 probe keys_weapon aw_inventory keys
-expect has keys_weapon equip
+expect has keys_weapon Inv keys: row 0
+expect has keys_weapon (Weapons
+expect has keys_weapon equip;
+expect has keys_weapon top "Q/Esc close
 still inv-weapon
+# Armour, then Clothing
 key Tab
 key Tab
 wait 2
 probe keys_worn aw_inventory keys
-expect has keys_worn unequip
+expect has keys_worn (Clothing, worn), action unequip;
 still inv-worn
+# Potions
 key Tab
 wait 2
 probe keys_potion aw_inventory keys
-expect has keys_potion drink
+expect has keys_potion (Potions), action drink;
+expect lacks keys_potion equip
 still inv-potion
-key Escape
+# Ingredients
+key Tab
 wait 2
+probe keys_ingredient aw_inventory keys
+expect has keys_ingredient (Ingredients), action eat;
+expect lacks keys_ingredient equip
+# Books
+key Tab
+wait 2
+probe keys_book aw_inventory keys
+expect has keys_book (Books), action read;
+expect lacks keys_book equip
+key q
+wait 2
+probe keys_closed aw_inventory keys
+expect has keys_closed Inv keys: none (the inventory is not open)

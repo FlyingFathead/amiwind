@@ -296,9 +296,9 @@ def build_room(task):
     groups = {slug:{'references':[r['number'] for r in refs], 'visual_profiles':profiles}}
     refs = [dict(r, scene_groups=[slug]) for r in refs]
     from interior_lighting import cell_lighting
+    # every placed light of the cell, whatever the room is called: a by-name rule of the compiled map form emptied one
+    # cave's lights, so its CHIM room was baked with none (LIGHT-SOURCE-PARITY-SWEEP-76, tests/test_room_light_inputs.py)
     lighting = cell_lighting(cell)
-    if slug=='addamasartus':
-        lighting={**lighting,'lights':[],'shared_ambient':True}
     # Lava pools become Quake liquid brushes (tools/lava.py, docs/LAVA.md); --lava static keeps
     # the earlier rule (the pool activator is left out, select_geometry).
     import lava as lava_rules

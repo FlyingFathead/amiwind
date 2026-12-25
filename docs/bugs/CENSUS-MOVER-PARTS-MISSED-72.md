@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev6 (3 releases); the last look: first noticed, 6 December 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (4 releases); the last look: first noticed, 6 December 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
 | Filed | By someone not recorded, on 6 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the world parity census (tools/world_parity.py), the room placements of objects cut into moving parts (config/object-movers.json) |

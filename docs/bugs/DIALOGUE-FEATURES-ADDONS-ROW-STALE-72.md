@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 8 December 2026, in v0.0.72-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev8 (3 releases); the last look: first noticed, 8 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
+| Status | Open, since 24 December 2026, in v0.0.76-dev4 |
+| Last checked | 24 December 2026 08:18 UTC, in v0.0.76-dev4, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.72-dev9 and v0.0.76-dev4). |
 | Filed | By a worker, on 8 December 2026 at 09:18 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
+| Reopened | &bull; 24 December 2026, 08:18 UTC, version v0.0.76-dev4 |
 | Where | docs/DIALOGUE_FEATURES.md, generated from docs/dialogue-features.json: the add-ons row and the last sentence of the choices row |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 8 December 2026, in v0.0.72-dev8 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev8 (last seen) |
-| Severity | low: A public page understates the game: it tells players and contributors that none of the expansions' dialogue can be played. |
+| Persists in | v0.0.76-dev4 (last seen) |
+| Severity | medium: Regressed in v0.0.76-dev4 (was low): A public page understates the game: it tells players and contributors that none of the expansions' dialogue can be played. |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | Dialogue (`dialogue`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.72-dev9 (1c6f269) and v0.0.76-dev4 (ea09ba1) |
 | Playtest version | v0.0.72-dev8 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -30,18 +33,29 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
-| Stage | Who | Where | When | How | Why |
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 | v0.0.72-dev8 | noticed | v0.0.72-dev8 | - | - | - | audit | - |
+| 2026-12-08T09:18Z | v0.0.72-dev8 | filed | - | - | - | - | a worker | - |
+| 2026-12-24 10:18 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on the v0.0.76-dev4 line: the add-ons row is correct, but the choices row of the same page still says the add-on dialogue is missing from the table. |
+| 2026-12-24T08:18Z | v0.0.76-dev4 | came back | ea09ba170 | - | - | - | the developer | Came back between v0.0.72-dev9 (1c6f269) and v0.0.76-dev4 (ea09ba1). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a docs commit | v0.0.72-dev9 (1c6f269a9) | 2026-12-08 | docs/dialogue-features.json row addons, rendered into docs/DIALOGUE_FEATURES.md by tools/dialogue_features.py; the numbers read from the v0.0.72-dev8 build's dialogue table and image/expansion-actors.json; the line's gate follows | The row Tribunal and Bloodmoon dialogue is partial instead of missing: the v0.0.72-dev8 build's dialogue table (6,119,363 bytes) holds all 217 Tribunal and 184 Bloodmoon topics and their 59 and 68 quests, every add-on speaker with dialogue has a row (114 and 103), every add-on person is placed (176 and 228 placed references); what is missing is named: no add-on conversation seen in play yet |
-| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commit 1c6f269a9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| 1 | 24 December 2026, 08:18 UTC | v0.0.76-dev4 | Came back between v0.0.72-dev9 (1c6f269) and v0.0.76-dev4 (ea09ba1) | not recorded | Seen again on the v0.0.76-dev4 line: the add-ons row is correct, but the choices row of the same page still says the add-on dialogue is missing from the table. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-08: reported in v0.0.72-dev8
-- 2026-12-08: fixed in source: a docs commit, v0.0.72-dev9 (1c6f269a9); docs/dialogue-features.json row addons, rendered into docs/DIALOGUE_FEATURES.md by tools/dialogue_features.py; the numbers read from the v0.0.72-dev8 build's dialogue table and image/expansion-actors.json; the line's gate follows: The row Tribunal and Bloodmoon dialogue is partial instead of missing: the v0.0.72-dev8 build's dialogue table (6,119,363 bytes) holds all 217 Tribunal and 184 Bloodmoon topics and their 59 and 68 quests, every add-on speaker with dialogue ...
-- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commit 1c6f269a9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-08: Before the regression: fixed in source, v0.0.72-dev9 (1c6f269a9) (a docs commit; docs/dialogue-features.json row addons, rendered into docs/DIALOGUE_FEATURES.md by tools/dialogue_features.py; the numbers read from the v0.0.72-dev8 build's ...
+- 2026-12-08 13:37 +0200: Before the regression: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) (the v0.0.72-dev9 snapshot build; the delivered build's commit 31b8eb483 holds the fix commit 1c6f269a9 (in its git history) ...
+- 2026-12-24 10:18 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the add-ons row is correct, but the choices row of the same page still says the add-on dialogue is missing from the table.
+- 2026-12-24 10:18 +0200: v0.0.76-dev4: Came back in v0.0.76-dev4 after its fix (v0.0.72-dev9, closed internally) did not hold: Seen again on the v0.0.76-dev4 line: the add-ons row is correct, but the choices row of the same page still says the add-on dialogue is missing from ...
+- 2026-12-24T08:18Z: came back in v0.0.76-dev4 (closed internally in v0.0.72-dev9 before): Seen again on the v0.0.76-dev4 line: the add-ons row is correct, but the choices row of the same page still says the add-on dialogue is missing from the table.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -91,6 +105,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
 - [DOCS-BARILZAR-FILE-NAME-69](DOCS-BARILZAR-FILE-NAME-69.md): The dev7 release notes, the changelog, the roadmap, the actor records page and one register entry named the lich Barilzar after his model file instead of his game name
@@ -114,6 +129,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
+- [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
@@ -165,6 +181,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
+- [RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76](RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76.md): The release check's world map step disagrees with its tracker step when the reused build stopped before its image
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

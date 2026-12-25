@@ -66,7 +66,8 @@ class BarterWindowWiringTests(unittest.TestCase):
         # conversation stays (the key returns 1), the next Esc ends it
         self.assertIn('if(active && bw_on())aw_worldui_panel_holds_escape=1;', self.dial)
         self.assertIn('static void bw_close(void){bw_free();mode=0;refresh();}', self.dial)
-        self.assertIn('case AW_BW_CLOSE:bw_close();return 1;', self.dial)
+        # (BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: the close prints its cost, tests/test_barter_open_cost.py)
+        self.assertIn('case AW_BW_CLOSE:bw_close();bw_action_cost("close",&from,1);return 1;', self.dial)
         # the conversation's Barter entry opens it (after its Service Refusal), no rows of the topic column
         self.assertIn('if(CODE_SERVICE(0)-list[r]==SERVICE_BARTER){bw_open();return;}', self.dial)
         self.assertIn('}else if(mode==4){\n        listed=0;', self.dial)
@@ -80,7 +81,7 @@ class BarterWindowWiringTests(unittest.TestCase):
         opened = body(self.dial, 'static void bw_open(void){')
         self.assertIn('Q_snprintf(bview->title,sizeof(bview->title),"%s: %s",T(AW_DIAL_TEXT_BARTER,"Barter"),who);',
                       opened)
-        self.assertIn('bview->count[s]=bw_fill(s,tmp,&player,&npc);', opened)
+        self.assertIn('bview->count[s]=bw_fill(s,tmp,&player,&npc,&stocked[s]);', opened)
         fill = body(self.dial, 'static int bw_fill(int side,')
         # the merchant's stock (his containers and shelves too), the kinds he buys; the player's things, all of them
         # (BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: test_the_player_grid_lists_what_the_merchant_does_not_take)

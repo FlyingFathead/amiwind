@@ -1,0 +1,27 @@
+#% macro 1
+#% what: One measuring spar of ten rounds at the stats gym's ring with the record named, the bounty read before and after
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local -60 80 17 facing 90 tilt 0 object "the ring of the stats gym"
+#% expect: in-play
+#% budget: 3800
+#% last-pass: unrecorded
+#% args: ID
+#% end
+# STORYLINE-SMOKE-STACK-73: one spar at the stats gym's ring with the record $1 (dbg gym spar, engine/aga/src/aw_gym.c
+# spar_start: the record as dbg gym spawn makes it, its script off; ten rounds, each ending when a side falls under a
+# third of its health; the round rows "Gym: spar round N; ...; you H of M; it H of M; it fell / you fell" and the end
+# line are the measure). A spar is a measure, never a fight of the ladder: its partner's script is off, so a hold at
+# 50 health or a resurrection never runs, and the round ends at a third of the health. The bounty is read before and
+# after it (a spar must not cost a crime).
+assert bounty = 0
+dbg gym spar "$1" rounds 10
+waitfor line "Gym: the spar, " timeout 60
+waitfor line "Gym: the spar ends: " timeout 3600
+assert bounty = 0
+assert health > 0

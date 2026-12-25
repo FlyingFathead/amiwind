@@ -34,6 +34,8 @@ assert journal A2_2_6thHouse = 50
 assert journal A2_3_CorprusCure = 50
 assert journal B4_KillWarLovers = 55
 assert journal B7_DrathaHort = 60
+assert journal B7_AryonHort = 0
+assert journal B7_TelvanniBook = 0
 assert item caius_ring = 1
 assert item moon_and_star = 1
 assert item war_axe_airan_ammu = 1
@@ -41,6 +43,7 @@ assert item sc_summongoldensaint = 1
 assert item p_levitation_q = 1
 assert item p_levitation_e = 1
 assert item p_levitation_s = 0
+assert item bk_brownbook426 = 0
 assert bounty = 0
 dbg quest B7_DrathaHort
 waitfor line "(B7_DrathaHort): stage 60 now, active" timeout 10

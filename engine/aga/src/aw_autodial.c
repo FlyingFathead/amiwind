@@ -2,7 +2,8 @@
  * aw_autodial.c: dbg autodialogue's engine side (aw_autodial.h; DBG-AUTODIALOGUE-73; docs/FS-UAE-DEVELOPMENT.md
  * "Talking by script"). The command; the run's frame, called by the step executor's frame (aw_exec.c) while a run is
  * on: what the conversation shows (its part of the screen report, AW_DialScreen, with the rectangles its clicks
- * test), what it asked (AW_DialAsked), where its pointer is; and what the rules ask for, through the inputs a player
+ * test), what it asked (AW_DialAsked), the rows picked on its service pages (AW_DialPicked), where its pointer is and
+ * the row its hover names (AW_DialHoverRow); and what the rules ask for, through the inputs a player
  * uses: dbg interact's command to walk to the speaker and talk, the pointer moved by the mouse's own entry point
  * (IN_AWMouseEvent) and the left button pressed and released by Key_Event, as sys_amiga.c gives a real mouse's.
  * Nothing in the game is set directly. New Game ends a run (AW_ResetRegister). */
@@ -65,6 +66,12 @@ static void frame(void){
      * persuasion rows' labels (read only: the persuasion step clicks the rows) */
     s.persuaded=AW_DialPersuaded(&s.persuasion,&s.disposition,&s.gold);
     for(i=0;i<AW_AD_PERSUADE_ROWS;i++)s.persuade_label[i]=AW_DialPersuasionLabel(i);
+    /* AUTODIAL-NO-SERVICE-ROW-STEP-76: the page the window shows, the list row its own hover names (the "Dial hover:
+     * list row" line's answer), the rows picked on its Training, Spells and Repair pages (read only: the row step clicks
+     * the rows) */
+    s.page=AW_DialPage();
+    s.hover_row=s.open?AW_DialHoverRow(s.hover_label,sizeof(s.hover_label)):-1;
+    s.picked=AW_DialPicked(&s.pick);
     s.now=run_clock();
     on=AW_AdFrame(run,&s,&act,out,sizeof(out));
     say(out);   /* the step's line first: the window's own lines of the click follow it */

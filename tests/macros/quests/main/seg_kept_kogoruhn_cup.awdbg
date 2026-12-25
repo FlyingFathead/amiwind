@@ -42,6 +42,7 @@ assert item bk_kagrenac'stools = 1
 assert item misc_goblet_dagoth = 1
 assert item ingred_corprus_weepings_01 = 1
 assert item p_restore_health_s >= 1
+assert item key_kogoruhn_sewer = 0
 dbg quest A2_6_Incarnate
 waitfor line "stage 10 now, active" timeout 10
 assert health > 0

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: first noticed, 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: fixed in source, v0.0.76 (744001c1d, branch v0.0.76-aimbox on 368d55997 of the v0.0.76-dev4 line; the merge commit replaces it), 24 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | The aim box at the lower right of the screen, on any item in the world |
@@ -26,6 +26,23 @@
 | Platform or emulator | unknown (the picture does not say which emulator or machine; the aim box is drawn the same on every platform) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.76 (744001c1d, branch v0.0.76-aimbox on 368d55997 of the v0.0.76-dev4 line; the merge commit replaces it) | 2026-12-24 | tests/aga_scene_test.c through tests/test_aga_native_source.py (test_scene_links_preserve_state_and_find_hatch_floor and the two strider variants); the base's aw_scene.c fails it at its first row | In the AmiWind label style an aimed item's action row reads its action, then its weight and value: (E: Take)  Weight: 0.1  Value: 1, the weight with at least one decimal, a 0 left out, the action alone red when taking is theft; a part that does not fit right of x 144 or of the active-effect icons in its band is left out whole from the end; containers keep their status rows |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-04: reported in v0.0.72-dev1
+- 2026-12-24: fixed in source: a gated commit, v0.0.76 (744001c1d, branch v0.0.76-aimbox on 368d55997 of the v0.0.76-dev4 line; the merge commit replaces it); tests/aga_scene_test.c through tests/test_aga_native_source.py (test_scene_links_preserve_state_and_find_hatch_floor and the two strider variants); the base's aw_scene.c fails it at its first row: In the AmiWind label style an aimed item's action row reads its action, then its weight and value: (E: Take) Weight: 0.1 Value: 1, the weight with at least one decimal, a 0 left out, the action alone red when taking is theft; a part that ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -92,6 +109,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [FOCUS-BOX-NO-TRAPPED-WORD-75](FOCUS-BOX-NO-TRAPPED-WORD-75.md): In the AmiWind focus style a trapped container does not say "Trapped"
 - [FOCUS-BOX-TWO-AT-ONCE-59](FOCUS-BOX-TWO-AT-ONCE-59.md): Two item boxes at once: the box of the item aimed at before stays while the next item's box is drawn below the view
 - FOCUS-BOX-UNDRAWN-ITEMS-58 (no report page): The focus box showed for room items that the room does not draw, and the activate key then took nothing
+- [FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76](FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76.md): The aimed item's box shows a weight or value of 0, and a value for keys and gold, where the original's tooltip leaves them out
 - [FOCUS-NPC-OVERRIDES-ITEM-62](FOCUS-NPC-OVERRIDES-ITEM-62.md): Trying to take an item near a character talks to the character instead: the nearby character overrides the item under the crosshair
 - [FOCUS-REACH-ITEM-ORIGIN-58](FOCUS-REACH-ITEM-ORIGIN-58.md): The focus box measures the reach to an item's origin, not to its nearer surface as the original does
 - [FOCUS-ROWS-WINDOW-OVERFLOW-66](FOCUS-ROWS-WINDOW-OVERFLOW-66.md): In the busiest outdoor places some placed things have no focus row
@@ -99,6 +117,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [FONT-TTF-COVERAGE-32](FONT-TTF-COVERAGE-32.md): Magic Cards TrueType font silently lacks many characters and replaces ASCII brackets with ornaments
 - [HELPWIN-EXTRA-THIN-RULE-73](HELPWIN-EXTRA-THIN-RULE-73.md): The console help window draws an extra thin line under the frame above its footer
 - [HUD-DEBUG-STRIP-OVER-BOXES-42](HUD-DEBUG-STRIP-OVER-BOXES-42.md): Debug coordinate strip's black fill and text cover the weapon and magic boxes
+- [HUD-EFFECT-ICONS-AT-ACTION-ROW-76](HUD-EFFECT-ICONS-AT-ACTION-ROW-76.md): With the debug HUD on, the active-effect icons are drawn at the height of the aim's action row under the view
 - [HUD-ENEMY-BAR-COLOUR-33](HUD-ENEMY-BAR-COLOUR-33.md): The enemy health bar draws orange, not yellow
 - [HUD-FPS-NEEDS-DBG-HUD-56](HUD-FPS-NEEDS-DBG-HUD-56.md): dbg fps shows nothing unless dbg hud is on; with it, the box sits over the view near the top left
 - HUD-INTERIOR-CLOCK-CUT-54 (no report page): The dbg hud line GLOBAL XYZ: unavailable (interior) is so long that the clock is cut off
@@ -182,6 +201,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them
 - [STATS-WINDOW-COLOURS-UNTIL-LOAD-67](STATS-WINDOW-COLOURS-UNTIL-LOAD-67.md): Stats window draws a raised attribute almost black and the birthsign icons brown until a saved game is loaded
 - [SUBTITLE-BOX-HIDES-STATS-63](SUBTITLE-BOX-HIDES-STATS-63.md): The box of a spoken line rises over the whole lower part of the screen and hides the stat bar
+- [TITLE-MENU-CREDITS-MISSING-76](TITLE-MENU-CREDITS-MISSING-76.md): The title menu has no Credits row, so the credits video never plays
 - [TOOLKIT-CELL-HIGHLIGHT-SCALE-38](TOOLKIT-CELL-HIGHLIGHT-SCALE-38.md): Selected-cell outline offset on scaled displays
 - [TOOLKIT-INCLUSION-PACKAGE-38](TOOLKIT-INCLUSION-PACKAGE-38.md): CHIM inclusion metadata omitted from Toolkit packaging rules
 - [TOOLKIT-TEXT-ENCODING-38](TOOLKIT-TEXT-ENCODING-38.md): Toolkit labels contain corrupted Unicode characters

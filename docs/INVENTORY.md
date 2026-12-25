@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,7 @@ _Last updated with AmiWind v0.0.76 (22 December 2026)._
   - [One action per kind, and the key line (v0.0.67)](#one-action-per-kind-and-the-key-line-v0067)
   - [The ammunition slot (v0.0.70)](#the-ammunition-slot-v0070)
   - [The item information box (v0.0.67)](#the-item-information-box-v0067)
+  - [The item tip and the window's keys, style 2 (v0.0.76)](#the-item-tip-and-the-windows-keys-style-2-v0076)
   - [Weapon kit for testing (dbg give weapons)](#weapon-kit-for-testing-dbg-give-weapons)
   - [Every weapon, shield and piece of gear (dbg weapon, dbg gear)](#every-weapon-shield-and-piece-of-gear-dbg-weapon-dbg-gear)
   - [Every item the hands can hold (the holdable index)](#every-item-the-hands-can-hold-the-holdable-index)
@@ -36,7 +37,8 @@ _Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 The v0.0.40-dev1 source candidate adds **I** as a full-screen inventory modal.
 It captures gameplay input and freezes the world simulation and rendering while
-UI and audio service continue. Escape or I closes it. It reuses the existing
+UI and audio service continue. Escape closes it, and so does Q since v0.0.76 (I on an item then opens its
+information; in style 1, I closes it as before: [style 2](#the-item-tip-and-the-windows-keys-style-2-v0076)). It reuses the existing
 map modal and the original-art UI frame, with a nearly full-height player body
 on the left and carried items on the right.
 
@@ -105,13 +107,19 @@ characters and the hammer's button read "Use to repair i"); a row too wide even 
 console font instead of being cut (the shared layout's rule, see HUD.md). Every label is measured at 320 x 200 by
 `tests/aga_ui_layout_test.c`. The key line's second row shows
 the list keys, then the selected item's action and the drop key when it can be dropped
-(`Up/Down select   E/Enter unequip   D drop`); its first row keeps `I/Esc close` (since v0.0.75 the key bound to the
-Inventory command, which closes the window too; I by default) and `Tab category`, and names the
-information key (`P info`, below). A worn or held item says **Equipped** at the end of its row in a highlight colour
+(`Up/Down select   E/Enter unequip   D drop`); its first row keeps the close keys and `Tab category`, and names the
+information key: `Q/Esc close` and `I info` in style 2, the default since v0.0.76 (the close key `aw_key_inv_close`,
+bindable, and the key bound to the Inventory command, I by default); in style 1 `I/Esc close` (since v0.0.75 the key
+bound to the Inventory command, which closes the window too) and `P info` (below). A worn or held item says **Equipped** at the end of its row in a highlight colour
 (it was a `*` before the name). A drop's result (one dropped, a drop refused) shows in the line above the key line for
 a few seconds and only for the row it was said for; before v0.0.67 an action's result stayed there for every row until
 the next action, so after one Equip no other item showed its key hint (EQUIP-ACTION-REGRESSION-62 seen again on the
-v0.0.67-dev2 image).
+v0.0.67-dev2 image). Since v0.0.76 `dbg inventory keys` (`aw_inventory keys`) reads the key line back as the next frame
+draws it for the selected row, for scripted checks such as the look book's page of the key line per kind: the row, its
+record id, its tab and whether it is worn, the action the line names as drawn (`equip`, `unequip`, `use`, `drink`,
+`eat`, `read`, `alchemy`, or `none` when the item has no action or its words do not fit) and both rows. It is composed
+by the draw's own code only when asked: nothing is kept and nothing runs per frame. `tests/aga_inventory_ui_test.c`
+checks it per kind in style 2 against the line drawn, and that style 1 draws the same second row.
 
 Arrows and bolts are equipped in the ammunition slot since v0.0.70, as in the original (INVENTORY-EQUIP-KINDS-NOT-YET-67;
 below, "The ammunition slot"). Lockpicks and probes are equipped and repair tools used since v0.0.70 (below,
@@ -140,7 +148,8 @@ kind has none decided (`tests/test_inventory_actions.py`, `tests/aga_inventory_a
 
 ### The item information box (v0.0.67)
 
-P (`aw_key_inv_info`, bindable; I closes the window) or Info in the right button's menu opens a box over the window
+P (`aw_key_inv_info`, bindable), I in style 2 (the default since v0.0.76; in style 1 I closes the window) or Info in
+the right button's menu opens a box over the window
 with the selected item as the original's tooltip shows it (OpenMW 0.53 `mwgui/tooltips.cpp` createToolTip and
 `mwclass/<kind>.cpp` getToolTipInfo are the reference), and its written text. Since v0.0.72:
 
@@ -175,7 +184,7 @@ its lines or the square, as the original's tooltip is sized, centred over the wi
 box with the name, left-aligned lines and no picture. A text longer than the box can hold gets a vertical scroll bar
 between the lines and the square: Up/Down, Page Up/Down,
 Home/End, the wheel, or the bar with the mouse. The button row at the bottom has OK (back to the window; Enter, Esc,
-I and P do the same) and the item's action (Equip, Unequip, Use, Read; the use key E as bound, or the button), when
+I and P do the same, and Q in style 2) and the item's action (Equip, Unequip, Use, Read; the use key E as bound, or the button), when
 it has one. Since v0.0.68 Enter in the box is always its OK and never acts on the item (in v0.0.67 it did the item's
 action, so Enter on a worn item took it off); the whole window is tested for it too since v0.0.72 (P then Enter on a
 worn ring leaves it worn). The window's total under the picture counts every worn piece. The box is laid out by the
@@ -198,7 +207,7 @@ has Drink... or Eat... below Drink or Eat. It opens a box naming the item with O
 field for how many (1 to the stack, starting at 1; Left/Right, Page Up/Down, Home/End, digits and Backspace, or the
 mouse on the slider); OK uses that many one after the other, as OpenMW uses a dragged stack one at a time, stops at
 the first refusal, and the short box says how many (`Drank 3 <name>`; `Drank <name>` for one). Enter is OK; Esc or I
-is Cancel and keeps the window open. OpenMW's own count box starts at the whole stack; this one starts at one (OpenMW's
+(and Q in style 2) is Cancel and keeps the window open. OpenMW's own count box starts at the whole stack; this one starts at one (OpenMW's
 controller Use takes one at once without the box, as the use key and the double-click do here). Since v0.0.74 the
 same box (its slider, number field and keys; Esc cancels) asks how many potions the alchemy window's Create makes
 (`docs/ALCHEMY.md`). A scroll with a Cast
@@ -216,10 +225,50 @@ original's hover colour for text (the game's font colour "over", which OpenMW's 
 colour while the left button is held on that row. The row is found with the same test a click on a row makes, so the row
 that lights up is the row a click picks. Nothing lights while the count box, the information box or the right button's
 menu is over the list. Where the original shows its item grid, the item under the pointer brings up the item's
-information (its tooltip); that box on hover is not in yet (P or the right button's Info opens it). For scripted play
+information (its tooltip); since v0.0.76 the row under the pointer does the same (the item tip, below). For scripted play
 tests, `dbg invrows` lists the visible rows (screen rectangle, count, worn mark, record id and name, with the list's
-layout generation) and the row under the pointer, and `dbg pointer` moves the pointer and presses the left button
-(`down`, `up`) or the right one (`rdown`, `rup`: the item menu over a row) through the mouse's own input path.
+layout generation), the row under the pointer and the item tip shown beside it, and `dbg pointer` moves the pointer and
+presses the left button (`down`, `up`) or the right one (`rdown`, `rup`: the item menu over a row) through the mouse's
+own input path.
+
+### The item tip and the window's keys, style 2 (v0.0.76)
+
+The window has two styles, `aw_inventory_style` (`dbg ui invstyle 1` or `2`, saved; no number prints it). Style 2 is
+the default since v0.0.76 and plays as OpenMW plays the original's inventory; style 1 is the window as it was before.
+
+- The item tip (style 2): while the pointer rests on an item's row, the item's information shows beside the pointer,
+  as the original's tooltip shows an item under the pointer (OpenMW 0.53 `mwgui/tooltips.cpp`: at once, its tooltip
+  delay 0 by default). It has the same caption and lines as the information box above (the name and count, the type,
+  damage, condition, armour rating, weight, value, an enchantment's effects beside their icons and its charge, a
+  potion's or an ingredient's effects), without its picture, a book's text or the buttons: the original's tooltip of
+  an item in a list. It is as wide as its widest line (200 pixels at most), placed 16 rows under the pointer and moved
+  left by the pointer's share of the screen's width, as OpenMW places it (32 rows at its own height), and above the
+  pointer when it would not fit under it; it always stays on the screen. Lines past the screen's height are left out
+  (a potion with very many effects), never scrolled. It goes when the pointer leaves the row, when the count box, the
+  information box or the right button's menu opens, when a key of the keyboard is pressed (until the pointer moves
+  again) and when the window closes.
+- The keys (style 2): I (the key bound to the Inventory command) on an item opens its information box: the row under
+  the pointer when the pointer was the last thing moved (that row is then selected, as a click selects it), else the
+  selected row. With nothing carried I closes the window, as before. Q (`aw_key_inv_close`, bindable and saved like the
+  window's other keys) or Esc goes back to the game; with the count box or the information box open, either closes
+  that box first and the window stays. P opens the box in both styles. The key line names them: `Q/Esc close` and
+  `I info`.
+- Style 1: no tip; I or Esc closes the window, Q does nothing, P opens the box; the key line says `I/Esc close` and
+  `P info`.
+
+What it costs: the two console variables (48 bytes of structure and 64 bytes of names and values, under the variables'
+cap), 20 bytes in the open window's state and 12 bytes of counters (on the Amiga, where a pointer and a long are 4
+bytes). The tip itself is made only while it is shown and freed when it goes: about 3 KB for an item with a few lines
+(the box's own structure, 2,448 bytes on the host build that measured it, its text and its lines), about 4 KB with 29
+effect lines, more than any item of the game has. It is made once each time the
+pointer comes to a row (again only when that row's item or its count changes), from what the inventory already holds
+and, for an enchanted item, a potion or an ingredient, one read of its effect lines and icons; nothing is made or read
+per frame. `dbg invrows` prints its `Inv tip:` line (its row, caption, lines and those left out, its box, how many were
+made, the reads of the game's files they took and the last one's bytes; or none and why). Tests:
+`tests/aga_inventory_ui_test.c` (the tip on the rows, its place, made once a row, when it goes, the style 2 keys and
+style 1 kept; each of its three parts runs alone with `AW_INV_SECTION=tip`, `style2` or `style1`),
+`tests/aga_ui_layout_test.c` (the tip's lines, its size, its place and its cut on the layout check). A play-test macro
+for it: `tests/macros/mechanics/inventory/hover_item_info.session`.
 
 The window's sounds (v0.0.73): every action in the window plays the original's sound for it, by the game's own sound
 records. Putting an item on plays the item's "up" sound and taking it off its "down" sound; dropping one item plays the

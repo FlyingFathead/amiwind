@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 29 November 2026 22:58 UTC, in v0.0.70-dev6, a report |
-| Status reason | Not seen or checked since v0.0.70-dev6 (5 releases); the last look: a sighting, 29 November 2026. |
+| Status | Open, since 29 November 2026, in v0.0.70-dev6 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
 | Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
 | Closed | Not closed |
 | Where | the session checks of the project tooling |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | the tools' self-tests | v0.0.70 (the session checks of the project tooling; their copies from before the fix kept) | 2026-11-29 | the checks' self-tests: a second session gets none of the first session's alarms, while the first session keeps its own; with no record of which session leads, every session is treated as before; a session's receipt holds only the tracker lines its own commands printed, never another session's; the copies from before the fix fail the cases of the fault, the new checks pass | a second session working in the project folder no longer receives another session's alarms or tracker entries; no game build is involved, so no play check applies |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170; the project tooling outside the repository) | 2026-12-24 | `stall_hook.py --self-test`, `tracker_claim_hook_v2.py --self-test` and `asks.py --self-test` (3 runs). | 0 failed (a side session after the record: tool call, stop and message silent); 40 of 40 (the receipt leaves out another session's tickets); PASS in 3 of 3 runs (the nudge reaches the leading session and a run by hand, not a side session). |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-29: reported in v0.0.70-dev6
 - 2026-11-29: confirmed by a test: the tools' self-tests, v0.0.70 (the session checks of the project tooling; their copies from before the fix kept); the checks' self-tests: a second session gets none of the first session's alarms, while the first session keeps its own; with no record of which session leads, every session is treated as before; a session's receipt holds only the tracker lines its own commands printed, never another session's; the copies from before the fix fail the cases of the fault, the new checks pass: a second session working in the project folder no longer receives another session's alarms or tracker entries; no game build is involved, so no play check applies
 - 2026-11-30 00:58 +0200: seen again in v0.0.70-dev6: A second session in the project folder was still told by the request ledger hook to file the maintainer's requests; that hook now nudges only the coordinating session, and every session still collects the requests.
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170; the project tooling outside the repository); `stall_hook.py --self-test`, `tracker_claim_hook_v2.py --self-test` and `asks.py --self-test` (3 runs).: 0 failed (a side session after the record: tool call, stop and message silent); 40 of 40 (the receipt leaves out another session's tickets); PASS in 3 of 3 runs (the nudge reaches the leading session and a run by hand, not a side session).
 
 <!-- END GENERATED TIMELINE -->
 
@@ -98,6 +100,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -122,6 +125,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
+- [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - IMAGE-HDF-COPY-SPARSE-JDRIVE-59 (no report page): Copying a padded HDF from the build volume onto a mounted folder fails with Permission denied
@@ -172,6 +176,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
+- [RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76](RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76.md): The release check's world map step disagrees with its tracker step when the reused build stopped before its image
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

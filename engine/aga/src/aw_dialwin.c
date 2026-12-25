@@ -56,6 +56,7 @@
 #include "aw_fxrow.h"        /* its effect pictures and descriptions */
 #include "aw_events.h"       /* dbg events: the journal notice's line (DBG-AUTODIALOGUE-73) */
 #include "aw_autodial.h"     /* dbg autodialogue: what the window asked (AW_DialAsked, DBG-AUTODIALOGUE-73) */
+float AW_LedgerGameHours(void);   /* aw_inventory.c: the game's hours now (a row picked, AUTODIAL-NO-SERVICE-ROW-STEP-76) */
 #include "aw_menudelay.h"    /* dbg pointer at dbg menudelay's pace (DBG-MENUSPEED-75) */
 #include "aw_barter.h"       /* dbg barter: a purchase worked with the window's keys (DBG-BARTER-BUY-BY-SCRIPT-75) */
 #include "aw_barterwin.h"    /* the Barter window (BARTER-UI-ICONS-62) */
@@ -598,6 +599,54 @@ static int affordable(int kind){return !bribe_gold[kind] || AW_MwscriptPlayerGol
 typedef char persuade_kinds_match[AW_AD_PERSUADE_KINDS==AW_PERSUADE_KINDS?1:-1];
 static unsigned long persuaded_count;
 static aw_ad_persuasion_t persuaded_last;
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76: the rows picked on the Training, Spells and Repair pages (a count) and the last one,
+ * for dbg autodialogue's row step (aw_autodial.h AW_DialPicked): its page, label and price, done or why not, the gold,
+ * a trained skill's base and the game's hours before and after. Read only, written by train, buy_spell, mend and the
+ * page's Back below; nothing is picked through it. A debug observation like persuaded_count: kept across conversations
+ * and New Game (a count, about 240 bytes). The fields of the spell's and the piece's verdict (the speaker's trading gold,
+ * the spell or piece, its known or condition) are read only while a dbg autodialogue run is on (aw_autodial_frame set),
+ * so a pick in play reads nothing more than before; else they stay -1 and "" (never a pass: the verdict calls them not
+ * measured). */
+static unsigned long picked_count;
+static aw_ad_pick_t picked_last;
+static aw_ad_pick_t *pick_begin(int page,const char *row_label,int price){
+    aw_ad_pick_t *p=&picked_last;
+    memset(p,0,sizeof(*p));picked_count++;
+    p->page=page;p->price=price;p->skill_before=p->skill_after=-1;
+    Q_snprintf(p->label,sizeof(p->label),"%s",row_label?row_label:"");
+    p->gold_before=p->gold_after=AW_MwscriptPlayerGold(0);
+    p->hours_before=p->hours_after=AW_LedgerGameHours();
+    p->pool_before=p->pool_after=-1;p->known_before=p->known_after=p->slot=-1;
+    p->condition_before=p->condition_after=p->condition_max=-1;
+    if(aw_autodial_frame)p->pool_before=p->pool_after=AW_MwscriptMerchantGold(speaker_record,speaker_reference);
+    return p;
+}
+static void pick_end(aw_ad_pick_t *p,int done,const char *why){
+    p->done=done!=0;
+    Q_snprintf(p->why,sizeof(p->why),"%s",why?why:"");
+    p->gold_after=AW_MwscriptPlayerGold(0);p->hours_after=AW_LedgerGameHours();
+    if(aw_autodial_frame)p->pool_after=AW_MwscriptMerchantGold(speaker_record,speaker_reference);
+}
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76: a Spells page row's spell for the pick (its record id, and whether the player knows
+ * it: AFTER 0 before the sale, else after it), and a Repair page row's piece (its record id and the slot of its worn
+ * copy, -1 the kind's plain copies, then its condition in whole points with its maximum: AFTER 0 before the mend, else
+ * the same copy after it); read only while a run is on */
+static void pick_spell(aw_ad_pick_t *p,int spell,int after){
+    int has;
+    if(!aw_autodial_frame)return;
+    has=AW_MwscriptPlayerKnowsSpell(spell);
+    if(after){p->known_after=(signed char)has;return;}
+    if(!AW_ActorSpellId(spell,p->thing,sizeof(p->thing)))p->thing[0]=0;
+    p->known_before=(signed char)has;
+}
+static void pick_piece(aw_ad_pick_t *p,const aw_dial_ware_t *w,int after){
+    int maximum;
+    if(!aw_autodial_frame)return;
+    if(after){p->condition_after=AW_MwscriptCopyCondition(p->thing,p->slot,&maximum);return;}
+    Q_snprintf(p->thing,sizeof(p->thing),"%s",w->id);
+    p->slot=(signed char)(w->row>=0 && w->row<AW_INVENTORY_SLOTS?w->row:-1);
+    p->condition_before=AW_MwscriptCopyCondition(p->thing,p->slot,&maximum);p->condition_max=maximum;
+}
 /* a row the player cannot choose now: a bribe of more gold than he has (OpenMW greys those buttons out) */
 static int greyed(int r){
     if(r<0 || r>=listed)return 0;
@@ -607,6 +656,13 @@ static int greyed(int r){
     if(list[r]<=CODE_WARE(0) && list[r]>CODE_WARE(WARE_ROWS))   /* a repair the player cannot pay greys */
         return mode==6 && AW_MwscriptPlayerGold(0)<ware_price[CODE_WARE(0)-list[r]];
     return list[r]<=CODE_ACTION(0) && list[r]>CODE_ACTION(AW_PERSUADE_KINDS) && !affordable(CODE_ACTION(0)-list[r]);
+}
+/* DIALOGUE-EXHAUSTED-TOPICS-NOT-SEEN-67: the state a topic row is drawn in, as the list draws it (the colours below:
+ * greyed, then specific, then exhausted), for dbg dialrows: a scripted check reads the drawn state, not a colour */
+static const char *row_state(int r){
+    if(r<0 || r>=listed || list[r]==CODE_SEPARATOR)return "";   /* the divider is a line across its row */
+    if(greyed(r))return " (greyed)";
+    return spent[r]==TOPIC_SPECIFIC?" (specific)":spent[r]==TOPIC_SPENT?" (exhausted)":"";
 }
 static void persuade(int kind){
     aw_dial_person_t player,npc;aw_dial_persuasion_t r;int fight,flee;char name[48];aw_ad_persuasion_t *m=&persuaded_last;
@@ -1148,6 +1204,7 @@ static int greet(void){
     topics_sync();                   /* the result's AddTopic */
     return 1;
 }
+static void keep_said(int entry);   /* below, with the journal's readers */
 /* ANSWER of TOPIC shown under HEADING (NULL: the topic's name), its result run; JOURNAL: a Topic answer also goes on
  * the journal's topic page (a service refusal does not: OpenMW checkServiceRefused) */
 static void answer_with(int topic,int answer,const char *heading,int journal){
@@ -1161,9 +1218,13 @@ static void answer_with(int topic,int answer,const char *heading,int journal){
     {   /* the journal's topic page (OpenMW Journal::addTopic): a Topic answer, not the Info Refusal one */
         int refused=0;
         if(journal && AW_DialTopicKind(&table,topic)==AW_DIAL_KIND_TOPIC && AW_DialPick(&conv,topic,&state,&refused)==answer){
-            int got=AW_DialHeardAdd((int)conv.answer[answer].entry,topic,speaker?pr_strings+speaker->v.netname:"");
+            int entry=(int)conv.answer[answer].entry,had=AW_DialHeardHas(entry),
+                got=AW_DialHeardAdd(entry,topic,speaker?pr_strings+speaker->v.netname:"");
             if(got==2)Con_DPrintf("Journal: the topic pages are full (12000 entries); the oldest entry of a topic with a newer one gave way\n");
             else if(!got)Con_DPrintf("Journal: no memory for a topic page entry\n");
+            /* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: a new entry keeps its text as said now (OpenMW Topic::addEntry: an
+             * entry already on the page keeps its first text) */
+            if(got && !had)keep_said(entry);
         }
     }
     run_result(answer,topic);
@@ -1347,6 +1408,36 @@ static int bw_gold_ware(aw_dial_ware_t *w){
     w->count=gold;w->row=-1;
     return 1;
 }
+/* BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: what the page's open costs, a console line each open (as the conversation's
+ * "window open in" line): the milliseconds, the disk wait in them (aw_spike.h: every file call of the frame, the reads
+ * of the files kept open included, which the long-frame line does not name), the actor table's reads (aw_actorstate.c
+ * fetch) and their disk wait (aw_mwhost.c actor_read), the area tables' narrow loads (aw_inventory.c area_narrow) and
+ * their time, and the searches on disk for what no loaded area holds (items.awi, focus.awf, the placed ids, the
+ * pictures), by its phases: the window's words, the two persons, each side's things (its stock read, then their kinds
+ * and prices), the window drawn. Clock and counter reads only: nothing read, nothing kept. */
+#ifdef AMIGA
+#define bw_disk_wait() (aw_wait_time[AW_WAIT_DISK])
+#else
+#define bw_disk_wait() 0.0   /* a host build has no wait counter (aw_combat.c disk_wait) */
+#endif
+typedef struct {double t,disk,actor_wait,narrow_time;unsigned long reads,narrow,searches;} bw_cost_t;
+static void bw_cost_now(bw_cost_t *c){
+    unsigned long a[6];
+    AW_AreaStats(a);
+    c->t=Sys_FloatTime();c->disk=bw_disk_wait();c->reads=AW_ActorStateStats()->reads;c->narrow=a[3];
+    c->actor_wait=AW_MwscriptActorWait();c->narrow_time=AW_AreaNarrowSeconds();c->searches=AW_AreaFallbacks();
+}
+#define BW_MS(x) ((int)((x)*1000))
+/* " NAME ms/disk ms/actor reads/actor ms/narrow loads/narrow ms/searches" from FROM to TO, added to OUT (CAPACITY
+ * bytes) at *AT */
+static void bw_cost_part(char *out,int capacity,int *at,const char *name,const bw_cost_t *from,const bw_cost_t *to){
+    int n;
+    if(*at>=capacity-1)return;
+    n=snprintf(out+*at,(size_t)(capacity-*at)," %s %d/%d/%lu/%d/%lu/%d/%lu",name,BW_MS(to->t-from->t),
+               BW_MS(to->disk-from->disk),to->reads-from->reads,BW_MS(to->actor_wait-from->actor_wait),
+               to->narrow-from->narrow,BW_MS(to->narrow_time-from->narrow_time),to->searches-from->searches);
+    *at=n<0?capacity-1:*at+n>=capacity?capacity-1:*at+n;
+}
 /* SIDE's things from the merchant's stock (AW_MwscriptStock: his own, his containers' and shelves') or the player's
  * (AW_MwscriptPlayerWares and his gold), read into TMP, each with the merchant's price for one (aw_dial.c
  * AW_DialTradePrice: the 75 % hold of OpenMW's updateOffer; a creature's own price uncapped). Never the werewolf robe
@@ -1356,10 +1447,12 @@ static int bw_gold_ware(aw_dial_ware_t *w){
  * merchant), a summoned thing (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) and a thing the merchant does not buy marked refused,
  * the window refusing it when chosen (304-322). Before, the player's grid left both out, so his gold, his keys and
  * every kind the merchant does not buy were missing from it. */
-static int bw_fill(int side,aw_dial_ware_t *tmp,const aw_dial_person_t *player,const aw_dial_person_t *npc){
+static int bw_fill(int side,aw_dial_ware_t *tmp,const aw_dial_person_t *player,const aw_dial_person_t *npc,
+                   bw_cost_t *stocked){
     int i,n,k=0,kind,never,buys;
     n=side==AW_BW_MERCHANT?AW_MwscriptStock(speaker_record,speaker_reference,tmp,AW_BW_ROWS):AW_MwscriptPlayerWares(tmp,AW_BW_ROWS);
     if(side==AW_BW_PLAYER && n<AW_BW_ROWS && bw_gold_ware(&tmp[n]))n++;
+    bw_cost_now(stocked);   /* the open's line: the stock read apart from the kinds and prices */
     for(i=0;i<n;i++){
         aw_bw_item_t *it=&bitem[side][k];
         if(AW_WERE_ROBE_ID(tmp[i].id))continue;
@@ -1480,6 +1573,8 @@ static void bw_open(void){
     static const char *const values[2]={"iBarterFailDisposition","iBarterSuccessDisposition"};
     aw_dial_person_t player,npc;int fight,flee,s,i;aw_dial_ware_t *tmp;float v[2]={-1.0f,1.0f};unsigned char found[2]={0,0};
     const char *who=speaker?pr_strings+speaker->v.netname:"";
+    bw_cost_t c[3+AW_BW_SIDES],stocked[AW_BW_SIDES];char cost[480];int at=0;
+    bw_cost_now(&c[0]);
     bw_free();
     bwin=(aw_barterwin_t *)AW_TryCalloc(1,sizeof(aw_barterwin_t));bview=(aw_bw_view_t *)AW_TryCalloc(1,sizeof(aw_bw_view_t));
     for(s=0;s<AW_BW_SIDES;s++){
@@ -1495,8 +1590,11 @@ static void bw_open(void){
     if((bw_text=(char (*)[BW_TEXT])AW_TryCalloc(BWT_TEXTS,BW_TEXT))!=NULL)
         (void)AW_LevelupGameRead(bw_keys,BWT_TEXTS,bw_text[0],BW_TEXT,values,2,v,found);
     for(i=0;i<2;i++)bw_disp[i]=found[i]?v[i]:i?1.0f:-1.0f;
+    bw_cost_now(&c[1]);
     AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);
-    for(s=0;s<AW_BW_SIDES;s++){bview->count[s]=bw_fill(s,tmp,&player,&npc);bview->item[s]=bitem[s];}
+    bw_cost_now(&c[2]);
+    for(s=0;s<AW_BW_SIDES;s++){
+        bview->count[s]=bw_fill(s,tmp,&player,&npc,&stocked[s]);bview->item[s]=bitem[s];bw_cost_now(&c[3+s]);}
     free(tmp);
     Q_snprintf(bview->title,sizeof(bview->title),"%s: %s",T(AW_DIAL_TEXT_BARTER,"Barter"),who);
     Q_snprintf(bview->side_name[AW_BW_MERCHANT],sizeof(bview->side_name[0]),"%s",who);
@@ -1510,6 +1608,18 @@ static void bw_open(void){
     mode=4;
     bw_changed();
     refresh();
+    {bw_cost_t end;bw_cost_now(&end);
+     bw_cost_part(cost,(int)sizeof(cost),&at,"words",&c[0],&c[1]);bw_cost_part(cost,(int)sizeof(cost),&at,"persons",&c[1],&c[2]);
+     for(s=0;s<AW_BW_SIDES;s++){
+         const bw_cost_t *from=&c[2+s];   /* the side before's end: the persons' for the first */
+         bw_cost_part(cost,(int)sizeof(cost),&at,s==AW_BW_MERCHANT?"merchant-stock":"player-stock",from,&stocked[s]);
+         bw_cost_part(cost,(int)sizeof(cost),&at,s==AW_BW_MERCHANT?"merchant-prices":"player-prices",&stocked[s],&c[3+s]);
+     }
+     bw_cost_part(cost,(int)sizeof(cost),&at,"window",&c[2+AW_BW_SIDES],&end);
+     Con_Printf("Barter: page open in %d ms (disk %d ms, actor reads %lu in %d ms, narrow loads %lu in %d ms, searches "
+                "%lu); ms/disk ms/actor reads/actor ms/narrow loads/narrow ms/searches:%s\n",BW_MS(end.t-c[0].t),
+                BW_MS(end.disk-c[0].disk),end.reads-c[0].reads,BW_MS(end.actor_wait-c[0].actor_wait),
+                end.narrow-c[0].narrow,BW_MS(end.narrow_time-c[0].narrow_time),end.searches-c[0].searches,cost);}
 }
 /* the things offered on one side (dbg transactionlog's barter line) */
 static int bw_offered(int side){
@@ -1704,14 +1814,25 @@ static void bw_draw(void){
     AW_BarterWinPointer(bwin,x,y);
     AW_BarterWinDraw(bwin,&d,realtime);
 }
+/* BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: an action's cost since FROM, as the open's line has it: the offer and the
+ * close always, a thing put in or taken back when it took 20 ms or more */
+static void bw_action_cost(const char *name,const bw_cost_t *from,int always){
+    bw_cost_t to;int ms;
+    bw_cost_now(&to);ms=BW_MS(to.t-from->t);
+    if(always || ms>=20)
+        Con_Printf("Barter: %s in %d ms (disk %d ms, actor reads %lu in %d ms, narrow loads %lu in %d ms, searches %lu)\n",
+                   name,ms,BW_MS(to.disk-from->disk),to.reads-from->reads,BW_MS(to.actor_wait-from->actor_wait),
+                   to.narrow-from->narrow,BW_MS(to.narrow_time-from->narrow_time),to.searches-from->searches);
+}
 static int bw_key(int k,int mouse_x,int mouse_y){
-    aw_bw_action_t a=AW_BarterWinKey(bwin,k,mouse_x,mouse_y);
+    aw_bw_action_t a=AW_BarterWinKey(bwin,k,mouse_x,mouse_y);bw_cost_t from;
     if(a.click)AW_SoulGemPlay(AW_SOULGEM_SOUND_CLICK);   /* "Menu Click": a tab, a button (mousemanager.cpp 178-185) */
+    bw_cost_now(&from);
     switch(a.kind){
-    case AW_BW_CLOSE:bw_close();return 1;
-    case AW_BW_TAKE:bw_take(a.side,a.index);break;
-    case AW_BW_RETURN:bw_return(a.side,a.index);break;
-    case AW_BW_OFFER:bw_offer();break;
+    case AW_BW_CLOSE:bw_close();bw_action_cost("close",&from,1);return 1;
+    case AW_BW_TAKE:bw_take(a.side,a.index);bw_action_cost("take",&from,0);break;
+    case AW_BW_RETURN:bw_return(a.side,a.index);bw_action_cost("return",&from,0);break;
+    case AW_BW_OFFER:bw_offer();bw_action_cost("offer",&from,1);break;
     case AW_BW_REFUSE:bw_refuse(a.side,a.index);break;   /* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75 */
     }
     return !fight_started && !travel_after && !leave_after && !share_after;
@@ -1736,15 +1857,20 @@ static void repair_open(void){
     ware_count=n;mode=6;refresh();
 }
 static void mend(int k){
-    if(k<0 || k>=ware_count || AW_MwscriptPlayerGold(0)<ware_price[k])return;
+    aw_ad_pick_t *p;
+    if(k<0 || k>=ware_count)return;
+    p=pick_begin(AW_AD_PAGE_REPAIR,ware_label?ware_label[k]:"",ware_price[k]);   /* AUTODIAL-NO-SERVICE-ROW-STEP-76 */
+    pick_piece(p,&wares[k],0);
+    if(AW_MwscriptPlayerGold(0)<ware_price[k]){pick_end(p,0,"not enough gold");return;}
     /* the listed copy: the kind's plain copies or a worn copy of its own (REPAIR-WORN-COPY-NOT-LISTED-70); then the Repair
      * sound, the gold paid and the list again, as OpenMW's MerchantRepair::onRepairButtonClick (merchantrepair.cpp 157-169;
      * DIALOGUE-SERVICE-SOUNDS-SILENT-73: the repair was silent) */
     if(AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)){
         if(aw_worldui_sound)(void)aw_worldui_sound("Repair");
         SERVICE_CAUSE("repair of",wares[k].id,ware_price[k]);
-        AW_MwscriptPlayerGold(-ware_price[k]);paid(ware_price[k]);AW_TX_SERVICE_END();repair_open();
-    }
+        AW_MwscriptPlayerGold(-ware_price[k]);paid(ware_price[k]);AW_TX_SERVICE_END();
+        pick_piece(p,&wares[k],1);pick_end(p,1,NULL);repair_open();
+    }else pick_end(p,0,"no copy of it to mend");
 }
 /* the effect EFFECT's record: its name, flags and base cost (AMGE); a fallback name when the table has none */
 static int sm_effect_info(int effect,aw_mgef_t *m,char *name,int capacity){
@@ -2392,12 +2518,20 @@ static void spells_open(void){
     }
     mode=3;refresh();
 }
-/* buying: the gold, the spell added to the player (a full list of spell changes refuses), the page made again */
+/* buying: the gold, the spell added to the player (a full list of spell changes refuses), the page made again.
+ * DIALOGUE-SERVICE-SOUNDS-SILENT-73 (SFX-ALL-MAPPED-73): a spell bought sounds as the original's, "Item Gold Up" once
+ * the spell is the player's and the gold has gone (OpenMW 0.53 apps/openmw/mwgui/spellbuyingwindow.cpp
+ * onSpellButtonClick 188-197), through the windows' sound player (aw_worldui_sound); a refusal stays silent */
 static void buy_spell(int k){
-    if(AW_MwscriptPlayerGold(0)<sale_price[k])return;
-    if(!AW_MwscriptBuySpell(sale_spell[k])){append("(No room for another spell in this build.)",0);return;}
+    aw_ad_pick_t *p=pick_begin(AW_AD_PAGE_SPELLS,sale_label[k],sale_price[k]);   /* AUTODIAL-NO-SERVICE-ROW-STEP-76 */
+    pick_spell(p,sale_spell[k],0);
+    if(AW_MwscriptPlayerGold(0)<sale_price[k]){pick_end(p,0,"not enough gold");return;}
+    if(!AW_MwscriptBuySpell(sale_spell[k])){
+        append("(No room for another spell in this build.)",0);pick_end(p,0,"no room for another spell in this build");return;}
     SERVICE_CAUSE("spell bought,",sale_name[k],sale_price[k]);
     AW_MwscriptPlayerGold(-sale_price[k]);paid(sale_price[k]);AW_TX_SERVICE_END();
+    if(aw_worldui_sound!=NULL)(void)aw_worldui_sound("Item Gold Up");   /* a spell bought: spellbuyingwindow.cpp 197 */
+    pick_spell(p,sale_spell[k],1);pick_end(p,1,NULL);
     spells_open();
 }
 /* one session: the gold, the NPC must know the skill better, the skill not past its governing attribute; then the skill
@@ -2408,11 +2542,16 @@ static void buy_spell(int k){
  * attribute did not */
 static void train(int k){
     int which=train_skill[k],base=AW_MwscriptPlayerSkillBase(which),attribute;
-    if(AW_MwscriptPlayerGold(0)<train_price[k])return;
-    if(train_npc[which]<=(float)base){append(T(AW_DIAL_TEXT_TRAINING_WORDS,"I cannot teach you any more of that."),0);return;}
+    aw_ad_pick_t *p=pick_begin(AW_AD_PAGE_TRAINING,train_label[k],train_price[k]);   /* AUTODIAL-NO-SERVICE-ROW-STEP-76 */
+    p->skill_before=p->skill_after=base;
+    if(AW_MwscriptPlayerGold(0)<train_price[k]){pick_end(p,0,"not enough gold");return;}
+    if(train_npc[which]<=(float)base){
+        append(T(AW_DIAL_TEXT_TRAINING_WORDS,"I cannot teach you any more of that."),0);
+        pick_end(p,0,"the trainer knows it no better than the player");return;}
     attribute=AW_DialSkillAttribute(&table,which,read_file,NULL);
     if(attribute>=0 && base>=AW_MwscriptPlayerAttribute(attribute)){
-        append(T(AW_DIAL_TEXT_TRAINING_ATTRIBUTE,"You cannot train a skill above its governing attribute."),0);return;}
+        append(T(AW_DIAL_TEXT_TRAINING_ATTRIBUTE,"You cannot train a skill above its governing attribute."),0);
+        pick_end(p,0,"the skill is at its governing attribute");return;}
     /* LEVEL-UP-58: a trained skill counts toward level progress (OpenMW skillLevelUp with the "trainer" source: the
      * level progress and the governing attribute's counter, the skill's own progress kept); the bare raise when the
      * image has no levelling data */
@@ -2423,6 +2562,7 @@ static void train(int k){
      * trainingwindow.cpp lines 222-223 (MechanicsManager::rest(2, false), then the clock): fatigue comes back and the
      * timed effects run (aw_wait.c AW_RestPass, awake). Before, only the clock moved. */
     AW_RestPass(2,0);
+    p->skill_after=AW_MwscriptPlayerSkillBase(which);pick_end(p,1,NULL);
     leave_after=1;
 }
 /* TRANSACTIONS-AS-ORIGINAL-75 (TRAVEL-MENU-AFTER-CONVERSATION-75): OpenMW opens the travel window over the open
@@ -2468,11 +2608,18 @@ static int service_refused(void){
     refusal_entry=answer<conv.answers?(long)conv.answer[answer].entry:-1L;
     answer_with(topic,answer,"Service Refusal",0);return 1;
 }
+/* SOUND PARITY (SFX-ALL-MAPPED-73): the conversation's choices sound as the original's, "Menu Click"
+ * (OpenMW 0.53 apps/openmw/mwgui/dialogue.cpp Choice::activated 297, Topic::activated 303, Goodbye::activated 309; the
+ * topic list's rows and the Goodbye button are buttons: mwinput/mousemanager.cpp 178-185), through the windows' sound
+ * player while the menus' click sound is on (aw_ui.c aw_menu_click_sound, UI-CLICK-SOUND-TOGGLE-73) */
+int AW_UIClickSound(void);
+static void dial_click(void){if(aw_worldui_sound && AW_UIClickSound())(void)aw_worldui_sound("Menu Click");}
 /* DIALOGUE-CHOICES-62: the Choice row K picked (a click or Enter, never typed letters): the topic again with its
  * number (OpenMW DialogueManager::questionAnswered: the first answer of the topic whose filters all pass) */
 static void pick_choice(int k){
     int topic=choice_topic,answer;
     if(k<0 || k>=choice_count)return;
+    dial_click();   /* Choice::activated */
     /* DIALOGUE-CHOICE-LINE-UNMARKED-60: the player's chosen answer is the player's line, in the same heading style
      * as a picked topic's name (the answer follows under it, with no heading of its own) */
     append(choice_text[k],1);
@@ -2489,7 +2636,12 @@ static void ask(int r){
     if(r<0 || r>=listed || choice_count || list[r]==CODE_SEPARATOR)return;
     if(list[r]==CODE_PERSUASION){served(label(NULL,r),0);mode=1;refresh();return;}
     if(list[r]==CODE_BACK && self_enchant && mode==9){leave_after=1;return;}   /* the self-enchant page: Back closes it */
-    if(list[r]==CODE_BACK){mode=mode==8?7:mode>=10 && mode<=12?9:0;refresh();return;}
+    if(list[r]==CODE_BACK){   /* AUTODIAL-NO-SERVICE-ROW-STEP-76: the Training, Spells and Repair pages' Back is a pick too */
+        int page=AW_DialPage();aw_ad_pick_t *p=NULL;
+        if(page==AW_AD_PAGE_TRAINING || page==AW_AD_PAGE_SPELLS || page==AW_AD_PAGE_REPAIR){p=pick_begin(page,label(NULL,r),0);p->back=1;}
+        mode=mode==8?7:mode>=10 && mode<=12?9:0;refresh();
+        if(p)pick_end(p,1,NULL);
+        return;}
     if(list[r]==CODE_EN_ITEM){mode=10;refresh();return;}
     if(list[r]==CODE_EN_GEM){mode=11;refresh();return;}
     if(list[r]==CODE_EN_STYLE){en_set_style();refresh();return;}
@@ -2545,6 +2697,7 @@ static void ask(int r){
  * after Goodbye or while a Choice is open (OpenMW DialogueWindow::onTopicActivated is refused then) */
 static void ask_link(int h){
     if(h<0 || h>=nhits || hits[h].para<0 || goodbye_only || choice_count || !link_on(hits[h].topic))return;
+    dial_click();   /* Topic::activated */
     ask_topic(hits[h].topic);
 }
 /* the next (DIR 1) or previous (-1) link on screen, wrapping */
@@ -2624,7 +2777,7 @@ static int key(int k,int mouse_x,int mouse_y){
     case K_MWHEELUP:if(mouse_x<list_x())scroll+=3;else{r=AW_ListBoxKey(&box,AW_LBKEY_UP);step_over(AW_LBKEY_UP);}break;
     case K_MWHEELDOWN:if(mouse_x<list_x())scroll-=3;else{r=AW_ListBoxKey(&box,AW_LBKEY_DOWN);step_over(AW_LBKEY_DOWN);}break;
     case K_MOUSE1:
-        if(on_goodbye(mouse_x,mouse_y))return 0;               /* Goodbye */
+        if(on_goodbye(mouse_x,mouse_y)){dial_click();return 0;}   /* Goodbye: a button (Goodbye::activated) */
         {int b=bar_at(mouse_x,mouse_y);bar_drag=-1;           /* DIALOGUE-SCROLLBARS-62: a pane's bar */
             if(b>=0){bar_click(b,mouse_y);return 1;}}
         {int h=AW_DialLinkHit(hits,nhits,mouse_x,mouse_y,row_h());   /* a link in the conversation: ask its topic */
@@ -2634,7 +2787,8 @@ static int key(int k,int mouse_x,int mouse_y){
             Con_DPrintf("Dial click at %d %d: list line %d (generation %lu)\n",mouse_x,mouse_y,(mouse_y-(list_y()-1))/row_h(),layout_gen);
             pane=PANE_LIST;focus=-1;r=AW_ListBoxClick(&box,(mouse_y-(list_y()-1))/row_h());
             {int s=AW_ListBoxSelected(&box);   /* the divider row is no choice: the selection stays where it was */
-             if(s>=0 && s<listed && list[s]==CODE_SEPARATOR){box.selection=was;r=AW_LB_NONE;}}}
+             if(s>=0 && s<listed && list[s]==CODE_SEPARATOR){box.selection=was;r=AW_LB_NONE;}}
+            if(r==AW_LB_CHOSEN)dial_click();}   /* a row of the list is a button (mousemanager.cpp 178-185) */
         else if(mouse_x<BOX_X || mouse_x>=BOX_X+BOX_W || mouse_y<BOX_Y || mouse_y>=BOX_Y+BOX_H)return 0;
         break;
     default:
@@ -3036,7 +3190,13 @@ int AW_DialWindowRunResult(const char *topic_name,const char *npc,int nth){
     return ran;
 }
 static int journal_entry_filled(int entry,char *out,int capacity){   /* the entry with its %-values filled */
-    char said[1024];
+    char said[1024];int i,k=0;
+    /* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: as it was said when kept, without the link marks (this text has none) */
+    if(capacity>0 && AW_DialHeardSaid(entry,out,capacity)){
+        for(i=0;out[i];i++)if(out[i]!=AW_DIAL_LINK_OPEN && out[i]!=AW_DIAL_LINK_CLOSE)out[k++]=out[i];
+        out[k]=0;
+        return 1;
+    }
     if(!AW_DialWindowEntryText(entry,said,sizeof(said)))return 0;
     AW_ExpandDialogue(out,capacity,said);
     return 1;
@@ -3048,23 +3208,60 @@ static int journal_read(void *user,long offset,void *out,long bytes){   /* aw_di
     memcpy(out,buf,(size_t)bytes);
     return 1;
 }
-/* The journal's links (OpenMW JournalWindow: the topic names in a page are links to their topic pages): the entry with
- * AW_DIAL_LINK_OPEN/CLOSE around each of its builder-made spans, its %-values filled, the spans' topics into TOPICS in
- * the same order. The number of links, -1 when the entry cannot be read. Read from disk; nothing kept. */
-static int journal_entry_marked(int entry,char *out,int capacity,unsigned short *topics,int max){
-    unsigned char entry_row[AW_DIAL_ENTRY_ROW+1];char raw[1024],marked[1100],plain[1100];aw_dial_span_t spans[PARA_SPANS];
+/* The entry's text as the journal holds it before its %-values are filled: AW_DIAL_LINK_OPEN/CLOSE around each of its
+ * builder-made spans, the text's own link markers dropped, into PLAIN (CAPACITY); the spans' topics into TOPICS in the
+ * same order. The number of links, -1 when the entry cannot be read. Read from disk; nothing kept. */
+static int journal_entry_plain(int entry,char *plain,int capacity,unsigned short *topics,int max){
+    unsigned char entry_row[AW_DIAL_ENTRY_ROW+1];char raw[1024],marked[1100];aw_dial_span_t spans[PARA_SPANS];
     long text;int n,i,k=0;
-    out[0]=0;
+    plain[0]=0;
     if(!load() || entry<0 || entry>=table.entries || !read_journal(table.at_entries+(long)AW_DIAL_ENTRY_ROW*entry,(char *)entry_row,sizeof(entry_row)))return -1;
     text=((long)entry_row[0]<<24)|((long)entry_row[1]<<16)|((long)entry_row[2]<<8)|entry_row[3];
     if(text==(long)AW_DIAL_NONE32 || !read_journal(table.at_texts+text,raw,sizeof(raw)))return -1;
     n=AW_DialEntrySpans(&table,entry_row,journal_read,NULL,spans,PARA_SPANS);
     AW_DialMarkSpans(raw,spans,n,marked,sizeof(marked));
-    for(i=0;marked[i] && k<(int)sizeof(plain)-1;i++)if(marked[i]!=0x40 && marked[i]!=0x23)plain[k++]=marked[i];
+    for(i=0;marked[i] && k<capacity-1;i++)if(marked[i]!=0x40 && marked[i]!=0x23)plain[k++]=marked[i];
     plain[k]=0;
-    AW_ExpandDialogue(out,capacity,plain);
     for(i=0;i<n && i<max;i++)topics[i]=spans[i].topic;
     return n<max?n:max;
+}
+/* The journal's links (OpenMW JournalWindow: the topic names in a page are links to their topic pages): the entry with
+ * AW_DIAL_LINK_OPEN/CLOSE around each of its builder-made spans, its %-values filled, the spans' topics into TOPICS in
+ * the same order. The number of links, -1 when the entry cannot be read. JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: the
+ * text as it was said when the entry kept it (keep_said), else filled with the values of now (aw_dial.c
+ * AW_DialHeardText). */
+static int journal_entry_marked(int entry,char *out,int capacity,unsigned short *topics,int max){
+    char plain[1100];int n;
+    out[0]=0;
+    if((n=journal_entry_plain(entry,plain,(int)sizeof(plain),topics,max))<0)return -1;
+    AW_DialHeardText(entry,plain,out,capacity,AW_ExpandDialogue);
+    return n;
+}
+/* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67 (OpenMW journalentry.cpp Entry: the text is filled with the speaker's context
+ * when the entry is made, and that text is what its page shows and the save keeps): a new topic page entry whose text
+ * has a define keeps it filled now, with this speaker's values and this conversation's ranks, as the window fills it
+ * (show_answer); a page then reads it so after a rank, name, race or cell has changed. Called while the talk is open,
+ * before the answer's result runs (OpenMW executeTopic: addTopic before executeScript). */
+static char said_text[3][1100];   /* keep_said's and journal_entry_how's texts (never both at once): off the stack */
+static void keep_said(int entry){
+    char *plain=said_text[0],*ranked=said_text[1],*filled=said_text[2];unsigned short topics[PARA_SPANS];int got;
+    if(journal_entry_plain(entry,plain,(int)sizeof(said_text[0]),topics,PARA_SPANS)<0 || !AW_DialHasDefine(plain))return;
+    if(!fill_line(plain,filled,(int)sizeof(said_text[2]))){   /* aw_text_lut 0: the previous chain, as show_answer */
+        rank_defines(plain,ranked,(int)sizeof(said_text[1]));
+        AW_GlutFill(speaker,row,ranked,filled,(int)sizeof(said_text[2]));
+    }
+    got=AW_DialHeardKeep(entry,plain,filled);
+    if(got==2)Con_DPrintf("Journal: the topic pages' entries as said are full (64 KB); the oldest copies gave way\n");
+    else if(got<0)Con_DPrintf("Journal: a topic page entry could not be kept as said; it reads with the values of now\n");
+}
+/* dbg journal topic NAME (aw_worldui.c): how a heard entry reads on its page, as said (and whether the values of now
+ * would read otherwise) or with the values of now */
+static const char *journal_entry_how(int entry){
+    char *plain=said_text[0],*kept=said_text[1],*now=said_text[2];unsigned short topics[PARA_SPANS];
+    if(!AW_DialHeardSaid(entry,kept,(int)sizeof(said_text[1])))return "with the values of now";
+    if(journal_entry_plain(entry,plain,(int)sizeof(said_text[0]),topics,PARA_SPANS)<0)return "as said";
+    AW_ExpandDialogue(now,(int)sizeof(said_text[2]),plain);
+    return strcmp(now,kept)?"as said, unlike the values of now":"as said, as the values of now read";
 }
 /* "Your journal has been updated." (OpenMW Journal::addEntry: messageBox #{sJournalEntry}, no sound of its own): the
  * game's own GMST from the table's words, shown as a timed notice; 1 read, nothing kept */
@@ -3085,13 +3282,23 @@ static void topic_colours_command(void){
     Con_Printf("Topic colours (specific, exhausted): %s\n",AW_DialTopicColours()?"on":"off");
     if(active)refresh();
 }
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76 (aw_autodial.h): the list row lit under the pointer now, found as draw finds it
+ * (hover_find): its index in the list and its label into NAME; -1 none. The "Dial hover: list row" line below and dbg
+ * autodialogue's row step read the same answer. */
+int AW_DialHoverRow(char *name,int capacity){
+    int lr;
+    if(name && capacity>0)name[0]=0;
+    hover_find();
+    if(hover_kind!=HOVER_LIST)return -1;
+    lr=box.shown?box.shown[hover_index]:hover_index;
+    if(name && capacity>0)Q_snprintf(name,capacity,"%s",label(NULL,lr));
+    return lr;
+}
 /* DIALOGUE-HOVER-COLOURS-MISSING-73: what lights up under the pointer, found as draw finds it, for a scripted check */
 static void hover_report(void){
     static const char *kind[]={"none","link","choice","list"};
-    hover_find();
-    if(hover_kind==HOVER_LIST){
-        int lr=box.shown?box.shown[hover_index]:hover_index;
-        Con_Printf("Dial hover: list row %d %s (%s)\n",lr,label(NULL,lr),hover_pressed?"pressed":"over");}
+    char name[64];int lr=AW_DialHoverRow(name,sizeof(name));
+    if(lr>=0)Con_Printf("Dial hover: list row %d %s (%s)\n",lr,name,hover_pressed?"pressed":"over");
     else if(hover_kind==HOVER_LINK)
         Con_Printf("Dial hover: link topic %d (%s)\n",hits[hover_index].topic,hover_pressed?"pressed":"over");
     else if(hover_kind==HOVER_CHOICE)Con_Printf("Dial hover: choice %d (%s)\n",hover_index,hover_pressed?"pressed":"over");
@@ -3141,7 +3348,8 @@ static void rows_command(void){
     for(i=0;i<n;i++){
         idx=box.top+i;if(idx>=box.shown_count)break;
         listrow=box.shown?box.shown[idx]:idx;
-        Con_Printf("Dial row %d: %d %d %d %d %s\n",listrow,list_x(),list_y()-1+i*row_h(),LIST_W,row_h(),label(NULL,listrow));
+        Con_Printf("Dial row %d: %d %d %d %d %s%s\n",listrow,list_x(),list_y()-1+i*row_h(),LIST_W,row_h(),label(NULL,listrow),
+                   row_state(listrow));
     }
     hover_report();
     inks_report();
@@ -3153,6 +3361,10 @@ static void rows_command(void){
  * step prints a "Pointer" line (the event trace of a run's receipt). */
 void IN_AWMouseEvent(int dx,int dy);
 void AW_InventoryHoverReport(void);   /* aw_worldui.c, DBG-WINDOW-TARGETS-73: the inventory row under the pointer */
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c) and the menus' pointer it has (aw_menu.c) */
+int AW_TravelBoxUp(void);
+void AW_TravelHoverReport(void);
+int AW_MenuPointer(int *x,int *y);
 static void pointer_report(void){
     int x=-1,y=-1;
     /* DBG-SCREEN-REPORT-73: a message box takes the pointer first (in_amiga.c IN_AWMouseEvent): its own pointer */
@@ -3162,6 +3374,12 @@ static void pointer_report(void){
     /* DBG-SCREEN-NO-DEATH-BOX-74: the death box takes it next (in_amiga.c: aw_death_mouse after the message box's) */
     if(AW_DeathBoxShown()){
         AW_DeathBoxPointer(&x,&y);Con_Printf("Pointer at %d %d (window death, key_dest %d)\n",x,y,(int)key_dest);return;
+    }
+    /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box has the menus' pointer (in_amiga.c: key_menu without a world
+     * window): where it is and the row under it */
+    if(!AW_WorldUIActive() && AW_TravelBoxUp()){
+        AW_MenuPointer(&x,&y);Con_Printf("Pointer at %d %d (window travel, key_dest %d)\n",x,y,(int)key_dest);
+        AW_TravelHoverReport();return;
     }
     if(AW_WorldUIActive())AW_WorldUIPointer(&x,&y);
     Con_Printf("Pointer at %d %d (window %s, key_dest %d)\n",x,y,AW_WorldUIActive()?"open":"none",(int)key_dest);
@@ -3202,6 +3420,7 @@ static void pointer_command(void){
         /* DBG-SCREEN-REPORT-73: over a message box (over play or a window), from the box's own pointer */
         if(AW_MsgBoxActive())AW_MsgBoxPointer(&x,&y);
         else if(AW_DeathBoxShown())AW_DeathBoxPointer(&x,&y);   /* the death box's own (DBG-SCREEN-NO-DEATH-BOX-74) */
+        else if(!AW_WorldUIActive() && AW_TravelBoxUp())AW_MenuPointer(&x,&y);   /* the travel box's (the menus') */
         else if(!AW_WorldUIActive()){Con_Printf("Pointer: no window open\n");return;}
         else AW_WorldUIPointer(&x,&y);
         dx=Q_atoi(Cmd_Argv(2))-x;dy=Q_atoi(Cmd_Argv(3))-y;
@@ -3365,6 +3584,7 @@ void AW_DialWindowInit(void){
     aw_journal_heard_count=AW_DialHeardCount;aw_journal_heard_at=AW_DialHeardAt;
     aw_journal_topic_name=AW_DialWindowTopicName;aw_journal_entry_text=journal_entry_filled;
     aw_journal_entry_marked=journal_entry_marked;aw_journal_updated=journal_updated;
+    aw_journal_entry_how=journal_entry_how;        /* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: dbg journal topic */
     aw_ui_dialogue_backdrop=AW_DialWindowActive;   /* DIALOGUE-BACKDROP-HUD-60: plain black, no HUD behind the window */
     aw_dialogue_palette=dialogue_palette;          /* DIALOGUE-HOVER-COLOURS-MISSING-73: the golds shown exactly */
     aw_stats_standing=stats_standing;              /* FACTION-STATS-PAGE-64 */
@@ -3506,6 +3726,22 @@ unsigned long AW_DialPersuaded(aw_ad_persuasion_t *p,int *disposition_shown,long
     if(disposition_shown)*disposition_shown=active && speaker && person?disposition:-1;
     if(gold)*gold=AW_MwscriptPlayerGold(0);
     return persuaded_count;
+}
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76 (aw_autodial.h): the rows picked so far and the last one; the page shown now */
+unsigned long AW_DialPicked(aw_ad_pick_t *p){
+    if(p)*p=picked_last;
+    return picked_count;
+}
+int AW_DialPage(void){
+    if(!active)return AW_AD_PAGE_OTHER;
+    switch(mode){
+    case 0:return AW_AD_PAGE_TOPICS;
+    case 1:return AW_AD_PAGE_PERSUASION;
+    case 2:return AW_AD_PAGE_TRAINING;
+    case 3:return AW_AD_PAGE_SPELLS;
+    case 6:return AW_AD_PAGE_REPAIR;
+    default:return AW_AD_PAGE_OTHER;
+    }
 }
 /* the label the window draws for a persuasion row: the actions, the page's Back and the list's Persuasion entry */
 const char *AW_DialPersuasionLabel(int r){

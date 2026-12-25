@@ -1,6 +1,6 @@
 # The default NPC: stats, behaviour, sounds and movement as data
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -31,7 +31,7 @@ the local copy of the UESP wiki, the rules against OpenMW 0.51's source; nothing
 
 ## The general stats model
 
-Every NPC has the same fields. All of them are in its 96-byte ACTB row ([ACTOR_STATE.md](ACTOR_STATE.md#the-file)),
+Every NPC has the same fields. All of them are in its 98-byte ACTB row ([ACTOR_STATE.md](ACTOR_STATE.md#the-file)),
 written once by the builder; the engine never reads an NPC record.
 
 | Field | Range | Typical (median; 10 % to 90 %) | Rule |
@@ -133,7 +133,7 @@ no armour (median 1 piece, 7 at 90 %); clothing median 3 pieces.
 build time                                   run time (aw_actorstate.c, aw_mwhost.c)
 NPC_ + RACE + CLAS + SKIL + LEVI + GMST      an actor spawns: its edict carries its record id and placed reference
   -> autocalc, levelled lists, equipment     first need (a script names it, a fight starts):
-  -> ACTB row (96 B), AINV (6 B an entry),     binary search of ACTB by id (12 disk reads at most), once
+  -> ACTB row (98 B), AINV (6 B an entry),     binary search of ACTB by id (12 disk reads at most), once
      AITM / ASPT shared rows                   the row is copied into a live record (268 B) in a pool of 128
   -> id1/mwscript.awm, on disk               every later call: the live record, no disk read
 ```

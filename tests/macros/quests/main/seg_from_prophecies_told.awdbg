@@ -19,6 +19,7 @@ dbg logtofile r34-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map rieaf921f000
 assert journal A2_4_MiloGone = 50
 assert journal A2_6_Incarnate = 1

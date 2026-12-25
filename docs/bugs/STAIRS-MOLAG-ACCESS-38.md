@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.41 (date not recorded) |
-| Last checked | 13 October 2026, in v0.0.38-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.38-dev2 (37 releases); the last look: first noticed, 13 October 2026. |
+| Status | Open, since 13 October 2026, in v0.0.38-dev2 |
+| Last checked | 24 December 2026 09:33 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Tel Uvirith exterior (10,1): raised walkway step and stairs to doors |
@@ -32,10 +32,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-13 | v0.0.38 | filed | - | - | - | - | the maintainer | - |
+| 2026-10-13 | v0.0.38-dev2 | noticed | MiniWind v0.0.38-dev2 diagnostic Tel Uvirith | - | - | - | maintainer | - |
+| 2026-12-24 11:33 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen in today's source (v0.0.76-dev4 line), read from the collision: at Tel Uvirith (exterior cell 10,1, global 85676 11440 1852, facing south-east 137) the ground under the curved Telvanni walkway's end lies about 19 to 23 units under the ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-13: reported in v0.0.38-dev2
 - 2026-10-13: STAIRS-MOLAG-ACCESS-38: STAIRS-MOLAG-ACCESS-38: Maintainer reports a blocked walkway step and door stair approaches in the Tel Uvirith diagnostic playtest.
+- 2026-12-24 11:33 +0200: seen again in v0.0.76-dev4: Seen in today's source (v0.0.76-dev4 line), read from the collision: at Tel Uvirith (exterior cell 10,1, global 85676 11440 1852, facing south-east 137) the ground under the curved Telvanni walkway's end lies about 19 to 23 units under the ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -54,6 +63,7 @@ _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
 - [Verification](#verification)
 - [Existing staircase rules and tests](#existing-staircase-rules-and-tests)
 - [Prevention](#prevention)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
@@ -122,6 +132,12 @@ Add the walkway seam and each affected door stair flight to the stair/access reg
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md) (open): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach. Why: its cause: the land fit judges only ground above the original land, so the ground under the Tel Uvirith walkway end lies more than a step below it
+
 ## Bugs in the same category
 
 Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collision`). Convex collision proxies invent steep faces or bury authored surfaces; Morrowind collides with authored geometry (step up 34 units, slope up to 46 degrees). Rule: follow_original_stair_rules plus a walkability gate. See [families](README.md#families).
@@ -183,6 +199,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water

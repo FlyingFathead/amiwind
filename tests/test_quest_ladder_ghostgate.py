@@ -25,13 +25,14 @@ from test_quest_ladder import (BEHIND, BLESSED, CANTON_TOP, FLACASSIA_REF, GHOST
                                PLACES, PLAZA_DOOR, ROOMS, ROOT, SCROLLS, SOLD, SPEAKER_FACTION, SUNDER, TRADERS, USES,
                                VIVEC_PLAN, WARES,
                                chain_lines,
-                               gold_floor, judge, ladder_chain, ledger, paid, ql, ride, saved_gold, script_lines,
-                               stage_trades)  # noqa: E402
+                               gold_floor, judge, keep_gold, ladder_chain, ledger, paid, ql, ride, saved_gold,
+                               script_lines, stage_trades)  # noqa: E402
 import test_quest_ladder_hlaalu as tqh  # noqa: E402
 from test_quest_ladder_hlaalu import shortcuts  # noqa: E402
+from quest_ladder_data import died  # noqa: E402
 
 
-GHOSTGATE_STEPS = 638   # tools/macro_library.py expands rung 73 to that many steps (each until's body once)
+GHOSTGATE_STEPS = 639   # tools/macro_library.py expands rung 73 to that many steps (each until's body once)
 # faneroad's leg 2 down the palace's centre stair and over its bridge (global X Y Z, the ground): the original's path
 # grid has two points by the palace door that join no other and none on the stair or the bridge, and on the dev11
 # world's standing hull the straight line from the door toward the Fane meets the bridge's side (reference 82700)
@@ -316,6 +317,8 @@ class GhostgateKitTests(unittest.TestCase):
     def test_the_start_reads_what_rung_72_kept(self):
         kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_vivec_plan.awdbg')]
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_vivec_plan.awdbg')]
+        # the start's wait on the purse is the keep's read of it (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
+        start += [re.sub(r'^waitfor (item gold_001 >= \d+) timeout \d+$', r'assert \1', t) for t in start]
         for line in [t for t in kept if t.startswith(('assert map ', 'assert journal B8_', 'assert bounty ',
                                                       'assert item '))]:
             self.assertIn(line, start)
@@ -565,7 +568,7 @@ GATEROAD_LEGS = 9
 GATEROAD_POINTS = (17, 13, 14, 16, 11, 8, 5)   # legs 2 to 8: their road points (tools/walk_route.py on the dev11 hull)
 GATEROAD_ENDS = ((-19472, -9232, 183), (-9360, 1008, 902), (-2576, 8080, 2288), (3728, 15760, 1593),
                  (9456, 23536, 722), (13424, 30064, 1086), (21776, 38768, 1224))
-GHOSTGATE_ROAD_STEPS = 820
+GHOSTGATE_ROAD_STEPS = 822
 
 
 class GhostgateRoadRun(GhostgateKitRun):
@@ -637,8 +640,11 @@ class GhostgateRoadTests(unittest.TestCase):
                           or t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg inventory use',
                                            'dbg consume', 'dbg barter', 'dbg autodialogue'))
                           or t.endswith((' fly', ' auto path', ' tp path'))])
-        # no gold check: the rung buys nothing (the purse read only), and the ledger carries rung 73's purse through
-        self.assertFalse([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)])
+        # no gold check of its own: the rung buys nothing (the purse read only), and the ledger carries rung 73's purse
+        # through; one at the keep, the floor rung 75's start asks (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76, keep_gold), never the ledger's figure
+        self.assertEqual([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)],
+                         ['assert item gold_001 >= %d' % keep_gold(GHOSTGATE)])
+        self.assertEqual(keep_gold(GHOSTGATE), gold_floor(BLESSED, 'start'))
         self.assertEqual(dict(ledger(GHOSTGATE))[GHOSTGATE], [])
         self.assertEqual(saved_gold(GHOSTGATE), saved_gold(GHOSTGATE_KIT) - 79)   # 1444 spent, 1365 of two sales
         # the doors walked, the road between run to its points
@@ -1120,7 +1126,7 @@ LEG4_END_MAP, LEG4_END_ORIGIN = 'vf1185', (5120, 11264, 0)   # cell 2,5's centre
 SHRINEROAD_POINTS = ((20752, 41424, 1414), (20976, 42160, 1776), (21008, 42544, 2010), (21456, 43024, 2468),
                      (21456, 43440, 2709), (21488, 43472, 2742), (22448, 43472, 3261), (23920, 44784, 4376),
                      (24304, 45168, 4573))
-FENCE_STEPS = 323   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
+FENCE_STEPS = 326   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
 GRACE = ('The Grace of Pride: Thank you for your pride, Lord Vivec. I shall not doubt myself, or my people, or my gods, '
          'and shall insist upon them, and my ancient rights.')
 GEM_TEXT = 'Would you like to donate a Soul Gem and ask for a blessing?'
@@ -1509,7 +1515,7 @@ CITADELROAD_MAPS = ('vf1186', 'vf1186', 'vf1112', 'vf1041', 'vf1041', 'vf0966', 
 DESCENTS = ((6, 35, (-496, 71664, 7679), (-560, 71728, 7644)), (8, 282, (-2896, 74416, 6899), (-3120, 74416, 6617)),
             (8, 218, (-3216, 74640, 6602), (-3376, 74800, 6384)))
 FALL_DAMAGE_MIN = 400   # Morrowind.esm GMST fFallDamageDistanceMin: a drop under it does not hurt
-SUNDER_STEPS = 1786     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
+SUNDER_STEPS = 1788     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
 HALL_GUARD = 383961     # Dagoth Felmis, one of the four in the Hall of Torque who attack on sight
 SUNDER_WEIGHTS = {'sunder': 40, 'wraithguard': 15, 'amulet of 6th house': 1, 'artifact_amulet of heartheal': 5}
 
@@ -1520,11 +1526,12 @@ class SunderRun(FenceRun):
     walked to; dbg fightallhostiles in the hall fights the one in front: Vemyn after ROUNDS fights (the hall's others
     before him; never with ROUNDS 0), read dead then; his body searched for Sunder (dbg npcloot), whose script writes
     C0_Act_C 15 (UNWRITTEN: the index read but its Event line never printed). BAND: the road point below the band's first
-    slide (leg 8) is never reached, the walk stopped at its top. BARE: things not on his body."""
+    slide (leg 8) is never reached, the walk stopped at its top. BARE: things not on his body. KILLER: who killed him
+    (quest_ladder_data.died: 'player', or 'other' for another hand)."""
 
-    def __init__(self, rounds=1, band=False, unwritten=False, bare=(), **kw):
+    def __init__(self, rounds=1, band=False, unwritten=False, bare=(), killer='player', **kw):
         super().__init__(**kw)
-        self.bare = bare
+        self.bare, self.killer = bare, killer
         self.rounds, self.band, self.unwritten, self.dead = rounds, band, unwritten, False
         self.active.add('shrine_ghostgate_sp')
 
@@ -1551,9 +1558,10 @@ class SunderRun(FenceRun):
                         'dbg fightallhostiles: OK: all enemies down after 70.0 s: 1 enemy, 1 killed, 0 failed: 40 '
                         'swings, 26 hits, 14 misses, 300 health dealt, 90 taken, 3 blocked, 2 heals; once']
             self.dead = True
-            return ['dbg fightallhostiles: enemy 1: Dagoth Vemyn (reference %d, creature), 300 units away' % VEMYN,
-                    'dbg fightallhostiles: OK: all enemies down after 140.0 s: 1 enemy, 1 killed, 0 failed: 90 '
-                    'swings, 60 hits, 30 misses, 900 health dealt, 260 taken, 6 blocked, 6 heals; once']
+            return ['dbg fightallhostiles: enemy 1: Dagoth Vemyn (reference %d, creature), 300 units away' % VEMYN] + \
+                died('dagoth vemyn', VEMYN, self.killer) + [
+                'dbg fightallhostiles: OK: all enemies down after 140.0 s: 1 enemy, 1 killed, 0 failed: 90 swings, 60 '
+                'hits, 30 misses, 900 health dealt, 260 taken, 6 blocked, 6 heals; once']
         if text == 'dbg pos' and g['map'] == TORQUE:
             return ['dbg pos: map %s, Interior, local -60 -300 -75, facing S 180 P:0' % TORQUE]
         if text == 'dbg inventory kinds':   # what rung 77 carries away beside the older pieces, at the record weights
@@ -1790,6 +1798,16 @@ class SunderTests(unittest.TestCase):
         self.assertIn('(stage vemyn', line)
         self.assertIn('no line for C0_Act_C 15 (Event: Journal updated)', line)
 
+    def test_vemyn_dead_by_another_hand_fails_the_vemyn_stage(self):
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: his death needs the engine's line of the player's own kill of him (dbg
+        # events death), by his reference; up to v0.0.76-dev4 the dead read alone passed it
+        lines = self.run_sunder(killer='other')
+        self.assertIn('Event: Death (id: dagoth vemyn, reference %d)' % VEMYN, lines)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage vemyn, outside the ladder): dead, but not by the '
+                                        'player\'s own blow, shot or spell'), '\n'.join(v.lines()))
+        self.assertIn('for dagoth vemyn %d' % VEMYN, line)
+
     def test_a_walk_stopped_at_the_band_fails_leg_8_by_name(self):
         lines = self.run_sunder(band=True)
         v, line = judge(lines)
@@ -1898,7 +1916,7 @@ GATEROAD_78_POINTS = (18, 19, 15, 19, 8)
 # the one slide (walk_route --descend 300): (leg, units down, the point above, the point below), in cell 2,9 on the
 # crater's north rim
 KEENING_DESCENTS = ((5, 284, (18064, 79760, 14923), (18064, 79920, 14638)),)
-KEENING_STEPS = 2032    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
+KEENING_STEPS = 2033    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
 
 KEENING_WEIGHTS = {'keening': 9, 'dwemer_cuirass': 30}
 
@@ -2252,7 +2270,7 @@ TRADES_79 = (('amuletsale', 'faras thirano', (('amulet of 6th house', 1),)),
              ('qualitybuy', 'nilvyn drothan', (('p_restore_health_q', 2),)),
              ('sujammabuy', 'galore salvi', (('potion_local_liquor_01', 2),)),
              ('armoursale', 'dronos llervu', (('dwemer_cuirass', 1),)))
-KEENING_SOLD_STEPS, ON_FOOT_STEPS = 394, 1123   # tools/macro_library.py expands them to that many steps
+KEENING_SOLD_STEPS, ON_FOOT_STEPS = 396, 1125   # tools/macro_library.py expands them to that many steps
 
 
 class KeeningSoldTests(unittest.TestCase):
@@ -2357,10 +2375,12 @@ class KeeningSoldTests(unittest.TestCase):
         self.assertLess(self.offer(), MERCHANT_GOLD['dronos llervu'])
         prongs = paid('dronos llervu', 'repair_prongs', 1, BLESSED)
         self.assertEqual(35 * len(ql.FIGHT_PILLARS) + prongs, 146)
-        # one check of the purse, after the first sale, and what the rung buys before its next
+        # one check of the purse, after the first sale, and what the rung buys before its next; and one at the keep,
+        # the floor rung 80's start asks (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76, keep_gold)
         texts = self.texts()
         self.assertEqual([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)],
-                         ['waitfor item gold_001 >= 554 timeout 10'])
+                         ['waitfor item gold_001 >= 554 timeout 10', 'assert item gold_001 >= %d' % keep_gold(KEENING_SOLD)])
+        self.assertEqual(keep_gold(KEENING_SOLD), gold_floor(FACILITY, 'start'))
         self.assertIn('echo the gold ledger carries 1080 gold here, and what the rung buys up to its next sale '
                       'takes 554', texts)
 
@@ -2534,7 +2554,7 @@ CRATER_DESCENTS = ((5, 343, (22864, 69424, 13400), (22544, 69744, 13058)),
                    (5, 213, (22224, 69904, 12827), (21968, 70160, 12614)),
                    (6, 60, (19824, 69968, 11651), (19824, 69872, 11591)))
 GATE_RUN = ((19504, 69872, 11711), (19440, 70352, 11775))   # from the crank to the gates, 1093 units
-FACILITY_STEPS = 3367   # tools/macro_library.py expands rung 80 to that many steps (each until's body once)
+FACILITY_STEPS = 3369   # tools/macro_library.py expands rung 80 to that many steps (each until's body once)
 
 
 class FacilityRun(KeeningRun):
@@ -2623,6 +2643,8 @@ class FacilityTests(unittest.TestCase):
     def test_the_start_reads_what_rung_79_kept_and_holds_the_floor(self):
         kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_keening_sold.awdbg')]
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_keening_sold.awdbg')]
+        # the start's wait on the purse is the keep's read of it (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
+        start += [re.sub(r'^waitfor (item gold_001 >= \d+) timeout \d+$', r'assert \1', t) for t in start]
         for line in [t for t in kept if t.startswith(('assert map ', 'assert journal ', 'assert bounty ',
                                                       'assert item '))]:
             self.assertIn(line, start)
@@ -2853,7 +2875,7 @@ UR_TALKS = (
     ('final questions', 2571748642982115907, a2_4('C3_DestroyDagoth', 5, 'I found Dagoth Ur, and spoke with him.')),
     (None, -1, []),
 )
-DAGOTH_STEPS = 327   # tools/macro_library.py expands rung 81 to that many steps (each until's body once)
+DAGOTH_STEPS = 330   # tools/macro_library.py expands rung 81 to that many steps (each until's body once)
 
 
 class DagothRun(FacilityRun):
@@ -3009,12 +3031,15 @@ class DagothTests(unittest.TestCase):
         # keys and the Magic and inventory windows' own keys
         self.assertEqual({' '.join(t.split()[:2]) for t in shortcuts(texts)},
                          {'dbg npcattack', 'dbg magic', 'dbg inventory'})
-        self.assertFalse([t for t in texts if t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg cast',
-                                                            'dbg consume', 'dbg equip', 'set ', 'player->additem',
-                                                            'player->removeitem', 'dbg lock', 'noclip', 'chim actors',
-                                                            'aw_inventory', 'aw_magic', 'dbg god', 'dbg vanish'))
+        # (the Magic list's read-out of the player's active effects casts nothing: QUEST-VERDICT-CAST-EFFECT-UNREAD-76
+        # reads the blessing's effect with it, tools/macro_library.py's force-cast rule leaves it out the same way)
+        self.assertFalse([t for t in texts if t not in ql.SPELL_LIST and (
+                          t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg cast', 'dbg consume',
+                                        'dbg equip', 'set ', 'player->additem', 'player->removeitem', 'dbg lock',
+                                        'noclip', 'chim actors', 'aw_inventory', 'aw_magic', 'dbg god', 'dbg vanish'))
                           or '->set' in t.lower() or '->mod' in t.lower() or '->equip' in t.lower()
-                          or 'setjournalindex' in t.lower() or ' call journal ' in t.lower()])
+                          or 'setjournalindex' in t.lower() or ' call journal ' in t.lower())])
+        self.assertEqual(len([t for t in texts if t in ql.SPELL_LIST]), 2)
         self.assertFalse([t for t in texts if 'p_levitation' in t and not t.startswith('assert item ')])
         # no gold check: the rung buys nothing; the ledger carries rung 80's purse through
         self.assertFalse([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)])
@@ -3099,6 +3124,31 @@ class DagothTests(unittest.TestCase):
         purity = texts.index('dbg magic select sc_purityofbody')
         self.assertLess(blow, purity)
         self.assertEqual(texts[purity - 3:purity], ['if health < 25', 'if health > 0', 'if item sc_purityofbody > 0'])
+
+    def test_the_blessing_reads_its_fortify_attack_on_the_player(self):
+        # QUEST-VERDICT-CAST-EFFECT-UNREAD-76: BOOK sc_warriorsblessing's Fortify Attack (effect 117, 10 to 30 for 60 s)
+        # read on the player after the use, the item's
+        v, line = judge(self.run_dagoth())
+        said = [d for s, rung, ok, d in v.report if ok and s == 'blessing']
+        self.assertEqual(len(said), 1, '\n'.join(v.lines()))
+        self.assertRegex(said[0], r'; on the player after the use \(dbg cast spell list\): Fortify Attack \(effect 117\) '
+                                  r'magnitude 20, 5\d s left;')
+
+    def test_a_blessing_that_lands_nothing_fails_its_stage(self):
+        lines, line = self.fails('blessing', inert={'blessing'})
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage blessing, outside the ladder): after the use, no Fortify '
+                                        'Attack (effect 117) of the item on the player at magnitude 10 to 30 with 1 to 60 '
+                                        's left: read none of it'), line)
+        self.assertTrue(any(x.startswith("Used Scroll of Warrior's Blessing (cast once): ") for x in lines))
+
+    def test_a_blessing_read_below_its_magnitude_fails_its_stage(self):
+        # the record's least is 10: a Fortify Attack of 5 after the use is not this scroll's
+        lines = [x.replace(' effect 117 arg -1 magnitude 20 ', ' effect 117 arg -1 magnitude 5 ')
+                 for x in self.run_dagoth()]
+        v, line = judge(lines)
+        self.assertRegex(line, r'^QUEST RESULT FAIL \(stage blessing, outside the ladder\): after the use, no Fortify '
+                               r'Attack \(effect 117\) of the item on the player at magnitude 10 to 30 with 1 to 60 s '
+                               r'left: read effect 117 arg -1 magnitude 5 5\d s left \(an item\'s\)$')
 
     def test_the_rung_passes_to_dagoth_urs_first_death(self):
         lines = self.run_dagoth()
@@ -3189,7 +3239,7 @@ BEHIND[ql.CHAMBER_DOOR] = (CHAMBER, 'map %s, Interior, cell "Akulakhan\'s Chambe
                            % CHAMBER)
 PLACES[HEART] = ('creature', 'heart_akulakhan', CHAMBER, None, None, '-3 968 -67', None)
 LEDGE = (-104, 255, -3)
-HEART_STEPS = 197   # tools/macro_library.py expands rung 82 to that many steps (each until's body once)
+HEART_STEPS = 198   # tools/macro_library.py expands rung 82 to that many steps (each until's body once)
 
 
 class HeartRun(DagothRun):
@@ -3517,7 +3567,7 @@ USES[RING] = ['Event: Item added (id: ring of azura, count 1, now 1)']
 AZURA_POINT = (1017, 1296, 3552)     # 30 of the cavern's units before her, toward the door the player came by
 SPIRIT_LOCAL = (1009.35, 1325.375, 3552.0)
 RING_AT = (4039.3, 5281.6, 14279.2)
-AZURA_STEPS = 214   # tools/macro_library.py expands rung 83 to that many steps (each until's body once; the save
+AZURA_STEPS = 215   # tools/macro_library.py expands rung 83 to that many steps (each until's body once; the save
 #                     and load equivalence point and end of SAVE-LOAD-EQUIVALENCE-REGRESSION-76 one echo line each)
 
 

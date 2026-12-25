@@ -150,6 +150,22 @@ OWN_ROUTES |= {('aw_inventory', w) for w in ('give spell', 'gear', 'weapon', 'gi
 ROUTE_ALIASES.update({('aw_inventory', w): 'torch' for w in ('dbgtorch', 'debugtorch', 'give dbgtorch', 'give debugtorch')})
 
 
+def debug_use_section():
+    """The commands that set the save's debug-use mark, one row a kind (SAVE-ANCESTRY-75), from tools/save_ancestry.py
+    DEBUG_USE_BITS, the host's copy of the engine's own table (engine/aga/src/aw_debuguse.c; tests/test_save_ancestry.py
+    keeps the two the same)."""
+    from save_ancestry import DEBUG_USE_BITS
+    out = ['## The debug-use mark', '',
+           'A debug command that stands in for play sets its kind in the debug-use mark, which every later save carries',
+           '(how it is kept: [the debug-use mark](SAVEGAME_PLAN.md#the-debug-use-mark-v0076)). `dbg save status` shows',
+           'the mark the next save carries, and `tools/save_ancestry.py inspect SAVE.aws` reads a save file\'s own. A',
+           'command that only reads or shows sets nothing; New Game starts clean, and nothing in the game clears a kind.',
+           'Each kind is set where its command takes effect:', '',
+           '| Kind | Bit | Set by |', '| --- | --- | --- |']
+    out += ['| %s | %d | %s |' % (esc(name), bit, esc(family)) for bit, (name, family) in enumerate(DEBUG_USE_BITS)]
+    return out + ['']
+
+
 def render(text, stamp=None):
     """The page; STAMP: its generated line (default new_stamp(): this tree's VERSION)."""
     stamp = new_stamp() if stamp is None else stamp
@@ -209,7 +225,7 @@ def render(text, stamp=None):
            'display off at once, the console stream to off (`dbg status` lists what is on). Results printed later with',
            'the console closed (`dbg bench`) are in their files, not on screen. In a build without the switch,',
            '`con_notifytime 0` in id1/autoexec.cfg keeps the lines off the view (they still go to the console and the',
-           'logs).', '']
+           'logs).', ''] + debug_use_section()
     for group, cmds in groups.items():
         out += ['## ' + group.title(), '', '| Command | Also | Arguments and notes |', '| --- | --- | --- |']
         for cmd in cmds.values():

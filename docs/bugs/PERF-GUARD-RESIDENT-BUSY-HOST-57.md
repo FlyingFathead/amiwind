@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 13 times; something has to be done
+## PERSISTING: reported 14 times; something has to be done
 
 - Reported with v0.0.57 at 2026-10-31 03:46 +0200: v0.0.57 release image run 2026_10_31_v0.0.57_full-v0.0.57-release_7ff625e: every stage passed, the perf guard failed the same two: chim-town-balmora build_resident 86 s, was 52 s (+65 %); chim-town-vivec_city 98 s, was 62 s (+57 %), same units. Worker gates shared the host. Perf only, delivered; the monitor lists the run as failed for this.
 - Reported with v0.0.58-dev1 at 2026-10-31 16:50 +0200: v0.0.58-dev1 build 2026_10_31_v0.0.58-dev1_full-v0.0.58-dev1_3d610fa: every stage passed, the perf guard failed the same two: chim-town-balmora build_resident 101 s, was 52 s (+93 %); chim-town-vivec_city 118 s, was 62 s (+89 %), same units; worker gates (5046, 5088 and more) shared the host. Third sighting: delivered (perf only).
@@ -17,6 +17,7 @@
 - Reported with v0.0.67-dev3 at 2026-11-18 22:20 +0200: Seen again on the v0.0.67-dev3 line test build: the perf guard failed chim-town-balmora build_resident (15 units, 392 s wall against 52 s, 5.96 cores) and chim-town-vivec_city build_resident (39 units, 136.3 s CPU per unit against 7.1 s, 8.72 cores). Both stages had been planned for reuse and were refused it at run time (interior and intro wrote different files), so their residents were baked again; the build ran beside a gate and emulator sessions. The size of the gap (6 to 18 times) is more than a busy host explains: whether the baseline units came from the unit cache is not yet checked. The stages passed and their outputs are valid.
 - Reported with v0.0.72-dev3 at 2026-12-04 19:41 +0200: The perf guard again failed the Vivec City town residents step (39 residents at about 144 seconds of processor time each against a recorded 7 seconds); the build's outputs were valid and delivery continued.
 - Reported with v0.0.72-dev4 at 2026-12-05 02:01 +0200: Seen again on a development build: the resident bake of the Balmora town stage ran 286 s against a baseline of 52 s with the same units, while other work shared the machine; the image itself was complete.
+- Reported with v0.0.76-dev3 at 2026-12-24 11:04 +0200: Seen again after its fix in v0.0.76-dev3: the image step's frame reading was failed as 43 % slower in CPU per unit on the same 447 units and unchanged code, while it ran on about 17 cores against its baseline's 13; with more of the processor's threads busy at once, each one does less per second of CPU.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -24,21 +25,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 5 December 2026 00:01 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (3 releases); the last look: a sighting, 5 December 2026. Its last fix step: fixed in source, v0.0.76-dev3 (9ac4727, 8eb13e2), 23 December 2026. |
+| Status | Open, since 24 December 2026, in v0.0.76-dev3 |
+| Last checked | 24 December 2026 09:04 UTC, in v0.0.76-dev3, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.76-dev3 and v0.0.76-dev3). |
 | Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
+| Reopened | &bull; 24 December 2026, 09:04 UTC, version v0.0.76-dev3 |
 | Where | perf guard (build_resident rows of the chim-town stages) on a loaded machine |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 31 October 2026, in v0.0.57-dev5 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.57 (last seen) |
-| Severity | medium: a false perf-guard failure on a build whose code did not change; it can hold a delivery |
+| Persists in | v0.0.76-dev3 (last seen) |
+| Severity | high: Regressed in v0.0.76-dev3 (was medium): a false perf-guard failure on a build whose code did not change; it can hold a delivery |
 | Family | Build speed (`build-speed`) |
 | Feature | Speed and memory on the Amiga (`performance`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.76-dev3 (9ac4727) and v0.0.76-dev3 (cad5338) |
 | Playtest version | v0.0.57-dev5 full build 095612e9 |
 | From commit | source 095612e, engine 095612e, CHIM world 095612e |
 | CHIM engine version | CHIM 0.2.2, engine 095612e, world format unknown |
@@ -50,12 +54,6 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
-
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| fixed in source | a commit on the v0.0.76-resbake branch, not yet gated | v0.0.76-dev3 (9ac4727, 8eb13e2) | 2026-12-23 | tests/test_perf_guard.py: the town resident timings of v0.0.72-dev2 to v0.0.76-dev2 with the fixed bake pass, and the old cost coming back fails under the same load; the line itself is tested just under and just over | A resident bake section measured under load is now judged on CPU seconds per unit against the newest comparable run, instead of being passed without a comparison; the old cost (1.58 times) fails, about 5 % past the line of 1.5 times, which the spread of loaded reruns of unchanged code (median 1.16, 90th percentile 1.56 times) does not allow to be narrower. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -76,6 +74,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-18 22:20 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.67-dev3 line test build: the perf guard failed chim-town-balmora build_resident (15 units, 392 s wall against 52 s, 5.96 cores) and chim-town-vivec_city build_resident (39 units, 136.3 s CPU per unit against 7.1 s ... |
 | 2026-12-04 19:41 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The perf guard again failed the Vivec City town residents step (39 residents at about 144 seconds of processor time each against a recorded 7 seconds); the build's outputs were valid and delivery continued. |
 | 2026-12-05 02:01 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again on a development build: the resident bake of the Balmora town stage ran 286 s against a baseline of 52 s with the same units, while other work shared the machine; the image itself was complete. |
+| 2026-12-24 11:04 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | - | Seen again after its fix in v0.0.76-dev3: the image step's frame reading was failed as 43 % slower in CPU per unit on the same 447 units and unchanged code, while it ran on about 17 cores against its baseline's 13; with more of the ... |
+| 2026-12-24T09:04Z | v0.0.76-dev3 | came back | cad533837b | - | - | - | a build check | Came back between v0.0.76-dev3 (9ac4727) and v0.0.76-dev3 (cad5338). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 24 December 2026, 09:04 UTC | v0.0.76-dev3 | Came back between v0.0.76-dev3 (9ac4727) and v0.0.76-dev3 (cad5338) | not recorded | Seen again after its fix in v0.0.76-dev3: the image step's frame reading was failed as 43 % slower in CPU per unit on the same 447 units and unchanged code, while it ran on about 17 cores against its baseline's 13; with more of the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -93,14 +99,17 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 22:20 +0200: seen again in v0.0.67-dev3: Seen again on the v0.0.67-dev3 line test build: the perf guard failed chim-town-balmora build_resident (15 units, 392 s wall against 52 s, 5.96 cores) and chim-town-vivec_city build_resident (39 units, 136.3 s CPU per unit against 7.1 s ...
 - 2026-12-04 19:41 +0200: seen again in v0.0.72-dev3: The perf guard again failed the Vivec City town residents step (39 residents at about 144 seconds of processor time each against a recorded 7 seconds); the build's outputs were valid and delivery continued.
 - 2026-12-05 02:01 +0200: seen again in v0.0.72-dev4: Seen again on a development build: the resident bake of the Balmora town stage ran 286 s against a baseline of 52 s with the same units, while other work shared the machine; the image itself was complete.
-- 2026-12-23: fixed in source: a commit on the v0.0.76-resbake branch, not yet gated, v0.0.76-dev3 (9ac4727, 8eb13e2); tests/test_perf_guard.py: the town resident timings of v0.0.72-dev2 to v0.0.76-dev2 with the fixed bake pass, and the old cost coming back fails under the same load; the line itself is tested just under and just over: A resident bake section measured under load is now judged on CPU seconds per unit against the newest comparable run, instead of being passed without a comparison; the old cost (1.58 times) fails, about 5 % past the line of 1.5 times, which ...
+- 2026-12-23: Before the regression: fixed in source, v0.0.76-dev3 (9ac4727, 8eb13e2) (a commit on the v0.0.76-resbake branch, not yet gated; tests/test_perf_guard.py: the town resident timings of v0.0.72-dev2 to v0.0.76-dev2 with the fixed bake pass ...
+- 2026-12-24 11:04 +0200: seen again in v0.0.76-dev3: Seen again after its fix in v0.0.76-dev3: the image step's frame reading was failed as 43 % slower in CPU per unit on the same 447 units and unchanged code, while it ran on about 17 cores against its baseline's 13; with more of the ...
+- 2026-12-24 11:04 +0200: v0.0.76-dev3: Came back in v0.0.76-dev3 after its fix (v0.0.76-dev3, closed internally) did not hold: Seen again after its fix in v0.0.76-dev3: the image step's frame reading was failed as 43 % slower in CPU per unit on the same 447 units and unchanged ...
+- 2026-12-24T09:04Z: came back in v0.0.76-dev3 (closed internally in v0.0.76-dev3 before): Seen again after its fix in v0.0.76-dev3: the image step's frame reading was failed as 43 % slower in CPU per unit on the same 447 units and unchanged code, while it ran on about 17 cores against its baseline's 13; with more of the ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 13 times; something has to be done](#persisting-reported-13-times-something-has-to-be-done)
+- [PERSISTING: reported 14 times; something has to be done](#persisting-reported-14-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -205,6 +214,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -296,6 +306,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

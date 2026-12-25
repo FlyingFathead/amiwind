@@ -21,9 +21,10 @@
 # drinks it, and the flight by that Levitate (quests/main/seg_levitate_to: the view turned and tilted to the way, the
 # forward key held; no teleport, no fly cheat). The places, from the game data (Morrowind.esm): the door out of the Hall
 # brings the player to cell "Vivec, Temple" (4,-13), global 33872.9 -103138.5 672.4, facing 180 (its destination's
-# rotation), beside the canton door reference 117196 (when someone holds the Hall's corridor, the walk goes out by
-# its north door and round the Hall to that door instead: quests/main/seg_wisdom_milo_door and
-# seg_wisdom_out_south); Alvela Saram (reference 295994) stands at the Ministry's top
+# rotation), beside the canton door reference 117196 (the Hall's corridor is held for good by Delmene Helas, reference
+# 482631, so the walks go round it through the Canon Offices, map vpi003, and its side galleries' ramps, or out by its
+# north door and round the Hall: quests/main/seg_wisdom_milo_door and seg_wisdom_out_south); Alvela Saram (reference
+# 295994) stands at the Ministry's top
 # entrance in cell 3,-13, global 31763.9 -101349.3 3323.0, 2650 units higher and 2766 across (43.8 degrees up), with
 # the Ministry's top door (reference 117199) at 31864.8 -101082.9 3423.3. The earlier legs keep the shortcuts their
 # segments declare (the road's teleport fallback, the path grid, the exact references); the ascent itself declares
@@ -46,6 +47,7 @@ call quests/main/seg_unseen_open quartersopen vpi008 "ordinator wander" "an Open
 call quests/main/seg_spared_door_leg quarters 1 1 482765 vpi012 "Mehra Milo's door in the Hall of Wisdom, opened by the scroll, reference 482765" r28-quarters
 call quests/main/seg_amaya_note
 call quests/main/seg_spared_door_leg hallout 1 2 470787 vpi008 "her quarters' door back to the Hall of Wisdom, reference 470787" r28-hallout-leg1
+call quests/main/seg_wisdom_delmene_readout hallout
 call quests/main/seg_wisdom_out_south hallout 2 2 r28-hallout-leg2
 dbg logtofile levitate-ministry
 dbg hud on

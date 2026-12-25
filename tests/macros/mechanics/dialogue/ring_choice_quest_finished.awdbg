@@ -1,0 +1,57 @@
+#% macro 1
+#% what: Fargoth's ring handed back through his answer's choice: the first entry, the choice, the finishing entry, the quest named finished in the quest list, the ring gone
+#% title: Ring choice quest finished
+#% feature: dialogue
+#% register: DIALOGUE-CHOICES-62, JOURNAL-QUEST-ENTRIES-NOT-SEEN-67
+#% todo: DIALOGUE-COMPLETE-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10511 -71218 196 ref 128964 object fargoth
+#% expect: in-play
+#% budget: 420
+#% last-pass: unrecorded
+#% end
+# DIALOGUE-CHOICES-62 (a choice outside the main quest) and JOURNAL-QUEST-ENTRIES-NOT-SEEN-67. The new game of dbg aw
+# hors carries Fargoth's ring (ring_keley). Fargoth (Morrowind.esm, reference 128964) answers the topic ring with
+# Journal MS_FargothRing 10 and a choice of two; the second, with the ring carried, runs Journal MS_FargothRing 100,
+# takes the ring and raises his disposition. Entry 100 is the quest's finishing entry: the journal's quest list names
+# the quest finished (aw_worldui.c AW_JournalEntryShown and quest_row_shown, the book's own readers, printed by the
+# journal events as Quest status) and the quest events print Quest finished (AWJ2 flag 1). The restart mark (flag 2)
+# is not on this quest.
+# What is assisted: the new game (dbg aw hors), the teleport to Fargoth and the walk to him (dbg interact). The
+# screenshot's line names the place the run stood at, with facing and tilt.
+echo ring choice quest finished: Fargoth's ring handed back by the choice, the quest finished in the journal
+call smoke/hors_new_game
+assert item ring_keley = 1
+dbg events on dialogue journal quest item
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 128964
+waitfor line "speaker: fargoth, reference 128964; greeting: INFO entry " timeout 60
+waitfor line "interact: done: dialogue opened" timeout 30
+echo ring step 1: the topic ring, its first entry and its choice
+dbg autodialogue guided topic:ring
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "Journal updated (id: MS_FargothRing, index 10)" timeout 10
+dbg screenshot ring_choices
+echo ring step 2: the second choice, the ring handed back and the quest finished
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "reference 128964; choice 2: " timeout 10
+waitfor journal MS_FargothRing = 100 timeout 10
+waitfor line "Quest finished (id: MS_FargothRing, index 100)" timeout 10
+waitfor line "Quest status (id: MS_FargothRing, name: " timeout 10
+waitfor line ", finished)" timeout 1
+waitfor item ring_keley = 0 timeout 10
+dbg screenshot ring_handed_back
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20
+dbg events off
+assert health > 0

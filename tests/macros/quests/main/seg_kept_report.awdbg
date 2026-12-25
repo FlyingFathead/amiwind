@@ -31,6 +31,7 @@ assert journal A1_V_VivecInformants = 50
 assert journal A1_10_MehraMilo = 50
 assert journal A1_7HuleeyaInformant = 50
 assert journal A1_6_AddhiranirrInformant = 45
+assert journal A1_11_ZainsubaniInformant = 0
 assert item bk_a1_7_huleeyainformant = 1
 assert item bk_progressoftruth >= 1
 dbg quest A1_V_VivecInformants

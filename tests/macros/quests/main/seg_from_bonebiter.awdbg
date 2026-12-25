@@ -21,6 +21,7 @@ dbg logtofile r17-start
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map ri784f882d6d
 assert journal A2_1_MeetSulMatuul = 42
 assert item bk_a1_1_packagedecoded = 1

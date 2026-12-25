@@ -38,6 +38,10 @@ SMALL_TRANSIENT = {
     'tools/prepare_media_assets.py': (1, 'one archived sound at a time, per worker (the video ones use dir=)'),
     'tools/prepare_npcs.py': (1, 'one greeting mp3 converted by ffmpeg'),
     'tools/run_tests.py': (1, 'the test runner scratch: plan, event and log files of test workers'),
+    'tools/stale_hunter.py': (1, 'the first 16 KiB of each release note, written and read straight back by the '
+                              'register\'s release reader (stale_signals.load_releases)'),
+    'tools/stale_signals.py': (1, 'the same release notes as tools/stale_hunter.py, the first 16 KiB of each, read '
+                               'straight back (load_releases)'),
 }
 # Files that may name /tmp literally.
 TMP_PATH_STRINGS = {

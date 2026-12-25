@@ -88,6 +88,14 @@ int AW_PathLength(int dx, int dy);
 #define AW_PATH_SPEED_MAX 360   /* the player's top speed (320) plus a little */
 #define AW_PATH_SPEED_MIN 24
 int AW_PathSpeed(int mimic, int player_speed, int gap, int distance);
+/* The speed for a run flag: AW_PATH_RUN_SPEED or AW_PATH_WALK_SPEED, eased as AW_PathSpeed (0 inside the distance). */
+int AW_PathSpeedRun(int run, int gap, int distance);
+/* OpenMW AiFollow's run flag (apps/openmw/mwmechanics/aifollow.cpp 217-228): 1 when the followed actor is farther than
+ * AW_PATH_FOLLOW_RUN original units (feet to feet, in 3D), 0 when nearer than AW_PATH_FOLLOW_WALK, RUNNING (the flag
+ * it had) in the dead zone between. DX DY DZ: game units, 4 original units each (no square root). */
+#define AW_PATH_FOLLOW_RUN 450
+#define AW_PATH_FOLLOW_WALK 325
+int AW_PathFollowRun(int running, int dx, int dy, int dz);
 /* What a stuck actor does is a policy per actor kind (owner decision,
  * 9 October 2026; docs/chim/CHIM_NPC_PATHFINDING.md "Stuck responses per
  * actor kind"). Every kind keeps the same detectors (no progress for a few

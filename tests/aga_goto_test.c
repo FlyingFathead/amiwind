@@ -2616,8 +2616,34 @@ static void range_checks(void){
     assert(AW_InteractRangeWords(0,10,reach,NULL,57329,out,sizeof(out)) && !strncmp(out,"the target 57329 is 10.0",24));
 }
 
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75 (v0.0.76): the blocked end's words of the one who holds the link. The names and
+ * references are the Hall of Wisdom's wanderer (Delmene Helas, 482631) and the Canon Offices' (Adrusu Rothrano,
+ * 217032); the places are the words' test values, not measured spots. Up to v0.0.76-dev3 the end named her by her
+ * name alone, as it names a wall. */
+static void held_checks(void){
+    char out[256],small[24];const float at[3]={1303.7f,776.2f,3184.0f},neg[3]={-127.6f,-62.7f,-9.9f};int n;
+    n=AW_InteractHeldWords("delmene helas",0,482631,at,3,out,sizeof(out));
+    assert(!strcmp(out,"held by a person who is not fighting and stays in the way: delmene helas (reference 482631), "
+                       "standing at local 1303 776 3184, still there after 3 waits; the walk does not pass there"));
+    assert(n==(int)strlen(out));
+    /* the place cut toward zero, as the place words are; one wait said so */
+    AW_InteractHeldWords("adrusu rothrano",0,217032,neg,1,out,sizeof(out));
+    assert(strstr(out,"adrusu rothrano (reference 217032), standing at local -127 -62 -9, still there after 1 wait; ")!=NULL);
+    /* a creature, no reference, no name, no place */
+    AW_InteractHeldWords(NULL,1,0,NULL,0,out,sizeof(out));
+    assert(!strcmp(out,"held by a creature that is not fighting and stays in the way: someone (no reference), standing "
+                       "at a place not measured, still there after 0 waits; the walk does not pass there"));
+    AW_InteractHeldWords("",0,482631,at,2,out,sizeof(out));
+    assert(!strncmp(out,"held by a person who is not fighting and stays in the way: someone (reference 482631)",85));
+    /* a short buffer: cut, never overrun, the length the one written */
+    n=AW_InteractHeldWords("delmene helas",0,482631,at,3,small,sizeof(small));
+    assert(n==(int)sizeof(small)-1 && strlen(small)==sizeof(small)-1);
+    assert(AW_InteractHeldWords("delmene helas",0,482631,at,3,small,0)==0);
+}
+
 int main(void){
     proof_checks();
+    held_checks();
     words_checks();
     route_checks();
     lane_checks();

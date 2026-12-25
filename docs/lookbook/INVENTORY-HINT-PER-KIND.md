@@ -1,12 +1,12 @@
 # Look book page INVENTORY-HINT-PER-KIND
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.76-dev3._
 
 The inventory's key line names the right action for every kind of item.
 
 ## What the maintainer confirmed
 
-The key line under the inventory says equip (or unequip when worn) for weapons, armour, clothing and lights, use for potions and scrolls, read for books, eat for ingredients, and never offers equip on an item that cannot be equipped.
+The key line under the inventory says equip (or unequip when worn) for weapons, armour, clothing and lights, drink for potions (the window's word for a potion's use since v0.0.74), use for scrolls, read for books, eat for ingredients, and never offers equip on an item that cannot be equipped.
 
 - 2026-11-18, on v0.0.67-dev2: the maintainer's report of the regression: the equip hint had been fixed before and is missing again on items that can be equipped (EQUIP-ACTION-REGRESSION-62)
 
@@ -18,13 +18,13 @@ A scripted session step of the look book (`tests/lookbook/inventory_hint_per_kin
 - picture `inv-worn`: the inventory on a worn piece of clothing
 - picture `inv-potion`: the inventory on a potion
 
-- the key line read back from the open inventory per item kind (a readout the inventory's key-hint repair adds)
+- the key line read back from the open inventory per item kind (aw_inventory keys, v0.0.76): the first row of Weapons names equip (unequip when worn), a worn piece of Clothing unequip, a potion drink, an ingredient eat, a book read; the potion's, the ingredient's and the book's lines never name equip
 
 Status: drafted, not run yet.
 
 ## The code it lives in
 
-- `engine/aga/src/aw_worldui.c`: `inventory_equippable`, `inventory_usable`, `inventory_readable` (the inventory window and its key line)
+- `engine/aga/src/aw_worldui.c`: `inventory_equippable`, `inventory_usable`, `inventory_readable`, `inventory_keyline_row`, `inventory_keys_report` (the inventory window, its key line and its readout (aw_inventory keys))
 - `engine/aga/src/aw_inventory.c`: `AW_InventoryCanEquip` (what can be equipped)
 
 ## The code it guards

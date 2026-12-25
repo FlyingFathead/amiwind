@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
-| Last checked | 7 November 2026 14:37 UTC, in v0.0.62-dev1, a report |
-| Status reason | Not seen or checked since v0.0.62-dev1 (13 releases); the last look: a sighting, 7 November 2026. |
+| Status | Open, since 7 November 2026, in v0.0.61 |
+| Last checked | 24 December 2026, in v0.0.76-dialogue, a test, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dialogue, a test, the fault not seen (time not recorded). |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Engine: dialogue window, links in the answer text and their choice |
@@ -31,6 +31,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a test | developer | v0.0.76-dialogue (1fb5355128) | 2026-12-24 | tests/test_dialogue_lut.py (the link rule) fails on the parent of 5091b3b567 and passes; the click-after-the-first test in tests/test_aga_native_source.py fails on the parent of 1a5dba4791 and passes; macro link_chain_exhausted written | A blue topic word is a link only for a whole word, links keep working after the first click, and asking about a dead person answers; the new macro walks a chain of links to its end. It has no pass recorded. Not yet seen in play. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -43,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-07: reported in v0.0.61
 - 2026-11-07 16:37 +0200: seen again in v0.0.62-dev1: A topic link in the conversation text works once; after that, clicks on links stop working (seen again in v0.0.62-dev1: a multi-word topic lit but not clickable, and no link working in some conversations).
+- 2026-12-24: confirmed by a test: developer, v0.0.76-dialogue (1fb5355128); tests/test_dialogue_lut.py (the link rule) fails on the parent of 5091b3b567 and passes; the click-after-the-first test in tests/test_aga_native_source.py fails on the parent of 1a5dba4791 and passes; macro link_chain_exhausted written: A blue topic word is a link only for a whole word, links keep working after the first click, and asking about a dead person answers; the new macro walks a chain of links to its end.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -166,6 +173,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [FOCUS-BOX-NO-TRAPPED-WORD-75](FOCUS-BOX-NO-TRAPPED-WORD-75.md): In the AmiWind focus style a trapped container does not say "Trapped"
 - [FOCUS-BOX-TWO-AT-ONCE-59](FOCUS-BOX-TWO-AT-ONCE-59.md): Two item boxes at once: the box of the item aimed at before stays while the next item's box is drawn below the view
 - FOCUS-BOX-UNDRAWN-ITEMS-58 (no report page): The focus box showed for room items that the room does not draw, and the activate key then took nothing
+- [FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76](FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76.md): The aimed item's box shows a weight or value of 0, and a value for keys and gold, where the original's tooltip leaves them out
 - [FOCUS-NPC-OVERRIDES-ITEM-62](FOCUS-NPC-OVERRIDES-ITEM-62.md): Trying to take an item near a character talks to the character instead: the nearby character overrides the item under the crosshair
 - [FOCUS-REACH-ITEM-ORIGIN-58](FOCUS-REACH-ITEM-ORIGIN-58.md): The focus box measures the reach to an item's origin, not to its nearer surface as the original does
 - [FOCUS-ROWS-WINDOW-OVERFLOW-66](FOCUS-ROWS-WINDOW-OVERFLOW-66.md): In the busiest outdoor places some placed things have no focus row
@@ -173,6 +181,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [FONT-TTF-COVERAGE-32](FONT-TTF-COVERAGE-32.md): Magic Cards TrueType font silently lacks many characters and replaces ASCII brackets with ornaments
 - [HELPWIN-EXTRA-THIN-RULE-73](HELPWIN-EXTRA-THIN-RULE-73.md): The console help window draws an extra thin line under the frame above its footer
 - [HUD-DEBUG-STRIP-OVER-BOXES-42](HUD-DEBUG-STRIP-OVER-BOXES-42.md): Debug coordinate strip's black fill and text cover the weapon and magic boxes
+- [HUD-EFFECT-ICONS-AT-ACTION-ROW-76](HUD-EFFECT-ICONS-AT-ACTION-ROW-76.md): With the debug HUD on, the active-effect icons are drawn at the height of the aim's action row under the view
 - [HUD-ENEMY-BAR-COLOUR-33](HUD-ENEMY-BAR-COLOUR-33.md): The enemy health bar draws orange, not yellow
 - [HUD-FPS-NEEDS-DBG-HUD-56](HUD-FPS-NEEDS-DBG-HUD-56.md): dbg fps shows nothing unless dbg hud is on; with it, the box sits over the view near the top left
 - HUD-INTERIOR-CLOCK-CUT-54 (no report page): The dbg hud line GLOBAL XYZ: unavailable (interior) is so long that the clock is cut off
@@ -256,6 +265,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [SIGNPOST-NAMES-MISSING-65](SIGNPOST-NAMES-MISSING-65.md): Signposts do not show what they read when the player looks at them
 - [STATS-WINDOW-COLOURS-UNTIL-LOAD-67](STATS-WINDOW-COLOURS-UNTIL-LOAD-67.md): Stats window draws a raised attribute almost black and the birthsign icons brown until a saved game is loaded
 - [SUBTITLE-BOX-HIDES-STATS-63](SUBTITLE-BOX-HIDES-STATS-63.md): The box of a spoken line rises over the whole lower part of the screen and hides the stat bar
+- [TITLE-MENU-CREDITS-MISSING-76](TITLE-MENU-CREDITS-MISSING-76.md): The title menu has no Credits row, so the credits video never plays
 - [TOOLKIT-CELL-HIGHLIGHT-SCALE-38](TOOLKIT-CELL-HIGHLIGHT-SCALE-38.md): Selected-cell outline offset on scaled displays
 - [TOOLKIT-INCLUSION-PACKAGE-38](TOOLKIT-INCLUSION-PACKAGE-38.md): CHIM inclusion metadata omitted from Toolkit packaging rules
 - [TOOLKIT-TEXT-ENCODING-38](TOOLKIT-TEXT-ENCODING-38.md): Toolkit labels contain corrupted Unicode characters

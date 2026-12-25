@@ -44,6 +44,9 @@ TOPICS['specific place'] = [
     info('p3', 'Corprus, keep away.', kind=0, scvr=[('01580', 1)]),       # PcCorprus == 1
     info('p4', 'A vampire!', kind=0, scvr=[('01600', 1)]),                # PcVampire == 1
     info('p6', 'You attacked me!', kind=0, scvr=[('01620', 1)]),          # Attacked == 1 (the speaker's)
+    # read live since v0.0.76: Detected == 0, the speaker does not notice a sneaking player (the original's
+    # Greeting 1 "Who's there?" has this one condition)
+    info('p7', 'Who is there?', kind=0, scvr=[('01480', 0)]),
     info('p5', 'Nowhere special.', kind=0)]
 DIALS = dict(TD.DIALS, **{'little secret': ('little secret', 0), 'specific place': ('specific place', 0)})
 WANTED = ('background', 'help', 'latest rumors', 'my ring', 'little secret', 'specific place')
@@ -94,6 +97,21 @@ class AnswerChoice(unittest.TestCase):
         self.assertGreater(result['by_topic'].get('specific place', 0), 0)
         said = {(m['original'] or '').lower() for m in result['first'] if m['topic'] == 'specific place'}
         self.assertTrue(said & {'you are sick.', 'the blight!', 'fine clothes.'}, said)
+
+    def test_the_check_catches_detected_read_at_its_start_value(self):
+        # DIALOGUE-CONDITIONS-PARTIAL-67: before v0.0.76 the engine read Detected at its start value (1, noticed), so
+        # in the state where the speaker does not notice the sneaking player the table skipped the Detected == 0
+        # answer the original says; the check's sixth state has Detected 0
+        self.assertIn('Detected', D.LIVE_FUNCTIONS)
+        self.assertIn(('detected', 'Detected'), P.STATE_FUNCTIONS)
+        self.assertIn({'disposition': 50, 'random': 50, 'detected': 0}, P.VARIANTS)
+        self.assertEqual(run()['mismatches'], 0)
+        old = tuple(n for n in D.LIVE_FUNCTIONS if n != 'Detected')
+        with mock.patch.object(D, 'LIVE_FUNCTIONS', old):
+            result = run()
+        wrong = [m for m in result['first'] if m['topic'] == 'specific place']
+        self.assertGreater(result['by_topic'].get('specific place', 0), 0)
+        self.assertIn('who is there?', {(m['original'] or '').lower() for m in wrong})
 
     def test_the_reference_reads_the_original_rules(self):
         k = kinds()

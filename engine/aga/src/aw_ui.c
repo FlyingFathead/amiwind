@@ -1933,6 +1933,7 @@ void (*aw_hud_compass_draw)(void);
 /* DBG-VANISH-72 (aw_vanish.c): the VANISH mark while dbg vanish is on, at the bottom right of the strip under the view
  * (the view ends at VIEW_BOTTOM), left of the guard mark (GUARD_W wide, 0 when it is not shown), LIFT up as the bars */
 void (*aw_hud_vanish_draw)(int view_bottom,int lift,int guard_w);
+int AW_TravelBoxUp(void);   /* aw_scene.c: the travel box is drawn (TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73) */
 void AW_UIHud(void) {
     float current[3]={100,100,100},maximum[3]={100,100,100};
     int i,boxes,y=vid.height-26-hud_lift();
@@ -1940,6 +1941,9 @@ void AW_UIHud(void) {
     if(r_refdef.vrect.y+r_refdef.vrect.height<(int)vid.height)
         AW_UIFill(0,r_refdef.vrect.y+r_refdef.vrect.height,vid.width,vid.height,black);
     if(!ui_hud.value)return;
+    /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: under the travel box (aw_scene.c) the strip is painted above and nothing of the
+     * HUD is drawn on it: the maintainer asked for the status bars not to show behind the destination list */
+    if(AW_TravelBoxUp())return;
     /* Each stat owns its current/max values. In particular, 55/55 is full.
      * Read live single-player health without healing or rewriting save state. */
     if(aw_character.valid)for(i=0;i<3;i++){

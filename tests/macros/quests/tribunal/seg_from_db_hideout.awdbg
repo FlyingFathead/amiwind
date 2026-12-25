@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The start of a Tribunal rung from the save db_hideout: the events on, the save's place, journal and bounty read after its load, the level and the healing reflex set
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save db_hideout from quests/tribunal/from_mournhold_arrived_to_db_hideout
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 438.0 -72.5 196.8 facing 0 tilt 0 object "the path grid's point 21"
+#% expect: map ri4dd2560bad; journal TR_DBHunt = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage start of a rung from the save db_hideout (quests/tribunal/
+# gym_from_db_hideout_to_db_contract). The save holds Old Mournhold's Manor District at the path grid's point beside
+# the hideout marker 24794, TR_DBHunt 1 (the hideout found), level 1, no bounty; the healing reflex is set again here,
+# as a save does not keep it.
+echo ladder start: from the waypoint save db_hideout in Old Mournhold's Manor District, TR_DBHunt 1, at level 1
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map ri4dd2560bad
+assert journal TR_DBHunt = 1
+assert bounty = 0
+assert health > 0
+dbg levelup
+waitfor line "Level 1, level progress " timeout 10
+dbg autoheal 50 any

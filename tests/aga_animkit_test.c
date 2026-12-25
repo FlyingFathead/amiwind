@@ -14,6 +14,9 @@ int AW_AnimKitKnockoutFrame(int from,int to,int lfrom,int lto,float rate,float *
 int AW_AnimKitPickerSlot(int count,const unsigned char *used,const unsigned long *last,const unsigned char *fighting,
                          unsigned long send,int fighter) __attribute__((weak));
 
+/* STANDING-NPC-RAPID-SHAKE-73 (aw_animkit.c drive): weak as above; on the rules before it this file fails by a check */
+int AW_AnimKitTurnRead(float *sum,float *span,float dyaw,float dt,float window,float rate) __attribute__((weak));
+
 static int parse(const char *a,const char *b,const char *c,aw_animkit_cmd_t *out) {
     const char *argv[3]={a,b,c};
     return AW_AnimKitParse(c?3:b?2:1,argv,out);
@@ -46,6 +49,45 @@ static int sim_send(sim_slot_t *tab,int n,int actors,int fighters,unsigned long 
         tab[i].send=send;tab[i].fighting=(unsigned char)fighter;
     }
     return fresh;
+}
+
+/* STANDING-NPC-RAPID-SHAKE-73: the picker's turn on the spot as aw_animkit.c drive plays it in the idle case, one send a
+ * frame of DT seconds for SECONDS: the turn read (NEW_RULE: AW_AnimKitTurnRead over 0.125 s; else the rule before it,
+ * the yaw's change over one send against 30 degrees a second), held 0.5 s past the last read (TURN_HOLD). YAW_AT gives
+ * the yaw the writers leave at send I. Returns the turns picked (a turn begun, or its side changed: each one starts its
+ * group from the first frame); *LEFT and *RIGHT the sends that played each side, *LAST the side of the last send. */
+static int sim_old_turn(float dyaw,float dt) {float r=dyaw/dt;return r>30?1:r<-30?-1:0;}
+static double sim_time(int i,float dt) {return i*(double)dt;}
+/* the greeting's think (world.qc aw_npc_idle, every 0.125 s) runs in the frame of send I */
+static int sim_think(int i,float dt) {return i==0 || (int)(sim_time(i,dt)/.125+1e-6)>(int)(sim_time(i-1,dt)/.125+1e-6);}
+static int sim_thinks(int i,float dt) {return (int)(sim_time(i,dt)/.125+1e-6);}
+/* the census clerk: the think's whole-degree turn (vectoyaw: 37 for a bearing of 37.9) sent in its frame, the opening's
+ * exact facing set after the send (aw_opening.c, census 10) and sent in every other frame */
+static float yaw_two_writers(int i,float dt) {return sim_think(i,dt)?37.f:37.9f;}
+/* one writer whose whole-degree target flips at each think (a bearing on a whole degree's edge) */
+static float yaw_degree_flip(int i,float dt) {return sim_thinks(i,dt)&1?38.f:37.f;}
+/* real turns: the greeting's 22.5 degrees a think to 90 left; the fight's 900 degrees a second (aw_combat.c turn_frame)
+ * to 90 right; the dock guard's 90 a second at his post (aw_opening.c AW_PIER_GUARD_TURN) to 90 left */
+static float yaw_greeting_turn(int i,float dt) {float y=22.5f*(float)sim_thinks(i,dt);return y<90?y:90;}
+static float yaw_fight_turn(int i,float dt) {float y=-900*(float)sim_time(i,dt);return y>-90?y:-90;}
+static float yaw_slow_turn(int i,float dt) {float y=90*(float)sim_time(i,dt);return y<90?y:90;}
+static int sim_turns(float (*yaw_at)(int,float),float dt,float seconds,int new_rule,int *left,int *right,int *last) {
+    float sum=0,span=0,prev=yaw_at(0,dt);double until=-1;int turn=0,shown=0,picks=0,i,n=(int)(seconds/dt+.5f);
+    *left=*right=0;
+    for(i=1;i<=n;i++){
+        float y=yaw_at(i,dt),d=y-prev;int read,move;double now=sim_time(i,dt);
+        while(d>180)d-=360;
+        while(d<-180)d+=360;
+        prev=y;
+        read=new_rule?AW_AnimKitTurnRead(&sum,&span,d,dt,.125f,30):sim_old_turn(d,dt);
+        if(read==1 || read==-1){turn=read;until=now+.5;}
+        move=turn && now<until?turn:0;
+        if(move && move!=shown)picks++;
+        shown=move;
+        if(move>0)(*left)++;else if(move<0)(*right)++;
+    }
+    *last=shown;
+    return picks;
 }
 
 int main(void) {
@@ -166,6 +208,37 @@ int main(void) {
      for(k=2;k<=6;k++)assert(sim_send(tab,8,12,2,(unsigned long)k,0,&last_fresh)==0);
      {int held=0;for(k=0;k<8;k++)held+=tab[k].actor==11 || tab[k].actor==12;assert(held==2);}
      printf("picker table ok: no picker in use is taken; a fighter past a full table takes a resident's and keeps it\n");}
+    /* STANDING-NPC-RAPID-SHAKE-73: the turn on the spot read over 0.125 s of sends, at frame times 1/60 to 1/10 s */
+    {static const float dts[]={1.f/60,1.f/50,1.f/30,1.f/20,1.f/10};int k,left,right,last,picks;
+     float sum=0,span=0;
+     assert(AW_AnimKitTurnRead!=NULL);
+     /* the window: open (2) until 0.125 s of sends, then its side by the rate; a send of no time reads nothing */
+     assert(AW_AnimKitTurnRead(&sum,&span,5,.1f,.125f,30)==2 && AW_AnimKitTurnRead(&sum,&span,0,0,.125f,30)==2);
+     assert(AW_AnimKitTurnRead(&sum,&span,0,.05f,.125f,30)==1 && sum==0 && span==0);    /* 5 degrees in 0.15 s: left */
+     assert(AW_AnimKitTurnRead(&sum,&span,-4,.125f,.125f,30)==-1);                     /* 32 a second: right */
+     assert(AW_AnimKitTurnRead(&sum,&span,3.5f,.125f,.125f,30)==0);                    /* 28 a second: none */
+     assert(AW_AnimKitTurnRead(&sum,&span,.9f,1.f/60,.125f,30)==2);                    /* one send is no reading */
+     /* the base: a fraction of a degree to and fro at each think read as turns, left and right in turn, each from the
+      * first frame, several a second (the standing clerk shook) */
+     picks=sim_turns(yaw_two_writers,1.f/60,3,0,&left,&right,&last);
+     assert(picks>=12 && left>0 && right>0);
+     picks=sim_turns(yaw_degree_flip,1.f/60,3,0,&left,&right,&last);
+     assert(picks>=12 && left>0 && right>0);
+     for(k=0;k<(int)(sizeof(dts)/sizeof(dts[0]));k++){
+         float dt=dts[k];
+         /* the rule now: no turn at all from either to and fro, at any frame time */
+         assert(sim_turns(yaw_two_writers,dt,3,1,&left,&right,&last)==0 && !left && !right);
+         assert(sim_turns(yaw_degree_flip,dt,3,1,&left,&right,&last)==0 && !left && !right);
+         /* a real turn still plays, once, on its own side only, for its hold at least (0.45 s: a count of sends
+          * times the frame time), and ends after it */
+         assert(sim_turns(yaw_greeting_turn,dt,3,1,&left,&right,&last)==1 && left*dt>=.45f && !right && !last);
+         assert(sim_turns(yaw_fight_turn,dt,3,1,&left,&right,&last)==1 && right*dt>=.45f && !left && !last);
+         assert(sim_turns(yaw_slow_turn,dt,3,1,&left,&right,&last)==1 && left*dt>=.95f && !right && !last);
+         /* and the rule before read the same real turns (nothing a real turn played is lost) */
+         assert(sim_turns(yaw_fight_turn,dt,3,0,&left,&right,&last)==1 && right>0);
+         assert(sim_turns(yaw_slow_turn,dt,3,0,&left,&right,&last)==1 && left>0);
+     }
+     printf("turn read ok: a fraction of a degree to and fro is no turn at 1/60 to 1/10 s; real turns play once each\n");}
     assert(parse("aw_animkit","speed","0.5",&c) && c.kind==AW_ANIMKIT_SPEED && c.speed==.5f);
     assert(!parse("aw_animkit","speed","9",&c) && !parse("aw_animkit","speed","x",&c));
     assert(!parse("aw_animkit","dance",NULL,&c) && c.kind==AW_ANIMKIT_HELP);

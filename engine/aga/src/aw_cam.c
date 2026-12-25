@@ -34,6 +34,7 @@
 #include "aw_view.h"
 #include "aw_inspect.h"
 #include "aw_tryalloc.h"
+#include "aw_debuguse.h"
 
 extern cvar_t aw_drawdistance;
 extern void AW_SetDrawDistance(int value);
@@ -134,6 +135,7 @@ static int recall_command(const char *name) {
     if(m.fog>=0)AW_SetDrawDistance(m.fog);
     result=AW_SceneShot(m.global,m.map,m.point,m.has_z,m.yaw,m.pitch);
     if(!result){Con_Printf("Camera mark %s: travel unavailable here (no map on this disk holds it, or play is restricted); position unchanged.\n",m.name);return 0;}
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
     Con_Printf("Camera mark %s%s\n",m.name,result==1?": in place.":": travelling.");
     if(m.note[0])Con_Printf(" %s\n",m.note);
     return result;

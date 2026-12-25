@@ -91,6 +91,64 @@ class TableTests(unittest.TestCase):
         self.assertIn('#define AW_TRAVEL_ROWS 4', (SRC / 'aw_travel.h').read_text(encoding='utf-8'))
 
 
+class PointerTests(unittest.TestCase):
+    """TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel menu takes the pointer as the game's other windows do, and the
+    status bars are not drawn behind it (the native checks: tests/aga_scene_test.c, aga_menu_test.c, aga_hud_test.c,
+    aga_ui_test.c)."""
+
+    @staticmethod
+    def body(text, start):
+        i = text.index(start)
+        return text[i:text.index('\n}', i) + 2]
+
+    def test_one_rectangle_rule_for_the_drawing_and_the_click(self):
+        scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
+        draw = self.body(scene, 'int AW_TravelDraw(void) {')
+        self.assertIn('travel_row_rect(i,&x,&y,&w,&h);', draw)
+        self.assertIn('hover=travel_hover(NULL);', draw)
+        self.assertNotIn('61+i*18', draw)   # the rows' places come from travel_row_rect alone
+        hover = self.body(scene, 'static int travel_hover(const char **why){')
+        self.assertIn('travel_row_rect(i,&x,&y,&w,&h);', hover)
+        self.assertIn('AW_MenuPointer(&px,&py);', hover)   # the menus' pointer, never one of its own
+        key = self.body(scene, 'int AW_TravelKey(int key) {')
+        click = key.index('if(key==K_MOUSE1){')
+        self.assertLess(click, key.index('if(key==K_ESCAPE || (key==K_ENTER && travel_choice==travel_count-1)){'))
+        self.assertIn('travel_choice=row;travel_message=NULL;key=K_ENTER;', key)
+        self.assertIn('if(aw_worldui_sound && AW_UIClickSound())(void)aw_worldui_sound("Menu Click");', key)
+        # the pointer starts where the conversation's was
+        self.assertIn('{int x,y;AW_WorldUIPointer(&x,&y);AW_MenuPointerPlace(x,y);}',
+                      self.body(scene, 'static int travel_use(void) {'))
+
+    def test_the_menus_pointer_over_the_box_and_no_hud_behind_it(self):
+        menu = (SRC / 'aw_menu.c').read_text(encoding='utf-8')
+        self.assertIn('if(AW_TravelDraw()){if(AW_TravelBoxUp())cursor_here();return;}', self.body(menu, 'void M_Draw(void){'))
+        mouse = self.body(menu, 'void AW_MenuMouse(int dx,int dy){')
+        self.assertLess(mouse.index('if(AW_TravelBoxUp())return;'), mouse.index('row=mouse_row();'))
+        hud = self.body((SRC / 'aw_ui.c').read_text(encoding='utf-8'), 'void AW_UIHud(void) {')
+        self.assertLess(hud.index('AW_UIFill(0,r_refdef.vrect.y+r_refdef.vrect.height,vid.width,vid.height,black);'),
+                        hud.index('if(AW_TravelBoxUp())return;'))
+        self.assertLess(hud.index('if(AW_TravelBoxUp())return;'), hud.index('AW_UIBar('))
+        sbar = self.body((SRC / 'aw_hud.c').read_text(encoding='utf-8'), 'void Sbar_Draw(void) {')
+        self.assertIn('if(!AW_TravelBoxUp())AW_NpcLodDrawLabels();', sbar)
+        # declared beside their makers and callers: quakedef.h is keyed by the CHIM world stages
+        self.assertNotIn('AW_TravelBoxUp', (SRC / 'quakedef.h').read_text(encoding='utf-8'))
+
+    def test_dbg_pointer_names_the_row_and_is_written_down(self):
+        dialwin = (SRC / 'aw_dialwin.c').read_text(encoding='utf-8')
+        report = self.body(dialwin, 'static void pointer_report(void){')
+        self.assertIn('(window travel, key_dest %d)', report)
+        self.assertIn('AW_TravelHoverReport();', report)
+        self.assertIn('else if(!AW_WorldUIActive() && AW_TravelBoxUp())AW_MenuPointer(&x,&y);',
+                      self.body(dialwin, 'static void pointer_command(void){'))
+        self.assertIn('Travel hover: row %d', (SRC / 'aw_scene.c').read_text(encoding='utf-8'))
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('in a conversation, the inventory or the travel menu what is lit under it', catalogue)
+        page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
+        self.assertIn('in a conversation, the inventory or the travel menu what is lit under it', page)
+        guide = (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
+        self.assertIn('`Travel hover: row 2 "Gnisis" (40 79 240 18)`', guide)
+
+
 @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
 class RuleTests(unittest.TestCase):

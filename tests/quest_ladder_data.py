@@ -31,10 +31,10 @@ MACRO = ROOT / 'tests' / 'macros' / (QUEST + '.awdbg')
 HANDLER = ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'stop_on_event.awdbg'
 ORIGIN = QUEST + '.awdbg'
 CHAIN = 'quests/main/opening_chain_to_hasphat'
-CHAIN_STEPS = 892    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
+CHAIN_STEPS = 900    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
                      # 624 before legs 3, 4, 5, 8 and 9 had theirs)
 BOX = 'quests/main/chain_to_puzzle_box'
-BOX_STEPS = 1781     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
+BOX_STEPS = 1789     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
                      # reserve; 560 before rung 1's legs 6 and 7 had road points, 888 before the ark road's points
                      # and its crank, 1497 before rung 1's legs 3, 4, 5, 8 and 9 and the ark road's cut stretch had
                      # theirs
@@ -55,10 +55,11 @@ ROAD_NEEDS = 'the walk across map borders'
 START_NEEDS = 'the ship, the docks and the census office played'
 # rung 0's waypoint save seyda_released (quests/main/opening_restart_to_seyda), where rung 1 starts since v0.0.75: out of
 # the census office in Seyda Neen with the orders and the package (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75)
+# (the census office's dagger too, taken in rung 0's stage dagger: rung 1 puts it on, stage armdagger)
 SEYDA_RELEASED = {'map': 'seyda', 'journal': {'A1_1_FindSpymaster': 1},
-                  'items': {'bk_a1_1_caiuspackage': 1, 'gold_001': 87}}
+                  'items': {'bk_a1_1_caiuspackage': 1, 'gold_001': 87, 'chargen dagger': 1}}
 NOTES = 'quests/main/from_puzzle_box_to_hasphat_notes'
-NOTES_STEPS = 678    # tools/macro_library.py expands it to that many steps (150 before the road back's points, 670
+NOTES_STEPS = 679    # tools/macro_library.py expands it to that many steps (150 before the road back's points, 670
                      # before its cut stretch east of Balmora)
 # what the waypoint save puzzle_box holds (the state at the end of the box chain's run, as its kept rung checks it)
 # (the gold below is set from the ledger after it; rung 2's iron battle axe is carried from here to rung 15's sale)
@@ -66,27 +67,27 @@ PUZZLE_BOX = {'map': 'ri273ed45816', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2
               'items': {'misc_dwrv_ark_cube00': 1, 'gold_001': 287, 'bk_a1_1_caiuspackage': 0,
                         'iron battle axe': 1}}
 SHARN = 'quests/main/from_hasphat_notes_to_sharn_orders'
-SHARN_STEPS = 102    # tools/macro_library.py expands it to that many steps
+SHARN_STEPS = 103    # tools/macro_library.py expands it to that many steps
 # what the waypoint save hasphat_notes holds (as the notes rung's kept stage checks it)
 HASPHAT_NOTES = {'map': 'bmfighters', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_AntabolisInformant': 15},
                  'items': {'misc_dwrv_ark_cube00': 0, 'bk_a1_2_antabolistocosades': 1, 'gold_001': 287,
                            'iron battle axe': 1}}
 ERRAND = 'quests/main/from_sharn_orders_to_sharn_errand'
-ERRAND_STEPS = 99    # tools/macro_library.py expands it to that many steps
+ERRAND_STEPS = 100    # tools/macro_library.py expands it to that many steps
 # what the waypoint save sharn_orders holds (as the orders rung's kept stage checks it)
 SHARN_ORDERS = {'map': 'bmcaius', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_AntabolisInformant': 20,
                                               'A1_4_MuzgobInformant': 1},
                 'items': {'misc_dwrv_ark_cube00': 0, 'bk_a1_2_antabolistocosades': 0, 'gold_001': 287,
                           'iron battle axe': 1}}
 SKULL = 'quests/main/from_sharn_errand_to_llevule_skull'
-SKULL_STEPS = 67     # tools/macro_library.py expands it to that many steps
+SKULL_STEPS = 68     # tools/macro_library.py expands it to that many steps
 # what the waypoint save sharn_errand holds (as the errand rung's kept stage checks it)
 SHARN_ERRAND = {'map': 'bmmages', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_AntabolisInformant': 20,
                                               'A1_4_MuzgobInformant': 12},
                 'items': {'fireblade': 1, 'sc_taldamsscorcher': 2, 'sc_vitality': 2, 'gold_001': 287,
                           'iron battle axe': 1}}
 CULT = 'quests/main/from_llevule_skull_to_sharn_notes'
-CULT_STEPS = 807     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
+CULT_STEPS = 808     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
                      # legs 5 and 6 of the road back had road points, 511 before legs 2, 3, 4, 7 and 8 had theirs
 # what the waypoint save llevule_skull holds (as the tomb rung's kept stage checks it)
 LLEVULE_SKULL = {'map': 'ri8c361151ce', 'journal': dict(SHARN_ERRAND['journal']),
@@ -482,7 +483,7 @@ ERRAND_TALKS = (
     (None, -1, []),
 )
 APPRENTICE = 'quests/main/from_sharn_notes_to_blades_apprentice'
-APPRENTICE_STEPS = 100 # tools/macro_library.py expands it to that many steps (each until's body once)
+APPRENTICE_STEPS = 101 # tools/macro_library.py expands it to that many steps (each until's body once)
 # the waypoint run from sharn_notes: the notes given under orders (the promotion), the scrolls, goodbye
 APPRENTICE_TALKS = (
     ('orders', 4230, [
@@ -816,6 +817,29 @@ MERCHANT_GOLD = {"ra'virr": 600, 'heifnir': 700, 'daynali dren': 3999, 'berwen':
                  'dileno lloran': 500, 'audenian valius': 850, 'janand maulinie': 650, 'dronos llervu': 1050,
                  'rilvase avani': 350, 'nilvyn drothan': 150, 'craeita jullalian': 400,
                  'faras thirano': 1400, 'galore salvi': 650, 'galbedir': 900}
+# the Tribunal ladder's gold rung (STORYLINE-SMOKE-STACK-73, quests/tribunal/from_hideout_jumps_to_db_gear_sold): the
+# smith Bols Indalen in Mournhold's Craftsmen's Hall (his record's stats, Tribunal.esm: a level 15 Dark Elf Smith of no
+# faction), his own gold, and the Dark Brotherhood armour the Manor District's assassins wear (Tribunal.esm ARMO: the
+# record's name and value)
+TRADERS['bols indalen'] = (50, 'Dark Elf', (6, 40, 38))
+MERCHANT_GOLD['bols indalen'] = 8000
+# the ladder's paid training (STORYLINE-SMOKE-STACK-73, quests/tribunal/from_db_gear_sold_to_light_armor_trained): the
+# trainer Bakh gro-Sham in Mournhold's The Winged Guar (Tribunal.esm, an Orc "agent" of no faction, autocalculated at
+# level 35: Mercantile 71, Luck 40, Personality 100), the original's iTrainingMod (Morrowind.esm GMST), and the player's base
+# skill where each paidtrain stage's lessons start in the model's run (the preset character's Light Armor as the armour
+# worn since rung 0 raised it: the model's figure; in play the game's own base decides the price, and the rungs after it
+# read the player's real gold at their start and end)
+TRADERS['bakh gro-sham'] = (50, 'Orc', (71, 40, 100), AUTO)
+TRAINING_MOD = 10
+TRAINED_FROM = {(ql.TR_TRAINED, 'lessons'): 20}
+SOLD.update({'darkbrotherhood helm': ('Dark Brotherhood Helm', 200),
+             'darkbrotherhood cuirass': ('Dark Brotherhood Cuirass', 1000),
+             'darkbrotherhood greaves': ('Dark Brotherhood Greaves', 100),
+             'darkbrotherhood pauldron_l': ('Dark Brotherhood Left Pauldron', 500),
+             'darkbrotherhood pauldron_r': ('Dark Brotherhood Right Pauldron', 500),
+             'darkbrotherhood gauntlet_l': ('Dark Brotherhood Left Gauntlet', 200),
+             'darkbrotherhood gauntlet_r': ('Dark Brotherhood Right Gauntlet', 200),
+             'darkbrotherhood boots': ('Dark Brotherhood Boots', 500)})
 # the faction of each ladder speaker who has one (NPC_ ANAM), and the reactions the faction term reads (FACT ANAM/INTV:
 # each speaker's faction toward the factions the player joins on the main quest, the Blades and the Ashlanders, and
 # their own), from Morrowind.esm (2026-12-19)
@@ -1076,6 +1100,18 @@ def ladder_gold(last):
                     raise ValueError('%s: travel stage %s names no fare in its master' % (name, spec['id']))
                 fare = asked(spec['speaker'], int(m.group(1) or m.group(2)), fare=True, ranks=ranks)
                 changes.append((spec['id'], -fare, 'the ride by %s' % spec['speaker']))
+            # STORYLINE-SMOKE-STACK-73: a paidtrain stage's lessons, each priced as the trainer's page asks it (the
+            # original's iTrainingMod times the base, through his barter offer: asked with fare), from the base the
+            # model's run starts them at (TRAINED_FROM; in play the game's own base decides) up by one a lesson
+            if spec['kind'] == 'paidtrain':
+                if (name, spec['id']) not in TRAINED_FROM:
+                    raise ValueError('%s: paidtrain stage %s names no base skill its lessons start from (TRAINED_FROM)'
+                                     % (name, spec['id']))
+                base = TRAINED_FROM[(name, spec['id'])]
+                each = [asked(spec['speaker'], TRAINING_MOD * (base + k), fare=True, ranks=ranks)
+                        for k in range(spec['lessons'])]
+                changes.append((spec['id'], -sum(each), '%d lessons of %s from %d by %s at %d to %d' % (
+                    spec['lessons'], spec['skill'], base, spec['speaker'], each[0], each[-1])))
             ranks.update(rank_changes(spec))
         out.append((name, changes))
     return out
@@ -1188,6 +1224,60 @@ def gold_floor(quest, sid):
     return need
 
 
+def kept_stage(quest):
+    """The stage at which the rung QUEST's keep reads its save: its last stage of kind kept (None where it has none)."""
+    ids = [s['id'] for s in ql.QUESTS[quest]['stages'] if s['kind'] == 'kept']
+    return ids[-1] if ids else None
+
+
+def successors(quest):
+    """The rungs the main chain (tests/macros/main-chain.json) plays after the rung QUEST (its entry, its keeper or a
+    variant of it) that load a save QUEST writes: the next rung's entry and each variant of it that starts from one;
+    [] for a rung off the chain."""
+    import json
+    import macro_library as ml
+    if not _LIBRARY:
+        _LIBRARY.append(ml.Library(ROOT))
+    lib = _LIBRARY[0]
+    rungs = json.loads((ROOT / 'tests' / 'macros' / 'main-chain.json').read_text(encoding='utf-8'))['rungs']
+    saves = set(((lib.get(quest) or {}).get('header') or {}).get('saves') or ())
+    for prev, cur in zip(rungs, rungs[1:]):
+        if quest in {prev['entry'], prev.get('keeps_in')} | {v['entry'] for v in prev.get('variants', ())}:
+            names = [cur['entry']] + [v['entry'] for v in cur.get('variants', ())]
+            starts = [((lib.get(n) or {}).get('header') or {}).get('start') or {} for n in names]
+            return [n for n, st in zip(names, starts) if st.get('kind') == 'save' and st.get('save') in saves]
+    return []
+
+
+def start_gold(quest):
+    """The gold checks the start stage of the rung QUEST makes as its steps play: [N of each 'gold_001 >= N']."""
+    first = ql.QUESTS[quest]['stages'][0]['id']
+    stage, out = first, []
+    for _, t in chain_lines(ROOT / 'tests' / 'macros' / (quest + '.awdbg')):
+        m = STAGE_MARK.match(t)
+        if m:
+            stage = m.group(1)
+        m = GOLD_CHECK.match(t)
+        if m and stage == first:
+            out.append(int(m.group(1)))
+    return out
+
+
+def keep_gold(quest):
+    """The gold a check at the kept stage of the rung QUEST asks (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76: the keep
+    reads what its successor's start reads): the gold check of the start of the rung the main chain plays next from its
+    save (successors; the most of them over its variants; each start's own figure, held to the ledger by the checks of
+    that rung), with what QUEST's own purchases after the kept stage take on top in a rung of GOLD_FLOORS. None where no
+    such start checks the gold (a check at the keep is then the rung's own: gold_floor or the ledger's purse). After
+    rung 51 the purse in play is what the game's rolls on the bribes left, so a keeper off GOLD_FLOORS there asks its
+    successor's floor, never the ledger's figure."""
+    asks = [n for s in successors(quest) if s in ql.QUESTS for n in start_gold(s)]
+    if not asks:
+        return None
+    own = gold_floor(quest, kept_stage(quest)) if quest in GOLD_FLOORS else 0
+    return own + max(asks)
+
+
 def ledger(last):
     """The ladder's gold as the run carries it to the entry LAST: ladder_gold's changes in order with the purse after
     each, [(entry, [(stage id, change, what, purse after)])]. Where a change would take the purse below nothing in a
@@ -1274,6 +1364,29 @@ RAN = re.compile(r'^(dbg (?:goto|interact) ref (\d+)) run path$')
 # canton's entrance before the drink, quests/main/seg_ministry_ascent, GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75; rung 23's
 # drop off Wolverine Hall's dock into the water, GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: a route plans no step down into water)
 POINT = re.compile(r'^dbg goto point (-?\d+) (-?\d+) (-?\d+) (walk|run)( path)?$')
+# the open world's map of each cell the entries' road points cross between maps (the first of the cell's rows in the
+# v0.0.76-dev2 image's world directory, world/regions.awr, the one the engine loads): a point in one of these cells, the
+# player outdoors on another map, is walked to over the border (MadeRun.command); a point in another cell stays in the
+# map in play, as the model had it before: quests/guilds/pilgrim_to_ald_velothi's road from Gnisis to Ald Velothi;
+# Sadrith Mora's town (17,4 and 18,4, the main quest's rungs 64 and 65; 18,3 by Dirty Muriel's Cornerclub,
+# quests/guilds/tenyeminwe_to_sadrith_dock); Tel Branora's dock (14,-13) and tower (15,-13), rung 65; the Ascadian
+# Isles north and west of Vivec's own map (3,-8, 2,-8, 2,-7, 3,-7 and 1,-7), quests/guilds/tarvyn_to_pelagiad (the maps
+# the main quest's Hlaalu rungs hold in tests/test_quest_ladder_hlaalu.py DREN_FRAMES and OMANI_FRAMES)
+CELL_MAPS = {(-11, 10): 'vf0133', (-11, 11): 'vf0137', (-11, 12): 'vf0141', (-11, 13): 'vf0142', (-11, 14): 'vf0146',
+             (-11, 15): 'vf0147', (17, 4): 'vf2332', (18, 4): 'vf2384', (18, 3): 'vf2380', (14, -13): 'vf2154',
+             (15, -13): 'vf2218', (3, -8): 'vf1240', (2, -8): 'vf1160', (2, -7): 'vf1164', (3, -7): 'vf1244',
+             (1, -7): 'vf1089'}
+# QUEST-VERDICT-CAST-EFFECT-UNREAD-76: what a magic item's use lands on the player in the model, by the name its use line
+# prints (the master's ENCH and BOOK records: effect number, magnitude, seconds; a range rolls its middle), and the
+# creature each summoning effect calls up (the game setting sMagic...ID): engine/aga/src/aw_cast.c item_cast,
+# aw_effects.c AW_EffectsLandBy and AW_EffectsRecast (the same item's source renews its effects), aw_mwhost.c
+# summons_tick (one creature per effect and summoner: a renewal calls up none)
+ITEM_EFFECTS = {'Shadow Shield': ((39, 1, 20), (77, 5, 20)),
+                'Scroll of Summon Golden Saint': ((113, 1, 60),),
+                "Scroll of Warrior's Blessing": ((75, 50, 2), (77, 50, 2), (117, 20, 60))}
+SUMMONED = {113: 'golden saint_summon'}
+SECONDS_A_STEP = 0.5   # the model's clock for the effects' seconds left: each step line half a second
+MAGIC_LIST = ('aw_magicfx spell list', 'dbg cast spell list')   # the Magic list's read-out (aw_cast.c spell_command)
 
 
 class MadeRun:
@@ -1283,11 +1396,19 @@ class MadeRun:
     the player on the first try.
     CUT: the log ends after that many step lines, with no done line. QUEST and TOTAL: the macro played (its calls
     expanded) and its step count. SAVED: the state a waypoint save holds, loaded before the script (map, journal,
-    items); TALKS: the conversations of this run, in order."""
+    items); TALKS: the conversations of this run, in order. INERT: the stages whose magic item's use lands nothing on
+    the player (the use line printed all the same); STALE: the stages whose use lands its effects without renewing one
+    already running (the earlier one goes on, its seconds unchanged); SUMMON_AT: the summoned creature's distance from
+    the player as the console reads it (None: not in the scene)."""
 
     console_saves = False   # the model's image says "Console saves:" in dbg save status (rung 49 on: SinnammuRun)
 
-    def __init__(self, change=None, hostile=(), cut=None, quest=QUEST, total=155, saved=None, talks=None):
+    def __init__(self, change=None, hostile=(), cut=None, quest=QUEST, total=155, saved=None, talks=None, inert=(),
+                 stale=(), summon_at=131.0):
+        self.inert, self.stale, self.summon_at = set(inert), set(stale), summon_at
+        # the player's timed effects of items (effect: [magnitude, the step line it landed at, seconds]), the summons
+        # to arrive with the next step, the ladder stage the run is in (its echo ladder marker)
+        self.item_effects, self.arriving, self.magic_stage = {}, [], None
         self.change, self.hostile, self.cut = change or {}, set(hostile), cut
         self.origin, self.total, self.quest = quest + '.awdbg', total, quest
         if saved is None and quest == QUEST:   # rung 1 starts from rung 0's save since v0.0.75
@@ -1322,11 +1443,51 @@ class MadeRun:
         self.lines += lines
         return lines
 
+    def magic_model(self, text, out):
+        """QUEST-VERDICT-CAST-EFFECT-UNREAD-76: the player's effects of magic items in the model, around a command's
+        output OUT: a summon called up by the step before arrives first (aw_mwhost.c summon_spawn's line); a use line
+        (ITEM_EFFECTS by its name) lands the item's effects, renewing the same ones (not in the stages STALE: there
+        the earlier one keeps its seconds; in the stages INERT nothing lands); the Magic list's read-out prints them as
+        engine/aga/src/aw_cast.c spell_command does; "ID"->getdistance player reads a summoned creature (SUMMON_AT)."""
+        m = STAGE_MARK.match(text)
+        if m:
+            self.magic_stage = m.group(1)
+        now = self.k
+
+        def left(e):
+            return e[2] - (now - e[1]) * SECONDS_A_STEP
+
+        for number in [k for k, e in self.item_effects.items() if left(e) <= 0]:
+            del self.item_effects[number]
+        out = ['Summon: %s (effect %d, reference %d) by you.' % (SUMMONED[k], k, 0x40000000 + k)
+               for k in self.arriving if k in self.item_effects] + list(out)
+        self.arriving = []
+        for x in list(out):
+            used = ql.CAST_USE.match(x)
+            if not used or used.group('name') not in ITEM_EFFECTS or self.magic_stage in self.inert:
+                continue
+            for number, mag, secs in ITEM_EFFECTS[used.group('name')]:
+                if number in self.item_effects and self.magic_stage in self.stale:
+                    continue
+                if number in SUMMONED and number not in self.item_effects:
+                    self.arriving.append(number)
+                self.item_effects[number] = [mag, now, secs]
+        if text in MAGIC_LIST:
+            out += [' effect %d arg -1 magnitude %d %.0f s left (an item\'s)' % (k, e[0], left(e))
+                    for k, e in sorted(self.item_effects.items())]
+        for number, creature in SUMMONED.items():
+            if text == '"%s"->getdistance player' % creature:
+                here = number in self.item_effects and self.summon_at is not None
+                out += ['getdistance -> %g' % self.summon_at] if here else \
+                    ['getdistance: no such reference here: %s' % creature]
+        return out
+
     # -- the model --
     def events(self, out):
         """The model's state after the Event lines printed."""
         for x in out:
-            m = re.match(r'^Event: Journal updated \(id: (\S+), index (\d+)\)', x)
+            # a stage with no journal row is set alone (JOURNAL-NO-ROW-NOTICE-76): "Journal index set", no notice
+            m = re.match(r'^Event: Journal (?:updated|index set) \(id: (\S+), index (\d+)[,)]', x)
             if m:
                 self.game['journal'][m.group(1)] = int(m.group(2))
             m = re.match(r'^Event: Item (?:added|removed) \(id: ([^,]+), count \d+, now (\d+)\)', x)
@@ -1355,8 +1516,12 @@ class MadeRun:
     def walked(self, auto, ref, n):
         """A walk (dbg goto or interact ... walk path): the model's auto way AUTO without its teleport. Its start line
         says walk; where the model's auto way takes the teleport, the walk fails instead, the player left where it
-        began (engine/aga/src/aw_interact.c: a walk does not go through doors, and never teleports)."""
+        began (engine/aga/src/aw_interact.c: a walk does not go through doors, and never teleports). A target of the
+        open world on another map of it, the player outdoors, is walked to over the borders as the run is
+        (walk_borders below; engine/aga/src/aw_interact_rules.c AW_InteractFarWay: a walk, a run and auto alike)."""
         at = self.game['map']
+        if self.over_borders(ref):
+            return self.walk_borders(auto, ref, n, 'walk')
         out = [x.replace('; by auto, over the path grid', '; by walk over the path grid') for x in self.command(auto, n)]
         done = [i for i, x in enumerate(out) if re.match(r'^(goto|interact): done: ', x)]
         if done and '; teleport-assisted' in out[done[-1]]:
@@ -1368,15 +1533,25 @@ class MadeRun:
         return out
 
     def ran(self, auto, ref, n):
-        """A run (dbg goto or interact ... run path) over the open world's map borders: the player's own run key along
-        the grid and straight, the next map loaded by the game's own handoff at its border (engine/aga/src/aw_interact.c
-        cross_frame), the plan made again there. A target of the open world on another map of it is reached that way,
-        the borders walked over named on the done line; anything else is the walk's (walked above)."""
-        at = self.game['map']
-        mp, cell = PLACES[ref][2], PLACES[ref][3]
-        if not cell or mp == at or not outdoors(at):
-            return [x.replace('; by walk over', '; by run over') for x in self.walked(auto, ref, n)]
-        out = [x.replace('; by auto, over the path grid', '; by run over the path grid') for x in self.command(auto, n)]
+        """A run (dbg goto or interact ... run path): the player's own run key; over the open world's map borders as the
+        walk (walk_borders below); anything else is the walk's (walked above)."""
+        if self.over_borders(ref):
+            return self.walk_borders(auto, ref, n, 'run')
+        return [x.replace('; by walk over', '; by run over') for x in self.walked(auto, ref, n)]
+
+    def over_borders(self, ref):
+        """True when REF is placed in the open world on another map of it than the player's, and the player is
+        outdoors: a walk or a run goes there over the map borders (aw_interact_rules.c AW_InteractFarWay)."""
+        place, at = PLACES.get(ref), self.game['map']
+        return bool(place and place[3] and place[2] != at and outdoors(at))
+
+    def walk_borders(self, auto, ref, n, how):
+        """A walk or a run (HOW) over the open world's map borders: along the grid and straight, the next map loaded by
+        the game's own handoff at its border (engine/aga/src/aw_interact.c cross_frame), the plan made again there,
+        the borders walked over named on the done line. The model's auto way AUTO gives the target's lines."""
+        at, mp = self.game['map'], PLACES[ref][2]
+        out = [x.replace('; by auto, over the path grid', '; by %s over the path grid' % how)
+               for x in self.command(auto, n)]
         done = [i for i, x in enumerate(out) if re.match(r'^(goto|interact): done: ', x)][-1]
         border = '%s: map border: %s to %s by the engine\'s handoff, the player\'s place kept (12 from where he stood); ' \
                  'the walk goes on from map %s' % (out[done].split(':')[0], at, mp, mp)
@@ -1514,15 +1689,24 @@ class MadeRun:
         if m:   # the same by the run key, over the map borders of the open world (ran above)
             return self.ran(m.group(1) + ' auto path', int(m.group(2)), n)
         m = POINT.match(text)
-        if m:   # a road point in the map in play: the engine's start and done lines (aw_interact.c command, spot_frame)
+        if m:   # a road point: the engine's start and done lines (aw_interact.c command, spot_frame); in a cell of
+            # CELL_MAPS on another map of the open world, the player outdoors, walked to over the border as the engine
+            # walks it (ix.cross: the border's handoff line, cross_frame, and the done line's borders walked over)
             x, y, z = (int(v) for v in m.group(1, 2, 3))
             label = 'point %d %d %d' % (x, y, z)
             how = m.group(4) + (' over the path grid' if m.group(5) else '')
-            return ['goto: start: %s, Exterior, global units; by %s' % (label, how),
+            at, there = g['map'], CELL_MAPS.get((x // 8192, y // 8192))
+            crossed = bool(there and there != at and outdoors(at))
+            if crossed:
+                g['map'] = there
+            return ['goto: start: %s, Exterior, global units; by %s' % (label, how)] + (
+                ['goto: map border: %s to %s by the engine\'s handoff, the player\'s place kept (12 from where he '
+                 'stood); the walk goes on from map %s' % (at, there, there)] if crossed else []) + [
                     'goto: done: reached: %s (walked 2100 units in 14 s; 20 from it on the level, within a route '
                     'point\'s reach 28); at map %s, Exterior, cell %d,%d (Bitter Coast Region), local %.0f %.0f %.0f, '
-                    'global %d %d %d, facing E; waypoint-assisted; route straight' % (
-                        label, g['map'], x // 8192, y // 8192, (x + 11264) / 4, (y + 71680) / 4, z / 4, x, y, z)]
+                    'global %d %d %d, facing E; waypoint-assisted; route straight%s' % (
+                        label, g['map'], x // 8192, y // 8192, (x + 11264) / 4, (y + 71680) / 4, z / 4, x, y, z,
+                        ', 1 map border walked over (%s to %s)' % (at, there) if crossed else '')]
         if text.startswith('echo '):
             return [text[5:]]
         if text == 'dbg goto status':   # quests/main/seg_walked_door_leg's loop: the walk before it has ended
@@ -1530,8 +1714,11 @@ class MadeRun:
         if text == 'dbg aw hors':
             g.update(map='seyda', screen='game', alive=True)
             g['journal']['A1_1_FindSpymaster'] = 1
-            g['items'].update({'bk_a1_1_caiuspackage': 1, 'gold_001': 87})
-            return ['Event: Journal updated (id: A1_1_FindSpymaster, index 1)',
+            # AW_AfterCensus, the state after the census office from the game's scripts: its dagger first, as the
+            # engine prints it (the v0.0.76-dev3 run of chain_to_puzzle_box)
+            g['items'].update({'bk_a1_1_caiuspackage': 1, 'gold_001': 87, 'chargen dagger': 1})
+            return ['Event: Item added (id: chargen dagger, count 1, now 1)',
+                    'Event: Journal updated (id: A1_1_FindSpymaster, index 1)',
                     'Event: Item added (id: bk_a1_1_caiuspackage, count 1, now 1)',
                     'Created Hors: Nord, Barbarian, The Steed; walked out of the census office.']
         m = re.match(r'^dbg (goto|interact) ref (\d+) (\w+) path$', text)
@@ -1632,6 +1819,15 @@ class MadeRun:
         if text == 'aw_quickload':
             g['journal'], g['items'] = dict(self.saved['journal']), dict(self.saved['items'])
             return ['Game restored: Hors.']
+        if text in ('dbg quicksave', 'dbg quickload') and self.console_saves:
+            # the console's quick save and load (aw_savecmd.c, tests/aga_savecmd_test.c): the slot and the file named
+            about = 'slot 0 (Quicksave) file saves/p0000abcd/m00a.aws; character Hors, level 4; game 3 Rain\'s Hand 2 ' \
+                    'p.m. (14:00, day 64); map %s' % g['map']
+            if text == 'dbg quicksave':
+                self.saved = {'journal': dict(g['journal']), 'items': dict(g['items'])}
+                return ['Saved Quicksave (204800 bytes, generation 9).', 'dbg quicksave: saved %s' % about]
+            g['journal'], g['items'] = dict(self.saved['journal']), dict(self.saved['items'])
+            return ['dbg quickload: loading %s' % about, 'Game restored: Hors.']
         if text.startswith('dbg fightallhostiles'):
             g['hostile'] = False
             return ['dbg fightallhostiles: enemy 1: cliff racer (reference 9001, creature), 300 units away',
@@ -1659,8 +1855,8 @@ class MadeRun:
             return ['inventory: equip: done: 1 %s ("%s") with the inventory window\'s own keys (row 3 of 9, All; E), '
                     'worn 0 -> 1; the window said "Equipped %s"; the inventory window closed' % (
                         oid, oid.title(), oid.title())]
-        if text == 'dbg ready weapon':   # aw_fight.c stance_end
-            return ['dbg ready: weapon: OK in 0.6 s (1 step): iron battle axe']
+        if text == 'dbg ready weapon':   # aw_fight.c stance_end: the right hand's thing (the dagger, then the axe)
+            return ['dbg ready: weapon: OK in 0.6 s (1 step): %s' % (g.get('right') or 'iron battle axe')]
         m = re.match(r'^"?([a-z0-9_]+)"?->activate$', text, re.I)
         if m:   # aw_mwhost.c console_special: the use passed to the object's own script, then its lines
             ref = next(r for r, p in PLACES.items() if p[1] == m.group(1).lower())
@@ -1748,26 +1944,77 @@ class MadeRun:
         raise AssertionError('no model for the condition: ' + cond)
 
     def handler(self, event, no, text, n):
-        """EVENT while TEXT waits: its handler (the on line's macro) runs and stops the run."""
+        """EVENT while TEXT waits: its handler (the on line's macro) runs and stops the run, its steps played as the
+        executor plays them (engine/aga/src/aw_exec.c): an if's body skipped when it is false, a waitfor that holds
+        once its screen is up and times out at its bound, the handler stopped at its first step that does not
+        complete, the waiting step failed with it. The death box (MACRO-DEATH-CHECK-BEFORE-BOX-76): the game state
+        'death_box' is the seconds after the death the box comes (the model's 1.7: the fall of the v0.0.76-dev3 body,
+        1.667 s, aw_view.c death_seconds), None for none (no save to load and no retry: the main menu); until then
+        the screen reads game, in play, and a sleep or a wait moves the handler's clock."""
         name, words = self.handlers[event]
+        bid, hsteps = 'q1.on-%s-1' % event, [(hno, ht.replace('$1', words)) for hno, ht in script_lines(HANDLER)]
+        box = self.game.get('death_box', 1.7)
         self.lines.append('batch q1 event %s: handler %s' % (event, name))
-        self.lines.append('batch q1.on-%s-1 accepted: 4 steps, the handler of %s for step %d/64 of q1, within 3000 s'
-                          % (event, event, (self.k % 64) + 1))
-        hsteps = script_lines(HANDLER)
+        self.lines.append('batch %s accepted: %d steps, the handler of %s for step %d/64 of q1, within 3000 s'
+                          % (bid, len(hsteps), event, (self.k % 64) + 1))
+
+        def screen(t):
+            if event != 'death':
+                return event
+            return 'death' if box is not None and t >= box else 'menu' if box is None and t >= 1.7 else 'game'
+
+        def seen(t):
+            s = screen(t)
+            return 'map %s, scene %s, screen %s, %s' % (self.game['map'], self.game['map'], s,
+                                                         'in play' if s == 'game' else 'not in play')
+        clock, out, skip, ended = 0.0, [], None, None
         for i, (hno, ht) in enumerate(hsteps, 1):
-            ht = ht.replace('$1', words)
-            state, detail = 'completed', ''
-            if ht.startswith('echo '):
-                self.lines.append(ht[5:])
+            state, detail, took = 'completed', '', 0.0
+            if skip is not None:
+                if ht in ('end', 'endif'):
+                    skip = None
+                else:
+                    self.lines.append('batch %s step %d/%d skipped: %s' % (bid, i, len(hsteps), ht))
+                    continue
+            elif ht.startswith('echo '):
+                out = [ht[5:]]
+                self.lines += out
+            elif ht.startswith('if line '):
+                ok = ht[8:].strip('"') in ''.join(out)
+                detail = '%s: the lines since the step before' % ('true, then' if ok else 'false, to its end')
+                skip = None if ok else i
+            elif ht.startswith('sleep '):
+                took = float(ht.split()[1])
+            elif ht.startswith('waitfor screen '):
+                want, bound = ht.split()[2], float(ht.split()[-1]) if ' timeout ' in ht else 60.0
+                at = next((t / 10.0 for t in range(int(bound * 10) + 1) if screen(clock + t / 10.0) == want), None)
+                if at is None:
+                    state, took = 'timed-out', bound
+                    detail = 'not true after %.3f s (timeout %.3f s): %s' % (bound, bound, seen(clock + bound))
+                else:
+                    took, detail = at, seen(clock + at)
             elif ht == 'dbg screen':
-                self.lines.append('aw-screen 1 {"r":"report","seq":8,"top":"%s"}' % event)
+                self.lines.append('aw-screen 1 {"r":"report","seq":8,"top":"%s"}' % screen(clock))
+                if screen(clock) == 'death':   # its buttons (aw_view.c AW_DeathBoxScreen; Y the first, N the menu)
+                    self.lines += ['aw-screen 1 {"r":"target","win":"death","kind":"button","id":"button:%s","rect":'
+                                   '[100,%d,120,12],"label":"%s","rec":null,"on":true,"hover":false,"sel":%s,'
+                                   '"key":"%s"}'
+                                   % (b, 110 + 16 * k, label, 'true' if not k else 'false', key)
+                                   for k, (b, label, key) in enumerate((('load', 'Load the most recent save', 'Y'),
+                                                                        ('menu', 'Main menu', 'N')))]
             elif ht.startswith('assert '):
-                state, detail = 'failed', 'assert failed: map %s, screen %s' % (self.game['map'], event)
-            self.lines.append('batch q1.on-%s-1 step %d/%d %s in 0.1 s: %s%s at %s:%d' % (
-                event, i, len(hsteps), state, ht, ' (%s)' % detail if detail else '', HANDLER.name, hno))
-        self.lines.append('batch q1.on-%s-1 done: failed (3 completed, 1 failed) in 1.3 s' % event)
-        self.step_line(no, text, 'failed', 'handler %s step %d/%d failed: assert screen stopped-by-%s' % (
-            name, len(hsteps), len(hsteps), words), secs=20.0)
+                state, detail = 'failed', 'assert failed: ' + seen(clock)
+            clock += took
+            self.lines.append('batch %s step %d/%d %s in %.3f s: %s%s at %s:%d' % (
+                bid, i, len(hsteps), state, took, ht, ' (%s)' % detail if detail else '', HANDLER.name, hno))
+            if state != 'completed':
+                ended = (i, state, ht)
+                break
+        if ended is None:
+            raise AssertionError('the handler %s ended with no step that fails: the run would go on' % HANDLER.name)
+        self.lines.append('batch %s done: failed (%d completed, 1 %s) in %.3f s' % (bid, ended[0] - 1, ended[1], clock))
+        self.step_line(no, text, 'failed', 'handler %s step %d/%d %s: %s' % (name, ended[0], len(hsteps), ended[1],
+                                                                             ended[2]), secs=20.0)
         self.failed = (no, text)
         raise Stop()
 
@@ -1842,6 +2089,7 @@ class MadeRun:
             return
         out = self.gold_events(self.window_word(text, n))    # the model goes on as the game would, whatever this run
         out = ch.get('out', out)                              # prints
+        out = self.magic_model(text, out)
         self.events(out)
         if 'game' in ch:
             for k, v in ch['game'].items():
@@ -2019,7 +2267,7 @@ def goto(ref, outcome, how='waypoint-assisted'):
 
 
 INFORMANTS = 'quests/main/from_blades_apprentice_to_vivec_informants'
-INFORMANTS_STEPS = 168  # tools/macro_library.py expands it to that many steps (each until's body once; v0.0.76-dev1:
+INFORMANTS_STEPS = 169  # tools/macro_library.py expands it to that many steps (each until's body once; v0.0.76-dev1:
 # seg_rest_bed's walk back to the bed after a fight, two steps in each of its two calls)
 # the waypoint run from blades_apprentice, at level 3: Caius's orders for the Vivec informants, goodbye
 INFORMANTS_TALKS = (
@@ -2193,7 +2441,7 @@ class LevelRun(MadeRun):
 
 
 TOMB = 'quests/main/tomb_walk_to_llevule_skull'
-TOMB_STEPS = 1094    # tools/macro_library.py expands it to that many steps (each until's body once); 264 up to
+TOMB_STEPS = 1095    # tools/macro_library.py expands it to that many steps (each until's body once); 264 up to
                      # v0.0.74, with a console facing before each hinged door; 326 before legs 5 and 6 of the road
                      # had road points, 750 before legs 3, 4 and 7, the shop's road, the crossroads' and the tomb
                      # door's had theirs
@@ -2379,7 +2627,7 @@ class TombRun(MadeRun):
 
 
 MILO = 'quests/main/from_vivec_informants_to_mehra_milo'
-MILO_STEPS = 184     # tools/macro_library.py expands it to that many steps (each until's body once); 113 up to
+MILO_STEPS = 185     # tools/macro_library.py expands it to that many steps (each until's body once); 113 up to
                      # v0.0.74, its one teleported leg from Balmora
 MILO_REF = 294923
 # the silt striders' travel menus (engine/aga/src/aw_scene.c travel_command, the caravaner's own destinations in the
@@ -2392,7 +2640,7 @@ STRIDER_ROWS = {'Selvil Sareloth': [('Ald-ruhn', 'vf0801', 18, 4), ('Seyda Neen'
                 'Adondasi Sadalvel': [('Seyda Neen', 'unread', 10, 2), ('Suran', 'unread', 7, 1),
                                       ('Molag Mar', 'vf2010', 18, 4), ('Balmora', 'balmora', 19, 4)],
                 'Navam Veran': [('Balmora', 'balmora', 18, 4), ('Khuul', 'vf0267', 23, 5), ('Maar Gan', 'unread', 11, 2),
-                                ('Gnisis', 'unread', 19, 4)],
+                                ('Gnisis', 'vf0133', 19, 4)],
                 'Seldus Nerendus': [('Maar Gan', 'unread', 14, 3), ('Ald-ruhn', 'vf0801', 23, 5),
                                     ('Gnisis', 'unread', 12, 3)],
                 'Talmeni Drethan': [('Gnaar Mok', 'vf0322', 29, 7), ('Dagon Fel', 'vf1539', 34, 8)],
@@ -2581,7 +2829,7 @@ MILO_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5 
 
 
 HULEEYA = 'quests/main/from_mehra_milo_to_huleeya'
-HULEEYA_STEPS = 230 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
+HULEEYA_STEPS = 231 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
                     # door by door, and four seg_door_leg calls with the scene's sleep and load in each try; 199 since
                     # Jobasha's door waits on her journal (FOLLOWER-ARRIVES-IN-PLAYER-WAY-74, the 2026-12-17 fix5 run
                     # ended 199 of 199 steps); 211 before the thugs' bodies were looted (five dbg npcloot, each with
@@ -2641,7 +2889,8 @@ def road_door(game, text, flown=()):
 class HuleeyaRun(MadeRun):
     """MadeRun from the Library of Vivec to Huleeya (Morrowind.esm, HuleeyaFollow): her three topics, the travel
     answer (Journal 18, the thugs' StartCombat), the thugs fought (FOUGHT: the references dbg fightallhostiles engages;
-    DEAD: the ones read dead after it), the two doors, and at Jobasha's her script (FOLLOWS: she came through the door,
+    DEAD: the ones read dead after it, each killed by the player but OTHERS: by another hand, quest_ladder_data.died),
+    the two doors, and at Jobasha's her script (FOLLOWS: she came through the door,
     so her script sets 20 there; GREETS: its ForceGreeting opens the window). WALK: the kind of the walks' goto runs.
     FLOWN: the road's doors (references) whose walk the engine could not go on, so auto took the teleport there."""
 
@@ -2655,11 +2904,11 @@ class HuleeyaRun(MadeRun):
              'vqi016': 'Vivec, Jobasha\'s Rare Books'}
 
     def __init__(self, follows=True, greets=True, fought=tuple(THUGS), dead=tuple(THUGS), walk='waypoint-assisted',
-                 flown=(), shut=(), **kw):
+                 flown=(), shut=(), others=(), **kw):
         super().__init__(**kw)
         self.follows, self.greets, self.fought, self.dead, self.walk = follows, greets, fought, set(), walk
         self.flown = set(flown)
-        self.will_die = set(dead)
+        self.will_die, self.others = set(dead), set(others)
         self.shut = set(shut)    # bodies (references) whose container does not open for dbg npcloot
         self.bodies = {r: dict(gear) for r, gear in THUG_GEAR.items()}
 
@@ -2771,9 +3020,12 @@ class HuleeyaRun(MadeRun):
             return out
         if text == 'dbg fightallhostiles once':
             g['hostile'] = False
+            now = sorted(self.will_die - self.dead)
             self.dead |= self.will_die
             out = ['dbg fightallhostiles: enemy %d: %s (reference %d, npc), 120 units away' % (i, THUGS[r], r)
                    for i, r in enumerate(self.fought, 1)]
+            for r in now:
+                out += died(THUGS[r], r, 'other' if r in self.others else 'player')
             return out + ['dbg fightallhostiles: OK: all enemies down after 31.0 s: %d enemies, %d killed, 0 failed: 21 '
                           'swings, 14 hits, 7 misses, 160 health dealt, 22 taken, 3 blocked, 0 heals; once'
                           % (len(self.fought), len(self.fought))]
@@ -2789,7 +3041,7 @@ class HuleeyaRun(MadeRun):
 
 
 DREAM = 'quests/main/dream_three_from_mehra_milo'
-DREAM_STEPS = 128        # tools/macro_library.py expands it to that many steps (each until's body once); five
+DREAM_STEPS = 129        # tools/macro_library.py expands it to that many steps (each until's body once); five
                          # seg_door_leg calls with the scene's sleep and load in each try
 UNDERWORKS_REF = 294918  # Addhiranirr, the St. Olms Underworks (map voi016)
 
@@ -2863,7 +3115,7 @@ class DreamRun(LevelRun):
 
 
 ADDHIRANIRR = 'quests/main/from_huleeya_to_addhiranirr'
-ADDHIRANIRR_STEPS = 267 # tools/macro_library.py expands it to that many steps (each until's body once); nine
+ADDHIRANIRR_STEPS = 268 # tools/macro_library.py expands it to that many steps (each until's body once); nine
                         # seg_door_leg calls with the scene's sleep and load in each try; 250 up to v0.0.74,
                         # without the book bought at its start and kept
 CAT_REF = 294918         # Addhiranirr, the St. Olms Underworks
@@ -2941,7 +3193,7 @@ class AddhiranirrRun(MadeRun):
 
 
 REPORT = 'quests/main/from_addhiranirr_to_caius_report'
-REPORT_STEPS = 193 # tools/macro_library.py expands it to that many steps (each until's body once); 87 up to
+REPORT_STEPS = 195 # tools/macro_library.py expands it to that many steps (each until's body once); 87 up to
                    # v0.0.74, its one teleported leg from Vivec; 172 with the book given here; 169 before the walk to
                    # the caravaner had its road points
 # the waypoint run from addhiranirr: the report under orders (the promotion), goodbye
@@ -2975,7 +3227,7 @@ REPORT_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 6 legs, 
 
 
 ZAINSUBANI = 'quests/main/from_caius_report_to_zainsubani'
-ZAINSUBANI_STEPS = 241 # tools/macro_library.py expands it to that many steps (each until's body once); 130 up to
+ZAINSUBANI_STEPS = 243 # tools/macro_library.py expands it to that many steps (each until's body once); 130 up to
                        # v0.0.74, its one teleported leg from Balmora; 198 with the book given, no bookshop
 HASSOUR_REF = 294909   # Hassour Zainsubani, the Ald Skar Inn
 PLACES[HASSOUR_REF] = ('person', 'hassour zainsubani', 'ri62eedf6bdd', None, None, '188 -376 -57', None)
@@ -3018,7 +3270,7 @@ class ZainsubaniRun(StriderRun):
 
 
 URSHILAKU = 'quests/main/from_zainsubani_to_urshilaku_orders'
-URSHILAKU_STEPS = 143  # tools/macro_library.py expands it to that many steps (each until's body once); 84 up to
+URSHILAKU_STEPS = 145  # tools/macro_library.py expands it to that many steps (each until's body once); 84 up to
                        # v0.0.74, its one teleported leg from Ald-ruhn
 TITLES['A2_1_MeetSulMatuul'] = 'Meet Sul-Matuul'
 # the waypoint run from zainsubani: orders and its three Continue choices, goodbye
@@ -3038,7 +3290,7 @@ URSHILAKU_TALKS = (
 
 
 RITE = 'quests/main/from_urshilaku_orders_to_bonebiter_orders'
-RITE_STEPS = 448       # tools/macro_library.py expands it to that many steps (each until's body once); 148 up to
+RITE_STEPS = 450       # tools/macro_library.py expands it to that many steps (each until's body once); 148 up to
                        # v0.0.74, its one teleported leg from Balmora; 350 before Ra'Virr's two legs and his sale
 ZABAMUND_REF, SUL_MATUUL_REF = 130268, 146607
 PLACES[ZABAMUND_REF] = ('person', 'zabamund', 'ri46df5625c0', None, None, '11 150 -58', None)
@@ -3136,7 +3388,7 @@ RITE_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 13 legs, 1
 
 
 BOW = 'quests/main/from_bonebiter_orders_to_bonebiter'
-BOW_STEPS = 367        # tools/macro_library.py expands it to that many steps (each until's and if's body once); 109 up
+BOW_STEPS = 368        # tools/macro_library.py expands it to that many steps (each until's and if's body once); 109 up
                        # to v0.0.74, its one teleported leg into Juno Burial; 240 with the kit given; 287 before the run
                        # to the caverns had its road points
 WRAITH_REF = 372238
@@ -3146,11 +3398,11 @@ ROOMS['ri784f882d6d'] = 'Urshilaku, Juno Burial'
 
 class BowRun(CampRun):
     """MadeRun from the Ashkhan's yurt into Juno Burial: the kit, the road, the wraith fought (FOUGHT: it is engaged by
-    dbg fightallhostiles; DIES: read dead after it), its body searched (LOOTS: the bow taken)."""
+    dbg fightallhostiles; DIES: read dead after it, killed by KILLER: died), its body searched (LOOTS: the bow taken)."""
 
-    def __init__(self, fought=True, dies=True, loots=True, **kw):
+    def __init__(self, fought=True, dies=True, loots=True, killer='player', **kw):
         super().__init__(**kw)
-        self.fought, self.dies, self.loots, self.dead = fought, dies, loots, False
+        self.fought, self.dies, self.loots, self.dead, self.killer = fought, dies, loots, False, killer
 
     def command(self, text, n):
         g = self.game
@@ -3173,8 +3425,9 @@ class BowRun(CampRun):
             self.dead = self.dies
             enemy = ['dbg fightallhostiles: enemy 1: Wraith of Sul-Senipul (reference %d, creature), 90 units away'
                      % WRAITH_REF] if self.fought else []
-            return enemy + ['dbg fightallhostiles: OK: all enemies down after 64.0 s: 1 enemy, 1 killed, 0 failed: '
-                            '41 swings, 30 hits, 11 misses, 204 health dealt, 96 taken, 2 blocked, 2 heals; once']
+            return enemy + (died('wraith_sul_senipul', WRAITH_REF, self.killer) if self.dies else []) + [
+                'dbg fightallhostiles: OK: all enemies down after 64.0 s: 1 enemy, 1 killed, 0 failed: 41 swings, 30 '
+                'hits, 11 misses, 204 health dealt, 96 taken, 2 blocked, 2 heals; once']
         if text == 'dbg pos':
             return ['dbg pos: map ri784f882d6d, Interior, local 4300 7190 12490, facing E 090 P:0']
         if text == 'dbg consume p_restore_agility_s':   # aw_alchemy.c consume_command: its two lines
@@ -3212,7 +3465,7 @@ class BowRun(CampRun):
 
 
 NIBANI = 'quests/main/from_bonebiter_to_nibani_test'
-NIBANI_STEPS = 490     # tools/macro_library.py expands it to that many steps (each until's body once); 216 up to
+NIBANI_STEPS = 492     # tools/macro_library.py expands it to that many steps (each until's body once); 216 up to
                        # v0.0.74, its one teleported leg from Juno Burial; 362 before the run to the camp had its
                        # road points
 NIBANI_REF = 130071
@@ -3249,7 +3502,7 @@ NIBANI_TALKS = (
 
 
 SIXTH = 'quests/main/from_nibani_test_to_sixth_house_orders'
-SIXTH_STEPS = 252      # tools/macro_library.py expands it to that many steps (each until's body once); 141 up to
+SIXTH_STEPS = 253      # tools/macro_library.py expands it to that many steps (each until's body once); 141 up to
                        # v0.0.74, its one teleported leg from the camp
 TITLES['A2_2_6thHouse'] = 'Sixth House Base'
 
@@ -3288,7 +3541,7 @@ SIXTH_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5
 
 
 RAESA = 'quests/main/from_sixth_house_orders_to_raesa_report'
-RAESA_STEPS = 183      # tools/macro_library.py expands it to that many steps (each until's body once); 81 up to
+RAESA_STEPS = 184      # tools/macro_library.py expands it to that many steps (each until's body once); 81 up to
                        # v0.0.74, its one teleported leg from Balmora
 RAESA_REF = 352879
 PLACES[RAESA_REF] = ('person', 'raesa pullia', 'rib1fd0c30b5', None, None, '0 126 -30', None)
@@ -3307,7 +3560,7 @@ RAESA_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 5 legs, 5
 
 
 MOUTH = 'quests/main/from_raesa_report_to_ilunibi_mouth'
-MOUTH_STEPS = 761      # tools/macro_library.py expands it to that many steps (each until's body once); 105 up to
+MOUTH_STEPS = 762      # tools/macro_library.py expands it to that many steps (each until's body once); 105 up to
                        # v0.0.74, its two teleported legs; 257 without the Ald-ruhn Temple's healers; 363 with her two
                        # Exclusive bought; 361 before the runs to the Temple's door and to Ilunibi had their road points
 BALAN_REF, ILUNIBI_DOOR = 113180, 83166
@@ -3358,7 +3611,7 @@ MOUTH_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 11 legs, 
 
 
 CAVES = 'quests/main/from_ilunibi_mouth_to_souls_rattle'
-CAVES_STEPS = 131      # tools/macro_library.py expands it to that many steps (each until's and if's body once);
+CAVES_STEPS = 132      # tools/macro_library.py expands it to that many steps (each until's and if's body once);
                        # 138 with the thirty potions given
 # the caves' load doors (Morrowind.esm, door_cavern_doors10): the door's room, its placement, the room behind it
 CAVE_DOORS = {380133: ('rie27652d0e2', '-68 -842 828', 'rif29f92c26d'),
@@ -3436,7 +3689,7 @@ CAVEKIT_NEEDS = ('a purchase from a container its merchant owns on the Barter pa
 
 
 GARES = 'quests/main/from_souls_rattle_to_dagoth_gares'
-GARES_STEPS = 127     # tools/macro_library.py expands it to that many steps (each until's and if's body once)
+GARES_STEPS = 128     # tools/macro_library.py expands it to that many steps (each until's and if's body once)
 GARES_REF = 470765
 PLACES[GARES_REF] = ('creature', 'dagoth gares', 'ria8bd10187b', None, None, '4159 4787 12224', None)
 FINISHED.add(('A2_2_6thHouse', 50))
@@ -3558,7 +3811,7 @@ class GaresRun(LevelRun):
 
 
 CURE = 'quests/main/from_dagoth_gares_to_corprus_orders'
-CURE_STEPS = 545       # tools/macro_library.py expands it to that many steps (each until's body once); 95 up to
+CURE_STEPS = 546       # tools/macro_library.py expands it to that many steps (each until's body once); 95 up to
                        # v0.0.74, its one teleported leg from Soul's Rattle; 337 before the run over the shallows
                        # had its road points
 TITLES['A2_3_CorprusCure'] = 'Corprus Cure'
@@ -3591,7 +3844,7 @@ CURE_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 9 legs, 9 
 
 
 FYR = 'quests/main/from_corprus_orders_to_divayth_fyr'
-FYR_STEPS = 806        # tools/macro_library.py expands it to that many steps (each until's body once); 98 up to
+FYR_STEPS = 807        # tools/macro_library.py expands it to that many steps (each until's body once); 98 up to
                        # v0.0.74, its one teleported leg from Balmora; 314 before its leg 3 was written out as the
                        # stairs' points, the drop off the dock and the planned swim (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75);
                        # 627 before it left Wolverine Hall by its Imperial Shrine and the land, not by the dock
@@ -3619,7 +3872,7 @@ FYR_PASS = held_by([], 'the road 10 legs, 10 without a teleport; services used: 
 
 
 YAGRUM = 'quests/main/from_divayth_fyr_to_yagrum_boots'
-YAGRUM_STEPS = 144     # tools/macro_library.py expands it to that many steps (each until's body once); 128 up to
+YAGRUM_STEPS = 145     # tools/macro_library.py expands it to that many steps (each until's body once); 128 up to
                        # v0.0.74, its first door by the teleport fallback
 YAGRUM_REF, VISTHA_REF = 234438, 103177
 PLACES[YAGRUM_REF] = ('creature', 'yagrum bagarn', 'ri058151e676', None, None, '1227 5333 11990', None)
@@ -3683,8 +3936,9 @@ YAGRUM_PASS = held_by([], 'the road 4 legs, 4 without a teleport')
 
 
 CURED = 'quests/main/from_yagrum_boots_to_corprus_cured'
-CURED_STEPS = 131      # tools/macro_library.py expands it to that many steps (each until's body once); 121 up to
-                       # v0.0.74, Divayth Fyr by the teleport fallback
+CURED_STEPS = 133      # tools/macro_library.py expands it to that many steps (each until's body once); 121 up to
+                       # v0.0.74, Divayth Fyr by the teleport fallback; 131 up to v0.0.76-dev4, before the kept save's
+                       # potion count (LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76)
 FINISHED.add(('A2_3_CorprusCure', 50))
 # the load doors back up from the Corprusarium Bowels (Morrowind.esm)
 TEL_DOORS.update({234571: ('door_cavern_doors10', 'ri058151e676', '5310 2294 12186', 'ri725a8367a0'),
@@ -3736,7 +3990,7 @@ CURED_PASS = held_by([], 'the road 4 legs, 4 without a teleport')
 
 
 RECALLED = 'quests/main/from_corprus_cured_to_caius_recalled'
-RECALLED_STEPS = 825   # tools/macro_library.py expands it to that many steps (each until's body once); 90 up to
+RECALLED_STEPS = 826   # tools/macro_library.py expands it to that many steps (each until's body once); 90 up to
                        # v0.0.74, its one teleported leg from Tel Fyr; 301 up to v0.0.75-dev11, its one run from Tel
                        # Fyr's door to Wolverine Hall's ground door (now 62 points and the shrine's door, its 6 legs)
 TITLES.setdefault('A2_4_MiloGone', 'Mehra Milo and the Lost Prophecies')
@@ -3772,7 +4026,7 @@ RECALLED_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 10 leg
 # rung's saves): Caius's scroll cast in the Hall of Fyr to Wolverine Hall's DivineMarker, the rung's last three legs from
 # there, its guild guide, the scroll bought again from Galbedir in Balmora
 DIVINE = RECALLED + '_divine'
-DIVINE_STEPS = 317     # tools/macro_library.py expands it to that many steps (each until's body once)
+DIVINE_STEPS = 318     # tools/macro_library.py expands it to that many steps (each until's body once)
 DIVINE_MARKER = 270723
 # where each intervention leads from the Hall of Fyr, as the image's table lands it (tools/intervention_markers.py
 # landing: the marker's feet in the original's units lifted 32, the marker's rotation 0 as the engine's yaw 90; the
@@ -3825,7 +4079,10 @@ class DivineRun(ZainsubaniRun):
 
 
 MINISTRY ='quests/main/from_caius_recalled_to_ministry_key'
-MINISTRY_STEPS = 551   # tools/macro_library.py expands it to that many steps (each until's body once); 203
+MINISTRY_STEPS = 611   # tools/macro_library.py expands it to that many steps (each until's body once); 604 with
+                       # the Canon Offices' way alone, 552 with the screen read after the load alone (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75); 551 before
+                       # the Canon Offices' way round the Hall of Wisdom's held corridor (seg_wisdom_milo_door and
+                       # seg_wisdom_out_south, INTERACT-WALK-BLOCKED-BY-WANDERER-75, 17 and 36 steps more); 203
                        # up to v0.0.74, its road from Balmora and its ascent by the teleport fallback, the scroll given;
                        # 500 before the Hall of Wisdom's other way round its held corridor (seg_wisdom_milo_door,
                        # seg_wisdom_out_south, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75); 543 before two additions made
@@ -3838,6 +4095,7 @@ MINISTRY_STEPS = 551   # tools/macro_library.py expands it to that many steps (e
 # rooms keep the town list's map names), and the Temple canton's exterior, Vivec's own frame
 ROOMS['vpi008'] = 'Vivec, Hall of Wisdom'
 ROOMS['vpi012'] = "Vivec, Milo's Quarters"
+ROOMS['vpi003'] = 'Vivec, Canon Offices'
 CANTON_MAP = 'vivec_city'
 AMAYA_NOTE_REF, ALVELA_REF = 470785, 295994
 PLACES[AMAYA_NOTE_REF] = ('book', 'bk_notetoamaya', 'vpi012', None, None, '-14 258 -29', None)
@@ -3854,6 +4112,21 @@ MILO_DOORS = {482765: ('door_milo_quarters', 'vpi008', '5254 2860 13034', 'vpi01
 for _ref, (_oid, _room, _at, _behind) in MILO_DOORS.items():
     PLACES[_ref] = ('door', _oid, _room, None, None, _at, None)
 CANTON_DOOR = 482638
+# INTERACT-WALK-BLOCKED-BY-WANDERER-75: the Canon Offices' way round the Hall's held corridor (Morrowind.esm): each
+# door's room, the room behind it, where it sets the player down there (local), and the part of the Hall it leaves him
+# on: the gallery beside her quarters (217045), or a side gallery (217046 east, 217047 west) whose ramp joins the
+# ground floor south of the corridor; the Hall's three doors into the offices (482713 from that gallery, 482714 and
+# 482715 from the side galleries)
+OFFICE_DOORS = {482713: ('vpi008', 'vpi003', '0 -2 -9', 'offices'),
+                482714: ('vpi008', 'vpi003', '125 -60 -9', 'offices'),
+                482715: ('vpi008', 'vpi003', '-128 -63 -10', 'offices'),
+                217045: ('vpi003', 'vpi008', '1311 693 3256', 'gallery'),
+                217046: ('vpi003', 'vpi008', '1441 497 3255', 'east'),
+                217047: ('vpi003', 'vpi008', '1183 491 3256', 'west')}
+# the Hall's parts south of the held corridor (in by the canton door, or on a side gallery, its ramp down to the south
+# door), and the doors a walk reaches from them without the corridor; every other target of the Hall is north of it
+SOUTH_PARTS, SOUTH_TARGETS = ('south', 'west', 'east'), (CANTON_DOOR, 482714, 482715)
+NORTH_TARGETS = (482765, 482713, 482647)
 # the Hall of Wisdom's door in the Temple canton (exterior cell 4,-13): rung 28's road from Balmora reaches it by the
 # teleport fallback (the stage's needs: a silt strider ride), and it sets the player down inside the Hall
 HALL_DOOR = 117196
@@ -3895,35 +4168,23 @@ class MinistryRun(CampRun):
     CANTON the canton's map as the game spells it), her note read where it lies (its script's journal line, the reader
     open) and taken with dbg reader take, the potion drunk (aw_inventory use), and the flight to Alvela Saram by the
     teleport fallback (no route over the path grid up to the Ministry). HELD: Delmene Helas holds the Hall's
-    ground-floor corridor (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, as on the v0.0.75-dev3 image): a walk over it, from
-    the south door up to her door or from the gallery down to the south door, ends blocked by her; the Hall's north door
-    and the canton's walkway round the Hall are free."""
+    ground-floor corridor (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, as on the v0.0.75-dev3 image and in the original): a
+    walk over it, from a part of the Hall south of her (SOUTH_PARTS) to a target north of her (NORTH_TARGETS) or back,
+    ends blocked by her; the Canon Offices' doors (OFFICE_DOORS), the Hall's north door and the canton's walkway round
+    the Hall are free. OFFICE_HELD: the Canon Offices' way's doors whose walk someone holds
+    (INTERACT-WALK-BLOCKED-BY-WANDERER-75): it ends blocked, the player left where it began."""
 
-    def __init__(self, canton=CANTON_MAP, watchers=0, trespass=False, milo_shut=False, held=False, **kw):
+    def __init__(self, canton=CANTON_MAP, watchers=0, trespass=False, milo_shut=False, held=False, office_held=(),
+                 **kw):
         super().__init__(**kw)
         self.canton = canton
-        # where in the Hall the player is: south (in by its canton door 117196), north (in by 117172) or gallery
-        # (back from her quarters)
-        self.held, self.hall = held, 'south'
+        # where in the Hall the player is: south (in by its canton door 117196), north (in by 117172), gallery (back
+        # from her quarters or from the Canon Offices beside them), west or east (a side gallery, from the offices)
+        self.held, self.hall, self.office_held = held, 'south', set(office_held)
         # her door: WATCHERS the witness tests that name someone before one names no one; TRESPASS a witness walks in
         # after the test (the cast's trespass seen, a bounty); MILO_SHUT the scroll leaves the lock as it was
         self.watchers, self.trespass, self.milo_shut = watchers, trespass, milo_shut
         self.watches, self.milo_focus, self.milo_selected, self.milo_open = 0, False, False, False
-
-    def walked(self, auto, ref, n):
-        """A walk (dbg goto or interact ... walk path): the model's auto way AUTO without its teleport. Its start line
-        says walk; where the model's auto way takes the teleport, the walk fails instead, the player left where it
-        began (engine/aga/src/aw_interact.c: a walk does not go through doors, and never teleports)."""
-        at = self.game['map']
-        out = [x.replace('; by auto, over the path grid', '; by walk over the path grid') for x in self.command(auto, n)]
-        done = [i for i, x in enumerate(out) if re.match(r'^(goto|interact): done: ', x)]
-        if done and '; teleport-assisted' in out[done[-1]]:
-            self.game['map'] = at
-            out = out[:done[-1]] + ['%s: done: failed: not reached: reference %d is in another scene or past where the '
-                                    'walk stopped, the player in %s; a walk does not go through doors (tp or auto '
-                                    'teleports); at map %s; waypoint-assisted; route none' % (
-                                        out[done[-1]].split(':')[0], ref, at, at)]
-        return out
 
     def command(self, text, n):
         g = self.game
@@ -3933,17 +4194,36 @@ class MinistryRun(CampRun):
         m = re.match(r'^dbg (goto|interact) ref (\d+) auto path$', text)
         if m and self.held and g['map'] == 'vpi008':
             verb, ref = m.group(1), int(m.group(2))
-            if (verb, ref, self.hall == 'south') in (('goto', MILO_DOOR, True), ('interact', CANTON_DOOR, False)):
+            south = self.hall in SOUTH_PARTS
+            if (south and ref in NORTH_TARGETS) or (not south and ref in SOUTH_TARGETS):
                 # aw_interact.c plan_route: the link left out after going round her, no other way to the grid point
                 # nearest the target (AW_RouteDetourBlocked); the player left where the walk stopped
-                oid = 'door_milo_quarters' if ref == MILO_DOOR else 'ex_vivec_door'
-                link = (3, 4) if ref == MILO_DOOR else (4, 3)
+                oid = {MILO_DOOR: 'door_milo_quarters', CANTON_DOOR: 'ex_vivec_door'}.get(ref, 'in_velothismall_ndoor_01')
+                link = (3, 4) if south else (4, 3)
                 return ['%s: start: door %s, reference %d, base; by auto, over the path grid' % (verb, oid, ref),
                         '%s: done: failed: blocked: %s the link from the room\'s point %d to the room\'s point %d is '
                         'blocked, in the way: delmene helas (reference 482631); no other way over the path grid: the '
                         'grid point nearest the target is reached only through it; at map vpi008, Interior, cell '
                         '"Vivec, Hall of Wisdom", local 1324 747 3184, facing N 357 P:0; waypoint-assisted; route grid, '
                         '4 of 19 points walked, 0 seams, 36 side steps, 1 time round' % ((verb, oid) + link)]
+        if m and m.group(1) == 'interact' and int(m.group(2)) in OFFICE_DOORS:   # the Canon Offices' way
+            ref = int(m.group(2))
+            room, behind, at, part = OFFICE_DOORS[ref]
+            start = 'interact: start: door in_velothismall_ndoor_01, reference %d, base; by auto, over the path grid' % ref
+            if g['map'] != room:   # another scene: the auto way's teleport fallback (a walk fails there, walked above)
+                g['map'], self.hall = behind, part
+                return [start, 'interact: done: door used: in_velothismall_ndoor_01 (reference %d); at map %s; '
+                        'teleport-assisted; route teleport fallback (not in the scene in play)' % (ref, behind)]
+            if ref in self.office_held:
+                # someone stands on the way's only link (the Canon Offices: adrusu rothrano by their grid point 5)
+                return [start, 'interact: done: failed: blocked: the link from the room\'s point 5 to the room\'s '
+                        'point 6 is blocked, in the way: adrusu rothrano (reference 217032); no other way over the path '
+                        'grid: the grid point nearest the target is reached only through it; at map %s, Interior, cell '
+                        '"%s", local 0 0 0, facing S; waypoint-assisted; route grid, 2 of 4 points walked, 0 seams, 12 '
+                        'side steps, 1 time round' % (room, ROOMS[room])]
+            g['map'], self.hall = behind, part
+            return [start, 'interact: done: door used: in_velothismall_ndoor_01 (reference %d); at map %s, Interior, '
+                    'cell "%s", local %s, facing S; %s' % (ref, behind, ROOMS[behind], at, self.how(ref))]
         if m and m.group(1) == 'interact' and int(m.group(2)) == 482647:   # the Hall's north door to the walkway
             return road_door(g, text)
         if m and m.group(1) == 'interact':
@@ -4025,7 +4305,7 @@ class MinistryRun(CampRun):
 
 
 FREED = 'quests/main/from_ministry_key_to_milo_freed'
-FREED_STEPS = 196      # tools/macro_library.py expands it to that many steps (each until's body once); 193
+FREED_STEPS = 197      # tools/macro_library.py expands it to that many steps (each until's body once); 193
                        # with the scrolls cast by dbg cast now
 # the Ministry of Truth's rooms as the build ships them (tools/quest_ladder.py room_map), and its doors walked
 # (Morrowind.esm): the door's object, the map it stands in, its place there, the map behind it and the arrival there
@@ -4134,7 +4414,7 @@ class FreedRun(MinistryRun):
 
 
 HOLAMAYAN = 'quests/main/from_milo_freed_to_holamayan'
-HOLAMAYAN_STEPS = 190     # tools/macro_library.py expands it to that many steps (each until's body once)
+HOLAMAYAN_STEPS = 193     # tools/macro_library.py expands it to that many steps (each until's body once)
 # Holamayan Monastery as the build ships it (tools/quest_ladder.py room_map), and the rung's places (Morrowind.esm):
 # Blatta Hateria on the East Docks of Ebonheart, Vevrana Aryon on the island's dock, the portal's door behind its shield
 ROOMS['ri2b39324e8f'] = 'Holamayan Monastery'
@@ -4292,7 +4572,7 @@ class HolamayanRun(FreedRun):
 
 
 PROPHECIES = 'quests/main/from_holamayan_to_prophecies'
-PROPHECIES_STEPS = 78     # tools/macro_library.py expands it to that many steps
+PROPHECIES_STEPS = 80     # tools/macro_library.py expands it to that many steps
 GILVAS_REF = 472806
 PLACES[GILVAS_REF] = ('person', 'gilvas barelo', 'ri2b39324e8f', None, None, '1099 397 -610', None)
 COPIES = ['Event: Item added (id: bk_thelostprophecy, count 1, now 1)',
@@ -4323,7 +4603,7 @@ class ProphecyRun(HolamayanRun):
 
 
 BACK = 'quests/main/from_prophecies_to_ebonheart_back'
-BACK_STEPS = 174     # tools/macro_library.py expands it to that many steps (each until's body once)
+BACK_STEPS = 178     # tools/macro_library.py expands it to that many steps (each until's body once)
 EXIT_REF = 472810    # the monastery's door out, and where it sets the player down (Morrowind.esm DODT)
 EXIT_AT = 'map vf2420, Exterior, cell 19,-4 (Azura\'s Coast Region), local 3452 2247 2073, global 159100 -30521 2073'
 # Vevrana Aryon's travel menu (engine/aga/src/aw_scene.c travel_command), and its ride: the travel table's 38 gold
@@ -4383,7 +4663,7 @@ class BackRun(ProphecyRun):
 
 
 TOLD = 'quests/main/from_ebonheart_back_to_prophecies_told'
-TOLD_STEPS = 281     # tools/macro_library.py expands it to that many steps (each until's body once)
+TOLD_STEPS = 286     # tools/macro_library.py expands it to that many steps (each until's body once)
 # the rooms of the way north as the build ships them (tools/quest_ladder.py room_map), and its doors (Morrowind.esm;
 # the image's door banks): the door's object, the map it stands in, its place there, the map behind it and the arrival
 ROOMS['vqi008'] = 'Vivec, Foreign Quarter Plaza'
@@ -4488,7 +4768,7 @@ class ToldRun(BackRun):
 
 
 KOGORUHN = 'quests/main/from_prophecies_told_to_kogoruhn_orders'
-KOGORUHN_STEPS = 180   # tools/macro_library.py expands it to that many steps (each until's body once)
+KOGORUHN_STEPS = 181   # tools/macro_library.py expands it to that many steps (each until's body once)
 WISE_EXIT, ASHKHAN_DOOR = 130027, 124311
 GETLOCAL_NIBANI = 'dbg mwscript call getlocal %d' % NIBANI_REF
 # the waypoint run from prophecies_told: Nibani Maesa's judgement (a link of her greeting, two Choices), goodbye; Sul-Matuul's
@@ -4545,7 +4825,7 @@ class KogoruhnRun(ToldRun):
 
 
 TOKENS = 'quests/main/from_kogoruhn_orders_to_kogoruhn_cup'
-TOKENS_STEPS = 317   # tools/macro_library.py expands it to that many steps (each until's body once); 136 up to
+TOKENS_STEPS = 319   # tools/macro_library.py expands it to that many steps (each until's body once); 136 up to
                      # v0.0.74, its one teleported leg from the camp, 243 before the potions were bought in it
 # the ruins of Kogoruhn (Morrowind.esm): the door of the Dome of Pollock's Eve in cell 0,14 (frame vf1050), Dagoth Girer
 # inside and the two tokens beside him
@@ -4579,17 +4859,25 @@ USES.update({CUP_REF: ['Event: Item added (id: misc_goblet_dagoth, count 1, now 
              WEEPINGS_REF: ['Event: Item added (id: ingred_corprus_weepings_01, count 1, now 1)']})
 
 
+def died(oid, ref, killer='player'):
+    """dbg events death's lines of a foe's death (engine/aga/src/aw_events.c on_death, then on_player_kill:
+    QUEST-VERDICT-FIGHT-KILLER-UNREAD-76): its Death line, and when the player's own blow, shot or spell killed it
+    (KILLER 'player') the line that says so; KILLER 'other': another hand (a guard, an ally, a fall), no such line."""
+    return ['Event: Death (id: %s, reference %d)' % (oid, ref)] + (
+        ['Event: Killed by the player (id: %s, reference %d)' % (oid, ref)] if killer == 'player' else [])
+
+
 class TokensRun(KogoruhnRun):
     """KogoruhnRun on to Kogoruhn: the Ashkhan's yurt's door out and the camp's doors as CampRun has them (walked);
     Nibani Maesa's Barter page as MadeRun.barter has it (her Restore Health restocking); the door of the Dome of
     Pollock's Eve run to over the open world's map borders and used (FLOWN: none by default since v0.0.75, up to v0.0.74
     that door, by the teleport fallback); Dagoth Girer, who attacks on sight once walked to (or at once on arrival:
-    EARLY); dbg fightallhostiles engages him (FOUGHT) and he is read dead after it (DIES); the cup and the weepings taken
-    with the use key as any item."""
+    EARLY); dbg fightallhostiles engages him (FOUGHT) and he is read dead after it (DIES), killed by KILLER (died); the
+    cup and the weepings taken with the use key as any item."""
 
-    def __init__(self, flown=(), fought=True, dies=True, early=False, **kw):
+    def __init__(self, flown=(), fought=True, dies=True, early=False, killer='player', **kw):
         super().__init__(flown=flown, **kw)
-        self.fought, self.dies, self.early, self.dead = fought, dies, early, False
+        self.fought, self.dies, self.early, self.dead, self.killer = fought, dies, early, False, killer
 
     def command(self, text, n):
         g = self.game
@@ -4606,8 +4894,9 @@ class TokensRun(KogoruhnRun):
             self.dead = self.dies
             enemy = ['dbg fightallhostiles: enemy 1: Dagoth Girer (reference %d, creature), 120 units away' % GIRER_REF] \
                 if self.fought else []
-            return enemy + ['dbg fightallhostiles: OK: all enemies down after 48.0 s: 1 enemy, 1 killed, 0 failed: 33 '
-                            'swings, 24 hits, 9 misses, 240 health dealt, 70 taken, 1 blocked, 1 heals; once']
+            return enemy + (died('dagoth girer', GIRER_REF, self.killer) if self.dies else []) + [
+                'dbg fightallhostiles: OK: all enemies down after 48.0 s: 1 enemy, 1 killed, 0 failed: 33 swings, 24 '
+                'hits, 9 misses, 240 health dealt, 70 taken, 1 blocked, 1 heals; once']
         if text == 'dbg pos':
             return ['dbg pos: map %s, Interior, local 4210 4400 17257, facing E 090 P:0' % POLLOCK]
         return super().command(text, n)
@@ -4621,7 +4910,7 @@ class TokensRun(KogoruhnRun):
 
 
 KEY = 'quests/main/from_kogoruhn_cup_to_kogoruhn_key'
-KEY_STEPS = 192   # tools/macro_library.py expands it to that many steps (each until's body once); 194 with the
+KEY_STEPS = 194   # tools/macro_library.py expands it to that many steps (each until's body once); 194 with the
                   # potions given (up to v0.0.74)
 # Kogoruhn's upper halls (Morrowind.esm): the Dome of Pollock's Eve's door out, the ruins' door of the Hall of Phisto
 # (cell 0,14, frame vf1050), the Hall of Phisto's door down to the Hall of Maki and the Hall of Maki's door to the Vault
@@ -4651,12 +4940,13 @@ class KeyRun(KogoruhnRun):
     of Phisto and the Hall of Maki walked to (dbg goto ... walk path) and used; the ruins' door of the Hall of Phisto
     walked to over the ruins' path grid and used (dbg interact ... walk path; FLOWN: the doors the walk does not
     reach); Dagoth Ulen, who attacks on sight once walked to (or
-    at once on arrival: EARLY); dbg fightallhostiles engages him (FOUGHT) and he is read dead after it (DIES); his body
-    searched for the key (LOOTS)."""
+    at once on arrival: EARLY); dbg fightallhostiles engages him (FOUGHT) and he is read dead after it (DIES), killed by
+    ULEN_KILLER (died); his body searched for the key (LOOTS)."""
 
-    def __init__(self, flown=(), fought=True, dies=True, early=False, loots=True, **kw):
+    def __init__(self, flown=(), fought=True, dies=True, early=False, loots=True, ulen_killer='player', **kw):
         super().__init__(flown=flown, **kw)
         self.fought, self.dies, self.early, self.loots, self.dead = fought, dies, early, loots, False
+        self.ulen_killer = ulen_killer
 
     def command(self, text, n):
         g = self.game
@@ -4675,8 +4965,9 @@ class KeyRun(KogoruhnRun):
             self.dead = self.dies
             enemy = ['dbg fightallhostiles: enemy 1: Dagoth Ulen (reference %d, creature), 300 units away' % ULEN_REF] \
                 if self.fought else []
-            return enemy + ['dbg fightallhostiles: OK: all enemies down after 96.0 s: 1 enemy, 1 killed, 0 failed: 61 '
-                            'swings, 40 hits, 21 misses, 420 health dealt, 120 taken, 2 blocked, 4 heals; once']
+            return enemy + (died('dagoth ulen', ULEN_REF, self.ulen_killer) if self.dies else []) + [
+                'dbg fightallhostiles: OK: all enemies down after 96.0 s: 1 enemy, 1 killed, 0 failed: 61 swings, 40 '
+                'hits, 21 misses, 420 health dealt, 120 taken, 2 blocked, 4 heals; once']
         if text == 'dbg pos':
             return ['dbg pos: map %s, Interior, local 4900 3400 13699, facing E 090 P:0' % AERODE]
         if text == 'dbg npcloot %d key_kogoruhn_sewer' % ULEN_REF:
@@ -4704,7 +4995,7 @@ class KeyRun(KogoruhnRun):
 
 
 SHIELD = 'quests/main/from_kogoruhn_key_to_shadow_shield'
-SHIELD_STEPS = 300   # tools/macro_library.py expands it to that many steps (each until's body once)
+SHIELD_STEPS = 301   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Kogoruhn's lower halls (Morrowind.esm): the Vault of Aerode's hinged door 382405 and its door back up to the Hall of
 # Maki, the Hall of Maki's hinged door 381726 and its locked door to Nabith Waterway, a light half way along the
 # waterway's west sewer, its door to Charma's Breath, Charma's Breath's door to the Bleeding Heart, Dagoth Elam there and
@@ -4746,15 +5037,17 @@ class ShieldRun(KeyRun):
     walk either (the grid's far part); the doors of the rooms walked to (dbg goto ... walk path) and used (FLOWN: the
     doors the walk does not reach); Dagoth Elam, who attacks on sight once walked to (or at once on arrival in the
     Bleeding Heart: ELAM_EARLY); dbg fightallhostiles engages him (ELAM_FOUGHT) and he is read dead after it
-    (ELAM_DIES); the Shadow Shield taken with the use key as any item."""
+    (ELAM_DIES), killed by ELAM_KILLER (died); the Shadow Shield taken with the use key as any item."""
 
     HINGES = SHIELD_HINGES
     NEEDS = {VAULT_EXIT: VAULT_HINGE, WATERWAY_DOOR: MAKI_HINGE}
 
-    def __init__(self, open_doors=(), shut=(), elam_fought=True, elam_dies=True, elam_early=False, **kw):
+    def __init__(self, open_doors=(), shut=(), elam_fought=True, elam_dies=True, elam_early=False,
+                 elam_killer='player', **kw):
         super().__init__(**kw)
         self.open_doors, self.shut, self.crossed = set(open_doors), set(shut), set()
         self.elam_fought, self.elam_dies, self.elam_early, self.elam_dead = elam_fought, elam_dies, elam_early, False
+        self.elam_killer = elam_killer
 
     def command(self, text, n):
         g = self.game
@@ -4803,8 +5096,9 @@ class ShieldRun(KeyRun):
             self.elam_dead = self.elam_dies
             enemy = ['dbg fightallhostiles: enemy 1: Dagoth Elam (reference %d, creature), 210 units away' % ELAM_REF] \
                 if self.elam_fought else []
-            return enemy + ['dbg fightallhostiles: OK: all enemies down after 52.0 s: 1 enemy, 1 killed, 0 failed: 35 '
-                            'swings, 25 hits, 10 misses, 240 health dealt, 64 taken, 1 blocked, 1 heals; once']
+            return enemy + (died('dagoth elam', ELAM_REF, self.elam_killer) if self.elam_dies else []) + [
+                'dbg fightallhostiles: OK: all enemies down after 52.0 s: 1 enemy, 1 killed, 0 failed: 35 swings, 25 '
+                'hits, 10 misses, 240 health dealt, 64 taken, 1 blocked, 1 heals; once']
         if text == 'dbg pos':
             return ['dbg pos: map %s, Interior, local -6560 1330 -110, facing W 270 P:0' % BLEEDING]
         return super().command(text, n)
@@ -4818,7 +5112,7 @@ class ShieldRun(KeyRun):
 
 
 RIDDLE = 'quests/main/from_kogoruhn_shield_to_cavern_orders'
-RIDDLE_STEPS = 409   # tools/macro_library.py expands it to that many steps (each until's body once)
+RIDDLE_STEPS = 410   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Kogoruhn's halls back up (Morrowind.esm): the Bleeding Heart's door back to Charma's Breath, Charma's Breath's door
 # back to Nabith Waterway (at its west end), a light at the east end of the waterway's sewer stretch with no points, its
 # door up to the Hall of Maki, the Hall of Maki's hinged door from below, its door up to the Hall of Phisto and the Hall
@@ -4871,7 +5165,7 @@ class RiddleRun(ShieldRun):
 
 
 CAVERN = 'quests/main/from_cavern_orders_to_moon_and_star'
-CAVERN_STEPS = 405   # tools/macro_library.py expands it to that many steps (each until's body once)
+CAVERN_STEPS = 406   # tools/macro_library.py expands it to that many steps (each until's body once)
 # the road east from the camp to the Needle at the end of the Valley of the Wind (Morrowind.esm): rung 35's runs to the
 # scathecraw north of the ruins of Kogoruhn, then fifteen runs over the open world's map borders to plants and roots
 # picked from the master's land (local: the master over 4 less the map's origin, its cell's middle), the last a
@@ -4961,7 +5255,7 @@ class CavernRun(RiddleRun):
 
 
 TRIALS = 'quests/main/from_moon_and_star_to_trials_orders'
-TRIALS_STEPS = 405   # tools/macro_library.py expands it to that many steps (each until's body once)
+TRIALS_STEPS = 406   # tools/macro_library.py expands it to that many steps (each until's body once)
 # the road back from the Needle to the Urshilaku camp (Morrowind.esm): out of the Cavern of the Incarnate by its door
 # (DOOR in_ci_door_01_indoor, no script: it sets the player down at the foot of the Needle, global 52026 109388 6146),
 # rung 39's runs the other way to the scathecraw north of the ruins of Kogoruhn, rung 35's road the other way to the
@@ -5017,7 +5311,7 @@ class TrialsRun(CavernRun):
 
 
 SARETHI = 'quests/main/from_trials_orders_to_sarethi_orders'
-SARETHI_STEPS = 200   # tools/macro_library.py expands it to that many steps (each until's body once)
+SARETHI_STEPS = 203   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's Manor District and Sarethi Manor (Morrowind.esm): the door in the Skar's shell from the street (DOOR
 # in_ar_door_01, cell -2,7, DODT to the Manor District -78 -2188 -356), the door of Sarethi Manor in the District (DODT
 # 0 256 0), and Athyn Sarethi in his manor; the map ids of the image's own lists (the open world's frame of cell -2,7,
@@ -5045,7 +5339,7 @@ SARETHI_TALKS = (
 
 
 VENIM = 'quests/main/from_sarethi_orders_to_sarethi_vote'
-VENIM_STEPS = 363   # tools/macro_library.py expands it to that many steps (each until's body once)
+VENIM_STEPS = 368   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's Venim Manor (Morrowind.esm): Sarethi Manor's door out (DODT to the Manor District), Venim Manor's door in
 # the District, the Entrance's door to the Right Wing, the Right Wing's key on the bench (key_venimmanor, owner malsa
 # ules, value 300), the door behind the tapestry (in_r_s_door_01, lock 50, its key key_venimmanor), Varvur Sarethi
@@ -5176,7 +5470,7 @@ class VenimRun(TrialsRun):
 
 
 COUNCIL = 'quests/main/from_sarethi_vote_to_councilor_votes'
-COUNCIL_STEPS = 461   # tools/macro_library.py expands it to that many steps (each until's body once)
+COUNCIL_STEPS = 465   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn's manors (Morrowind.esm): Ramoran Manor's door in the Manor District, its door down to the Private Quarters,
 # Hlaren Ramoran there, the Quarters' door back and the manor's door out; Llethri Manor's door in the District, its
 # Entrance's door to the Private Quarters, Garisa Llethri there, the Quarters' door back and the Entrance's door out; the
@@ -5236,7 +5530,7 @@ COUNCIL_TALKS = (
 
 
 CHALLENGE = 'quests/main/from_councilor_votes_to_venim_challenge'
-CHALLENGE_STEPS = 530   # tools/macro_library.py expands it to that many steps (each until's body once)
+CHALLENGE_STEPS = 532   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn (Morrowind.esm): Brara Morvayn's Quarters' door to the Council Hall, the Hall's door up to the Council
 # Entrance, the Entrance's door to the Manor District, Arobar Manor's door, its Entrance's door to the Guard Quarters,
 # theirs to the Private Quarters, theirs to the Bedrooms, the Bedrooms' hinged door 79996 on the path grid's route to
@@ -5338,7 +5632,7 @@ class ChallengeRun(TrialsRun):
 
 
 DUEL = 'quests/main/from_venim_challenge_to_venim_duel'
-DUEL_STEPS = 292   # tools/macro_library.py expands it to that many steps (each until's body once)
+DUEL_STEPS = 294   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Selvil Sareloth's travel menu for the runs from ToldRun on (as Seldus Nerendus's for rung 41)
 RIDES['Selvil Sareloth'] = tuple(STRIDER_ROWS['Selvil Sareloth'])
 # Ald-ruhn and Vivec (Morrowind.esm): Venim Manor's Private Quarters' door to the Entrance, the Manor District's door
@@ -5420,7 +5714,7 @@ class DuelRun(TrialsRun):
 
 
 HORTATOR = 'quests/main/from_venim_duel_to_redoran_hortator'
-HORTATOR_STEPS = 293   # tools/macro_library.py expands it to that many steps (each until's body once)
+HORTATOR_STEPS = 296   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Vivec (Morrowind.esm): the Arena Pit's north door up to the Arena Waistworks, the Waistworks' north door out to Vivec
 PIT_UP, WAISTWORKS_OUT = 466190, 219153
 PLACES[PIT_UP] = ('door', 'ex_velothi_loaddoor_01', PIT, None, None, '4 222 -91', None)
@@ -5452,7 +5746,7 @@ FINISHED.add(('B5_RedoranHort', 70))
 
 
 BERO = 'quests/main/from_redoran_hortator_to_bero_vote'
-BERO_STEPS = 427   # tools/macro_library.py expands it to that many steps (each until's body once)
+BERO_STEPS = 429   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Ald-ruhn and Vivec (Morrowind.esm): the Manor District's door to Llether Vari's shop and his shop's door back, Llether
 # Vari, St. Olms' upper canton door (cell 4,-12; the vivec_city town map's local: the master's position less the map's
 # centre 32768 -92160, over 4), St. Olms Plaza's door down to the Haunted Manor, the manor's inner door (lock 50, no key,
@@ -5590,7 +5884,7 @@ class BeroRun(TrialsRun):
 
 
 NAMING = 'quests/main/from_bero_vote_to_urshilaku_nerevarine'
-NAMING_STEPS = 397   # tools/macro_library.py expands it to that many steps (each until's body once)
+NAMING_STEPS = 402   # tools/macro_library.py expands it to that many steps (each until's body once)
 # St. Olms (Morrowind.esm): the Haunted Manor's back-rooms door (a load door into the same room, to its front part at
 # 702 -314 -424), its front door up to the Plaza (to 1523 -570 -1806), and the Plaza's west door out to the canton's
 # top (to 34636 -93316 2134 in cell 4,-12); the rooms' places the rule's, the town map's local the master less the
@@ -5653,7 +5947,7 @@ class NamingRun(BeroRun):
 
 
 SINNAMMU = 'quests/main/from_urshilaku_nerevarine_to_sinnammu_asked'
-SINNAMMU_STEPS = 470   # tools/macro_library.py expands it to that many steps (each until's body once)
+SINNAMMU_STEPS = 474   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 49's places (Morrowind.esm): Dagon Fel's and Tel Mora's shipmasters, Heifnir's door in Dagon Fel (to -140 -66 -46
 # in his shop) and his door out (to 60505.8 180714.6 663.2 in cell 7,22), Vos' signpost on the road north (cell 11,14),
 # Dutadalk's yurt's door in the Ahemmusa camp (to -48 375 -173) and his door out (to 95389.5 135632.7 1033.6), the Wise
@@ -5728,7 +6022,7 @@ class SinnammuRun(NamingRun):
 
 
 POTION = 'quests/main/from_sinnammu_asked_to_potion_bought'
-POTION_STEPS = 284   # tools/macro_library.py expands it to that many steps (each until's body once)
+POTION_STEPS = 286   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 50's places (Morrowind.esm): the Wise Woman's yurt's door out (to 94263.6 134918.2 951.4 in cell 11,16), Vos'
 # shipmaster Sedyni Veran (cell 12,13), the Lower Tower's door in Tel Mora (to -298.4 -96.2 209.2 in the tower), the
 # alchemist Daynali Dren and the tower's door out (to 108313.6 119655.4 627.0 in cell 13,14); the open world's locals
@@ -5762,7 +6056,7 @@ class PotionRun(SinnammuRun):
 
 
 SAFE = 'quests/main/from_potion_bought_to_ald_daedroth_safe'
-SAFE_STEPS = 424   # tools/macro_library.py expands it to that many steps (each until's body once)
+SAFE_STEPS = 435   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 51's places (Morrowind.esm): the kreshweed on the first island (cell 11,17) and on Ald Daedroth's island (cell
 # 11,20), the shrine's door (to -172.3 379.0 368.9 in the Outer Shrine), the Outer Shrine's door to the Inner Shrine (to
 # 4440 2512 48), the Inner Shrine's door to the Antechamber (to 32 0 96), Hlireni Indavel, the doors back (to 4448 5568
@@ -5903,7 +6197,7 @@ class SafeRun(PotionRun):
 
 
 NEREVARINE = 'quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine'
-NEREVARINE_STEPS = 461   # tools/macro_library.py expands it to that many steps (each until's body once)
+NEREVARINE_STEPS = 473   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 52's places (Morrowind.esm): the great statue of the Inner Shrine, active_dae_sheogorath_ad (4414 3537 50, the
 # room's local the master over 4); Sinnammu Mirpal's walk, her naming (the model's INFO numbers; the master's text of
 # each journal index, cut)
@@ -6006,11 +6300,6 @@ class EscortRun(SafeRun):
         if text == 'dbg autodialogue guided link:name_you_nerevarine':
             g['follow'] = False   # INFO 212441521742418353: AiWander
             return super().command(text, n)
-        m = WALKED.match(text)
-        if m and PLACES[int(m.group(2))][3] and PLACES[int(m.group(2))][2] != g['map'] and outdoors(g['map']):
-            # a walk over the open world's map borders: the engine's handoff as for the run (aw_interact.c cross_frame)
-            return [x.replace('; by run over', '; by walk over') for x in self.ran(m.group(1) + ' auto path',
-                                                                                  int(m.group(2)), n)]
         if text == 'dbg goto ref %d walk path' % STATUE_REF:
             out = super().command(text, n)
             if g.get('follow') and self.greets:   # mirpalFollow near the statue: Journal 40, ForceGreeting, AiWander
@@ -6038,7 +6327,7 @@ ERABENIMSUN_TASK = 'quests/main/from_zainab_nerevarine_to_erabenimsun_task'
 WAR_LOVERS = 'quests/main/from_erabenimsun_task_to_war_lovers_dead'
 ERABENIMSUN_NEREVARINE = 'quests/main/from_war_lovers_to_erabenimsun_nerevarine'
 STRIDER_ROWS['Daynas Darys'] = [('Vos', 'vf2052', 19, 4), ('Tel Mora', 'vf2141', 19, 4), ('Dagon Fel', 'unread', 38, 9)]
-# the Tribunal ladder's rung 2: Vivec's shipmaster on the Foreign Quarter's docks (Morrowind.esm, her AI travel records
+# the Tribunal ladder's rung 2: Vivec's shipmaster on the Foreign Quarter's docks (Morrowind.esm, her travel records
 # in the master's order; the v0.0.76-dev1 build's image/boot/id1/travel.txt gives the same rows, fares and hours)
 STRIDER_ROWS['Ano Andaram'] = [('Hla Oad', 'vf0513', 22, 5), ('Ebonheart', 'vivec_city', 7, 1),
                                ('Molag Mar', 'vf2080', 19, 4), ('Tel Branora', 'vf2154', 21, 5)]

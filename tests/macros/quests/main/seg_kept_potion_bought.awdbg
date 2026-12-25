@@ -47,6 +47,7 @@ assert journal B8_MeetVivec = 1
 assert journal B6_BeroHort = 50
 assert journal B1_UnifyUrshilaku = 50
 assert journal B2b_Dutadalk = 1
+assert journal B2_AhemmusaSafe = 5
 assert item caius_ring = 1
 assert item bk_notetoamaya = 1
 assert item key_ministry_ext = 1

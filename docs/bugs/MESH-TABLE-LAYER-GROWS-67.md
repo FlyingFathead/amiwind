@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev1 (8 releases); the last look: first noticed, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (9 releases); the last look: a sighting, 17 November 2026. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tools/mesh_tables.py matches (whole-table records of config/collision-hull-surface.json and config/stair-check-known.json) |
@@ -24,6 +24,25 @@
 | CHIM engine version | none: legacy engine |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-17 | v0.0.67-dev1 | noticed | source | - | - | - | developer | - |
+| 2026-11-17 | v0.0.67-dev1 | seen again | - | - | - | - | review | The same fault was also filed apart as MESH-TABLE-SECOND-LAYER-REKEY-67; that entry is merged into this one. |
+| 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the developer | - |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-17: reported in v0.0.67-dev1
+- 2026-11-17: seen again in v0.0.67-dev1: The same fault was also filed apart as MESH-TABLE-SECOND-LAYER-REKEY-67; that entry is merged into this one.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -157,6 +176,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [MESH-TABLE-SECOND-LAYER-REKEY-67](MESH-TABLE-SECOND-LAYER-REKEY-67.md): A row of a second expansion in a measured mesh table would re-key every unit recorded with the first expansion's rows
 - [MWAD-WALK-ORDER-35](MWAD-WALK-ORDER-35.md): Input check results depend on directory listing order
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
+- [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit

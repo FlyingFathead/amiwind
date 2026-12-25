@@ -147,6 +147,10 @@
 # global -1362 -53376 869 and stopped blocked at a roped fence post at global -4017 -52474 995, cell -1,-7);
 # each stretch now is shorter than its way to a far grid, so the engine walks it straight. Leg 4 ends east of
 # its signpost: the post stands among the other signs and the fence of its own post.
+# DBG-FIGHT-FISTS-WEAPON-CARRIED-76 (since v0.0.76): the census office's dagger put on and readied before the road
+# (stage armdagger, quests/main/seg_arm_dagger), as the game's own box in the back room asks; up to then it was
+# carried, not worn, and on v0.0.76-dev3 a Rat (reference 374310) on leg 6 (map vf0930, Exterior, cell -1,-6, local
+# -402 2727 102, facing NW 298, tilt 35) was fought bare-handed until the player died.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
@@ -154,11 +158,13 @@ on levelup call quests/main/stop_on_event levelup
 echo ladder start: from the waypoint save seyda_released, out of the census office in Seyda Neen with the package and the orders
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map seyda
 assert journal A1_1_FindSpymaster = 1
 assert item bk_a1_1_caiuspackage = 1
 assert health > 0
 dbg autoheal 50 any
+call quests/main/seg_arm_dagger
 echo ladder road: leg 1 of 9, the Balmora signpost of Seyda Neen, reference 363698, cell -2,-9
 until line "goto: done: reached" tries 4
 if hostile

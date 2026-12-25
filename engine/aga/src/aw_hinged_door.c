@@ -23,6 +23,7 @@
  * the prompt looks only when a door is within reach (one point trace), and
  * only moving doors (at most one second each) are turned and tested. */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_hinged_door.h"
 #include "aw_activate.h"   /* AW_EFFECT_TELEKINESIS (TELEKINESIS-EFFECT-73) */
 #include "aw_activated.h"
@@ -1232,6 +1233,7 @@ static void command(void){
         }
         if(*w)door_locks=!Q_strcasecmp(w,"on") || !strcmp(w,"1") || !Q_strcasecmp(w,"true");
         else door_locks=!door_locks;   /* DBG-SUPERSPEED-62: bare turns it the other way */
+        if(!door_locks)AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark: every lock ignored */
         Con_Printf("Door locks %s (%ld locked load doors and keyed doors in the table; god mode or the key opens them).\n",
                    door_locks?"on":"off: every lock ignored",(long)lock_count);
         return;
@@ -1257,6 +1259,7 @@ static void command(void){
          * trapped door, whatever its place in the list) */
         if(k>=placed_count){int j;for(j=0;j<placed_count && placed[j].ref!=(unsigned)k;j++){}k=j<placed_count?j:-1;}
         if(k<0 || k>=placed_count){Con_Printf("aw_hinged_door go: %ld doors here.\n",(long)placed_count);return;}
+        AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
         Con_Printf("aw_hinged_door go: door %lu %s.\n",(unsigned long)placed[k].ref,
                    go_door(k)?"under the crosshair":"not under the crosshair from its front");
         return;
@@ -1268,6 +1271,7 @@ static void command(void){
         if(!d){Con_Printf("No such hinged door here (%ld doors).\n",(long)placed_count);return;}
         if(!aw_object_lock || !aw_object_lock(d->ref,lock,level<0?-1:level>100?100:level)){
             Con_Printf("Locks are not kept in this build.\n");return;}
+        AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
         Con_Printf("Door %lu %s%s.\n",(unsigned long)d->ref,locked(d)?"locked":"unlocked",
                    lock && !door_locks?" (dbg doorlocks off: every lock ignored)":"");
         return;

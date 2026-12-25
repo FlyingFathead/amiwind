@@ -34,8 +34,8 @@ class SavedRowsNativeTests(unittest.TestCase):
                  '-fsanitize=undefined', '-fno-sanitize-recover=all',
                  '-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free', '-I' + str(SRC),
                  str(ROOT / 'tests/aga_save_rows_test.c'),
-                 *(str(SRC / n) for n in ('aw_character.c', 'aw_state.c', 'aw_save_codec.c', 'aw_ledger.c',
-                                          'aw_jhist.c', 'aw_mapfog.c')),
+                 *(str(SRC / n) for n in ('aw_character.c', 'aw_state.c', 'aw_save_codec.c', 'aw_debuguse.c',
+                                          'aw_ledger.c', 'aw_jhist.c', 'aw_mapfog.c')),
                  '-lm', '-o', str(binary)], capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
             run = subprocess.run([str(binary), str(work)], capture_output=True, text=True)

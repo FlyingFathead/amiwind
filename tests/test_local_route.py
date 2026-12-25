@@ -388,7 +388,9 @@ class Drops(unittest.TestCase):
         self.pf = uncommented(code('aw_pathfind.c'))
 
     def test_the_search_probes_a_drop_and_a_low_ceiling(self):
-        judge = self.core[self.core.index('kind=floor_at(s->io,b[0],b[1],a,limit,&top,&z,&nz,&blocker,&s->traces);') - 400:]
+        # in a plan with drops the first drop looks no deeper than RISE (LOCALROUTE-SLOPE-THEN-LIP-76), so a drop is a drop
+        judge = self.core[self.core.index('kind=floor_at(s->io,b[0],b[1],a,limit,s->drop_most>0?0.f:AW_LR_STEP_HEIGHT,'
+                                          '&top,&z,&nz,&blocker,&s->traces);') - 400:]
         self.assertIn('if(kind==AW_LR_DROP && s->drop_most>0)return drop_step(s,n,d,m,a,b,top);', judge)
         floor = function(self.core, 'static int floor_at(')
         self.assertIn('const float over[3]={limit+AW_LR_RISE_MARGIN,limit*.5f,AW_LR_LIFT};', floor)

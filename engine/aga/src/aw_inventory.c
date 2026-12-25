@@ -17,6 +17,7 @@ extern int AW_SceneryCount(void);
 #include <math.h>
 #include <limits.h>
 #include "aw_inventory.h"
+#include "aw_debuguse.h"
 #include "aw_security.h"
 #include "aw_textdef.h"     /* AW_TextUsePrompt: the prompts name the bound use key (PROMPT-KEYS-BOUND-75) */
 #include "aw_tryalloc.h"
@@ -619,6 +620,7 @@ int AW_WeaponKitNeeds(const aw_state_t *s,const aw_kit_row_t *rows,int n){
 int AW_WeaponKitGrant(aw_state_t *s,const aw_kit_row_t *rows,int n){
     int i,need=AW_WeaponKitNeeds(s,rows,n);
     if(need<0 || !AW_ItemReserve(s,need))return 0;
+    AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     AW_TX_CAUSE(("dbg give weapons: the weapon kit"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
     for(i=0;i<n;i++)if(!AW_ItemAdd(s,rows[i].id,rows[i].count)){
         while(--i>=0)AW_ItemAdd(s,rows[i].id,-rows[i].count);   /* not reached after the room check */
@@ -1367,14 +1369,23 @@ static int inv_round_id(char *id,int capacity){
     if(!id || capacity<2 || !inv_round_item(&round,&slot) || !round.id[0] || (int)strlen(round.id)>=capacity)return 0;
     strcpy(id,round.id);return 1;
 }
+/* PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74 (aw_combat.c aw_combat_player_round_normal): 1 when that round counts as an
+ * ordinary weapon (OpenMW isNormalWeapon: not silver, not magical, not enchanted, the default "enchanted weapons are
+ * magical"; a thrown weapon is its own round), 1 when there is none */
+static int inv_round_normal(void){
+    aw_inventory_item_t round;int slot;
+    if(!inv_round_item(&round,&slot))return 1;
+    return !(round.weapon_flags&(AW_WEAPON_MAGICAL|AW_WEAPON_SILVER)) && !round.enchantment[0];   /* AW_CombatIsNormalWeapon */
+}
 /* the hooks bound (AW_InventoryInit; a fixture calls it alone) */
 void AW_InventoryRoundsBind(void);
 void AW_InventoryRoundsBind(void){
     extern int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
     extern int (*aw_combat_player_spend_round)(void);
     extern int (*aw_combat_player_round_id)(char *id,int capacity);
+    extern int (*aw_combat_player_round_normal)(void);
     aw_combat_player_round=inv_round;aw_combat_player_spend_round=inv_spend_round;
-    aw_combat_player_round_id=inv_round_id;
+    aw_combat_player_round_id=inv_round_id;aw_combat_player_round_normal=inv_round_normal;
 }
 /* RESIST-NORMAL-WEAPONS-61: the right-hand weapon is ordinary (OpenMW isNormalWeapon: not silver, not magical, not
  * enchanted, the default "enchanted weapons are magical") */
@@ -1583,6 +1594,8 @@ int AW_InventoryGive(const char *id,long count){
     before=(long)AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(!Q_strcasecmp(item.id,AW_GOLD_ID) && count>AW_GOLD_MAX-before)count=AW_GOLD_MAX-before;
     if(count<1){Con_Printf("dbg give: your gold is at its limit, %ld.\n",(long)AW_GOLD_MAX);return 0;}
+    /* SAVE-ANCESTRY-75: the debug-use mark: dbg give, dbg soulgem, the console's AddItem */
+    AW_DebugUse(AW_DEBUG_USE_ITEMS);
     AW_TX_CAUSE(("dbg give %s %ld",!Q_strcasecmp(item.id,AW_GOLD_ID)?"money":item.id,count));   /* dbg transactionlog */
     if(!AW_ItemAdd(&aw_state,item.id,(int32_t)count)){
         AW_TX_CAUSE_END();
@@ -1629,6 +1642,7 @@ static void noburden_command(void){
     else if(!Q_strcasecmp(w,"off") || !Q_strcasecmp(w,"false") || !Q_strcasecmp(w,"no") || !strcmp(w,"0"))on=0;
     else{Con_Printf("Usage: dbg noburden [on/off]; no word turns it the other way (not saved)\n");return;}
     AW_MoveNoBurdenSet(on);
+    if(on)AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     Con_Printf("No burden %s: %s (not saved; off at New Game).\n",on?"ON":"OFF",
                on?"the carried weight slows nothing and never stops you; the inventory shows the load over 999999":
                   "the original's carry weight again");
@@ -1660,6 +1674,8 @@ void AW_InventoryGrantCommand(void){
     /* DBG-GIVE-SPELL-67: dbg give spell [ID / all / list [N]] (aw_cast.c sets the hook) */
     if(cmd_source==src_command && Cmd_Argc()>=3 && Cmd_Argc()<=5 && !Q_strcasecmp(Cmd_Argv(1),"give") &&
        !Q_strcasecmp(Cmd_Argv(2),"spell")){
+        /* SAVE-ANCESTRY-75: the debug-use mark */
+        if(Cmd_Argc()>=4 && Q_strcasecmp(Cmd_Argv(3),"list"))AW_DebugUse(AW_DEBUG_USE_ITEMS);
         if(aw_inventory_give_spell)aw_inventory_give_spell(3);else Con_Printf("dbg give spell: no casting in this build.\n");
         return;
     }
@@ -1728,6 +1744,7 @@ void AW_InventoryGrantCommand(void){
         if(!AW_InventoryRead(Cmd_Argv(2),&item) || !AW_InventoryCanEquip(&item)){Con_Printf("Diagnostic inventory wear refused.\n");return;}
         /* DBG-GOLD-TRANSACTION-LOG-75; the words name it as its own reply does (Diagnostic inventory wear): with the
          * command's own spelling in them, tests/test_debug_help_coverage.py takes them for a command with no help row */
+        AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
         AW_TX_CAUSE(("the diagnostic inventory wear of %s (test only)",item.id));
         AW_StateSet(&aw_state,AW_ITEM,item.id,AW_StateGet(&aw_state,AW_ITEM,item.id)+1);
         AW_TX_CAUSE_END();
@@ -1766,6 +1783,7 @@ void AW_InventoryGrantCommand(void){
     if(cmd_source!=src_command || !sv.active || svs.maxclients!=1 || Cmd_Argc()!=4 || Q_strcasecmp(Cmd_Argv(1),"grant"))return;
     n=Q_atoi(Cmd_Argv(3));
     if(n<1 || n>999 || !AW_InventoryRead(Cmd_Argv(2),&item)){Con_Printf("Diagnostic inventory grant refused: not a catalogue item, or a count outside 1 to 999.\n");return;}
+    AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     AW_TX_CAUSE(("dbg inventory grant %s %d",item.id,n));   /* DBG-GOLD-TRANSACTION-LOG-75 */
     if(!AW_ItemAdd(&aw_state,item.id,n)){
         AW_TX_CAUSE_END();
@@ -2634,6 +2652,7 @@ static int area_tried;
 static area_t stats_shared;
 static int area_read(unsigned long key,area_t *a);
 static unsigned long area_loads,area_load_bytes,area_hits,area_narrow_loads;static double area_load_seconds,area_last_seconds;
+static double area_narrow_seconds;   /* the narrow loads' time (area_narrow), apart from the place loads' */
 static unsigned long area_last_bytes;static int area_last_count;
 static int area_ready(void){
     byte head[24];int length;unsigned long item_at;
@@ -2834,8 +2853,9 @@ static const area_t *area_narrow(unsigned long n){
         if(i>=AREA_MAX)area_narrow_used[i-AREA_MAX]=++area_clock;
         return &areas[i];
     }
-    {area_t got;
-     if(!area_read_at(n,&got))return NULL;
+    {area_t got;int ok;double t0=Sys_FloatTime();
+     ok=area_read_at(n,&got);area_narrow_seconds+=Sys_FloatTime()-t0;   /* BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75 */
+     if(!ok)return NULL;
      if((slot=area_cache_slot(got.bytes))<0){area_free(&got);return NULL;}
      areas[slot]=got;}
     area_narrow_used[slot-AREA_MAX]=++area_clock;area_narrow_loads++;area_load_bytes+=(unsigned long)areas[slot].bytes;
@@ -3385,7 +3405,8 @@ void AW_AreaStatus(void){
     {long cached=0;int n=0;
      for(i=AREA_MAX;i<AREA_SLOTS;i++)if(areas[i].blob){cached+=areas[i].bytes;n++;}
      Con_Printf("Area cache: %d of %d slots, %ld of %ld bytes; %lu areas kept on leaving, %lu taken back without a read, "
-                "%lu narrow loads\n",n,AREA_NARROW,cached,AREA_CACHE_BYTES,area_kept,area_reused,area_narrow_loads);}
+                "%lu narrow loads (%d ms in all)\n",n,AREA_NARROW,cached,AREA_CACHE_BYTES,area_kept,area_reused,
+                area_narrow_loads,(int)(area_narrow_seconds*1000));}
     Con_Printf("Item records in memory: %d of %d (%d bytes)\n",inv_cache_used,INV_CACHE,(int)(INV_CACHE*sizeof(aw_inventory_item_t)));
     Con_Printf("Fallback searches in play: items.awi %lu, focus.awf containers and owners %lu, placed ids %lu, item pictures %lu\n",
                area_fallback[0],area_fallback[1],area_fallback[2],area_fallback[3]);
@@ -3396,6 +3417,7 @@ void AW_AreaStats(unsigned long out[6]){
     out[5]=(unsigned long)area_count;
 }
 unsigned long AW_AreaFallbacks(void){return area_fallback[0]+area_fallback[1]+area_fallback[2]+area_fallback[3];}
+double AW_AreaNarrowSeconds(void){return area_narrow_seconds;}
 /* CELL-CHANGES-59 slice 2: the owner of the placed item REFERENCE, from focus.awf's owner list (AWF3,
  * tools/prepare_focus.py): after the rows, "AWO1" u32 n, n x {u32 reference, u16 name offset, u8 flags (bit 0: a
  * faction, bit 1: a global variable frees it), u8 the faction rank it asks of a member} ascending, u32 pool bytes, the
@@ -5456,6 +5478,14 @@ void AW_InventoryRefused(const char *name,const char *id,int32_t count){
                reason==AW_ITEM_OK?"this item was refused":AW_ItemRefusalText(&aw_state,reason));
     AW_UISubtitle(name,text,3);
 }
+/* ITEM-UP-DOWN-SOUNDS-SILENT-73 (SFX-ALL-MAPPED-73): an item taken from the world sounds as the original's, its kind's
+ * up sound (OpenMW 0.53 apps/openmw/mwworld/class.cpp defaultItemActivate 357: the take action's sound, the item's
+ * getUpSoundId), asked through the windows' sound player (aw_worldui_sound: aw_mwhost.c ui_sound, the record's own
+ * sound) once the item is in the inventory; a refused take stays silent. ID is the item's record id. */
+static void taken_sound(const char *id){
+    aw_inventory_item_t it;const char *s;
+    if(id && aw_worldui_sound && AW_InventoryRead(id,&it) && (s=AW_InventoryItemSound(&it,1))!=NULL)(void)aw_worldui_sound(s);
+}
 static int take_row(focus_row_t *row){
     aw_inventory_item_t item;char id[FOCUS_ID+1];
     if(!placed_id(row->reference,id) || !AW_InventoryRead(id,&item))return 0;
@@ -5477,6 +5507,7 @@ static int take_row(focus_row_t *row){
         aw_state.inventory.initialized=1;
         /* PICKUP-NAME-ONLY-BOX-67; ITEM-NAMELESS-NOT-TAKEN-69: an item without a name is taken without a notice */
         if(row->name[0])AW_UIPickupTaken(row->name,1,3);
+        taken_sound(item.id);
         AW_CombatEquipmentChanged();
         if(stolen)theft(owner,faction,item.id,1,item.value);
     }
@@ -5489,8 +5520,12 @@ int AW_InventoryUse(void){
         if((i=ledger_target())<0)return placed_use();
         if(AW_CrimeWerewolfRefuse("item"))return 1;   /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a dropped item too */
         if(aw_inventory_invisibility_break)aw_inventory_invisibility_break(NULL,"an item picked up");   /* take_row */
-        if(!AW_LedgerPickup(&aw_state,&aw_ledger,map_drops[i].key)){
-            AW_InventoryRefused(map_drops[i].label,NULL,1);return 1;}
+        {char id[64];int k=AW_LedgerFind(&aw_ledger,map_drops[i].key);   /* the drop's id, read before its row goes */
+         id[0]=0;
+         if(k>=0 && aw_ledger.row[k].extra)Q_snprintf(id,sizeof(id),"%s",aw_ledger.row[k].extra->item);
+         if(!AW_LedgerPickup(&aw_state,&aw_ledger,map_drops[i].key)){
+             AW_InventoryRefused(map_drops[i].label,NULL,1);return 1;}
+         if(id[0])taken_sound(id);}                                        /* ITEM-UP-DOWN-SOUNDS-SILENT-73 */
         AW_UIPickupTaken(map_drops[i].label,1,3);AW_CombatEquipmentChanged();    /* the notice keeps its own copy */
         ED_Free(map_drops[i].e);map_drops[i]=map_drops[--map_drop_count];
         return 1;
@@ -5498,9 +5533,11 @@ int AW_InventoryUse(void){
     i=inv_target();if(i<0)return placed_use();
     if(AW_CrimeWerewolfRefuse("item"))return 1;
     if(aw_inventory_invisibility_break)aw_inventory_invisibility_break(NULL,"an item picked up");   /* take_row */
-    {int count=(int)aw_state.inventory.dropped[i].count;   /* read before the pick-up empties the row */
+    {int count=(int)aw_state.inventory.dropped[i].count;char id[sizeof(aw_state.inventory.dropped[0].id)];   /* read before */
+     memcpy(id,aw_state.inventory.dropped[i].id,sizeof(id));                     /* the pick-up empties the row */
      if(!AW_InventoryPickup(&aw_state,i)){
          AW_InventoryRefused(drop_label[i],aw_state.inventory.dropped[i].id,aw_state.inventory.dropped[i].count);return 1;}
+     taken_sound(id);                                                            /* ITEM-UP-DOWN-SOUNDS-SILENT-73 */
      AW_UIPickupTaken(drop_label[i],count,3);}
     AW_CombatEquipmentChanged();ED_Free(drop_entity[i]);drop_entity[i]=NULL;return 1;
 }

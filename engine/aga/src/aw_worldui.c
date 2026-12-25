@@ -3,6 +3,7 @@
  * no map pixels/text cache. The single-player menu pause captures all input.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_state.h"
 #include "aw_story.h"
 #include "aw_character.h"
@@ -133,6 +134,12 @@ typedef struct {
     /* INVENTORY-ROW-NO-HOVER-73: the list row the left button went down on (-1 none), for its pressed colour while the
      * button is held and the pointer stays on it */
     int held_row;
+    /* INVENTORY-HOVER-NO-ITEM-INFO-73 (inventory style 2): the tip of the row under the pointer (aw_iteminfo.c
+     * AW_ItemTipOpen; NULL none), made for list row TIP_ROW holding the item whose id hashes to TIP_HASH, TIP_COUNT of
+     * it carried (it is made again when any of them changes, never per frame); TIP_KEYS 1 after a key of the keyboard,
+     * until the pointer moves (the keys' selection is then what the window is about, as the barter window's info box) */
+    aw_iteminfo_t *tip;
+    int tip_row,tip_keys;long tip_count;unsigned long tip_hash;
     byte preview[INV_PREVIEW_W*INV_PREVIEW_H];
 } inventory_panel_t;
 #define INV_CONFIRM_X 140
@@ -348,7 +355,7 @@ static void close_panel(void){
         Con_Printf("Inventory preview (%s): %d renders, last %d ms; %u frames, %d us per frame; picture %d bytes kept, pose model freed after each render.\n",
             AW_ViewInventoryLive()?"live":"still",inventory->preview_renders,(int)(inventory->preview_render_seconds*1000),
             inventory->preview_frames,(int)(inventory->preview_seconds*1e6/inventory->preview_frames),INV_PREVIEW_W*INV_PREVIEW_H);
-    if(inventory){free(inventory->keys);free(inventory->rows);AW_ItemInfoClose(inventory->info);}
+    if(inventory){free(inventory->keys);free(inventory->rows);AW_ItemInfoClose(inventory->info);AW_ItemInfoClose(inventory->tip);}
     free(inventory);inventory=NULL;AW_InventoryPreviewClear();
     free(map_data);map_data=map_pixels=NULL;lava_pools=lava_points=NULL;lava_count=0;
     free(map_places);map_places=NULL;map_place_count=0;map_place_hover=-1;
@@ -470,6 +477,7 @@ void AW_InventoryOpen(void){
     for(i=0;i<INV_VISIBLE;i++)inventory->icon_row[i]=-1;
     inventory->click_row=-1;   /* INVENTORY-DOUBLECLICK-62: no click yet */
     inventory->held_row=-1;    /* INVENTORY-ROW-NO-HOVER-73: no button held */
+    inventory->tip_row=-1;     /* INVENTORY-HOVER-NO-ITEM-INFO-73: no tip made yet */
     inventory->angle=(float)M_PI;opened(3);
     inventory->message_row=-1;inventory->message_until=1e30;   /* the window's own faults stay said */
     if(!AW_InventoryBootstrap())strcpy(inventory->message,"Initial item catalogue unavailable.");
@@ -690,8 +698,8 @@ static const char *inventory_message(void){
     return inventory->message;
 }
 /* INVENTORY-ITEM-INFO-67 (aw_iteminfo.h): the sources of what the box shows beyond the catalogue row (NULL in the
- * fixtures) and the information key, bindable and saved like the use and drop keys (OPENING-TUTORIAL-KEYS-65): P, as
- * I closes the window */
+ * fixtures) and the information key, bindable and saved like the use and drop keys (OPENING-TUTORIAL-KEYS-65): P, in
+ * both styles (in style 1 I closes the window; in style 2 I opens the box too, below) */
 int (*aw_worldui_condition)(const char *id,float *condition);
 int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size,short *effects,int max);
 int (*aw_worldui_effect_icons)(const short *effects,int n,unsigned char (*out)[AW_ITEMINFO_FX_PIXELS],unsigned char *ok);
@@ -701,48 +709,73 @@ char *(*aw_worldui_book_text)(const char *id);
 int (*aw_worldui_item_picture)(const char *id,int *w,int *h,unsigned char *pixels,int max);
 int (*aw_worldui_player_skill)(int which);
 cvar_t aw_key_inv_info={"aw_key_inv_info","P",true};
+/* INVENTORY-ITEM-INFO-STYLE2-66: the inventory's style, saved (dbg ui invstyle): 2, the default, the window as the
+ * maintainer asked for it (13 November 2026) and as OpenMW plays the original's: the item's information shown while the
+ * pointer rests on its row (the tip, INVENTORY-HOVER-NO-ITEM-INFO-73), the inventory's own key (I, or the key bound to
+ * aw_inventory) on an item opens its information box, and Q (aw_key_inv_close, bindable and saved like the window's
+ * other keys) or Esc goes back to the game; 1, the window as before: no tip, I or Esc closes it. P opens the box in
+ * both. Cost: two console variables; the tip only while it is shown (aw_iteminfo.h THE TIP). */
+cvar_t aw_inventory_style={"aw_inventory_style","2",true};
+cvar_t aw_key_inv_close={"aw_key_inv_close","Q",true};
+static int inventory_style2(void){return (int)aw_inventory_style.value!=1;}
 #define INV_INFO_MAGIC 1024
-/* the box for the selected item: how many are carried, its condition and charge now, the player's skill of an armour
- * piece's class, its picture (a made item's base item's, as its row), its effect lines and an enchantment's effect
- * icons (ITEM-INFO-PICTURE-ENCHANT-ICONS-72), a book's text, its action's word; all read once, here: the box copies
- * what it shows and the rest is freed before this returns */
-static void inventory_info_open(void){
-    aw_inventory_item_t *item=inventory_selected();aw_iteminfo_extra_t x;char *magic=NULL,*body=NULL;
-    unsigned char *picture=NULL,*icons=NULL,icon_ok[AW_ITEMINFO_EFFECTS];short effect[AW_ITEMINFO_EFFECTS];
-    const char *word;int act;
-    if(!item || inventory->info)return;
-    memset(&x,0,sizeof(x));
-    x.count=(int)AW_StateGet(&aw_state,AW_ITEM,item->id);
-    if(aw_worldui_condition)x.condition_known=aw_worldui_condition(item->id,&x.condition);
+/* what the box and the tip show beyond the catalogue row, read once when either is made: how many are carried, the
+ * condition and charge now, the player's skill of an armour piece's class, the effect lines and an enchantment's
+ * effect icons (ITEM-INFO-PICTURE-ENCHANT-ICONS-72), and for the box (BOX 1) the picture (a made item's base item's, as
+ * its row) and a book's text; inventory_extras_free frees it all once the box or the tip has copied what it shows.
+ * INV_EXTRA_READS counts the reads of the game's files among them (the effect lines, the icons, the picture, the text;
+ * the condition and the skill are in memory): the tip's cost per row, printed by dbg invrows. */
+typedef struct {
+    aw_iteminfo_extra_t x;char *magic,*body;unsigned char *picture,*icons;
+    unsigned char icon_ok[AW_ITEMINFO_EFFECTS];short effect[AW_ITEMINFO_EFFECTS];
+} inv_extras_t;
+static unsigned long inv_extra_reads;
+static void inventory_extras(const aw_inventory_item_t *item,inv_extras_t *e,int box){
+    aw_iteminfo_extra_t *x=&e->x;
+    memset(e,0,sizeof(*e));
+    x->count=(int)AW_StateGet(&aw_state,AW_ITEM,item->id);
+    if(aw_worldui_condition)x->condition_known=aw_worldui_condition(item->id,&x->condition);
     if(item->category==AW_INV_ARMOUR && item->shield_class>=0 && item->shield_class<=2 && aw_worldui_player_skill){
         static const int class_skill[3]={AW_SK_LIGHT,AW_SK_MEDIUM,AW_SK_HEAVY};
-        x.skill=aw_worldui_player_skill(class_skill[item->shield_class]);x.skill_known=x.skill>=0;
+        x->skill=aw_worldui_player_skill(class_skill[item->shield_class]);x->skill_known=x->skill>=0;
     }
-    if(aw_worldui_item_picture && (picture=(unsigned char *)AW_TryMalloc(AW_ITEMINFO_PICTURE*AW_ITEMINFO_PICTURE))!=NULL &&
-       aw_worldui_item_picture(aw_worldui_icon_id?aw_worldui_icon_id(item->id):item->id,&x.picture_w,&x.picture_h,picture,
-                               AW_ITEMINFO_PICTURE))x.picture=picture;
-    if(item->enchant_kind!=AW_ENCH_NONE && item->charge_max>0){x.charge_known=1;x.charge=AW_MagicCharge(&aw_state,item);}
+    if(box && aw_worldui_item_picture &&
+       (e->picture=(unsigned char *)AW_TryMalloc(AW_ITEMINFO_PICTURE*AW_ITEMINFO_PICTURE))!=NULL){
+        inv_extra_reads++;
+        if(aw_worldui_item_picture(aw_worldui_icon_id?aw_worldui_icon_id(item->id):item->id,&x->picture_w,&x->picture_h,
+                                   e->picture,AW_ITEMINFO_PICTURE))x->picture=e->picture;
+    }
+    if(item->enchant_kind!=AW_ENCH_NONE && item->charge_max>0){x->charge_known=1;x->charge=AW_MagicCharge(&aw_state,item);}
     if((aw_worldui_enchant_lines || aw_worldui_alchemy_lines || aw_worldui_soul_lines) &&
-       (magic=(char *)AW_TryMalloc(INV_INFO_MAGIC))!=NULL){
-        magic[0]=0;
-        if(item->enchant_kind!=AW_ENCH_NONE && aw_worldui_enchant_lines)
-            x.effects=aw_worldui_enchant_lines(item,magic,INV_INFO_MAGIC,effect,AW_ITEMINFO_EFFECTS);
-        else if((item->flags&AW_INV_ALCHEMY) && aw_worldui_alchemy_lines)aw_worldui_alchemy_lines(item,magic,INV_INFO_MAGIC);
-        else if(aw_worldui_soul_lines)aw_worldui_soul_lines(item,magic,INV_INFO_MAGIC);   /* a soul gem's souls */
-        x.magic=magic;
+       (e->magic=(char *)AW_TryMalloc(INV_INFO_MAGIC))!=NULL){
+        e->magic[0]=0;
+        if(item->enchant_kind!=AW_ENCH_NONE && aw_worldui_enchant_lines){
+            inv_extra_reads++;x->effects=aw_worldui_enchant_lines(item,e->magic,INV_INFO_MAGIC,e->effect,AW_ITEMINFO_EFFECTS);}
+        else if((item->flags&AW_INV_ALCHEMY) && aw_worldui_alchemy_lines){
+            inv_extra_reads++;aw_worldui_alchemy_lines(item,e->magic,INV_INFO_MAGIC);}
+        else if(aw_worldui_soul_lines){inv_extra_reads++;aw_worldui_soul_lines(item,e->magic,INV_INFO_MAGIC);}   /* a soul gem's souls */
+        x->magic=e->magic;
     }
     /* the effects' icons, the character windows' own, in one read of the effect file */
-    if(x.effects>AW_ITEMINFO_EFFECTS)x.effects=AW_ITEMINFO_EFFECTS;
-    if(x.effects>0 && aw_worldui_effect_icons &&
-       (icons=(unsigned char *)AW_TryMalloc((unsigned long)x.effects*AW_ITEMINFO_FX_PIXELS))!=NULL){
-        memset(icon_ok,0,sizeof(icon_ok));
-        aw_worldui_effect_icons(effect,x.effects,(unsigned char (*)[AW_ITEMINFO_FX_PIXELS])icons,icon_ok);
-        x.effect_icon=icons;x.effect_ok=icon_ok;
+    if(x->effects>AW_ITEMINFO_EFFECTS)x->effects=AW_ITEMINFO_EFFECTS;
+    if(x->effects>0 && aw_worldui_effect_icons &&
+       (e->icons=(unsigned char *)AW_TryMalloc((unsigned long)x->effects*AW_ITEMINFO_FX_PIXELS))!=NULL){
+        inv_extra_reads++;
+        aw_worldui_effect_icons(e->effect,x->effects,(unsigned char (*)[AW_ITEMINFO_FX_PIXELS])e->icons,e->icon_ok);
+        x->effect_icon=e->icons;x->effect_ok=e->icon_ok;
     }
-    if(item->category==AW_INV_BOOK && aw_worldui_book_text)x.body=body=aw_worldui_book_text(item->id);
+    if(box && item->category==AW_INV_BOOK && aw_worldui_book_text){inv_extra_reads++;x->body=e->body=aw_worldui_book_text(item->id);}
+}
+static void inventory_extras_free(inv_extras_t *e){free(e->magic);free(e->body);free(e->picture);free(e->icons);}
+/* the box for the selected item: what inventory_extras reads, and its action's word; the box copies what it shows */
+static void inventory_info_open(void){
+    aw_inventory_item_t *item=inventory_selected();inv_extras_t e;
+    const char *word;int act;
+    if(!item || inventory->info)return;
+    inventory_extras(item,&e,1);
     act=inventory_act(item);word=inventory_primary(item)?AW_InventoryItemActionWord(item,act):NULL;
-    inventory->info=AW_ItemInfoOpen(item,&x,word);
-    free(magic);free(body);free(picture);free(icons);
+    inventory->info=AW_ItemInfoOpen(item,&e.x,word);
+    inventory_extras_free(&e);
     if(!inventory->info){strcpy(inventory->message,"Not enough memory for the item's information.");inventory_said();}
     inventory->context=0;
 }
@@ -1156,6 +1189,67 @@ static void win_key_words(const char *list,char *out,int capacity){
     }
     out[k]=0;
 }
+/* INVENTORY-ITEM-INFO-STYLE2-66: style 2's close key (Q, aw_key_inv_close; a letter in either case) */
+static int inventory_close_key(int key){
+    if(key>='A' && key<='Z')key+='a'-'A';
+    return inventory_style2() && win_key(aw_key_inv_close.string,key);
+}
+/* the window's close words as drawn and as the screen report names them: style 1 "<the key bound to aw_inventory>/Esc
+ * close" (PROMPT-KEYS-BOUND-75), style 2 "<the close keys>/Esc close" ("Q/Esc close"); "Esc close" with none */
+static const char *inventory_close_words(char *out,int size){
+    char keys[32];
+    if(!inventory_style2())return close_words("aw_inventory",out,size);
+    win_key_words(aw_key_inv_close.string,keys,sizeof(keys));
+    if(keys[0])Q_snprintf(out,(size_t)size,"%s/Esc close",keys);else Q_snprintf(out,(size_t)size,"Esc close");
+    return out;
+}
+/* style 2: the inventory's own key (I, or the key bound to aw_inventory) opens the information box of the row under
+ * the pointer (ROW, selected first as a click selects it) when the pointer was the last input, else of the selected
+ * row; with nothing listed it closes the window, as before */
+static void inventory_info_here(int row){
+    if(!inventory->count){close_panel();return;}
+    if(row>=0 && row<inventory->count)inventory->selected=row;
+    inventory_info_open();
+}
+/* INVENTORY-HOVER-NO-ITEM-INFO-73 (style 2): the tip of the row under the pointer, the original's item tooltip (OpenMW
+ * 0.53 mwgui/tooltips.cpp update 150-201: shown while the pointer rests on an item of a list, at once by default, its
+ * tooltip delay 0.0 in files/settings-default.cfg); made once for each row the pointer comes to (again only when that
+ * row's item or its count changes), never per frame; gone when the pointer leaves the row, a box or the item menu
+ * opens (inventory_hover), a key of the keyboard is pressed (until the pointer moves again), in style 1, or when the
+ * window closes (close_panel). INV_TIPS_MADE counts the tips made, INV_TIP_BYTES the last one's heap (the box, its text
+ * and its lines): both printed by dbg invrows. */
+static unsigned long inv_tips_made,inv_tip_bytes;
+static unsigned long inventory_tip_hash(const char *s){
+    unsigned long h=2166136261UL;
+    while(*s)h=((h^(unsigned char)*s++)*16777619UL)&0xffffffffUL;
+    return h;
+}
+static void inventory_tip_close(void){
+    if(!inventory)return;
+    AW_ItemInfoClose(inventory->tip);inventory->tip=NULL;inventory->tip_row=-1;
+}
+static void inventory_tip_update(void){
+    aw_inventory_item_t *item;inv_extras_t e;int row;long count;unsigned long hash,magic;
+    if(!inventory)return;
+    row=inventory_style2() && !inventory->tip_keys?inventory_hover(NULL):-1;
+    if(row<0 || !(item=inventory_item(row,NULL))){if(inventory->tip_row>=0)inventory_tip_close();return;}
+    count=(long)AW_StateGet(&aw_state,AW_ITEM,item->id);hash=inventory_tip_hash(item->id);
+    if(inventory->tip_row!=row || inventory->tip_hash!=hash || inventory->tip_count!=count){
+        inventory_tip_close();
+        inventory_extras(item,&e,0);
+        inventory->tip=AW_ItemTipOpen(item,&e.x);
+        magic=e.x.magic?(unsigned long)strlen(e.x.magic):0UL;
+        inventory_extras_free(&e);
+        /* kept for the row even when there was no memory, so that it is not asked again each frame */
+        inventory->tip_row=row;inventory->tip_hash=hash;inventory->tip_count=count;
+        if(inventory->tip){
+            inv_tips_made++;
+            inv_tip_bytes=(unsigned long)sizeof(aw_iteminfo_t)+(unsigned long)AW_ITEMINFO_TIP_TEXT+magic+
+                (unsigned long)(inventory->tip->lines+inventory->tip->cut)*(unsigned long)(sizeof(int)+2);
+        }
+    }
+    AW_ItemTipPlace(inventory->tip,mouse_x,mouse_y);
+}
 static void inventory_key(int key){
     int i,x,y,row,top;aw_inventory_item_t *item=inventory_selected();
     if(!inventory)return;
@@ -1475,33 +1569,46 @@ static void inventory_armor(void){
  * eat", "E/Enter alchemy" for a potion, an ingredient, a piece of apparatus) and the drop key. The live preview's turning goes on the first
  * row after the category key. A token that would not fit its row is left out, never cut. */
 #define INV_KEYLINE_CHARS 45
-static void keyline_add(char *row,int size,const char *token){
+static int keyline_add(char *row,int size,const char *token){
     int n=(int)strlen(row),t=(int)strlen(token);
-    if(!t || n+(n?3:0)+t>INV_KEYLINE_CHARS || n+3+t>=size)return;
+    if(!t || n+(n?3:0)+t>INV_KEYLINE_CHARS || n+3+t>=size)return 0;
     if(n)strcat(row,"   ");
     strcat(row,token);
+    return 1;
 }
-static void inventory_keyline(const aw_inventory_item_t *item,int gold){
-    char row[96],keys[32],token[64];int a=item?inventory_primary(item):0,i;const char *word;
-    row[0]=0;keyline_add(row,sizeof(row),"Up/Down select");
+/* the second row as it is drawn (ROW, SIZE at least 96), and the action word it shows for ITEM (lower case, as drawn;
+ * empty when the item has none or its token did not fit) into ACTION: the draw and aw_inventory keys share it */
+static void inventory_keyline_row(const aw_inventory_item_t *item,char *row,int size,char *action,int action_size){
+    char keys[32],token[64];int a=item?inventory_primary(item):0,i;const char *word;
+    row[0]=0;keyline_add(row,size,"Up/Down select");
+    if(action_size>0)action[0]=0;
     if(a && (word=AW_InventoryItemActionWord(item,inventory_act(item)))!=NULL){
         win_key_words(aw_key_inv_use.string,keys,sizeof(keys));
         Q_snprintf(token,sizeof(token),"%s %s",keys,word);
         for(i=(int)strlen(keys)+1;token[i];i++)if(token[i]>='A' && token[i]<='Z')token[i]+='a'-'A';
-        keyline_add(row,sizeof(row),token);
+        if(keyline_add(row,size,token) && action_size>0)Q_snprintf(action,action_size,"%s",token+strlen(keys)+1);
     }
     if(item && inventory_droppable(item)){
         win_key_words(aw_key_inv_drop.string,keys,sizeof(keys));
-        Q_snprintf(token,sizeof(token),"%s drop",keys);keyline_add(row,sizeof(row),token);
+        Q_snprintf(token,sizeof(token),"%s drop",keys);keyline_add(row,size,token);
     }
     /* Turning belongs to the old live preview only (UI-INVENTORY-PREVIEW-STILL-42). */
-    if(AW_ViewInventoryLive())keyline_add(row,sizeof(row),"Left/Right turn");
-    inventory_text(132,INV_CONTROLS_Y+8,180,5,row,gold);
-    /* INVENTORY-ITEM-INFO-67: the information key on the first row, after the category key, while an item is chosen */
-    if(item){
+    if(AW_ViewInventoryLive())keyline_add(row,size,"Left/Right turn");
+}
+/* INVENTORY-ITEM-INFO-67: the information key's words on the first row; in style 2 the inventory's own key that opens it
+ * (INVENTORY-ITEM-INFO-STYLE2-66: "I info") */
+static void inventory_info_words(char *out,int size){
+    char keys[32];
+    if(!inventory_style2() || !AW_TextKeyLabel("aw_inventory",keys,sizeof(keys)))
         win_key_words(aw_key_inv_info.string,keys,sizeof(keys));
-        Q_snprintf(token,sizeof(token),"%s info",keys);inventory_text(252,INV_CONTROLS_Y,60,5,token,gold);
-    }
+    Q_snprintf(out,size,"%s info",keys);
+}
+static void inventory_keyline(const aw_inventory_item_t *item,int gold){
+    char row[96],token[64];
+    inventory_keyline_row(item,row,sizeof(row),NULL,0);
+    inventory_text(132,INV_CONTROLS_Y+8,180,5,row,gold);
+    /* the information key on the first row, after the category key, while an item is chosen */
+    if(item){inventory_info_words(token,sizeof(token));inventory_text(252,INV_CONTROLS_Y,60,5,token,gold);}
 }
 static void inventory_draw(void){
     int i,j,x,row,index,right=inventory_list_right();aw_inventory_item_t *item;char line[160];
@@ -1572,13 +1679,16 @@ static void inventory_draw(void){
     }
     /* Frame bottom pixels are 192..195: all footer glyphs finish by188. */
     AW_UIFill(132,INV_CONTROLS_Y-2,180,1,muted);
-    inventory_text(INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,5,close_words("aw_inventory",line,sizeof(line)),gold);
+    inventory_text(INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,5,inventory_close_words(line,sizeof(line)),gold);
     inventory_text(192,INV_CONTROLS_Y,120,5,"Tab category",gold);
     inventory_keyline(item,gold);
     /* INVENTORY-DOUBLECLICK-62: the count box over the list, else the short notice of what an action did
      * (INVENTORY-USE-NO-RESULT-NOTICE-72) */
     if(count_box.open)count_box_draw(gold,muted);else inventory_notice_draw(gold);
     if(inventory->info)AW_ItemInfoDraw(inventory->info,mouse_x,mouse_y);   /* INVENTORY-ITEM-INFO-67: over it all */
+    /* INVENTORY-HOVER-NO-ITEM-INFO-73: the tip of the row under the pointer, over it all (none while a box is open) */
+    inventory_tip_update();
+    if(inventory->tip)AW_ItemInfoDraw(inventory->tip,-1,-1);
 }
 static void map_fit(void){
     float sx=(float)map_w/(view_w-2),sy=(float)map_h/(view_h-4);   /* version 1: 310 x 150 */
@@ -2546,7 +2656,8 @@ static void select_teleport_point(void){
 }
 static void confirm_teleport(void){
     if(!teleport_selected)return;
-    if(AW_MapTeleport(teleport_point))close_panel();
+    /* SAVE-ANCESTRY-75: the debug-use mark */
+    if(AW_MapTeleport(teleport_point)){AW_DebugUse(AW_DEBUG_USE_TELEPORT);close_panel();}
     else teleport_message="Destination unavailable";
 }
 /* Sorted fixed records permit bounded disk lookups. Offset includes a possible
@@ -2658,6 +2769,39 @@ int (*aw_journal_heard_at)(int i,int *entry,int *topic,const char **speaker);
 int (*aw_journal_topic_name)(int topic,char *out,int capacity);
 int (*aw_journal_entry_text)(int entry,char *out,int capacity);
 int (*aw_journal_entry_marked)(int entry,char *out,int capacity,unsigned short *topics,int max);
+const char *(*aw_journal_entry_how)(int entry);
+/* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: dbg journal topic NAME: the topic page NAME (any case) as its reader reads it,
+ * one line an entry in the order heard: the speaker, the entry's INFO entry, how it reads (as said, and whether the
+ * values of now would read otherwise; or with the values of now) and its text (the first 400 characters, the link marks
+ * left out), then the count. The same reader the page shows (aw_journal_entry_marked), so a scripted check reads the
+ * page's text without the book open. */
+static void topic_page_report(void){
+    static char said[1100];char name[64],got[64];unsigned short links[BOOK_LINKS];
+    int i,k,n=0,entry,topic,used=0;const char *speaker,*how;
+    name[0]=0;
+    for(i=2;i<Cmd_Argc();i++){
+        const char *w=Cmd_Argv(i);int len=(int)strlen(w);
+        if(used+len+2>(int)sizeof(name))break;
+        if(used)name[used++]=' ';
+        memcpy(name+used,w,(size_t)len);used+=len;name[used]=0;
+    }
+    if(!name[0] || !aw_journal_heard_count || !aw_journal_heard_at || !aw_journal_topic_name){
+        Con_Printf("Usage: dbg journal topic NAME (the topic pages read the dialogue table)\n");return;}
+    for(i=0;i<aw_journal_heard_count();i++){
+        aw_journal_heard_at(i,&entry,&topic,&speaker);
+        if(!aw_journal_topic_name(topic,got,sizeof(got)) || Q_strcasecmp(got,name))continue;
+        if(aw_journal_entry_marked){if(aw_journal_entry_marked(entry,said,sizeof(said),links,BOOK_LINKS)<0)continue;}
+        else if(!aw_journal_entry_text || !aw_journal_entry_text(entry,said,sizeof(said)))continue;
+        for(k=0,used=0;said[k];k++){   /* one line: a line break a space, the link marks out */
+            unsigned char c=(unsigned char)said[k];
+            if(c=='\n' || c=='\r')said[used++]=' ';else if(c>=32)said[used++]=(char)c;
+        }
+        said[used]=0;
+        how=aw_journal_entry_how?aw_journal_entry_how(entry):"read";
+        Con_Printf("Journal topic %s, entry %d: %s, INFO entry %d, %s: %.400s\n",name,++n,speaker,entry,how,said);
+    }
+    Con_Printf("Journal topic %s: %d entries\n",name,n);
+}
 /* the topics the journal's pages hold (aw_dial.c AW_DialHeard*), by name (any case), each once */
 static void topic_list(void){
     int i,j,entry,topic;const char *speaker;
@@ -3121,6 +3265,7 @@ static int book_dated(void){
             if((e->dated==AW_QB_UNDATED)!=(pass==0))continue;
             if(!entry_text(entry_id(i),e->stage,book->raw,sizeof(book->raw)))
                 t="This earned entry has no matching text in the installed journal catalogue. Its quest stage and date remain saved.";
+            else if(!book->raw[0])continue;   /* an empty entry (JOURNAL-NOTICE-EMPTY-ENTRY-67): its mark only, as OpenMW */
             else if(!expand_entry())t="This entry exceeds the reader's text capacity. Its saved history remains intact.";
             else {
                 /* the topic names in it marked as links (into raw, free once the text is filled), their rows kept in
@@ -3153,6 +3298,8 @@ static void show_dated(void){
 }
 static void open_journal(void){
     int n;
+    /* aw_journal topic NAME (dbg journal topic): a topic page's entries printed, the book left shut */
+    if(Cmd_Argc()>1 && !Q_strcasecmp(Cmd_Argv(1),"topic")){topic_page_report();return;}
     if(!allowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER))return;
     book=(book_t *)AW_TryCalloc(1,sizeof(*book));if(!book){Con_Printf("Journal reader: not enough memory.\n");return;}
     book->link_hover=book->link_pressed=-1;
@@ -3178,17 +3325,56 @@ static void open_journal(void){
                (unsigned long)book->dated_cap*sizeof(short)+(unsigned long)(book->jv.pages+1)*sizeof(aw_jv_links_t)+
                (unsigned long)book->qb.entries*sizeof(aw_qb_entry_t)+(unsigned long)n*(4*sizeof(int)+sizeof(aw_qb_group_t))));
 }
+/* INVENTORY-HINT-PER-KIND (the look book's page; EQUIP-ACTION-REGRESSION-62, INVENTORY-EQUIPPED-LABEL-67): aw_inventory
+ * keys reads back the key line as the next frame draws it for the selected row: the row, its id, its tab and whether
+ * it is worn, the action the line names (its word as drawn: equip, unequip, use, drink, eat, read, alchemy...; none
+ * when the item has none or its token does not fit) and both rows. Composed by the draw's own functions only when
+ * asked: nothing kept, nothing per frame. */
+static void inventory_keys_report(void){
+    char row[96],action[48],close[24],info[40];aw_inventory_item_t *item;
+    if(modal!=3 || !inventory){Con_Printf("Inv keys: none (the inventory is not open)\n");return;}
+    item=inventory_selected();
+    inventory_keyline_row(item,row,sizeof(row),action,sizeof(action));
+    inventory_close_words(close,sizeof(close));
+    if(!item){
+        Con_Printf("Inv keys: no item (the %s list is empty), action none; line \"%s\"; top \"%s   Tab category\"\n",
+                   inventory_categories[inventory->category],row,close);
+        return;
+    }
+    inventory_info_words(info,sizeof(info));
+    Con_Printf("Inv keys: row %d id \"%s\" (%s%s), action %s; line \"%s\"; top \"%s   Tab category   %s\"\n",
+               inventory->selected,item->id,inventory_categories[inventory->category],
+               AW_InventoryEquipped(&aw_state,item->id)?", worn":"",action[0]?action:"none",row,close,info);
+}
 static void inventory_command(void){
+    if(Cmd_Argc()==2 && !Q_strcasecmp(Cmd_Argv(1),"keys")){inventory_keys_report();return;}
     if(Cmd_Argc()==1)AW_InventoryOpen();else AW_InventoryGrantCommand();
 }
 /* DBG-WINDOW-TARGETS-73 / INVENTORY-ROW-NO-HOVER-73: what lights up under the pointer in the inventory, found as the
  * draw and a click find it (aw_dialwin.c aw_pointer prints it after each move while the inventory is open) */
 void AW_InventoryHoverReport(void);
+/* INVENTORY-HOVER-NO-ITEM-INFO-73: the tip as the next frame draws it: its row, caption, lines (and those left out),
+ * box (x y w h), and the cost so far: tips made, the game files' reads they and the boxes made, the last tip's bytes */
+static void inventory_tip_report(void){
+    const aw_iteminfo_t *t;
+    if(modal!=3 || !inventory)return;
+    inventory_tip_update();
+    if((t=inventory->tip)!=NULL)
+        Con_Printf("Inv tip: row %d \"%s\", %d lines (%d left out), box %d %d %d %d; %lu made, %lu file reads, %lu bytes\n",
+                   inventory->tip_row,t->title,t->lines,t->cut,t->box[0],t->box[1],t->box[2],t->box[3],inv_tips_made,
+                   inv_extra_reads,inv_tip_bytes);
+    else Con_Printf("Inv tip: none (%s); %lu made, %lu file reads\n",!inventory_style2()?"style 1":
+                    inventory->tip_keys?"a key was pressed; it is back when the pointer moves":
+                    inventory->tip_row>=0?"not enough memory":"no row under the pointer",inv_tips_made,inv_extra_reads);
+}
 void AW_InventoryHoverReport(void){
     const char *why;int row=inventory_hover(&why);aw_inventory_item_t *it;
-    if(row<0){Con_Printf("Inv hover: none (%s)\n",why?why:"off the list");return;}
-    it=inventory_item(row,NULL);
-    Con_Printf("Inv hover: row %d id \"%s\" (%s)\n",row,it?it->id:"",row==inventory->held_row?"pressed":"over");
+    if(row<0)Con_Printf("Inv hover: none (%s)\n",why?why:"off the list");
+    else{
+        it=inventory_item(row,NULL);
+        Con_Printf("Inv hover: row %d id \"%s\" (%s)\n",row,it?it->id:"",row==inventory->held_row?"pressed":"over");
+    }
+    inventory_tip_report();
 }
 /* DBG-WINDOW-TARGETS-73 (dbg invrows): the inventory reports what it draws for a click, as the dialogue window's
  * aw_dial_rows: the layout generation, the category, sort, count, top and selection, then each visible row with its
@@ -3226,7 +3412,10 @@ static int journal_entry_exists(const char *id,int32_t index){
     uint32_t offset,length,flags;char low[AW_QB_ID];int i;
     for(i=0;i<AW_QB_ID-1 && id[i];i++)low[i]=(char)(id[i]>='A' && id[i]<='Z'?id[i]-'A'+'a':id[i]);
     low[i]=0;
-    return journal_row(low,(int)index,&offset,&length,&flags);
+    /* JOURNAL-NOTICE-EMPTY-ENTRY-67: 2 for a row whose text is empty (its terminating zero alone, prepare_world_ui.py
+     * journal_assets): dated for its mark, no notice (aw_jhist.h AW_JH_SILENT) */
+    if(!journal_row(low,(int)index,&offset,&length,&flags))return 0;
+    return length<=1?2:1;
 }
 /* aw_events.h (DBG-GAME-EVENT-LINES-73): the table's marks of (ID, INDEX), as the book reads them (quest_status) */
 int AW_JournalEntryFlags(const char *id,int32_t index){
@@ -3399,6 +3588,7 @@ void AW_WorldUIInit(void){aw_journal_entry_exists=journal_entry_exists;AW_Invent
     Cvar_RegisterVariable(&aw_map_version);   /* MAP-VERSION-2-DEFAULT-68 */
     Cvar_RegisterVariable(&aw_journal_buttons);   /* READING-PAPER-BACKGROUNDS-75 D2b */
     Cvar_RegisterVariable(&aw_map_picture);   /* MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75) */
+    Cvar_RegisterVariable(&aw_inventory_style);Cvar_RegisterVariable(&aw_key_inv_close);   /* INVENTORY-ITEM-INFO-STYLE2-66 */
     Cmd_AddCommand("aw_map_debug",map_debug_command);Cmd_AddCommand("aw_map_type",map_type_command);
     Cmd_AddCommand("aw_teleport_map",open_teleport_map);Cmd_AddCommand("aw_worldmap",open_normal_map);Cmd_AddCommand("aw_journal",open_journal);Cmd_AddCommand("aw_inventory",inventory_command);
     Cmd_AddCommand("aw_inv_rows",inventory_rows_command);}   /* DBG-WINDOW-TARGETS-73 */
@@ -3408,6 +3598,7 @@ void AW_WorldUIPointer(int *x,int *y){*x=mouse_x;*y=mouse_y;}
 void AW_WorldUIMouse(int dx,int dy){
     int top;
     if(!modal || key_dest!=key_menu)return;
+    if(modal==3 && inventory && (dx || dy))inventory->tip_keys=0;   /* INVENTORY-HOVER-NO-ITEM-INFO-73: the pointer again */
     if(modal==1 && drag){
         map_world_placed=1;   /* MAP-WORLD-TAB-BLANK-67: a pan the player makes is kept */
         if(marker_click){
@@ -3521,7 +3712,7 @@ static int v5_keys(int key){
     return 0;
 }
 int AW_WorldUIKey(int key,int down){
-    int n;
+    int n,pointed=-1;
     if(!modal)return 0;
     if(key_dest!=key_menu){close_panel();return 0;}
     if(!down){
@@ -3552,10 +3743,26 @@ int AW_WorldUIKey(int key,int down){
     if(modal==4 && count_box.open){if(key==K_ESCAPE)count_box_close();else count_box_key(key);return 1;}
     /* a panel that must be finished (the level-up box, LEVEL-UP-58: the original's box has no cancel) takes Esc itself */
     if(key==K_ESCAPE && modal==4 && aw_worldui_panel_holds_escape){if(!panel_key(key,mouse_x,mouse_y))close_panel();return 1;}
-    /* INVENTORY-DOUBLECLICK-62: Esc (or I) in the consumable's box is its Cancel, the window stays */
-    if(modal==3 && inventory && count_box.open && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory"))){count_box_close();return 1;}
-    /* INVENTORY-ITEM-INFO-67: Esc (or I) in the information box is its OK: back to the window */
-    if(modal==3 && inventory && inventory->info && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory"))){inventory_info_close();return 1;}
+    /* INVENTORY-HOVER-NO-ITEM-INFO-73: the row under the pointer when the pointer was the last input (POINTED, for
+     * style 2's I below), then a key of the keyboard hides the tip until the pointer moves; the buttons, the wheel and
+     * Shift, Ctrl and Alt alone keep it (the pointer is still what the window is about) */
+    if(modal==3 && inventory){
+        pointed=inventory->tip_keys?-1:inventory_hover(NULL);
+        if(!((key>=K_MOUSE1 && key<=K_MOUSE3) || key==K_MWHEELUP || key==K_MWHEELDOWN || key==K_SHIFT || key==K_CTRL ||
+             key==K_ALT)){inventory->tip_keys=1;inventory_tip_close();}
+    }
+    /* INVENTORY-DOUBLECLICK-62: Esc (or I; in style 2 Q too) in the consumable's box is its Cancel, the window stays */
+    if(modal==3 && inventory && count_box.open && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory") ||
+                                                   inventory_close_key(key))){count_box_close();return 1;}
+    /* INVENTORY-ITEM-INFO-67: Esc (or I; in style 2 Q too) in the information box is its OK: back to the window */
+    if(modal==3 && inventory && inventory->info && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory") ||
+                                                    inventory_close_key(key))){inventory_info_close();return 1;}
+    /* INVENTORY-ITEM-INFO-STYLE2-66, style 2: Q (aw_key_inv_close) goes back to the game; the inventory's own key (I, or
+     * the key bound to aw_inventory) on an item opens its information box (Esc still closes the window, below) */
+    if(modal==3 && inventory && inventory_style2()){
+        if(inventory_close_key(key)){close_panel();return 1;}
+        if(key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory")){inventory_info_here(pointed);return 1;}
+    }
     /* JOURNAL-INDEX-LETTERS-OVERLAP-75 (v5 keys): with v5, Escape backs out one step, as the mockup's back(): a topic's
      * or a quest's page as Tab does (to its letter's page, or the quests), a letter's page to the letters, the letters
      * or the quests to the dated journal; only the dated journal closes on it (J closes the journal from anywhere) */
@@ -4578,19 +4785,21 @@ void AW_InventoryScreen(const aw_screen_sink_t *k){
     }
     inv_screen_rect(r,INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,8);
     {char close[24];   /* the words as drawn (PROMPT-KEYS-BOUND-75) */
-     k->target(k->report,"inventory","button","button","close",r,close_words("aw_inventory",close,sizeof(close)),NULL,1,
+     k->target(k->report,"inventory","button","button","close",r,inventory_close_words(close,sizeof(close)),NULL,1,
                inv_screen_on(r),0,"Esc");}
 }
-/* its change mark for the push: what moves the window's texts or targets (never the pointer alone) */
+/* its change mark for the push: what moves the window's texts or targets (never the pointer alone; the tip's row is a
+ * text change: INVENTORY-HOVER-NO-ITEM-INFO-73) */
 unsigned long AW_InventoryScreenMark(void){
     unsigned long m=2166136261UL;const char *s;int i;
-    int v[13];
+    int v[14];
     if(modal!=3 || !inventory)return 0;
     v[0]=(int)inv_filters;v[1]=inventory->count;v[2]=inventory->top;v[3]=inventory->category;v[4]=inventory->sort;
     v[5]=inventory->selected;v[6]=inventory->context;v[7]=inventory->context_x;v[8]=inventory->context_y;
     v[9]=count_box.open;v[10]=count_box.count;v[11]=inventory->info!=NULL;
     v[12]=!count_box.open && inventory->notice[0] && Sys_FloatTime()<inventory->notice_until;
-    for(i=0;i<13;i++)m=(m^(unsigned long)v[i])*16777619UL;
+    v[13]=inventory->tip?inventory->tip_row+1:0;
+    for(i=0;i<14;i++)m=(m^(unsigned long)v[i])*16777619UL;
     for(s=inventory_message();s && *s;s++)m=(m^(unsigned char)*s)*16777619UL;
     if(v[12])for(s=inventory->notice;*s;s++)m=(m^(unsigned char)*s)*16777619UL;
     return m|1UL;

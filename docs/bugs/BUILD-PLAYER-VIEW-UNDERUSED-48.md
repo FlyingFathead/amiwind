@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.62 at 2026-11-08 17:57 +0000: Every player body was made again in each run of the v0.0.62 release build: no player view unit had been stored since 5 November, because the units were stored only when the whole map ended (UNIT-STORED-AT-MAP-END-62).
 - Reported with v0.0.62 at 2026-11-08 18:18 +0000: Release build 7011540: the player view used all 24 cores for about 15 minutes, 11 to 12 cores from about 37 minutes in and 7 cores after 63 minutes. Each of the about 20 body units runs its whole fitting search on one core, so the cores of finished units stay idle, and the torch bodies run in a second map after every body.
 - Reported with v0.0.68 at 2026-11-28 17:52 +0200: Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the v0.0.62 release build that the fix was measured against.
+- Reported with v0.0.76-dev4 at 2026-12-25 00:46 +0200: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,25 +15,25 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 28 November 2026 15:52 UTC, in v0.0.68, a report |
-| Status reason | Not seen or checked since v0.0.68 (7 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full), 15 November 2026. Came back 1 time; last between v0.0.48-dev2 and v0.0.62. |
+| Status | Open, since 24 December 2026, in v0.0.76-dev4 |
+| Last checked | 24 December 2026 22:46 UTC, in v0.0.76-dev4, a report |
+| Status reason | Came back (reopened 2 times; last between v0.0.66-dev2 and v0.0.76-dev4). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
-| Reopened | &bull; 8 November 2026, time not recorded, version v0.0.62 |
+| Reopened | &bull; 8 November 2026, time not recorded, version v0.0.62<br>&bull; 24 December 2026, 22:46 UTC, version v0.0.76-dev4 |
 | Where | tools/prepare_player_view.py, Image: player view in tools/build_aga.py |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 October 2026, in v0.0.48-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.62 (last seen) |
-| Severity | high: Regressed in v0.0.62 (was medium): two minutes of every image step; the project rule is every core busy |
+| Persists in | v0.0.76-dev4 (last seen) |
+| Severity | critical: Regressed in v0.0.76-dev4 (was high): Regressed in v0.0.62 (was medium): two minutes of every image step; the project rule is every core busy |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
+| Deferred by the maintainer | 2026-12-24: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
-| Regression window | Came back between v0.0.48-dev2 (commit not recorded) and v0.0.62 (commit not recorded) |
+| Regression window | Came back between v0.0.48-dev2 (commit not recorded) and v0.0.62 (commit not recorded)<br>Came back between v0.0.66-dev2 (dc44081) and v0.0.76-dev4 (4c818dd) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_1336ba94 |
 | From commit | source 1336ba9, engine 1336ba9, CHIM world 1336ba9 |
 | CHIM engine version | CHIM 0.2.1, engine 1336ba9, world format 0.12 |
@@ -44,13 +45,6 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.63 (dc440813, branch v0.0.63-speed) | 2026-11-09 | tools/player_view_schedule.py: one flow, each torch body after its own body, the fitting tries of a body as units over idle workers; tests/test_player_view_schedule.py | on the v0.0.62 release build's unit times the stage falls from 95 to about 44 minutes once the fitted tries are known |
-| shipped | the v0.0.66-dev2 release build | v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full) | 2026-11-15 | the delivered dev2 build holds the commit | a numbered build carries the fix |
-
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -61,6 +55,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-08 17:57 +0000 | v0.0.62 | seen again | - | - | - | - | - | Every player body was made again in each run of the v0.0.62 release build: no player view unit had been stored since 5 November, because the units were stored only when the whole map ended (UNIT-STORED-AT-MAP-END-62). |
 | 2026-11-08 18:18 +0000 | v0.0.62 | seen again | - | - | - | - | - | Release build 7011540: the player view used all 24 cores for about 15 minutes, 11 to 12 cores from about 37 minutes in and 7 cores after 63 minutes. |
 | 2026-11-28 17:52 +0200 | v0.0.68 | seen again | - | - | - | - | - | Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the ... |
+| 2026-12-25 00:46 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait. |
+| 2026-12-24T22:46Z | v0.0.76-dev4 | came back | 2026_12_24_v0.0.76-dev4_full-v0.0.76-dev4_4c818dd | - | - | - | a build check | Came back between v0.0.66-dev2 (dc44081) and v0.0.76-dev4 (4c818dd). |
 | unknown | v0.0.48-dev2 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -68,6 +64,7 @@ Reopened, oldest first (each return, with its regression window: the cause lies 
 | n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 8 November 2026, time not recorded | v0.0.62 | Came back between v0.0.48-dev2 (commit not recorded) and v0.0.62 (commit not recorded) | not recorded | The image step's player view of the v0.0.62 final build ran at 12.3 of 24 cores on average for 1 h 13 min. |
+| 2 | 24 December 2026, 22:46 UTC | v0.0.76-dev4 | Came back between v0.0.66-dev2 (dc44081) and v0.0.76-dev4 (4c818dd) | not recorded | Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -75,10 +72,13 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-08: came back in v0.0.62 (fixed in v0.0.48-dev2 before): The image step's player view of the v0.0.62 final build ran at 12.3 of 24 cores on average for 1 h 13 min.
 - 2026-11-08 17:57 +0000: seen again in v0.0.62: Every player body was made again in each run of the v0.0.62 release build: no player view unit had been stored since 5 November, because the units were stored only when the whole map ended (UNIT-STORED-AT-MAP-END-62).
 - 2026-11-08 18:18 +0000: seen again in v0.0.62: Release build 7011540: the player view used all 24 cores for about 15 minutes, 11 to 12 cores from about 37 minutes in and 7 cores after 63 minutes.
-- 2026-11-09: fixed in source: a gated commit, v0.0.63 (dc440813, branch v0.0.63-speed); tools/player_view_schedule.py: one flow, each torch body after its own body, the fitting tries of a body as units over idle workers; tests/test_player_view_schedule.py: on the v0.0.62 release build's unit times the stage falls from 95 to about 44 minutes once the fitted tries are known
-- 2026-11-15: shipped: the v0.0.66-dev2 release build, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full); the delivered dev2 build holds the commit: a numbered build carries the fix
+- 2026-11-09: Before the regression: fixed in source, v0.0.63 (dc440813, branch v0.0.63-speed) (a gated commit; tools/player_view_schedule.py: one flow, each torch body after its own body, the fitting tries of a body as units over idle workers ...
+- 2026-11-15: Before the regression: shipped, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full) (the v0.0.66-dev2 release build; the delivered dev2 build holds the commit: a numbered build carries the fix)
 - 2026-11-28 17:52 +0200: seen again in v0.0.68: Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the ...
-- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-24T22:46Z: came back in v0.0.76-dev4 (closed internally in v0.0.66-dev2 before): Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait.
+- 2026-12-25 00:46 +0200: seen again in v0.0.76-dev4: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait.
+- 2026-12-25 00:46 +0200: v0.0.76-dev4: Came back in v0.0.76-dev4 after its fix (v0.0.63, v0.0.66-dev2, closed internally) did not hold: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -87,7 +87,7 @@ _Last updated with AmiWind v0.0.48-dev2 (22 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 22 October 2026](#status-22-october-2026)
 - [Symptom](#symptom)
@@ -212,6 +212,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -303,6 +304,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNITS-REKEYED-66](BUILD-PLAYER-VIEW-UNITS-REKEYED-66.md): The layer-view unit keys re-keyed every player view unit: the first dev2 build baked all 80 again

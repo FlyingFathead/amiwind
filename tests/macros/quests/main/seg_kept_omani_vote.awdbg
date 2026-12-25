@@ -35,6 +35,7 @@ assert journal B6_BeroHort = 50
 assert journal B6_CurioHort = 0
 assert journal B6_HlaaluHort = 0
 assert bounty = 0
+assert item gold_001 >= 1000
 dbg quest B6_UlesHort
 waitfor line "(B6_UlesHort): stage 50 now, active" timeout 10
 dbg quest B6_OmaniHort

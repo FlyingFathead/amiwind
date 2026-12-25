@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.34 (date not recorded) |
-| Last checked | 8 October 2026, in v0.0.31, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.31 (44 releases); the last look: first noticed, 8 October 2026. |
+| Status | Open, since 8 October 2026, in v0.0.31 |
+| Last checked | 23 December 2026 23:30 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev2. |
 | Filed | By a build check, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Mesh converter output (brush models, terrain) |
@@ -30,11 +30,20 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | a build check | - |
+| 2026-10-08 | v0.0.31 | noticed | v0.0.31 | - | - | - | gate:face-validator | - |
+| 2026-12-24 01:30 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | - | Still seen: some reduced models keep degenerate faces; each model needs its own check. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.31
 - 2026-10-08: v0.0.32-dev1: v0.0.32-dev1 delivery and smoke test findings: The recorded Seyda Neen maps are rewritten by later image passes (high priority for v0.0.32 final), the Arena and Balmora are heavily fogged, the world disk image is just over 2 GiB and the ...
 - 2026-10-08: v0.0.31: Face validator over the shipped v0.0.31 image: 21.8 million faces in 2,724 maps checked.
+- 2026-12-24 01:30 +0200: seen again in v0.0.76-dev2: Still seen: some reduced models keep degenerate faces; each model needs its own check.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -180,6 +189,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [SEAM-STOP-ACCEPTS-THINNED-LIMB-72](SEAM-STOP-ACCEPTS-THINNED-LIMB-72.md): The seam check of the actor model reduction passes a limb pinched to a tenth of its thickness, although another measurement of the same check reports the thinning
 - [SEAM-STOP-ENTRY-BYPASSES-FAIL-72](SEAM-STOP-ENTRY-BYPASSES-FAIL-72.md): A model with an extra-faces entry passes the seam check whatever its geometry, even when the check is set to fail
 - [SEYDA-GROUND-BRIDGES-PONDS-69](SEYDA-GROUND-BRIDGES-PONDS-69.md): The coarse terrain of the town map fills in small ponds and dips around the Bitter Coast town, so some lily pads and roots are hidden
+- [SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76](SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76.md): Some houses and huts of Seyda Neen lack outside windows and other facade details after their models were reduced
 - [SKY-GROUND-28](SKY-GROUND-28.md): Rebuilt LAND faces invisible; clouds scroll too fast
 - [SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72](SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72.md): Outdoor smoke and steam puffs are drawn as opaque blue-grey blobs of one sprite, without the see-through fade of the original and without each emitter's own colour
 - [SOL-GLACIER-ICE-BROWN-SHEER-68](SOL-GLACIER-ICE-BROWN-SHEER-68.md): The Mortrag Glacier's ice draws brown instead of white and shows a sheer vertical drop where the original slopes

@@ -356,11 +356,36 @@ class Stages(unittest.TestCase):
 
 
 class Compat(unittest.TestCase):
-    """The moves file is additive: the previous release's readers still read this tree's data."""
+    """The moves file is additive: the previous release's readers still read this tree's data. The one known change
+    since the v0.0.72 schema is new source trackers for the roadmap's rows (a new kind of row source, not a change to the
+    moves): each is named here with what it reads, and the previous schema's refusal of exactly those names, on a row's
+    source and nowhere else, is the only difference let through. A tracker added to the schema later fails
+    test_the_added_trackers_are_named until it is named here."""
+
+    ADDED_TRACKERS = {
+        'lights': 'the light source census (tools/light_census.py --tracker docs/light-sources.json)',
+        'sound-parity': 'the sound parity table (tools/sound_parity.py tracker, docs/sound-parity-figures.json); '
+                        'its row joined the feature table in v0.0.76-dev4 (2462ef1aea)',
+    }
+
+    def old(self):
+        return json.loads((ROOT / 'tests' / 'compat_v0.0.72_complete_game.schema.json').read_text(encoding='utf-8'))
 
     def test_the_previous_releases_schema_still_validates_the_data(self):
-        old = json.loads((ROOT / 'tests' / 'compat_v0.0.72_complete_game.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(C.validate(C.load(), old), [])
+        named = '|'.join(re.escape(t) for t in sorted(self.ADDED_TRACKERS))
+        allowed = re.compile(r"^\$\.features\[\d+\](\.children\[\d+\])?\.source\.tracker: '(%s)' is not one of " % named)
+        self.assertEqual([p for p in C.validate(C.load(), self.old()) if not allowed.match(p)], [])
+
+    def test_the_added_trackers_are_named(self):
+        new = json.loads((ROOT / 'docs' / 'complete-game.schema.json').read_text(encoding='utf-8'))
+        added = set(new['$defs']['tracker']['enum']) - set(self.old()['$defs']['tracker']['enum'])
+        self.assertEqual(added, set(self.ADDED_TRACKERS))
+
+    def test_any_other_difference_is_still_refused(self):
+        doc = C.load()
+        broken = copy.deepcopy(doc)
+        broken['features'][0]['state'] = 'not-a-state'
+        self.assertTrue([p for p in C.validate(broken, self.old()) if 'source.tracker' not in p])
 
     def test_the_previous_releases_parity_keys_are_all_there(self):
         required = {'id', 'name', 'area', 'state', 'what', 'reference', 'bugs', 'todo'}     # v0.0.72 REQUIRED

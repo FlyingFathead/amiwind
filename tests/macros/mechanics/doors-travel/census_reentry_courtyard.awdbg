@@ -1,0 +1,126 @@
+#% macro 1
+#% what: The census office entered again from its courtyard, magic readied: in by the street door, out by the captain's room door, back by the courtyard door, twice; every load ends in play, arms drawn
+#% title: Census re-entry via courtyard
+#% feature: doors-travel
+#% register: CENSUS-COURTYARD-REENTRY-CRASH-68
+#% todo: CENSUS-COURTYARD-REENTRY-CRASH-68
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save seyda_released from quests/main/opening_restart_to_seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" ref 113833
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" ref 119660
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" ref 113889
+#% expect: map census; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# CENSUS-COURTYARD-REENTRY-CRASH-68 (v0.0.68-dev1): the census office loaded a second time, back in from its courtyard,
+# ended the game with "Mod_Extradata: caching failed". That run's route, played here from the waypoint save rung 0
+# keeps (quests/main/opening_restart_to_seyda, seyda_released: outside the census office door): magic readied with the
+# hands down (the R key), in by the street door (reference 113833, map seyda to census), out by the captain's room door
+# to the courtyard (119660, census to seyda: the courtyard is drawn in Seyda Neen's map), back in by the courtyard door
+# (113889, seyda to census); then the courtyard and back a second time, so the model table is past its static base of
+# 256 slots on the loads that matter. The walks are dbg interact's scripted route on the player's own keys (waypoint);
+# the view and the readied magic are the player's own switches; nothing is given, set or placed.
+# What the session must show (read from its console log; tests/test_census_reentry_crash.py is the native check):
+# - every load of census reaches "first-presented" in its heap lines (after-bsp, after-actors, scene-ready,
+#   first-presented) and no line is "fatal-exit"; no "Mod_Extradata: caching failed" anywhere;
+# - after each door, dbg camera's "Model table: N slots in use of K known" (K at 256 or more on the second and third
+#   census loads, so a new name takes a handed-back slot there) and "First-person arms' model slots: P of P held by
+#   name" with no part marked "!" and no "no longer in its model slot" line;
+# - the stills after each door show the arms in first person, not other models in their place;
+# - the "Item tags ...: invalid, items not drawn" lines that run printed on the second census load are read too: they
+#   are not this fault's cause but are noted with the load they follow.
+# A failure here is a finding on this register entry (its place rows: the doors above), with the console log, the
+# stills and the dbg pos lines.
+echo census re-entry: from the census office's door in Seyda Neen, first person, magic readied
+waitfor loaded timeout 300
+assert map seyda
+assert health > 0
+dbg logtofile census-reentry
+dbg hud on
+dbg camera first
+sleep 2
+dbg ready magic
+waitfor line "dbg ready: magic" timeout 30
+sleep 1
+dbg pos
+dbg screenshot census-re-0-seyda
+echo census re-entry: leg 1 of 5, the street door into the census office
+until map census tries 3
+dbg interact ref 113833 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map census timeout 300
+sleep 2
+dbg camera
+waitfor line "Model table: " timeout 10
+dbg pos
+dbg screenshot census-re-1-office
+echo census re-entry: leg 2 of 5, the captain's room door out to the courtyard
+until map seyda tries 3
+dbg interact ref 119660 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map seyda timeout 300
+sleep 2
+dbg camera
+waitfor line "Model table: " timeout 10
+dbg pos
+dbg screenshot census-re-2-court
+echo census re-entry: leg 3 of 5, the courtyard door back into the census office (the run's fatal load)
+until map census tries 3
+dbg interact ref 113889 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map census timeout 300
+sleep 2
+assert health > 0
+dbg camera
+waitfor line "Model table: " timeout 10
+dbg camera
+waitfor line "First-person arms" timeout 10
+dbg pos
+dbg screenshot census-re-3-office-again
+echo census re-entry: leg 4 of 5, the captain's room door out to the courtyard again
+until map seyda tries 3
+dbg interact ref 119660 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map seyda timeout 300
+sleep 2
+dbg camera
+waitfor line "Model table: " timeout 10
+dbg pos
+dbg screenshot census-re-4-court-again
+echo census re-entry: leg 5 of 5, the courtyard door back into the census office a second time
+until map census tries 3
+dbg interact ref 113889 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map census timeout 300
+sleep 2
+dbg camera
+waitfor line "Model table: " timeout 10
+dbg camera
+waitfor line "First-person arms" timeout 10
+dbg pos
+dbg screenshot census-re-5-office-third
+assert map census
+assert health > 0

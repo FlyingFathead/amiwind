@@ -39,6 +39,8 @@
 # The camera's facing and tilt at each are the ones dbg tp id turns to; the run's "dbg tp id: at" lines and each
 # still's place line hold them, and they are copied into these rows from the first run.
 on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_dagoth_gares
 dbg hud on

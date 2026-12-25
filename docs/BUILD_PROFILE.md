@@ -1,6 +1,6 @@
 # Build profile and stage reuse
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -211,15 +211,33 @@ for at least 30 s, against earlier runs of the SAME work only:
 
 Anything else (another stage, another section, a run with fewer units than cores) is different
 work and is never compared. The cores baseline is the best share of usable cores any run of the
-same work reached (parallelism never falls back from what it achieved); the time baseline is the
-median of the exact, else same-units, runs.
+same work reached (parallelism never falls back from what it achieved). The time baseline is ONE
+record, the newest of the exact, else same-units, runs: of their three newest, the newest measured
+on a host as busy (or as quiet) as this run's, else the newest of them. It follows the code: a
+median of every quiet run once judged the town residents against measurements seven weeks and many
+bake changes old (PERF-GUARD-RESIDENT-BASELINE-STALE-72). A failed run never becomes a baseline,
+so a slowdown keeps failing against the last run that passed until it is fixed or waived.
+
+Time is judged on wall time only when this run and its time baseline were both on a quiet host and
+on about the same cores (within 15 %). Otherwise it is judged on CPU seconds per unit (CPU of the
+section divided by its units), with room for what a busy host itself adds to them:
+
+| This run | Its time baseline | CPU per unit may grow by |
+| --- | --- | --- |
+| quiet host | quiet host, other cores | 25 % (and 30 s in total) |
+| quiet host | busy host | 25 % (a quiet host never makes a unit costlier) |
+| busy host | busy host | 50 % (busy runs of one version differ by up to 1.2 times, 1.4 to 1.55 where its commits differ) |
+| busy host | quiet host | 150 % (busy runs of one version took 1.5 to 1.9 times the CPU per unit of its quiet runs) |
+
+The room is wide because a busy host itself makes a unit cost more CPU; a change has to cost more than
+that before a busy build fails on it.
 
 | Verdict | When | Fails the build |
 | --- | --- | --- |
-| `FAIL` | parallel -> serial (the baseline used 2+ cores, now under 1.5); or under half of the baseline's share of usable cores (and fewer cores); or more than 25 % and 30 s slower with the same units: on wall time when the section ran on about the cores of its timed baseline (within 15 %), else on CPU seconds per unit (a section given another share of the machine, PERF-GUARD-RESIDENT-BUSY-HOST-57); every row names its basis (`basis: wall time` or `basis: CPU per unit`) | yes |
+| `FAIL` | parallel -> serial (the baseline used 2+ cores, now under 1.5); or under half of the baseline's share of usable cores (and fewer cores); or slower with the same units: more than 25 % and 30 s on wall time when both runs were quiet and on about the same cores (within 15 %), else on CPU seconds per unit beyond the room in the table above (a section given another share of the machine, or on a busy host, PERF-GUARD-RESIDENT-BUSY-HOST-57); every row names its basis (`basis: wall time` or `basis: CPU per unit`, with the load, the baseline run and the room allowed) | yes |
 | `FIX-NOW` | no baseline needed: over 1 min with independent units (items, a phase total, or a section `config/perf-guard.json` declares per-unit) on under a quarter of the cores it could use (min(cores held, units)) | yes |
 | `WAIVED` | a FAIL or FIX-NOW covered by a waiver in `config/perf-guard.json` (bug ID, owning job, expiry date) | no; shown in the table, the result and `aw status` |
-| `BUSY HOST` | other work loaded the machine (the profiler's `host_busy`) in this run or the only baseline: time is never compared; cores only when the section still had at least the baseline's cores free, or left most of its free cores idle (the reasons say which) | no |
+| `BUSY HOST` | other work loaded the machine (the profiler's `host_busy`) in this run and its time cannot be put on CPU per unit (no units, or no CPU figures in the baseline): time is not compared; cores only when the section still had at least the baseline's cores free, or left most of its free cores idle (the reasons say which). A busy section with units is judged on CPU per unit and gets `ok` or `FAIL` | no |
 | `ok`, `no baseline` | | no |
 
 **A perf guard failure does not hold back a playtest, decided for the project on 19 October 2026.** When every
@@ -1289,7 +1307,14 @@ It does not see files read by other programs (map compilers, ffmpeg): those
 are named on the command line and fingerprinted there. The same hook also lists
 the run-folder files the stage's Python processes write, rename to, link or
 remove (`>path` lines), which credits outputs to the stage that wrote them
-(below).
+(below). It lists what they take of the run folder as well (`+path` lines:
+files opened for reading, hard-linked or renamed, and the target of a path
+through a symbolic link; `+folder/` for a folder they list; the trace marks
+this form with a `#runreads1` line). The output record keeps them as
+`run_reads`, and an earlier stage with other outputs passes the stage over only
+when it took one of the files that differ
+([build cache](BUILD_CACHE.md#an-earlier-stage-with-other-outputs-what-the-stage-read-v0076-dev4),
+BUILD-CUTOFF-WHOLE-ANCESTOR-51).
 
 `--reuse-from OLD_RUN` then copies a stage's outputs from the old run instead
 of running it when all of these hold; otherwise the stage runs, and the build
@@ -1453,11 +1478,14 @@ before anything else runs. `--gate-order stairs-last` keeps the earlier order (h
 BUILD-CHIM-HEAP-GATE-LATE-36, BUILD-CHIM-STAIR-WALK-UNCACHED-36); the reports are the same either way. The receipts record the mode and how many maps or frames were reused, walked
 and walked again.
 
-The CHIM visibility units follow the same rule (`chim.world.chunk_visibility`). A chunk-visibility block is keyed by
-the ground, the occluder grid (the solid columns of the placed collision pieces: a collision change that moves no
-column keeps it), the chunk tops and the ring. A placement-visibility block is keyed in the frame's own placement
-numbering (id minus the frame's first id) by what it reads: the ground, the occluder grid, its viewer chunks, their
-candidates and near sets and those candidates' boxes; its result is numbered back. Keyed by the world-wide ids, one
+The CHIM visibility units follow the same rule (`chim.world.chunk_visibility`). Since the v0.0.76 line each unit is
+keyed by what its sight lines read (`chim.pvs_reach`; [BUILD_CACHE.md](BUILD_CACHE.md#visibility-units-keyed-by-what-their-sight-lines-read-v0076-line)):
+a chunk-visibility block by its own chunks, the ring, the ground tiles and occluder cells its sight lines cross and the
+tops of the chunks it tests (the occluder grid is the solid columns of the placed collision pieces: a collision change
+that moves no column keeps it); before, by the whole frame's ground, occluder grid and tops. A placement-visibility block is keyed in the frame's own placement
+numbering (id minus the frame's first id) by what it reads: the ground tiles and occluder cells between its viewer
+chunks and their candidates, its viewer chunks, their candidates and near sets and those candidates' boxes; its result
+is numbered back. Keyed by the world-wide ids, one
 placement more in an earlier frame recomputed every later frame's units (BUILD-CHIM-VIS-RECOMPUTED-48); units of
 that earlier key are still found once and stored in the new key. Fire rows (`chim.flames`) are written after the
 visibility rows and key none of them.
@@ -1867,6 +1895,23 @@ Payload preflight: 7 checks, 0 errors, 4.1 s
 payload, with the image command recorded in its `build-state.json`. The later
 checks still run on what the image step writes.
 
+The checks that need nothing a stage makes run before the first stage too, as
+early checks of the builder (`tools/image_checkout_checks.py`, see
+[early checks](LINUX_BUILD.md#early-checks)): `image-checkout-files` stages the
+files the image step takes from the checkout alone (the script browser's
+library, the game settings, the debug catalogues) with the image step's own
+code and runs the file names, file formats and build paths checks on them, with
+the same refusal text; `image-soundtrack` runs the soundtrack check on the
+music stage's output a build takes from an earlier run. A library file with a name over 30 bytes then stops the
+build before any stage:
+
+```text
+Error: Build preflight failed before any stage:
+  image-checkout-files: payload-names: Invalid legacy Amiga filename (maximum 30 bytes): id1/awdbg/...
+```
+
+The image step still runs them on the whole payload.
+
 ### The checks a contributor meets at the image step
 
 Each of these stops the build in seconds or minutes, before the image's slow work, and names what to fix:
@@ -1874,7 +1919,8 @@ Each of these stops the build in seconds or minutes, before the image's slow wor
 - **File formats.** Every file staged under `id1` must have a format the palette overlay knows
   (`tools/sky_palette_overlay.py`, `unknown_formats`: its opaque and parsed extensions and the files it reads by name). A
   new file type fails with "N staged files have a format the image step does not know (first: ...)"; declare the format
-  in `tools/sky_palette_overlay.py`. This is the `file-formats` check of the preflight above.
+  in `tools/sky_palette_overlay.py`. This is the `file-formats` check of the preflight above; on the files the image
+  step takes from the checkout it runs before the first stage as well (`image-checkout-files`).
 - **Flora support.** At the start of the image step (`Image: flora support check`) every bracket fungus of the CHIM
   world is measured against the tree it grows on (`tools/chim/flora_support_audit.py`, the table
   `config/flora-support.json`), in the frame the player sees it in (a town frame covers several cells). A fungus more

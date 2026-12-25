@@ -965,7 +965,51 @@ AW_RESIDENT_GROWS("journal topic speakers",HEARD_NAMES,AW_DIAL_SPEAKER_NAME);
 typedef struct {uint16_t entry,topic,name;} heard_t;
 static heard_t *heard;static int nheard,heard_cap;
 static char (*heard_names)[AW_DIAL_SPEAKER_NAME];static int nnames;
-void AW_DialHeardReset(void){free(heard);heard=NULL;nheard=heard_cap=0;free(heard_names);heard_names=NULL;nnames=0;}
+/* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: an entry's text as it was said (OpenMW journalentry.cpp Entry: the text is
+ * filled with the speaker's context when the entry is made, and that text is shown and saved). Kept only for an entry
+ * whose text has a define, in one pool: each copy u16 entry, u16 length, its bytes (no NUL), the oldest first; at the
+ * pool's bound the oldest copies give way, and an entry without one reads its text with the values of now. Measured
+ * in the masters: 1,927 Topic answers carry a define (Morrowind.esm 1,112, Tribunal 394, Bloodmoon 421; at most 510
+ * bytes raw, 294,219 bytes in all), so a game that heard every one would want about 371 KB; the pool keeps 64 KB.
+ * Allocated at the first copy, growing from 1 KB; saved (AWTF). */
+#define SAID_POOL 65536
+AW_RESIDENT_GROWS("journal topic entries as said",SAID_POOL,1);
+static unsigned char *said;static long said_used,said_cap;static int said_count;
+static void said_free(void){free(said);said=NULL;said_used=said_cap=0;said_count=0;}
+static long said_find(int entry){
+    long at=0;
+    while(said && at+4<=said_used){
+        if(((said[at]<<8)|said[at+1])==entry)return at;
+        at+=4+((said[at+2]<<8)|said[at+3]);
+    }
+    return -1;
+}
+static void said_cut(long at){   /* the copy at AT out of the pool */
+    long n=4+((said[at+2]<<8)|said[at+3]);
+    memmove(said+at,said+at+n,(size_t)(said_used-at-n));said_used-=n;said_count--;
+}
+static void said_drop(int entry){long at=said_find(entry);if(at>=0)said_cut(at);}
+/* ENTRY's copy of N bytes at TEXT after the others, the oldest giving way at the bound: 1 kept, 2 kept and older
+ * copies gave way, -1 not kept (longer than the pool, no memory) */
+static int said_put(int entry,const unsigned char *text,long n){
+    int gave=0;
+    if(n<0 || n>0xFFFF || 4+n>SAID_POOL)return -1;
+    said_drop(entry);
+    while(said_used+4+n>SAID_POOL){said_cut(0);gave=1;}
+    if(said_used+4+n>said_cap){
+        long grow=said_cap?said_cap*2:1024;unsigned char *p;
+        while(grow<said_used+4+n)grow*=2;
+        if(grow>SAID_POOL)grow=SAID_POOL;
+        if(!(p=(unsigned char *)AW_TryMalloc((unsigned long)grow)))return -1;
+        if(said)memcpy(p,said,(size_t)said_used);
+        free(said);said=p;said_cap=grow;
+    }
+    said[said_used]=(unsigned char)(entry>>8);said[said_used+1]=(unsigned char)entry;
+    said[said_used+2]=(unsigned char)(n>>8);said[said_used+3]=(unsigned char)n;
+    memcpy(said+said_used+4,text,(size_t)n);said_used+=4+n;said_count++;
+    return gave?2:1;
+}
+void AW_DialHeardReset(void){free(heard);heard=NULL;nheard=heard_cap=0;free(heard_names);heard_names=NULL;nnames=0;said_free();}
 int AW_DialHeardCount(void){return nheard;}
 int AW_DialHeardAt(int i,int *entry,int *topic,const char **speaker){
     if(i<0 || i>=nheard)return 0;
@@ -980,7 +1024,8 @@ static int name_index(const char *name){
     strncpy(heard_names[nnames],name,AW_DIAL_SPEAKER_NAME-1);heard_names[nnames][AW_DIAL_SPEAKER_NAME-1]=0;
     return nnames++;
 }
-static void heard_remove(int i){
+static void heard_remove(int i){   /* its copy as said goes with it */
+    said_drop(heard[i].entry);
     memmove(heard+i,heard+i+1,sizeof(heard_t)*(size_t)(nheard-i-1));nheard--;
 }
 int AW_DialHeardAdd(int entry,int topic,const char *speaker){
@@ -1057,4 +1102,73 @@ int AW_DialHeardImport(const unsigned char *p,int bytes){
     return at;
 bad:
     AW_DialHeardReset();return -1;
+}
+/* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: the entries as said (the pool above) */
+int AW_DialHasDefine(const char *text){
+    for(;text && *text;text++)
+        if(*text=='%' || *text=='^' || (unsigned char)*text==AW_TEXTDEF_CODE || (unsigned char)*text==AW_TEXTDEF_GLOBAL)
+            return 1;
+    return 0;
+}
+int AW_DialHeardKeep(int entry,const char *raw,const char *filled){
+    if(!raw || !filled || !AW_DialHasDefine(raw))return 0;
+    if(!AW_DialHeardHas(entry))return -1;
+    return said_put(entry,(const unsigned char *)filled,(long)strlen(filled));
+}
+int AW_DialHeardSaid(int entry,char *out,int capacity){
+    long at=said_find(entry);int n;
+    if(at<0 || !out || capacity<=0)return 0;
+    n=(said[at+2]<<8)|said[at+3];
+    if(n>capacity-1)n=capacity-1;
+    memcpy(out,said+at+4,(size_t)n);out[n]=0;
+    return 1;
+}
+int AW_DialHeardText(int entry,const char *plain,char *out,int capacity,void (*fill_now)(char *,int,const char *)){
+    if(AW_DialHeardSaid(entry,out,capacity))return 1;
+    if(capacity>0){out[0]=0;if(fill_now && plain)fill_now(out,capacity,plain);}
+    return 0;
+}
+int AW_DialHeardSaidStats(long *used,long *allocated,long *bound){
+    if(used)*used=said_used;
+    if(allocated)*allocated=said_cap;
+    if(bound)*bound=SAID_POOL;
+    return said_count;
+}
+/* "AWTF" u8 version (AW_DIAL_SAID_VERSION), u32 the bytes after these nine; then u16 copies, each u16 entry, u16
+ * length and its bytes. No copy: no part. Bytes, -1 no room. */
+int AW_DialHeardExportSaid(unsigned char *out,int capacity){
+    long body=2+said_used;
+    if(!said_count)return 0;
+    if(9+body>(long)capacity)return -1;
+    memcpy(out,"AWTF",4);out[4]=AW_DIAL_SAID_VERSION;
+    out[5]=(unsigned char)(body>>24);out[6]=(unsigned char)(body>>16);out[7]=(unsigned char)(body>>8);out[8]=(unsigned char)body;
+    out[9]=(unsigned char)(said_count>>8);out[10]=(unsigned char)said_count;
+    memcpy(out+11,said,(size_t)said_used);
+    return (int)(9+body);
+}
+/* after the topic pages (AWTP): their entries' copies as said. The part's bytes; a part of another version is
+ * skipped whole by its length and keeps none (an entry then reads with the values of now); -1 unreadable (none kept).
+ * A copy of an entry not on the pages is left out. */
+int AW_DialHeardImportSaid(const unsigned char *p,int bytes){
+    long body,at,end;int copies,i;
+    said_free();
+    if(!p || bytes<9 || memcmp(p,"AWTF",4))return -1;
+    body=((long)p[5]<<24)|((long)p[6]<<16)|((long)p[7]<<8)|(long)p[8];
+    if(body<0 || body>(long)bytes-9)return -1;
+    end=9+body;
+    if(p[4]!=AW_DIAL_SAID_VERSION)return (int)end;
+    if(body<2 || body-2>SAID_POOL)return -1;
+    copies=(p[9]<<8)|p[10];at=11;
+    for(i=0;i<copies;i++){
+        int e,n;
+        if(at+4>end)goto bad;
+        e=(p[at]<<8)|p[at+1];n=(p[at+2]<<8)|p[at+3];
+        if(at+4+n>end)goto bad;
+        if(AW_DialHeardHas(e) && said_put(e,p+at+4,n)<0)goto bad;
+        at+=4+n;
+    }
+    if(at!=end)goto bad;
+    return (int)end;
+bad:
+    said_free();return -1;
 }

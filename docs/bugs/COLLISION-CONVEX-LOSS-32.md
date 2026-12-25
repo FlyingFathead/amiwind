@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.75-dev9 at 2026-12-20 12:43 +0200: Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp; measured on the built collision against the original models, not yet seen in play.
 - Reported with v0.0.75-dev9 at 2026-12-20 13:18 +0200: Measured on the built collision against the original models: about 255 exterior models (some 5,100 placed references) have convex collision parts that rise more than a step over a walkable surface of their own authored collision where a player would have standing room, among them the Tel Aruhn great arch, Dwemer ruin towers, stronghold pylons and forts and the Vivec bridges; not yet seen in play.
 - Reported with v0.0.75 at 2026-12-20 15:32 +0200: Measured with the new floor room rule on for every mesh (a development measure; builds apply it only to Tel Aruhn's great arch): over the ten models whose convex pieces stood highest over their walkable floors, floor samples stood over by more than a step fell from 37,036 to 17 and rests over a step from 28,556 to 87, at 407 to 643 pieces and 5,358 to 14,395 clipnodes. Left: a Stronghold fort (13 samples, 23 rests), a Dwemer bridge (4 samples, 54 rests, 8 stair plates without own faces), a West Gash tree (8 rests), a Stronghold pylon (2 rests). They keep the earlier collision for now.
+- Reported with v0.0.76-dev4 at 2026-12-24 11:33 +0200: Seen in today's source (v0.0.76-dev4 line): the floor room rule, which keeps the space over a model's own walkable surface open, still lists only two exterior meshes and the open room rule one; the models measured on 20 December with convex pieces more than a step over their own walkable surface remain unlisted. Near Tel Uvirith the curved Telvanni walkway's collision reaches about 50 units past its drawn faces under its deck.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 October 2026, in v0.0.32-dev1 |
-| Last checked | 20 December 2026 13:32 UTC, in v0.0.75, a report |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75. |
+| Last checked | 24 December 2026 09:33 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Convex collision proxies (tools/mesh_geometry.py, collision_parts) |
@@ -48,6 +49,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-20 12:43 +0200 | v0.0.75-dev9 | seen again | 2026_12_20_v0.0.75-dev9_full-v0.0.75-dev9_750b692 | - | - | - | developer | Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp ... |
 | 2026-12-20 13:18 +0200 | v0.0.75-dev9 | seen again | 2026_12_20_v0.0.75-dev9_full-v0.0.75-dev9_750b692 | - | - | - | developer | Measured on the built collision against the original models: about 255 exterior models (some 5,100 placed references) have convex collision parts that rise more than a step over a walkable surface of their own authored collision where a ... |
 | 2026-12-20 15:32 +0200 | v0.0.75 | seen again | 6e97016 | - | - | - | audit | Measured with the new floor room rule on for every mesh (a development measure; builds apply it only to Tel Aruhn's great arch): over the ten models whose convex pieces stood highest over their walkable floors, floor samples stood over by ... |
+| 2026-12-24 11:33 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen in today's source (v0.0.76-dev4 line): the floor room rule, which keeps the space over a model's own walkable surface open, still lists only two exterior meshes and the open room rule one; the models measured on 20 December with ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,6 +58,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-20 12:43 +0200: seen again in v0.0.75-dev9: Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp ...
 - 2026-12-20 13:18 +0200: seen again in v0.0.75-dev9: Measured on the built collision against the original models: about 255 exterior models (some 5,100 placed references) have convex collision parts that rise more than a step over a walkable surface of their own authored collision where a ...
 - 2026-12-20 15:32 +0200: seen again in v0.0.75: Measured with the new floor room rule on for every mesh (a development measure; builds apply it only to Tel Aruhn's great arch): over the ten models whose convex pieces stood highest over their walkable floors, floor samples stood over by ...
+- 2026-12-24 11:33 +0200: seen again in v0.0.76-dev4: Seen in today's source (v0.0.76-dev4 line): the floor room rule, which keeps the space over a model's own walkable surface open, still lists only two exterior meshes and the open room rule one; the models measured on 20 December with ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -64,7 +67,7 @@ _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)
@@ -206,6 +209,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water

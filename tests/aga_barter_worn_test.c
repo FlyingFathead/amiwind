@@ -52,6 +52,7 @@ int AW_ViewEquipmentReady(void){return 1;}
 int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
 int (*aw_combat_player_spend_round)(void);
 int (*aw_combat_player_round_id)(char *id,int capacity);
+int (*aw_combat_player_round_normal)(void);   /* PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74 */
 aw_combat_settings_t aw_combat_settings;
 void (*aw_combat_equipment)(aw_fighter_t *sheet);
 void (*aw_combat_equipment_store)(const aw_fighter_t *sheet);

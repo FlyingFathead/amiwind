@@ -13,6 +13,7 @@
  *
  * Resident: the rules (about 600 bytes) and the sound path. The box's pictures live only while it is open. */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_story.h"
 #include "aw_character.h"
 #include "aw_levelup.h"
@@ -453,6 +454,7 @@ static void sheet_follow(void)
 static void stats_before(void)
 {
     edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;
+    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark: dbg setlvl, restorestats, maxstats */
     if(p)aw_character.current[0]=p->v.health;
     sheet_line("Before");
 }
@@ -585,6 +587,7 @@ static void menu_set(int i,int value)
         return;
     }
     if(!attribute_set(i,value,line,sizeof(line))){Con_Printf("dbg setattr: %s\ndbg setattr: REFUSED: 0 of 1 set\n",line);return;}
+    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     Con_Printf("dbg setattr: %s\n",line);
     Con_Printf("dbg setattr: OK, 1 set (kind: debug intervention: the original console's Set<Attribute> on the player, "
                "from the menu)\n");
@@ -660,6 +663,7 @@ static void setattr_command(void)
         }
         seen|=1<<i;which[k]=i;value[k]=x;
     }
+    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     for(k=0;k<pairs;k++){
         int ok=attribute_set(which[k],value[k],line,sizeof(line));
         Con_Printf("dbg setattr: %s\n",line);
@@ -683,6 +687,7 @@ static void levelup_command(void)
         int use=Cmd_Argc()>4?atoi(Cmd_Argv(4)):0;
         sk=Cmd_Argc()>2?skill_of(Cmd_Argv(2)):-1;count=Cmd_Argc()>3?atoi(Cmd_Argv(3)):1;
         if(sk<0 || count<1 || count>1000 || use<0 || use>3){Con_Printf("Usage: dbg levelup %s SKILL [N%s]\n",w,*w=='u'?" [use type 0..3]":"");return;}
+        AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
         for(i=0;i<count;i++)raised_n+=*w=='u' || *w=='U'?AW_LevelupUse(sk,use,1)>0:AW_LevelupRaise(sk,AW_RAISE_USAGE);
         /* the base, which the progress and the raises count on (MAGIC-STAT-EFFECTS-IN-RULES-72), and the value with the
          * effects while an effect moves it, as the status rows show it */
@@ -698,6 +703,7 @@ static void levelup_command(void)
         int index,book_skill;
         if(Cmd_Argc()<3){Con_Printf("Usage: dbg levelup book BOOK_ID\n");return;}
         if(!skill_book(Cmd_Argv(2),&index,&book_skill)){Con_Printf("%s is not a skill book of this image.\n",Cmd_Argv(2));return;}
+        AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
         if(!AW_LevelupBookRead(Cmd_Argv(2)))Con_Printf("%s: read before (read list bit %ld); no raise.\n",Cmd_Argv(2),(long)index);
         else Con_Printf("%s: %s %ld\n",Cmd_Argv(2),AW_StatsSkillName(book_skill),(long)aw_character.skills[book_skill]);
         return;

@@ -702,6 +702,10 @@ void Cache_UnlinkLRU (cache_system_t *cs);
 void Cache_MakeLRU (cache_system_t *cs);
 
 cache_system_t	cache_head;
+/* AmiWind (FIGHT-FRAMES-REOPEN-MODELS-74, v0.0.76): the two frame marks in the LRU list (Cache_FrameBegin, Cache_Victim
+ * below). In no block list and never freed; in the LRU list only at aw_cache_peek 1, after the first frame. */
+static cache_system_t	cache_frame_mark[2];
+static int				cache_frames_on;
 
 /* AmiWind (FIGHT-FRAMES-REOPEN-MODELS-74): a pinned block lives at the top end of the cache, so it never splits the
  * room the LRU gives the area's models. Pinned where they happened to load, the player's kept parts (29 blocks of the
@@ -1100,6 +1104,9 @@ void Cache_Init (void)
 {
 	cache_head.next = cache_head.prev = &cache_head;
 	cache_head.lru_next = cache_head.lru_prev = &cache_head;
+	cache_frame_mark[0].lru_next = cache_frame_mark[0].lru_prev = NULL;	/* no frame marks until the first frame */
+	cache_frame_mark[1].lru_next = cache_frame_mark[1].lru_prev = NULL;
+	cache_frames_on = 0;
 
 	Cmd_AddCommand ("flush", Cache_Flush);
 }
@@ -1229,6 +1236,91 @@ void *Cache_Resident (cache_user_t *c)
 	return c->data;
 }
 
+/*
+==============
+Cache_FrameBegin
+
+AmiWind (FIGHT-FRAMES-REOPEN-MODELS-74, v0.0.76): the start of a frame (host.c _Host_Frame, every frame that runs;
+declared there, not in zone.h: a header a world stage keys). At aw_cache_peek 1 two marks in the LRU list keep the
+frames apart without a field in any block (the block header keeps its size): above the first mark the blocks this frame
+used, between the marks those the previous frame used and this one has not yet, below the second every older block.
+Every use still moves its block to the head (Cache_Check, Cache_Alloc), above the first mark. At 0 (Classic) the marks
+are out of the list, so the list is Quake's own. Cost: the two marks and their switch are 84 bytes of the engine's
+data on the 68040 (two 40-byte block headers and an int; nothing in the cache or the hunk); six link moves a frame.
+==============
+*/
+void Cache_FrameBegin (void);
+void Cache_FrameBegin (void)
+{
+	cache_system_t	*now = &cache_frame_mark[0], *before = &cache_frame_mark[1];
+
+	if (aw_cache_peek.value <= 0)
+	{
+		if (cache_frames_on)
+		{	/* Classic: the marks leave the list */
+			Cache_UnlinkLRU (now);
+			Cache_UnlinkLRU (before);
+			cache_frames_on = 0;
+		}
+		return;
+	}
+	if (!cache_frames_on)
+	{	/* every block in the cache is older than the two frames */
+		Cache_MakeLRU (before);
+		Cache_MakeLRU (now);
+		cache_frames_on = 1;
+		return;
+	}
+	/* the previous frame's blocks are older now: the second mark goes to just below the first */
+	Cache_UnlinkLRU (before);
+	before->lru_prev = now;
+	before->lru_next = now->lru_next;
+	now->lru_next->lru_prev = before;
+	now->lru_next = before;
+	/* and this frame's are the previous one's: the first mark goes to the head */
+	Cache_UnlinkLRU (now);
+	Cache_MakeLRU (now);
+}
+
+#define CACHE_MARK(cs)	((cs) == &cache_frame_mark[0] || (cs) == &cache_frame_mark[1])
+
+/*
+==============
+Cache_Victim
+
+AmiWind (FIGHT-FRAMES-REOPEN-MODELS-74, v0.0.76): the block Cache_Alloc frees next to make room, NULL when no block is
+left to free. Classic (aw_cache_peek 0, and before the first frame): the least recently used, Quake's choice. A frame
+that asks for more models than the cache holds then reads every one of them again in every frame: each load throws out
+the block used longest ago, which is the one the next frame asks for first (at 32 MB the Black Shalk Cornerclub after a
+fight, the people's and the items' models, about a hundred file lookups a frame). Drawn first (1, the default), in this
+order:
+ 1. a block neither of the last two frames used, the oldest first: the least recently used, as long as one is left;
+ 2. the previous frame's newest block that this frame has not used: the one this frame asks for last, if at all;
+ 3. this frame's oldest block: the least recently used again.
+Only what does not fit is read again, not every model. 2 takes no block this frame has used: whatever a caller holds
+from this frame's Cache_Check is never its choice (a caller of Cache_Resident reads at once, as before). 1 and 3 are the
+LRU's own choice. Cost: a few pointer compares for each block freed; nothing when nothing is freed.
+==============
+*/
+static cache_system_t *Cache_Victim (void)
+{
+	cache_system_t	*cs = cache_head.lru_prev;
+
+	if (!cache_frames_on || aw_cache_peek.value <= 0)
+	{	/* the least recently used block (marks left in the list by a switch to 0 this frame are passed over) */
+		while (cs != &cache_head && CACHE_MARK (cs))
+			cs = cs->lru_prev;
+		return cs == &cache_head ? NULL : cs;
+	}
+	if (!CACHE_MARK (cs))
+		return cs;							/* 1: below the second mark */
+	cs = cache_frame_mark[0].lru_next;		/* 2: just below the first mark */
+	if (cs != &cache_frame_mark[1])
+		return cs;
+	cs = cache_frame_mark[0].lru_prev;		/* 3: just above it */
+	return cs == &cache_head ? NULL : cs;
+}
+
 
 /*
 ==============
@@ -1237,7 +1329,7 @@ Cache_Alloc
 */
 void *Cache_Alloc (cache_user_t *c, int size, char *name)
 {
-	cache_system_t	*cs;
+	cache_system_t	*cs, *victim;
 
 	if (c->data)
 		Sys_Error ("Cache_Alloc: allready allocated");
@@ -1262,14 +1354,15 @@ void *Cache_Alloc (cache_user_t *c, int size, char *name)
 		}
 
 	// free the least recently used cahedat
-		if (cache_head.lru_prev == &cache_head)
+		/* AmiWind: the block Cache_Victim names (FIGHT-FRAMES-REOPEN-MODELS-74; the least recently used at 0) */
+		if (!(victim = Cache_Victim ()))
 		{
 			if(aw_alloc_failed)aw_alloc_failed("cache",name,size,Cache_LargestFree());
 			Sys_Error ("Cache_Alloc: out of memory");
 		}
 													// not enough memory at all
 		aw_cache_evictions++;aw_cache_evicted++;
-		Cache_Free ( cache_head.lru_prev->user );
+		Cache_Free ( victim->user );
 	}
 
 	return Cache_Check (c);

@@ -13,6 +13,7 @@
  * and every outer map would need its own copy, so the push is chosen by
  * position from the open-world directory's cells (aw_bounds_rules.c). */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_bounds.h"
 #include "aw_world.h"
 #include "aw_tryalloc.h"
@@ -63,6 +64,8 @@ static void command(void)
         Con_Printf("Usage: dbg worldbounds [on/off, true/false or 1/0]; no argument shows the state (not saved).\n");return;}
     if(Cmd_Argc()==2)
         Cvar_SetValue("aw_world_bounds",(!Q_strcasecmp(text,"on") || !Q_strcasecmp(text,"true") || !strcmp(text,"1"))?1:0);
+    /* SAVE-ANCESTRY-75: the debug-use mark */
+    if(Cmd_Argc()==2 && !aw_world_bounds.value)AW_DebugUse(AW_DEBUG_USE_WORLD);
     cells=table()?AW_BoundsCells(box):0;
     if(!cells){Con_Printf("World bounds %s; no open-world directory in this game.\n",aw_world_bounds.value?"ON":"OFF");return;}
     Con_Printf("World bounds %s: %d cells, box %d,%d .. %d,%d (an AmiWind extension: the sea at the edge carries you along it).\n",

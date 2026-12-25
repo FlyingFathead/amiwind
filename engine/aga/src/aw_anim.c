@@ -331,8 +331,12 @@ void AW_AnimSceneReset(void) {
     memset(table,0,sizeof(table));memset(worn,0,sizeof(worn));
     memset(names,0,sizeof(names));memset(lazy,0,sizeof(lazy));
 }
+/* aw_actorfx.c: a model's layout text (its effects record's word) and the level change; NULL: nobody listens */
+void (*aw_anim_layout_hook)(model_t *m,const char *text);
+void (*aw_anim_level_hook)(void);
 static void level_check(void) {
     if(level_world!=sv.worldmodel){
+        if(aw_anim_level_hook)aw_anim_level_hook();
         level_world=sv.worldmodel;used=0;named=0;lazies=0;memset(table,0,sizeof(table));memset(worn,0,sizeof(worn));
     }
 }
@@ -383,6 +387,7 @@ static void prep_layout(model_t *m,const char *path,int numframes) {
     if(!text){AW_AnimDefault(a,numframes);Hunk_FreeToLowMark(mark);return;}
     if(!AW_AnimParse(a,(const char *)text,numframes))
         Con_Printf("Animation layout %s: invalid against %d model frames, idle only\n",anm,numframes);
+    if(aw_anim_layout_hook)aw_anim_layout_hook(m,(const char *)text);   /* its effects record, if it names one */
     Hunk_FreeToLowMark(mark);
     {int g,need,last=at;table[last].needed=0;
      for(g=0;g<AW_ANIM_GROUPS;g++)if(a->g[g].present){need=(int)a->g[g].base+(int)a->g[g].count;if(need>table[last].needed)table[last].needed=need;}}
@@ -564,7 +569,12 @@ int AW_VoiceSay(edict_t *e,int topic,int odds) {
      * town residents too; its picks follow the original's filter. aw_npc_voice_lut 0, or an actor whose record is
      * not in the table (creatures), keeps the previous method: the lines its model's layout names. */
     if(aw_voice_table_row && (row=aw_voice_table_row(e))>=0){
-        int got=aw_voice_table_bark(e,row,lut_topic[topic],voice_pick.value!=0,hash);
+        int got;
+        /* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: no idle line from an actor whose Hello is 0 as it is now (OpenMW 0.53
+         * actors.cpp playIdleDialogue 432: getAiSetting(Hello).getModified() == 0, no line). Its greeting distance is
+         * that Hello in Quake units (aw_glut.c AW_GlutPrep, AW_GlutHelloSet after a SetHello), 0 exactly when it is 0. */
+        if(topic==AW_VOICE_IDLE_LINE){eval_t *h=GetEdictFieldValue(e,"aw_hello_distance");if(h && h->_float<=0)return 0;}
+        got=aw_voice_table_bark(e,row,lut_topic[topic],voice_pick.value!=0,hash);
         return got>0?AW_VoicePlay(e,hash):0;
     }
     {model_t *m=model_of(e);if(m && !slot(m))AW_AnimPrep(e);}   /* spawned after the load (Arena fighters) */

@@ -30,6 +30,7 @@ assert journal A1_10_MehraMilo = 50
 assert journal A1_7HuleeyaInformant = 50
 assert journal A1_6_AddhiranirrInformant = 45
 assert journal A1_11_ZainsubaniInformant = 50
+assert journal A2_1_MeetSulMatuul = 0
 assert item bk_a1_11_zainsubaninotes = 1
 assert item bk_words_of_the_wind = 0
 dbg quest A1_11_ZainsubaniInformant

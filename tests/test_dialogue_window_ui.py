@@ -196,6 +196,41 @@ class TopicColours(unittest.TestCase):
         cat = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
         self.assertIn('|ui topiccolours|aw_topic_colours|', cat)
 
+    def test_a_results_goodbye_leaves_only_goodbye(self):
+        """DIALOGUE-GOODBYE-ONLY-NOT-SEEN-67: a result script's Goodbye (OpenMW dialogueextensions.cpp OpGoodbye) reaches
+        the window as a choice call without texts; the window then lists no topic row, takes no link and keeps its
+        Goodbye button, and the next conversation starts without it."""
+        host = code('aw_mwhost.c')
+        self.assertIn('if(function==AWF_GOODBYE){aw_dial_result_choice(NULL,0,NULL,0);return 1;}', host)
+        win = code('aw_dialwin.c')
+        result = body(win, 'static void result_choice(const char **texts,int ntexts,const aw_mwcell_t *numbers,'
+                           'int count){')
+        self.assertIn('if(!texts){goodbye_only=1;choice_count=0;return;}', result)
+        self.assertIn('if(goodbye_only){listed=0;}', body(win, 'static void refresh(void){'))
+        self.assertIn('hits[h].para<0 || goodbye_only || choice_count', body(win, 'static void ask_link(int h){'))
+        self.assertIn('if(goodbye_only)return "the conversation has ended: only its Goodbye is left";', win)
+        self.assertGreaterEqual(win.count('choice_count=0;choice_topic=-1;goodbye_only=0;'), 2)
+
+    def test_the_rows_command_names_the_state_each_row_is_drawn_in(self):
+        """DIALOGUE-EXHAUSTED-TOPICS-NOT-SEEN-67: dbg dialrows ends each topic row with the state the list draws it in,
+        in the draw's own order (greyed over specific over exhausted), so a scripted check in play reads an exhausted
+        topic from a line, not from a colour."""
+        win = code('aw_dialwin.c')
+        state = body(win, 'static const char *row_state(int r){')
+        self.assertLess(state.index('list[r]==CODE_SEPARATOR)return "";'), state.index('if(greyed(r))return " (greyed)";'))
+        self.assertLess(state.index('" (greyed)"'), state.index('spent[r]==TOPIC_SPECIFIC?" (specific)"'))
+        self.assertIn('spent[r]==TOPIC_SPENT?" (exhausted)":""', state)
+        rows = body(win, 'static void rows_command(void){')
+        self.assertIn('Con_Printf("Dial row %d: %d %d %d %d %s%s\\n",', rows)
+        self.assertIn('label(NULL,listrow),\n                   row_state(listrow));', rows)
+        # the draw takes the same three states in the same order
+        draw = body(win, 'static void draw(void){')
+        self.assertIn('kind==TOPIC_SPECIFIC?AW_UIColor(115,128,204):kind==TOPIC_SPENT?AW_UIColor(77,77,77)', draw)
+        self.assertIn('if(greyed(box.shown[box.top+i]))g=AW_UIColor(96,90,80);', draw)
+        cat = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('|dialrows|aw_dial_rows|(no argument) the open conversation\'s topic rows (rectangle x y w h, label, '
+                      'state drawn: exhausted, specific, greyed)', cat)
+
 
 class Layers(unittest.TestCase):
     def test_black_backdrop_without_the_hud(self):
@@ -321,6 +356,65 @@ class RightColumn(unittest.TestCase):
         native = (ROOT / 'tests' / 'test_aga_native_source.py').read_text(encoding='utf-8')
         self.assertIn("self.compile_run('aga_dial_links_test.c', [Path(SOURCE)/'src/aw_dial_links.c']", native)
         self.assertIn('AW_DialSpecialEntries', (ROOT / 'tests' / 'aga_dial_links_test.c').read_text(encoding='utf-8'))
+
+
+class TopicPagesAsSaid(unittest.TestCase):
+    """JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: a topic page entry keeps its text as said (OpenMW journalentry.cpp Entry
+    fills the defines with the speaker's context when the entry is made and keeps that text), so a rank, name, race or
+    cell changed since reads as it was. The pool, the read and the save part run natively (tests/aga_dial_test.c 'said',
+    tests/test_dialogue_lut.py); here, the window's wiring, the save's order and the readout."""
+
+    def test_a_new_entry_keeps_its_text_as_said_before_its_result_runs(self):
+        win = code('aw_dialwin.c')
+        answer = body(win, 'static void answer_with(int topic,int answer,const char *heading,int journal){')
+        self.assertIn('had=AW_DialHeardHas(entry)', answer)
+        self.assertIn('if(got && !had)keep_said(entry);', answer)          # an entry heard again keeps its first text
+        self.assertLess(answer.index('keep_said(entry);'), answer.index('run_result(answer,topic);'))
+        keep = body(win, 'static void keep_said(int entry){')
+        self.assertIn('!AW_DialHasDefine(plain))return;', keep)            # only a text with a define is kept
+        self.assertIn('if(!fill_line(plain,filled,(int)sizeof(said_text[2]))){', keep)   # this speaker's values
+        self.assertIn('AW_GlutFill(speaker,row,ranked,filled,(int)sizeof(said_text[2]));', keep)
+        self.assertIn('got=AW_DialHeardKeep(entry,plain,filled);', keep)
+
+    def test_the_page_and_its_readers_read_the_entry_as_said(self):
+        win = code('aw_dialwin.c')
+        marked = body(win, 'static int journal_entry_marked(int entry,char *out,int capacity,unsigned short *topics,'
+                           'int max){')
+        self.assertIn('AW_DialHeardText(entry,plain,out,capacity,AW_ExpandDialogue);', marked)
+        self.assertNotIn('AW_ExpandDialogue(out,capacity,plain);', marked)   # base: always the values of now
+        filled = body(win, 'static int journal_entry_filled(int entry,char *out,int capacity){')
+        self.assertLess(filled.index('AW_DialHeardSaid(entry,out,capacity)'), filled.index('AW_ExpandDialogue('))
+        self.assertIn('aw_journal_entry_how=journal_entry_how;', win)
+        page = body(code('aw_worldui.c'), 'static void load_topic(int k){')
+        self.assertIn('aw_journal_entry_marked(entry,said,sizeof(said)', page)
+
+    def test_the_save_keeps_them_after_the_merchants_gold_and_the_pages_stay_as_they_were(self):
+        host = code('aw_mwhost.c')
+        export = body(host, 'static int actors_export(unsigned char *out,int capacity){')
+        order = [export.index(s) for s in ('AW_DialHeardExport(', 'AW_GoldPoolExport(', 'AW_DialHeardExportSaid(',
+                                            'aw_mwscript_packages_export(')]
+        self.assertEqual(order, sorted(order))
+        reads = [host.index(s) for s in ('!memcmp(p+rest,"AWTP",4)', '!memcmp(p+rest,"AWGP",4)',
+                                         '!memcmp(p+rest,"AWTF",4)', '!memcmp(p+rest,"AWPK",4)')]
+        self.assertEqual(reads, sorted(reads))
+        self.assertIn('int k=AW_DialHeardImportSaid(p+rest,(int)(tail-rest));', host)
+        dial = code('aw_dial.c')
+        pages = body(dial, 'int AW_DialHeardExport(unsigned char *out,int capacity){')
+        self.assertIn('need=8+6*nheard', pages)                              # AWTP's own bytes unchanged
+        self.assertIn('memcpy(out,"AWTP",4)', pages)
+        self.assertIn('memcpy(out,"AWTF",4);out[4]=AW_DIAL_SAID_VERSION;', dial)
+        self.assertIn('if(p[4]!=AW_DIAL_SAID_VERSION)return (int)end;', dial)   # another version: skipped whole
+
+    def test_dbg_journal_topic_prints_the_page_through_its_own_reader(self):
+        ui = code('aw_worldui.c')
+        self.assertIn('if(Cmd_Argc()>1 && !Q_strcasecmp(Cmd_Argv(1),"topic")){topic_page_report();return;}',
+                      body(ui, 'static void open_journal(void){'))
+        report = body(ui, 'static void topic_page_report(void){')
+        self.assertIn('aw_journal_entry_marked(entry,said,sizeof(said),links,BOOK_LINKS)', report)
+        self.assertIn('how=aw_journal_entry_how?aw_journal_entry_how(entry):"read";', report)
+        self.assertIn('Con_Printf("Journal topic %s, entry %d: %s, INFO entry %d, %s: %.400s\\n"', report)
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('UI / CONSOLE|journal|aw_journal|[topic NAME] ', catalogue)
 
 
 class PointerButtons(unittest.TestCase):

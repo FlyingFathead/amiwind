@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.36 (date not recorded) |
-| Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-dev (42 releases); the last look: first noticed, 9 October 2026. |
+| Status | Open, since 9 October 2026, in v0.0.33-dev |
+| Last checked | 24 December 2026, in v0.0.76-dev3, a build, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev3, a build, the fault not seen (time not recorded). |
 | Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | Standing hulls of house-size and larger placed models (chains), legacy maps and CHIM worlds |
@@ -30,10 +30,17 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a build | developer | v0.0.76-dev3 (the try3 build, source 31a9c924a3) | 2026-12-24 | The deep chains of the report are gone: since 9cad7e3ade a chain past the limit is routed by default, and the dev3 build holds 631 routed models. Still to do: time a trace on the target hardware beside the Balmora houses. | It closes only on a cost timed on the hardware, which no build output gives. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-09: reported in v0.0.33-dev
 - 2026-10-09: COLLISION-TRACE-COST-33: standing-hull chains cost tens of ms per trace on a slow 68040: COLLISION-TRACE-COST-33: measured on the emulator, with relative numbers.
+- 2026-12-24: confirmed by a build: developer, v0.0.76-dev3 (the try3 build, source 31a9c924a3); The deep chains of the report are gone: since 9cad7e3ade a chain past the limit is routed by default, and the dev3 build holds 631 routed models. Still to do: time a trace on the target hardware beside the Balmora houses.: It closes only on a cost timed on the hardware, which no build output gives.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -212,6 +219,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water

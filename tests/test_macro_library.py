@@ -1687,5 +1687,60 @@ class FeatureRowCountTests(unittest.TestCase):
         self.assertTrue(claims['claims'])
 
 
+class GymAssistedKindTests(unittest.TestCase):
+    """STORYLINE-SMOKE-STACK-73 (v0.0.76): gym-assisted, a side run whose character the stats gym levelled, beside the
+    played ladder: an assisted kind, never played; it visits the gym (gym/gym_enter among the macros its run calls) or
+    starts from a save a gym-assisted entry keeps, and an entry from such a save is gym-assisted too; a try's verdict
+    INTERVENED by gym-levelled (tools/quest_ladder.py Verdict.stage_gym) is read as gym-assisted, and any other
+    intervention of the same run names it first."""
+
+    ENTER = head(what='The stats gym entered for the checker', kind='debug-intervention', shortcuts='teleport',
+                 args='TAG SEED') + ['dbg gym', 'waitfor map gym timeout 120', 'dbg gym log on $1', 'dbg gym seed $2']
+
+    def fixture(self):
+        return Fixture(self).add('gym/gym_enter.awdbg', self.ENTER)
+
+    def test_the_kind_is_assisted_and_last(self):
+        self.assertEqual(ml.ASSISTED_KINDS[-1], 'gym-assisted')
+        self.assertEqual(ml.kind_class('gym-assisted'), 'assisted')
+        self.assertNotIn('gym-assisted', ml.PLAYED_KINDS)
+        self.assertEqual(ml.KIND_LETTERS['gym-assisted'], 'd')   # the browser's assisted letters: t, x and d
+        schema = json.loads((ROOT / 'tests' / 'macros' / 'macro.schema.json').read_text(encoding='utf-8'))
+        self.assertIn('gym-assisted', json.dumps(schema))
+
+    def test_a_gym_assisted_entry_visits_the_gym(self):
+        f = self.fixture().add('smoke/nogym.awdbg', head(kind='gym-assisted', shortcuts='set-stats') +
+                               ['dbg setlvl 30', 'echo levelled'])
+        self.assertRefused(f.check(), 'smoke/nogym.awdbg: kind gym-assisted without a visit to the stats gym')
+        f = self.fixture().add('smoke/gym.awdbg', head(kind='gym-assisted', shortcuts='set-stats, teleport') +
+                               ['call gym/gym_enter t 4', 'dbg setlvl 30', 'echo levelled'])
+        self.assertEqual(f.check(), [])
+
+    def test_an_entry_from_a_gym_save_is_gym_assisted_too(self):
+        def lib(kind):
+            return self.fixture().add('smoke/levels.awdbg', head(
+                kind='gym-assisted', shortcuts='character-preset, set-stats, teleport', saves='strong',
+                start='map seyda') + ['dbg aw hors 0', 'call gym/gym_enter t 4', 'dbg setlvl 30', 'aw_quicksave']).add(
+                'smoke/after.awdbg', head(kind=kind, start='save strong from smoke/levels') + ['echo from the save'])
+        self.assertRefused(lib('full-gameplay').check(), 'smoke/after.awdbg: kind full-gameplay from the save strong '
+                           'of smoke/levels, which is gym-assisted')
+        self.assertEqual(lib('gym-assisted').check(), [])
+
+    def test_a_try_intervened_by_gym_levelled_is_gym_assisted(self):
+        line = ('QUEST RESULT INTERVENED: stage gym by gym-levelled (needs: level 30); the road 3 legs, 3 without a '
+                'teleport')
+        self.assertEqual(ml.run_kind({'ladder': line})[:2], ('assisted', 'gym-assisted'))
+        both = line.replace('; the road', '; stage manorroad by teleport (the walk stopped); the road')
+        self.assertEqual(ml.run_kind({'ladder': both})[:2], ('assisted', 'teleport-assisted'))
+
+    def test_the_tribunal_side_run_is_gym_assisted(self):
+        lib = ml.Library(ROOT)
+        e = lib.get('quests/tribunal/gym_from_db_hideout_to_db_contract')
+        self.assertEqual(e['header']['kind'], 'gym-assisted')
+        self.assertIn('gym/gym_enter', [m['name'] for m in lib.closure(e)])
+
+    assertRefused = RefusalTests.assertRefused
+
+
 if __name__ == '__main__':
     unittest.main()

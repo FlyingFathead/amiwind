@@ -108,6 +108,127 @@ class ChainTests(unittest.TestCase):
         self.assertNotEqual(mc.problems(self.lib, data), [])
 
 
+class HandoverTests(unittest.TestCase):
+    """MSQ-HANDOVER-KEEPS-UNKEPT-76: what a rung's start reads of the save it loads, the rung before reads at its keep,
+    after the save's load, at least as strictly (main_chain.handover), on every rung and no list of exceptions."""
+    ARYON_KEEP = 'quests/main/seg_kept_aryon_vote'           # rung 61's keep: rung 62 starts with 78 gold
+    BERO_ENTRY = 'quests/main/from_bero_vote_to_urshilaku_nerevarine'   # rung 48: reads after its full keep segment
+    GOLD_62 = 'assert item gold_001 >= 78'
+
+    @classmethod
+    def setUpClass(cls):
+        import quest_ladder as ql
+        cls.ql = ql
+        cls.lib = ml.Library()
+        cls.data = mc.load(cls.lib.root)
+
+    def text(self, name):
+        return Path(self.lib.get(name)['abs']).read_text(encoding='utf-8')
+
+    def refusals(self, texts):
+        return mc.handover(self.lib, self.ql, self.data, texts=texts)
+
+    def test_every_start_read_is_read_at_the_keep_before(self):
+        self.assertEqual(mc.handover(self.lib, self.ql, self.data), [])
+
+    def test_the_check_is_part_of_the_chain_check(self):
+        self.assertEqual(mc.main(['check']), 0)
+
+    def test_a_keep_without_a_read_its_successor_makes_is_refused(self):
+        text = self.text(self.ARYON_KEEP)
+        self.assertEqual(text.count('\n%s\n' % self.GOLD_62), 1)
+        errs = self.refusals({self.ARYON_KEEP: text.replace('\n%s\n' % self.GOLD_62, '\n')})
+        self.assertEqual(errs, ['rung 62: from_aryon_vote_to_telvanni_kit reads "waitfor item gold_001 >= 78 timeout 10" '
+                                'of the save at its start, and rung 61\'s keep (from_dratha_vote_to_aryon_vote, stage '
+                                'aryonkept) reads nothing of it'])
+
+    def test_a_keep_that_reads_it_less_strictly_is_refused(self):
+        text = self.text(self.ARYON_KEEP)
+        errs = self.refusals({self.ARYON_KEEP: text.replace(self.GOLD_62, 'assert item gold_001 >= 77')})
+        self.assertEqual(len(errs), 1)
+        self.assertTrue(errs[0].endswith('stage aryonkept) reads it only as >= 77'), errs)
+        # a stricter read holds it: a purse of 79 or more, or exactly 78
+        for line in ('assert item gold_001 >= 79', 'assert item gold_001 = 78', 'waitfor item gold_001 >= 78 timeout 5'):
+            self.assertEqual(self.refusals({self.ARYON_KEEP: text.replace(self.GOLD_62, line)}), [], line)
+
+    def test_a_read_before_the_kept_stage_is_no_keep(self):
+        # the read moved above the keep's marker: it reads the purse before the save, in the stage before
+        text = self.text(self.ARYON_KEEP).replace('\n%s\n' % self.GOLD_62, '\n')
+        mark = text.index('echo ladder aryonkept: ')
+        errs = self.refusals({self.ARYON_KEEP: text[:mark] + self.GOLD_62 + '\n' + text[mark:]})
+        self.assertEqual(len(errs), 1)
+        self.assertIn('reads nothing of it', errs[0])
+
+    def test_the_reads_the_keeper_plays_after_its_keep_segment_count(self):
+        # rung 48's keep segment is one executor part of 64 steps already: rung 49's start reads follow its call
+        text = self.text(self.BERO_ENTRY)
+        call = text.index('call quests/main/seg_kept_urshilaku_nerevarine\n')
+        after = text[call:text.index('call quests/main/seg_end', call)]
+        self.assertIn('assert item bonebiter_bow_unique = 1\n', after)
+        errs = self.refusals({self.BERO_ENTRY: text.replace('assert item bonebiter_bow_unique = 1\n', '')})
+        self.assertEqual(len(errs), 1)
+        self.assertIn('rung 49: from_urshilaku_nerevarine_to_sinnammu_asked reads "assert item bonebiter_bow_unique = 1"',
+                      errs[0])
+
+    def test_a_keeper_without_its_kept_stage_is_refused(self):
+        text = self.text(self.ARYON_KEEP)
+        errs = self.refusals({self.ARYON_KEEP: text.replace('echo ladder aryonkept: ', 'echo ladder aryonsaved: ')})
+        self.assertEqual(len(errs), 1)
+        self.assertIn('rung 61: the keeper quests/main/from_dratha_vote_to_aryon_vote has no kept stage', errs[0])
+
+    def test_a_variant_of_a_rung_is_held_too(self):
+        # rung 76's variant without the map marks starts from the same save: its start reads are held like the rung's
+        names = [v['entry'] for v in self.data['rungs'][76]['variants']]
+        self.assertEqual(names, ['quests/main/from_ghostgate_blessed_to_ghostfence_unmarked'])
+        keep = 'quests/main/seg_kept_ghostgate_blessed'
+        text = self.text(keep)
+        line = 'assert journal B8_All_Nerevarine >= 50'
+        self.assertIn('\n%s\n' % line, text)
+        errs = self.refusals({keep: text.replace('\n%s\n' % line, '\n')})
+        self.assertEqual(sorted(e.split(' reads ')[0] for e in errs), [
+            'rung 76: from_ghostgate_blessed_to_ghostfence', 'rung 76: from_ghostgate_blessed_to_ghostfence_unmarked'])
+
+    def test_a_variant_that_keeps_the_save_is_held_too(self):
+        # rung 76's variant without the map marks writes the save ghostfence rung 77 starts from: its keep is held as
+        # the rung's own keeper's is. Its keep segment played in its own text with one read left out refuses it alone.
+        variant = 'quests/main/from_ghostgate_blessed_to_ghostfence_unmarked'
+        keep = 'quests/main/seg_kept_ghostfence'
+        self.assertIn('ghostfence', mc.saves_of(mc.real(self.lib, variant)))
+        line = 'assert item sunder = 0'
+        seg = self.text(keep)
+        self.assertEqual(seg.count('\n%s\n' % line), 1)
+        text = self.text(variant)
+        self.assertEqual(text.count('\ncall %s\n' % keep), 1)
+        inline = '\n'.join(t for t in seg.replace('\n%s\n' % line, '\n').split('\n') if not t.startswith('#%'))
+        errs = self.refusals({variant: text.replace('\ncall %s\n' % keep, '\n%s\n' % inline)})
+        self.assertEqual(errs, ['rung 77: from_ghostfence_to_sunder reads "%s" of the save at its start, and rung 76\'s '
+                                'keep (from_ghostgate_blessed_to_ghostfence_unmarked, stage fencekept) reads nothing of '
+                                'it' % line])
+
+    def test_the_reads_are_compared_by_what_they_allow(self):
+        cases = [('journal', [('=', 50)], '>=', 50, True), ('journal', [('>=', 50)], '=', 50, False),
+                 ('journal', [('>=', 50), ('<=', 50)], '=', 50, True), ('item', [('>=', 79)], '>', 78, True),
+                 ('item', [('>', 78)], '>=', 79, True), ('item', [('=', 0)], '=', 1, False),
+                 ('item', [('<=', 0)], '=', 0, True), ('item', [('=', 1)], '!=', 0, True),
+                 ('item', [('>=', 0)], '!=', 0, False), ('health', [('>', 0)], '>', 0, True),
+                 ('health', [('>=', 0)], '>', 0, False), ('bounty', [], '=', 0, False),
+                 ('map', [], '=', None, False), ('map', [('=', None)], '=', None, True),
+                 ('dead', [('=', None)], '=', None, True)]
+        for kind, keeps, op, v, held in cases:
+            self.assertEqual(mc.allows_only(kind, keeps, op, v), held, (kind, keeps, op, v))
+
+    def test_the_save_reads_of_a_stage(self):
+        lines = ['assert screen game', 'assert map vf2052', 'assert journal B7_AryonHort = 55',
+                 'assert item "silver war axe" >= 1', 'waitfor item gold_001 >= 78 timeout 10', 'assert dead "gothren"',
+                 'waitfor alive "falura llervu" timeout 30', 'assert bounty = 0', 'assert health > 0',
+                 'aw_mwscript_status call getglobal HeartDestroyed', 'waitfor line "HeartDestroyed = 1 (data start " '
+                 'timeout 5', 'waitfor line "goto: done" timeout 60', 'player->getitemcount gold_001']
+        self.assertEqual([r[:4] for r in mc.save_reads(lines)], [
+            ('map', 'vf2052', '=', None), ('journal', 'b7_aryonhort', '=', 55), ('item', 'silver war axe', '>=', 1),
+            ('item', 'gold_001', '>=', 78), ('dead', 'gothren', '=', None), ('alive', 'falura llervu', '=', None),
+            ('bounty', '', '=', 0), ('health', '', '>', 0), ('global', 'heartdestroyed', '=', 1)])
+
+
 class PageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

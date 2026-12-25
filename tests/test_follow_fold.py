@@ -47,7 +47,9 @@ class FollowFold(unittest.TestCase):
             self.assertIn('follower_of(s)', b)
             self.assertIn('aw_ambient_follow_think(f,e,', b)
             self.assertIn('r.place=0;', b)                               # no placement inside a cell (OpenMW)
-            self.assertIn('r.mimic=0;', b)
+            # the speed rule: the follow's is OpenMW AiFollow's run flag (FOLLOWER-FALLS-BEHIND-ON-WALK-74), the escort's
+            # stays the fixed walk and run
+            self.assertIn('r.mimic=AW_FOLLOW_SPEED_AIFOLLOW;' if 'follow_think' in head else 'r.mimic=0;', b)
             # the slot's own walk stays only as the fallback when the pool is full or the hooks are not set
             self.assertLess(b.index('aw_ambient_follow_think'), b.rindex('walk(s,dt);'))
         self.assertIn('#define FOLLOWERS 8', a)

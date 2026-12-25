@@ -1,0 +1,51 @@
+#% macro 1
+#% what: The census office clerk's Hello after the release: 30 once the captain's greeting has set his state to -1, and his Hello line on the walk back up to him, within 180 units
+#% title: Census clerk's Hello
+#% feature: voices
+#% register: MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save seyda_released from quests/main/opening_restart_to_seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" local 60.6 -27.8 52.8 ref 119636 object "chargen class"
+#% expect: map census; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: a script's SetHello reaches the actor's greeting (OpenMW 0.53 actors.cpp
+# updateGreetingState 527-528: the Hello now, times iGreetDistanceMultiplier, 6 in the masters). The census office's
+# clerk (chargen class, reference 119636) has Hello 0 in Morrowind.esm, so through the registration he neither greets
+# nor speaks an idle line (actors.cpp playIdleDialogue 432); his script, CharGenClassNPC, sets Hello 30 every frame
+# once "CharGen Captain".state is -1, which the captain's own greeting (DIAL Greeting 1, INFO 103402350204808451)
+# sets at the release. From the waypoint save seyda_released (after the release, outside the office's town door) the
+# player goes back in by that door, reads his Hello (the console's GetHello: "gethello -> 30", read again until his
+# script has run in the loaded office), and walks up to him over the path grid: within 180 units (45 in the engine's
+# own) and in sight, his Hello line is said once, his name and line at the screen's centre, before the walk ends. The
+# distance at the still is read beside it. Before v0.0.76 GetHello said 30 and nothing used it: no Hello line from him.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+echo ladder door: back into the census office by its town door
+until map census tries 3
+dbg interact ref 119659 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map census timeout 300
+echo ladder hello: the clerk's Hello as his script sets it once the captain's state is -1
+until line "gethello -> 30" tries 10
+sleep 1
+"chargen class"->gethello
+end
+echo ladder greet: up to him over the path grid, his Hello line on the way
+dbg goto ref 119636 walk path
+until line "goto: done: reached" tries 30
+sleep 2
+dbg goto status
+end
+"chargen class"->getdistance player
+dbg screenshot census-clerk-hello
+assert map census

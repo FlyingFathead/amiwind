@@ -1,12 +1,21 @@
 # ASSETS-ARCHIVE-ORDER-32: Asset readers ignore the Tribunal and Bloodmoon archives, so some textures are pre-expansion versions
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.64 at 2026-11-11 20:45 +0200: Persisting: the interior room converter (tools/chim_room_batches.py, prepare_scenery.export_refs, the plant and lava readers) still opens Morrowind.bsa alone, so the expansion room batches 41-50 of config/room-batches.json cannot read their own meshes and textures; the masters are merged (mwad.masters), the archives are not.
+- Reported with v0.0.76-dev4 at 2026-12-24 09:47 +0200: Seen again on the v0.0.76-dev4 line: the layered archive reader exists and the scenery and room readers use it (3 tests OK), but about 20 other readers still open the base game archive alone, among them `tools/lava.py`, `tools/npc_parts.py`, `tools/prepare_item_models.py`, `tools/prepare_magic.py`, `tools/prepare_npcs.py`, `tools/prepare_hands.py` and `tools/prepare_player_view.py`.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
-| Last checked | 11 November 2026 18:45 UTC, in v0.0.64, a report |
-| Status reason | Not seen or checked since v0.0.64 (11 releases); the last look: a sighting, 11 November 2026. |
+| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Last checked | 24 December 2026 07:47 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | asset readers (tools/npc_geometry.py and scenery readers) |
@@ -33,12 +42,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | someone not recorded | - |
 | 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | audit | - |
 | 2026-11-11 20:45 +0200 | v0.0.64 | seen again | - | - | - | - | - | Persisting: the interior room converter (tools/chim_room_batches.py, prepare_scenery.export_refs, the plant and lava readers) still opens Morrowind.bsa alone, so the expansion room batches 41-50 of config/room-batches.json cannot read ... |
+| 2026-12-24 09:47 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Seen again on the v0.0.76-dev4 line: the layered archive reader exists and the scenery and room readers use it (3 tests OK), but about 20 other readers still open the base game archive alone, among them `tools/lava.py` ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev
 - 2026-10-08: GOG/Steam loose-file A/B findings: The original game data is the same in both editions; AmiWind's builder still makes edition-dependent sky outputs and plugin sounds, and its asset readers ignore the expansion archives.
 - 2026-11-11 20:45 +0200: seen again in v0.0.64: Persisting: the interior room converter (tools/chim_room_batches.py, prepare_scenery.export_refs, the plant and lava readers) still opens Morrowind.bsa alone, so the expansion room batches 41-50 of config/room-batches.json cannot read ...
+- 2026-12-24 09:47 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the layered archive reader exists and the scenery and room readers use it (3 tests OK), but about 20 other readers still open the base game archive alone, among them `tools/lava.py` ...
 
 <!-- END GENERATED TIMELINE -->
 

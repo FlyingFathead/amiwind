@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev5 (6 releases); the last look: first noticed, 26 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: first noticed, 26 November 2026. Its last fix step: fixed in source, v0.0.76-weaponparity (f089387af0), 24 December 2026. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | blows and shots of actors against the player or an actor with that resistance |
@@ -25,6 +25,32 @@
 | Build note | found by reading the source and the tables of the build, not in a running game |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | developer | v0.0.76-weaponparity (f089387af0) | 2026-12-24 | the ordinary weapons block of tests/aga_combat_test.c fails on the base (all three blades lose nothing) and passes; tests/aga_ammo_slot_test.c and tests.test_shots_at_actors fail on the base and pass; macros silver_blade_hurts_ghost and silver_arrow_plain_bow_ghost written, not run | A person or creature striking something that resists normal weapons is now judged by its weapon own silver or magic flags, not always as an ordinary weapon, so a silver blade hurts an ancestor ghost and a plain one does not; a shot counts as ordinary only when both launcher and round are. Not yet seen in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-26: reported in v0.0.69-dev5
+- 2026-12-24: fixed in source: developer, v0.0.76-weaponparity (f089387af0); the ordinary weapons block of tests/aga_combat_test.c fails on the base (all three blades lose nothing) and passes; tests/aga_ammo_slot_test.c and tests.test_shots_at_actors fail on the base and pass; macros silver_blade_hurts_ghost and silver_arrow_plain_bow_ghost written, not run: A person or creature striking something that resists normal weapons is now judged by its weapon own silver or magic flags, not always as an ordinary weapon, so a silver blade hurts an ancestor ghost and a plain one does not; a shot counts ...
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -178,6 +204,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

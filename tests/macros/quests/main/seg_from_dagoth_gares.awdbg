@@ -17,11 +17,18 @@
 # harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the
 # load, the state the save must hold (Sixth House Base finished at 50), and the level (3). The events add faction (the
 # promotion to Traveler is a rank raise).
+# The screen is read after the load (assert screen game, in every start segment of a rung that starts from a save,
+# since v0.0.76): a box or window that stands at the load came before the script, so no handler sees its event, and
+# the next walk waited behind it. On v0.0.76-dev3 this save loaded with Dagoth Gares's dying box again (his
+# CorprusOnPC OnDeath branch, run once in rung 22; MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76, map ria8bd10187b,
+# Interior, Ilunibi, Soul's Rattle, local 1015 867 3061, facing NE 059, tilt 30) and leg 1's door was tried for
+# minutes; the box is never clicked away here, which would hide it: the start fails at once, naming the screen.
 echo ladder start: from the waypoint save dagoth_gares in Ilunibi, Soul's Rattle, where Dagoth Gares fell
 dbg logtofile r23-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map ria8bd10187b
 assert journal A1_1_FindSpymaster = 18
 assert journal A2_1_MeetSulMatuul = 60

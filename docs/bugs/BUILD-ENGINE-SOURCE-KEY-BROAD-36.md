@@ -21,7 +21,7 @@
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev5 |
 | Last checked | 23 December 2026 04:56 UTC, in v0.0.76-dev3, a report |
-| Status reason | Came back (reopened 3 times; last between v0.0.63 and v0.0.72-dev5). |
+| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. Came back 3 times; last between v0.0.63 and v0.0.72-dev5. |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Reopened | &bull; 3 November 2026, 14:04 UTC, version v0.0.59-dev6<br>&bull; 8 November 2026, time not recorded, version v0.0.62<br>&bull; 5 December 2026, 09:37 UTC, version v0.0.72-dev5 |
@@ -35,7 +35,7 @@
 | Severity | critical: Regressed in v0.0.62 (was high): Regressed in v0.0.59-dev6 (was medium): An engine-only edit reruns the CHIM world stages again (came back in v0.0.54-dev1),... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
+| Deferred by the maintainer | 2026-12-24: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.54-dev1 (commit not recorded) and v0.0.59-dev6 (commit not recorded)<br>Came back between v0.0.59-dev7 (commit not recorded) and v0.0.62 (commit not recorded)<br>Came back between v0.0.63 (commit not recorded) and v0.0.72-dev5 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -47,6 +47,13 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | developer | v0.0.76-keycut (9eae492bcf) | 2026-12-23 | tests/test_unit_key_engine_reads.py: an edit of an engine file that no reader reads keeps the key, a changed limit moves it, the earlier key is still looked up, other engine reaches and every stage key are unchanged | A one-line edit of any engine source no longer makes every world flora region again; the unit key holds only the engine limit files that its readers use and what they include. Units stored under the earlier key are found again. Not yet seen in play. |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit 9eae492bc (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -90,8 +97,10 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-11 00:29 +0200: seen again in v0.0.64-dev4: The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" ...
 - 2026-12-05T09:37Z: came back in v0.0.72-dev5 (fixed in v0.0.63 before): Seen again in v0.0.72-dev5: one new QuakeC spawn function for the room effect rows was enough to rebuild the CHIM world, the CHIM towns, Mournhold, Solstheim and the world flora in the reuse plan.
 - 2026-12-17 14:42 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache).
-- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-23: fixed in source: developer, v0.0.76-keycut (9eae492bcf); tests/test_unit_key_engine_reads.py: an edit of an engine file that no reader reads keeps the key, a changed limit moves it, the earlier key is still looked up, other engine reaches and every stage key are unchanged: A one-line edit of any engine source no longer makes every world flora region again; the unit key holds only the engine limit files that its readers use and what they include.
 - 2026-12-23 06:56 +0200: seen again in v0.0.76-dev3: Seen again on the v0.0.76-dev3 line: the world-flora region unit key holds the whole engine source folder (631 files), because tools/prepare_world_flora.py reads the engine limits (tools/engine_limits.py, tools/map_engine_limits.py) when ...
+- 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit 9eae492bc (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -227,6 +236,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -317,6 +327,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

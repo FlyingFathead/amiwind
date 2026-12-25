@@ -27,6 +27,8 @@ dbg screenshot after-load
 assert map ri9ec7d20e81
 assert journal B8_MeetVivec = 55
 assert journal C0_Act_C_Expo = 1
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
 assert bounty = 0
 assert item wraithguard = 1
 assert item bk_vivecs_plan = 1

@@ -1,0 +1,29 @@
+#% macro 1
+#% what: The Dark Brotherhood's contract taken in Moril Manor's North Building, kept: a quicksave and its load, TR_DBHunt read back at 110, the gym-assisted waypoint save db_contract_gym
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local 0.6 800.7 -4.9 facing 268 tilt 0 ref 18050 object "dandras vules"
+#% expect: map rie2b2d725e9; journal TR_DBHunt = 110; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage dbckept of quests/tribunal/gym_from_db_hideout_to_db_contract: the journal over a
+# quicksave and its load (JOURNAL-QUEST-SAVE-CHECK-74), read back by dbg quest, the gym's level read again; the save the
+# run keeps is the waypoint save db_contract_gym, the start of the gym-assisted side run's next rung (the Goblin Army,
+# TR_KillGoblins). It holds the gym's levels: an entry that starts from it is gym-assisted too.
+echo ladder dbckept: the contract carried, kept over a quicksave and its load, TR_DBHunt read back at 110
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map rie2b2d725e9
+assert journal TR_DBHunt = 110
+dbg quest TR_DBHunt
+waitfor line "(TR_DBHunt): stage " timeout 10
+dbg levelup
+waitfor line "Level 30, level progress " timeout 10
+assert health > 0

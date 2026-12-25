@@ -26,6 +26,7 @@ dbg logtofile r59-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map ri82372b4643
 assert journal B4_KillWarLovers = 5
 assert journal B4_WarLoverKill = 1

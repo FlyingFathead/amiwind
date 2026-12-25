@@ -1,0 +1,50 @@
+#% macro 1
+#% what: Dandras Vules in Moril Manor's North Building walked to and fought until his script holds him for his deathbed greeting (TR_DBHunt 100), its Goodbye clicked and his death read
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local 0.6 800.7 -4.9 facing 268 tilt 0 ref 18050 object "dandras vules"
+#% expect: map rie2b2d725e9; journal TR_DBHunt = 100; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage dandras of quests/tribunal/gym_from_db_hideout_to_db_contract (a fight stage,
+# tools/quest_ladder.py stage_fight). Dandras Vules (Tribunal.esm reference 18050, the game's 4212354; level 55, health
+# 402, Fight 90) stands at map local 0.6 800.7 -4.9, about 40 map units from the grid's point 8 (local -40.5 804.5
+# -14.8) of the second part. The walk over the grid to him is started, and every 2 s, while someone fights the player
+# (Dandras himself, Fight 90, or one of the building's db_assassins), it is stopped, the attackers are fought with dbg
+# fightallhostiles and the walk is taken up again while the game is in play. dandrasScript holds him at 50 health or
+# less (and below 1, by a Resurrect with 100 health) and greets the player while its Local deathbed is 1: his window
+# opens in the fight, which holds for the game's keys and after 60 s ends without them, with its summary line, which
+# the waiting step reads (engine/aga/src/aw_fight.c, KEYS_WAIT; the form of quests/main/seg_gares_greeting). His
+# greeting (INFO 2736297202775214789) sets his health to 0 and writes TR_DBHunt 100 as it opens, and leaves the
+# Goodbye, which the player clicks (dbg autodialogue guided goodbye); then his death is read. Not checked in play.
+echo ladder dandras: Dandras Vules, reference 18050, walked to on foot and fought until his script holds him for his deathbed greeting (TR_DBHunt 100), its Goodbye clicked and his death read
+assert map rie2b2d725e9
+waitfor alive "dandras vules" timeout 30
+dbg goto ref 4212354 walk path
+until screen dialogue tries 99
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 400
+if screen game
+dbg goto ref 4212354 walk path
+end
+end
+sleep 2
+end
+waitfor screen dialogue timeout 10
+dbg screenshot dandras-deathbed
+waitfor journal TR_DBHunt = 100 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+waitfor dead "dandras vules" timeout 30
+assert bounty = 0
+assert health > 0

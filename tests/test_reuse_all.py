@@ -53,6 +53,29 @@ class StageIndex(unittest.TestCase):
             self.assertEqual(sorted(index['runs']), ['new'])
             self.assertEqual(RA.matches(index, {'b': 'B'})['b'], ['new'])
 
+    def test_runs_started_within_one_second_are_newest_first_by_name(self):
+        """TEST-REUSE-RUN-READS-PASSED-OVER-ORDER-76: a start is recorded to the second. Runs with equal starts were
+        kept in the index's own order (oldest name first), so the newest-run allowance planned the older runs and left
+        the newest one out. They now come in matches()' order: the later run name first."""
+        same = '2026-12-24T10:00:01+00:00'
+        with tempfile.TemporaryDirectory() as tmp:
+            write_run(tmp, 'r0', '2026-12-24T10:00:00+00:00', {'a': 'A'})
+            for name in ('r1', 'r2', 'r3'):
+                write_run(tmp, name, same, {'a': 'A'})
+            index = RA.update_index(tmp)
+            self.assertEqual(list(index['runs']), ['r0', 'r1', 'r2', 'r3'])           # the index's own order
+            # through the newest-run allowance only (no stage key equals now): the two newest
+            self.assertEqual(RA.candidate_runs(index, {'a': 'A-now'}), ['r3', 'r2'])
+            # holding the stage: the order matches() gives
+            self.assertEqual(RA.matches(index, {'a': 'A'})['a'], ['r3', 'r2', 'r1', 'r0'])
+            self.assertEqual(RA.candidate_runs(index, {'a': 'A'}), ['r3', 'r2', 'r1', 'r0'])
+            self.assertEqual(RA.newest_first(index['runs'], ['r1', 'r0', 'r3', 'r2']), ['r3', 'r2', 'r1', 'r0'])
+            # the last build that ran every stage: the same order
+            for name in ('r1', 'r2'):
+                (Path(tmp) / 'build' / name / 'build-profile.json').write_text(json.dumps(
+                    {'wall_seconds': 60.0, 'stages': [{'name': 'a', 'wall': 60.0}]}))
+            self.assertEqual(RA.last_full_build(tmp, index)['run'], 'r2')
+
     def test_rows_and_record_never_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
             write_run(tmp, 'r', '2026-11-09T10:00:00+00:00', {'a': 'A'})

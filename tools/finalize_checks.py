@@ -63,7 +63,13 @@ CHECKS = {
     'require_no_legacy_areas': {'early': None, 'why': BUILT_MAPS},
     'legacy_layout_findings': {'early': None, 'why': BUILT_MAPS},
     # the staged content
-    'payload_preflight': {'early': None, 'why': STAGE_OUTPUTS},
+    # the payload preflight on the whole payload: its checks of the files the image stages from the checkout alone
+    # (names, formats, build paths) and of the soundtrack are tried before the first stage (BUILD-IMAGE-NO-RESUME-33)
+    'payload_preflight': {'early': 'image-checkout-files',
+                          'why': 'the first-minute check stages the checkout\'s files as the image step does and runs '
+                                 'the names, formats and build paths checks on them, and image-soundtrack checks the '
+                                 'music stage\'s stored output; the maps, actors, rooms and disk layout checks need the stage '
+                                 'outputs staged into this image'},
     'check_boot_cfgs': {'early': None,
                         'why': 'reads the boot settings files this image has written; the image step\'s first part runs '
                                'the same check right after its last default line, minutes before this part '

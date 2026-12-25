@@ -721,6 +721,19 @@ class StartSpellsGuard(unittest.TestCase):
         # it runs whenever the player's record is read
         self.assertIn('creation_spells(a);', c_part(self.host, 'static aw_actor_t *player_record(void){'))
 
+    def test_the_starting_spells_are_chosen_from_the_base_skills(self):
+        """v0.0.76: buildPlayer passes the skills' base (npcStats.getSkills()); the sheet's rebuild adds an active effect's
+        share on top (aw_character.c AW_CharacterRebuild, skill_mod), so the copy goes without it first. Fails on the
+        base, where a load during a Fortify Skill chose the set from the fortified skill."""
+        start = c_part(self.host, 'static int start_spells(')
+        zero = start.index('memset(c.skill_mod,0,sizeof(c.skill_mod));')
+        self.assertLess(zero, start.index('!AW_CharacterRebuild(&c)'))
+        self.assertIn('for(i=0;i<27;i++)skills[i]=c.skills[i];', start)
+        # and the rule reads the effects' fixed flags (aw_cast_rules.c start_flags; the native harness in test_mwscript)
+        rules = (SRC / 'aw_cast_rules.c').read_text(encoding='utf-8')
+        self.assertIn('(s->m[i].flags&~(unsigned)START_FIXED)|AW_EffectFixedFlags(e)', rules)
+        self.assertEqual(rules.count('unsigned f=start_flags(s,i);'), 2)
+
 
 def c_part(text, head):
     """The function of TEXT that starts with HEAD, to its closing brace at the start of a line."""

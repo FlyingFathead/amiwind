@@ -58,6 +58,20 @@ def opening_console():
               step('dbg aw hors', 41), step('waitfor loaded timeout 60', 42, secs=4, detail='map seyda, in play'),
               step('assert journal A1_1_FindSpymaster = 1', 43, detail='journal A1_1_FindSpymaster: stage 1'),
               step('assert item bk_a1_1_caiuspackage = 1', 44, detail='item bk_a1_1_caiuspackage: 1 carried')]
+    # the stage armdagger the opening plays before the road since v0.0.76 (quests/main/seg_arm_dagger,
+    # DBG-FIGHT-FISTS-WEAPON-CARRIED-76): the census office's dagger put on with the window's own keys and readied
+    lines += [step('echo ladder armdagger: the census office\'s dagger put on with the inventory window\'s own keys and '
+                   'readied', 45),
+              step('dbg logtofile r1-armdagger', 46),
+              step('assert item "chargen dagger" >= 1', 47, detail='item chargen dagger: 1 carried'),
+              step('dbg inventory equip "chargen dagger"', 48),
+              'inventory: equip: done: 1 chargen dagger ("Chargen Dagger") with the inventory window\'s own keys (row 2 '
+              'of 3, All; i, use, Esc), worn 0 -> 1; the window said "Chargen Dagger"; the inventory window closed',
+              step('waitfor line "inventory: equip: done: 1 chargen dagger " timeout 10', 49, secs=2),
+              step('dbg ready weapon', 50),
+              'dbg ready: weapon: OK (chargen dagger)',
+              step('waitfor line "weapon: OK" timeout 30', 51, secs=1),
+              step('assert health > 0', 52, detail='health 40')]
     for leg in range(1, 10):
         lines += [step('echo ladder road: leg %d of 9' % leg, 50 + leg * 3),
                   'goto: done: reached: waypoint %d; at %s; full gameplay; route grid' % (leg, SEYDA),
@@ -76,7 +90,7 @@ def opening_console():
               step('waitfor line "Autodialogue: done" timeout 120', 152, state='timed-out', secs=120,
                    detail='not true after 120.000 s (timeout 120.000 s): screen dialogue, not in play', batch='dbgs1-2'),
               'batch dbgs1-2 step %d/64 not-run: waitfor line "Autodialogue: done: OK" timeout 1' % (n[0] + 1),
-              'batch dbgs1-2 done: timed-out (41 completed, 0 failed, 1 timed-out, 0 hang, 0 cancelled, 14 not-run) '
+              'batch dbgs1-2 done: timed-out (49 completed, 0 failed, 1 timed-out, 0 hang, 0 cancelled, 14 not-run) '
               'in 156.399 s',
               'dbgscript %s done: timed-out (%d of 64 steps ended, 15 not completed) in 234.294 s' % (AT, n[0])]
     return lines
@@ -215,7 +229,7 @@ class TryTests(unittest.TestCase):
         self.assertEqual((r['entry'], r['quest'], r['feature'], r['run'], r['build'], r['date'], r['time']),
                          (QUEST, 'quest-main', 'quest-main', 'quest_opening', BUILD3, '2026-12-15', '01:38'))
         f = r['failure']
-        self.assertEqual((f['kind'], f['step'], f['origin']), ('timed-out', '31/64', AT + ':152'))
+        self.assertEqual((f['kind'], f['step'], f['origin']), ('timed-out', '39/64', AT + ':152'))
         self.assertEqual(f['text'], 'waitfor line "Autodialogue: done" timeout 120')
         self.assertEqual((f['rung'], f['rung_name'], f['stage']), (3, 'dialogue window open', 'report'))
         self.assertEqual(f['call'], 'dbg autodialogue guided topic:report_to_caius_cosades (%s:151)' % AT)
@@ -349,7 +363,7 @@ class TryTests(unittest.TestCase):
         self.assertIn('- `MS_FargothRing`: index 10 (PASS', side)
         main = pages['docs/macros/quest-main.md']
         self.assertIn('- topic "report to caius cosades": TRIED AND FAILED in v0.0.74-dev3 (2026-12-15, %s, run '
-                      'quest_opening): REFUSED; evidence step 3 dialogue window open (stage report); timed-out at step 31/64 '
+                      'quest_opening): REFUSED; evidence step 3 dialogue window open (stage report); timed-out at step 39/64 '
                       '(%s:152)' % (QUEST, AT), main)
         self.assertIn('`%s`' % REFUSED, main)
         self.assertIn('None listed yet: a run that lists', main)

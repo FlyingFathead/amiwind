@@ -37,6 +37,8 @@
 #    reference 10650 with an INFO entry; the window's "Dial greeting" line under developer 1 holding ": I am a Sleeper,
 #    one among thousands."; A1_SleepersAwake 1 or more.
 on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_corprus_orders
 dbg hud on

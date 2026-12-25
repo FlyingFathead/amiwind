@@ -23,6 +23,7 @@ echo ladder start: from the named save facility in Dagoth Ur's Outer Facility
 dbg logtofile r81-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 dbg levelup
 waitfor line ", level progress " timeout 10
 dbg screenshot start

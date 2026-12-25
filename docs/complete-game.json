@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-12-11",
+ "updated": "2026-12-25",
  "reconciled": "2026-11-28",
  "intro": "Below, every part of the game has its own line: where it stands, whose rules it follows, what is still missing and the open tasks that move it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -80,9 +80,10 @@
     "ref": "vvardenfell/terrain"
    },
    "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
-   "missing": "3 open faults found in play (BALMORA-LF5-CACHE-32MB-73, TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75, WOLVERINE-BANK-LAND-BAKE-75).",
+   "missing": "4 open faults found in play (BALMORA-LF5-CACHE-32MB-73, SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76, TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75, WOLVERINE-BANK-LAND-BAKE-75).",
    "bugs": [
     "BALMORA-LF5-CACHE-32MB-73",
+    "SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76",
     "TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75",
     "WOLVERINE-BANK-LAND-BAKE-75"
    ],
@@ -92,8 +93,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 0,
-    "P2": 0,
+    "P1": 2,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -124,7 +125,7 @@
     "total": 1131
    },
    "todo": {
-    "P0": 0,
+    "P0": 3,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -235,8 +236,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -294,9 +295,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
-    "P1": 3,
-    "P2": 5,
+    "P0": 2,
+    "P1": 4,
+    "P2": 7,
     "P3": 0
    }
   },
@@ -345,7 +346,6 @@
     "INTERIOR-HULLS-HEAVY-32",
     "INTERIOR-INLINE-LIMIT-31",
     "INTERIOR-LIGHT-29",
-    "INTERIOR-NPC-LIGHT-29",
     "INTERIOR-PLACED-ITEMS-47",
     "INTERIOR-RENDER-WHITE-TEXTURES-54",
     "INTERIOR-SUNLIGHT-COLOUR-51",
@@ -378,10 +378,10 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
-    "P1": 8,
-    "P2": 6,
-    "P3": 2
+    "P0": 3,
+    "P1": 4,
+    "P2": 9,
+    "P3": 1
    }
   },
   {
@@ -405,9 +405,7 @@
     "CHIM-SOLSTHEIM-STAR-HITCHES-64",
     "CHIM-SOLSTHEIM-TREE-FACES-64",
     "DISTRICT-NEW-FIGHT-ATTACKERS-ON-SAME-MAP-RELOAD-67",
-    "EXPANSION-COUNTS-MISS-FRAME-STORES-68",
     "EXPANSION-READER-ONE-MASTER-64",
-    "EXPANSION-SCRIPTS-NOT-ATTACHED-66",
     "EXPANSION-STORE-DISABLE-NOT-HIDDEN-68",
     "EXPANSION-TABLES-BASE-ONLY-66",
     "GAENOR-ATTACKS-AT-START-67",
@@ -430,8 +428,8 @@
    "measured": {},
    "todo": {
     "P0": 3,
-    "P1": 13,
-    "P2": 9,
+    "P1": 5,
+    "P2": 16,
     "P3": 0
    }
   },
@@ -451,7 +449,6 @@
    "evidence": "tests/aga_hinged_door_test.c, tests/test_world_doors.py, tests/test_doors.py.",
    "missing": "The bar counter flaps swing up on their own hinge by their script since v0.0.70, seen in play since v0.0.70-dev2; other gates, trapdoors and hatches do not move. A lock opens for its key, a lockpick or an Open spell (since v0.0.70: a Touch spell on the door in reach, a Target spell's bolt on the door it reaches), checked by tests and not yet seen in play.",
    "bugs": [
-    "ARRIVAL-CEILING-28",
     "ARRIVAL-CHECK-EMPTY-65",
     "ARRIVAL-LONG-FRAME-DEV6-59",
     "CHIM-DOOR-TERRAIN-COARSE-54",
@@ -482,15 +479,14 @@
     "ROOM-ARRIVAL-FLOODED-ON-ROOF-67",
     "ROOM-ARRIVAL-STAND-NO-SPOT-67",
     "SERVER-FRAME-ARRIVAL-33",
-    "SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72",
-    "VIEW-AUTOCENTER-29"
+    "SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72"
    ],
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 3,
-    "P2": 3,
-    "P3": 0
+    "P1": 0,
+    "P2": 5,
+    "P3": 1
    }
   },
   {
@@ -515,8 +511,8 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 0,
-    "P2": 0,
+    "P1": 1,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -549,10 +545,10 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
-    "P1": 1,
-    "P2": 2,
-    "P3": 0
+    "P0": 0,
+    "P1": 0,
+    "P2": 4,
+    "P3": 1
    }
   },
   {
@@ -583,17 +579,14 @@
     "NIGHT-WINDOWS-LOST-CHIM-36",
     "ROOM-TOWER-OF-DUSK-HOLES-67",
     "SKY-FOG-OFF-BACKGROUND-25",
-    "SKY-MIDNIGHT-29",
     "SKY-REDMOUNTAIN-BLUE-44",
-    "SKY-STAR-TWINKLE-LATE-42",
-    "SKY-STARS-28",
-    "SKY-VISUAL-01"
+    "SKY-STAR-TWINKLE-LATE-42"
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 0,
-    "P2": 1,
+    "P2": 0,
     "P3": 0
    }
   },
@@ -632,7 +625,7 @@
    "todo": {
     "P0": 1,
     "P1": 1,
-    "P2": 2,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -690,8 +683,8 @@
    "measured": {},
    "todo": {
     "P0": 6,
-    "P1": 9,
-    "P2": 11,
+    "P1": 4,
+    "P2": 17,
     "P3": 1
    }
   },
@@ -803,14 +796,13 @@
     "SHOT-STRAY-ACTOR-NO-DAMAGE-70",
     "SOL-COVENTINA-NO-GROUND-CLASS-68",
     "SWEEP-SEYDA-EIGHT-FAIL-59",
-    "UI-ACCEPT-29",
     "VERDICT-IDENTITY-OWN-POSE-BOX-72"
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
-    "P1": 0,
-    "P2": 2,
+    "P0": 3,
+    "P1": 2,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -858,10 +850,10 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 8,
-    "P1": 9,
-    "P2": 18,
-    "P3": 5
+    "P0": 10,
+    "P1": 6,
+    "P2": 21,
+    "P3": 6
    }
   },
   {
@@ -908,6 +900,7 @@
     "DISTRICT-PEOPLE-NOT-PLACED-67",
     "DISTRICT-PLACED-THINGS-NO-ROW-67",
     "DRAUGR-GHOSTS-AFTER-BARROW-72",
+    "DREMORA-SKELETAL-LOST-76",
     "FALL-LANDING-KNOCKDOWN-62",
     "INSPECT-ACTOR-HEALTH-ZERO-67",
     "OUTDOOR-CREATURES-HOME-CELL-67",
@@ -921,9 +914,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 5,
-    "P1": 12,
-    "P2": 5,
+    "P0": 6,
+    "P1": 5,
+    "P2": 12,
     "P3": 0
    }
   },
@@ -944,6 +937,7 @@
    "bugs": [
     "COMPANION-PICK-RMB-33",
     "ESCORT-LEFT-AT-REGION-CROSSING-76",
+    "ESCORT-RUNS-WHERE-ORIGINAL-WALKS-76",
     "FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74",
     "FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76",
     "FOLLOW-FINAL-POINT-MAP-UNITS-76",
@@ -951,15 +945,16 @@
     "FOLLOW-START-SIGHT-FROM-FEET-74",
     "FOLLOWER-ARRIVES-IN-PLAYER-WAY-74",
     "FOLLOWER-FALLS-BEHIND-ON-WALK-74",
+    "FOLLOWER-SPEED-NOT-FROM-STATS-76",
     "FOLLOWERS-OF-FOLLOWERS-LEFT-AT-DOOR-76",
     "NPC-PATH-FLOOD-SEEN-BEFORE-STEP-75"
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
-    "P1": 3,
-    "P2": 3,
-    "P3": 0
+    "P0": 3,
+    "P1": 2,
+    "P2": 7,
+    "P3": 1
    }
   },
   {
@@ -1007,7 +1002,7 @@
    "measured": {},
    "todo": {
     "P0": 4,
-    "P1": 1,
+    "P1": 3,
     "P2": 6,
     "P3": 1
    }
@@ -1043,9 +1038,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 1,
-    "P2": 6,
+    "P2": 4,
     "P3": 1
    }
   },
@@ -1093,9 +1088,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 5,
-    "P1": 9,
-    "P2": 5,
+    "P0": 6,
+    "P1": 7,
+    "P2": 7,
     "P3": 1
    }
   },
@@ -1139,7 +1134,7 @@
     "P0": 2,
     "P1": 3,
     "P2": 5,
-    "P3": 4
+    "P3": 6
    }
   },
   {
@@ -1190,14 +1185,16 @@
     "STAIR-ORIGIN-IN-TERRAIN-24",
     "STAIRS-MOLAG-ACCESS-38",
     "STEP-MOVEMENT-OPENMW-RULES-48",
+    "TERRAIN-WALKABLE-BELOW-LAND-76",
     "TREE-COLLISION-ON-PATHGRID-70",
+    "WALK-SLOWER-VIEW-TILTED-76",
     "WORLD-SLOPE-STUCK-38"
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
-    "P1": 8,
-    "P2": 7,
+    "P0": 6,
+    "P1": 3,
+    "P2": 14,
     "P3": 0
    }
   },
@@ -1227,8 +1224,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 2,
+    "P1": 0,
+    "P2": 5,
     "P3": 0
    }
   },
@@ -1289,8 +1286,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 2,
+    "P2": 1,
     "P3": 2
    }
   },
@@ -1316,11 +1313,13 @@
     "POWER-COOLDOWN-NOT-SAVED-66",
     "RECORDER-PLAYBACK-SAVE-NO-FOLDER-61",
     "SAVE-ACTOR-BLOCK-OVERFLOW-59",
+    "SAVE-CONTENT-ID-OMITS-SCRIPT-TABLE-76",
     "SAVE-EFFECTS-BLOCK-SIZE-61",
     "SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72",
     "SAVE-EXPORT-FAILURE-ACCEPTED-65",
     "SAVE-LAVA-DEATH-LOOP-38",
     "SAVE-LOAD-ACTOR-ROWS-GROW-75",
+    "SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76",
     "SAVE-PACKAGES-LOAD-READS-64-75",
     "SAVE-REFUSED-VALUE-RANGE-NIBANI-75",
     "SAVE-SCRIPT-ROW-HINT-ONLY-65",
@@ -1332,7 +1331,7 @@
    "todo": {
     "P0": 3,
     "P1": 2,
-    "P2": 6,
+    "P2": 9,
     "P3": 0
    }
   },
@@ -1388,7 +1387,6 @@
     "COMBAT-MUSIC-AIR-SWING-35",
     "COMBAT-MUSIC-NEVER-ENDS-65",
     "COMBAT-MUSIC-PLAYGROUND-SILENT-69",
-    "COMBAT-MUSIC-STUCK-64",
     "COMBAT-NO-AGGRO-SHOWN-51",
     "COMBAT-NO-CONDITION-33",
     "COMBAT-NODICE-READOUT-40",
@@ -1420,7 +1418,6 @@
     "FIRST-PERSON-WEAPON-SETS-MISSING-54",
     "GODMODE-COMBAT-DAMAGE-61",
     "GUARDS-FIGHT-EACH-OTHER-65",
-    "HAND-PUNCH-TRANSITION-29",
     "HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74",
     "HELD-ITEM-TABLE-FULL-69",
     "HELD-WEAPON-WRONG-MODEL-62",
@@ -1442,9 +1439,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
-    "P1": 7,
-    "P2": 10,
+    "P0": 4,
+    "P1": 3,
+    "P2": 16,
     "P3": 4
    }
   },
@@ -1483,9 +1480,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
-    "P1": 5,
-    "P2": 1,
+    "P0": 2,
+    "P1": 2,
+    "P2": 5,
     "P3": 1
    }
   },
@@ -1518,8 +1515,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 2,
-    "P2": 2,
+    "P1": 0,
+    "P2": 5,
     "P3": 0
    }
   },
@@ -1545,8 +1542,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 0,
-    "P2": 1,
+    "P1": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -1598,16 +1595,17 @@
     "RACE-RESIST-NOT-ON-SPELL-DAMAGE-64",
     "SPELL-ABSORPTION-NOT-IN-ENGINE-72",
     "SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72",
+    "SPELL-DOT-KILL-NOT-PLAYERS-76",
     "SPELL-HIT-CHECKERBOARD-73",
     "TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74",
     "TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74"
    ],
    "measured": {},
    "todo": {
-    "P0": 4,
-    "P1": 10,
-    "P2": 12,
-    "P3": 0
+    "P0": 6,
+    "P1": 4,
+    "P2": 25,
+    "P3": 3
    }
   },
   {
@@ -1636,9 +1634,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
-    "P1": 2,
-    "P2": 3,
+    "P0": 1,
+    "P1": 0,
+    "P2": 6,
     "P3": 0
    }
   },
@@ -1687,10 +1685,10 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
-    "P1": 0,
-    "P2": 0,
-    "P3": 0
+    "P0": 1,
+    "P1": 1,
+    "P2": 2,
+    "P3": 1
    }
   },
   {
@@ -1770,7 +1768,7 @@
    "todo": {
     "P0": 3,
     "P1": 6,
-    "P2": 10,
+    "P2": 13,
     "P3": 0
    }
   },
@@ -1792,14 +1790,15 @@
    "bugs": [
     "AIM-BOX-NO-WEIGHT-VALUE-72",
     "CARRY-CAPACITY-DROPS-GODMODE-72",
-    "ENCUMBRANCE-INCOMPLETE-61"
+    "ENCUMBRANCE-INCOMPLETE-61",
+    "FOCUS-BOX-ZERO-WEIGHT-VALUE-SHOWN-76"
    ],
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 3,
-    "P2": 1,
-    "P3": 0
+    "P1": 1,
+    "P2": 3,
+    "P3": 1
    }
   },
   {
@@ -1836,8 +1835,8 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 1,
-    "P2": 0,
+    "P1": 2,
+    "P2": 1,
     "P3": 2
    }
   },
@@ -1875,9 +1874,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
-    "P1": 0,
-    "P2": 2,
+    "P0": 6,
+    "P1": 1,
+    "P2": 0,
     "P3": 0
    }
   },
@@ -1956,8 +1955,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 6,
-    "P2": 7,
+    "P1": 3,
+    "P2": 11,
     "P3": 0
    }
   },
@@ -1986,8 +1985,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 3,
-    "P2": 3,
+    "P1": 2,
+    "P2": 4,
     "P3": 0
    }
   },
@@ -2016,14 +2015,13 @@
     "JOURNAL-QUEST-ENTRIES-NOT-SEEN-67",
     "JOURNAL-TOPIC-LETTER-INDEX-68",
     "JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75",
-    "JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67",
-    "MAP-FOCUS-DRAG-29"
+    "JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67"
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 3,
     "P1": 2,
-    "P2": 2,
+    "P2": 4,
     "P3": 0
    }
   },
@@ -2051,7 +2049,7 @@
    "todo": {
     "P0": 0,
     "P1": 1,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -2079,7 +2077,7 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 0,
+    "P1": 1,
     "P2": 0,
     "P3": 0
    }
@@ -2101,18 +2099,15 @@
    "bugs": [
     "AMBIENT-SOUND-READ-IN-FRAME-68",
     "AUDIO-03",
-    "AUDIO-APPEARANCE-29",
-    "AUDIO-CLOCK-29",
     "AUDIO-DMA-CLOCK-DRIFT-35",
-    "AUDIO-ENTER-29",
     "AUDIO-LOAD-29",
     "AUDIO-LOGO-31",
     "AUDIO-MAGIC-STOPS-SPEECH-54",
     "AUDIO-MISSING-SOURCES-32",
-    "AUDIO-NEWGAME-30",
     "AUDIO-STOP-CHANNEL-RANGE-39",
     "BOOK-JOURNAL-SOUNDS-SILENT-73",
     "BOOK-OPEN-SOUND-SILENT-73",
+    "CARRIED-LIGHT-SOUND-SILENT-76",
     "CLIP-AUDIO-UNDERRUN-BUSY-HOST-70",
     "CRASH-ANCESTRAL-TOMB-AUDIO-LOOP-65",
     "CUSTOM-OST-SLOT-53",
@@ -2130,13 +2125,14 @@
     "SCRIPT-LOOP-SOUND-DISABLED-OBJECT-61",
     "SOUND-LOST-IN-LONG-FRAME-73",
     "SOUND-MARKERS-SILENT-48",
-    "STEP-CUTS-BODY-CHANNEL-SOUNDS-70"
+    "STEP-CUTS-BODY-CHANNEL-SOUNDS-70",
+    "THROWN-NEXT-DRAW-SOUND-SILENT-76"
    ],
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 2,
-    "P2": 4,
+    "P1": 1,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -2158,13 +2154,13 @@
     "FOCUS-REACH-ITEM-ORIGIN-58",
     "FONT-TTF-COVERAGE-32",
     "HUD-DEBUG-STRIP-OVER-BOXES-42",
+    "HUD-EFFECT-ICONS-AT-ACTION-ROW-76",
     "HUD-NOTIFY-OVERLAP-31",
     "HUD-STATS-29",
     "HUD-STRIP-TEXTS-OVERDRAWN-72",
     "HUD-TEXTS-OVERLAP-67",
     "HUD-WEAPON-BOX-FIST-WITH-PICK-75",
     "LOCK-STATUS-LINE-OVERLAPS-PLACE-LINE-75",
-    "MAP-RIGHT-DRAG-29",
     "MSGBOX-NO-CURSOR-62",
     "NOCLIP-BOB-DEFAULT-42",
     "NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70",
@@ -2180,7 +2176,7 @@
    "todo": {
     "P0": 1,
     "P1": 4,
-    "P2": 6,
+    "P2": 10,
     "P3": 0
    }
   },
@@ -2209,18 +2205,18 @@
     "MENU-TITLE-AFTER-CONSOLE-START-68",
     "RENDER-FOG-PASS-COST-33",
     "SMOKE-START-ENTER-MENU-52",
+    "TITLE-MENU-CREDITS-MISSING-76",
     "TP-MENU-LABEL-CUT-63",
     "UI-NO-SHARED-LAYOUT-67",
     "UI-OK-BUTTON-THIN-FRAME-67",
-    "UI-OPTIONS-WRAP-29",
     "VIEW-PITCH-CENTER-29"
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
-    "P1": 4,
-    "P2": 4,
-    "P3": 2
+    "P0": 5,
+    "P1": 0,
+    "P2": 8,
+    "P3": 3
    }
   },
   {
@@ -2242,15 +2238,13 @@
     "INTERIOR-MAP-SPLIT-INTO-GRID-75",
     "MAP-CHANGE-TOLD-BY-MODEL-SLOT-68",
     "MAP-LOCAL-ROOM-PLAN-CHIM-ROOMS-68",
-    "MAP-SPOTS-28",
-    "MAP-VIEW-SWITCH-28",
-    "MODAL-WORLD-29"
+    "MAP-SPOTS-28"
    ],
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 3,
-    "P2": 1,
+    "P1": 1,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -2295,8 +2289,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 1,
-    "P2": 3,
+    "P1": 0,
+    "P2": 4,
     "P3": 0
    }
   },
@@ -2321,6 +2315,39 @@
     "REPAIR-ROW-CONDITION-POINT-LOST-73"
    ],
    "measured": {},
+   "todo": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 4,
+    "P3": 0
+   }
+  },
+  {
+   "key": "sound-parity",
+   "area": "systems",
+   "name": "Every sound the original plays, event by event",
+   "state": "partial",
+   "way": [
+    "original",
+    "openmw"
+   ],
+   "source": {
+    "tracker": "sound-parity",
+    "ref": "events"
+   },
+   "evidence": "409 of the 779 event rows in the game play in the code (77 more are outside the game or unused, 20 relays are not counted); the sound table, docs/SOUND_PARITY.md",
+   "missing": "253 play in part and 117 not yet; what plays is asked for in the code and not yet heard in play event by event.",
+   "bugs": [],
+   "measured": {
+    "events": 856,
+    "in_game": 779,
+    "plays": 409,
+    "partly": 253,
+    "missing": 117,
+    "outside": 30,
+    "unused": 47,
+    "relays": 20
+   },
    "todo": {
     "P0": 0,
     "P1": 0,
@@ -2387,8 +2414,10 @@
     "MWSCRIPT-AUDIO-FIRST-48",
     "MWSCRIPT-CAST-PARTIAL-68",
     "MWSCRIPT-CASTPENALTY-SIGN-74",
+    "MWSCRIPT-CELLCHANGED-ATTACH-OUTSIDE-MAP-CHANGE-76",
     "MWSCRIPT-CELLCHANGED-ON-LOAD-75",
     "MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68",
+    "MWSCRIPT-CELLCHANGED-PCADD-FIRST-RUN-76",
     "MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76",
     "MWSCRIPT-CELLCHANGED-VOLATILE-54",
     "MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68",
@@ -2398,7 +2427,6 @@
     "MWSCRIPT-FATIGUE-KNOCKOUT-FIGHT-ONLY-68",
     "MWSCRIPT-FORCED-STANCE-ACTORS-68",
     "MWSCRIPT-FORCEGREETING-TALK-RULES-68",
-    "MWSCRIPT-FORCERUN-ACTOR-NO-RUN-69",
     "MWSCRIPT-GETPOS-OTHER-PLACE-ZERO-69",
     "MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72",
     "MWSCRIPT-INERT-SEEN-62",
@@ -2411,6 +2439,7 @@
     "MWSCRIPT-MOVER-TURN-WRONG-AXIS-70",
     "MWSCRIPT-NPC-STATS-SKIP-FIGHT-68",
     "MWSCRIPT-OLD-CONFIG-OFF-57",
+    "MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76",
     "MWSCRIPT-ONESHOT-SLOTS-LEAK-54",
     "MWSCRIPT-ONPCHITME-NEVER-SET-68",
     "MWSCRIPT-PACKAGE-DONE-UNWIRED-69",
@@ -2453,10 +2482,10 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
-    "P1": 10,
-    "P2": 10,
-    "P3": 3
+    "P0": 1,
+    "P1": 5,
+    "P2": 21,
+    "P3": 6
    }
   },
   {
@@ -2582,13 +2611,13 @@
     "tracker": "mwscript",
     "ref": "effects"
    },
-   "evidence": "171 of the 259 functions the scripts call have the original's whole effect, 84 a part of it, 4 none yet; 9 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
-   "missing": "84 functions with a part of their effect and 4 with none; most are read from the source, not yet seen in play.",
+   "evidence": "174 of the 259 functions the scripts call have the original's whole effect, 82 a part of it, 3 none yet; 9 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
+   "missing": "82 functions with a part of their effect and 3 with none; most are read from the source, not yet seen in play.",
    "bugs": [],
    "measured": {
-    "full": 171,
-    "part": 84,
-    "none": 4,
+    "full": 174,
+    "part": 82,
+    "none": 3,
     "functions": 259,
     "in_play": 9
    },
@@ -2680,8 +2709,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -2739,8 +2768,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 3,
-    "P2": 1,
+    "P1": 1,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -2766,8 +2795,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -2821,8 +2850,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -2931,7 +2960,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -3017,8 +3046,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 1,
+    "P1": 0,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -3045,7 +3074,7 @@
    "todo": {
     "P0": 0,
     "P1": 2,
-    "P2": 0,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -3290,9 +3319,9 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 0,
-    "P2": 0,
-    "P3": 0
+    "P1": 1,
+    "P2": 1,
+    "P3": 1
    }
   },
   {
@@ -3320,7 +3349,7 @@
    "todo": {
     "P0": 1,
     "P1": 0,
-    "P2": 4,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -3348,7 +3377,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -3428,8 +3457,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 2,
-    "P2": 0,
+    "P1": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -3455,7 +3484,7 @@
    "todo": {
     "P0": 1,
     "P1": 0,
-    "P2": 2,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -3482,7 +3511,7 @@
     "placed": 3696
    },
    "todo": {
-    "P0": 0,
+    "P0": 4,
     "P1": 1,
     "P2": 3,
     "P3": 0
@@ -3511,8 +3540,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -3537,8 +3566,8 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 0,
-    "P2": 1,
+    "P1": 1,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -3564,9 +3593,9 @@
     "repair": 6
    },
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 0,
-    "P2": 1,
+    "P2": 0,
     "P3": 0
    }
   },
@@ -3589,8 +3618,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 1,
+    "P1": 0,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -3616,7 +3645,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -3667,10 +3696,10 @@
     "stages": 366
    },
    "todo": {
-    "P0": 6,
-    "P1": 6,
-    "P2": 3,
-    "P3": 2
+    "P0": 15,
+    "P1": 9,
+    "P2": 5,
+    "P3": 4
    }
   },
   {
@@ -4158,51 +4187,51 @@
   }
  ],
  "todo_measured": {
-  "date": "2026-12-11",
-  "live": 1150,
-  "placed": 524,
+  "date": "2026-12-25",
+  "live": 1564,
+  "placed": 665,
   "outside": {
    "builder": {
-    "P0": 19,
-    "P1": 68,
-    "P2": 71,
-    "P3": 26
+    "P0": 30,
+    "P1": 21,
+    "P2": 152,
+    "P3": 31
    },
    "tooling": {
-    "P0": 49,
-    "P1": 98,
-    "P2": 86,
-    "P3": 38
+    "P0": 83,
+    "P1": 69,
+    "P2": 273,
+    "P3": 49
    },
    "docs": {
-    "P0": 2,
-    "P1": 20,
-    "P2": 9,
-    "P3": 0
+    "P0": 1,
+    "P1": 6,
+    "P2": 19,
+    "P3": 9
    },
    "release": {
     "P0": 12,
-    "P1": 25,
-    "P2": 24,
-    "P3": 0
+    "P1": 20,
+    "P2": 31,
+    "P3": 6
    },
    "performance": {
-    "P0": 9,
-    "P1": 18,
-    "P2": 18,
-    "P3": 7
+    "P0": 14,
+    "P1": 12,
+    "P2": 31,
+    "P3": 6
    },
    "platform": {
-    "P0": 3,
-    "P1": 4,
-    "P2": 12,
-    "P3": 0
+    "P0": 2,
+    "P1": 1,
+    "P2": 15,
+    "P3": 1
    },
    "extras": {
     "P0": 0,
     "P1": 2,
-    "P2": 5,
-    "P3": 1
+    "P2": 3,
+    "P3": 0
    }
   }
  },

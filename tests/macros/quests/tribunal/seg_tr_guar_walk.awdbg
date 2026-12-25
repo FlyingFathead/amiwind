@@ -1,0 +1,42 @@
+#% macro 1
+#% what: In Godsreach: over the path grid from the Craftsmen's Hall's door to its point 79, then straight to the landing before The Winged Guar's door, a fight on the way first, never a teleport
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri896f24c5df interior tribunal cell "Mournhold, Godsreach" local 247.0 -106.0 55.3 facing 0 tilt 0 object "the path grid's point 79"
+#% place: map ri896f24c5df interior tribunal cell "Mournhold, Godsreach" local 259.4 -149.8 79.6 facing 0 tilt 0 object "the landing before The Winged Guar's door"
+#% expect: map ri896f24c5df; health > 0
+#% budget: 700
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: legs 2 and 3 of the guarroad stage of quests/tribunal/from_db_gear_sold_to_light_armor_trained.
+# Godsreach's grid (161 points) has a main part of 155 that joins the Craftsmen's Hall's door's arrival (its point 127)
+# to point 79 (map local 247.0 -106.0 55.3); The Winged Guar's door (reference 20840, local 275.0 -187.0 100.6) has as
+# nearest points a part of four of its own, not joined to it. So leg 2 is the walk over the grid to point 79 (dbg goto
+# point ... walk path) and leg 3 the straight walk (no path) from there to the landing where that door puts a player
+# coming out (The Winged Guar's door 8804's DODT: local 259.4 -149.8 79.6), within the use's reach of the door; each a
+# fight on the way first, up to four tries. Not checked in play.
+echo ladder guarroad: leg 2 of 4, over Godsreach's path grid from the Craftsmen's Hall's door to its point 79
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point 247 -106 55 walk path
+waitfor line "goto: done" timeout 300
+end
+echo ladder guarroad: leg 3 of 4, from the grid's point 79 straight to the landing before The Winged Guar's door, where no grid joins them
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point 259 -150 80 walk
+waitfor line "goto: done" timeout 300
+end
+assert map ri896f24c5df
+assert health > 0

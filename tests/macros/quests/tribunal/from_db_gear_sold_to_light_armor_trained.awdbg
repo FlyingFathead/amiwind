@@ -1,0 +1,56 @@
+#% macro 1
+#% what: From the save db_gear_sold: on foot from the Craftsmen's Hall to The Winged Guar, five lessons of Light Armor paid to Bakh gro-Sham on his Training page, the purse and the clock read around each
+#% title: Light Armor trained for gold
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, AUTODIAL-NO-SERVICE-ROW-STEP-76
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save db_gear_sold from quests/tribunal/from_hideout_jumps_to_db_gear_sold
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local 19.8 355.3 -25.3 facing 188 tilt 0 ref 25691 object "bols indalen"
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local -0.1 -36.3 0.0 facing 180 tilt 0 ref 25695 object In_MH_door_01
+#% place: map ri896f24c5df interior tribunal cell "Mournhold, Godsreach" local -0.4 -398.4 86.1 facing 0 tilt 0 object "the arrival by the Craftsmen's Hall's door"
+#% place: map ri896f24c5df interior tribunal cell "Mournhold, Godsreach" local 247.0 -106.0 55.3 facing 0 tilt 0 object "the path grid's point 79"
+#% place: map ri896f24c5df interior tribunal cell "Mournhold, Godsreach" local 259.4 -149.8 79.6 facing 0 tilt 0 object "the landing before The Winged Guar's door"
+#% place: map ri896f24c5df interior tribunal cell "Mournhold, Godsreach" local 275.0 -187.0 100.6 facing 155 tilt 0 ref 20840 object EX_MH_door_02
+#% place: map ria425e8ab52 interior tribunal cell "Mournhold, The Winged Guar" local -120.0 -43.5 -89.3 facing 0 tilt 0 ref 18048 object "bakh gro-sham"
+#% expect: map ria425e8ab52; journal TR_DBHunt = 1; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% saves: light_armor_trained
+#% end
+# STORYLINE-SMOKE-STACK-73 (v0.0.76): the played levelling block's third rung, paid training with the gold of the second
+# (the coordinator's order: a paid-training rung on the route with the Training page's row picked by its name, the
+# trainer, the skill, the price as the original charges it against the gold, and the hours passing). It starts from
+# the save db_gear_sold that quests/tribunal/from_hideout_jumps_to_db_gear_sold leaves by Bols Indalen in Godsreach's
+# Craftsmen's Hall, TR_DBHunt 1, level 9. What the master says (Tribunal.esm): Bakh gro-Sham, an Orc "agent" of no
+# faction in The Winged Guar (reference 18048, autocalculated at level 35: Light Armor 86, Mercantile 71, Personality
+# 100), offers Training only; Light Armor, a minor skill of the preset character and the skill of the armour he wears,
+# is among the three he teaches. The way: the hall's door out to Godsreach (reference 25695); Godsreach's grid from that
+# door's arrival to its point 79, the nearest of the grid's main part to The Winged Guar's door (the door's own nearest
+# points are a part of their own); the straight walk from point 79 to the landing where The Winged Guar's door puts a
+# player coming out (its DODT); that door (20840), whose arrival the room's one grid joins to Bakh. Each lesson
+# (quests/tribunal/seg_tr_lesson) opens his conversation by the use key, reads the purse and the clock, picks the
+# Training row and then the Light Armor row by its name (dbg autodialogue guided service:training row:light_armor),
+# and reads both again: the original charges iTrainingMod 10 times the player's base skill through the trainer's
+# barter offer (OpenMW trainingwindow.cpp; 15 gold a point of base toward the preset character's terms), passes two
+# hours and ends the conversation. Then the purse and the skill kept over the waypoint save light_armor_trained. Never
+# the gym, the console's sets or a given thing. Not checked in play: the straight walk up to the landing, a Service
+# Refusal at his disposition toward the player (40), and the player's base Light Armor at the save (the price follows
+# it; the rate assumes the preset character's Mercantile 5, Luck 40 and Personality 30 at full fatigue, which the
+# block's level-ups and sales leave as they are).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+call quests/tribunal/seg_from_db_gear_sold
+call quests/main/seg_door_leg guarroad 1 4 4219999 ri896f24c5df "the Craftsmen's Hall's door out to Godsreach, reference 25695"
+call quests/tribunal/seg_tr_guar_walk
+call quests/main/seg_door_leg guarroad 4 4 4215144 ria425e8ab52 "Godsreach's door into The Winged Guar, reference 20840"
+call quests/tribunal/seg_tr_lesson 1 5
+call quests/tribunal/seg_tr_lesson 2 5
+call quests/tribunal/seg_tr_lesson 3 5
+call quests/tribunal/seg_tr_lesson 4 5
+call quests/tribunal/seg_tr_lesson 5 5
+call quests/tribunal/seg_kept_light_armor
+call quests/main/seg_end

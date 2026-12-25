@@ -229,20 +229,33 @@ class ResidentKey(unittest.TestCase):
             self.assertIn({'nested_keys': label}, build_cache.OLDER_UNIT_KEY_FORMS)
 
     def test_the_stored_residents_are_found_while_their_code_is_the_same(self):
+        """Among the keys the resident cache looks a unit up under (prepare_area.open_residents:
+        unit_store.bake_keyed_cache, the older key forms and the LEGACY_SOURCES row of the key): the dev3 line's, the
+        v0.0.76-dev2 build's and the v0.0.73-dev6 builds'."""
+        import prepare_area
+        import unit_store
         scripts = [(str(ROOT / p), f) for p, f in RESIDENT]
         if pass_cache.source_digest(*scripts) != NEW_RESIDENT_KEY:
             self.skipTest('the code a resident runs changed since the recorded builds: their residents are made again')
-        previous = pass_cache.previous_digests(*scripts)
-        self.assertIn(DEV2_RESIDENT_KEY, previous)
-        self.assertIn(DEV6_RESIDENT_KEY, previous)
+        looked_up = pass_cache.previous_digests(*scripts) + unit_store.legacy_sources(prepare_area.RESIDENT_UNIT,
+                                                                                      NEW_RESIDENT_KEY)
+        self.assertIn(DEV3_RESIDENT_KEY, looked_up)
+        self.assertIn(DEV2_RESIDENT_KEY, looked_up)
+        self.assertIn(DEV6_RESIDENT_KEY, looked_up)
 
 
 # The resident unit key (the two workers' digests) with the nested code left out, and the keys stored residents carry
 # (from the builds' provenance records): the v0.0.76-dev2 build's, and the v0.0.73-dev6 builds' (reused by v0.0.76-dev1).
-# The key as the dev3 line has it since the unit-key merge of v0.0.76-keycut (ce5836ffe6: unit keys on the engine files
-# their readers read); worked out in place on the line at 6d5e894f50, where both stored keys are still among its
-# previous digests, so no resident is made again.
-NEW_RESIDENT_KEY = '20e0249463c764ba258c33a0e209f09cc31dd0763e98da5ab73acae72ecb1927'
+# The dev3 line's key since the unit-key merge of v0.0.76-keycut (ce5836ffe6: unit keys on the engine files their
+# readers read) was 20e0249463c7 (worked out in place on the line at 6d5e894f50, where both stored keys were among its
+# previous digests). The reduction memo (ecf193dd5e, RESIDENT-BAKE-VIVEC-COST-59) moved it to b9dfc21985b7 and added
+# the unit_store LEGACY_SOURCES row from it to the dev3 key and the keys that key looked up (54 residents compared byte
+# for byte). The dev4 line's room roof rows (b8e782474, 735c35fbb) moved it to 2c0e931f5994 through the room roof
+# table, which no resident reads: it counts as its fixed value since build_cache CONSTANT_NAMED_TABLES
+# (RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76), so the key is b9dfc21985b7 again (worked out in the container on the
+# v0.0.76-reskey branch from the dev4 line head e6c7e1d3e5), and its row finds every stored key below.
+NEW_RESIDENT_KEY = 'b9dfc21985b72ba40303e77e463a6c1036b3c97c3911bdf479dfce2d55e3b558'
+DEV3_RESIDENT_KEY = '20e0249463c764ba258c33a0e209f09cc31dd0763e98da5ab73acae72ecb1927'
 DEV2_RESIDENT_KEY = 'f03dbaa9f39c08d1937ac73afde15c9f457c834baed0ef34b6c32dd1416e1e43'
 DEV6_RESIDENT_KEY = 'b31fe106d276657ac8a6e5ba924b4861c832d43246bbf5168bda068fc67050d3'
 NEW_BUILD_RESIDENT = '17c03ede296059c839d93fe8f0aa82fc8684b8f49de264895246af6c449b57c9'

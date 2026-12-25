@@ -1,5 +1,5 @@
 #% macro 1
-#% what: Vevrana Aryon's boat back to Ebonheart by her Travel service: the conversation's Travel row, then the travel menu's own row, fare, hours, fade and arrival by the docks
+#% what: Vevrana Aryon's boat back to Ebonheart by her Travel service: the conversation's Travel row, then the travel menu's own row, fare, hours, fade and arrival, the gold read before and after, by the docks
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75
@@ -24,6 +24,10 @@ dbg logtofile r32-boat
 assert screen dialogue
 assert journal A2_4_Milo_hola_go = 1
 assert item gold_001 >= 1219
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the purse read before the ride, with her window still open from the talk
+# before (a count read in an open conversation, as seg_dren_vote reads it after the bribe), and after the
+# arrival: the ladder's spec gold judges the fare by the gold itself
+player->getitemcount gold_001
 dbg autodialogue guided service:travel
 waitfor line "Autodialogue: done" timeout 120
 waitfor line "Autodialogue: done: OK" timeout 1
@@ -35,6 +39,7 @@ dbg travel ride 1
 waitfor line "travel: ride: done: " timeout 10
 waitfor loaded timeout 300
 waitfor map vivec_city timeout 300
+player->getitemcount gold_001
 dbg screenshot arrived
 dbg time
 assert health > 0

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Status | Closed, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 6 October 2026, in v0.0.29-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-rc1 (46 releases); the last look: first noticed, 6 October 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 23 December 2026 at 23:24 UTC, in v0.0.76-dev3; outdated, what it was about was replaced or removed |
 | Where | Census Office characters under room lighting |
 | Map | not recorded |
 | Coordinates | not recorded |
@@ -68,6 +68,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [LIGHT-ENTITIES-UNWIRED-33](LIGHT-ENTITIES-UNWIRED-33.md): Morrowind lights are never turned into Quake light entities, so the light compiler bakes nothing
 - LIGHT-EXTERIOR-JUMP-29 (no report page): Brightness discontinuity at the reported Seyda Neen shack
 - [LIGHT-FALLOFF-31](LIGHT-FALLOFF-31.md): Interior lights stop dead at their radius
+- [LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76](LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76.md): Indoor lights that flicker or pulse are drawn steady; outdoor lamps use one radius and flicker by their kind instead of their own record
 - LIGHT-GRADIENT-29 (no report page): Unsigned light gradients overflow during surface interpolation
 - [LIGHT-NEGATIVE-31](LIGHT-NEGATIVE-31.md): Negative (darkening) lights bake as bright white light
 - [LIGHT-OFF-31](LIGHT-OFF-31.md): Lights flagged Off by default would bake as lit

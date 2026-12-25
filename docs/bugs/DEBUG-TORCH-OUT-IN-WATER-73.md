@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 December 2026, in v0.0.73-dev2 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28), 10 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.73-dev2 (3 releases); the last look: first noticed, 10 December 2026. Its last fix step: shipped, v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28), 10 December 2026. |
 | Filed | By the developer, on 10 December 2026 at 08:29 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
 | Where | the player's left hand, in any water deep enough to swim |

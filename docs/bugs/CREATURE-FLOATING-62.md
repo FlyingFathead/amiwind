@@ -19,6 +19,8 @@
 | Severity | medium: a creature hangs in the air instead of standing on the ground |
 | Family | Object placement and in-game geometry (`placement-geometry`) |
 | Feature | Creatures (`creatures`) |
+| Fix commit | `c89196cb` |
+| Planning item | `CREATURE-FLOATING-62` |
 | Playtest version | v0.0.62-dev1 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format unknown |
@@ -26,6 +28,24 @@
 | Platform or emulator | the delivered v0.0.62-dev1 dev image (playtest) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.63-dev1 (c89196cb) | 2026-12-24 | gate 9842 | the item that carried the fix is finished |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-07: reported in v0.0.62-dev1
+- 2026-12-24: fixed in source: a gated commit, v0.0.63-dev1 (c89196cb); gate 9842: the item that carried the fix is finished
+- 2026-12-24: fixed in v0.0.63 (c89196c)
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

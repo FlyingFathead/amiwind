@@ -52,6 +52,28 @@
    "master": "Tribunal.esm"
   },
   {
+   "ref": 10315,
+   "cell": "Old Mournhold: Manor District",
+   "position": [
+    2594.2,
+    5559.9,
+    -669.9
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 10316,
+   "cell": "Old Mournhold: Manor District",
+   "position": [
+    6173.3,
+    1311.9,
+    510.4
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
    "ref": 10650,
    "cell": "Ald-ruhn, Dravasa Andrethi's House",
    "position": [
@@ -61,6 +83,17 @@
    ],
    "from": "placed",
    "master": "Morrowind.esm"
+  },
+  {
+   "ref": 10779,
+   "cell": "Old Mournhold: Moril Manor, North Building",
+   "position": [
+    -528.6,
+    2446.9,
+    41.3
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
   },
   {
    "ref": 10809,
@@ -206,12 +239,100 @@
    "master": "Tribunal.esm"
   },
   {
+   "ref": 18048,
+   "cell": "Mournhold, The Winged Guar",
+   "position": [
+    -480.0,
+    -174.0,
+    -357.1
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 18050,
+   "cell": "Old Mournhold: Moril Manor, North Building",
+   "position": [
+    2.6,
+    3202.7,
+    -19.4
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 20839,
+   "cell": "Mournhold, Godsreach",
+   "position": [
+    -1.5,
+    -1759.2,
+    432.4
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 20840,
+   "cell": "Mournhold, Godsreach",
+   "position": [
+    1100.1,
+    -748.1,
+    402.5
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
    "ref": 20967,
    "cell": "Mournhold, Royal Palace: Basement",
    "position": [
     512.0,
     512.0,
     -128.1
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 24400,
+   "cell": "Mournhold, Plaza Brindisi Dorom",
+   "position": [
+    -3170.3,
+    1725.0,
+    322.6
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 24561,
+   "cell": "Old Mournhold: Manor District",
+   "position": [
+    3134.6,
+    383.3,
+    792.3
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 24562,
+   "cell": "Old Mournhold: Manor District",
+   "position": [
+    3001.7,
+    217.8,
+    789.5
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 24792,
+   "cell": "Old Mournhold: Manor District",
+   "position": [
+    4141.6,
+    3765.6,
+    -724.2
    ],
    "from": "placed",
    "master": "Tribunal.esm"
@@ -228,12 +349,56 @@
    "master": "Tribunal.esm"
   },
   {
+   "ref": 25107,
+   "cell": "Mournhold, Great Bazaar",
+   "position": [
+    -538.9,
+    -2662.3,
+    436.1
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 25557,
+   "cell": "Old Mournhold: Bazaar Sewers",
+   "position": [
+    2750.0,
+    -2237.7,
+    -448.7
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
    "ref": 25593,
    "cell": "Mournhold, Royal Palace: Reception Area",
    "position": [
     -248.8,
     750.3,
     -103.3
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 25691,
+   "cell": "Mournhold, Craftsmen's Hall",
+   "position": [
+    79.0,
+    1421.3,
+    -101.2
+   ],
+   "from": "placed",
+   "master": "Tribunal.esm"
+  },
+  {
+   "ref": 25695,
+   "cell": "Mournhold, Craftsmen's Hall",
+   "position": [
+    -0.4,
+    -145.2,
+    0.0
    ],
    "from": "placed",
    "master": "Tribunal.esm"
@@ -393,6 +558,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 67611,
+   "cell": "Balmora, Guild of Fighters",
+   "position": [
+    872.9,
+    -32.7,
+    -109.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 67614,
    "cell": "Balmora, Guild of Fighters",
    "position": [
@@ -437,12 +613,34 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 67619,
+   "cell": "Balmora, Guild of Mages",
+   "position": [
+    -12.8,
+    -1056.8,
+    -734.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 67621,
    "cell": "Balmora, Guild of Mages",
    "position": [
     -549.6,
     -73.2,
     13.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67640,
+   "cell": "Balmora, Hlaalu Council Manor",
+   "position": [
+    50.4,
+    -166.0,
+    9.7
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -718,6 +916,17 @@
     519.5,
     708.8,
     267.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 119636,
+   "cell": "Seyda Neen, Census and Excise Office",
+   "position": [
+    242.3,
+    -111.1,
+    211.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1680,6 +1889,39 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 217045,
+   "cell": "Vivec, Canon Offices",
+   "position": [
+    64.0,
+    128.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 217046,
+   "cell": "Vivec, Canon Offices",
+   "position": [
+    448.0,
+    -384.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 217047,
+   "cell": "Vivec, Canon Offices",
+   "position": [
+    -576.0,
+    -384.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 217856,
    "cell": "Vivec, Black Shalk Cornerclub",
    "position": [
@@ -2263,6 +2505,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 263844,
+   "cell": "Sadrith Mora, Tel Naga Great Hall",
+   "position": [
+    -1.2,
+    -456.8,
+    490.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 268765,
    "cell": "Abernanit",
    "position": [
@@ -2279,6 +2532,17 @@
    "position": [
     448.0,
     -2304.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 270626,
+   "cell": "Sadrith Mora, Dirty Muriel's Cornerclub",
+   "position": [
+    -312.0,
+    113.4,
     128.0
    ],
    "from": "placed",
@@ -2632,6 +2896,39 @@
     4096.0,
     2432.0,
     15744.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 276697,
+   "cell": "Aidanat Camp, Abassel's Yurt",
+   "position": [
+    -4.1,
+    162.5,
+    -102.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 276698,
+   "cell": "Aidanat Camp, Abassel's Yurt",
+   "position": [
+    100.8,
+    -6.2,
+    -88.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 276699,
+   "cell": "Aidanat Camp, Abassel's Yurt",
+   "position": [
+    0.0,
+    0.0,
+    0.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -3715,6 +4012,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 377941,
+   "cell": "Sadrith Mora, Dirty Muriel's Cornerclub",
+   "position": [
+    -256.5,
+    -276.2,
+    139.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 379836,
    "cell": "Ilunibi, Blackened Heart",
    "position": [
@@ -4364,6 +4672,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 470833,
+   "cell": "Sadrith Mora, Tel Naga Great Hall",
+   "position": [
+    776.0,
+    776.0,
+    144.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 471813,
    "cell": "Dagoth Ur, Lower Facility",
    "position": [
@@ -4469,6 +4788,39 @@
     5312.0,
     6464.0,
     12672.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482713,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    5312.0,
+    2624.0,
+    12928.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482714,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    5696.0,
+    2112.0,
+    12928.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482715,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    4672.0,
+    2112.0,
+    12928.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"

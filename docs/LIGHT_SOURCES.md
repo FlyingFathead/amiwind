@@ -1,10 +1,25 @@
 # Light sources: Morrowind lights mapped onto Quake's light machinery
 
-_Last updated with AmiWind v0.0.73 (9 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [The census](#the-census)
+- [Per cell, not per world](#per-cell-not-per-world)
+- [Styles](#styles)
+- [Cost on the Amiga](#cost-on-the-amiga)
+- [Plan](#plan)
+- [From the masters into the image](#from-the-masters-into-the-image)
+- [Lights that can be taken and held (v0.0.61)](#lights-that-can-be-taken-and-held-v0061)
+
+<!-- contents end -->
 
 Status: the census and the mapping were done on 7 October 2026 and the converters were wired in v0.0.31, when the
-original street lamps, lanterns, wall torches and fires began to light Balmora and Seyda Neen at night. The section
-at the end covers the lights that can be taken and held (v0.0.61).
+original street lamps, lanterns, wall torches and fires began to light Balmora and Seyda Neen at night. How the lights
+of the masters reach the image today, and the census that checks every one of them against a build, is in
+[From the masters into the image](#from-the-masters-into-the-image) (v0.0.76). The section at the end covers the lights
+that can be taken and held (v0.0.61).
 
 AmiWind runs on AmiQuake, so light sources are handled the way Quake handles
 them, not with a new engine feature:
@@ -103,6 +118,41 @@ Related: [LIGHT-FALLOFF-31](bugs/LIGHT-FALLOFF-31.md),
 [EMISSIVE-UNSHIPPED-31](bugs/EMISSIVE-UNSHIPPED-31.md),
 [NIGHT-RUST-31](bugs/NIGHT-RUST-31.md),
 [LANTERNS_AND_TORCH_LIGHTING.md](history/superseded/LANTERNS_AND_TORCH_LIGHTING.md).
+
+## From the masters into the image
+
+Since the rooms and the world moved to CHIM, a placed light reaches the image by one of two routes, and neither is a
+Quake light entity:
+
+- **Indoors: the room light bake.** The room stage writes every placed light of the cell (its radius, colour and flags,
+  the cell's ambient and sunlight, and a lava pool's glow lights) into the room's scenery index
+  (`tools/interior_lighting.py` `cell_lighting`, `tools/prepare_area.py` `build_room`, `tools/chim_room_batches.py`).
+  The CHIM interiors stage then bakes one light level and one tint per placed object from them
+  (`tools/chim/interior.py`), stored in the placed record's existing flags, so a light costs no bytes at run time. The
+  bake skips a light that is off by default. It holds no animation: a light that flickers or pulses gives one fixed
+  level. A darkener is added as light ([LIGHT-NEGATIVE-31](bugs/LIGHT-NEGATIVE-31.md)).
+- **Outdoors: the night lamp table.** `tools/light_sources.py` writes every light of the exterior cells into
+  `world/lamps.awl`: 20 bytes a row with its position, radius, kind and colour class. The engine lights the nearest ones
+  at night as dynamic lights (`engine/aga/src/aw_lamps.c`: 2 at once by default, at most 4), each with the torch radius
+  whatever its own, and flickering by its kind: torches, fires and candles flicker, the rest burn steady. The table
+  holds no darkener, and it reads the exterior cells of the masters only, so the Mournhold districts, which the build
+  presents as exterior cells, are not in it
+  ([DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72](bugs/DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72.md)).
+- **Carried lights** are separate: the lights people carry are their own dynamic lights (2 a frame by default, at most
+  5), beside the player's torch, out of the same 32 slots ([TORCH.md](TORCH.md)).
+
+`tools/light_census.py` checks every placed light of the three masters against a finished build: the room's bake input
+or the lamp table, the radius, the colour and the flags, with what the engine then makes of it, the homes at night and
+the memory a light costs. It writes `lights.json` and `LIGHTS.md`, appends one line per run to a run ledger, and with
+`--tracker` writes `docs/light-sources.json`, the newest run's counts, from which `tools/complete_game.py` draws a Light
+sources row of the road to a complete game ([ROADMAP.md](ROADMAP.md)) when that file is present. Its first run, on
+v0.0.76-dev2: 21,758 placed lights,
+21,497 carried, 152 off in the original, 97 missing (80 in the Mournhold districts and 17 in one cave whose room was
+given no lights by an older rule, now removed), 12 darkeners outdoors left out, and no light with another radius,
+colour or flags than the original.
+
+    python3 tools/light_census.py --data-files DIR --run RUN --out lights.json --md LIGHTS.md \
+        [--tracker docs/light-sources.json]
 
 ## Lights that can be taken and held (v0.0.61)
 

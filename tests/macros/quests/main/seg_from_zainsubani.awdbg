@@ -19,6 +19,7 @@
 echo ladder start: from the waypoint save zainsubani in the Ald Skar Inn, Hassour Zainsubani's notes carried
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map ri62eedf6bdd
 assert journal A1_V_VivecInformants = 50
 assert journal A1_11_ZainsubaniInformant = 50

@@ -29,6 +29,10 @@
 # player's health read after each fight (player->gethealth); anyone still fighting is fought again, and he is read
 # dead. A fight that is lost ends the run by its death handler, with the health read before it. His death moves no
 # index: Kaushad's Nerevarine reads it (Dead calvario 1). The large chest beside him (reference 410209, trapped) is left.
+# QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: once he is read dead, his own body read from the console (the game's own
+# GetItemCount on him: his record's things, dead or alive, aw_mwhost.c host_item): his script Vampire_Berne's OnDeath
+# adds one Vampire Dust (AddItem "ingred_vampire_dust_01" 1) to a record that carries none; and the player's own kill
+# of him is read from the death kind's line (dbg events death, Event: Killed by the player), on since the rung's start.
 echo ladder calvario: the vampire Calvario walked to and fought to his death in Nerano Ancestral Tomb, reference 408181
 dbg logtofile r54-calvario
 assert map ri8f655b76e0
@@ -60,6 +64,7 @@ player->gethealth
 dbg pos
 end
 waitfor dead "calvario" timeout 30
+calvario->getitemcount ingred_vampire_dust_01
 dbg screenshot dead
 player->gethealth
 assert health > 0

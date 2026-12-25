@@ -1,0 +1,59 @@
+#% macro 1
+#% what: From the save sharn_errand: Fleabite bought on Estirdalin's Spells page in the Balmora Guild of Mages by the row step, the price paid to her, the spell the player's after it and not before
+#% title: Estirdalin's Fleabite
+#% feature: dialogue
+#% register: none
+#% todo: AUTODIAL-NO-SERVICE-ROW-STEP-76
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save sharn_errand from quests/main/from_sharn_orders_to_sharn_errand
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -3.2 -264.2 -183.6 facing 206 tilt 0 ref 67619 object "estirdalin"
+#% expect: loaded; map bmmages; journal A1_4_MuzgobInformant = 12; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# AUTODIAL-NO-SERVICE-ROW-STEP-76: a spell bought from a real spell merchant of the main quest's way by the row step,
+# from a known save. The waypoint save sharn_errand (quests/main/from_sharn_orders_to_sharn_errand: its quicksave in the
+# Balmora Guild of Mages, after Sharn gra-Muzgob's errand) is loaded by the harness before the script runs
+# (tests/macros/README.md, "Running one"); the player stands in the guild with her. Nothing is given and nothing is
+# set: the gold is the save's, earned on the main quest's way.
+# THE MERCHANT (Morrowind.esm): Estirdalin, reference 67619, of the Mages Guild at rank 1, services Spells; placed in
+# "Balmora, Guild of Mages" at -12.8 -1056.8 -734.4 with the rotation 0 0 3.6 (the place row: divided by 4, as the
+# guild's other place rows; her own facing, 3.6 radians from north, in the master, not a camera's). The guild's
+# Service Refusal answers for a player outside the guild filter on a speaker of rank 5 and up, so she serves the
+# preset character.
+# THE ROW: Fleabite (SPEL fleabite: cost 1, autocalculated, not a starting spell), base price 10 (fSpellValueMult 10),
+# through her barter offer in play. The waypoint saves are the preset character's (a Nord Barbarian under the
+# Charioteer, engine/aga/src/aw_character.c AW_CharacterHors); its starting spells are the masters' starting spells
+# its class's skills can cast (aw_cast_rules.c, OpenMW autocalcspell.cpp), so Fleabite is not among them and her page
+# lists it (OpenMW 0.53 spellbuyingwindow.cpp 129: a spell the player knows is left off).
+# THE READING: the step's own verdict (dbg autodialogue guided service:spells row:fleabite): the Spells row, then the
+# Fleabite row of the page picked by its name, pressed only when the window's hover names it; its OK line passes only
+# with the row's price paid by the player AND taken into her gold, the spell not the player's before and the player's
+# after (spellbuyingwindow.cpp 180-197); anything else is WRONG OUTCOME with the numbers and the spell's id. Then Back
+# and Goodbye. Around it, read apart from the window's record: the purse (player->getitemcount gold_001, down by the
+# row's price), the spell (player->getspell fleabite, 0 before and 1 after) and the place (dbg pos: the map, the room,
+# the XYZ, the facing and the tilt), and the game's screen back after the conversation closed.
+echo spells: Fleabite bought on Estirdalin's Spells page, reference 67619, Balmora Guild of Mages
+dbg events on dialogue item
+waitfor loaded timeout 300
+assert map bmmages
+assert journal A1_4_MuzgobInformant = 12
+assert health > 0
+waitfor alive "estirdalin" timeout 30
+dbg interact ref 67619 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg pos
+player->getitemcount gold_001
+player->getspell fleabite
+dbg autodialogue guided service:spells row:fleabite row:back goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+player->getitemcount gold_001
+player->getspell fleabite
+waitfor screen game timeout 30
+dbg pos
+assert map bmmages
+assert health > 0

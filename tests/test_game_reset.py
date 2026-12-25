@@ -159,7 +159,11 @@ class CensusTypeAmiwind(unittest.TestCase):
         self.assertIn('near_actor(6)<25 && aw_opening_activate', block)
         self.assertIn('aw_story.census==0 && aw_story.stage>=AW_STAGE_CLASS && aw_story.stage<AW_STAGE_PAPERS', block)
         self.assertIn('aw_story.census=10;', block)
-        self.assertIn('clerk->v.angles[1]=Q_atan2(', block)
+        # STANDING-NPC-RAPID-SHAKE-73: he is turned to the player only past the facing's dead band, never set back
+        # to the exact bearing each frame against his greeting's whole-degree turn
+        self.assertIn('float want=Q_atan2(p->v.origin[1]-clerk->v.origin[1],p->v.origin[0]-clerk->v.origin[0])', block)
+        self.assertIn('if(off>CLERK_FACING || off<-CLERK_FACING)clerk->v.angles[1]=want;', block)
+        self.assertIn('#define CLERK_FACING 2.0f', opening)
         # the hold: census 10 is inside AW_OpeningLocked's census range, and the review's end sets -1
         self.assertIn('return aw_story.census>=10 && aw_story.census<=17;', opening)
         self.assertIn('show_papers();aw_story.census=-1;', opening)

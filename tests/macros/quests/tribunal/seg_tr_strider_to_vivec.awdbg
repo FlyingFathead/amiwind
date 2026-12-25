@@ -18,7 +18,7 @@
 # game's quests/main/seg_strider_to_vivec plays them from Caius's house: leg 1 out of The Razor Hole by its door
 # (reference 56457, to the street of cell -3,-2), leg 2 across Balmora over the town's path grid to the caravaner Selvil
 # Sareloth (reference 270749, cell -3,-3), fought back on the way; then his Travel row to Vivec chosen in his window and
-# ridden from his travel menu, the fare paid (the master: AI travel record DODT 32206.9 -72222.4 1004.6, Vivec, cell
+# ridden from his travel menu, the fare paid (the master: travel record DODT 32206.9 -72222.4 1004.6, Vivec, cell
 # 3,-9, on the Vivec town map), the gold read before and after. No teleport.
 call quests/main/seg_door_leg portroad 1 2 56457 balmora "the door out of The Razor Hole, reference 56457"
 echo ladder portroad: leg 2 of 2, across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3

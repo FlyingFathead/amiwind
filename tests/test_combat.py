@@ -456,8 +456,9 @@ class CombatSourceContractTests(unittest.TestCase):
         shot = combat[combat.index('static void shot_swing'):combat.index('static void shots_update')]
         self.assertEqual(shot.count('AW_CombatShotSwing('), 1)
         self.assertIn('victim->block_off=1', shot)
-        self.assertIn('shot_swing(&s->f,chop,s->e,1,&you,p,strength,&before,&out);', shot)
-        self.assertIn('shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);', shot)
+        # ACTOR-WEAPON-ALWAYS-ORDINARY-69: an actor's shot is judged by its own launcher and round (-1: shot_normal)
+        self.assertIn('shot_swing(&s->f,chop,s->e,-1,&you,p,strength,&before,&out);', shot)
+        self.assertIn('shot_swing(&s->f,chop,s->e,-1,&v->f,v->e,strength,&before,&out);', shot)
         self.assertIn('shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);', shot)
 
     def test_right_mouse_button_default_bind(self):

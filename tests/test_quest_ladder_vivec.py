@@ -18,12 +18,12 @@ import test_quest_ladder as tql  # noqa: E402
 import test_quest_ladder_hlaalu as tqh  # noqa: E402
 import test_quest_ladder_zainab as tqz  # noqa: E402
 from test_quest_ladder import (BEHIND, CURIO, GOLD_FLOORS, MERCHANT_GOLD, PLACES, ROOMS, ROOT, SARYONI, STATED, TRADERS,
-                               VIVEC_PLAN, WARES, a2_4, chain_lines, gold_floor, judge, ladder_chain, ledger, ql,
-                               saved_gold, script_lines, stage_trades)  # noqa: E402
+                               VIVEC_PLAN, WARES, a2_4, chain_lines, gold_floor, judge, keep_gold, ladder_chain, ledger,
+                               ql, saved_gold, script_lines, stage_trades)  # noqa: E402
 from test_quest_ladder_hlaalu import CURIO_MANOR, HLAALU_PLAZA, CurioVoteRun, shortcuts  # noqa: E402
 
 
-SARYONI_STEPS = 455   # tools/macro_library.py expands it to that many steps (each until's body once)
+SARYONI_STEPS = 457   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 71's places (Morrowind.esm; the room maps the build's room table gives, tools/quest_ladder.py room_map; Vivec's
 # exterior local its global over 4 less its map's origin 8192 -23040; the rooms' places the master's position over 4):
 # Curio Manor's door up to the Hlaalu Plaza (to 529.4 544.4 108.4 there), the Plaza's north canton door out to cell
@@ -81,12 +81,8 @@ MEETVIVEC_30 = ('Archcanon Saryoni has suggested that the Temple\'s policy conce
                 'his quarters, the other to a locked entrance to Lord Vivec\'s palace. He says the Ordinators are not '
                 'under his control, and asks that I avoid them. Lord Vivec is expecting me, and perhaps I shouldn\'t keep '
                 'him waiting.')
-# the two global scripts' journals (SCPT All_Hortator, All_Nerevarine: no message box, no other line)
-ALL_HORTATOR_50 = ('I have been named Hortator of all three Great Houses, Redoran, Hlaalu, and Telvanni. Of the Seven '
-                   'Visions of Seven Trials of the Incarnate, I have now fulfilled the Fourth Trial.')
-ALL_NEREVARINE_50 = ('I have been named Nerevarine by all four tribes of the Vvardenfell Ashlanders -- Urshilaku, '
-                     'Ahemmusa, Zainab, and Erabenimsun. Of the Seven Visions of Seven Trials of the Incarnate, I have '
-                     'now fulfilled the Fifth Trial.')
+# the two global scripts' journals (SCPT All_Hortator, All_Nerevarine), as rung 70's model plays the first
+ALL_HORTATOR_50, ALL_NEREVARINE_50 = tqh.ALL_HORTATOR_50, tqh.ALL_NEREVARINE_50
 # Danso Indules's meet the archcanon (5), goodbye; the Ordinator's your plan (20), goodbye; Saryoni's Temple's doctrine
 # (its Continue row, then the meeting's Choice rows), "Yes, I will meet with Vivec" (the two keys, 30), goodbye (the
 # model's INFO numbers)
@@ -452,7 +448,7 @@ class SaryoniKeysTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/saryoni_keys.aws', 'Game restored: Hors.'])
 
 
-VIVEC_STEPS = 172   # tools/macro_library.py expands rung 72 to that many steps (each until's body once)
+VIVEC_STEPS = 176   # tools/macro_library.py expands rung 72 to that many steps (each until's body once)
 # rung 72's places (Morrowind.esm): the archcanon's door to the High Fane's hall (hinged, lock 45, owner tholer saryoni,
 # key key_archcanon_private), the Fane's door out to the Temple canton (to 33463.0 -99650.9 1141.2, cell 4,-13), the
 # Palace of Vivec's door (cell 4,-14; lock 100, key key_vivec_secret, trap trap_shock00; to 11.8 -485.2 -304.2 inside)
@@ -597,7 +593,9 @@ class VivecPlanTests(unittest.TestCase):
         self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg fly', 'dbg travel walk',
                                                                                       'dbg tp', 'coc ', 'coe '))
                           or t.endswith((' fly', ' auto path', ' tp path'))])
-        self.assertEqual([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)], [])
+        # one gold check, at the keep: the floor rung 73's start asks (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76, keep_gold)
+        self.assertEqual([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)],
+                         ['assert item gold_001 >= %d' % keep_gold(VIVEC_PLAN)])
         self.assertEqual(dict(ledger(VIVEC_PLAN))[VIVEC_PLAN], [])
         # the trap read until the walk leaves the door in focus, the health read on both sides of the use
         i = texts.index('until line ", trapped: trap_shock00" tries 4')
@@ -816,16 +814,21 @@ class ScriptJournalTests(unittest.TestCase):
     """The two global scripts' journal lines (All_Hortator after rung 70's Hlaalu Hortator, All_Nerevarine after rung
     59's Erabenimsun Nerevarine; the coordinator's decision of 2026-12-20): the ladder's verdict looks for each stage's
     own journal line only (tools/quest_ladder.py journal_rungs), so a line no stage asks for fails no rung, and rungs 59
-    and 70 keep their expected journals as they are. Held here: each rung's model run with the script's line after its
-    stage's own passes with the same result line as without it."""
+    and 70 keep their expected journals as they are. Held here: rung 59's model run with the script's line after its
+    stage's own passes with the same result line as without it; rung 70's keep reads B8_All_Hortator over the save rung
+    71 starts from (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76), so its model plays the line after the belt, and a run without it stops at that keep by
+    name, never at rung 71's start."""
 
-    def test_the_all_hortator_line_after_curios_vote_fails_no_rung(self):
+    def test_the_all_hortator_line_after_curios_vote_is_read_at_its_keep(self):
         t = tqh.CURIO_TALKS
-        talks = t[:2] + ((t[2][0], t[2][1], list(t[2][2]) + a2_4('B8_All_Hortator', 50, ALL_HORTATOR_50)),) + t[3:]
+        line = a2_4('B8_All_Hortator', 50, ALL_HORTATOR_50)
+        self.assertEqual(list(t[2][2])[-len(line):], line)
+        talks = t[:2] + ((t[2][0], t[2][1], list(t[2][2])[:-len(line)]),) + t[3:]
         case = tqh.CurioVoteTests()
-        plain, scripted = judge(case.run_curio())[1], judge(case.run_curio(talks=talks))[1]
+        plain, unscripted = judge(case.run_curio())[1], judge(case.run_curio(talks=talks))[1]
         self.assertTrue(plain.startswith('QUEST RESULT PASS'), plain)
-        self.assertEqual(scripted, plain)
+        self.assertTrue(unscripted.startswith('QUEST RESULT FAIL evidence step ') and
+                        '(stage curiokept): step failed: assert journal B8_All_Hortator >= 50 ' in unscripted, unscripted)
 
     def test_the_all_nerevarine_line_after_han_ammus_naming_fails_no_rung(self):
         t = tqz.HAN_TALKS

@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -43,6 +44,38 @@ BURN_REPORT_ENV = 'AMIWIND_TEST_BURN_REPORT'
 
 def burn_stage(n, seconds):
     return [sys.executable, '-c', BURN, str(n), str(seconds)]
+
+
+def schedstat(path):
+    """(seconds on a CPU, seconds waited for a CPU) of the task of the /proc schedstat file PATH; (0, 0) where the file
+    or its counts are missing (no run-queue counts: the wall time is then taken as it is)."""
+    try:
+        ran, waited = Path(path).read_text().split()[:2]
+        return int(ran) / 1e9, int(waited) / 1e9
+    except (OSError, ValueError):
+        return 0.0, 0.0
+
+
+WRAPPER_TRIES = 5    # runs of each, best taken
+
+
+def unqueued_run(command):
+    """(wall, wall less the waits for a CPU, the process's own CPU) of one run of COMMAND, started and waited for by
+    this thread. Taken out, once each and never two waits of the same moment: the started process's waits (its
+    schedstat, read while it is a zombie, before it is reaped; they run from its start in the spawn) and this thread's
+    waits from the spawn's return to the process's end (its wake-up). A child of that process (the wrapper's stage)
+    keeps its own waits in the result: an error that only ever makes the run look slower. What is left is what the
+    run takes on an idle machine: CPU time and any sleep or block."""
+    own = '/proc/thread-self/schedstat'
+    start = time.monotonic()
+    process = subprocess.Popen(command)
+    _, before = schedstat(own)
+    os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT)
+    _, after = schedstat(own)
+    wall = time.monotonic() - start
+    ran, waited = schedstat(f'/proc/{process.pid}/schedstat')
+    assert process.wait() == 0, command
+    return wall, wall - waited - (after - before), ran
 
 
 def stage(name, start, wall, deps=(), jobs=1, cpu=None, **extra):
@@ -242,19 +275,28 @@ class MeasuredStageTests(unittest.TestCase):
         self.assertLessEqual(overhead['sampler_io_cpu_seconds'], overhead['sampler_cpu_seconds'])
 
     def test_wrapper_costs_little_wall_time(self):
+        """The wrapper adds under 0.5 s of wall time to a stage: a stage that does nothing run through it against the
+        same stage run alone, in turn, best of WRAPPER_TRIES each. Each run's wall time is taken without the time its
+        processes waited for a CPU (unqueued_run; TEST-BUILD-PROFILE-WRAPPER-TIMING-UNDER-LOAD-76: on a busy machine
+        that wait, not the wrapper, filled the bound), so a busy machine gives the verdict an idle one gives. What is
+        left is the wrapper's CPU time and any sleep or block in it: either one over the bound still fails. The
+        stage's own waits inside the wrapper stay in (the stage does almost nothing, so they are short): load can only
+        make the wrapper look slower, never faster. A kernel without the run-queue counts gives the plain wall time
+        (stricter, never a skip)."""
         with tempfile.TemporaryDirectory() as temp:
-            command = [sys.executable, '-c', 'pass']
-            def timed(cmd):
-                best = 9.0
-                for _ in range(3):
-                    start = time.monotonic()
-                    subprocess.run(cmd, check=True)
-                    best = min(best, time.monotonic() - start)
-                return best
-            plain = timed(command)
-            wrapped = timed([sys.executable, str(ROOT / 'tools/build_profile.py'), '_stage',
-                             str(Path(temp) / 's.json'), str(Path(temp) / 's.jsonl'), '--', *command])
-            print(f'\n[wrapper overhead] plain {plain * 1000:.0f} ms, wrapped {wrapped * 1000:.0f} ms', file=sys.stderr)
+            nothing = shutil.which('true')
+            stage = [nothing] if nothing else [sys.executable, '-c', 'pass']
+            wrapper = [sys.executable, str(ROOT / 'tools/build_profile.py'), '_stage', str(Path(temp) / 's.json'),
+                       str(Path(temp) / 's.jsonl'), '--', *stage]
+            runs = {'plain': [], 'wrapped': []}
+            for _ in range(WRAPPER_TRIES):        # taken in turn: a stall of the whole machine meets both
+                runs['plain'].append(unqueued_run(stage))
+                runs['wrapped'].append(unqueued_run(wrapper))
+            best = {name: [min(row[i] for row in found) for i in range(3)] for name, found in runs.items()}
+            (plain_wall, plain, plain_cpu), (wrapped_wall, wrapped, wrapped_cpu) = best['plain'], best['wrapped']
+            print(f'\n[wrapper overhead] plain {plain * 1000:.0f} ms, wrapped {wrapped * 1000:.0f} ms without the '
+                  f'waits for a CPU (own CPU {plain_cpu * 1000:.0f} / {wrapped_cpu * 1000:.0f} ms, wall '
+                  f'{plain_wall * 1000:.0f} / {wrapped_wall * 1000:.0f} ms)', file=sys.stderr)
             self.assertLess(wrapped - plain, 0.5)
             stats = json.loads((Path(temp) / 's.json').read_text())
             self.assertEqual(stats['returncode'], 0)

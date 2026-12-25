@@ -448,6 +448,14 @@ float AW_InteractReachNow(int being,int open_way,float own,float extra);
  * a rung that never walked to it read as played. */
 int AW_InteractRangeWords(int assisted,float distance,float reach,const char *what,unsigned long reference,char *out,
                           int size);
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75 (v0.0.76): the words a blocked walk's end adds when the link it could not pass
+ * is held by one who is not fighting and still stood in the way after the waits and the ways round it (aw_interact.c
+ * held_note): "held by a person who is not fighting and stays in the way: WHO (reference R), standing at local X Y Z,
+ * still there after N waits; the walk does not pass there" (CREATURE 1: "a creature that is not fighting"; WHO NULL or
+ * "": "someone"; REFERENCE 0: "no reference"; AT NULL: "standing at a place not measured"; AT in the scene's units, cut
+ * toward zero as the place words are). The length written, cut to SIZE, never past it. */
+int AW_InteractHeldWords(const char *who,int creature,unsigned long reference,const float at[3],int waits,char *out,
+                         int size);
 /* A walk stopped short with something in the line from the eye to the aim point (a doorway's frame, a counter's edge):
  * the target is used from where the player stands, as a player presses the use key there, when the walk's VERDICT is
  * AW_IX_STALLED (never TOO_LONG), DISTANCE (from the eye to where the line to the aim point enters its box, the walk's

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
-| Last checked | 25 October 2026, in v0.0.51-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.51-dev3 (24 releases); the last look: first noticed, 25 October 2026. |
+| Status | Open, since 25 October 2026, in v0.0.51-dev3 |
+| Last checked | 23 December 2026 23:24 UTC, in v0.0.76-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev3. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | tools/build_cache.py apply_stage (output cutoff) and tools/build_parallel.py DEPENDENCIES |
@@ -26,11 +26,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-25 | v0.0.51 | filed | - | - | - | - | a build check | - |
+| 2026-10-25 | v0.0.51-dev3 | noticed | 2026_10_25_v0.0.51-dev3_dev3_f700a7bd | - | - | - | build | - |
+| 2026-12-24 01:24 +0200 | v0.0.76-dev3 | seen again | 2026_12_23_v0.0.76-dev3_full-v0.0.76-dev3-try2_fedc02b | - | - | - | build | Seen in the v0.0.76-dev3 build: two new font files from the book reader stage made the actor method bake run again, although that bake takes only the palette and the resident lists from the opening scene. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-25: reported in v0.0.51-dev3
+- 2026-12-24 01:24 +0200: seen again in v0.0.76-dev3: Seen in the v0.0.76-dev3 build: two new font files from the book reader stage made the actor method bake run again, although that bake takes only the palette and the resident lists from the opening scene.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.51 (25 October 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 25 October 2026](#status-25-october-2026)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -208,6 +228,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [MESH-TABLE-SECOND-LAYER-REKEY-67](MESH-TABLE-SECOND-LAYER-REKEY-67.md): A row of a second expansion in a measured mesh table would re-key every unit recorded with the first expansion's rows
 - [MWAD-WALK-ORDER-35](MWAD-WALK-ORDER-35.md): Input check results depend on directory listing order
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
+- [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit

@@ -58,6 +58,13 @@ land's open land or its rooms) is computed: it reads partial, with those entries
 missing, while an open register entry names it (or one of its parts) in its feature field, and plays again once they
 close; so a measure after the register changes keeps it in step (6 December 2026).
 
+THE LIGHT SOURCES ROW (LIGHT-SOURCE-PARITY-SWEEP-76, 24 December 2026): docs/light-sources.json holds the light source
+census's figures of the newest run, written by tools/light_census.py --tracker (never by hand). When that file is in
+the tree, measure draws the worlds row "light-sources" from it (light_record), a row its tracker computes like the
+progress rows, whose parts (children) are the effects that keep it partial; without the file there is no such row. A
+row of the "lights" tracker is refused by the schema of a release before v0.0.76 (its tracker list and its records are
+closed), which tests/test_feature_moves.py Compat holds this tree's data to.
+
 The five areas: the worlds (every space of the three masters, the progress tracker), the game systems (the game
 parity tracker, docs/GAME_FEATURES.md), the scripts (the MWScript tracker), the interactive things (the interaction
 classes of the game data, counted on 28 November 2026) and the quests (the journal quests of the masters). A state is
@@ -86,8 +93,18 @@ GAME_FEATURES = ROOT / 'docs' / 'game-features.json'
 MWSCRIPT = ROOT / 'docs' / 'mwscript-features.json'
 EFFECTS = ROOT / 'config' / 'mwscript-effects.json'
 PROGRESS = ROOT / 'docs' / 'chim' / 'progress-state.json'
-MOVES = ROOT / 'docs' / 'feature-moves.json'
+# the light source census's figures of the newest run (tools/light_census.py --tracker; LIGHT-SOURCE-PARITY-SWEEP-76)
+LIGHTS = ROOT / 'docs' / 'light-sources.json'
+LIGHTS_SCHEMA = 'amiwind-light-sources-1'
+LIGHTS_KEY = 'light-sources'
+MOVES =ROOT / 'docs' / 'feature-moves.json'
 MOVES_SCHEMA = ROOT / 'docs' / 'feature-moves.schema.json'
+# THE SOUND PARITY ROW (SFX-ALL-MAPPED-73, v0.0.76): the figures of the sound table's event rows, one per call site
+# of OpenMW's code that plays a sound and per record use outside it (tools/sound_parity.py tracker writes them, never
+# by hand; docs/SOUND_PARITY.md). The row "sound-parity" of the game systems is drawn from them only while the file
+# is in the tree: the readers know the tracker before the data holds its row (expand, then contract).
+SOUNDS = ROOT / 'docs' / 'sound-parity-figures.json'
+SOUNDS_SCHEMA = 'amiwind-sound-parity-1'
 README = ROOT / 'README.md'
 NOTES = ROOT / 'docs' / 'releases' / 'notes'
 README_BLOCKS = ('README-WORKS', 'README-NEXT', 'README-VERSION')
@@ -103,7 +120,8 @@ STAGE_LABEL = {'missing': 'missing', 'built': 'built', 'tested': 'checked by tes
                'plays': 'plays as the original'}
 MOVE_KINDS = ('start', 'forward', 'regression')
 ROLES = ('maintainer', 'developer', 'worker', 'build-check', 'tester')
-COMPUTED = ('progress', 'mwscript')          # trackers whose rows' state is computed from counts, never written by a move
+COMPUTED = ('progress', 'mwscript', 'lights', 'sound-parity')   # trackers whose rows' state is computed from counts,
+#                                                                 never written by a move
 # the evidence a forward move to each stage carries (the move to plays carries the parts it checked)
 STAGE_EVIDENCE = {'built': 'the commit and the passed gate that built it (--commit, --gate)',
                   'tested': 'the test that checks it (--test tests/...)',
@@ -878,7 +896,81 @@ def tracker_records(bugs=None, doc=None, gf=None):
         missing=sentence(('%d do not run yet; ' % gaps if gaps else '') + 'their outcomes are not yet checked in play '
                                                                           'answer by answer'),
         bugs=[], measured={'runs': dl.get('runs', 0), 'total': total})
+    if LIGHTS.is_file():
+        out[LIGHTS_KEY] = light_record(json.loads(LIGHTS.read_text(encoding='utf-8')), faults.get(LIGHTS_KEY, []))
+    sounds = sound_parity_record(faults)
+    if sounds:
+        out['sound-parity'] = sounds
     return out
+
+
+def light_record(figures, still=()):
+    """The "Light sources" row of the light census's FIGURES (docs/light-sources.json, the newest run's, written by
+    tools/light_census.py --tracker): every placed light of the three masters against what the image carries. Its
+    state is computed: partial while a light is missing or wrong, an effect stands (a flickering light baked at one
+    level, an outdoor lamp lit with another radius or animated by its kind, a darkener that adds light or is left out)
+    or an open register entry names it (STILL); else not checked in play, since a census never shows it in play."""
+    if figures.get('schema') != LIGHTS_SCHEMA:
+        raise ValueError('%s: schema %r, not %s' % (LIGHTS, figures.get('schema'), LIGHTS_SCHEMA))
+    m = {k: int(v) for k, v in figures['measured'].items()}
+    n = '{:,}'.format
+    miss = []
+    gone = [g for g in figures.get('gaps') or () if g['state'] == 'missing']
+    if m['missing']:
+        miss.append('%s of the %s placed lights are not in the image (%s)' % (
+            n(m['missing']), n(m['placed']), '; '.join('%s %s' % (n(g['count']), g['what']) for g in gone)))
+    if m['wrong']:
+        miss.append('%s carry another radius, colour or flags than the original' % n(m['wrong']))
+    if m['flicker_baked_fixed']:
+        miss.append('%s lights indoors that flicker or pulse are baked at one fixed level' % n(m['flicker_baked_fixed']))
+    if m['lamp_radius_not_used']:
+        miss.append('%s lamps outdoors light at one radius for all, not their own' % n(m['lamp_radius_not_used']))
+    if m['lamp_flicker_by_class']:
+        miss.append('%s lamps outdoors flicker or hold steady by their kind, not by their own flags'
+                    % n(m['lamp_flicker_by_class']))
+    if m['darkeners_as_light'] or m['darkeners_left_out']:
+        miss.append('%s darkeners indoors add light instead of taking it away and %s outdoors are left out' % (
+            n(m['darkeners_as_light']), n(m['darkeners_left_out'])))
+    if still:
+        miss.append(faults_line(list(still)))
+    state = 'partial' if miss else 'not-checked'
+    miss.append('the lights are not yet checked in play place by place')
+    return dict(
+        area='worlds', name='Light sources: every placed light of the three masters', state=state,
+        way=['original', 'amiwind'], source={'tracker': 'lights', 'ref': 'census'},
+        evidence='%s of the %s placed lights of the three masters carried into the image of %s, and %s more off in '
+                 'the original stay off; %s homes counted for their lights at night (the light census, '
+                 'docs/LIGHT_SOURCES.md)'
+                 % (n(m['ours']), n(m['placed']), figures.get('build') or 'the newest build', n(m['off']),
+                    n(m['homes'])),
+        missing=sentence('; '.join(miss)), bugs=list(still), measured=m)
+
+
+def sound_parity_record(faults):
+    """The sound parity row from SOUNDS (None while the file is not in the tree): partial while an event row in the
+    game plays in part or not at all, or an open register entry names the row; else not-checked (the table says the
+    engine asks for every sound, which is not hearing it in play). It never plays as the original from counts."""
+    if not SOUNDS.is_file():
+        return None
+    data = json.loads(SOUNDS.read_text(encoding='utf-8'))
+    if data.get('schema') != SOUNDS_SCHEMA:
+        return None
+    m = {k: int(v) for k, v in data['measured'].items()}
+    still = faults.get('sound-parity', [])
+    n = '{:,}'.format
+    gaps = m['partly'] + m['missing']
+    missing = sentence('; '.join(x for x in (
+        '%s play in part and %s not yet' % (n(m['partly']), n(m['missing'])) if gaps else '',
+        'what plays is asked for in the code and not yet heard in play event by event',
+        faults_line(still) if still else '') if x))
+    return dict(
+        area='systems', name='Every sound the original plays, event by event',
+        state='partial' if gaps or still else 'not-checked', way=['original', 'openmw'],
+        source={'tracker': 'sound-parity', 'ref': 'events'},
+        evidence='%s of the %s event rows in the game play in the code (%s more are outside the game or unused, '
+                 '%s relays are not counted); the sound table, docs/SOUND_PARITY.md'
+                 % (n(m['plays']), n(m['in_game']), n(m['outside'] + m['unused']), n(m['relays'])),
+        missing=missing, bugs=list(still), measured=m)
 
 
 def measure_quests(data_files):
@@ -977,7 +1069,7 @@ def problems(doc, bugs=None, root=ROOT, moves=None, gf=None):
                 out.append('%s: register ID %s is not in docs/bugs/bugs.json' % (k, b))
         if f['state'] != 'plays' and not f['missing'].strip():
             out.append('%s: a feature that does not play as the original says what is missing' % k)
-        if src['tracker'] in ('progress', 'game-features', 'mwscript'):
+        if src['tracker'] in ('progress', 'game-features', 'mwscript', 'lights', 'sound-parity'):
             want = derived.get(k)
             if want is None or want['source'] != src:
                 out.append('%s: source %s:%s names nothing its tracker gives (complete_game.py measure)'

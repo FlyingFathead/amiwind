@@ -19,6 +19,8 @@
 | Severity | medium: a common piece of furniture drawn half empty, in the mines and camps where hammocks stand |
 | Family | Mesh converter geometry (`converter-geometry`) |
 | Feature | Interiors (`interiors`) |
+| Fix commit | `d8b3b75d3` |
+| Planning item | `HAMMOCK-CANVAS-NOT-DRAWN-70` |
 | Regression guard | test `tests/test_chim_fence.py::PlacedOriginNative.test_a_room_placements_see_through_face_is_drawn_where_it_stands` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.70-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -41,6 +43,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | the v0.0.71-dev3 snapshot build | v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) | 2026-12-01 07:11 +0200 | the delivered build's commit 823b45b77 holds the fix commit 7661b2bde (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed by the maintainer | the maintainer | v0.0.72-dev1 (d47fca2) | 2026-12-04 15:20 +0200 | a play session in a Khuul shack | The hammock's woven cloth is drawn between its frame and ropes, seen from above; not perfect, but good enough for the game. |
 | confirmed by the maintainer | the maintainer | v0.0.72-dev1 (d47fca2) | 2026-12-07 | closing record: the play session of 2026-12-01 in the Ulummusa mine and the maintainer's check of 2026-12-04 in a Khuul shack, read against the whole entry | the hammocks show their cloth between the frame and the ropes in the mine and elsewhere; nothing of the entry is left open |
+| fixed in source | a gated commit | v0.0.71-dev3 (d8b3b75d) | 2026-12-24 | gate 14814 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -50,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-01 07:11 +0200: shipped: the v0.0.71-dev3 snapshot build, v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b); the delivered build's commit 823b45b77 holds the fix commit 7661b2bde (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-04 15:20 +0200: confirmed by the maintainer: the maintainer, v0.0.72-dev1 (d47fca2); a play session in a Khuul shack: The hammock's woven cloth is drawn between its frame and ropes, seen from above; not perfect, but good enough for the game.
 - 2026-12-07: confirmed by the maintainer: the maintainer, v0.0.72-dev1 (d47fca2); closing record: the play session of 2026-12-01 in the Ulummusa mine and the maintainer's check of 2026-12-04 in a Khuul shack, read against the whole entry: the hammocks show their cloth between the frame and the ropes in the mine and elsewhere; nothing of the entry is left open
+- 2026-12-24: fixed in source: a gated commit, v0.0.71-dev3 (d8b3b75d); gate 14814: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
@@ -133,6 +137,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [SEAM-STOP-ACCEPTS-THINNED-LIMB-72](SEAM-STOP-ACCEPTS-THINNED-LIMB-72.md): The seam check of the actor model reduction passes a limb pinched to a tenth of its thickness, although another measurement of the same check reports the thinning
 - [SEAM-STOP-ENTRY-BYPASSES-FAIL-72](SEAM-STOP-ENTRY-BYPASSES-FAIL-72.md): A model with an extra-faces entry passes the seam check whatever its geometry, even when the check is set to fail
 - [SEYDA-GROUND-BRIDGES-PONDS-69](SEYDA-GROUND-BRIDGES-PONDS-69.md): The coarse terrain of the town map fills in small ponds and dips around the Bitter Coast town, so some lily pads and roots are hidden
+- [SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76](SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76.md): Some houses and huts of Seyda Neen lack outside windows and other facade details after their models were reduced
 - [SKY-GROUND-28](SKY-GROUND-28.md): Rebuilt LAND faces invisible; clouds scroll too fast
 - [SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72](SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72.md): Outdoor smoke and steam puffs are drawn as opaque blue-grey blobs of one sprite, without the see-through fade of the original and without each emitter's own colour
 - [SOL-GLACIER-ICE-BROWN-SHEER-68](SOL-GLACIER-ICE-BROWN-SHEER-68.md): The Mortrag Glacier's ice draws brown instead of white and shows a sheer vertical drop where the original slopes

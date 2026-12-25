@@ -8,6 +8,7 @@
  * memory while it is shut, no file read in play.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_listbox.h"
 #include "aw_tryalloc.h"
 #include "aw_inventory.h"
@@ -44,6 +45,7 @@ static void chosen(void *ctx,int row){
     have=AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(have<1){
         int given;
+        AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
         AW_TX_CAUSE(("dbg weapon / dbg gear: the list box's choice"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         given=AW_ItemAdd(&aw_state,item.id,1);
         AW_TX_CAUSE_END();

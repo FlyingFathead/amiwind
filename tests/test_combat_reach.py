@@ -63,7 +63,7 @@ def compile_and_run(test):
         native.tree_project_version().generate_native(ROOT / 'VERSION', tmp)
         exe = tmp / 'check'
         sources = [SRC / n for n in ('aw_combat.c', 'aw_combat_rules.c', 'aw_move_rules.c', 'aw_npcpath.c', 'mathlib.c',
-                                     'aw_anim.c', 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c')]
+                                     'aw_anim.c', 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c', 'aw_debuguse.c')]
         cmd = [COMPILER, '-fsanitize=undefined', '-fno-sanitize-recover=all', '-DAW_ANIM_HOST_TEST', '-std=gnu89',
                '-ffunction-sections', '-fdata-sections', '-include', str(ROOT / 'tests/aga_test_files.h'),
                '-Wl,--gc-sections', '-I' + str(tmp), '-I' + str(SRC), '-I' + str(ROOT / 'tests'),

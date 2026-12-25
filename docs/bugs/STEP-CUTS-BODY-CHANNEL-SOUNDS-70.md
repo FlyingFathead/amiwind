@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev4 (5 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev4 (6 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c), 29 November 2026. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
 | Closed | Not closed |
 | Where | Everywhere: the player walking with his footsteps on (load doors, landings, water), every NPC and creature that walks (its landing and drowning) |
@@ -74,6 +74,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [AW-20260929-05](AW-20260929-05.md): Ship waves too quiet
 - [BOOK-JOURNAL-SOUNDS-SILENT-73](BOOK-JOURNAL-SOUNDS-SILENT-73.md): Opening, turning the pages of and closing a book, a scroll or the journal plays no sound
 - [BOOK-OPEN-SOUND-SILENT-73](BOOK-OPEN-SOUND-SILENT-73.md): Opening a book to read it plays no sound, where the original plays its book-opening sound
+- [CARRIED-LIGHT-SOUND-SILENT-76](CARRIED-LIGHT-SOUND-SILENT-76.md): A carried torch or lantern that has a sound plays no sound while it is held, by the player or by a person
 - [CHIM-ROOMS-WATER-SOUND-48](CHIM-ROOMS-WATER-SOUND-48.md): CHIM water rooms have no ambient water sound in their water: room maps got it from their visibility pass
 - [COMBAT-AMBIENT-SPEECH-GATING-38](COMBAT-AMBIENT-SPEECH-GATING-38.md): Ambient greetings and subtitles interrupt combat
 - [COMBAT-MUSIC-AIR-SWING-35](COMBAT-MUSIC-AIR-SWING-35.md): Swinging at the air starts the combat music; it should start only when the player attacks a valid combat target (an NPC or creature)
@@ -123,6 +124,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [SOUND-LOST-IN-LONG-FRAME-73](SOUND-LOST-IN-LONG-FRAME-73.md): A short sound started in a frame that runs long is not heard: the first menu click on the inventory's Weapons tab is silent
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
 - [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
+- [THROWN-NEXT-DRAW-SOUND-SILENT-76](THROWN-NEXT-DRAW-SOUND-SILENT-76.md): Drawing the next thrown weapon (a dart, a star, a throwing knife) into the hand for a throw plays no sound
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water
 - [WEATHER-SOUNDS-MISSING-68](WEATHER-SOUNDS-MISSING-68.md): The weathers have no sounds: no rain, thunderstorm, ash storm, blight storm or blizzard sound plays

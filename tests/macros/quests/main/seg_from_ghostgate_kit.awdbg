@@ -23,6 +23,7 @@ echo ladder start: from the named save ghostgate_kit in the Guild of Mages of Ba
 dbg logtofile r74-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 dbg levelup
 waitfor line ", level progress " timeout 10
 dbg screenshot start

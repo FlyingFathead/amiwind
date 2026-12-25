@@ -38,9 +38,11 @@ static int cyan_pixels,cyan_left,cyan_right,cyan_top,cyan_bottom,button_x,button
 /* nine since INVENTORY-ITEM-INFO-67: the inventory's information key (aw_key_inv_info) */
 /* ten since MAP-VERSION-2-DEFAULT-68: aw_map_version, registered last (map_vars[9]) */
 /* eleven since READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons (map_vars[10]) */
-/* twelve since MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): aw_map_picture, registered last (map_vars[11]) */
-static cvar_t *map_vars[12];static int map_var_count,debug_overlays=1;
-void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<12);v->value=atof(v->string);map_vars[map_var_count++]=v;}
+/* twelve since MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): aw_map_picture (map_vars[11]) */
+/* fourteen since INVENTORY-ITEM-INFO-STYLE2-66: the inventory's style and its close key (aw_inventory_style,
+ * aw_key_inv_close), registered last (map_vars[12], map_vars[13]) */
+static cvar_t *map_vars[14];static int map_var_count,debug_overlays=1;
+void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<14);v->value=atof(v->string);map_vars[map_var_count++]=v;}
 void Cvar_SetValue(char *name,float value){int i;for(i=0;i<map_var_count;i++)if(!strcmp(name,map_vars[i]->name)){map_vars[i]->value=value;return;}assert(0);}
 int AW_DebugOverlaysEnabled(void){return debug_overlays;}
 /* the console's words for the map's commands (MAP-VERSION-2-DEFAULT-68: dbg dbgmap, dbg maptype); 1 word otherwise */
@@ -51,9 +53,10 @@ const char *AW_RegionNameAt(const float *p){region_calls++;return region_overrid
 int AW_MapTeleport(const float *p){int i;for(i=0;i<3;i++)destination[i]=p[i];if(!jump_available)return 0;jumps++;return 1;}
 static void (*map_debug_command)(void),(*map_type_command)(void);
 static void (*inv_rows_command)(void);   /* DBG-WINDOW-TARGETS-73: dbg invrows (aga_inventory_ui_test.c) */
+static void (*inv_command)(void);        /* INVENTORY-HINT-PER-KIND: aw_inventory keys (aga_inventory_ui_test.c) */
 void Cmd_AddCommand(char *name,void (*fn)(void)){if(!strcmp(name,"aw_teleport_map"))teleport_command=fn;else if(!strcmp(name,"aw_worldmap"))map_command=fn;else if(!strcmp(name,"aw_journal"))journal_command=fn;
     else if(!strcmp(name,"aw_map_debug"))map_debug_command=fn;else if(!strcmp(name,"aw_map_type"))map_type_command=fn;
-    else if(!strcmp(name,"aw_inv_rows"))inv_rows_command=fn;}
+    else if(!strcmp(name,"aw_inv_rows"))inv_rows_command=fn;else if(!strcmp(name,"aw_inventory"))inv_command=fn;}
 /* MAP-VERSION-2-DEFAULT-68: the player's cell as aw_hud.c answers (1 outdoors at cell_x,cell_y; 2 a room, cell_room) and
  * the cell's original name as aw_world.c answers (cell_name: NULL none) */
 static int cell_kind;static long cell_x,cell_y;static const char *cell_room="",*cell_name;static int cell_name_calls;
@@ -1771,10 +1774,14 @@ int main(int argc,char **argv){
      * version 1's, the map before it, kept as it was (aw_map_version 1); map_v2_test checks version 2 */
     /* READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons, registered after it, saved; 5 by default since v5 (3 before);
      * the journal tests below are v3's, the layout before it, kept as it was; journal_index_v5_test checks v5 */
-    assert(map_var_count==12 && !strcmp(map_vars[10]->name,"aw_journal_buttons") && !strcmp(map_vars[10]->string,"5") &&
+    assert(map_var_count==14 && !strcmp(map_vars[10]->name,"aw_journal_buttons") && !strcmp(map_vars[10]->string,"5") &&
            map_vars[10]->archive);
     /* MAP-LOCAL-PICTURE: aw_map_picture, the room's picture on the local map by default, saved */
     assert(!strcmp(map_vars[11]->name,"aw_map_picture") && !strcmp(map_vars[11]->string,"1") && map_vars[11]->archive);
+    /* INVENTORY-ITEM-INFO-STYLE2-66: the inventory's style 2 by default and its close key Q, both saved; the inventory
+     * tests (aga_inventory_ui_test.c) set style 1 for the window of before and check style 2 apart */
+    assert(!strcmp(map_vars[12]->name,"aw_inventory_style") && !strcmp(map_vars[12]->string,"2") && map_vars[12]->archive);
+    assert(!strcmp(map_vars[13]->name,"aw_key_inv_close") && !strcmp(map_vars[13]->string,"Q") && map_vars[13]->archive);
     Cvar_SetValue("aw_journal_buttons",3);
     assert(!strcmp(map_vars[9]->name,"aw_map_version") && !strcmp(map_vars[9]->string,"2") &&
            map_vars[9]->value==2);

@@ -37,7 +37,7 @@ class Road(unittest.TestCase):
         self.assertEqual(tuple(schema['$defs']['way']['enum']), C.WAYS)
         self.assertEqual(tuple(schema['$defs']['area_key']['enum']), C.AREAS)
         self.assertEqual(set(schema['$defs']['tracker']['enum']), {'progress', 'game-features', 'mwscript', 'census',
-                                                                  'quests'})
+                                                                  'quests', 'lights', 'sound-parity'})
 
     def test_every_tracker_row_is_a_line_of_the_road(self):
         keys = {f['key'] for f in self.doc['features']}
@@ -72,6 +72,43 @@ class Road(unittest.TestCase):
         refused(lambda d: d['features'].remove(rec(d, 'mwscript')), 'the data has no record')
         refused(lambda d: d['reconcile'][0].update(went='carried', feature='no-such-feature'), 'carried needs')
         refused(lambda d: d['outside'].append({'key': d['features'][0]['key'], 'name': 'twice'}), 'a key is used once')
+
+    def test_the_sound_parity_row_is_drawn_from_its_figures_while_they_are_in_the_tree(self):
+        """SFX-ALL-MAPPED-73: the readers know the tracker before the data holds its row (expand, then contract)"""
+        self.assertIn('sound-parity', C.COMPUTED)
+        if not C.SOUNDS.is_file():                     # the expand step: no figures in the tree, no row drawn
+            self.assertNotIn('sound-parity', C.tracker_records())
+            self.assertNotIn('sound-parity', {f['key'] for f in self.doc['features']})
+        figures = {'events': 856, 'in_game': 778, 'plays': 409, 'partly': 253, 'missing': 116, 'outside': 31,
+                   'unused': 47, 'relays': 20}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'sound-parity-figures.json'
+            path.write_text(json.dumps({'schema': C.SOUNDS_SCHEMA, 'measured': figures}), encoding='utf-8')
+            with mock.patch.object(C, 'SOUNDS', path):
+                row = C.tracker_records()['sound-parity']
+                self.assertEqual(row['source'], {'tracker': 'sound-parity', 'ref': 'events'})
+                self.assertEqual((row['area'], row['state'], row['measured']), ('systems', 'partial', figures))
+                self.assertIn('409 of the 778 event rows in the game play in the code', row['evidence'])
+                self.assertIn('253 play in part and 116 not yet', row['missing'])
+                doc = copy.deepcopy(self.doc)
+                doc['features'] = [f for f in doc['features'] if f['key'] != 'sound-parity']
+                self.assertIn('sound-parity: its tracker gives it, the data has no record (complete_game.py '
+                              'measure)', C.problems(doc))
+                doc['features'] = C.in_order(doc, C.redrawn(doc, C.register()))
+                moves = copy.deepcopy(C.load_moves())
+                # the contract step (the sound row in the tree's data) wrote its start record into the tree's moves;
+                # the check is the measure's own: a row without one gets it, so the copy is taken without the row's
+                moves['moves'] = [m for m in moves['moves'] if m['row'] != 'sound-parity']
+                self.assertEqual(C.ensure_start(doc, moves), 1)             # the measure writes its start record
+                self.assertEqual([p for p in C.problems(doc, moves=moves) if p.startswith('sound-parity:')], [])
+                drawn = next(f for f in doc['features'] if f['key'] == 'sound-parity')
+                drawn['measured'] = dict(figures, plays=410)
+                self.assertTrue(any(p.startswith('sound-parity: measured') and 'not what its tracker gives' in p
+                                    for p in C.problems(doc, moves=moves)))
+            path.write_text(json.dumps({'schema': C.SOUNDS_SCHEMA, 'measured': dict(
+                figures, in_game=409, partly=0, missing=0)}), encoding='utf-8')
+            with mock.patch.object(C, 'SOUNDS', path):
+                self.assertEqual(C.tracker_records()['sound-parity']['state'], 'not-checked')   # never plays
 
     def test_every_open_box_of_the_old_checklists_is_reconciled(self):
         text = C.HISTORY.read_text(encoding='utf-8')

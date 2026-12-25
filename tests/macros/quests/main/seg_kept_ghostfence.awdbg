@@ -34,6 +34,8 @@ assert item key_vivec_secret = 1
 assert item bk_red_mountain_map = 1
 assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
+assert item sunder = 0
+assert item p_restore_health_s >= 6
 player->getitemcount gold_001
 dbg quest TT_Ghostgate
 waitfor line "(TT_Ghostgate): stage 100 now" timeout 10

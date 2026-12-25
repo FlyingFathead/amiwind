@@ -1,0 +1,87 @@
+#% macro 1
+#% what: Ethys Savil's body in the Black Shalk Cornerclub searched from where the player stands with Huleeya following, the use key pressed only with its focus on the body, or a reason line with the place
+#% title: Loot a body past a companion
+#% feature: death-corpses
+#% register: none
+#% todo: DBG-NPCLOOT-BODY-NOT-OPENED-76
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save mehra_milo from quests/main/from_vivec_informants_to_mehra_milo
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 81 -79 0 facing 105 tilt 23
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 172.6 -86.7 -12.1 ref 217856 object "huleeya"
+#% expect: dead "ethys savil"; health > 0
+#% budget: 4000
+#% last-pass: unrecorded
+#% end
+# DBG-NPCLOOT-BODY-NOT-OPENED-76 in play, at the place of its v0.0.76-dev3 sighting (the register entry is on the
+# register branch; this row names it once it is in this tree's register). Map vqi005, Interior of the base game,
+# Vivec, Black Shalk Cornerclub. The sighting: the player stood at local 81 -79 0, facing E 105, tilt 23, from 450 s
+# of the run to its end; Ethys Savil's body (NPC "ethys savil", reference 217853, Morrowind.esm) lay at local 133 -92
+# -15, 54 units away along the floor, 58 from the eye; the clicked-on line: "dbg npcloot: Ethys Savil (reference
+# 217853, ethys savil), 65 units away". The body search of v0.0.76-dev4 held forward until the eye was 41 units from
+# the body, with no stall check, so a walk blocked by what stood in the straight line (the companion Huleeya, reference
+# 217856, who follows the player since her answer, and a bystander) held forward for the whole minute and ended at the
+# limit without a reason. Since the fix (aw_fight.c body_step, aw_fight_rules.c AW_FightBodyStep) the view is turned
+# onto the middle of the body's lying use box, the use key is pressed only when the use key's own focus holds the body
+# (the "Search" hint's focus: aw_corpse.c corpse_target), a walk that gets no nearer walks round with the view held,
+# and every failure writes "dbg npcloot: Ethys Savil (reference 217853): REASON; the player at map vqi005, local ...,
+# facing ...; the aim point ..., N units from the eye (N flat), the use key's reach 72; the walk round ..." before its
+# FAILED line, with what stood in the way by entity, reference and record id (the companion marked).
+# The run: the rung's own road from the save mehra_milo (quests/main/from_mehra_milo_to_huleeya: the four door legs on
+# foot and Huleeya's answer, after which she follows the player and the three thugs attack), the thugs fought by dbg
+# fightallhostiles as the rung fights them, then the player walked (dbg goto, walked, never a teleport) to the
+# sighting's spot and the body searched from there. Ethys Savil carries a steel tanto, common_shirt_02_h,
+# common_shoes_02 and common_pants_02 (his NPC record). With the combat readout on (aw_combat_readout, on by default)
+# the search writes a trace line a second: its step, what the use key's focus holds, the view's errors.
+# A SESSION MUST SHOW: the save mehra_milo loaded; the cell Vivec, Black Shalk Cornerclub (vqi005); the body of Ethys
+# Savil (reference 217853) on the floor near local 133 -92 -15; the camera first person with dbg hud on, the player near
+# local 81 -79 0 facing about E 105, tilt about 23, Huleeya near him; the stills below and the console's
+# "dbg npcloot:" lines (the trace, any walk round, the reason line on a failure, the result and its place line).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+echo loot past a companion: Ethys Savil's body, reference 217853, Vivec, Black Shalk Cornerclub (vqi005)
+call quests/main/seg_from_mehra_milo
+call quests/main/seg_door_leg cornerclub 1 5 216689 vpi008 "the Library's door to the Hall of Wisdom, reference 216689"
+call quests/main/seg_door_leg cornerclub 2 5 482647 vivec_city "the Hall of Wisdom's north door to the canal walkway of cell 4,-12, reference 482647"
+call quests/main/seg_door_leg cornerclub 3 5 186512 vqi007 "over the canal walkways to the Foreign Quarter's lower waist walkway and the Lower Waistworks' door, reference 186512"
+call quests/main/seg_door_leg cornerclub 4 5 216242 vqi005 "the Lower Waistworks' door to the Black Shalk Cornerclub, reference 216242"
+call quests/main/seg_huleeya_cornerclub
+echo loot past a companion step 1: the thugs' fight, as the rung fights it
+# each fight and its wait in one block: the executor's part of 64 steps is never cut inside a block
+if map vqi005
+waitfor hostile timeout 30
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+end
+end
+waitfor dead "ethys savil" timeout 30
+assert map vqi005
+echo loot past a companion step 2: walked to the sighting's spot, local 81 -79 0
+dbg hud on
+dbg goto point 81 -79 0 walk
+waitfor line "goto: done" timeout 120
+sleep 2
+dbg pos
+chim actors near
+dbg screenshot ethys-savil-body-before
+echo loot past a companion step 3: the body searched from there (the use key only with its focus on the body)
+if dead "ethys savil"
+dbg npcloot 217853 "steel tanto" common_shirt_02_h common_shoes_02 common_pants_02
+waitfor line "dbg npcloot: at map" timeout 120
+dbg pos
+dbg screenshot ethys-savil-body-after
+if line "dbg npcloot: FAILED"
+echo loot past a companion: FAILED, the reason line above it ("dbg npcloot: Ethys Savil (reference 217853): ...") says why and where
+end
+waitfor line "dbg npcloot: OK" timeout 1
+end
+assert dead "ethys savil"
+assert health > 0

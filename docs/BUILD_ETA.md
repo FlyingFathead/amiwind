@@ -1,6 +1,6 @@
 # Build time estimate
 
-_Last updated with AmiWind v0.0.76 (23 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 How long a build will take, worked out from what its plan rebuilds, and checked against what happened.
 `tools/build_eta.py` (standard library only) reads the build's console log; the Toolkit Monitor serves the same
@@ -43,6 +43,13 @@ A rebuilt stage is timed from its own history, keyed by the units it bakes:
 A stage with no runs that baked units, but units to bake now, gets an estimate from its runs without them and a
 high end of at least three times that, and says so.
 
+When the CHIM stage is made again, the stage plan also names its visibility units
+(`tools/chim_visibility_forecast.py`, the `chim_visibility` field of the plan record): how many the frames hold (64 a
+frame), whether their code key is the one the last run used, and their cost from that run's own record (the
+processor time per unit made, or the unit lines of its log), bounded by all of them being made on the build's
+workers. It is a forecast, not a stop: which units a ground change re-keys is known only once the stage has the new
+ground, so the line gives the upper bound and its price.
+
 The stages are then placed on the plan's lanes: a stage starts when the stages it waits for have passed (the
 dependencies the builder recorded), and the stages running at the same time share the build's workers in
 proportion to what each can use. The longest chain is the build's stage time; the build's own time before and
@@ -63,6 +70,11 @@ While the build runs, the estimate is worked out again from its log:
   decides; that speed is taken over the newest third of the stage's time, at most its newest half hour, so a
   change in what the machine gives the build (other work starting or stopping, a new share of the cores) shows
   within half an hour; a stage that counts twice, in two phases, is judged by the counter it reported last;
+- the CHIM stage's visibility rows phase counts the chunks of the frames whose rows are done (a frame adds its
+  chunks when its rows are made, labelled with the frames done), so its pace is the frames done and their size;
+  before the v0.0.76 line the phase had no counter and the record took the last unit line of the log, one frame's
+  units (`[2/32]`), for the whole stage's progress: in the v0.0.76-dev3 build it forecast 30 hours at one point and
+  half an hour at another, while the phase's region frames took 5 h 25 min;
 - a running stage past its estimate without progress lines gets a share of the time it has run so far, so the
   estimate moves on instead of claiming it is about to end;
 - the stages still to come from the model, on the same lanes.

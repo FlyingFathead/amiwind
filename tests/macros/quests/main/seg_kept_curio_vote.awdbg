@@ -34,8 +34,18 @@ assert journal B6_OmaniHort = 50
 assert journal B6_UlesHort = 50
 assert journal B6_YnglingHort = 50
 assert journal B6_DrenHortator = 50
+assert journal B5_RedoranHort >= 50
+assert journal B7_TelvanniHort >= 50
+assert journal B1_UnifyUrshilaku >= 50
+assert journal B2_AhemmusaSafe >= 50
+assert journal B3_ZainabBride >= 50
+assert journal B4_KillWarLovers >= 50
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert journal B8_MeetVivec = 1
 assert bounty = 0
 waitfor item hortatorbelt >= 1 timeout 10
+assert item gold_001 >= 470
 dbg quest B6_CurioHort
 waitfor line "(B6_CurioHort): stage 65 now, active" timeout 10
 dbg quest B6_HlaaluHort

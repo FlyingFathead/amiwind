@@ -5,7 +5,8 @@
  * whole text however long, on one line), a timed notice, the button pressed, the dialogue window opened (by whom, the
  * speaker, the greeting's INFO entry, or the voice line), a topic asked and a Choice taken, an attack against the
  * player with its cause and, for an attacker a script placed, the placer. Fails on the v0.0.74-dev7 code: there is no
- * such kind or hook. */
+ * such kind or hook. QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: the death kind binds the player's kill too, and its line
+ * names the one killed by record and reference (fails on v0.0.76-dev4: no such hook or line). */
 #include "quakedef.h"
 #include "aw_events.h"
 #include "aw_actorstate.h"
@@ -33,6 +34,7 @@ void (*aw_event_barter)(const char *speaker,unsigned long reference,const char *
                         int roll,float chance,int accepted);
 void (*aw_event_attack)(struct edict_s *e,const char *cause);
 void (*aw_event_placed)(unsigned long reference,const char *id,const char *who,const char *verb);
+void (*aw_event_player_kill)(struct edict_s *e);
 
 /* the tables the other kinds read: nothing here */
 int AW_ActorBase(int row,aw_actor_base_t *out){(void)row;(void)out;return 0;}
@@ -90,7 +92,7 @@ static int bound_kinds(void){
            (aw_event_attack!=NULL)+
            (aw_event_placed!=NULL)+(aw_event_journal!=NULL)+(aw_event_journal_notice!=NULL)+(aw_event_topic!=NULL)+
            (aw_item_count_changed!=NULL)+(aw_standing_changed!=NULL)+(aw_actor_spell_changed!=NULL)+
-           (aw_actor_died!=NULL)+(aw_mwvm_global_changed!=NULL);
+           (aw_actor_died!=NULL)+(aw_mwvm_global_changed!=NULL)+(aw_event_player_kill!=NULL);
 }
 #define SAID(text) do{assert(!strcmp(con_log,(text)));}while(0)
 
@@ -183,8 +185,23 @@ int main(void){
     /* no kind of that name: refused, nothing changed */
     con_clear();command("aw_events on boxes");
     assert(strstr(con_log,"Events: no kind 'boxes'.") && bound_kinds()==2);
+    /* QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: the death kind binds the actor's death and the player's kill, nothing else;
+     * the kill line names the one killed by its record and reference, without the place */
+    command("aw_events on death");
+    assert(bound_kinds()==2 && aw_actor_died && aw_event_player_kill && aw_events_mask==AW_EV_DEATH);
+    source_id.string=1;reference._float=381676;
+    con_clear();aw_event_player_kill(&ghost);
+    SAID("Event: Killed by the player (id: ex_test_ghost, reference 381676)\n");
+    assert(asked_always);
+    /* a body with no reference field set: reference 0, the line still printed */
+    reference._float=0;
+    con_clear();aw_event_player_kill(&ghost);
+    SAID("Event: Killed by the player (id: ex_test_ghost, reference 0)\n");
+    /* another kind on alone: the kill unbound */
+    command("aw_events on attack");assert(!aw_event_player_kill && !aw_actor_died);
+    source_id.string=15;reference._float=9002;
     /* every kind: the new ones among them; off: every hook NULL again */
-    command("aw_events on");assert(bound_kinds()==14 && aw_events_mask==AW_EV_ALL);
+    command("aw_events on");assert(bound_kinds()==15 && aw_events_mask==AW_EV_ALL);
     command("aw_events off");assert(bound_kinds()==0 && !aw_events_mask);
     /* a hook unbound is never called by its callers (they test it); nothing printed while off */
     con_clear();command("aw_events status");assert(strstr(con_log,"Events: off"));

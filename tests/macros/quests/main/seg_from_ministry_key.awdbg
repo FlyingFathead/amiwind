@@ -23,6 +23,7 @@ dbg logtofile r29-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map vivec_city
 assert journal A2_4_MiloGone = 15
 assert item key_ministry_ext = 1

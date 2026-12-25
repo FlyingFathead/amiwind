@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
   - [Routes that worked](#routes-that-worked)
   - [Talking by script](#talking-by-script)
   - [Persuading by script](#persuading-by-script)
+  - [Training, spells and repairs by script](#training-spells-and-repairs-by-script)
   - [Travelling by script](#travelling-by-script)
   - [Buying by script](#buying-by-script)
   - [Selling by script](#selling-by-script)
@@ -279,7 +280,12 @@ awbatch end crab1
 ```
 
 A run that fails prints `FAILED` and its reason in place of `OK`, so the `waitfor` times out and the batch stops on it,
-with the reason in the console's lines and the trace.
+with the reason in the console's lines and the trace. A body's search (`dbg npcloot`, and npcattack's after its kill)
+that fails writes one more line before it, starting `dbg npcloot: NAME (reference N): `, with the place: the
+player's map, local position and facing, the aim point on the body, its distance and the use key's reach, and what
+stood in the way or held the use key's focus (by entity, reference and record id, the companion marked). That line is
+the one to read when a body's `waitfor` timed out: it says whether the body was not reached, the use key's focus was on
+someone else, or its window did not open ([The body's search](COMBAT.md#automated-fights-v0073)).
 
 Every way of sending commands to the game is measured the same way, with two steps of the probe:
 
@@ -1251,7 +1257,13 @@ apart, 1,008 units a side), each step between two points judged by the player's 
 the next point to find its floor, a rise within the move's step height (8.5) or the steepest floor it walks (46.4
 degrees), that floor no steeper, not under water, the box carried level from the one point to the other without
 meeting anything (the map's ground and walls, rocks, tree trunks, posts and their ropes, a placed model's hull);
-a diagonal step needs both its side steps open. The land comes before an object's top (since v0.0.76): in the
+a diagonal step needs both its side steps open. Since v0.0.76 a rise past the step height between two points is taken
+only as the step move takes it: the box is dropped between them, each half judged again down to a quarter of a
+unit, and a rise past the step height within that is a lip the walk does not climb, so the step is refused; a step
+that rises more than the walkable slope over its run (a slope, then a lip within the step height) is taken only where
+every floor between is walkable. Up to v0.0.76-dev3 a step was judged by its two ends alone: in Arkngthand's Hall of
+Centrifuge the plan led from the ramp onto the Dwemer bridge over a lip of 8.52 to 10.89 units that the walk then
+refused, and missed the way up the ramp's slope where the lip lies within the step height. The land comes before an object's top (since v0.0.76): in the
 open world a step onto a rock's, a roof's or a platform's top instead of the land costs twice its run more, and a
 plan that finds only part of the way ends on the land rather than on an object's top (128 units' worth). Off the
 path grid the way keeps to the land and goes round the rocks in it; it crosses an object where the land offers no
@@ -1263,7 +1275,9 @@ rocks, round a fence's end). When the target lies beyond the lattice, the plan w
 found, and the next plan is searched from its end while the player walks. The search takes at most 16 probes a
 frame (the player stands still while the first plan of a stretch is searched) and 3,000 a plan. The route is
 walked with the forward key, the view on a point 12 units on along it, judged by the way made along the route
-(a way round counts as progress); 24 units off its line, it is planned again from where the player stands. A
+(a way round counts as progress); at a turn sharper than a right angle the walk takes the next stretch once the
+player is nearer it than the one he is on (since v0.0.76; before, the view point lay on the next stretch short of
+the corner, and he walked to it and was held there until the stall); 24 units off its line, it is planned again from where the player stands. A
 stall on it (no way made along it for 1.5 seconds) is remembered as a failed approach, the place and the way the
 player faced (a person's or creature's for 8 seconds, the map's while the scene lasts): no later plan takes that
 step in that heading again, while the same place from another side stays open; then the way is planned again
@@ -1357,6 +1371,7 @@ goto: point K of N (the room's point P) D away, within reach, but the way on to 
 goto: sanity: warning: the plan's first point (cell X,Y point P) is H above the player's feet, D away on the level, the player is SWIMMING: it counts only on its own floor
 goto: sanity: warning: point K of N (cell X,Y point P) expects WALKABLE, the player is SWIMMING, in flat reach yes, at its height yes, on its surface not probed, credited no: the player swims, the point is above him: not out of the water yet: recover or replan; the point local X Y Z, the feet X Y Z, flat D, height H, window R; on the ground no (entity -1), water level 2 (type -3), support none 0 (upright 0 %), up speed 0, levitating no, water walking 0; frame F ms, S s without progress, 0 times round, 0 waits, 0 links left out; at PLACE
 goto: done: failed: blocked: ID the link from the player's place to cell X,Y point P is blocked, in the way: WHAT; no other way over the path grid: ...; not counted at point K of N (cell X,Y point P): the player swims, the point is above him: no way out of the water here; at PLACE; ...
+interact: done: failed: blocked: ID the link from the room's point P to the room's point Q is blocked, in the way: WHO; no other way over the path grid: the grid point nearest the target is reached only through it; held by a person who is not fighting and stays in the way: WHO (reference R), standing at local X Y Z, still there after W waits; the walk does not pass there; at PLACE; ...
 goto: side step to the left round ID in the way; at PLACE
 goto: no nearer for a second and a half, in the way: WHAT; once round it to the right (right open, left shut); at PLACE
 goto: no nearer for a second and a half, in the way: WHO; again round it to the left (right shut, left open, by the walls; it stands on the left); at PLACE
@@ -1446,6 +1461,15 @@ their number, and one over map borders the maps it
 walked through. A `fly` run on the Levitate of `dbg levitate` ends
 `debug-assisted (dbg levitate)` in place of `full gameplay`. A person's
 disposition is named when the game holds one.
+
+A link held by someone who never gives way. When a path run's link is still held after its waits and its ways round
+it by a person or creature that is not fighting, and no other way over the room's grid is left, the blocked done line
+names who holds it after the link's own words: `held by a person who is not fighting and stays in the way: WHO
+(reference R), standing at local X Y Z, still there after W waits; the walk does not pass there` (`a creature that` for
+a creature). This is always a failure. A walk or run never takes the teleport for it, and only the `auto` lane's
+fallback does, said as `teleport-assisted`. A macro that meets such a holder takes the way a player takes round it: a
+door to another room, or the way outside. The Hall of Wisdom's corridor in Vivec is one: the main quest's macros leave
+it through the Canon Offices.
 
 The proof of a use. Since v0.0.75 every `dbg interact` prints one more line just before its done line,
 `interact: proof: WORD: ID (KIND, reference R): WHY`, which keeps three things apart that the done line's words do not:
@@ -1571,10 +1595,12 @@ topics, highlighted words, Choice rows and Goodbye, so a test checks the window 
   highlighted word in the text), `choice:N` (a Choice row, N its row on the page from 1, never the script's Choice
   number), `service:NAME` (a row above the topics: Barter, Travel, Training and the others, since v0.0.75;
   [Travelling by script](#travelling-by-script)), `persuade:ACTION`
-  (tries on the Persuasion page, since v0.0.75; [Persuading by script](#persuading-by-script)) or `goodbye`; a bare
+  (tries on the Persuasion page, since v0.0.75; [Persuading by script](#persuading-by-script)),
+  `row:NAME` (a row of the Training, Spells or Repair page, since v0.0.76;
+  [Training, spells and repairs by script](#training-spells-and-repairs-by-script)) or `goodbye`; a bare
   word is a topic, and `_` in a name stands for a space (`topic:little_secret`). `=ENTRY` after a topic, word or
-  Choice row is the INFO entry its answer must be (`ring=22579`, `topic:ring=22579`); a service has no answer to
-  check and takes none. A step is one word, read as it is typed at the console or
+  Choice row is the INFO entry its answer must be (`ring=22579`, `topic:ring=22579`); a service or a row has no answer
+  to check and takes none. A step is one word, read as it is typed at the console or
   written in a macro: a blank ends it, and the `:` and `'` inside it stay in it (the console's own word splitting
   makes them words of their own; up to v0.0.74-dev3 every step written with a colon was refused as `:`). A step
   left without its name (`topic: goodbye`) is refused, never joined to the next word. A `dbg` line holds at most 20
@@ -1596,19 +1622,22 @@ target lit under it and the window's layout unchanged since it was read: a layou
 three times, and never clicked where it was. Then the left button is pressed, and let go on the next frame, and what
 the window asked must be that target, answered by an INFO entry (the one given, if one was).
 
-The topic list draws only as many rows as fit above Goodbye. A `topic:` or `service:` step whose row is not drawn scrolls the list
+The topic list draws only as many rows as fit above Goodbye. A `topic:`, `service:` or `row:` step whose row is not drawn scrolls the list
 the way a player does: it clicks the list's scroll bar (`bar:list` in the report) at its down arrow, one line a click,
 and reads the rows again after each click, until the row is drawn; at the list's end it scrolls up to its start. Each
 click takes the same four frames and checks as a step. A `link:` or `choice:` step never scrolls: those are drawn in
 the text. The first failure ends the run as exactly one of these:
 
 - `TARGET NOT FOUND`: the id is not among the window's targets (a topic row: in no row of the whole list, scrolled
-  down to its end and up to its start), it takes no click now (a topic while a Choice is open), or the layout kept
-  changing.
-- `HOVER FAILED`: the pointer did not reach the spot, or the target did not light up under it.
-- `WRONG SELECTION`: the click asked another topic or Choice row, or chose another service, or nothing.
+  down to its end and up to its start), it takes no click now (a topic while a Choice is open, a page's row greyed),
+  or the layout kept changing.
+- `HOVER FAILED`: the pointer did not reach the spot, or the target did not light up under it (a page's row: or the
+  window's own hover named another row or none).
+- `WRONG SELECTION`: the click asked another topic or Choice row, or chose another service, or picked another row, or
+  nothing.
 - `WRONG OUTCOME`: the right one was asked and got no answer or another INFO entry than the one given, a service was
-  refused by the speaker's Service Refusal (its INFO entry is named), or Goodbye left the window open.
+  refused by the speaker's Service Refusal (its INFO entry is named), a page's row was refused by the page or paid at
+  another price than its own, or Goodbye left the window open.
 
 Every step prints its lines, with the layout's generation and the pointer, and the run ends with one `done` line:
 
@@ -1698,6 +1727,94 @@ waitfor line "Autodialogue: done: OK" timeout 1
 The debug gym's `gym/persuade_each_action` tries each action once on one person and prints the lines. The window keeps
 a count of its persuasions and the last one (about 40 bytes); nothing more is done in a frame while no run is on.
 
+### Training, spells and repairs by script
+
+Since v0.0.76 a guided step picks a row of the conversation's Training, Spells or Repair page the way a player does:
+
+```
+dbg autodialogue guided row:NAME
+```
+
+`NAME` is the row as the page shows it, its price left off: the skill on the Training page (`row:axe`,
+`row:long_blade`), the spell on the Spells page (`row:shield`), the weapon or armour piece on the Repair page
+(`row:iron_war_axe`), and `row:back` for the page's Back. Case and `_` do not matter, and a row has no `=ENTRY`. The
+page is opened first by its service row, as a player opens it: `dbg autodialogue guided service:training row:axe`.
+
+The row is found by its name among the page's rows (the page's list scrolled to it as for a topic row) and clicked as
+any step clicks its target: the move, the lit check, the press and the release. Before the press the window's own
+hover must name that row: the row under the pointer as the window finds it when it lights the row, the same answer
+the `Dial hover: list row N LABEL` line of `dbg dialrows` and `dbg pointer` prints. No pointer position is worked out
+by the step: it aims at the rectangle the window reports for the row. The training, the sale or the repair is the
+window's own (the game's rules: the player's gold, the trainer's skill against the player's, the governing attribute;
+the price the page shows, from the original's formula and the barter offer), and nothing is set by the command.
+
+The step's outcome is the pick the window recorded: that row, done, and the player's gold fallen by exactly the row's
+price. A training must also be the original's (OpenMW's training window: the skill raised by one, then two hours
+rested and the clock moved on): the skill's base value exactly one up and two of the game's hours passed, give or take
+0.01 of an hour (the hours are read as a single-precision number of the whole game time, which holds that for the
+first three years and nine months of game time). Its line gives the skill's base value, the gold before and after and the
+hours that passed, and the conversation ends after it, as the original's does, so a training is a run's last step; a
+spell bought or a piece mended leaves the page open, the row gone from it. A row the player cannot pay for is greyed
+and fails as `TARGET NOT FOUND` with nothing clicked, as does a row the page does not offer or a conversation that shows
+no such page (the Persuasion page's rows are `persuade:` steps); a hover that names another row or none is `HOVER
+FAILED`; another row picked, or none, is `WRONG SELECTION`; the page's refusal (its reason named), a price paid that
+is not the row's, a training whose skill did not go up by exactly one or whose hours were not two, and a training whose
+hours could not be measured (the game's clock was not running before it) are `WRONG OUTCOME`, with the numbers.
+
+Since v0.0.76-dev4 a spell bought and a piece mended are judged as the original's too, not by the player's gold alone.
+The window records, while a run is on, the speaker's trading gold before and after, the spell or the piece by its record
+id, whether the player knew the spell before and after, and the piece's slot (its worn copy's, or the kind's plain
+copies) with its condition before and after and its maximum, in the whole points the page lists:
+
+- A spell bought passes only when the speaker's trading gold rose by exactly the row's price, as the original adds the
+  price to the merchant's gold. The spell must also not have been the player's before (the original's page lists none
+  he knows) and must be among his spells after it.
+- A piece mended passes only when the speaker's trading gold rose by the price, the same piece was below its maximum
+  before (the original lists no other) and is at exactly its maximum after.
+
+Anything else is `WRONG OUTCOME` with the numbers and the spell's or the piece's id. That covers the speaker's gold not
+up by the price, a spell known before or missing after, and a piece already at its maximum, short of it or past it, or
+gone. A field the window did not read is not measured, which is never a pass. The page's own behaviour is unchanged,
+and in play (no run on) the window reads none of these fields.
+
+The lines of the native test's stand-in page (its own numbers, not the game's):
+
+```
+Autodialogue: guided, 1 step: row:axe
+Autodialogue step 1/1 row:axe: "Axe - 300gp" at 202 53 104 8, generation 1: pointer 160 100 to 254 57
+Autodialogue step 1/1 row:axe: lit under the pointer at 254 57 (Dial hover: list row 0 Axe - 300gp), generation 1: press
+Autodialogue step 1/1 row:axe: release
+Autodialogue step 1/1 row:axe: OK: trained "Axe - 300gp": skill 30 to 31, gold 1000 to 700 (300 paid), 2.0 hours passed, the conversation closed, generation 2
+Autodialogue step 1/2 row:shield: OK: bought "Shield - 30gp": the spell shield, the player's after it, gold 500 to 470 (30 paid), the speaker's gold 1000 to 1030, the conversation still open, generation 2
+Autodialogue step 2/2 row:back: OK: "Back": the Spells page left, the conversation still open, generation 3
+Autodialogue step 1/1 row:iron war axe: OK: mended "Iron War Axe - 12gp": iron war axe (worn in slot 16), condition 450 to 900 of 900, gold 100 to 88 (12 paid), the speaker's gold 1000 to 1012, the conversation still open, generation 2
+Autodialogue: done: FAILED step 1/1 row:blunt weapon: TARGET NOT FOUND: expected row:blunt weapon, shown but greyed: "Blunt Weapon - 450gp" costs more than the player's gold (generation 1, pointer 160 100)
+Autodialogue: done: FAILED step 1/1 row:axe: HOVER FAILED: expected row:axe, the window's hover: list row 1 Blunt Weapon - 450gp (generation 1, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:axe: WRONG SELECTION: expected row:axe, the click picked no row (lit: row:axe - 300gp) (generation 1, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe refused by the Training page: the trainer knows it no better than the player, gold 1000 to 1000 (generation 2, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe trained, the skill 30 to 30: the original raises it by one (gold 1000 to 700) (generation 2, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe trained, 0.00 hours passed: the original passes 2 (hours 100.00 to 100.00) (generation 2, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe trained, its hours not measured: the game's clock was not running before it (hours 0.0 to 11.0) (generation 2, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:shield: WRONG OUTCOME: row:shield bought shield: the speaker's gold 1000 to 1000 (0): the original gives it the row's price 30 (gold 500 to 470) (generation 2, pointer 254 73)
+Autodialogue: done: FAILED step 1/1 row:shield: WRONG OUTCOME: row:shield: the spell shield was the player's before it: the original's page lists none he knows (gold 500 to 470) (generation 2, pointer 254 73)
+Autodialogue: done: FAILED step 1/1 row:shield: WRONG OUTCOME: row:shield: the spell shield is not among the player's spells after it: the original adds it (gold 500 to 470) (generation 2, pointer 254 73)
+Autodialogue: done: FAILED step 1/1 row:iron war axe: WRONG OUTCOME: row:iron war axe: the piece iron war axe (worn in slot 16) condition 450 to 899: the original sets it to its maximum 900 (generation 2, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:iron war axe: WRONG OUTCOME: row:iron war axe: the piece iron war axe (worn in slot 16) at its maximum before it, condition 900 of 900: the original lists only a piece below it (generation 2, pointer 254 57)
+Autodialogue: done: FAILED step 1/1 row:iron war axe: WRONG OUTCOME: row:iron war axe mended, not measured: the window read no piece or its condition (piece "", the speaker's gold -1 to -1) (generation 2, pointer 254 57)
+```
+
+A macro trains with the trainer's conversation open, reading the purse around it (the quest ladder's paid-training
+stage, tests/macros/README.md):
+
+```
+dbg autodialogue guided service:training row:axe
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+```
+
+The window keeps a count of the rows picked and the last one (its page, label and price, done or why not, the gold,
+the skill and the hours before and after: about 180 bytes); nothing more is done in a frame while no run is on.
+
 ### Travelling by script
 
 Since v0.0.75 a script rides a travel service the way a player does: the provider's Travel row is clicked in the
@@ -1719,6 +1836,12 @@ arrival at the destination's landing spot.
   letters and digits alone, without case, because the console splits a word at its quotes and colons. A refusal is
   the menu's own (not enough gold; a destination this build lacks) and leaves the menu open.
 - `dbg travel close` presses Escape: the menu closes without a ride.
+- The menu takes the mouse too (since v0.0.76): the row under the pointer is lit, a left click on a row chooses it as
+  Enter on that row does, and a click beside the rows does nothing. Over the menu `dbg pointer` moves the menus'
+  pointer through the mouse's own input path and names the row under it, numbered as `dbg travel` numbers them, with
+  its rectangle (x y w h on the 320 x 200 screen), for example `Pointer at 160 88 (window travel, key_dest 3)`,
+  then `Travel hover: row 2 "Gnisis" (40 79 240 18)`, or `Travel hover: none (the pointer is beside the rows)`.
+  `dbg pointer down` and `dbg pointer up` click the row under it.
 
 Each command prints one line a script waits for, `done:` or `FAILED:`, and the ride's arrival is waited for as any
 other load:

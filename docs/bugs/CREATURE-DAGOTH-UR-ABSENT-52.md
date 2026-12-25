@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.52-dev3 at 2026-10-26 14:10 +0200: dev3 in game: Dagoth Ur stands in front of Akulakhan at 32 MB, all 148 room models loaded; the Heart not made out in the stills yet (to check)
 - Reported with v0.0.54-dev1 at 2026-10-27 16:08 +0200: Kept open. Evidence so far: Dagoth Ur works as a scene actor (the maintainer, 27 October 2026: he was dancing on a rooftop in Balmora, the v0.0.53 Halloween scene), and the v0.0.53 final's records place him and the Heart of Lorkhan as listed room creatures; the Heart was found placed as a creature resident in Akulakhan's Chamber. The maintainer has not yet seen the chambers in game; an in-game look is booked and the entry closes only after it.
 - Reported with v0.0.66-dev10 at 2026-11-16 09:47 +0200: In game (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): both are in Akulakhan's Chamber, the Heart of Lorkhan (197602) at -3 968 -67 and Dagoth Ur (262014), fighting the player from the arrival on; his script keeps him (health back to 1000 after a console blow of 400, his first shield ability held, teleporting turned off).
+- Reported with v0.0.76-dev2 at 2026-12-24 09:26 +0200: Checked on the v0.0.76-dev2 build: Dagoth Ur's second form (reference 262014) and the Heart of Lorkhan (197602) are both placed in Akulakhan's Chamber with their baked models, and an earlier run shows Dagoth Ur drawn there and fighting. A clip of it in play is still to be recorded.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
-| Last checked | 16 November 2026 07:47 UTC, in v0.0.66-dev10, a report |
-| Status reason | Not seen or checked since v0.0.66-dev10 (9 releases); the last look: a sighting, 16 November 2026. |
+| Status | Open, since 26 October 2026, in v0.0.52-dev1 |
+| Last checked | 24 December 2026 07:26 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev2. |
 | Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | config/interior_creatures.json; tools/creature_residents.py bake_task |
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-26 14:10 +0200 | v0.0.52-dev3 | seen again | - | - | - | - | - | dev3 in game: Dagoth Ur stands in front of Akulakhan at 32 MB, all 148 room models loaded; the Heart not made out in the stills yet (to check) |
 | 2026-10-27 16:08 +0200 | v0.0.54-dev1 | seen again | - | - | - | - | - | Kept open. Evidence so far: Dagoth Ur works as a scene actor (the maintainer, 27 October 2026: he was dancing on a rooftop in Balmora, the v0.0.53 Halloween scene), and the v0.0.53 final's records place him and the Heart of Lorkhan as ... |
 | 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | In game (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): both are in Akulakhan's Chamber, the Heart of Lorkhan (197602) at -3 968 -67 and Dagoth Ur (262014), fighting the player from the arrival on; his ... |
+| 2026-12-24 09:26 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | test | Checked on the v0.0.76-dev2 build: Dagoth Ur's second form (reference 262014) and the Heart of Lorkhan (197602) are both placed in Akulakhan's Chamber with their baked models, and an earlier run shows Dagoth Ur drawn there and fighting. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,6 +58,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-26 14:10 +0200: seen again in v0.0.52-dev3: dev3 in game: Dagoth Ur stands in front of Akulakhan at 32 MB, all 148 room models loaded; the Heart not made out in the stills yet (to check)
 - 2026-10-27 16:08 +0200: seen again in v0.0.54-dev1: Kept open. Evidence so far: Dagoth Ur works as a scene actor (the maintainer, 27 October 2026: he was dancing on a rooftop in Balmora, the v0.0.53 Halloween scene), and the v0.0.53 final's records place him and the Heart of Lorkhan as ...
 - 2026-11-16 09:47 +0200: seen again in v0.0.66-dev10: In game (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): both are in Akulakhan's Chamber, the Heart of Lorkhan (197602) at -3 968 -67 and Dagoth Ur (262014), fighting the player from the arrival on; his ...
+- 2026-12-24 09:26 +0200: seen again in v0.0.76-dev2: Checked on the v0.0.76-dev2 build: Dagoth Ur's second form (reference 262014) and the Heart of Lorkhan (197602) are both placed in Akulakhan's Chamber with their baked models, and an earlier run shows Dagoth Ur drawn there and fighting.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -64,7 +67,7 @@ _Last updated with AmiWind v0.0.54 (27 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Symptom](#symptom)
@@ -266,6 +269,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

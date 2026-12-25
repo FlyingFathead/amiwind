@@ -1,5 +1,5 @@
 #% macro 1
-#% what: Flacassia Fauseius, the guild guide of Vivec, walked to and her Travel service ridden to the Mages Guild of Ald-ruhn: the conversation's Travel row, then the travel menu's own row, fare and arrival
+#% what: Flacassia Fauseius, the guild guide of Vivec, walked to and her Travel service to the Mages Guild of Ald-ruhn: her Travel row, the menu's own row, fare and arrival, the gold read before and after
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -27,6 +27,9 @@ dbg logtofile r33-guide
 waitfor alive "flacassia fauseius" timeout 30
 assert map vqi013
 assert item gold_001 >= 1178
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the purse read before the walk to the speaker and after the arrival, as the
+# other rides read it: the ladder's spec gold judges the fare by the gold itself
+player->getitemcount gold_001
 dbg interact ref 214969 walk path
 waitfor line "interact: done" timeout 600
 waitfor line "interact: done: dialogue opened" timeout 1
@@ -43,6 +46,7 @@ dbg travel ride ald-ruhn guild of mages
 waitfor line "travel: ride: done: " timeout 10
 waitfor loaded timeout 300
 waitfor map ride87a1e2dc timeout 300
+player->getitemcount gold_001
 dbg screenshot arrived
 dbg time
 assert health > 0

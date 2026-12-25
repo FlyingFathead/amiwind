@@ -1,0 +1,65 @@
+#% macro 1
+#% what: From the save hasphat_notes: the worn iron battle axe mended on Wayn's Repair page in the Balmora Fighters Guild by the row step, the price paid to him, the axe below its maximum before, at it after
+#% title: The axe mended by Wayn
+#% feature: repair
+#% register: none
+#% todo: AUTODIAL-NO-SERVICE-ROW-STEP-76
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save hasphat_notes from quests/main/from_puzzle_box_to_hasphat_notes
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 218.2 -8.2 -27.3 facing 0 tilt 0 ref 67611 object "wayn"
+#% expect: loaded; map bmfighters; journal A1_2_AntabolisInformant = 15; item "iron battle axe" >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# AUTODIAL-NO-SERVICE-ROW-STEP-76: a piece worn in play mended by a real smith of the main quest's way by the row step,
+# from a known save. The waypoint save hasphat_notes (quests/main/from_puzzle_box_to_hasphat_notes: its quicksave in
+# the Balmora Fighters Guild, after Hasphat Antabolis gave his notes for Caius) is loaded by the harness before the
+# script runs (tests/macros/README.md, "Running one"); the player stands in the guild with him. Nothing is given and
+# nothing is set: the axe and the gold are the save's, and the axe's wear is the fights' of the main quest's way.
+# THE SMITH (Morrowind.esm): Wayn, reference 67611, of the Fighters Guild at rank 1, services Training and Repair (and
+# weapons, armour and repair tools to barter); placed in "Balmora, Guild of Fighters" at 872.9 -32.7 -109.1 with the
+# rotation 0 0 0 (the place row: divided by 4, as Hasphat Antabolis's; his own facing in the master, not a camera's).
+# The guild's Service Refusal answers for a player outside the guild filter on a speaker of rank 5 and up, so he
+# serves the preset character.
+# THE PIECE: the iron battle axe (WEAP: value 50, health 1200) bought on rung 2, equipped and readied in the box chain
+# (quests/main/chain_to_puzzle_box: nine dbg fightallhostiles once stages after it, and one more on this save's rung),
+# carried to rung 15's sale (tests/quest_ladder_data.py). Its wear at this save is read from the macros, not measured
+# in a run yet: dbg condition weapon prints it first. The original's Repair page lists only a piece below its maximum (OpenMW
+# 0.53 merchantrepair.cpp 60-67); a run whose axe is at its maximum ends TARGET NOT FOUND on the row, which is the
+# save's state, not the page's verdict. The price is the original's: the value times the share of the condition
+# missing, times fRepairMult 1, through his barter offer (merchantrepair.cpp).
+# THE READING: the step's own verdict (dbg autodialogue guided service:repair row:iron_battle_axe): the Repair row,
+# then the axe's row of the page picked by its name, pressed only when the window's hover names it; its OK line passes
+# only with the row's price paid by the player AND taken into his gold, the axe below its maximum before and at it after,
+# the same piece (its id and its slot, 16, the weapon in hand) (merchantrepair.cpp 147-170); anything else is WRONG
+# OUTCOME with the condition before, after and the maximum. Then Back and Goodbye. Around it, read apart from the
+# window's record: the purse (player->getitemcount gold_001, down by the row's price), the axe's condition (dbg
+# condition weapon, below 1200/1200 before and 1200/1200 after) and the place (dbg pos: the map, the room, the XYZ, the
+# facing and the tilt), and the game's screen back after the conversation closed.
+echo repair: the iron battle axe mended on Wayn's Repair page, reference 67611, Balmora Fighters Guild
+dbg events on dialogue item
+waitfor loaded timeout 300
+assert map bmfighters
+assert journal A1_2_AntabolisInformant = 15
+assert item "iron battle axe" >= 1
+assert health > 0
+dbg condition weapon
+waitfor line "Condition: " timeout 10
+waitfor alive "wayn" timeout 30
+dbg interact ref 67611 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg pos
+player->getitemcount gold_001
+dbg autodialogue guided service:repair row:iron_battle_axe row:back goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+player->getitemcount gold_001
+dbg condition weapon
+waitfor line "Condition: " timeout 10
+waitfor screen game timeout 30
+dbg pos
+assert map bmfighters
+assert health > 0

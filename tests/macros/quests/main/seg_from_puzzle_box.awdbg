@@ -20,6 +20,7 @@
 echo ladder start: from the waypoint save puzzle_box in Arkngthand, Cells of Hollow Hand, the puzzle box carried
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map ri273ed45816
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 7

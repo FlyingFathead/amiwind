@@ -1,12 +1,21 @@
 # MWVM-PLACE-COPIES-FOUR-66: The script engine plans 4 live copies per scripted Place row in one map, and a fifth copy is refused
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.68-dev6 at 2026-11-22 12:20 +0200: Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play). Scripts that call the functions concerned (placeatpc, placeatme): 5 on Solstheim, 3 in Mournhold, 5 on Vvardenfell, and 7 dialogue results.
+- Reported with v0.0.76-dev4 at 2026-12-24 09:49 +0200: Seen again on the v0.0.76-dev4 line: the script plan still fixes 4 copies per scripted place row (`tools/mwscript/plan.py` line 41, used at lines 136-138), not sized from the game scripts.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 22 November 2026 10:20 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (7 releases); the last look: a sighting, 22 November 2026. |
+| Status | Open, since 16 November 2026, in v0.0.66-dev12 |
+| Last checked | 24 December 2026 07:49 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | tools/mwscript/plan.py PLANNED_COPIES (the copies the scripts' Place calls can make, per scripted Place row, in one map) |
@@ -37,11 +46,13 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-16 | v0.0.66-dev12 | noticed | source | - | - | - | review | - |
 | 2026-11-17 | v0.0.66 | filed | - | - | - | - | someone not recorded | - |
 | 2026-11-22 12:20 +0200 | v0.0.68-dev6 | seen again | - | - | - | - | - | Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play). |
+| 2026-12-24 09:49 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Seen again on the v0.0.76-dev4 line: the script plan still fixes 4 copies per scripted place row (`tools/mwscript/plan.py` line 41, used at lines 136-138), not sized from the game scripts. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-16: reported in v0.0.66-dev12
 - 2026-11-22 12:20 +0200: seen again in v0.0.68-dev6: Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play).
+- 2026-12-24 09:49 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the script plan still fixes 4 copies per scripted place row (`tools/mwscript/plan.py` line 41, used at lines 136-138), not sized from the game scripts.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_security.h"
 #include "aw_hinged_door.h"
 #include "aw_inventory.h"
@@ -681,6 +682,7 @@ static void condition_command(void){
         return;
     }
     if(!ok){Con_Printf("Condition: %s could not be set.\n",what);return;}
+    AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     AW_CombatEquipmentChanged();   /* the rating and the sheet's weapon and shield as they are now */
     Con_Printf("Condition: %s%s %d/%d -> %d/%d\n",it.id,slot>=0?" (worn)":"",(int)(before*it.health+.5f),(int)it.health,
                (int)(share*it.health+.5f),(int)it.health);

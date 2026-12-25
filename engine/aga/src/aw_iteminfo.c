@@ -201,6 +201,7 @@ static int max_top(const aw_iteminfo_t *b,int h){
 /* the buttons' labels, their widths in the game's font (W) and in the console glyphs (SMALL, NULL: not wanted) */
 static int box_buttons(const aw_iteminfo_t *b,const char *labels[2],int w[2],int small[2]){
     int n=0;
+    if(b->tip)return 0;   /* the tip has none: it goes when the pointer leaves the row */
     labels[n]="OK";w[n++]=AW_UIWidth("OK");
     if(b->action[0]){labels[n]=b->action;w[n]=AW_UIWidth(b->action);n++;}
     if(small){int i;for(i=0;i<n;i++)small[i]=(int)strlen(labels[i])*AW_ITEMINFO_CHAR-1;}
@@ -237,9 +238,18 @@ void AW_ItemInfoSquare(const aw_iteminfo_t *b,const aw_layout_t *l,int square[4]
     if(!b || !b->square)return;
     square[0]=l->content[0]+l->content[2]-b->square;square[1]=l->content[1];square[2]=square[3]=b->square;
 }
+/* the enchantment's effect icons, copied (an effect line past them, or icons with no effect lines: none) */
+static void copy_icons(aw_iteminfo_t *b,const aw_iteminfo_extra_t *x){
+    int i;
+    if(!x || x->effects<=0 || b->left[0]<0)return;
+    b->effects=x->effects<AW_ITEMINFO_EFFECTS?x->effects:AW_ITEMINFO_EFFECTS;
+    if(x->effect_icon && x->effect_ok)for(i=0;i<b->effects;i++)if(x->effect_ok[i]){
+        b->effect_ok[i]=1;memcpy(b->effect_icon[i],x->effect_icon+i*AW_ITEMINFO_FX_PIXELS,AW_ITEMINFO_FX_PIXELS);
+    }
+}
 aw_iteminfo_t *AW_ItemInfoOpen(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x,const char *action){
     aw_iteminfo_t *b;const char *labels[2];wrap_rule_t r;
-    int size=2048,n,w[2],most,inner,i,lines,content,width,height,room,side;
+    int size=2048,n,w[2],most,inner,lines,content,width,height,room,side;
     if(!it)return NULL;
     if(x && x->magic)size+=(int)strlen(x->magic);
     if(x && x->body)size+=(int)strlen(x->body);
@@ -258,13 +268,7 @@ aw_iteminfo_t *AW_ItemInfoOpen(const aw_inventory_item_t *it,const aw_iteminfo_e
         memcpy(b->picture,x->picture,(size_t)(b->picture_w*b->picture_h));
         b->square=room/AW_ITEMINFO_PICTURE*AW_ITEMINFO_PICTURE;
     }
-    /* the enchantment's effect icons, copied (an effect line past them, or icons with no effect lines: none) */
-    if(x && x->effects>0 && b->left[0]>=0){
-        b->effects=x->effects<AW_ITEMINFO_EFFECTS?x->effects:AW_ITEMINFO_EFFECTS;
-        if(x->effect_icon && x->effect_ok)for(i=0;i<b->effects;i++)if(x->effect_ok[i]){
-            b->effect_ok[i]=1;memcpy(b->effect_icon[i],x->effect_icon+i*AW_ITEMINFO_FX_PIXELS,AW_ITEMINFO_FX_PIXELS);
-        }
-    }
+    copy_icons(b,x);
     AW_UISmallBegin();b->title_w=AW_UIWidth(b->title);AW_UISmallEnd();
     b->title_h=AW_ITEMINFO_TITLE_H;
     /* the size, as the original's tooltip: as wide as its widest part (the caption, a line and the picture's square,
@@ -302,6 +306,53 @@ aw_iteminfo_t *AW_ItemInfoOpen(const aw_inventory_item_t *it,const aw_iteminfo_e
 void AW_ItemInfoClose(aw_iteminfo_t *b){
     if(!b)return;
     free(b->text);free(b->line);free(b->len);free(b->mark);free(b);
+}
+/* INVENTORY-HOVER-NO-ITEM-INFO-73: the tip (aw_iteminfo.h THE TIP). The same text as the box but the written text, the
+ * same wrap and effect icons; its width the widest line or the caption, at most AW_ITEMINFO_TIP_W; all its lines but
+ * those past the screen's height (counted in CUT) */
+aw_iteminfo_t *AW_ItemTipOpen(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x){
+    aw_iteminfo_t *b;aw_iteminfo_extra_t t;wrap_rule_t r;int size=AW_ITEMINFO_TIP_TEXT,inner,lines,height,room,used,k,h;
+    if(!it)return NULL;
+    if(x)t=*x;else memset(&t,0,sizeof(t));
+    t.body=NULL;t.picture=NULL;   /* the original's item tooltip: no written text, no picture */
+    if(t.magic)size+=(int)strlen(t.magic);
+    if(!(b=(aw_iteminfo_t *)AW_TryCalloc(1,sizeof(*b))))return NULL;
+    b->tip=1;
+    if(!(b->text=(char *)AW_TryMalloc((unsigned long)size))){free(b);return NULL;}
+    AW_ItemInfoCompose(it,&t,b->text,size,b->left);
+    AW_ItemInfoCaption(it,t.count,b->title,sizeof(b->title));
+    copy_icons(b,&t);
+    AW_UISmallBegin();b->title_w=AW_UIWidth(b->title);AW_UISmallEnd();
+    b->title_h=AW_ITEMINFO_TITLE_H;
+    r.from=b->left[0];r.to=b->left[1];r.effects=b->effects;
+    inner=widest(b->text,&r);
+    if(b->title_w>inner)inner=b->title_w;
+    if(inner>AW_ITEMINFO_TIP_W-2*INSET)inner=AW_ITEMINFO_TIP_W-2*INSET;
+    wrap_width(&r,inner);
+    lines=wrap(b->text,&r,NULL,NULL,NULL,&height);
+    b->chars=r.chars;
+    b->line=(int *)AW_TryMalloc((unsigned long)(lines?lines:1)*sizeof(int));
+    b->len=(unsigned char *)AW_TryMalloc((unsigned long)(lines?lines:1));
+    b->mark=(unsigned char *)AW_TryMalloc((unsigned long)(lines?lines:1));
+    if(!b->line || !b->len || !b->mark){AW_ItemInfoClose(b);return NULL;}
+    b->lines=wrap(b->text,&r,b->line,b->len,b->mark,&height);
+    /* no scroll bar: the lines the screen's height holds under the caption, the rest left out and counted */
+    room=AW_ITEMINFO_SCREEN_H-AW_LayoutBoxHeight(0,b->title_h,0,0);
+    for(k=0,used=0;k<b->lines;k++){h=AW_ItemInfoRowHeight(b,k);if(used+h>room)break;used+=h;}
+    b->cut=b->lines-k;b->lines=k;
+    b->box[2]=inner+2*INSET;b->box[3]=AW_LayoutBoxHeight(used,b->title_h,0,0);
+    return b;
+}
+void AW_ItemTipPlace(aw_iteminfo_t *b,int mouse_x,int mouse_y){
+    int w,h,x,y;
+    if(!b)return;
+    w=b->box[2];h=b->box[3];
+    x=mouse_x-mouse_x*w/AW_ITEMINFO_SCREEN_W;y=mouse_y+AW_ITEMINFO_CURSOR;
+    if(x+w>AW_ITEMINFO_SCREEN_W)x=AW_ITEMINFO_SCREEN_W-w;
+    if(y+h>AW_ITEMINFO_SCREEN_H)y=mouse_y-h-AW_ITEMINFO_TIP_ABOVE;
+    if(x<0)x=0;
+    if(y<0)y=0;
+    b->box[0]=x;b->box[1]=y;
 }
 /* the picture in its square SQ: centred at the largest whole scale the square holds, every pixel repeated (the
  * original's 32 x 32 icon three times, a 16 x 16 one six), the rest of the square black; recorded for the layout check */

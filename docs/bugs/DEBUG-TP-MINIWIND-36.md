@@ -2,8 +2,9 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
+- Reported with v0.0.36-dev5 at 2026-10-11 (time not recorded): The same fault was also filed apart as MINIWIND-CITY-COORD-TP-36; that entry is merged into this one.
 - Reported with v0.0.57-dev1 at 2026-10-30 07:07 +0200: Balmora exterior MiniWind 2a3284a: every dbg tp X Y unavailable, also beside the player; the new settlement list (dbg tp, TP-PICKER-57) therefore takes you nowhere on a MiniWind; full dev1 image works
 - Reported with v0.0.62-dev1 at 2026-11-07 06:16 +0200: Seyda Neen CHIM MiniWind b3bf27ea: dbg tp X Y refused (no map on this disk holds that point); scripted checks moved with noclip + aw_view
 
@@ -15,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026 04:16 UTC, in v0.0.62-dev1, a report |
-| Status reason | Not seen or checked since v0.0.62-dev1 (13 releases); the last look: a sighting, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (14 releases); the last look: a sighting, 7 November 2026. |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | aw_scene.c teleport_command, aw_world.c AW_WorldMapTarget (world/regions.awr) |
@@ -44,12 +45,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-11 | v0.0.36 | filed | - | - | - | - | the developer | - |
 | 2026-10-11 | v0.0.36-dev4 | noticed | MiniWind v0.0.36-dev4 | - | - | - | developer | - |
+| 2026-10-11 | v0.0.36-dev5 | seen again | - | - | - | - | review | The same fault was also filed apart as MINIWIND-CITY-COORD-TP-36; that entry is merged into this one. |
 | 2026-10-30 07:07 +0200 | v0.0.57-dev1 | seen again | - | - | - | - | - | Balmora exterior MiniWind 2a3284a: every dbg tp X Y unavailable, also beside the player; the new settlement list (dbg tp, TP-PICKER-57) therefore takes you nowhere on a MiniWind; full dev1 image works |
 | 2026-11-07 06:16 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seyda Neen CHIM MiniWind b3bf27ea: dbg tp X Y refused (no map on this disk holds that point); scripted checks moved with noclip + aw_view |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-11: reported in v0.0.36-dev4
+- 2026-10-11: seen again in v0.0.36-dev5: The same fault was also filed apart as MINIWIND-CITY-COORD-TP-36; that entry is merged into this one.
 - 2026-10-30 07:07 +0200: seen again in v0.0.57-dev1: Balmora exterior MiniWind 2a3284a: every dbg tp X Y unavailable, also beside the player; the new settlement list (dbg tp, TP-PICKER-57) therefore takes you nowhere on a MiniWind; full dev1 image works
 - 2026-11-07 06:16 +0200: seen again in v0.0.62-dev1: Seyda Neen CHIM MiniWind b3bf27ea: dbg tp X Y refused (no map on this disk holds that point); scripted checks moved with noclip + aw_view
 
@@ -60,7 +63,7 @@ _Last updated with AmiWind v0.0.62-dev1 (7 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 7 November 2026](#status-7-november-2026)
 - [Status: 11 October 2026](#status-11-october-2026)
@@ -164,6 +167,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
+- [DBG-FIGHT-FISTS-WEAPON-CARRIED-76](DBG-FIGHT-FISTS-WEAPON-CARRIED-76.md): The automated fight swings bare fists while the character carries a weapon, so a rat on the road from Seyda Neen wins
 - [DBG-GOTO-AVOIDS-DISABLED-ACTOR-75](DBG-GOTO-AVOIDS-DISABLED-ACTOR-75.md): dbg goto steps aside round a creature that a console Disable took out of the world
 - [DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75](DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75.md): dbg goto walk path from the centre of Seyda Neen to the Census and Excise Office's pier-side door ends on the town's path grid short of it, and the straight walk from there stops against the building
 - [DBG-GOTO-HINGED-DOOR-NAMED-MAP-74](DBG-GOTO-HINGED-DOOR-NAMED-MAP-74.md): dbg goto and dbg interact report a hinged door in a room that stops their walk as the map (a wall or a fixed shape), and their walk on the path grid stops at a shut or part-open door on its route
@@ -173,6 +177,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-INTERACT-NOTICE-READS-NOTHING-74](DBG-INTERACT-NOTICE-READS-NOTHING-74.md): The debug interact command reports nothing happened when a use shows only a notice
 - [DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75](DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75.md): The automated player's check for new magic effects misses a second effect of the same kind: a second identical potion reads as having done nothing
 - [DBG-NOCLIP-USE-PROMPT-HIDDEN-75](DBG-NOCLIP-USE-PROMPT-HIDDEN-75.md): With noclip on, the name and the use line of the aimed object are not shown, although the use key still opens it
+- [DBG-NPCLOOT-BODY-NOT-OPENED-76](DBG-NPCLOOT-BODY-NOT-OPENED-76.md): The automated loot stops after a minute beside a body it never opens, without saying why
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
 - [DBG-SCREEN-NO-DEATH-BOX-74](DBG-SCREEN-NO-DEATH-BOX-74.md): The debug screen report does not list the death box: while it asks whether to load the most recent save, the report says the game is in play
@@ -248,6 +253,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75](INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75.md): dbg interact reports a load door into its own room as nothing happened after the load
 - [INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75](INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75.md): The automated walk stops within reach of a barrel or a door with a wall in the line and never presses the use key from there
 - [INTERACT-WALK-BLOCKED-BY-WANDERER-75](INTERACT-WALK-BLOCKED-BY-WANDERER-75.md): The walk to a door stops for good behind a person who wanders on the path grid's link, both sides shut
+- [MACRO-DEATH-CHECK-BEFORE-BOX-76](MACRO-DEATH-CHECK-BEFORE-BOX-76.md): The main quest run's death check reads the screen one second after the death, before the load-the-last-save box appears
 - [MACRO-PLACE-EXTERIOR-LOCAL-Z-75](MACRO-PLACE-EXTERIOR-LOCAL-Z-75.md): Some outdoor place rows of the test macros give a wrong town-map position, its height left at the world value
 - [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails

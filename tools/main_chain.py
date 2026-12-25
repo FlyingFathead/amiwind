@@ -15,10 +15,17 @@ A rung is the main quest's chain's unit: one entry, one leg of the way from the 
 ladder's own steps of evidence inside one entry (tools/quest_ladder.py EVIDENCE_STEPS, 0 to 9) are called evidence
 steps, never rungs.
 
-  python3 tools/main_chain.py check      the refusals of the chain, one a line; exit 1 when there are any
+THE HAND-OVER (MSQ-HANDOVER-KEEPS-UNKEPT-76, handover): what a rung's start reads of the save it loads (the map, a
+journal, an item, a death or a life, the health, the bounty, a global), the rung before reads at its keep, after the
+save's load, at least as strictly, and so does each variant of the rung before that writes that save. So a save that
+would stop the next rung at its start stops the rung that keeps it, in the stage that wrote it.
+
+  python3 tools/main_chain.py check      the refusals of the chain and of its hand-overs, one a line; exit 1 when there
+                                         are any
   python3 tools/main_chain.py list       the rung table as text
 """
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -242,6 +249,178 @@ def problems(lib, data=None):
             errs.append('%s is in the library and starts from a save or keeps one, and %s places it nowhere: a rung '
                         '(rung, entry), a variant of one, a side entry (after which rung) or an aside (why)'
                         % (name, CHAIN))
+    return errs
+
+
+# ---- the hand-over: what a rung's start reads of the save, the rung before reads at its keep ----
+
+STAGE_MARK = re.compile(r'^echo ladder ([A-Za-z0-9_-]+): ')    # a stage's marker (tools/quest_ladder.py read_run)
+READ_WORD = re.compile(r'"[^"]*"|\S+')
+GLOBAL_CALL = re.compile(r'^aw_mwscript_status call getglobal (\S+)$')
+GLOBAL_LINE = re.compile(r'^waitfor line "(\S+) = (-?\d+) \(data start " timeout \d+$')
+WHOLE = {'journal', 'item', 'bounty', 'global'}   # whole numbers: a journal index, a count, the bounty, a global
+NEVER_BELOW_NOTHING = {'journal', 'item', 'bounty'}
+
+
+def played(lib, name, texts=None, depth=0):
+    """[(entry, line)] the lines of the entry NAME as the executor plays them: every call of an entry of the library in
+    its place, the comments and the empty lines left out. TEXTS {entry: text} stands in for an entry's file."""
+    e = lib.get(name)
+    text = (texts or {}).get(e['name']) if e else None
+    if text is None:
+        text = Path(e['abs']).read_text(encoding='utf-8')
+    out = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        w = line.split()
+        if w[0] == 'call' and len(w) > 1 and lib.get(w[1]) and depth < 32:
+            out += played(lib, w[1], texts, depth + 1)
+        else:
+            out.append((e['name'], line))
+    return out
+
+
+def stage_lines(lib, name, sid, texts=None, own=False):
+    """The lines of the last stage SID of the entry NAME as played, from its marker to the next marker; OWN: only the
+    lines the entry that prints the marker writes itself (what a segment the stage calls reads is left out)."""
+    found, cur, home = None, None, None
+    for at, line in played(lib, name, texts):
+        m = STAGE_MARK.match(line)
+        if m:
+            cur = [] if m.group(1) == sid else None
+            if cur is not None:
+                found, home = cur, at
+        elif cur is not None and (not own or at == home):
+            cur.append(line)
+    return found
+
+
+def save_reads(lines):
+    """[(kind, key, op, value, line)] what LINES read of the game's state: assert or waitfor of the map, a journal, an
+    item, a death or a life, the health or the bounty; a global read by aw_mwscript_status call getglobal and the
+    waitfor line on its value right after it. A count's or a name's quotes and case are left out of the key."""
+    out = []
+    for i, line in enumerate(lines):
+        g = GLOBAL_CALL.match(line)
+        if g:
+            v = GLOBAL_LINE.match(lines[i + 1]) if i + 1 < len(lines) else None
+            if v and v.group(1).lower() == g.group(1).lower():
+                out.append(('global', g.group(1).lower(), '=', int(v.group(2)), line + ' / ' + lines[i + 1]))
+            continue
+        w = READ_WORD.findall(line)
+        if len(w) < 3 or w[0] not in ('assert', 'waitfor'):
+            continue
+        if len(w) >= 5 and w[-2] == 'timeout':
+            w = w[:-2]
+        kind = w[1]
+        try:
+            if kind in ('map', 'dead', 'alive') and len(w) == 3:
+                out.append((kind, w[2].strip('"').lower(), '=', None, line))
+            elif kind in ('journal', 'item') and len(w) == 5:
+                out.append((kind, w[2].strip('"').lower(), w[3], float(w[4]), line))
+            elif kind in ('health', 'bounty') and len(w) == 4:
+                out.append((kind, '', w[2], float(w[3]), line))
+        except ValueError:
+            continue
+    return out
+
+
+def _span(kind, op, v):
+    """(low, low open, high, high open) of the values OP V allows, over whole numbers for the counted kinds."""
+    inf = math.inf
+    if kind in WHOLE:
+        lo, hi = {'=': (v, v), '>=': (v, inf), '>': (v + 1, inf), '<=': (-inf, v), '<': (-inf, v - 1)}.get(op, (0, -1))
+        return lo, False, hi, False
+    return {'=': (v, False, v, False), '>=': (v, False, inf, False), '>': (v, True, inf, False),
+            '<=': (-inf, False, v, False), '<': (-inf, False, v, True)}.get(op, (1, False, 0, False))
+
+
+def allows_only(kind, keeps, op, v):
+    """True when the keep's reads KEEPS [(op, value)] of one thing together allow no value the start's OP V refuses
+    (a map, a death or a life: read at all)."""
+    if kind in ('map', 'dead', 'alive'):
+        return bool(keeps)
+    # a count, a journal's index and the bounty are never below nothing (a global can be)
+    lo, lo_open, hi, hi_open, nots = 0 if kind in NEVER_BELOW_NOTHING else -math.inf, False, math.inf, False, set()
+    for kop, kv in keeps:
+        if kop == '!=':
+            nots.add(kv)
+            continue
+        a, a_open, b, b_open = _span(kind, kop, kv)
+        if a > lo or (a == lo and a_open):
+            lo, lo_open = a, a_open
+        if b < hi or (b == hi and b_open):
+            hi, hi_open = b, b_open
+    if op == '!=':
+        return v in nots or v < lo or v > hi or (v == lo and lo_open) or (v == hi and hi_open)
+    a, a_open, b, b_open = _span(kind, op, v)
+    return ((lo > a or (lo == a and (lo_open or not a_open))) and
+            (hi < b or (hi == b and (hi_open or not b_open))))
+
+
+def _kept_stage(ql, name):
+    stages = [s['id'] for s in (ql.QUESTS.get(name) or {}).get('stages', ()) if s.get('kind') == 'kept']
+    return stages[-1] if stages else None
+
+
+def _start_stage(ql, name):
+    stages = [s['id'] for s in (ql.QUESTS.get(name) or {}).get('stages', ()) if s.get('kind') == 'start']
+    return stages[0] if stages else None
+
+
+def handover(lib, ql, data=None, texts=None):
+    """The refusals of the hand-overs between the rungs, one a line: every read of the save a rung's start stage makes
+    itself (the lines its start segment writes, save_reads), and each of its variants' that starts from a save, is read
+    by the rung before at its kept stage (the last stage of the kind kept of its keeper in the quest ladder QL, as
+    played: the keep segment and what the keeper plays after it before the next stage), and by each variant of the
+    rung before that writes the save it loads, at least as strictly: the keep's reads of that thing allow no value the
+    start refuses. A planned rung has nothing to read; a keeper or a start without its stage in the ladder is refused
+    (unread is never a pass). TEXTS {entry: text} stands in for files."""
+    data = load(lib.root) if data is None else data
+    if not data or '_error' in data or not isinstance(data.get('rungs'), list):
+        return []
+    errs = []
+    rungs = data['rungs']
+    for prev, cur in zip(rungs, rungs[1:]):
+        keeper = prev.get('keeps_in') or prev['entry']
+        starts = [cur['entry']] + [v['entry'] for v in cur.get('variants', ())
+                                   if real(lib, v['entry']) and start_of(real(lib, v['entry'])).get('kind') == 'save']
+        if not real(lib, keeper) or not real(lib, cur['entry']):
+            continue
+        # the keeper, and each variant of the rung that writes a save the next rung (or a variant of it) starts from
+        wanted = {start_of(real(lib, n)).get('save') for n in starts}
+        keepers = [keeper] + [v['entry'] for v in prev.get('variants', ())
+                              if v['entry'] != keeper and set(saves_of(real(lib, v['entry']))) & wanted]
+        keeps = {}
+        for k in keepers:
+            sid = _kept_stage(ql, k)
+            kept = stage_lines(lib, k, sid, texts) if sid else None
+            if kept is None:
+                errs.append('rung %d: the keeper %s has no kept stage the quest ladder names and its macro plays (%s): '
+                            'its hand-over to rung %d is unread' % (prev['rung'], k, sid or 'none', cur['rung']))
+                continue
+            keeps[k] = (sid, save_reads(kept), set(saves_of(real(lib, k))) if k != keeper else None)
+        for name in dict.fromkeys(starts):
+            st = _start_stage(ql, name)
+            lines = stage_lines(lib, name, st, texts, own=True) if st else None
+            if lines is None:
+                errs.append('rung %d: %s has no start stage the quest ladder names and its macro plays: what it reads '
+                            'of the save is unread' % (cur['rung'], name))
+                continue
+            save = start_of(real(lib, name)).get('save')
+            for k, (sid, keep_reads, writes) in keeps.items():
+                if writes is not None and save not in writes:   # a variant keeps another save than this start loads
+                    continue
+                for kind, key, op, v, line in save_reads(lines):
+                    same = [(r[2], r[3]) for r in keep_reads if r[0] == kind and r[1] == key]
+                    if allows_only(kind, same, op, v):
+                        continue
+                    errs.append('rung %d: %s reads "%s" of the save at its start, and rung %d\'s keep (%s, stage %s) '
+                                '%s' % (cur['rung'], _short(name), line, prev['rung'], _short(k), sid,
+                                        'reads it only as %s' % ', '.join('%s %g' % (o, x) for o, x in same) if same
+                                        else 'reads nothing of it'))
     return errs
 
 
@@ -660,7 +839,11 @@ def main(argv=None):
     data = load(lib.root)
     if argv[:1] == ['check']:
         errs = problems(lib, data)
-        print('\n'.join(errs) if errs else 'the main quest\'s chain is closed: %d rungs, %d written' % counts(lib, data))
+        if not errs:
+            import quest_ladder   # the ladder names each rung's start and kept stages (tools/, beside this file)
+            errs = handover(lib, quest_ladder, data)
+        print('\n'.join(errs) if errs else 'the main quest\'s chain is closed: %d rungs, %d written; every hand-over '
+                                           'read at its keep' % counts(lib, data))
         return 1 if errs else 0
     if argv[:1] == ['list']:
         print('\n'.join(list_text(lib, data)))

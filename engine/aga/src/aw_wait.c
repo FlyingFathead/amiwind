@@ -4,6 +4,7 @@
  * menu pause, leaving the music service running.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_story.h"
 #include "aw_character.h"
 #include "aw_clock.h"
@@ -216,6 +217,7 @@ static void cycle_command(void) {
     }
     if(held())return;
     cycle_hold=hold;cycle_elapsed=0;cycle_steps=24;clock_fraction=0;
+    AW_DebugUse(AW_DEBUG_USE_TIME);   /* SAVE-ANCESTRY-75: the debug-use mark */
     Con_Printf("24 h cycle: each hour shown %ld.%02ld s, %ld s in all. Esc stops.\n",
         (long)hold,(long)(hold*100+.5)%100,(long)(24*hold+.5));
     if(key_dest==key_console)Con_ToggleConsole_f();
@@ -939,7 +941,7 @@ static void set_time(void) {
         if(hour>23 || minute>59)goto invalid;
     }
     if(!AW_ClockSetTime(hour,minute)){Con_Printf("Clock state unavailable.\n");return;}
-    clock_fraction=0;report_time();return;
+    clock_fraction=0;AW_DebugUse(AW_DEBUG_USE_TIME);report_time();return;   /* SAVE-ANCESTRY-75: the debug-use mark */
 invalid:
     Con_Printf("Usage: dbg time [HHMM 0000..2359 or a named time]\n");
 }
@@ -953,7 +955,7 @@ static void timeofday(void) {
         else if(!Q_strcasecmp(s,"sunset"))hour=19;
         else if(hour<0){hour=Q_strtod(s,&end);if(!*s || *end)hour=-1;}
         if(!AW_ClockSetHour(hour)){Con_Printf("dbg timeofday 0..23.999 / morning night midday day evening sunset sunrise dusk dawn\n");return;}
-        clock_fraction=0;
+        clock_fraction=0;AW_DebugUse(AW_DEBUG_USE_TIME);   /* SAVE-ANCESTRY-75: the debug-use mark */
     }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg timeofday [hour or named time]\n");return;}
     report_time();
 }
@@ -973,6 +975,7 @@ static void daynight_command(void) {
         /* Everything shows midday at once: stop the hour stepper and the
          * previews that would otherwise still show another time. */
         daynight_hold=1;cycle_steps=0;gallery_stop();light_time=0;
+        AW_DebugUse(AW_DEBUG_USE_TIME);   /* SAVE-ANCESTRY-75: the debug-use mark: the clock held */
         if(sv.active)hold_clock();
     }else if(on==1 && daynight_hold){daynight_hold=0;clock_fraction=0;}
     if(daynight_hold)Con_Printf("Day/night off: clock held at 12:00%s.\n",sv.active?"":" once a game runs");

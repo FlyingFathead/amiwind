@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "aw_questdbg.h"
+#include "aw_debuguse.h"
 #include "aw_textdef.h"
 #include "aw_tryalloc.h"
 
@@ -309,6 +310,7 @@ int AW_QdSet(const aw_qd_host_t *h,const char *id,int32_t index,int quiet){
         free(st);
     }
     before=h->get(h->ctx,topic);before_n=earned_count(h,hash,index);
+    AW_DebugUse(AW_DEBUG_USE_QUEST);   /* SAVE-ANCESTRY-75: the debug-use mark: dbg quest */
     h->set(h->ctx,topic,index,!quiet);
     after=h->get(h->ctx,topic);after_n=earned_count(h,hash,index);
     if(quiet)

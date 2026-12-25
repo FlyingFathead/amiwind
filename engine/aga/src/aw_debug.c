@@ -45,6 +45,7 @@
 #include "aw_ambient.h"
 #include "aw_move.h"
 #include "aw_magic.h"
+#include "aw_actorfx.h"       /* the skeletal actors' effect parts (HEART-OF-LORKHAN-LOOK-62) */
 #include "aw_levelup.h"
 #include "aw_reset.h"
 #include "aw_aimat.h"         /* aw_aim actor / follow: the view to an actor (PARADE-CAMERA-FACES-FIGHTER-69) */
@@ -55,6 +56,7 @@
 #include "aw_goldlog.h"       /* dbg gold, dbg transactionlog (DBG-GOLD-TRANSACTION-LOG-75) */
 #include "aw_dbgmark.h"       /* dbg mark / dbg recall, the numbered debug marks (DBG-MARK-RECALL-73) */
 #include "aw_fight.h"         /* dbg npcattack / npcloot / fightallhostiles / autoheal (DBG-FIGHTALLHOSTILES-73) */
+#include "aw_debuguse.h"
 void AW_CamInit(void);
 extern trace_t SV_ClipMoveToEntity(edict_t *,vec3_t,vec3_t,vec3_t,vec3_t);
 static edict_t *player(void) {
@@ -108,11 +110,13 @@ static void view(void) {
     for(i=0;i<5;i++){v[i]=Q_atof(Cmd_Argv(i+1));if(v[i]<-32768 || v[i]>32768)return;}
     if(v[4]<-80 || v[4]>80)return;
     for(i=0;i<3;i++)p->v.origin[i]=v[i];
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
     VectorCopy(vec3_origin,p->v.velocity);p->v.angles[0]=v[4];p->v.angles[1]=v[3];p->v.angles[2]=0;
     p->v.fixangle=1;SV_LinkEdict(p,false);view_check(p);
 }
 static void tcl(void) { if(player())Cbuf_AddText("noclip\n"); }
-static void unstuck(void) { AW_Unstuck(player()); }
+/* SAVE-ANCESTRY-75: the debug-use mark */
+static void unstuck(void) { if(AW_Unstuck(player()))AW_DebugUse(AW_DEBUG_USE_TELEPORT); }
 /* Camera-only diagnostic: preserve ordinary walking and collision. aw_aim actor [NAME] / follow [NAME] / follow off turn
  * the view to an actor once or keep it there (aw_aimat.c, PARADE-CAMERA-FACES-FIGHTER-69). */
 extern void (*aw_watchpace_turned)(const float *from);   /* aw_aimat.c: dbg watchpace on, else NULL */
@@ -142,6 +146,7 @@ static void recover(void) {
     }
     if(i==sv.num_edicts){Con_Printf("No spawn point in this scene.\n");return;}
     if(!AW_RecoverPlace(p,start->v.origin))return;
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
     p->v.movetype=MOVETYPE_WALK;noclip_anglehack=false;
     VectorCopy(start->v.angles,p->v.angles);p->v.fixangle=1;
     SV_LinkEdict(p,false);Con_Printf("Returned to scene spawn.\n");
@@ -477,7 +482,7 @@ void AW_DebugInit(void) {
     aw_inventory_allowed=AW_StoryInventoryAllowed;   /* no take, no container until EnableInventoryMenu (PRISON-SHIP-ITEMS-TAKEABLE-65) */
     aw_object_labels=AW_StoryObjectLabels;           /* no name or action line on placed objects before the papers */
     AW_NpcPartsInit();     /* aw_npc_tables_areas (NPC-RECIPES-PER-AREA-59) */
-    AW_CamInit();AW_DbgMarkInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_WinKeysInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
+    AW_CamInit();AW_DbgMarkInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_ActorFxInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_WinKeysInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
     AW_FaceTrackInit();   /* dbg facetrack (DBG-FACETRACK-73): after dbg vanish, whose load hook it chains */
     {void AW_MenuDelayInit(void);AW_MenuDelayInit();}   /* dbg menudelay (DBG-MENUSPEED-75): after them, it chains the load hook */
     {void AW_CharMenuInit(void);AW_CharMenuInit();}   /* dbg charactermenu (OPENING-PLAYED-FROM-RESTART-75): keys through dbg menudelay */

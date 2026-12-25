@@ -64,17 +64,33 @@ int AW_PathLength(int dx,int dy) {
     return dx>dy?dx+dy*3/8:dy+dx*3/8;
 }
 
+int AW_PathSpeedRun(int run,int gap,int distance) {
+    int speed=run?AW_PATH_RUN_SPEED:AW_PATH_WALK_SPEED,left=gap-distance,ease=distance/2>16?distance/2:16;
+    if(left<=0)return 0;
+    if(left<ease){speed=speed*left/ease;if(speed<AW_PATH_SPEED_MIN)speed=AW_PATH_SPEED_MIN;}
+    return speed;
+}
+
 int AW_PathSpeed(int mimic,int player_speed,int gap,int distance) {
     int speed,left=gap-distance,ease=distance/2>16?distance/2:16;
+    if(!mimic)return AW_PathSpeedRun(gap>2*distance,gap,distance);
     if(left<=0)return 0;
-    if(!mimic)speed=gap>2*distance?AW_PATH_RUN_SPEED:AW_PATH_WALK_SPEED;
-    else {
-        speed=player_speed<AW_PATH_SPEED_MIN?AW_PATH_WALK_SPEED:player_speed;
-        if(gap>2*distance)speed+=speed/4;   /* catch up */
-    }
+    speed=player_speed<AW_PATH_SPEED_MIN?AW_PATH_WALK_SPEED:player_speed;
+    if(gap>2*distance)speed+=speed/4;   /* catch up */
     if(speed>AW_PATH_SPEED_MAX)speed=AW_PATH_SPEED_MAX;
     if(left<ease){speed=speed*left/ease;if(speed<AW_PATH_SPEED_MIN)speed=AW_PATH_SPEED_MIN;}
     return speed;
+}
+
+int AW_PathFollowRun(int running,int dx,int dy,int dz) {
+    long d2;
+    dx=absolute(clamp(dx,1<<24));dy=absolute(clamp(dy,1<<24));dz=absolute(clamp(dz,1<<24));
+    /* any axis beyond the run distance runs (so the squares below stay within a 32-bit long) */
+    if(4*dx>AW_PATH_FOLLOW_RUN || 4*dy>AW_PATH_FOLLOW_RUN || 4*dz>AW_PATH_FOLLOW_RUN)return 1;
+    d2=16L*((long)dx*dx+(long)dy*dy+(long)dz*dz);              /* original units, squared */
+    if(d2>(long)AW_PATH_FOLLOW_RUN*AW_PATH_FOLLOW_RUN)return 1;
+    if(d2<(long)AW_PATH_FOLLOW_WALK*AW_PATH_FOLLOW_WALK)return 0;
+    return running!=0;
 }
 
 int AW_PathStuckResponse(int kind,int method,int in_combat,int out_of_view) {

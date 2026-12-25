@@ -18,7 +18,7 @@ from mwscript.gamedata import GameData  # noqa: E402
 from mwscript.compiler import compile_program, bindings  # noqa: E402
 from mwscript import awms  # noqa: E402
 from mwscript.actors import read_actor, INV_EQUIPPED, INV_LEVELLED, ACTOR_FEMALE, ACTOR_AUTOCALC, ACTOR_WALKS  # noqa: E402
-from mwscript.actors import INV_SHEET, INV_RESTOCKS, ITEM_CLOTHING  # noqa: E402
+from mwscript.actors import INV_SHEET, INV_RESTOCKS, ITEM_CLOTHING, ACTB_BYTES  # noqa: E402
 
 
 def sub(tag, data):
@@ -164,7 +164,7 @@ class ActorTableTests(unittest.TestCase):
         self.assertEqual(ids, sorted(ids))
         self.assertEqual(ids, ['auto_npc', 'fixed_npc', 'player', 'test_rat'])
         self.assertEqual(self.t.report['autocalc'], 1)
-        self.assertEqual(self.sizes['ACTB'], 96 * 4)
+        self.assertEqual(self.sizes['ACTB'], 98 * 4)   # v0.0.76: + u16 Hello (ACTOR-HELLO-CLAMPED-61); 96 before
         self.assertLess(self.sizes['resident'], self.f['BIND_rows'] * 24 + self.sizes['resident'] + 1)
 
     def test_fixed_npc_keeps_its_record(self):
@@ -243,8 +243,8 @@ class ActorTableTests(unittest.TestCase):
         self.assertTrue(all(r < f['AITM_rows'] for r in bound))
         rat, warrior = (read_actor(f['ACTB'], t.actor(i)) for i in ('test_rat', 'warrior_rat'))
         self.assertEqual((rat['type'], rat['holds'], warrior['type'], warrior['holds']), (0, False, 3, True))
-        self.assertEqual((f['ACTB'][96 * t.actor('warrior_rat') + 81], f['ACTB'][96 * t.actor('test_rat') + 81]),
-                         (0x83, 0))
+        self.assertEqual((f['ACTB'][ACTB_BYTES * t.actor('warrior_rat') + 81],
+                          f['ACTB'][ACTB_BYTES * t.actor('test_rat') + 81]), (0x83, 0))
         # the base data set (no settings) gets Morrowind.esm's twelve ids
         self.assertEqual(self.names[self.t.items[self.t.report['bound_items'][0]]['id']], 'Bound_Dagger')
 
@@ -639,6 +639,28 @@ int main(int argc,char **argv){
                                          AW_MadeItemAt(k)->cast_type,AW_MadeItemAt(k)->effects,
                                          (unsigned)AW_MadeItemAt(k)->effect[0].magnitude_max);
      P("\n");AW_MadeReset();}
+    /* ACTOR-BASE-SPELL-ASK-READS-DISK-76: an ask about a spell outside the changed list reads the base list once; the
+     * same base list asked again reads nothing; a changed list still wins; another actor's list misses (its own reads),
+     * the player's keeps its own slot; the whole list as before */
+    {aw_actor_t *x,*y,*z,*p;unsigned long r0,r1,r2,r3,r4,r5,r6,r7,r8;int h1,h2,h3,h4,h5,h6,h7,h8,rows[8],m,k;
+     AW_ActorStateImport(NULL,0);
+     x=AW_ActorGet(7001,row,1);z=AW_ActorGet(7003,row,1);   /* two records of the NPC's base */
+     y=AW_ActorGet(7002,AW_ActorFind("test_rat"),1);p=AW_ActorPlayer();
+     r0=AW_ActorStateStats()->reads;h1=AW_ActorHasSpell(x,spell);                        /* its row and list read */
+     r1=AW_ActorStateStats()->reads;h2=AW_ActorHasSpell(x,spell);h3=AW_ActorHasSpell(x,other);
+     h4=AW_ActorHasSpell(z,spell);                                                          /* the same base list */
+     r2=AW_ActorStateStats()->reads;
+     AW_ActorRemoveSpell(x,spell);AW_ActorAddSpell(x,other);h5=AW_ActorHasSpell(x,spell);h6=AW_ActorHasSpell(x,other);
+     r3=AW_ActorStateStats()->reads;h7=AW_ActorHasSpell(y,spell);                        /* another base: read */
+     r4=AW_ActorStateStats()->reads;(void)AW_ActorHasSpell(p,spell);                     /* the player's slot */
+     r5=AW_ActorStateStats()->reads;(void)AW_ActorHasSpell(y,spell);h8=AW_ActorHasSpell(z,spell);   /* rat kept, NPC again */
+     r6=AW_ActorStateStats()->reads;(void)AW_ActorHasSpell(p,spell);                     /* still in its own slot */
+     r7=AW_ActorStateStats()->reads;m=AW_ActorBaseSpells(z,rows,8);r8=AW_ActorStateStats()->reads;
+     P("basememo first %d reads %lu again %d %d same base %d reads %lu changed %d %d reads %lu other actor %d reads %lu "
+       "back %d reads %lu player kept reads %lu list reads %lu",h1,r1-r0,h2,h3,h4,r2-r1,h5,h6,r3-r2,h7,r4-r3,h8,r6-r5,
+       r7-r6,r8-r7);
+     for(k=0;k<m;k++)P(" %d",rows[k]);
+     P(" player first %lu\n",r5-r4);}
     AW_ActorStateClose();free(file);return 0;
 }
 '''
@@ -663,7 +685,7 @@ class EngineTests(unittest.TestCase):
         args = [str(t.item_index['test_sword']), str(t.item_index['test_ring']), str(t.spell_index['test spell']),
                 str(t.spell_index['other spell']), str(t.spell_index['auto spell']), str(t.spell_index['rat immunity']),
                 # the rat's creature type byte in the file (the holds line sets its bit 7 there, then clears it)
-                str(raw.index(awms.read(raw)['ACTB']) + 96 * t.actor('test_rat') + 81)]
+                str(raw.index(awms.read(raw)['ACTB']) + ACTB_BYTES * t.actor('test_rat') + 81)]
         r = subprocess.run([str(cls.tmp / 'h'), str(cls.tmp / 'a.awm'), *args], capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
         cls.out = r.stdout.splitlines()
@@ -833,6 +855,21 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.out[44].split(' | ')[1],
                          'sums same 1 lists read 7 table reads of a kept blow 0 and 0 kept 105 0 list changed 5 '
                          'small 1 more 1 generation 105')
+
+    def test_an_ask_about_the_same_base_list_reads_nothing_again(self):
+        # ACTOR-BASE-SPELL-ASK-READS-DISK-76: every ask about a spell outside the actor's changed list read its table row
+        # and base list again (two reads; the player's about nine times a script frame in a v0.0.76-dev2 conversation).
+        # A short base list is kept: the first ask reads the two (2), asks about the same base list again read nothing
+        # (another record of the same base too: 0; before the change 6); a changed list still answers first (the removed
+        # spell 0, the added one 1) and reads nothing (before: 4); another actor's base misses and reads its own (2);
+        # the NPC's list asked after the rat's reads again (one slot for the others: 2), while the player's stays in its
+        # own slot (0; before: 2); the whole list as the table holds it, from memory (0 reads)
+        t = self.prog.actors
+        line = next(l for l in self.out if l.startswith('basememo '))
+        want = ' '.join(str(t.spell_index[k]) for k in ('test spell', 'auto spell', 'race power'))
+        self.assertEqual(line.split(' player first ')[0],
+                         'basememo first 1 reads 2 again 1 0 same base 1 reads 0 changed 0 1 reads 0 other actor 0 '
+                         'reads 2 back 1 reads 2 player kept reads 0 list reads 0 ' + want)
 
     def test_a_load_empties_the_player_record_and_moves_the_epoch(self):
         # UNDERWATER-BREATH-62 (v0.0.63-dev5): the race's ability added to the player is gone after a load; the

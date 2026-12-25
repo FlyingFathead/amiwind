@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.68-dev8 at 2026-11-22 19:55 +0200: On the v0.0.68-dev8 line the public tracker snapshot still holds the counts of v0.0.67 (Solstheim open terrain 0 of 144) while the Toolkit counts v0.0.68-dev7 (135 of 150); a release candidate or final is now refused on such a difference.
 - Reported with v0.0.68-dev8 at 2026-11-22 19:56 +0200: On the v0.0.68-dev8 line the public tracker snapshot still holds the counts of v0.0.67 (Solstheim open terrain 0 of 144) while the Toolkit counts v0.0.68-dev7 (135 of 150); a release candidate or final is now refused on such a difference.
@@ -14,18 +14,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 23 November 2026 08:52 UTC, in v0.0.68-dev9, a report |
-| Status reason | Not seen or checked since v0.0.68-dev9 (7 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.69-dev1 (1021cef, build 2026_11_25_v0.0.69-dev1_full-v0.0.69-dev1_1021cef), 5 December 2026. |
+| Status | Fixed, since 24 December 2026, in v0.0.76-dev3 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By the maintainer, on 11 November 2026, time not recorded, in v0.0.64 |
-| Closed | Not closed |
+| Closed | By the developer, on 24 December 2026 at 07:37 UTC, in v0.0.76-dev3; approved by the maintainer; fixed (ea09ba1) |
 | Where | docs/chim/PROGRESS_TRACKER.md, section "Current state" |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 10 November 2026, in v0.0.64-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev3 (last seen) |
+| Persists in | fixed in v0.0.69-dev1 |
 | Severity | medium: the page that says what is covered gave figures about 16 releases old, so a reader could not tell what the current build covers |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The documents (`docs`) |
@@ -47,6 +47,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68 (ac711ccd2) | 2026-12-05 | gate 13130 | The public progress page is rendered from the tracker data at every snapshot and release (snapshot, render and check), and the release check refuses a difference between the two trackers. |
 | shipped | a numbered build | v0.0.69-dev1 (1021cef, build 2026_11_25_v0.0.69-dev1_full-v0.0.69-dev1_1021cef) | 2026-12-05 | the fix commit ac711ccd2 is an ancestor of the delivered v0.0.69-dev1 build head 1021cef (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.69-dev1 (09e941c), with no delivery record | The delivered v0.0.69-dev1 build holds the fix; it stays open until a release's page is seen to match its trackers. |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | python3 -B tools/cell_progress_state.py check, then with src, tools and tests on the import path: python3 -B -m unittest tests.test_progress_state | progress state check: ok (exit 0); Ran 8 tests, OK; `PROGRESS_TRACKER.md` line 49 counts from the tracker data of 2026-12-22, newest ingested build v0.0.75 (d4aa564f). |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -57,6 +58,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-22 19:55 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | On the v0.0.68-dev8 line the public tracker snapshot still holds the counts of v0.0.67 (Solstheim open terrain 0 of 144) while the Toolkit counts v0.0.68-dev7 (135 of 150); a release candidate or final is now refused on such a difference. |
 | 2026-11-22 19:56 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | On the v0.0.68-dev8 line the public tracker snapshot still holds the counts of v0.0.67 (Solstheim open terrain 0 of 144) while the Toolkit counts v0.0.68-dev7 (135 of 150); a release candidate or final is now refused on such a difference. |
 | 2026-11-23 10:52 +0200 | v0.0.68-dev9 | seen again | - | - | - | - | - | On the v0.0.68-dev9 build the public snapshot is still the one written for v0.0.68-dev1: Solstheim's land shows as not in the game (0 of 144), while the build's own tracker counts all 150 cells as built. |
+| 2026-12-24T07:37Z | v0.0.76-dev3 | fixed | ea09ba1 | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -66,13 +68,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-23 10:52 +0200: seen again in v0.0.68-dev9: On the v0.0.68-dev9 build the public snapshot is still the one written for v0.0.68-dev1: Solstheim's land shows as not in the game (0 of 144), while the build's own tracker counts all 150 cells as built.
 - 2026-12-05: fixed in source: a gated commit, v0.0.68 (ac711ccd2); gate 13130: The public progress page is rendered from the tracker data at every snapshot and release (snapshot, render and check), and the release check refuses a difference between the two trackers.
 - 2026-12-05: shipped: a numbered build, v0.0.69-dev1 (1021cef, build 2026_11_25_v0.0.69-dev1_full-v0.0.69-dev1_1021cef); the fix commit ac711ccd2 is an ancestor of the delivered v0.0.69-dev1 build head 1021cef (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.69-dev1 (09e941c), with no delivery record: The delivered v0.0.69-dev1 build holds the fix; it stays open until a release's page is seen to match its trackers.
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); python3 -B tools/cell_progress_state.py check, then with src, tools and tests on the import path: python3 -B -m unittest tests.test_progress_state: progress state check: ok (exit 0); Ran 8 tests, OK; `PROGRESS_TRACKER.md` line 49 counts from the tracker data of 2026-12-22, newest ingested build v0.0.75 (d4aa564f).
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -124,6 +127,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -147,6 +151,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
+- [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
@@ -198,6 +203,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
+- [RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76](RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76.md): The release check's world map step disagrees with its tracker step when the reused build stopped before its image
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

@@ -36,6 +36,7 @@ assert item key_vivec_secret = 1
 assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
 assert item misc_soulgem_petty >= 1
+assert item gold_001 >= 418
 player->getitemcount p_levitation_s
 player->getitemcount sc_ondusisunhinging
 player->getitemcount misc_soulgem_petty

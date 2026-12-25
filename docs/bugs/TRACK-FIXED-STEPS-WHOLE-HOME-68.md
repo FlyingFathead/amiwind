@@ -1,21 +1,30 @@
 # TRACK-FIXED-STEPS-WHOLE-HOME-68: Recording a fix of one register entry through its planning item marks every other entry of that item as fixed by the same commit
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## Reported 2 times before the fix
+
+- Reported with v0.0.67-dev3 at 2026-11-19 (time not recorded): The same fault was also filed apart as TRACK-FIXED-UMBRELLA-STEPS-ALL-67; that entry is merged into this one.
+- Reported with v0.0.68-dev7 at 2026-11-22 14:25 +0200: Seen again: recording one fix on a planning item with twelve entries added the fix to seven entries the commit did not fix.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 22 November 2026 12:25 UTC, in v0.0.68-dev7, a report |
-| Status reason | Not seen or checked since v0.0.68-dev7 (7 releases); the last look: a sighting, 22 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Status | Fixed, since 24 December 2026, in v0.0.76-dev3 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170; the project tooling outside the repository), 24 December 2026. |
 | Filed | By a build check, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
-| Closed | Not closed |
+| Closed | By the developer, on 24 December 2026 at 07:42 UTC, in v0.0.76-dev3; approved by the maintainer; fixed (ea09ba1) |
 | Where | ops tooling: the tracker intake's fixed step on an entry whose planning item lists several entries |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 November 2026, in v0.0.68-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev5 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: false closure steps reach the register: four entries were marked fixed by a commit that fixes none of them |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,23 +46,37 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | a numbered build | v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557) | 2026-12-03 | the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | fixed in source | a gated commit | v0.0.71 (5fadedf2) | 2026-12-04 | gate 15001 | the item that carried the fix is finished |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170; the project tooling outside the repository) | 2026-12-24 | `track.py --self-test`. | 313 of 313 cases; fixed on one entry of a home with three entries steps only that entry; fixed on an item whose register list names other open entries is refused; fixed with one named entry steps only that one. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-19 | v0.0.67-dev3 | seen again | - | - | - | - | review | The same fault was also filed apart as TRACK-FIXED-UMBRELLA-STEPS-ALL-67; that entry is merged into this one. |
 | 2026-11-22 | v0.0.68-dev6 | filed | - | - | - | - | a build check | - |
 | 2026-11-22 | v0.0.68-dev5 | noticed | v0.0.68-dev5 | - | - | - | build | - |
 | 2026-11-22 14:25 +0200 | v0.0.68-dev7 | seen again | - | - | - | - | - | Seen again: recording one fix on a planning item with twelve entries added the fix to seven entries the commit did not fix. |
+| 2026-12-24T07:42Z | v0.0.76-dev3 | fixed | ea09ba1 | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
+- 2026-11-19: seen again in v0.0.67-dev3: The same fault was also filed apart as TRACK-FIXED-UMBRELLA-STEPS-ALL-67; that entry is merged into this one.
 - 2026-11-22: reported in v0.0.68-dev5
 - 2026-11-22 14:25 +0200: seen again in v0.0.68-dev7: Seen again: recording one fix on a planning item with twelve entries added the fix to seven entries the commit did not fix.
 - 2026-12-03: shipped: a numbered build, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557); the delivered build's commit holds the fix commit 5fadedf2 (git merge-base, checked 2026-12-04); the fix commit is the integration head the sweep recorded; the earliest delivered build holding it: a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04: fixed in source: a gated commit, v0.0.71 (5fadedf2); gate 15001: the item that carried the fix is finished
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170; the project tooling outside the repository); `track.py --self-test`.: 313 of 313 cases; fixed on one entry of a home with three entries steps only that entry; fixed on an item whose register list names other open entries is refused; fixed with one named entry steps only that one.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -101,6 +124,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -125,6 +149,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
+- [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
@@ -176,6 +201,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
+- [RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76](RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76.md): The release check's world map step disagrees with its tracker step when the reused build stopped before its image
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

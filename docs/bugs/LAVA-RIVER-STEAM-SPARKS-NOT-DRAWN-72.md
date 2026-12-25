@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: first noticed, 8 December 2026. Its last fix step: shipped, v0.0.72-dev10 (3fc6217e9, build 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: first noticed, 8 December 2026. Its last fix step: shipped, v0.0.72-dev10 (3fc6217e9, build 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217), 8 December 2026. |
 | Filed | By a worker, on 8 December 2026 at 03:45 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | The lava river steam (steam_lavariver), 20 placements: 9 outdoors in cells 6,21 (Mzuleft Ruin), 7,21, 9,2 and 10,2; 11 in seven rooms, among them Akulakhan's Chamber (5) and Tel Uvirith, Tower Dungeon (reference 282505 at 4367.8 526.4 -1537.6) |

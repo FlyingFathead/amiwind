@@ -1,0 +1,89 @@
+#% macro 1
+#% what: Ilnori Faustus in the Craftsmen's Hall stays after her answer that starts the job hunt and IlnoriCellCheck, and is gone when the player comes back after leaving the hall
+#% feature: mwscript-functions
+#% register: MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76
+#% todo: MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport state-set
+#% start: map seyda
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local 22.1 309.1 -30.9 ref 25690 object ilnori_faustus
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local 19.8 355.3 -25.3 ref 25691 object "bols indalen"
+#% expect: in-play
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76 in play, a Tribunal case. Her answer on "become an adventurer"
+# (Tribunal.esm, INFO 10847146571599122168) starts the job hunt (MS_JobHunt 1) and runs StartScript IlnoriCellCheck,
+# which waits for the player's next cell change: with MS_JobHunt at 1 it sets ilnori_faustus.change and "bols
+# indalen".change to 1 and stops; her own script (ilnoriscript) disables her once it reads change 1. A global script
+# StartScript starts read CellChanged 1 on its first run, so she vanished at once, in front of the player. The fix
+# (engine/aga/src/aw_mwvm.c global_start, AW_MwvmTick) follows OpenMW 0.51 (mwscript/cellextensions.cpp:30-37,
+# mwscript/miscextensions.cpp 144-162, engine.cpp:289).
+# DEBUG INTERVENTIONS (declared): a preset character (dbg aw hors 0); the Craftsmen's Hall reached by dbg tp id; her
+# answer's own result script run as the dialogue window runs it, without the window (dbg mwscript result, answer 1 of
+# the topic's one answer, its conditions not tested). The conversation's way to the topic is not played here. Her
+# reference is 25690 in Tribunal.esm (the game's 4219994), Bols Indalen's 25691 (the game's 4219995).
+# THE STEPS AND WHAT DECIDES THEM (each read by a waitfor on the console line named):
+# 1. Before her answer: IlnoriCellCheck does not run, she is not disabled.
+# 2. DECISIVE: her answer (MS_JobHunt 1), 5 s in the hall: IlnoriCellCheck still runs (scriptrunning IlnoriCellCheck
+#    -> 1) and she is not disabled (getdisabled -> 0). The fault (the v0.0.76-dev4 image) ran the check's cell-change
+#    branch on its first run: the script stopped and she disabled herself, so both waitfors fail there.
+# 3. The player leaves for Seyda Neen (a real cell change): the check ran and stopped (scriptrunning IlnoriCellCheck
+#    -> 0).
+# 4. Control: back in the hall by dbg tp id, her script reads change 1 and disables her (getdisabled -> 1), as the
+#    original leaves her.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg hud on
+wait 2
+batch ilnorigo timeout 600
+dbg tp id ilnori_faustus
+waitfor line "dbg tp id: facing" timeout 300
+waitfor map rie222d11124 timeout 120
+waitfor loaded timeout 120
+sleep 3
+scriptrunning IlnoriCellCheck
+waitfor line "scriptrunning IlnoriCellCheck -> 0" timeout 5
+ilnori_faustus->getdisabled
+waitfor line "getdisabled -> 0" timeout 5
+dbg screenshot ilnori-before-answer
+end
+shot ilnori_before_answer
+rec ilnori_answer_waits
+batch ilnorianswer timeout 300
+dbg mwscript result "become an adventurer" ilnori_faustus 1
+waitfor line "answer 1 of 1: ran" timeout 10
+waitfor journal MS_JobHunt = 1 timeout 10
+sleep 5
+scriptrunning IlnoriCellCheck
+waitfor line "scriptrunning IlnoriCellCheck -> 1" timeout 5
+ilnori_faustus->getdisabled
+waitfor line "getdisabled -> 0" timeout 5
+dbg screenshot ilnori-stays-after-answer
+end
+shot ilnori_stays_after_answer
+recstop
+batch ilnorileave timeout 900
+dbg tp seydaneen
+waitfor map seyda timeout 300
+waitfor loaded timeout 120
+sleep 3
+scriptrunning IlnoriCellCheck
+waitfor line "scriptrunning IlnoriCellCheck -> 0" timeout 5
+end
+batch ilnoriback timeout 900
+dbg tp id ilnori_faustus
+waitfor line "dbg tp id: facing" timeout 300
+waitfor map rie222d11124 timeout 120
+waitfor loaded timeout 120
+sleep 3
+ilnori_faustus->getdisabled
+until line "getdisabled -> 1" tries 5
+sleep 1
+ilnori_faustus->getdisabled
+end
+dbg screenshot ilnori-gone-after-leaving
+end
+shot ilnori_gone_after_leaving

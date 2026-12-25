@@ -100,4 +100,7 @@ call quests/main/seg_walked_door_leg ashkhan 2 3 124156 rif6a788e7a2 "back acros
 call quests/main/seg_fought_walk_leg ashkhan 3 3 146608 "Ashkhan Kaushad in his yurt, reference 146608" r53-ashkhan-leg3
 call quests/main/seg_kaushad_task
 call quests/main/seg_kept_zainab_task
+# the hand-over (MSQ-HANDOVER-KEEPS-UNKEPT-76): what rung 54's start reads of the save, read here in the
+# kept stage after the keep above, whose call is one part of 64 steps already (aw_script.c fill_part)
+assert journal B3_ZainabBride = 5
 call quests/main/seg_end

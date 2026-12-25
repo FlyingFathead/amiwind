@@ -401,10 +401,18 @@ void AW_LedgerFilesSet(aw_ledger_t *l,const aw_ledger_file_t *files,int count);
 /* Slice 7, migration of a save of other game data: every keyed change of L is checked: its content file (KEY >> 20,
  * tools/ref_identity.py) must be one of NOW's FILES (by name), LOOKUP must find the key in this game, and when the save
  * kept the key's record hash it must be the same; ITEM_OK (NULL: all good) checks a drop's or a container delta's item
- * id. What fails is dropped and counted in OUT; the levelled picks (base rows of another build's actor table) all go.
+ * id. What fails is dropped and counted in OUT; the levelled picks (base rows of another build's actor table) all go,
+ * unless aw_ledger_pick_map is set: then each pick is what it answers (0 dropped and counted; aw_mwhost.c sets it to the
+ * actor table's remap while a load's remap is open, SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76).
  * The idents of what stays are set to this game's hashes and FILES to NOW's. Returns the changes dropped in all. */
 unsigned long AW_LedgerMigrate(aw_ledger_t *l,const aw_ledger_file_t *now,int now_count,aw_ledger_lookup_t lookup,
                                void *context,int (*item_ok)(void *context,const char *id),aw_ledger_dropped_t *out);
+/* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (v0.0.76): a pick (0 none, 1 nothing rolled, 2 + an actor table row) of a
+ * loaded save read as this table's: the new pick, 0 when it cannot be kept. NULL (the default): picks are dropped. */
+extern int (*aw_ledger_pick_map)(int pick);
+/* Every levelled pick of L read through MAP (a load of the same game data whose actor table changed: no migration runs,
+ * the picks are mapped alone); the picks left out. */
+unsigned long AW_LedgerPicksMap(aw_ledger_t *l,int (*map)(int pick));
 /* WORLD-OBJECT-STATE-NOT-SAVED-59: KEY's pose into *OUT (1 kept, 0 none); set (1 kept; 0 when KEY has no MOVED row, a value
  * is out of range (pitch and roll -720..720, scale 0.001..1000), memory or AW_LEDGER_POSES_MAX: refused counted);
  * dropped (nothing when none). */

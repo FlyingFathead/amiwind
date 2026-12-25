@@ -1,0 +1,32 @@
+#% macro 1
+#% what: A level-up's rest at the Manor District's arrival by the rest window's own rules until a full night passes, an attacker fought first, a woken rest taken again, at most six (WORD names the stage)
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 53.6 22.5 253.1 facing 90 tilt 0 object "the arrival by the Bazaar Sewers' door"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: WORD LEVEL
+#% end
+# STORYLINE-SMOKE-STACK-73 (v0.0.76): call quests/tribunal/seg_tr_rest_here WORD LEVEL after the jump loop has made a
+# level-up due, then quests/main/seg_levelup_coins LEVEL. The game opens the level-up box only after a full rest
+# asleep (engine/aga/src/aw_wait.c rest_finish), and the Manor District allows sleeping (its CELL flags 0x3), so the
+# rest is on the spot, no bed (dbg rest HOURS: the rest window's rest; with an enemy near it is refused, and an
+# attacker in sight is fought first, with the player's own attacks). A woken or refused rest is taken again until a
+# full night passes, at most six rests (as quests/main/seg_rest_bed).
+echo ladder box$1: rested at the Manor District's arrival by the rest window's rules until a full night passes (an attacker fought first, at most 6 rests), then the level-up box: Strength, Endurance, Agility, OK, level $2
+until line "8 of 8 hours passed" tries 6
+sleep 2
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 8
+waitfor line "dbg rest: " timeout 300
+end
+sleep 1

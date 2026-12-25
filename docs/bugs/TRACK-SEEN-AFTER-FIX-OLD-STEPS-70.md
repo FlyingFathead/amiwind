@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 29 November 2026, in v0.0.70-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev6 (5 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
+| Status | Fixed, since 24 December 2026, in v0.0.76-dev3 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 24 December 2026 at 07:43 UTC, in v0.0.76-dev3; approved by the maintainer; fixed (ea09ba1) |
 | Where | the bug register reopen command and the sighting step of the project tooling |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 29 November 2026, in v0.0.70-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev6 (last seen) |
+| Persists in | fixed in v0.0.70-dev7 |
 | Severity | medium: a fix that did not hold could be confirmed and closed on its old steps, and its plan items stayed finished |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev7 (81c59a28, after v0.0.70-dev6) | 2026-11-29 | gate 14610 | The register reopen takes a bug that is open with the steps of its fix and moves those steps into its history. |
 | shipped | the v0.0.70-dev7 snapshot build | v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7) | 2026-11-30 04:03 +0200 | the delivered build's commit 3be4af7ff holds the fix commit 81c59a28 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | python3 -B tools/bug_register.py reopen on a scratch copy of the register, for an open entry with a fixed-in-source and a confirmed step, and `track.py --self-test`. | The reopen left the closure steps empty and added 2 history lines before the regression; the self-test case of a sighting after a fix on an entry closed internally ok (the steps that did not hold move into its history). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev6
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev7 (81c59a28, after v0.0.70-dev6); gate 14610: The register reopen takes a bug that is open with the steps of its fix and moves those steps into its history.
 - 2026-11-30 04:03 +0200: shipped: the v0.0.70-dev7 snapshot build, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7); the delivered build's commit 3be4af7ff holds the fix commit 81c59a28 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); python3 -B tools/bug_register.py reopen on a scratch copy of the register, for an open entry with a fixed-in-source and a confirmed step, and `track.py --self-test`.: The reopen left the closure steps empty and added 2 history lines before the regression; the self-test case of a sighting after a fix on an entry closed internally ok (the steps that did not hold move into its history).
 
 <!-- END GENERATED TIMELINE -->
 
@@ -91,6 +93,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -115,6 +118,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
+- [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
@@ -166,6 +170,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
+- [RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76](RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76.md): The release check's world map step disagrees with its tracker step when the reused build stopped before its image
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

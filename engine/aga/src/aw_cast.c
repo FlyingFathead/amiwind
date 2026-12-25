@@ -26,6 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_cast.h"
 #include "aw_effects.h"
 #include "aw_character.h"
@@ -174,8 +175,10 @@ int (*aw_cast_touch_lock)(const aw_spell_effect_t *e,int n);
  * the player is one of them for another's cast. CASTER lands them (NULL: none known, a trap's or an object's); STRUCK
  * the one the landing reached (NULL: none); SOURCE and COST as that landing's (so a second burst of the same source
  * renews its effects, as OpenMW's same spell id). How many actors it landed on. Cost: one pass over the edicts per
- * landing with an area effect; nothing at all when none of the range's effects has an area. Not here: a Self effect
- * with an area (the masters have none), a Touch on a door's or a container's lock, a round that strikes a wall. */
+ * landing with an area effect; nothing at all when none of the range's effects has an area. A round that stops on no
+ * actor bursts where it stopped (shot_enchant_at, STRUCK NULL; v0.0.76). Not here: a Self effect with an area (the
+ * masters have none), a Touch on a door, a container or another object (explodeSpell 57-61 bursts it on one that shows
+ * a name). */
 static unsigned long bursts,burst_hits;
 static int burst(edict_t *caster,edict_t *struck,const vec3_t at,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
                  int range,int source,int cost){
@@ -728,26 +731,36 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
  * and Target (304-310), each with its hit look and sound (AW_MwscriptLandFrom). God mode: the player struck takes no
  * harm from it, as from the blow. Since v0.0.76 (MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76) each range's area effects burst
  * around the one struck (burst: explodeSpell from inflict, its Self range too, as the round's inflict(mTarget, Self)).
- * Not here: a round that hits a wall (projectileHit casts there too, for its area effects). */
-static unsigned long shot_strikes;
-static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int item){
-    item_magic_t mg;aw_actor_t *a;int k,cost;edict_t *on;
-    if(!cast_on || !sv.active || !sv_player || !shooter || !victim || victim->free)return;
+ * A round that stops on no actor casts where it stopped (shot_enchant_at, below). */
+static unsigned long shot_strikes,shot_spots;   /* rounds cast on the one struck; where they stopped on no one */
+/* the Cast When Strikes of a round into MG: the player's by its inventory ID, an actor's by its AITM row ITEM (-1 none);
+ * 0 when it has none (shot_enchant, shot_enchant_at) */
+static int round_magic(const char *id,int item,item_magic_t *mg){
+    int k;
     if(id && id[0]){
         aw_inventory_item_t it;
-        if(!AW_InventoryRead(id,&it) || it.enchant_kind!=AW_ENCH_STRIKES || !item_magic(&it,&mg) || mg.type!=AW_ENCH_STRIKES-1)
-            return;
+        return AW_InventoryRead(id,&it) && it.enchant_kind==AW_ENCH_STRIKES && item_magic(&it,mg) && mg->type==AW_ENCH_STRIKES-1;
     }else{
         aw_item_t rnd;aw_enchant_t en;
         if(item<0 || !AW_ActorItem(item,&rnd) || rnd.enchant==AW_ACTOR_NONE || !AW_ActorEnchant(rnd.enchant,&en) ||
-           en.type!=AW_ENCH_STRIKES-1)return;
-        memset(&mg,0,sizeof(mg));mg.type=en.type;mg.cost=en.cost;mg.charge=en.charge;
-        mg.n=en.n>AW_MADE_EFFECTS?AW_MADE_EFFECTS:en.n;
-        for(k=0;k<mg.n;k++){mg.e[k]=en.effect[k];if(!AW_ActorMagicEffect(en.effect[k].effect,&mg.m[k]))memset(&mg.m[k],0,sizeof(mg.m[k]));}
+           en.type!=AW_ENCH_STRIKES-1)return 0;
+        memset(mg,0,sizeof(*mg));mg->type=en.type;mg->cost=en.cost;mg->charge=en.charge;
+        mg->n=en.n>AW_MADE_EFFECTS?AW_MADE_EFFECTS:en.n;
+        for(k=0;k<mg->n;k++){mg->e[k]=en.effect[k];if(!AW_ActorMagicEffect(en.effect[k].effect,&mg->m[k]))memset(&mg->m[k],0,sizeof(mg->m[k]));}
     }
+    return 1;
+}
+/* what a Spell Absorption gains from each effect of the round MG of SHOOTER (its Enchant skill; 10 for one without a
+ * record) */
+static int round_cost(edict_t *shooter,const item_magic_t *mg){
+    aw_actor_t *a=shooter==sv_player?AW_MwscriptPlayerRecord():AW_MwscriptActorOf(shooter,NULL);
+    return AW_CastItemCost(mg->cost,a?AW_ActorStat(a,AWA_SKILL+ENCHANT_SKILL):10.0f);
+}
+static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int item){
+    item_magic_t mg;int k,cost;edict_t *on;
+    if(!cast_on || !sv.active || !sv_player || !shooter || !victim || victim->free || !round_magic(id,item,&mg))return;
     if(victim==sv_player && (AW_VanishFlags(sv_player)&FL_GODMODE))return;
-    a=shooter==sv_player?AW_MwscriptPlayerRecord():AW_MwscriptActorOf(shooter,NULL);
-    cost=AW_CastItemCost(mg.cost,a?AW_ActorStat(a,AWA_SKILL+ENCHANT_SKILL):10.0f);   /* what a Spell Absorption gains */
+    cost=round_cost(shooter,&mg);
     if(shooter==sv_player)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_STRIKE,1);
     shot_strikes++;
     on=victim==sv_player?NULL:victim;
@@ -759,6 +772,23 @@ static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int ite
             burst(shooter,victim,at,mg.e,mg.m,mg.n,k,src,cost);   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 */
         }
     }
+}
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 (aw_combat.c aw_combat_shot_enchant_at): the round of SHOOTER stopped at AT on no
+ * actor (a wall, the ground, an object), the round as shot_enchant's. OpenMW 0.53 (read, not copied):
+ * projectilemanager.cpp 624-630 calls projectileHit for every round that stops, its victim empty when it met no actor;
+ * combat.cpp projectileHit 293 casts the round's Cast When Strikes all the same (applyOnStrikeEnchantment 49-69, at the
+ * hit position); with no one struck spellcasting.cpp cast(item) 299-310 lands on no one, and inflict 202-203 bursts each
+ * range's area effects around the hit (explodeSpell 41-125: every actor within its area but the shooter). The player's
+ * round gives his Enchant its use (293-297), as at a hit. A round without an area effect lands nothing. Before v0.0.76
+ * such a round cast nothing: its Paralyze or Poison of 20 feet spared the actors it fell beside. */
+static void shot_enchant_at(edict_t *shooter,const float at[3],const char *id,int item){
+    item_magic_t mg;int k,cost,src;vec3_t hit;
+    if(!cast_on || !sv.active || !sv_player || !shooter || shooter->free || !at || !round_magic(id,item,&mg))return;
+    cost=round_cost(shooter,&mg);
+    if(shooter==sv_player)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_STRIKE,1);
+    shot_spots++;
+    src=AW_EffectsItemSource(id,item);VectorCopy(at,hit);
+    for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)burst(shooter,NULL,hit,mg.e,mg.m,mg.n,k,src,cost);
 }
 /* Constant Effect: each equipment slot's worn item; a changed slot's effects go (undone) and the new item's land, each
  * magnitude rolled once (OpenMW ActiveSpells::update, Flag_Equipment). After a load or a reset every slot again.
@@ -1106,8 +1136,10 @@ void AW_CastFrame(void){
     aw_combat_strike_enchant=strike_enchant;
     {extern void (*aw_magic_actor_recharge)(float seconds,float rate);   /* ENCHANTING-61 (aw_inventory.c AW_MagicFrame) */
      extern void (*aw_combat_shot_enchant)(struct edict_s *shooter,struct edict_s *victim,const char *id,int item);
+     extern void (*aw_combat_shot_enchant_at)(struct edict_s *shooter,const float at[3],const char *id,int item);
      aw_magic_actor_recharge=AW_ChargesRecharge;
-     aw_combat_shot_enchant=shot_enchant;}   /* ENCHANTING-61: an enchanted round's Cast When Strikes at its hit */
+     aw_combat_shot_enchant=shot_enchant;   /* ENCHANTING-61: an enchanted round's Cast When Strikes at its hit */
+     aw_combat_shot_enchant_at=shot_enchant_at;}   /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: where it stopped on no actor */
     npc_items_connect();   /* NPC-USE-MAGIC-ITEMS-74: a fighter's Cast When Used and Cast Once items (the block at the end) */
     aw_worldui_cast=inventory_cast;   /* SCROLL-CAST-64: Use on a scroll in the inventory window */
     aw_worldui_enchant_lines=item_magic_lines;   /* INVENTORY-ITEM-INFO-67: an enchantment's lines in its box */
@@ -1216,7 +1248,9 @@ static void spell_command(int A){
                    item_uses,item_refused,item_strikes,npc_strikes,worn_landed,worn_refused);
         if(npc_spent || AW_ChargeCount())   /* ENCHANTING-61 */
             Con_Printf("Other actors' items: %d partly spent charges kept, %lu strikes short of charge\n",AW_ChargeCount(),npc_spent);
-        if(shot_strikes)Con_Printf("Enchanted rounds: %lu cast on the one they struck\n",shot_strikes);   /* ENCHANTING-61 */
+        if(shot_strikes || shot_spots)   /* ENCHANTING-61; MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: where they stopped */
+            Con_Printf("Enchanted rounds: %lu cast on the one they struck, %lu where they stopped on no one\n",
+                       shot_strikes,shot_spots);
         /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: the area bursts of strikes, rounds, Touch casts and landings at once */
         Con_Printf("Area bursts (a strike, a round, a Touch, a landing at once): %lu, %lu others in their area reached\n",
                    bursts,burst_hits);
@@ -1267,6 +1301,7 @@ static void spell_command(int A){
     if(!Q_strcasecmp(ARG(0),"grant") && ARGS>=2){
         int row=ARG(1)[0]>='0' && ARG(1)[0]<='9'?Q_atoi(ARG(1)):-1;
         if(!p || row<0 || !AW_ActorSpellInfo(row,&type,name,sizeof(name),&cost)){Con_Printf("dbg cast spell grant: no spell %s\n",ARG(1));return;}
+        AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark: a spell given */
         Con_Printf("%s %s (%d).\n",AW_ActorAddSpell(p,row)?"Granted":"Could not grant",name,row);
         AW_CastSelect(0,row);
         if(spell.valid)Con_Printf("Selected %s: cost %d, chance %.0f %%.\n",spell.name,spell.cost,AW_CastChanceNow());
@@ -1283,6 +1318,7 @@ static void spell_command(int A){
         m.effect[0].duration=(unsigned short)Q_atoi(ARG(4));
         m.effect[0].magnitude_min=m.effect[0].magnitude_max=(unsigned short)Q_atoi(ARG(5));
         if((k=AW_MadeSpellAdd(&m))<0){Con_Printf("dbg cast spell make: refused\n");return;}
+        AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark: a made spell given */
         AW_CastSelect(1,k);
         if(spell.valid)Con_Printf("Selected %s (m%d): cost %d, chance %.0f %%.\n",spell.name,k,spell.cost,AW_CastChanceNow());
         return;
@@ -1402,6 +1438,8 @@ int AW_CastCommand(void){
     const char *w=Cmd_Argc()>=2?Cmd_Argv(1):"";
     if(!Q_strcasecmp((char *)w,"ready")){ready_command();return 1;}
     if(!Q_strcasecmp((char *)w,"spell")){spell_command(2);return 1;}
+    /* SAVE-ANCESTRY-75: the debug-use mark */
+    if(!Q_strcasecmp((char *)w,"now"))AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
     if(!Q_strcasecmp((char *)w,"now")){cast_now();return 1;}
     if(!Q_strcasecmp((char *)w,"start")){AW_MwscriptStartSpellsReport();return 1;}   /* the starting spells chosen */
     if(!Q_strcasecmp((char *)w,"strike")){   /* for tests: the held weapon's blow lands on the actor in reach */
@@ -1409,6 +1447,7 @@ int AW_CastCommand(void){
         if(!sv.active || !sv_player){Con_Printf("Strike: no game.\n");return 1;}
         t=AW_NPCTargetReach(sv_player,sv_player->v.v_angle,aw_combat_settings.fCombatDistance*SCALE+16);
         if(!t){Con_Printf("Strike: no actor in reach.\n");return 1;}
+        AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
         strike_enchant(sv_player,t);
         Con_Printf("Strike on %s: %lu of your strikes cast.\n",t->v.netname?pr_strings+t->v.netname:"an actor",item_strikes);
         return 1;

@@ -24,14 +24,16 @@ static dprograms_t fake_progs;
 dprograms_t *progs=&fake_progs;
 static ddef_t defs[2];
 ddef_t *pr_fielddefs=defs;
-static char strings[256];
+static char strings[512];
 char *pr_strings=strings;
 aw_character_t aw_character;
 unsigned long AW_ActorStateGeneration(void);
 /* the records the module made, by whom (aw_actorhealth.c since its fight sheet step): weak, absent before */
 void AW_ActorHealthMadeCounts(unsigned long out[2]) __attribute__((weak));
+/* a saved death laid down again (aw_actorhealth.c since MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76): weak, absent before */
+int AW_ActorSavedDeath(struct edict_s *e) __attribute__((weak));
 
-#define ENTS 16
+#define ENTS 18
 static struct {edict_t e;float fields[4];} store[ENTS];
 static client_t client;
 static aw_fighter_t sheets[ENTS];
@@ -103,6 +105,15 @@ static void player_store(const aw_actor_t *a){(void)a;}
 /* the player's damage kept apart (aw_mwhost.c, PLAYER-FORTIFY-END-AS-DAMAGE-61; tests/test_magic_stat_end_native.py) */
 static void player_damage_set(const aw_actor_t *a,int stat){(void)a;(void)stat;}
 int AW_CombatAiSetting(int base,int mod,int capped){(void)capped;return base+mod;}
+/* the loaded actor's greeting distance (aw_glut.c AW_GlutHelloSet, MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68): counted */
+static int hello_sets,hello_last=-1;static edict_t *hello_on;
+int AW_GlutHelloSet(edict_t *e,int hello);
+int AW_GlutHelloSet(edict_t *e,int hello){hello_sets++;hello_last=hello;hello_on=e;return 1;}
+/* a save's load under way (aw_save.c AW_SaveLoadPending: its places spawn before its records are in) */
+static int load_pending;
+int AW_SaveLoadPending(void);
+int AW_SaveLoadPending(void){return load_pending;}
+#define field_ref(e) field_of((e),0)
 #include "host_actor_slice.c"
 static aw_mwcell_t opcode(int verb,int stat,float value){aw_mwcell_t v;v.f=value;return host_actor(0,10,verb,stat,v);}
 static void observer(int row){
@@ -195,6 +206,68 @@ static void sheet_stats(int row){
     fprintf(out,"sheet creature strength %d longblade %d\n",f.attributes[0],f.skills[5]);
 }
 
+/* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: a SetHello or ModHello that changes the value reaches the loaded actor's greeting
+ * distance at once (host_actor -> aw_glut.c AW_GlutHelloSet), once per change: the original's CharGenClassNPC (the
+ * Census and Excise Office's clerk) sets Hello 30 every frame once the captain is done. An actor not loaded keeps its
+ * record only (its spawn takes it, aw_mwhost.c spawn_hello). Before v0.0.76 nothing but GetHello read the value. */
+static void live_hello(int row){
+    aw_mwcell_t v;int i,was;aw_actor_t *a;
+    observed_e=&store[10].e;observed_row=row;states[10]=0;          /* the observer's resident (ref 1240), loaded */
+    a=observed=AW_ActorGet(1240,row,1);a->hello=0;hello_sets=0;
+    for(i=0;i<3;i++){v.i=30;host_actor(0,10,AWV_SET,AWA_HELLO,v);}
+    fprintf(out,"hello set %d sets %d last %d on-it %d\n",(int)a->hello,hello_sets,hello_last,hello_on==observed_e);
+    v.i=-10;host_actor(0,10,AWV_MOD,AWA_HELLO,v);
+    fprintf(out,"hello mod %d sets %d last %d\n",(int)a->hello,hello_sets,hello_last);
+    v.i=0;host_actor(0,10,AWV_SET,AWA_HELLO,v);
+    fprintf(out,"hello zero %d sets %d last %d\n",(int)a->hello,hello_sets,hello_last);
+    v.i=40;host_actor(0,10,AWV_SET,AWA_FIGHT,v);    /* another setting: no greeting change */
+    fprintf(out,"hello fight sets %d\n",hello_sets);
+    was=hello_sets;v.i=50;host_actor(0,11,AWV_SET,AWA_HELLO,v);
+    fprintf(out,"hello unloaded %d sets %d\n",(int)AW_ActorGet(1241,AW_ACTOR_NONE,0)->hello,hello_sets-was);
+}
+/* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: the Flee a script left on the record is the one the fight weighs (OpenMW 0.53
+ * aicombataction.cpp vanillaRateFlee 463: the actor's Flee now). The sheet a fight starts from carries the game data's
+ * Flee (combat/actors.txt: 30 here); the fight's start (AW_ActorSheetLoad) and a SetFlee or ModFlee during the fight
+ * (host_actor's to_fighter) put the record's on it. At whole health a Flee of 30 rates 0 and he fights, 100 rates 100
+ * and he flees (aw_combat_rules.c AW_CombatFleeRating; tests/aga_combat_rules_test.c, Mevil at 400 units). Before
+ * v0.0.76 the sheet kept 30 whatever the script set. */
+static void live_flee(int row){
+    aw_mwcell_t v;int i,loaded;aw_actor_t *a;aw_fighter_t start;
+    observed_e=&store[10].e;observed_row=row;
+    a=observed=AW_ActorGet(1240,row,1);
+    for(i=0;i<8;i++)a->attr_base[i]=40;
+    a->flee=30;AW_ActorSetStat(a,AWA_FLEE,100);                       /* SetFlee 100 before the fight */
+    memset(&start,0,sizeof(start));start.flee=30;start.health=start.health_max=94;
+    loaded=AW_ActorSheetLoad(observed_e,&start);
+    fprintf(out,"flee start load %d sheet %d\n",loaded,start.flee);
+    AW_ActorSetStat(a,AWA_FLEE,30);
+    memset(&sheets[10],0,sizeof(sheets[10]));sheets[10].health=sheets[10].health_max=94;sheets[10].flee=30;states[10]=1;
+    v.i=100;host_actor(0,10,AWV_SET,AWA_FLEE,v);                    /* SetFlee 100 during it */
+    fprintf(out,"flee set record %d sheet %d\n",a->flee,sheets[10].flee);
+    v.i=30;host_actor(0,10,AWV_SET,AWA_FLEE,v);v.i=20;host_actor(0,10,AWV_MOD,AWA_FLEE,v);   /* ModFlee 20 on 30 */
+    fprintf(out,"flee mod record %d sheet %d\n",a->flee,sheets[10].flee);
+    states[10]=0;
+}
+/* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: the Hello a save brings back (the record keeps it, 16 bits since v4:
+ * ACTOR-HELLO-CLAMPED-61). A place spawned while the save loads takes none (the pool still holds the game before it:
+ * aw_mwhost.c spawn_hello -1, the game data's distance), and once the save's records are in each loaded actor takes its
+ * own (aw_save.c AW_SaveSpawn -> loaded_hello); a spawn outside a load takes the record's at once. An untouched record
+ * (its placement's distance is the game data's) and the player bring none. */
+static void live_hello_load(int row){
+    aw_mwcell_t v;edict_t *plain=&store[15].e;
+    observed_e=&store[10].e;observed_row=row;states[10]=0;
+    observed=AW_ActorGet(1240,row,1);
+    v.i=30;host_actor(0,10,AWV_SET,AWA_HELLO,v);
+    load_pending=1;fprintf(out,"hello spawn loading %d\n",spawn_hello(observed_e));
+    load_pending=0;fprintf(out,"hello spawned %d\n",spawn_hello(observed_e));
+    hello_sets=0;hello_last=-1;hello_on=NULL;loaded_hello(observed_e);
+    fprintf(out,"hello loaded sets %d last %d on-it %d\n",hello_sets,hello_last,hello_on==observed_e);
+    store[15].fields[0]=1290;AW_ActorGet(1290,row,1);                  /* a placed resident no script touched */
+    hello_sets=0;loaded_hello(plain);
+    fprintf(out,"hello untouched %d sets %d\n",spawn_hello(plain),hello_sets);
+    fprintf(out,"hello player %d\n",spawn_hello(sv_player));
+}
+
 /* G: a save and its load through the engine's own writer and reader of the actor records (aw_mwhost.c
  * actor_records_export: AW_ActorStateRecordsCopy, and the actor block AW_ActorStateExportCounts; the load's
  * AW_ActorStateImport, then script_import's AW_ActorStateImportRecords): a hurt resident, one killed by the record's
@@ -227,6 +300,102 @@ static void save_load(int row){
             h?h->dyn_cur[0]:-1,h?h->dyn_base[0]:-1,h?h->dyn_cur[1]:-1,h?h->dyn_cur[2]:-1,h && (h->flags&AWL_CHANGED),
             k?k->dyn_cur[0]:-1,k && (k->flags&AWL_DEAD),k && (k->flags&AWL_DIED));
     free(records);
+}
+
+/* O (MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76): OnDeath across a death now, a cell's reload, a save's load of the same game
+ * data and one of other game data (whose actor records and dead counts are left out, aw_save.c), and a joining cell.
+ * The original's rule as OpenMW 0.51 keeps it: the died mark is set only when a death happens (actors.cpp killDeadActors
+ * 1838-1841, character.cpp kill 2825-2828), read and cleared by OnDeath (statsextensions.cpp OpOnDeath 1104-1123), and
+ * saved with the actor (creaturestats.cpp writeState 517-519, readState 576-578): a body loaded dead never reads 1 again,
+ * a mark saved unread reads 1 once. The run's fault: Dagoth Gares (ref 470765, his script CorprusOnPC gives Corprus, a
+ * message box and a journal entry on OnDeath 1, with no guard of its own), killed and his OnDeath read, then a save of
+ * the v0.0.75-dev2 game loaded on the v0.0.76-dev3 image: his record left out, his body laid down again, and the box up.
+ * Two actor ids: GARES (ref 1280) and JOINED (1282) of the NPC row, UNREAD (1281) of the creature row. */
+static unsigned long killed_reports,died_reports;
+static void killed_report(const aw_actor_t *a){(void)a;killed_reports++;}   /* the host's: soul trap, essential box */
+static void died_report(const aw_actor_t *a){(void)a;died_reports++;}       /* dbg events' death line */
+/* a death now, as a fight's (aw_combat.c actor_died): the fallen sheet stored on its record */
+static void fight_death(edict_t *e){
+    int n=NUM_FOR_EDICT(e);aw_fighter_t *s=&sheets[n];
+    memset(s,0,sizeof(*s));AW_ActorSheetLoad(e,s);s->dead=1;s->health=0;states[n]=2;
+    AW_ActorSheetStore(e,s);states[n]=0;
+}
+/* a saved death's body laid down again, as aw_combat.c AW_CombatLayCorpse does it (a load's change list, a room's or a
+ * joining cell's body, aw_actors.c ApplyLoaded and the join): its hook aw_combat_saved_death, bound by aw_mwhost.c to
+ * AW_ActorSavedDeath (the engine before has none), then the body's slot (AW_CombatTestEngage(t,1): the sheet loaded from
+ * the record, a dead record giving only a body's slot), whose actor_died stores the fallen sheet on the record
+ * (AW_ActorSheetStore, since e249b9e1b7). The order in the engine: tests/test_actor_health_native.py
+ * SavedDeathWiringTests. */
+static void lay_body(edict_t *e){
+    int n=NUM_FOR_EDICT(e);aw_fighter_t *s=&sheets[n];
+    if(AW_ActorSavedDeath)AW_ActorSavedDeath(e);
+    memset(s,0,sizeof(*s));AW_ActorSheetLoad(e,s);s->dead=1;s->health=0;states[n]=2;
+    AW_ActorSheetStore(e,s);states[n]=0;
+}
+/* OnDeath as a script reads it: the actor opcode (host_actor) on the actor's record */
+static int ondeath(edict_t *e,uint32_t ref,int row){
+    observed=AW_ActorGet(ref,row,1);observed_e=e;observed_row=row;
+    return (int)opcode(AWV_GET,AWA_ONDEATH,0).i;
+}
+static int flag_of(uint32_t ref,int flag){aw_actor_t *x=AW_ActorGet(ref,AW_ACTOR_NONE,0);return x && (x->flags&flag);}
+/* a save (aw_mwhost.c actor_records_export) and its load of the same game data (script_import) */
+static void save_and_load(void){
+    unsigned char *records,counts[16384];int bytes=0,n;
+    AW_ActorStateRecordsCopy(save_alloc,1UL<<22,&records,&bytes);n=AW_ActorStateExportCounts(counts,sizeof(counts));
+    AW_ActorStateImport(NULL,0);AW_ActorStateImport(counts,n);AW_ActorStateImportRecords(records,bytes);
+    free(records);
+}
+static void ondeath_load(int row){
+    int rat=AW_ActorFind("test_rat"),a,b,died;
+    edict_t *gares=ent(15,"aw_npc",1280,"fixed_npc"),*unread=ent(16,"aw_creature",1281,"test_rat"),
+            *joined=ent(17,"aw_npc",1282,"fixed_npc");
+    AW_ActorStateImport(NULL,0);                                   /* a new game: no record, no dead count */
+    aw_actor_killed=killed_report;aw_actor_died=died_report;
+    /* a death now: OnDeath 1 once */
+    fight_death(gares);a=ondeath(gares,1280,row);b=ondeath(gares,1280,row);
+    fprintf(out,"ondeath now first %d second %d dead %d count %d reports %lu %lu\n",a,b,flag_of(1280,AWL_DEAD),
+            AW_ActorDeadCount(row),killed_reports,died_reports);
+    /* his cell loaded again in the same game: his body laid down again */
+    lay_body(gares);
+    fprintf(out,"ondeath reload read %d dead %d count %d reports %lu %lu\n",ondeath(gares,1280,row),flag_of(1280,AWL_DEAD),
+            AW_ActorDeadCount(row),killed_reports,died_reports);
+    /* two more deaths now: JOINED's OnDeath read, UNREAD's not */
+    fight_death(joined);(void)ondeath(joined,1282,row);fight_death(unread);
+    fprintf(out,"ondeath before-save npc %d creature %d reports %lu %lu\n",AW_ActorDeadCount(row),AW_ActorDeadCount(rat),
+            killed_reports,died_reports);
+    /* a save and its load of the same game data: the loaded cell's bodies laid down again */
+    save_and_load();lay_body(gares);lay_body(unread);
+    a=ondeath(unread,1281,rat);b=ondeath(unread,1281,rat);
+    fprintf(out,"ondeath same-build gares %d dead %d | unread first %d second %d dead %d | npc %d creature %d reports %lu %lu\n",
+            ondeath(gares,1280,row),flag_of(1280,AWL_DEAD),a,b,flag_of(1281,AWL_DEAD),AW_ActorDeadCount(row),
+            AW_ActorDeadCount(rat),killed_reports,died_reports);
+    /* the save loaded on another build (other game data: aw_save.c leaves its actor records and dead counts out) */
+    AW_ActorStateImport(NULL,0);
+    fprintf(out,"ondeath left-out records %d %d %d npc %d creature %d\n",AW_ActorGet(1280,AW_ACTOR_NONE,0)!=NULL,
+            AW_ActorGet(1281,AW_ACTOR_NONE,0)!=NULL,AW_ActorGet(1282,AW_ACTOR_NONE,0)!=NULL,AW_ActorDeadCount(row),
+            AW_ActorDeadCount(rat));
+    lay_body(gares);lay_body(unread);                              /* the loaded cell's bodies, from the change list */
+    died=flag_of(1280,AWL_DIED)!=0;a=ondeath(gares,1280,row);b=ondeath(gares,1280,row);
+    fprintf(out,"ondeath other-build gares mark %d first %d second %d dead %d | creature %d dead %d | npc %d creature %d "
+            "reports %lu %lu\n",died,a,b,flag_of(1280,AWL_DEAD),ondeath(unread,1281,rat),flag_of(1281,AWL_DEAD),
+            AW_ActorDeadCount(row),AW_ActorDeadCount(rat),killed_reports,died_reports);
+    /* a cell that joins later, with JOINED's body; and that cell loaded again */
+    lay_body(joined);
+    fprintf(out,"ondeath join read %d dead %d | npc %d creature %d reports %lu %lu\n",ondeath(joined,1282,row),
+            flag_of(1282,AWL_DEAD),AW_ActorDeadCount(row),AW_ActorDeadCount(rat),killed_reports,died_reports);
+    lay_body(joined);
+    fprintf(out,"ondeath join-again read %d dead %d | npc %d creature %d reports %lu %lu\n",ondeath(joined,1282,row),
+            flag_of(1282,AWL_DEAD),AW_ActorDeadCount(row),AW_ActorDeadCount(rat),killed_reports,died_reports);
+    /* the game saved again and loaded (the same game data): the deaths are the records', dead, no mark */
+    save_and_load();
+    fprintf(out,"ondeath kept gares dead %d died %d | joined dead %d died %d | creature dead %d died %d | npc %d creature %d\n",
+            flag_of(1280,AWL_DEAD),flag_of(1280,AWL_DIED),flag_of(1282,AWL_DEAD),flag_of(1282,AWL_DIED),
+            flag_of(1281,AWL_DEAD),flag_of(1281,AWL_DIED),AW_ActorDeadCount(row),AW_ActorDeadCount(rat));
+    lay_body(gares);lay_body(unread);lay_body(joined);
+    fprintf(out,"ondeath kept-laid gares %d joined %d creature %d | npc %d creature %d reports %lu %lu\n",
+            ondeath(gares,1280,row),ondeath(joined,1282,row),ondeath(unread,1281,rat),AW_ActorDeadCount(row),
+            AW_ActorDeadCount(rat),killed_reports,died_reports);
+    aw_actor_killed=NULL;aw_actor_died=NULL;
 }
 
 int main(int argc,char **argv){
@@ -322,6 +491,10 @@ int main(int argc,char **argv){
     save_load(row);
     far_changes();
     sheet_stats(row);
+    live_hello(row);
+    live_flee(row);
+    live_hello_load(row);
+    ondeath_load(row);
     fprintf(out,"done\n");
     fclose(out);
     AW_ActorStateClose();free(file);

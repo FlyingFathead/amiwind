@@ -1,0 +1,70 @@
+#% macro 1
+#% what: A Touch spell with an area reaches everyone in it: Wizard's Brand cast on a kwama worker lands its Shock Damage of 12 feet on the two beside it too, not on one 60 units and more away
+#% title: Touch spell area
+#% feature: spell-effects
+#% register: MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76
+#% todo: MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, god, give-items, set-stats, state-set, force-cast, force-target
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76 (engine/aga/src/aw_cast.c touch_effects and burst; OpenMW 0.53
+# apps/openmw/mwmechanics/spellcasting.cpp inflict and explodeSpell: each effect with an area lands on every actor
+# within it around the one touched, but the caster). Before v0.0.76 a Touch spell's area effects landed on the one
+# touched alone.
+# The spell is the game's Wizard's Brand (Morrowind.esm "wizard's brand": Shock Damage 50 for 1 s on touch in an area
+# of 12 feet, 64 map units). The actors are the game's own records spawned in the stats gym (docs/STATS_GYM.md),
+# each told to wander 0 (AIWander) so it stands where it was spawned:
+# 1. A scrib at the ring's spot ahead (local -30 80); then the player steps back a second (+back) and turns round.
+# 2. The kwama worker 30 map units ahead of him (local -90 80 or further: 60 units and more from the scrib, which is
+#    outside the area), Vori and Fargoth 30 units ahead at 20 degrees to either side (10.4 units from the kwama
+#    worker: in the area).
+# 3. The player's stats at their maximum (dbg maxstats: magicka for the cast) and god mode (the cast succeeds); the
+#    spell selected and cast at the kwama worker in reach.
+# 4. dbg cast spell list counts the area bursts and the others they reached: 1 burst, 2 others (Vori and Fargoth),
+#    not the scrib and never the player. On the old code: 0 bursts.
+# Each report command prints its line in its own step, so each is followed by one wait only (the wait rule).
+echo touch area: Wizard's Brand in the gym
+call smoke/hors_new_game
+call gym/gym_enter toucharea 76
+dbg god on
+dbg maxstats
+call gym/ring_partner scrib
+scrib->AIWander 0 0 0
+echo touch area step 1: a step back and round
++back
+sleep 1
+-back
+dbg aim 180 0
+dbg spawn "kwama worker"
+waitfor line "(kwama worker, ref " timeout 30
+"kwama worker"->AIWander 0 0 0
+dbg aim 160 0
+dbg spawn vori
+waitfor line "(vori, ref " timeout 30
+vori->AIWander 0 0 0
+dbg aim 200 0
+dbg spawn fargoth
+waitfor line "(fargoth, ref " timeout 30
+fargoth->AIWander 0 0 0
+dbg give spell "wizard's brand"
+sleep 1
+dbg cast spell "wizard's brand"
+waitfor line "Selected " timeout 5
+dbg aim actor "kwama worker"
+waitfor line "aw_aim actor: " timeout 5
+dbg screenshot touch_area_before
+echo touch area step 2: the cast
+dbg cast now
+sleep 3
+dbg screenshot touch_area_after
+dbg cast spell list
+waitfor line "a landing at once): 1, 2 others in their area reached" timeout 5
+dbg despawn all
+call gym/gym_close toucharea
+assert health > 0

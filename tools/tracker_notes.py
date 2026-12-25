@@ -4,7 +4,7 @@
 
 The page never changes a tracker. The maintainer writes notes on an entry (a comment with tags, a question, an addition
 to an earlier note, a suggested change of a field, "the same as", a flag, a proposed priority, a reopening asked for, a
-new issue), the server appends each as one JSON line to edits.jsonl in the folder it was given, and the project's
+new issue, an answer in the stalemate review or a request for a run of its hunter), the server appends each as one JSON line to edits.jsonl in the folder it was given, and the project's
 reviewer answers each one with a review record in applied.jsonl (accept, partly, reject or question, with the why), made
 by the reviewer's own tool. The page shows both as threads under the entry.
 
@@ -47,7 +47,21 @@ ROOT = Path(__file__).resolve().parents[1]
 # what the maintainer can write, and what a reviewer's answer can be (the review contract's own lists; a private build
 # may pass --review-contract FILE to read them from there)
 KINDS = ('comment', 'request', 'suggestion', 'addition', 'revision', 'withdrawn', 'new-issue', 'question', 'duplicate',
-         'reaction', 'flag', 'priority', 'reopen')
+         'reaction', 'flag', 'priority', 'reopen', 'stalemate-answer', 'stalemate-nebula', 'stalemate-run')
+# THE STALEMATE REVIEW (docs/DEV_TRACKER.md "The stalemate review"): his answer on one assessment of the stalemate hunter
+# (the suggestion agreed with as a note draft in the tags above, or disagreed with; his own verdict on the rationale), his
+# answer on a nebula (a cluster of entries), and a request for a run of the hunter. The last two are on no entry.
+STALE_VERDICTS = ('outdated', 'likely-fixed', 'part-of-bigger', 'still-live', 'needs-a-look')
+STALE_ACTIONS = ('merge-with', 'close-outdated', 'close-fixed-after-check', 'keep-stale', 'rehome', 'recheck', 'park')
+STALE_DRAFTS = ('recommended', 'alternative-1', 'alternative-2', 'changed', 'swapped')
+# with the Same as tag: which of the two is kept ('other', the default: the entry named in same_as; 'this': this one is
+# kept and the other is folded into it, the swap of a duplicate suggestion)
+STALE_KEEPS = ('other', 'this')
+STALE_NEBULA_ANSWERS = ('rehome-all', 'rehome-some', 'disagree')
+STALE_SCOPES = ('unassessed', 'all-stale', 'ticked')
+NO_ENTRY_KINDS = ('stalemate-nebula', 'stalemate-run')
+NEBULA_ID = re.compile(r'^NEB-[A-Za-z0-9][A-Za-z0-9-]{0,38}$')
+RUN_IDS_MAX = 5000
 # a reviewer's answer: a verdict on what was asked (with the why where it is required), or a plain reply ("answer")
 OUTCOMES = ('accept', 'partly', 'reject', 'question', 'answer')
 WHY_REQUIRED_FOR = ('partly', 'reject', 'question', 'answer')
@@ -74,10 +88,15 @@ SERVER_KEYS = ('format', 'id', 'stamp', 'epoch', 'who', 'by', 'author', 'reviewe
                'attachments', 'outcome', 'note')
 COMMON_IN = ('kind', 'entry_kind', 'entry_id', 'text', 'tags', 'free_tags', 'mentions', 'on_finished', 'uploads')
 FREE_TAG_MAX, FREE_TAGS_MAX = 40, 10                   # a tag of his own: one line of at most 40 characters, 10 a note
-KIND_IN = {'comment': (), 'request': (), 'question': (), 'addition': ('adds_to',), 'revision': ('adds_to',), 'withdrawn': ('adds_to',),
+KIND_IN = {'comment': ('related_to',), 'request': ('related_to',), 'question': (), 'addition': ('adds_to',), 'revision': ('adds_to',),
+           'withdrawn': ('adds_to',),
            'suggestion': ('field', 'from', 'to'), 'duplicate': ('of',), 'reaction': ('on', 'emoji', 'set'),
            'flag': ('level', 'set', 'why'), 'priority': ('to', 'why'), 'reopen': ('why',),
-           'new-issue': ('issue_type', 'title', 'priority', 'area', 'area_new', 'place', 'worked_in')}
+           'new-issue': ('issue_type', 'title', 'priority', 'area', 'area_new', 'place', 'worked_in'),
+           'stalemate-answer': ('assessment', 'suggestion_verdict', 'draft', 'action', 'as', 'same_as', 'keep', 'related_to',
+                                'area', 'priority', 'comment', 'rationale_verdict', 'rationale_why', 'nebula'),
+           'stalemate-nebula': ('nebula', 'answer', 'members', 'umbrella', 'comment'),
+           'stalemate-run': ('scope', 'ids')}
 # the kinds a reviewer answers (a reaction only when it asks to look again, a flag only when it is set)
 NO_CONFIRM = ('reaction', 'revision', 'withdrawn')
 TEXT_MAX, TITLE_MAX, WHY_MAX, SHORT_MAX = 20000, 200, 4000, 300
@@ -95,6 +114,7 @@ DEFAULT_TAGS = (
     ('closed', 'Closed', 'I say this can be closed', True), ('open', 'Open', 'I say this is still open', True),
     ('still-seen', 'Still seen', 'I still see this', False),
     ('same-as', 'Same as\u2026', 'the same as another entry (pick it below)', False),
+    ('related-to', 'Related to\u2026', 'related to another entry: a different fault, the same place or system (pick it)', False),
     ('accept-closing', 'Accept the closing', 'the closing is right', False),
     ('reopen', 'Reopen', 'this should be open again', True), ('raise-priority', 'Raise priority', 'this matters more', False),
     ('lower-priority', 'Lower priority', 'this matters less', False), ('park', 'Park', 'not now', True),
@@ -637,7 +657,8 @@ class NoteStore:
             item = node(n, 'maintainer')
             for k in ('kind', 'tags', 'free_tags', 'mentions', 'adds_to', 'field', 'from', 'to', 'of', 'level', 'set', 'why',
                       'issue_type', 'title', 'priority', 'area', 'area_new', 'place', 'worked_in', 'on_finished',
-                      'status_seen', 'attachments'):
+                      'status_seen', 'attachments', 'related_to', 'assessment', 'suggestion_verdict', 'draft', 'action',
+                      'as', 'same_as', 'keep', 'comment', 'rationale_verdict', 'rationale_why', 'nebula'):
                 if k in n:
                     item[k] = n[k]
             nodes[n['id']] = item
@@ -681,7 +702,8 @@ class NoteStore:
         for n in notes:
             timeline.append({'stamp': n['stamp'], 'epoch': n['epoch'], 'source': 'note', 'kind': n['kind'], 'ref': n['id'],
                              'who': 'maintainer', 'public_version': n.get('public_version') or 'not recorded',
-                             'text': n.get('text') or n.get('why') or n.get('title') or ''})
+                             'text': n.get('text') or n.get('why') or n.get('title') or n.get('comment')
+                             or n.get('rationale_why') or ''})
         for rv in reviews:
             timeline.append({'stamp': rv['stamp'], 'epoch': rv['epoch'], 'source': 'review', 'kind': rv['outcome'],
                              'ref': rv['id'], 'who': rv['who'], 'who_label': str(rv.get('who_label') or rv['who']),
@@ -784,6 +806,10 @@ class NoteStore:
         ek, eid = body.get('entry_kind'), body.get('entry_id')
         if kind == 'new-issue' and eid in (None, ''):
             ek = eid = None
+        elif kind in NO_ENTRY_KINDS:
+            if ek not in (None, '') or eid not in (None, ''):
+                raise NoteError(400, 'a %s is on no entry' % kind)
+            ek = eid = None
         else:
             if ek not in ('bug', 'todo') or not isinstance(eid, str) or not ANY_ID.match(eid):
                 raise NoteError(400, 'entry_kind (bug or todo) and entry_id name the entry')
@@ -829,6 +855,28 @@ class NoteStore:
                                 % ', '.join(t for t in tags if t in status_tags))
         if kind in ('question', 'request') and not text:
             raise NoteError(400, 'a %s needs its text' % kind)
+        if kind in ('comment', 'request') and body.get('related_to') is not None:
+            rec['related_to'] = self.related(body.get('related_to'), known, eid)
+        if kind == 'stalemate-answer':
+            rec.update(self.stalemate_answer(body, rec, known, eid, status_tags))
+        if kind == 'stalemate-nebula':
+            rec.update(self.stalemate_nebula(body, known))
+        if kind == 'stalemate-run':
+            scope = body.get('scope')
+            if scope not in STALE_SCOPES:
+                raise NoteError(400, 'scope is one of: %s' % ', '.join(STALE_SCOPES))
+            ids = body.get('ids') if body.get('ids') is not None else []
+            if not isinstance(ids, list) or len(ids) > RUN_IDS_MAX or not all(isinstance(x, str) for x in ids):
+                raise NoteError(400, 'ids is a list of at most %d entry ids' % RUN_IDS_MAX)
+            ids = list(dict.fromkeys(ids))
+            for x in ids:
+                if not known(x):
+                    raise NoteError(400, 'no such entry: %s' % x)
+            if scope == 'ticked' and not ids:
+                raise NoteError(400, 'a run of the ticked entries needs the entries (ids)')
+            if scope != 'ticked' and ids:
+                raise NoteError(400, 'only a run of the ticked entries names its entries')
+            rec.update({'scope': scope, 'ids': ids})
         if kind in ('addition', 'revision', 'withdrawn'):
             target = body.get('adds_to')
             if not isinstance(target, str) or (target not in notes_by_id and target not in reviews_by_id):
@@ -925,6 +973,165 @@ class NoteStore:
         if entry:
             rec['status_seen'] = {k: entry.get(k) for k in ('status', 'label', 'priority', 'severity') if entry.get(k)}
         return rec
+
+    @staticmethod
+    def related(given, known, own):
+        """The entries a note links its own one with (the Related to... tag): a list of other entries the trackers have."""
+        if not isinstance(given, list) or not given or len(given) > 20 or not all(isinstance(x, str) for x in given):
+            raise NoteError(400, 'related_to is a list of 1 to 20 entry ids')
+        out = list(dict.fromkeys(given))
+        for x in out:
+            if x == own:
+                raise NoteError(400, 'an entry is not related to itself')
+            if not known(x):
+                raise NoteError(400, 'no such entry to relate to: %s' % x)
+        return out
+
+    def stalemate_answer(self, body, rec, known, eid, status_tags):
+        """The stalemate-answer fields of BODY (REC: the common fields already checked: text, tags, free tags). The
+        assessment it answers (its stamp, suggestion kind and verdict); the suggestion agreed with (the note draft he
+        posts: its kind, tags, text, the entry it is the same as or related to, the area, the priority, which draft it
+        was, and the proposal it stands for, ACTION {kind, target, check}: the kind, the entry or the work's line it
+        targets, the check, so an agreed proposal is a decision with its kind and target) or disagreed with; his own
+        verdict on the rationale and why; his comment; the nebula named."""
+        out = {}
+        a = body.get('assessment')
+        if not isinstance(a, dict) or set(a) - {'assessed', 'suggestion', 'verdict'}:
+            raise NoteError(400, 'assessment names what it answers: {assessed, suggestion, verdict}')
+        if a.get('suggestion') not in STALE_ACTIONS:
+            raise NoteError(400, 'assessment.suggestion is one of: %s' % ', '.join(STALE_ACTIONS))
+        if a.get('verdict') not in STALE_VERDICTS:
+            raise NoteError(400, 'assessment.verdict is one of: %s' % ', '.join(STALE_VERDICTS))
+        out['assessment'] = {'assessed': _line(a.get('assessed'), 80, 'assessment.assessed (its stamp)', need=True),
+                             'suggestion': a['suggestion'], 'verdict': a['verdict']}
+        sv, rv = body.get('suggestion_verdict'), body.get('rationale_verdict')
+        if sv not in (None, 'agree', 'disagree') or rv not in (None, 'agree', 'disagree'):
+            raise NoteError(400, 'suggestion_verdict and rationale_verdict are agree or disagree')
+        if sv is None and rv is None:
+            raise NoteError(400, 'an answer says agree or disagree to the suggestion, to the rationale, or to both')
+        why = _clean(body.get('rationale_why'), WHY_MAX, 'rationale_why')
+        if why and rv is None:
+            raise NoteError(400, 'rationale_why goes with rationale_verdict')
+        out.update({'suggestion_verdict': sv, 'rationale_verdict': rv, 'rationale_why': why,
+                    'comment': _clean(body.get('comment'), TEXT_MAX, 'the comment')})
+        draft_keys = ('draft', 'action', 'as', 'same_as', 'keep', 'related_to', 'area', 'priority')
+        tags, text = rec['tags'], rec['text']
+        if sv == 'agree':
+            if body.get('draft') not in STALE_DRAFTS:
+                raise NoteError(400, 'draft is one of: %s' % ', '.join(STALE_DRAFTS))
+            act = body.get('action')
+            if act is not None:
+                if not isinstance(act, dict) or set(act) - {'kind', 'target', 'check'} or act.get('kind') not in STALE_ACTIONS:
+                    raise NoteError(400, 'action is the proposal agreed with: {kind (%s), target, check}' % ', '.join(STALE_ACTIONS))
+                out['action'] = {'kind': act['kind'],
+                                 'target': _line(act.get('target'), SHORT_MAX, 'action.target (an entry or the work)') or None,
+                                 'check': _line(act.get('check'), SHORT_MAX, 'action.check') or None}
+            if body.get('as') not in ('comment', 'request'):
+                raise NoteError(400, 'as is the note kind of the draft: comment or request')
+            if not text and not tags and not rec.get('free_tags'):
+                raise NoteError(400, 'the draft agreed with needs its text or at least one tag')
+            if any(t in status_tags for t in tags) and not text:
+                raise NoteError(400, 'a status tag (%s) needs the reason in the text'
+                                % ', '.join(t for t in tags if t in status_tags))
+            if body['as'] == 'request' and not text:
+                raise NoteError(400, 'a request needs its text')
+            out.update({'draft': body['draft'], 'as': body['as']})
+            if 'same-as' in tags:
+                of = body.get('same_as')
+                if not isinstance(of, str) or not known(of):
+                    raise NoteError(400, 'same_as names the entry this one is the same as')
+                if of == eid:
+                    raise NoteError(400, 'an entry is not a duplicate of itself')
+                out['same_as'] = of
+                keep = body.get('keep') if body.get('keep') not in (None, '') else 'other'
+                if keep not in STALE_KEEPS:
+                    raise NoteError(400, 'keep is one of: %s' % ', '.join(STALE_KEEPS))
+                out['keep'] = keep
+            elif body.get('same_as') not in (None, ''):
+                raise NoteError(400, 'same_as goes with the same-as tag')
+            elif body.get('keep') not in (None, ''):
+                raise NoteError(400, 'keep goes with the same-as tag')
+            if (body['draft'] == 'swapped') != (out.get('keep') == 'this'):
+                raise NoteError(400, 'the swapped draft keeps this entry (keep: this), and only it does')
+            if 'related-to' in tags:
+                out['related_to'] = self.related(body.get('related_to'), known, eid)
+            elif body.get('related_to') not in (None, []):
+                raise NoteError(400, 'related_to goes with the related-to tag')
+            area = body.get('area')
+            if area not in (None, '') and (not isinstance(area, str) or not AREA_KEY.match(area)):
+                raise NoteError(400, 'area is an area key')
+            if area:
+                out['area'] = area
+            if body.get('priority') not in (None, ''):
+                if body['priority'] not in PRIORITIES:
+                    raise NoteError(400, 'priority is one of: %s' % ', '.join(PRIORITIES))
+                out['priority'] = body['priority']
+        else:
+            for k in draft_keys:
+                if body.get(k) not in (None, '', []):
+                    raise NoteError(400, '%s is the draft agreed with: it goes with suggestion_verdict agree' % k)
+            if tags or rec.get('free_tags') or text:
+                raise NoteError(400, 'the draft (its text and tags) goes with suggestion_verdict agree; say why in comment')
+        nebula = body.get('nebula')
+        if nebula not in (None, ''):
+            if not isinstance(nebula, str) or not NEBULA_ID.match(nebula):
+                raise NoteError(400, 'nebula is a nebula id (NEB-...)')
+            out['nebula'] = nebula
+        return out
+
+    @staticmethod
+    def stalemate_nebula(body, known):
+        """The stalemate-nebula fields: the nebula, his answer (rehome every member under the umbrella, the members he
+        picked, or disagree), the members it covers, the umbrella, his comment."""
+        nebula = body.get('nebula')
+        if not isinstance(nebula, str) or not NEBULA_ID.match(nebula):
+            raise NoteError(400, 'nebula is a nebula id (NEB-...)')
+        if body.get('answer') not in STALE_NEBULA_ANSWERS:
+            raise NoteError(400, 'answer is one of: %s' % ', '.join(STALE_NEBULA_ANSWERS))
+        members = body.get('members') if body.get('members') is not None else []
+        if not isinstance(members, list) or len(members) > 500 or not all(isinstance(x, str) for x in members):
+            raise NoteError(400, 'members is a list of entry ids')
+        members = list(dict.fromkeys(members))
+        for x in members:
+            if not known(x):
+                raise NoteError(400, 'no such entry: %s' % x)
+        if body['answer'] != 'disagree' and not members:
+            raise NoteError(400, 'a rehoming names the members it rehomes')
+        umbrella = body.get('umbrella')
+        if umbrella not in (None, '') and (not isinstance(umbrella, str) or not known(umbrella)):
+            raise NoteError(400, 'umbrella names an entry the trackers have')
+        comment = _clean(body.get('comment'), TEXT_MAX, 'the comment')
+        return {'nebula': nebula, 'answer': body['answer'], 'members': members, 'umbrella': umbrella or None, 'comment': comment}
+
+    def stalemate(self):
+        """The maintainer's answers in the stalemate review, as the page and the server need them: 'entries' {entry id:
+        his answers on it, oldest first}, 'nebulae' {nebula id: his answers on it, oldest first} and 'runs' (his run
+        requests, oldest first). Each with its note id, stamp and epoch, what it said, and whether a reviewer answered
+        it (the outcome of the newest answer). A withdrawn note does not count."""
+        data = self.read()
+        reviewed = {}
+        for rv in sorted(data['reviews'], key=lambda r: r['epoch']):
+            reviewed[rv['note']] = {'outcome': rv['outcome'], 'stamp': rv['stamp'], 'id': rv['id']}
+        withdrawn = {n['adds_to'] for n in data['notes'] if n['kind'] == 'withdrawn' and isinstance(n.get('adds_to'), str)}
+        out = {'entries': {}, 'nebulae': {}, 'runs': []}
+        for n in sorted(data['notes'], key=lambda r: r['epoch']):
+            kind = n['kind']
+            if kind not in ('stalemate-answer', 'stalemate-nebula', 'stalemate-run') or n['id'] in withdrawn:
+                continue
+            item = {'id': n['id'], 'stamp': n['stamp'], 'epoch': n['epoch'], 'review': reviewed.get(n['id'])}
+            if kind == 'stalemate-answer' and isinstance(n.get('entry_id'), str):
+                for k in ('assessment', 'suggestion_verdict', 'draft', 'action', 'as', 'tags', 'free_tags', 'text', 'same_as',
+                          'keep', 'related_to', 'area', 'priority', 'comment', 'rationale_verdict', 'rationale_why', 'nebula'):
+                    if n.get(k) not in (None, '', []):
+                        item[k] = n[k]
+                out['entries'].setdefault(n['entry_id'], []).append(item)
+            elif kind == 'stalemate-nebula' and isinstance(n.get('nebula'), str):
+                item.update({k: n.get(k) for k in ('answer', 'members', 'umbrella', 'comment')})
+                out['nebulae'].setdefault(n['nebula'], []).append(item)
+            elif kind == 'stalemate-run':
+                item.update({'scope': n.get('scope'), 'ids': n.get('ids') or [], 'text': n.get('text') or ''})
+                out['runs'].append(item)
+        return out
 
     def add(self, body, entry=None, known=lambda _x: None, now=None, uploads=()):
         """Append the maintainer's note BODY (see check) and return the record as written: its id (numbered per day),

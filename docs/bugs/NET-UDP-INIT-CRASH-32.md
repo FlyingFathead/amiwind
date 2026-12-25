@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.35 (date not recorded) |
-| Last checked | 8 October 2026, in v0.0.32-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.32-dev (43 releases); the last look: first noticed, 8 October 2026. |
+| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Last checked | 24 December 2026 07:49 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | UDP network start-up (net_amigaudp.c) |
@@ -26,10 +26,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | developer | - |
+| 2026-12-24 09:49 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Seen again on the v0.0.76-dev4 line: the network start-up still uses the host lookup result without a null test (`net_amigaudp.c` lines 79-80) and stops the game when its control socket cannot be opened (lines 89-90); it is compiled in and ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev
 - 2026-10-08: NET-UDP-INIT-CRASH-32: The UDP start-up inherited from AmiQuake can end the game at boot when bsdsocket.library opens (unchecked lookup, `Sys_Error`); untested so far.
+- 2026-12-24 09:49 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the network start-up still uses the host lookup result without a null test (`net_amigaudp.c` lines 79-80) and stops the game when its control socket cannot be opened (lines 89-90); it is compiled in and ...
 
 <!-- END GENERATED TIMELINE -->
 

@@ -20,6 +20,7 @@
  * state; after loading, nobody is hostile.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_npcpath.h"
 #include "aw_combat.h"
 #include "aw_combat_were.h"     /* the werewolf's claws (NPC-WEREWOLF-FIGHTS-ARMED-68): not in aw_combat.h (CHIM-keyed) */
@@ -166,6 +167,9 @@ typedef struct {
     /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, part b): the same for every slot its record's worn set changed, not the
      * bound pieces' alone (worn_bound), and SHIELD_ITEM the shield it blocks with in place of its own (-1 none). */
     short shield_item;
+    /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: the weapon that broke in its hand in this fight (its AITM row + 1, 0 none),
+     * weighed at 0 from then on (weapon_broke) */
+    short broken_item;
     struct {unsigned char weapon,weapon_skill,shield,shield_class,damage[3][2];unsigned int hit_classes;
             float reach,speed,weight,armor,weapon_health,weapon_health_max,shield_health,shield_health_max;} worn;
     /* CORPSE-SINKS-INTO-GROUND-70: where it fell (its origin at the death, set_state), the rest's state (0 none, 1 while
@@ -386,6 +390,9 @@ static void difficulty_on(int attacker_player,int victim_player) {
 static void difficulty_off(void) {aw_combat_difficulty=1;}
 static char resist_text[128];        /* sMagicTargetResistsWeapons (combat/settings.txt; RESIST-NORMAL-WEAPONS-61) */
 static short normal_resistance(edict_t *t,int test);
+static void blow_normal(slot_t *s,edict_t *ve,short *resist);   /* ACTOR-WEAPON-ALWAYS-ORDINARY-69 */
+static void weapon_broke(slot_t *s);    /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69, below with the weighing */
+static void shield_broke(slot_t *v);
 static void hit_effects(edict_t *e,aw_fighter_t *f);
 static unsigned long god_blows;      /* blows god mode turned away (GODMODE-COMBAT-DAMAGE-61), shown by dbg combat */
 /* DBG-VANISH-72: fights on the vanished player refused and ended, and the player's own blows and shots that harmed no
@@ -527,9 +534,13 @@ static int parse_actor(char *line,aw_fighter_t *o) {
     o->reach=a;o->speed=b>0?b:1;o->weight=c;
     if(Q_sscanf(field[8],"%f %d",&d,v)!=2)return 0;
     o->armor=d;o->shield=(unsigned char)(v[0]!=0);o->aware=1;
-    /* field 11 (optional): weapon condition, shield condition, shield armour class */
-    if(fields==11 && Q_sscanf(field[10],"%f %f %d",&a,&b,v)==3){
-        o->weapon_health=o->weapon_health_max=a;o->shield_health=o->shield_health_max=b;
+    /* field 11 (optional): weapon condition, shield condition, shield armour class. COMBAT-NO-CONDITION-33: read with
+     * field 12 too; since field 12 came (v0.0.54) every row of the builder has both, and this read only a row of 11
+     * fields, so every person's weapon and shield fought with no condition (never worn, never broken; the block sound
+     * always the light one). ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74: a thrown weapon (weapon 12) has none, whatever the
+     * row says (the builder writes the record's; aw_combat_rules.c AW_CombatCreatureWeapon). */
+    if(fields>=11 && Q_sscanf(field[10],"%f %f %d",&a,&b,v)==3){
+        o->weapon_health=o->weapon_health_max=o->weapon==12?0:a;o->shield_health=o->shield_health_max=b;
         o->shield_class=(unsigned char)(v[0]>=0 && v[0]<=2?v[0]:0);
     }
     /* field 12 (optional): the armour class of each slot a blow can land on, AW_CombatArmorHitSlot order, one
@@ -1948,10 +1959,12 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
     return 1;
 }
 static void shots_clear(void);
+static void normal_memo_clear(void);
 void AW_CombatClear(void) {
     int i;for(i=0;i<FIGHTS;i++)if(slots[i].e)release(&slots[i]);enemy=NULL;you_valid=0;retry.valid=0;player_tried=0;
     you_hit_at=-1;you_down_seen=0;shots_clear();
-    sheathes_update(0);         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a clear puts every set away at once */
+    normal_memo_clear();        /* ACTOR-WEAPON-ALWAYS-ORDINARY-69: the weapons looked up are looked up again */
+    sheathes_update(0);        /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a clear puts every set away at once */
     bodies_drop(NULL);          /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the bodies' (laid again with their place) */
 }
 int AW_CombatPlayerReaction(float *age,int *roll) {
@@ -2144,9 +2157,10 @@ void (*aw_combat_blow_seen)(struct edict_s *attacker,struct edict_s *victim,int 
  * player), a hit or a miss, reported for the hit attempt records a summoned creature takes its summoner's foes by
  * (OpenMW 0.53 apps/openmw/mwclass/npc.cpp onHit 699-712; aw_summon.h, aw_mwhost.c summon_hit_attempt; the spells are
  * reported there). AW_FRIENDLY_BLOW: the player's melee blow (MELEE 1) or harmful spell (0) on an actor in no fight that
- * is his own summon: 1 when it is a friendly hit, which starts no fight and is no assault (combat.cpp friendlyHit
- * 783-804, aw_mwhost.c summon_friendly_blow; a shot is never one). NULL, as without summons: nothing. Not in aw_combat.h
- * (the CHIM world's key). */
+ * is his own summon, or his own follower or escort (GUARDS-FIGHT-EACH-OTHER-65; a guard pursuing him is none): 1 when it
+ * is a friendly hit, which starts no fight and is no assault (combat.cpp friendlyHit 783-804, aw_mwhost.c
+ * summon_friendly_blow and follower_friendly_blow; a shot is never one). NULL, as without summons: nothing. Not in
+ * aw_combat.h (the CHIM world's key). */
 void (*aw_combat_hit_attempt)(struct edict_s *attacker,struct edict_s *victim);
 int (*aw_combat_friendly_blow)(struct edict_s *victim,int melee);
 static unsigned long friendly_blows;
@@ -2167,10 +2181,9 @@ static void npc_strike(slot_t *s,edict_t *p) {
     if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,p);   /* SUMMONED-CREATURES-62: its blow reached the player */
     you.staggered=0;
     you.block_off=(unsigned char)(block_cvar.value && !AW_CombatGuarding());
-    /* RESIST-NORMAL-WEAPONS-61: the player's own resistance against an NPC's weapon (the NPC sheets carry no weapon
-     * flags yet: a weapon in an NPC's hand counts as ordinary) */
-    s->f.weapon_normal=(unsigned char)(s->f.weapon!=0);
-    you.resist_normal=s->f.weapon_normal?normal_resistance(p,0):0;
+    /* RESIST-NORMAL-WEAPONS-61: the player's own resistance against an NPC's weapon, which only an ordinary weapon meets
+     * (ACTOR-WEAPON-ALWAYS-ORDINARY-69: the weapon's own flags and enchantment, blow_normal) */
+    blow_normal(s,p,&you.resist_normal);
     hit_effects(s->e,&s->f);hit_effects(p,&you);                     /* HIT-CHANCE-CHECK-62 */
     /* fBlockStillBonus while not moving forward (combat.cpp: movement mPosition[1] <= 0) */
     {aw_fighter_t before=you;
@@ -2230,6 +2243,7 @@ static void npc_strike(slot_t *s,edict_t *p) {
     else if(aw_combat_strike_enchant && s->f.weapon && out.outcome!=AW_HIT_MISS)aw_combat_strike_enchant(s->e,p);
     /* MWSCRIPT-INVENTORY-HITONME-62: the weapon's id as the player's last hit object (OpenMW Npc::onHit) */
     if(aw_combat_weapon_hit && s->f.weapon && out.outcome!=AW_HIT_MISS)aw_combat_weapon_hit(s->e,p);
+    if(out.weapon_broke && !you.dead)weapon_broke(s);   /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69 */
 }
 /* ---- fights between two actors (v0.0.63, COMBAT-ACTOR-VS-ACTOR-62; rules from OpenMW 0.51 mechanicsmanagerimp.cpp
  * startCombat, aicombat.cpp, combat.cpp, written independently; the design note of 9 November 2026) ---- */
@@ -2244,6 +2258,7 @@ static slot_t *actor_target(slot_t *s) {
 /* the outcome of a blow on the actor slot V (as the player's strike applies it): the block, the miss reaction, the
  * death (the change list, the essential rule), the knockdown or the hit recovery; 1 when V died */
 static int victim_outcome(slot_t *v,edict_t *attacker,const aw_swing_t *out) {
+    if(out->shield_broke)shield_broke(v);             /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: off its arm */
     if(out->outcome==AW_HIT_BLOCKED)blocked(v);       /* ACTOR-BLOCK-RULES-DIFFER-69 */
     else if(out->outcome==AW_HIT_MISS){if(miss_cvar.value)npc_react_miss(v,attacker,out);}
     if(v->f.dead){
@@ -2274,8 +2289,7 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
     }
     hit_attempt(s->e,v->e);   /* the action loop (v0.0.74): its blow reached the actor it fights */
     if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,v->e);   /* SUMMONED-CREATURES-62: its blow reached V */
-    s->f.weapon_normal=(unsigned char)(s->f.weapon!=0);
-    v->f.resist_normal=s->f.weapon_normal?normal_resistance(v->e,0):0;
+    blow_normal(s,v->e,&v->f.resist_normal);   /* ACTOR-WEAPON-ALWAYS-ORDINARY-69 */
     hit_effects(s->e,&s->f);hit_effects(v->e,&v->f);
     if(s->were)were_claw_blows++;
     AW_CombatSwingClaws(&aw_combat_settings,&s->f,&v->f,s->attack,s->strength,bearing(v->e,s->e,90),!v->f.moving,
@@ -2295,6 +2309,7 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
     /* COMBAT-BLOW-PASSES-NO-DISEASE-69: and its diseases on the actor it strikes (a blow that kills it too: in the
      * original the contact comes before the damage) */
     if(out.outcome!=AW_HIT_MISS && aw_combat_disease_contact){disease_contacts++;aw_combat_disease_contact(v->e,s->e);}
+    if(out.weapon_broke && !s->f.dead)weapon_broke(s);   /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69 */
 }
 /* aw_combat.h: E (sheet A) and V (sheet B) fight each other; an actor already fighting the player keeps the player
  * (only the other one takes it as its target). 1 when at least E fights V. */
@@ -2453,6 +2468,10 @@ int (*aw_combat_player_spend_round)(void);
  * record has no row for) */
 int (*aw_combat_player_round_id)(char *id,int capacity);
 int (*aw_combat_keep_round)(struct edict_s *e,const char *id);
+/* PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74 (aw_inventory.c AW_InventoryRoundsBind sets it with the three above; NULL in
+ * fixtures: ordinary; declared here, not in aw_combat.h): 1 when the player's round counts as an ordinary weapon (not
+ * silver, not magical, not enchanted; a thrown weapon is its own round), 1 with no round */
+int (*aw_combat_player_round_normal)(void);
 /* LOCKPICK-OPEN-67 (aw_security.c sets it; NULL in fixtures; declared there, not in aw_combat.h, which the CHIM world
  * stage keys): 1 while the right hand holds a lockpick or probe, whose strike key it takes for the lock of the focus
  * (OpenMW 0.53 character.cpp 1730-1747: the PickProbe weapon type's attack is Security::pickLock / probeTrap on the
@@ -2512,6 +2531,53 @@ static short normal_resistance(edict_t *t,int test){
     w=r<-10000?-10000:r>10000?10000:r;
     return (short)(w+(w<0?-.5f:.5f));
 }
+/* ACTOR-WEAPON-ALWAYS-ORDINARY-69: the silver and magical flags of the weapon of AITM row ITEM as the item catalogue
+ * holds them (AW_WEAPON_MAGICAL, AW_WEAPON_SILVER; aw_mwhost.c weapon_flags_of reads it, memory first, aw_inventory.c
+ * AW_InventoryRead); -1 when the catalogue has no such weapon. The actor table's item rows carry no such flags
+ * (tools/mwscript/actors.py AITM: a weapon's flags hold its two-handed bit alone), so a person's or a creature's weapon
+ * or round counted as an ordinary weapon whatever it was. NULL (the tools' fixtures): the row's enchantment alone
+ * decides. Declared here and where it is set, not in aw_combat.h (the CHIM world's key). */
+int (*aw_combat_weapon_flags)(int item);
+#define NORMAL_MEMO 32
+static struct {unsigned short row;unsigned char normal;} normal_memo[NORMAL_MEMO];   /* ROW + 1 (0: an empty entry) */
+static int normal_memo_next;
+static unsigned long normal_reads,normal_special;   /* dbg combat: weapon rows looked up, and of those not ordinary */
+/* 1 when the weapon of AITM row ROW counts as an ordinary weapon (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp
+ * isNormalWeapon 180-191: not silver, not magical, not enchanted, by the default setting that enchanted weapons are
+ * magical; read, not copied); no row (-1) or a row that is no weapon counts as ordinary, as before. Each row is looked
+ * up once and kept (the actor table's rows do not change in a run); asked only for a blow, a shot or a weighing against
+ * a target with a resistance or a weakness to ordinary weapons. */
+static int item_normal(int row) {
+    aw_item_t it;int k,flags,normal;
+    if(row<0 || row>=0xFFFF)return 1;
+    for(k=0;k<NORMAL_MEMO;k++)if(normal_memo[k].row==(unsigned short)(row+1))return normal_memo[k].normal;
+    if(!AW_ActorItem(row,&it) || it.kind!=AWK_WEAPON)return 1;
+    flags=aw_combat_weapon_flags?aw_combat_weapon_flags(row):-1;
+    normal=AW_CombatIsNormalWeapon(flags>0?flags:0,it.enchant!=AW_ACTOR_NONE);
+    normal_reads++;normal_special+=!normal;
+    k=normal_memo_next;normal_memo_next=(normal_memo_next+1)%NORMAL_MEMO;
+    normal_memo[k].row=(unsigned short)(row+1);normal_memo[k].normal=(unsigned char)normal;
+    return normal;
+}
+static void normal_memo_clear(void) {memset(normal_memo,0,sizeof(normal_memo));normal_memo_next=0;}
+static int sheet_weapon(const slot_t *s,const aw_actor_t *live);   /* below, with the weighing */
+/* the AITM row of the weapon in S's hand now: the one it took up, else its sheet's (-1 none, or not known); the
+ * weighing's rule (weapons_weigh) */
+static int held_weapon(slot_t *s) {
+    if(s->wield_item>=0)return s->wield_item;
+    if(s->wield)return -1;
+    return sheet_weapon(s,AW_MwscriptActorOf(s->e,NULL));
+}
+/* ACTOR-WEAPON-ALWAYS-ORDINARY-69: the blow of slot S on edict VE: whether its weapon counts as ordinary, and VE's
+ * resistance to it into *RESIST (OpenMW 0.53 mwclass/npc.cpp hit 603-604 and 622-625, creature.cpp hit 329-331:
+ * resistNormalWeapon of the weapon in the hand, combat.cpp 193-207: nothing for a weapon that is not ordinary). Before,
+ * every weapon in an actor's hand counted as ordinary, so a silver, magical or enchanted one did nothing to a target
+ * that resists ordinary weapons fully. */
+static void blow_normal(slot_t *s,edict_t *ve,short *resist) {
+    short r=s->f.weapon?normal_resistance(ve,0):0;
+    s->f.weapon_normal=(unsigned char)(s->f.weapon!=0 && (!r || item_normal(held_weapon(s))));
+    *resist=s->f.weapon_normal?r:0;
+}
 /* HIT-CHANCE-CHECK-62: the effects the hit chance counts, on fighter F of actor E, before a swing (OpenMW 0.51 combat.cpp
  * getHitChance, creaturestats.cpp getEvasion): about ten effect sums a swing, never per frame */
 static short effect_rounded(edict_t *e,int effect){
@@ -2525,7 +2591,9 @@ static void hit_effects(edict_t *e,aw_fighter_t *f){
     short sanctuary;
     f->attack_mod=0;f->sanctuary=f->unseen=0;f->paralyzed=0;f->armor_magic=0;
     if(!e || !aw_combat_effect_magnitude)return;
-    f->paralyzed=aw_combat_effect_magnitude(e,AW_EFFECT_PARALYZE)>0;   /* ACTOR-MECHANICS-USE-STATS-66 row 4 */
+    /* ACTOR-MECHANICS-USE-STATS-66 row 4; never the player in god mode (OpenMW 0.53 creaturestats.cpp isParalyzed, as
+     * AW_CombatPlayerParalyzed; dbg vanish counts as god): he keeps his evasion and his block (COMBAT-PARALYSED-PUNCH-66) */
+    f->paralyzed=aw_combat_effect_magnitude(e,AW_EFFECT_PARALYZE)>0 && !(AW_VanishFlags(e)&FL_GODMODE);
     /* COMBAT-SHIELD-EFFECT-NO-ARMOR-61: a Shield adds its magnitude to the armour a blow on it is lowered by (combat/
      * common.lua getArmorRating), the player's and every other defender's alike, read at the blow */
     {short shield=effect_rounded(e,AW_EFFECT_SHIELD);f->armor_magic=(short)(shield>0?shield:0);}
@@ -2782,7 +2850,8 @@ static void player_strike(edict_t *p) {
         /* Any resident: hitting it starts a fight (OpenMW actorAttacked). */
         eval_t *v=GetEdictFieldValue(t,"aw_source_id");
         /* SUMMONED-CREATURES-62: the player's own summon in no fight: a blow that reaches it is a friendly hit until the
-         * fourth (combat.cpp friendlyHit 783-804), one out of reach reaches no one; neither starts a fight or an assault */
+         * fourth (combat.cpp friendlyHit 783-804), one out of reach reaches no one; neither starts a fight or an assault.
+         * His own follower or escort the same, by its own count (GUARDS-FIGHT-EACH-OTHER-65) */
         if(aw_combat_friendly_blow && aw_combat_friendly_blow(t,gap<=reach)){if(gap<=reach)friendly_blows++;t=NULL;}
         else if(!v || !v->string || !*(pr_strings+v->string)){t=NULL;}
         else{
@@ -2854,6 +2923,7 @@ static void player_strike(edict_t *p) {
     if(out.outcome==AW_HIT_BLOCKED){
         totals.player_misses++;totals.npc_blocks++;if(!mapped)shield_sound(&s->f);
         blocked(s);                                    /* ACTOR-BLOCK-RULES-DIFFER-69 */
+        if(out.shield_broke)shield_broke(s);           /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: off its arm */
     }else if(out.outcome==AW_HIT_MISS){
         totals.player_misses++;
         if(miss_cvar.value){if(!mapped)sound(SND_SWISH);npc_react_miss(s,p,&out);}  /* AmiWind style */
@@ -3228,12 +3298,31 @@ static unsigned long shots_far_cleared;   /* dbg combat */
  * may keep ("" none: an enchanted round, an actor's shot, no inventory) */
 #define SHOT_ROUND_ID 40
 /* ENCHANTING-61: CHARM the player's enchanted round's id ("" none), ITEM an actor's round's AITM row (-1 none), for the
- * round's Cast When Strikes at the hit (shot_charm) */
+ * round's Cast When Strikes at the hit (shot_charm). ACTOR-WEAPON-ALWAYS-ORDINARY-69 and PLAYER-SHOT-ROUND-ORDINARY-NOT-
+ * READ-74: NORMAL the player's shot counts as an ordinary weapon (his launcher and his round both, taken as it left);
+ * LAUNCHER and AMMO an actor's launcher's and round's AITM rows as it left (-1 not known; a thrown weapon is both),
+ * looked at only when its target resists ordinary weapons (shot_normal) */
 static struct {
-    unsigned char used,slot,player,chop[2];float strength,born;vec3_t pos,vel;edict_t *from;char round[SHOT_ROUND_ID];
-    char charm[SHOT_ROUND_ID];short item;
+    unsigned char used,slot,player,chop[2],normal;float strength,born;vec3_t pos,vel;edict_t *from;char round[SHOT_ROUND_ID];
+    char charm[SHOT_ROUND_ID];short item,launcher,ammo;
 } shots[AW_PROJECTILES];
 static int shot_now=-1;   /* the shot shots_update resolves now (-1 none): its round for shot_charm */
+/* ACTOR-WEAPON-ALWAYS-ORDINARY-69, PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74: 1 when shot I meets a resistance to ordinary
+ * weapons (OpenMW 0.53 apps/openmw/mwmechanics/combat.cpp projectileHit 268-272: resistNormalWeapon of the round when
+ * the launcher is the round, a thrown weapon, or the launcher is ordinary; read, not copied): a thrown weapon by itself,
+ * a bow's or crossbow's shot only when the launcher and the round are both ordinary. Before, an actor's shot always
+ * counted as ordinary and the player's by his launcher alone. */
+static int shot_normal(int i) {
+    if(i<0 || i>=AW_PROJECTILES)return 1;
+    if(shots[i].player)return shots[i].normal;
+    return item_normal(shots[i].launcher) && item_normal(shots[i].ammo);
+}
+/* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: the launcher of S's shot being resolved broke on it (shot_swing's wear: OpenMW
+ * 0.53 combat.cpp projectileHit 249 and 266, reduceWeaponCondition): put away when it is still the one in S's hand */
+static void shot_launcher_broke(slot_t *s,const aw_swing_t *out) {
+    int row=shot_now>=0 && shot_now<AW_PROJECTILES && !shots[shot_now].player?shots[shot_now].launcher:-1;
+    if(out->weapon_broke && row>=0 && row==held_weapon(s) && !s->f.dead)weapon_broke(s);
+}
 static unsigned long shots_fired,shots_hit,shots_missed;
 extern int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,
                           int r,int g,int b,int gravity);
@@ -3380,9 +3469,16 @@ typedef struct {
     int items[CARRIED],counts[CARRIED],equipped[CARRIED];
 } weigh_t;
 static weigh_t weighing;   /* one weighing at a time (about 800 bytes, kept off the stack) */
+/* ACTOR-WEAPON-ALWAYS-ORDINARY-69: the enemy's resistance RESIST (a fraction) as weapon or round ROW meets it in the
+ * weighing: only an ordinary one meets it (OpenMW 0.53 weaponpriority.cpp rateWeapon 82-86, resistNormalWeapon of the
+ * item itself, combat.cpp 193-207; read, not copied), so a silver, magical or enchanted one rates in full against it */
+static float weigh_resist(float resist,int row) {return resist!=0 && !item_normal(row)?0:resist;}
 static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {
     int *items=w->items,*counts=w->counts,*equipped=w->equipped,n,i,best=-1,arrow_i=-1,bolt_i=-1,beyond,wet,bound=-1,held;
     float arrow=0,bolt=0,r,top=0,dz,melee=ai_ok && aw_combat_ai.fAIMeleeWeaponMult>0?aw_combat_ai.fAIMeleeWeaponMult:2;
+    /* ACTOR-WEAPON-ALWAYS-ORDINARY-69: the enemy's resistance to ordinary weapons now, by its effects; the enemy sheet's
+     * own field, which it read before, holds what the last blow on it was met with (0 after a special weapon's) */
+    float resist=normal_resistance(p,0)*.01f;
     aw_actor_t *live;aw_item_t it,chosen;vec3_t at;
     /* the enemy the weapons are weighed against: the player, or (ACTOR-SHOTS-ONLY-AT-PLAYER-69) the actor it fights */
     slot_t *foe_slot=s->target_num?actor_target(s):NULL;const aw_fighter_t *foe=foe_slot?&foe_slot->f:&you;
@@ -3402,7 +3498,7 @@ static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {
     for(i=0;i<n;i++){
         if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type<12)continue;
         r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,it.type,0,0,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
-                              1,foe->resist_normal/100.0f);
+                              1,weigh_resist(resist,items[i]));
         if(it.type==12 && r>arrow){arrow=r;arrow_i=i;}
         if(it.type==13 && r>bolt){bolt=r;bolt_i=i;}
     }
@@ -3411,18 +3507,22 @@ static int weapons_weigh(slot_t *s,edict_t *p,weigh_t *w) {
      * bound bow only with arrows to shoot (OpenMW's fight never casts it without: spellpriority.cpp rateEffect) */
     for(i=0;i<n && bound<0;i++)
         if(equipped[i] && counts[i]>0 && AW_ActorIsBoundItem(items[i]) && AW_ActorItem(items[i],&it) && it.kind==AWK_WEAPON &&
+           !(s->broken_item && items[i]==s->broken_item-1) &&
            it.type<=11 && (it.type!=9 || arrow_i>=0) && (it.type!=10 || bolt_i>=0)){bound=best=i;chosen=it;rerate_bound++;}
     if(bound>=0){   /* its rating, weighed against its potions and spells as any weapon's */
         r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&chosen,-1,arrow,bolt,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,
-                              wet,1,foe->resist_normal/100.0f);
+                              wet,1,weigh_resist(resist,items[bound]));
         top=r>0?r:0;
     }
     for(i=0;i<n && bound<0;i++){
         float condition=1;
         if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type>11)continue;
+        /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: the one that broke in its hand rates 0 (rateWeapon 28), another of the same
+         * kind it carries is whole */
+        if(s->broken_item && items[i]==s->broken_item-1 && counts[i]<=1)continue;
         if(items[i]==held && s->f.weapon && s->f.weapon_health_max>0)condition=s->f.weapon_health/s->f.weapon_health_max;
         r=AW_CombatRateWeapon(&aw_combat_settings,&s->f,foe,&it,-1,arrow,bolt,melee,AI_RANGE_MELEE_WEAPON_MULT,beyond,wet,
-                              condition,foe->resist_normal/100.0f);
+                              condition,weigh_resist(resist,items[i]));
         if(r>top){top=r;best=i;chosen=it;}
     }
     w->n=n;w->best=best;w->arrow_i=arrow_i;w->bolt_i=bolt_i;w->bound=bound;w->held=held;w->top=top;w->chosen=chosen;
@@ -3473,6 +3573,46 @@ static void weapons_take(slot_t *s,const weigh_t *w,int decided) {
 }
 /* S weighs its weapons against P and takes up the best: out of rounds, a bound weapon come or gone */
 static void rerate(slot_t *s,edict_t *p) {rerates++;(void)weapons_weigh(s,p,&weighing);weapons_take(s,&weighing,0);}
+/* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: an actor's weapon or shield that a blow or shot broke (aw_combat_rules.c wear and
+ * the block's wear: its condition at 0, off the sheet) leaves its hand at once, as the original unequips it there
+ * (OpenMW 0.53 combat.cpp reduceWeaponCondition 446-448 and blockMeleeAttack 150-156; mwrender/npcanimation.cpp
+ * updateParts draws the slots: the part goes; read, not copied). The weapon: its model leaves the hand at once (no
+ * put-away: it is not sheathed, it is gone; no sound, as in the original), it fights with its fists (a creature with its
+ * own attacks), and at its next think it weighs what it carries again, the broken one rated 0 for the rest of the fight
+ * (weaponpriority.cpp rateWeapon 28: an item at 0 health rates 0), so it takes up its best weapon left. The shield: its
+ * model leaves the arm through the item layer (aw_combat_item_broke: aw_mwhost.c binds it to aw_items.c
+ * AW_ItemsRecordChanged, as a shield taken from it). Before, the sheet lost them and the hand kept drawing them, with
+ * the weapon's stance. Not kept: the broken item's condition after the fight (the live record holds no condition,
+ * COMBAT-ARMOUR-NEVER-WEARS-69). Declared here and where it is bound, not in aw_combat.h (a build stage keys it). */
+void (*aw_combat_item_broke)(struct edict_s *actor,int item);
+static unsigned long broke_weapons,broke_shields;   /* dbg combat */
+static void weapon_broke(slot_t *s) {
+    int row=held_weapon(s);
+    broke_weapons++;
+    s->broken_item=(short)(row>=0 && row<0x7fff?row+1:0);
+    if(row>=0 && row==s->ranged_item)s->ranged_item=-1;   /* not the ranged weapon it goes back to */
+    s->ammo_item=-1;s->ammo_left=0;s->ammo_chop[0]=s->ammo_chop[1]=0;
+    bare_hands(s);
+    /* gone from the hand: the one it took up, or (none taken up yet) its own the item layer shows */
+    if(s->wield_item!=-1 || !s->wield)(void)AW_ItemsWield(s->e,s->item,-1);
+    s->wield=1;s->wield_item=-1;s->stowing=0;
+    s->weigh_again=1;
+    if(readout.value)Con_Printf("Combat: %s's weapon breaks\n",s->f.name);
+}
+static void shield_broke(slot_t *v) {
+    /* the shield it blocks with in place of its own (SHIELD_ITEM holds a row only while BOUND_SHIELD is set) */
+    aw_actor_t own,*live=AW_MwscriptActorOf(v->e,NULL);int sheet[AW_ACTOR_SLOTS],row=v->bound_shield?v->shield_item:-1;
+    broke_shields++;
+    v->f.shield=0;v->f.shield_health=0;
+    if(row<0){   /* the shield its sheet was made with (AW_ActorSheetSlots' left hand, as sheet_weapon) */
+        if(!live && v->f.id[0] && (row=AW_ActorFind(v->f.id))!=AW_ACTOR_NONE && row>=0){
+            memset(&own,0,sizeof(own));own.base=(uint16_t)row;live=&own;
+        }
+        row=live && AW_ActorSheetSlots(live,sheet)?sheet[AW_ACTOR_SLOT_LEFT]:-1;
+    }
+    if(row>=0 && aw_combat_item_broke)aw_combat_item_broke(v->e,row);
+    if(readout.value)Con_Printf("Combat: %s's shield breaks\n",v->f.name);
+}
 /* 1 when the weighing W chose another weapon than the one in S's hand (or the fists while it holds one) */
 static int weapon_changes(const slot_t *s,const weigh_t *w) {
     return w->best<0?s->f.weapon!=0:w->items[w->best]!=w->held;
@@ -3635,6 +3775,8 @@ static void shot_fire(slot_t *s,edict_t *p) {
         aw_item_t rnd;shots[i].charm[0]=0;
         shots[i].item=(short)(s->ammo_item>=0 && AW_ActorItem(s->ammo_item,&rnd) && rnd.enchant!=AW_ACTOR_NONE?s->ammo_item:-1);
     }
+    /* ACTOR-WEAPON-ALWAYS-ORDINARY-69: the launcher and the round as it leaves (shot_normal at the hit) */
+    shots[i].normal=1;shots[i].launcher=(short)held_weapon(s);shots[i].ammo=s->ammo_item;
     shots[i].from=s->e;VectorCopy(from,shots[i].pos);VectorScale(dir,speed,shots[i].vel);
     s->ammo_left--;shots_fired++;
     /* the round leaves the live record (a save keeps it), or is counted spent for a fighter without one */
@@ -3644,7 +3786,8 @@ static void shot_fire(slot_t *s,edict_t *p) {
     totals.npc_swings++;shot_sound(s->e,s->f.weapon,1);   /* the release: bowShoot, crossbowShoot, a throw's swish */
     if(readout.value)Con_Printf("Combat: %s shoots (%d left)\n",s->f.name,s->ammo_left);
 }
-/* the shot of the shooter of sheet A (its edict AE; CHOP its round's chop; NORMAL its weapon counts as ordinary) on the
+/* the shot of the shooter of sheet A (its edict AE; CHOP its round's chop; NORMAL its weapon counts as ordinary, -1 the
+ * shot being resolved decides, shot_normal, asked only when the victim resists or is weak to ordinary weapons) on the
  * sheet VICTIM of the edict VE (the player's or an actor's): OpenMW projectileHit (the hit chance, the weapon's and the
  * round's chop by the draw strength, armour; no block); the victim's sheet as it was just before the swing into *BEFORE
  * (god mode's undo); the weapon's wear written back into A. One swing for every shot: an actor's at the player or at
@@ -3660,7 +3803,9 @@ static void shot_swing(aw_fighter_t *a,const unsigned char chop[2],edict_t *ae,i
     AW_CombatShotSheet(a,chop,&shooter);
     victim->staggered=0;victim->block_off=1;          /* a shot is never blocked */
     /* the dbg resistance override applies to the player's targets only (normal_resistance's TEST) */
-    shooter.weapon_normal=(unsigned char)(normal!=0);victim->resist_normal=normal?normal_resistance(ve,ae==player()):0;
+    {short r=normal_resistance(ve,ae==player());
+     if(normal<0)normal=!r || shot_normal(shot_now);
+     shooter.weapon_normal=(unsigned char)(normal!=0);victim->resist_normal=normal?r:0;}
     hit_effects(ae,&shooter);hit_effects(ve,victim);
     *before=*victim;
     if(!victim->aware)shots_unaware++;else if(victim->knocked)shots_on_downed++;
@@ -3678,6 +3823,10 @@ static void shot_swing(aw_fighter_t *a,const unsigned char chop[2],edict_t *ae,i
  * player's by its inventory ID ("" none) or an actor's by its AITM row ITEM (-1 none). Declared here and where it is
  * set, not in aw_combat.h (a build stage keys it). */
 void (*aw_combat_shot_enchant)(struct edict_s *shooter,struct edict_s *victim,const char *id,int item);
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: the same for a round of SHOOTER that stopped at AT on no actor (the world, a wall,
+ * an object): its Cast When Strikes cast there for its area effects (aw_cast.c sets it; NULL: none). Declared here and
+ * where it is set, as the one above. */
+void (*aw_combat_shot_enchant_at)(struct edict_s *shooter,const float at[3],const char *id,int item);
 static unsigned long shot_charms,shot_charm_kills;   /* dbg combat */
 /* OpenMW 0.53 combat.cpp projectileHit 292-293 and applyOnStrikeEnchantment 49-69 (read, not copied): a shot that hit
  * (its hit roll passed: a miss returns before it, 244-251) casts its round's Cast When Strikes on the one struck, once,
@@ -3707,7 +3856,8 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
     if(you.dead)return;
     hit_attempt(s->e,p);   /* the action loop (v0.0.74): its shot reached the player */
     if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,p);   /* SUMMONED-CREATURES-62: its shot reached the player */
-    shot_swing(&s->f,chop,s->e,1,&you,p,strength,&before,&out);
+    shot_swing(&s->f,chop,s->e,-1,&you,p,strength,&before,&out);   /* its launcher and round (shot_normal) */
+    shot_launcher_broke(s,&out);
     if(AW_VanishFlags(p)&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}   /* vanish as god (DBG-VANISH-72) */
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.npc_misses++;shots_missed++;}
     else{
@@ -3746,7 +3896,8 @@ static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned cha
     if(v->f.dead)return;
     hit_attempt(s->e,v->e);   /* the action loop (v0.0.74): its shot reached the actor */
     if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,v->e);   /* SUMMONED-CREATURES-62: its shot reached V */
-    shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);
+    shot_swing(&s->f,chop,s->e,-1,&v->f,v->e,strength,&before,&out);
+    shot_launcher_broke(s,&out);
     v->f.aware=1;
     if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0,0);
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED)shots_missed++;
@@ -3786,7 +3937,8 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
     if(!aw_combat_bystander_sheet || !aw_combat_bystander_hurt || !aw_combat_bystander_sheet(t,&victim) || victim.dead ||
        !(victim.health>0)){shots_missed++;return;}
     victim.aware=1;                                    /* an unaware victim is the player's shot alone (projectileHit) */
-    shot_swing(&s->f,chop,s->e,1,&victim,t,strength,&before,&out);
+    shot_swing(&s->f,chop,s->e,-1,&victim,t,strength,&before,&out);
+    shot_launcher_broke(s,&out);
     if(aw_combat_attacked)aw_combat_attacked(t);      /* GetAttacked: struck by an actor it does not fight (onHit) */
     if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&victim,0,0);
     if(readout.value || aw_combat_table)print_swing(s->f.name,victim.name,0,s->f.creature==1,&out);
@@ -3836,8 +3988,8 @@ static void shot_stray(edict_t *p,edict_t *t,float strength) {
     if(aw_combat_shot_seen)aw_combat_shot_seen(p,t && !t->free?t:NULL,2,strength,NULL,NULL,NULL);
 }
 static void player_shoot(edict_t *p) {
-    unsigned char chop[2]={0,0};int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;char round[SHOT_ROUND_ID];
-    char charm[SHOT_ROUND_ID];
+    unsigned char chop[2]={0,0},normal;int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;
+    char round[SHOT_ROUND_ID],charm[SHOT_ROUND_ID];
     /* DBG-VANISH-72: the vanished player looses no shot: no round spent, no sound, no fatigue (player_strike's blow too) */
     if(AW_Vanished(p)){vanish_blows++;return;}
     if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
@@ -3857,6 +4009,10 @@ static void player_shoot(edict_t *p) {
     if(enchanted && aw_combat_shot_enchant && aw_combat_player_round_id && !aw_combat_player_round_id(charm,(int)sizeof(charm)))
         charm[0]=0;
     charm[sizeof(charm)-1]=0;
+    /* PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74: ordinary only when his launcher and his round both are (shot_normal; a
+     * thrown weapon is both), read before the round is spent (the stack's last one empties its slot) */
+    normal=(unsigned char)((!aw_combat_player_weapon_normal || aw_combat_player_weapon_normal()) &&
+                           (!aw_combat_player_round_normal || aw_combat_player_round_normal()));
     if(aw_combat_player_spend_round && !aw_combat_player_spend_round())return;
     strength=player_strength();
     VectorAdd(p->v.origin,p->v.view_ofs,from);
@@ -3865,7 +4021,7 @@ static void player_shoot(edict_t *p) {
     memset(&shots[i],0,sizeof(shots[i]));
     shots[i].used=1;shots[i].player=1;shots[i].strength=strength;shots[i].born=(float)sv.time;shots[i].from=p;
     shots[i].chop[0]=chop[0];shots[i].chop[1]=chop[1];memcpy(shots[i].round,round,sizeof(round));
-    memcpy(shots[i].charm,charm,sizeof(charm));shots[i].item=-1;
+    memcpy(shots[i].charm,charm,sizeof(charm));shots[i].item=-1;shots[i].launcher=shots[i].ammo=-1;shots[i].normal=normal;
     VectorCopy(from,shots[i].pos);VectorScale(f,speed,shots[i].vel);
     if(!((int)p->v.flags&FL_GODMODE))   /* god mode: attacks are free, as a blow */
         you.fatigue-=AW_CombatAttackFatigue(&aw_combat_settings,&you,strength);
@@ -3903,7 +4059,10 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
     if(aw_combat_pc_hit)aw_combat_pc_hit(t);         /* OnPCHitMe */
     hit_attempt(p,t);                                 /* the action loop (v0.0.74): the hit attempt actors */
     if(aw_combat_hit_attempt)aw_combat_hit_attempt(p,t);   /* SUMMONED-CREATURES-62: the player's shot reached T */
-    you.weapon_normal=(unsigned char)(you.weapon && (!aw_combat_player_weapon_normal || aw_combat_player_weapon_normal()));
+    /* PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74: his launcher and his round as the shot left (player_shoot); the right hand
+     * alone at the hit before */
+    you.weapon_normal=(unsigned char)(you.weapon && (shot_now>=0?shot_normal(shot_now):
+                                      !aw_combat_player_weapon_normal || aw_combat_player_weapon_normal()));
     you_before=you;
     shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);
     if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&you_before,&out);
@@ -3971,6 +4130,15 @@ static int shot_passes(const slot_t *s,const edict_t *from,edict_t *hit,edict_t 
     c=hit->v.classname?pr_strings+hit->v.classname:"";
     return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature");
 }
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: HIT, what a shot stopped on, is an actor (the player P, a fighter, a person or a
+ * creature, alive or dead), not the world, a wall or an object */
+static int shot_on_actor(edict_t *p,edict_t *hit) {
+    const char *c;
+    if(!hit || hit==sv.edicts || hit->free)return 0;
+    if(hit==p || slot_of(hit))return 1;
+    c=hit->v.classname?pr_strings+hit->v.classname:"";
+    return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature");
+}
 /* every shot in flight, once a frame: the move, one trace (more for an actor's shot through actors it passes), the
  * shaft */
 static void shots_update(edict_t *p,float dt) {
@@ -4007,6 +4175,10 @@ static void shots_update(edict_t *p,float dt) {
             else if(shot_bystander(s,tr.ent))shot_hit_bystander(s,tr.ent,shots[i].strength,shots[i].chop);   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
             else shots_missed++;
             shot_now=-1;
+            /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: an enchanted round that met no actor casts where it stopped (OpenMW
+             * 0.53 projectilemanager.cpp 624-630, combat.cpp projectileHit 293: its victim empty) */
+            if(aw_combat_shot_enchant_at && (shots[i].charm[0] || shots[i].item>=0) && !shot_on_actor(p,tr.ent))
+                aw_combat_shot_enchant_at(shots[i].from,tr.endpos,shots[i].charm,shots[i].item);
             shots[i].used=0;continue;
         }
         VectorCopy(next,shots[i].pos);
@@ -5627,6 +5799,13 @@ static void report(void) {
      /* ACTOR-SHOTS-ONLY-AT-PLAYER-69 */
      Con_Printf("Shots at actors: fired %lu, hit an actor %lu (rounds kept by it %lu); met an actor in no fight %lu (hit %lu, "
         "killed %lu)\n",shots_at_actors,shots_hit_actors,shots_kept,shots_bystander,shots_bystander_hits,shots_bystander_deaths);
+     /* ACTOR-WEAPON-ALWAYS-ORDINARY-69 */
+     Con_Printf("Ordinary weapons: an actor's weapon or round is judged by its own flags and enchantment (%s) against a "
+        "resistance to ordinary weapons; %lu weapons looked up, %lu of them silver, magical or enchanted\n",
+        aw_combat_weapon_flags?"the item catalogue":"no item catalogue: the enchantment alone",normal_reads,normal_special);
+     /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69 */
+     Con_Printf("Broken in a fight: %lu weapons and %lu shields of actors, each out of the hand at once\n",broke_weapons,
+        broke_shields);
      /* ACTOR-SHOT-HITS-NON-TARGETS-70 */
      Con_Printf("An actor's shots: %s; passed through actors the shooter does not fight %lu (ended among too many %lu)\n",
         shot_pass_on?"through every actor it does not fight (dbg combat shotpass off: the earlier rule)":
@@ -5876,7 +6055,7 @@ static void command(void) {
     }
     /* DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68: the calm also ends the fight orders kept on the actors' records (the
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
-    if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
+    if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_DebugUse(AW_DEBUG_USE_WORLD);AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
     Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | bodytilt on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
@@ -6003,9 +6182,18 @@ int AW_CombatTestEngage(edict_t *t,int dead) {
     return 1;
 }
 /* OUTDOOR-DEAD-BODY-GONE-66: a saved death laid down again (a room's, the home map's or a joining cell's body, aw_actors.c):
- * the corpse as AW_CombatTestEngage(t,1) leaves one, without the essential message a new death shows */
+ * the corpse as AW_CombatTestEngage(t,1) leaves one, without the essential message a new death shows.
+ * MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76: and never a new death on its record. When the record does not hold the death (a
+ * save of other game data leaves the actor records out, aw_save.c), aw_combat_saved_death puts it there first as the
+ * save had it (aw_actorhealth.c AW_ActorSavedDeath: no OnDeath mark, no death report), so the store of the dead sheet
+ * (actor_died) finds the record dead and kills nothing. Before, that store was the record's kill (AW_ActorKill, since
+ * v0.0.74-dev8): after such a load OnDeath read 1 again and the actor's script ran its death branch a second time.
+ * Declared and bound in aw_mwhost.c (aw_combat.h is keyed by the CHIM world stage); NULL: none (the host tests). */
+int (*aw_combat_saved_death)(edict_t *e);
 int AW_CombatLayCorpse(edict_t *t) {
-    int ok;lay_saved=1;ok=AW_CombatTestEngage(t,1);lay_saved=0;return ok;
+    int ok;
+    if(aw_combat_saved_death && t && !t->free)aw_combat_saved_death(t);
+    lay_saved=1;ok=AW_CombatTestEngage(t,1);lay_saved=0;return ok;
 }
 /* PLAYER-CASTING-59 (aw_mwhost.c AW_MwscriptLand): a spell's effects changed an actor's health to HEALTH. A harmful
  * spell is an attack: an actor not yet fighting joins the fight with the player (OpenMW spellcasting.cpp inflict,

@@ -400,7 +400,12 @@ KIND_NEEDS = {'teleport-assisted': 'teleport', 'waypoint-assisted': 'waypoint', 
 # entry (the player's own keys and windows; with waypoint-assisted the route chosen by the script) apart from the
 # assisted ones (a teleport, a forced target or another debug shortcut stood in for the player)
 PLAYED_KINDS = ('full-gameplay', 'waypoint-assisted', 'recorded')
-ASSISTED_KINDS = ('teleport-assisted', 'forced-target', 'debug-intervention')
+# STORYLINE-SMOKE-STACK-73 (v0.0.76): gym-assisted, a run whose character was levelled in the stats gym (its level,
+# attributes and skills set there: tests/macros/quests/tribunal/seg_gym_levels) or which starts from a save such a run
+# keeps. It is a side run beside the played ladder, reported apart and never counted as played: it reaches the later
+# rungs early, to find their faults before the played ladder's levelling gets there. Last of the assisted kinds, so a
+# run that also took another shortcut is named by that one (run_kind takes the first).
+ASSISTED_KINDS = ('teleport-assisted', 'forced-target', 'debug-intervention', 'gym-assisted')
 # the shortcuts that stand in for the player: a step that ran one makes a quest run's verdict INTERVENED, never PASS
 # (tools/quest_ladder.py Verdict.bypasses); waypoint and force-target are counted by the entry's kind, fault-inject
 # tests the game's own failure paths
@@ -433,7 +438,30 @@ def kind_class(kind):
 ROAD_COUNTS = re.compile(r'\bthe road (\d+) legs?, (\d+) without a teleport\b')
 DEBUG_PREPS = re.compile(r'; debug interventions: ([^;]+)')
 INTERVENED_BY = re.compile(r'\bby ([a-z][a-z-]*) \(')
-SHORTCUT_KINDS = {'teleport': 'teleport-assisted', 'force-target': 'forced-target'}
+# 'gym-levelled' is the quest ladder's own word for a gym stage's levelling (tools/quest_ladder.py Verdict.stage_gym,
+# "stage S by gym-levelled (...)"): no step's shortcut, the verdict's name of the gym-assisted run
+SHORTCUT_KINDS = {'teleport': 'teleport-assisted', 'force-target': 'forced-target', 'gym-levelled': 'gym-assisted'}
+# the gym visit a gym-assisted entry makes (or the entry whose save it starts from made)
+GYM_ENTER = 'gym/gym_enter'
+
+
+def gym_kind_problems(lib, p, e):
+    """The refusals of the kind of the entry E (PATH P) against the gym (STORYLINE-SMOKE-STACK-73): a gym-assisted
+    entry visits the stats gym in its run (gym/gym_enter among the macros it calls) or starts from the save of a
+    gym-assisted entry; an entry that starts from such a save is gym-assisted itself, never played (the save holds the
+    gym's levels)."""
+    h, out = e['header'], []
+    st = h.get('start') if isinstance(h.get('start'), dict) else {}
+    keeper = lib.get(st['from']) if st.get('kind') == 'save' and st.get('from') else None
+    from_gym = bool(keeper and keeper['header'] and keeper['header'].get('kind') == 'gym-assisted')
+    if h.get('kind') == 'gym-assisted' and not from_gym and e['format'] == 'awdbg' and \
+            not any(m['name'].lower() == GYM_ENTER for m in lib.closure(e)):
+        out.append('%s: kind gym-assisted without a visit to the stats gym (%s among the macros its run calls) or a '
+                   'start save a gym-assisted entry keeps' % (p, GYM_ENTER))
+    if from_gym and h.get('kind') in PLAYED_KINDS:
+        out.append('%s: kind %s from the save %s of %s, which is gym-assisted: the save holds the gym\'s levels, so the '
+                   'entry is gym-assisted too' % (p, h['kind'], st.get('save'), keeper['name']))
+    return out
 
 
 def run_kind(row):
@@ -2011,6 +2039,7 @@ class Library:
                 errors.append('%s: kind full-gameplay with shortcuts (%s)' % (p, ', '.join(sorted(declared))))
             if h['kind'] in KIND_NEEDS and KIND_NEEDS[h['kind']] not in declared:
                 errors.append('%s: kind %s without the %s shortcut' % (p, h['kind'], KIND_NEEDS[h['kind']]))
+            errors += gym_kind_problems(self, p, e)
             if h['level'] in ('B', 'C'):
                 on = sorted(s for s in declared if any(h['feature'] == f or (f.endswith('-') and h['feature']
                                                                                 .startswith(f)) for f in SHORTCUTS[s]))
@@ -4983,12 +5012,13 @@ def render_chart(lib, rows):
            'Entries by their kind: %d (the chain\'s rungs, their variants and the branches beside it, each once; the '
            'rungs are numbered in [the chain, rung by rung](#the-chain-rung-by-rung)), %d played (%d full gameplay, %d '
            'waypoint-assisted: the player\'s own keys and windows, the route chosen by the script), %d assisted (%d '
-           'teleport-assisted, %d forced-target, %d debug-intervention: a teleport, a forced target or another debug '
-           'shortcut stands in for the player). An entry\'s run whose verdict is INTERVENED is never a played pass '
-           '(tests/macros/README.md, "Evidence levels and shortcuts").' % (
+           'teleport-assisted, %d forced-target, %d debug-intervention, %d gym-assisted: a teleport, a forced target, '
+           'another debug shortcut or the stats gym\'s levels stand in for the player). An entry\'s run whose verdict '
+           'is INTERVENED is never a played pass (tests/macros/README.md, "Evidence levels and shortcuts").' % (
                len(played) + len(assisted), len(played), played.count('full-gameplay'),
                played.count('waypoint-assisted'), len(assisted), assisted.count('teleport-assisted'),
-               assisted.count('forced-target'), assisted.count('debug-intervention')), '']
+               assisted.count('forced-target'), assisted.count('debug-intervention'),
+               assisted.count('gym-assisted')), '']
     for part, title in ql.CHART_PARTS:
         mine = [it for it in items if it['row']['part'] == part]
         if not mine:
@@ -5748,8 +5778,10 @@ CATALOGUE = 'menu.idx'
 CATALOGUE_MAGIC = 'AWSM1'
 CATALOGUE_LIMIT = 65536           # aw_scriptmenu.c MENU_FILE_MAX
 CATALOGUE_ROW = 255               # a row within the executor's line limit
+# a gym-assisted entry is d in the browser: its letters are t, x and d for the assisted kinds (engine/aga/src/
+# aw_scriptmenu.h AW_SmAssisted), and a chain step of it is INTERVENED there the same way
 KIND_LETTERS = {'full-gameplay': 'f', 'waypoint-assisted': 'w', 'recorded': 'r', 'teleport-assisted': 't',
-                'forced-target': 'x', 'debug-intervention': 'd'}
+                'forced-target': 'x', 'debug-intervention': 'd', 'gym-assisted': 'd'}
 WHOLE_MAIN_QUEST = 'The whole main quest'
 # THE IMAGE'S FILE NAMES (IMAGE-SCRIPT-NAMES-OVER-30-76). The image's filesystem holds 30 bytes per name
 # (tools/amiga_fs.py check_payload_names), the library up to NAME_MAX, and the image step's palette overlay stops on an

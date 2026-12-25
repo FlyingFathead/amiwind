@@ -310,6 +310,20 @@ int AW_ItemsOwnChanged(aw_items_own_t *o,int item,int left) {
 int AW_ItemsOwnShows(const aw_items_own_t *o,int k);
 int AW_ItemsOwnShows(const aw_items_own_t *o,int k) {return k<0 || k>=AW_ITEMS_KINDS || !(o->gone&(1<<k));}
 
+/* FIGHT-FRAMES-REOPEN-MODELS-74 (v0.0.76): the animation table a held set is posed on, with nothing read from disk for
+ * it. HEADER: the actor's model's header when the model is in memory (NULL when it is not), HEADER_TABLE the table that
+ * header names; *KEPT the table the set's model was posed on last (set here from the header), KEPT_LIVE 1 while the
+ * table store still holds that table. 1: *OUT is the table; 0: the model has none (no bones: the set goes, as before);
+ * -1: neither the model nor its table is in memory now, and the set stays where it was posed. Declared where it is
+ * called (below, tests/aga_fight_frames_cache_test.c), not in aw_items.h (a build stage reads that header). */
+int AW_ItemsBonesTable(const void *header,const void *header_table,const void **kept,int kept_live,const void **out);
+int AW_ItemsBonesTable(const void *header,const void *header_table,const void **kept,int kept_live,const void **out) {
+    *out=NULL;
+    if(header){*kept=header_table;*out=header_table;return header_table?1:0;}
+    if(*kept && kept_live){*out=*kept;return 1;}
+    return -1;
+}
+
 #ifndef AW_ITEMS_HOST_TEST
 /* One tag table per actor model in use, reset per level (like aw_anim.c's layouts);
  * rows live on the hunk, which the level owns. */
@@ -320,9 +334,11 @@ typedef struct {model_t *model;int frames;float *rows;int item[AW_ITEMS_KINDS];
                float emitter[3];int has_emitter,light_item;   /* a carried light (guard torch) */
                unsigned item_hash[AW_ITEMS_KINDS];   /* the tag's own item paths (HELD-WEAPON-WRONG-MODEL-62) */
                int given,told;                       /* the model's count prep had (0: not known), a mismatch said */
-               int unloaded;} aw_items_entry_t;      /* the tag names items that were not loaded (prep LOAD 0) */
+               int unloaded;                         /* the tag names items that were not loaded (prep LOAD 0) */
+               const void *bones;} aw_items_entry_t; /* the table its sets were posed on last (bones_table) */
 static aw_items_entry_t table[TABLE];
 static int used;
+static int rows_first;   /* 1 while a set made now is posed: from its model, read when not in memory (bones_table) */
 static int by_own_count,full_spawns;   /* tables read with the tag's own count; spawns that found the table full */
 static int reclaims;                   /* entries of models nobody used, given to another model (HELD-ITEM-TABLE-FULL-69) */
 static unsigned char slot_flags[TABLE];   /* per entry: skeletal, in use (AW_ItemsTableSlot), as of the last scan */
@@ -969,7 +985,7 @@ int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
         shown[shown_count].actor=actor;shown[shown_count].items=out;shown[shown_count].frame=-1;shown_count++;
     }
     if(!n)shown_drop(out);
-    AW_ItemsUpdate(actor,out);
+    rows_first=1;AW_ItemsUpdate(actor,out);rows_first=0;   /* new entities: posed from the model (bones_table) */
     return n;
 }
 
@@ -1113,17 +1129,50 @@ static const aw_skel_table_t *rows_memo_table;
  * slot): the storm answer and the bones posed last on it are not the new table's */
 void AW_ItemsTableForget(const void *t);
 void AW_ItemsTableForget(const void *t) {
+    int i;
     if(!t || (const void *)storm_memo_table==t)storm_memo_table=NULL;
     if(!t || (const void *)rows_memo_table==t)rows_memo_table=NULL;
+    for(i=0;i<used;i++)if(!t || table[i].bones==t)table[i].bones=NULL;   /* FIGHT-FRAMES-REOPEN-MODELS-74 */
 }
+/* FIGHT-FRAMES-REOPEN-MODELS-74 (v0.0.76): the table entry T's held sets are posed on (AW_ItemsBonesTable above). Every
+ * fight frame poses every fighter's set (aw_combat.c AW_CombatPhysics: the fallen fighters' too, until the fight ends;
+ * the sets being put away), the send poses again the sets and carried lights whose actor's frame moved
+ * (AW_ItemsPreSend), and the lights follow their carriers (AW_ItemsCarriedUpdate). Each asked the actor's model's header
+ * for its table through Mod_Extradata: the model was made the newest in the cache whether anybody saw the actor or not,
+ * and read from its file again whenever the cache had let it go. At the Black Shalk Cornerclub at 32 MB, with the player
+ * turned to the last attacker, the fallen fighters' models were read in the fight's stage of every frame and the view's
+ * models after them, about a hundred file lookups a frame. At aw_cache_peek 1 (Drawn first, the default) the header is
+ * looked at only when the model is in memory, without making it the newest (zone.c Cache_Resident), else the table the
+ * set was posed on last while the table store holds it (aw_skel_load.c AW_SkelTableLive; a slot given to another table
+ * forgets it, AW_ItemsTableForget): nothing is read from disk for a set. Neither in memory (rare: the table is shared by
+ * every actor of its kind): -1, the set stays where it was posed. A set made now (AW_ItemsShow, a weapon taken in hand
+ * by AW_ItemsWield, a light taken out) is posed from the model as before (rows_first): its entities have no place yet.
+ * At 0 (Classic): Mod_Extradata, as before. Cost: a pointer test, and a compare per table slot when the model is out. */
+void *Cache_Resident(cache_user_t *c);   /* zone.c, declared here (zone.h keys a world stage) */
+extern cvar_t aw_cache_peek;
+int AW_SkelTableLive(const void *t);     /* aw_skel_load.c, declared here (aw_skel.h keys build stages) */
+static int bones_table(int t,const aw_skel_table_t **tab) {
+    const aliashdr_t *hdr;const void *got=NULL;int r;
+    if(aw_cache_peek.value<=0 || rows_first){
+        hdr=(const aliashdr_t *)Mod_Extradata(table[t].model);
+        got=hdr && hdr->aw_skel?hdr->aw_skel_table:NULL;
+        table[t].bones=got;*tab=(const aw_skel_table_t *)got;
+        return got?1:0;
+    }
+    hdr=(const aliashdr_t *)Cache_Resident(&table[t].model->cache);
+    r=AW_ItemsBonesTable(hdr,hdr && hdr->aw_skel?hdr->aw_skel_table:NULL,&table[t].bones,
+                         table[t].bones && AW_SkelTableLive(table[t].bones),&got);
+    *tab=(const aw_skel_table_t *)got;
+    return r;
+}
+/* 1 with the rows; 0 when the model has no table; -1 when nothing to pose on is in memory now (bones_table) */
 static int skel_rows(int t,int f,edict_t *actor,float rows[AW_ITEMS_ROW]) {
     static int last_frame=-1,last_roots[AW_SKEL_LAYERS];
     static float last_layers[AW_SKEL_LAYERS];
     static float world[AW_SKEL_MAX_BONES][3][4];
-    const aliashdr_t *hdr=(const aliashdr_t *)Mod_Extradata(table[t].model);
-    const aw_skel_table_t *tab=hdr && hdr->aw_skel?(const aw_skel_table_t *)hdr->aw_skel_table:NULL;
+    const aw_skel_table_t *tab=NULL;
     int k,root=-1,layered,roots[AW_SKEL_LAYERS],storm[3];float layer=0,layers[AW_SKEL_LAYERS],sf;
-    if(!tab)return 0;
+    if((k=bones_table(t,&tab))<=0)return k;
     /* an actor holding its light has its left arm on the torch group, as it is drawn (AW_ItemsTorchLayer, per actor
      * since NPC-CARRIED-LIGHTS-ONLY-GUARDS-69); a fighter drawing while it moves has its torso on the draw
      * (ACTOR-DRAW-STOPS-LEGS-69), as r_alias.c draws it */
@@ -1168,7 +1217,8 @@ void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {
         AW_ItemsHide(items);return;}   /* NPC-WEREWOLF-NO-MODEL-66: a werewolf holds nothing (turned in the fight too) */
     f=(int)actor->v.frame;if(f<0 || f>=table[t].frames)f=0;
     if(table[t].skel){
-        if(!skel_rows(t,f,actor,skel)){AW_ItemsHide(items);return;}
+        if((k=skel_rows(t,f,actor,skel))<0)return;   /* FIGHT-FRAMES-REOPEN-MODELS-74: kept where it was posed */
+        if(!k){AW_ItemsHide(items);return;}
         row=skel;
     }else row=&table[t].rows[f*AW_ITEMS_ROW];
     scale=actor_scale(actor);         /* CREATURE-SCALE-NOT-HELD-66: on the hand of the body as it is drawn */
@@ -1187,7 +1237,7 @@ void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {
  * item is already in the shield bone's axes. */
 static void carried_pose(int i) {
     float rows[AW_ITEMS_ROW],tag[6];edict_t *a=carriers[i].actor,*e=carriers[i].light;int t=carriers[i].table,own=carriers[i].own;
-    if(!skel_rows(t,(int)a->v.frame<0 || (int)a->v.frame>=table[t].frames?0:(int)a->v.frame,a,rows))return;
+    if(skel_rows(t,(int)a->v.frame<0 || (int)a->v.frame>=table[t].frames?0:(int)a->v.frame,a,rows)<=0)return;
     /* CREATURE-SCALE-NOT-HELD-66: in the hand of the body as it is drawn (its reference's scale) */
     pose_on(scaled_tag(&rows[6],actor_scale(a),tag),a,e->v.origin,e->v.angles);
     if(own>=0 && own<light_model_count && light_models[own].ok){
@@ -1335,7 +1385,7 @@ int AW_CombatSlotState(edict_t *e,float *health);   /* aw_combat.c: 0 not fighti
  * edict made or freed only when its light is taken out or put away (the light model stays precached, its held file in
  * memory: about 130 bytes a light model). */
 void AW_ItemsCarriedUpdate(void) {
-    int i,t,n,out,fight,shield,hides,left;carrier_t *c;edict_t *a,*e;
+    int i,t,n,out,fight,shield,hides,left,made;carrier_t *c;edict_t *a,*e;
     carriers_check();
     out=AW_GuardTorchWanted();
     for(i=0;i<carrier_count;i++){
@@ -1363,15 +1413,17 @@ void AW_ItemsCarriedUpdate(void) {
         }
         left=AW_ItemsLeftHand(c->count>0,out,fight==1,shield,hides,c->wet);
         if(left!=AW_ITEMS_LEFT_LIGHT){light_free(i);continue;}
+        made=0;
         if(!(e=c->light) || e->free){
             e=carriers[i].light=ED_Alloc();       /* one edict a carrier, at most CARRIERS (the map gate's count) */
             e->v.classname=item_classname();      /* one string a level (HELD-ITEM-NAME-HUNK-GROWS-68) */
             e->v.model=sv.model_precache[c->item]-pr_strings;e->v.modelindex=c->item;
             e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
             if((n=edict_number(e))!=0)light_of_edict[n]=(unsigned char)(i+1);
+            made=1;
         }
         if((n=edict_number(a))!=0)holding_of_edict[n]=(unsigned char)(i+1);
-        carried_pose(i);
+        rows_first=made;carried_pose(i);rows_first=0;   /* a light taken out now: posed from the model (bones_table) */
     }
 }
 
@@ -1413,7 +1465,7 @@ int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {
             if(shown_of(items)<0 && shown_count<AW_ITEMS_SHOWN){
                 shown[shown_count].actor=actor;shown[shown_count].items=items;shown[shown_count].frame=-1;shown_count++;
             }
-            AW_ItemsUpdate(actor,items);
+            rows_first=1;AW_ItemsUpdate(actor,items);rows_first=0;   /* the new weapon: posed from the model */
             return 1;
         }
     }

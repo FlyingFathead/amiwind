@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev5 (6 releases); the last look: first noticed, 26 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: first noticed, 26 November 2026. Its last fix step: shipped, v0.0.76-dev2 (00d3fbb05), 23 December 2026. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | fights, every person and creature as attacker and defender |
@@ -25,6 +25,34 @@
 | Build note | found by reading the source and the tables of the build, not in a running game |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | developer | v0.0.76-magicstat (5807c24ba4) | 2026-12-22 | a Shield effect lowers the blows its bearer takes for every fighter (1f65edef04, 2026-12-07), and a fighter's sheet now takes its raised and lowered attributes and skills from its effects at the start of the fight and at each change of an effect; the combat rules test and the stat rules test cover both | the blows a person or creature dealt and took were worked out from its unchanged attributes and skills, and its Shield effect did not count, so its effects made no difference in a fight |
+| shipped | the v0.0.76-dev2 snapshot build | v0.0.76-dev2 (00d3fbb05) | 2026-12-23 06:42 +0200 | the delivered build's commit 00d3fbb05 holds the fix commit 5807c24ba (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-26: reported in v0.0.69-dev5
+- 2026-12-22: fixed in source: developer, v0.0.76-magicstat (5807c24ba4); a Shield effect lowers the blows its bearer takes for every fighter (1f65edef04, 2026-12-07), and a fighter's sheet now takes its raised and lowered attributes and skills from its effects at the start of the fight and at each change of an effect; the combat rules test and the stat rules test cover both: the blows a person or creature dealt and took were worked out from its unchanged attributes and skills, and its Shield effect did not count, so its effects made no difference in a fight
+- 2026-12-23 06:42 +0200: shipped: the v0.0.76-dev2 snapshot build, v0.0.76-dev2 (00d3fbb05); the delivered build's commit 00d3fbb05 holds the fix commit 5807c24ba (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -178,6 +206,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

@@ -653,8 +653,9 @@ static LIST_APART void check_list(const char *label,unsigned long parts)
             snprintf(f,sizeof(f),"flags=%x level=%d health=%ld/%ld magicka=%ld/%ld fatigue=%ld/%ld ai=%d,%d,%d,%d "
                      "disposition=%d fight=%lu stats=%08lx",(unsigned)(rec->flags&~(AWL_USED|AWL_CHANGED)),
                      (int)rec->level,whole(rec->dyn_cur[0]),whole(rec->dyn_base[0]),whole(rec->dyn_cur[1]),
-                     whole(rec->dyn_base[1]),whole(rec->dyn_cur[2]),whole(rec->dyn_base[2]),rec->ai[0],rec->ai[1],
-                     rec->ai[2],rec->ai[3],(int)rec->disposition,(unsigned long)rec->fight_ref,(unsigned long)stats);
+                     whole(rec->dyn_base[1]),whole(rec->dyn_cur[2]),whole(rec->dyn_base[2]),(int)rec->hello,
+                     (int)rec->fight,(int)rec->flee,(int)rec->alarm,(int)rec->disposition,(unsigned long)rec->fight_ref,
+                     (unsigned long)stats);
             list_put("actors",key,f);
             for(j=0;rec->items && j<rec->nitems;j++){
                 if(!AW_ActorItemId(rec->items[j].item,id,sizeof(id)))snprintf(id,sizeof(id),"#%d",(int)rec->items[j].item);

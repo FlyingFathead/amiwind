@@ -20,20 +20,29 @@ for p in (ROOT / 'tests', ROOT / 'tools', ROOT / 'src'):   # src first (TEST-WOR
         sys.path.insert(0, str(p))
 import prepare_inventory as inv  # noqa: E402
 from test_inventory_actions import catalogue, enchantment  # noqa: E402
-from test_weapon_kit import master, text, weapon  # noqa: E402
+from test_weapon_kit import MESH, master, record, text, weapon  # noqa: E402
 
 SRC = ROOT / 'engine' / 'aga' / 'src'
 
 
+def flagged(ident, name, weapon_type, chop, flags):
+    """a weapon record whose WPDT flags are FLAGS (1 magical, 2 silver; PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74)"""
+    wpdt = struct.pack('<fihhffH6Bi', .1, 1, weapon_type, 10, 1., 1., 20, *chop, *chop, *chop, flags)
+    return record('WEAP', [('NAME', text(ident)), ('FNAM', text(name)), ('MODL', text(MESH)),
+                           ('ITEX', text('w\\tx.tga')), ('WPDT', wpdt)])
+
+
 def quiver_master():
     """test_weapon_kit's master (a bow, an iron arrow, a spell's bolt without a name) with a crossbow, its bolts, a
-    thrown weapon and an enchanted arrow"""
+    thrown weapon, an enchanted arrow, a silver arrow and a magical thrown weapon"""
     raw = master() + enchantment('flame_arrow_en', 1)            # Cast When Strikes
     raw += weapon('steel crossbow', 'Steel Crossbow', 10, 60, (1, 20), weight=8., health=600, speed=1.)
     raw += weapon('iron bolt', 'Iron Bolt', 13, 1, (3, 6), weight=.1, health=10, speed=1.)
     raw += weapon('iron dart', 'Iron Dart', 11, 1, (2, 5), weight=.1, health=10, speed=1.)
     raw += weapon('flame arrow', 'Flame Arrow', 12, 3, (1, 4), weight=.1, health=10, speed=1.,
                   extra=[('ENAM', text('flame_arrow_en'))])
+    raw += flagged('silver arrow', 'Silver Arrow', 12, (2, 4), 2)
+    raw += flagged('spirit dart', 'Spirit Dart', 11, (2, 6), 1)
     return raw
 
 
@@ -84,9 +93,12 @@ class AmmunitionSlotTests(unittest.TestCase):
         self.assertIn('aw_combat_equipment=inv_combat;aw_combat_equipment_store=inv_store;', inventory)
         self.assertIn('aw_combat_player_ranged=inv_ranged;aw_combat_player_weapon_normal=inv_weapon_normal;', inventory)
         self.assertIn('aw_combat_player_round=inv_round;aw_combat_player_spend_round=inv_spend_round;', inventory)
+        # PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74: the round judged on its own, bound with the round's other hooks
+        self.assertIn('aw_combat_player_round_normal=inv_round_normal;', inventory)
         combat = (SRC / 'aw_combat.c').read_text(encoding='utf-8')
         self.assertIn('int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);', combat)
         self.assertIn('int (*aw_combat_player_spend_round)(void);', combat)
+        self.assertIn('int (*aw_combat_player_round_normal)(void);', combat)
         self.assertNotIn('aw_combat_player_round', (SRC / 'aw_combat.h').read_text(encoding='utf-8'))
 
 

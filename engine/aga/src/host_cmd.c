@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_anim.h"
 #include "amiwind_version.h"
 #include "aw_spike.h"
+#include "aw_debuguse.h"
 
 extern cvar_t	pausable;
 extern void SV_SaveSpawnparms (void);
@@ -130,6 +131,8 @@ void Host_God_f (void)
 	sv_player->v.flags = (int)sv_player->v.flags ^ FL_GODMODE;
 	/* GODMODE-LAVA-DEATH-62 round three: kept across a map change (aw_scene.c AW_SceneSpawn) */
 	aw_godmode_kept = ((int)sv_player->v.flags & FL_GODMODE) != 0;
+	if (aw_godmode_kept)
+		AW_DebugUse (AW_DEBUG_USE_GOD);	/* SAVE-ANCESTRY-75: the debug-use mark */
 	if (!((int)sv_player->v.flags & FL_GODMODE) )
 		SV_ClientPrintf ("godmode OFF\n");
 	else
@@ -182,6 +185,7 @@ void Host_Noclip_f (void)
 		{
 			noclip_anglehack = true;
 			sv_player->v.movetype = MOVETYPE_NOCLIP;
+			AW_DebugUse (AW_DEBUG_USE_NOCLIP);	/* SAVE-ANCESTRY-75: the debug-use mark */
 		}
 		SV_ClientPrintf ("noclip ON\n");
 	}
@@ -225,6 +229,7 @@ void Host_Fly_f (void)
 	if (sv_player->v.movetype != MOVETYPE_FLY)
 	{
 		sv_player->v.movetype = MOVETYPE_FLY;
+		AW_DebugUse (AW_DEBUG_USE_NOCLIP);	/* SAVE-ANCESTRY-75: the debug-use mark: fly as no-clip */
 		SV_ClientPrintf ("flymode ON\n");
 	}
 	else

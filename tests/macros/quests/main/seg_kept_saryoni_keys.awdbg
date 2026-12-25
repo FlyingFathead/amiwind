@@ -28,6 +28,7 @@ assert journal B6_HlaaluHort = 50
 assert bounty = 0
 assert item key_archcanon_private = 1
 assert item key_vivec_secret = 1
+assert item wraithguard = 0
 dbg quest B8_MeetVivec
 waitfor line "(B8_MeetVivec): stage 30 now, active" timeout 10
 assert health > 0

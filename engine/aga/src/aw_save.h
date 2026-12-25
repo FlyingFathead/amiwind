@@ -167,6 +167,9 @@ typedef struct {
     uint32_t sequence,profile;
     uint32_t equipment; /* AWS4 intent flags; older saves default to hidden. */
     unsigned char content[32];
+    /* label: the save's name, at most 29 characters and its end; its bytes 30 and 31 (file bytes 98 and 99) hold the
+     * debug-use mark (SAVE-ANCESTRY-75, aw_debuguse.h), u16 little-endian, read and set by AW_SaveDebugMarks and
+     * AW_SaveSetDebugMarks: no reader of any build reads past the label's end */
     char scene[16],label[32];
     float position[3],angles[3];
     aw_story_t story;
@@ -188,6 +191,13 @@ void AW_SaveActorsFree(aw_save_t *s);
 int AW_SaveActorRowsBytes(const aw_save_t *s);
 int AW_SaveEncode(unsigned char *out,int capacity,const aw_save_t *state);
 int AW_SaveDecode(const unsigned char *data,int size,aw_save_t *out);
+/* SAVE-ANCESTRY-75, the debug-use mark (aw_debuguse.h AW_DEBUG_USE_*): S's mark as it is in the label's last two bytes
+ * (0 in a save of a build that keeps none: a reader takes it as unknown, never as clean), and MARKS set there. A mark
+ * with a kind makes the encode set AWS4 feature bit AW_SAVE_FEATURE_DEBUG_USE, which every build before it refuses by
+ * name; a decode refuses the feature without a kind in the mark, and a kind without the feature. */
+#define AW_SAVE_FEATURE_DEBUG_USE 65536U
+unsigned AW_SaveDebugMarks(const aw_save_t *s);
+void AW_SaveSetDebugMarks(aw_save_t *s,unsigned marks);
 /* INVENTORY-ORIGINAL-LIMITS-61: a decoded save owns its item table (aw_state.h OWNERSHIP): the rows given back. A save
  * whose state became the game's (AW_SaveSpawn) or that was never decoded holds none. */
 void AW_SaveRelease(aw_save_t *save);
@@ -280,6 +290,10 @@ extern void (*aw_save_objects_import)(const aw_changes_t *changes);
  * loaded save's block (BYTES 0: none, the records start from their rows). */
 extern int (*aw_save_actors_export)(unsigned char *out,int capacity);
 extern void (*aw_save_actors_import)(const unsigned char *data,int bytes);
+/* aw_mwhost.c sets it (MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68; defined in aw_save.c): once a loaded save's actor records
+ * are in, each NPC and creature of the place, for what its record changes in the edict (its greeting distance from
+ * its Hello, aw_glut.h THE LIVE HELLO). NULL: nothing. */
+extern void (*aw_save_actor_loaded)(struct edict_s *e);
 /* aw_mwhost.c sets these (CELL-CHANGES-59 slice 4; NULL without the compiled scripts): before a save, the scripts'
  * globals that differ from the data, the quest stages and the known topics are written into the list's tables; after
  * a load, read back from them (an older save without them: the data's start, the 32-slot journal folded in). */
@@ -312,6 +326,12 @@ extern int (*aw_save_other_ok)(void);
 extern int (*aw_save_ident_refresh)(struct aw_ledger_s *ledger);   /* 0: memory refused it (the save is refused) */
 extern long (*aw_save_migrate)(struct aw_ledger_s *ledger,void *dropped);
 extern int (*aw_save_drop_actor_records)(void);
+/* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (v0.0.76; aw_mwhost.c sets it): before the list is migrated, the loaded actor
+ * block's ids of its actor table rows (aw_actorstate.h IDS) open the remap when OTHER (a save of other game data or
+ * another build) or when the ids' table is not this one (the same game data with another actor table): 1 opened, 0 not
+ * (OTHER: the records and dead counts are dropped as before). With it open, aw_save_drop_actor_records closes it at the
+ * spawn's end and counts what was left out. */
+extern int (*aw_save_actor_ids)(const unsigned char *actors,int bytes,int other);
 extern void (*aw_save_notice)(const char *line);   /* the on-screen line of a migrated load */
 /* SAVE-INSIDE-SCRIPT-STEP-66 (the save contract, rule 6: the settled capture boundary): 1 while the game is inside a
  * script step (the frame's script tick, a dialogue answer's result script), where a gameplay transaction may be half

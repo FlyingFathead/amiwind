@@ -1,6 +1,6 @@
 # How AmiWind reduces a model, and how to check it
 
-_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
 - [8. The werewolf: the shared-vertex reduction at its least passing count](#8-the-werewolf-the-shared-vertex-reduction-at-its-least-passing-count)
 - [9. The outer-measures reduction, within today's triangles](#9-the-outer-measures-reduction-within-todays-triangles)
 - [10. The numbered reduction methods](#10-the-numbered-reduction-methods)
+- [11. Facade detail: the Seyda Neen windows](#11-facade-detail-the-seyda-neen-windows)
 
 <!-- contents end -->
 
@@ -491,3 +492,62 @@ cuff, with no robe surface left over them (the cuff's rim thinned along itself);
 Giving the player's parts the method switch takes three changes in their bake, not one rule: the method in the
 part's bake and in its unit key, the whole-model route in `bake_part`, and the wearers' body parts given to the drawn
 check (a part baked alone has no body to hold). Not done here.
+
+## 11. Facade detail: the Seyda Neen windows
+
+The houses and huts of Seyda Neen are not reduced: every house model keeps all its triangles, only merged into flat
+faces where they lie in one plane with one texture mapping. Their windows are separate models, the Nord window
+`ex_nord_win_01` (161 triangles) and its second form `ex_nord_win_02` (142): a stone surround standing out of the
+wall, a wooden shutter set back inside it, and metal strips and hinges in relief. Since v0.0.23 the exterior rule of
+`config/surface-flattening.json` bakes each of them into one flat textured face on its wall, for frame time (the
+measurement and the rule: [MESH_TIPS_AND_TRICKS.md](MESH_TIPS_AND_TRICKS.md#case-1-seyda-neen-façades-and-projecting-windows)).
+Seen at an angle, or close up, those windows show no depth: the facades look as if their windows were painted on
+(SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76 in the [bug register](bugs/README.md)). Interiors already kept the window
+models (since v0.0.25).
+
+**The rule.** In the areas `config/window-detail.json` names (today: Seyda Neen), each window is a model again
+(`tools/window_detail.py`). Its profile is the first rung of its ladder whose mesh passes the acceptance check; the
+last rung is the original's own triangles with planar merge only; a window that no rung passes stops the build, with
+its numbers. It never falls back to the flat panel and never to a thinner window. Areas the file does not name keep
+the flat panel.
+
+| Window | Original | Flat panel | Rung 1: reduced (relative error 0.01), merged | Rung 2: the original, merged |
+| --- | --- | --- | --- | --- |
+| `ex_nord_win_01` | 161 triangles | 1 face | 132 faces (151 triangles) | 140 faces |
+| `ex_nord_win_02` | 142 triangles | 1 face | 114 faces (136 triangles) | 119 faces |
+
+**The acceptance check**, measured on the faces the mesh unit writes (fanned back into triangles) against the
+original's drawn triangles, in the model's own units (4 to a map unit):
+
+- the outer measures: on every axis the result's box is at least 0.99 of the original's, and never larger;
+- every part (shutter, strips, surround, hinges) is present, and each part's own box keeps 0.99 on every axis;
+- each part's surface facing out of the wall keeps 0.98 of its area, and its surface facing each of the four sides
+  (the surround's reveals, seen at an angle) keeps 0.98;
+- the Hausdorff distance between the two surfaces is at most 1.5 units (0.375 map units);
+- no opening is added or closed and no seam or rim is torn;
+- the written faces cover the reduced triangles exactly (planar merge loses nothing); otherwise the measured mesh is
+  not the one the unit wrote, and the build stops.
+
+Measured on rung 1: `ex_nord_win_01` keeps 0.996 of its outer measures, 0.991 of the surround's front and 0.99 of its
+sides, Hausdorff 1.35 units; `ex_nord_win_02` keeps all of its outer measures, 0.989 of the front and 0.992 of the
+sides, Hausdorff 1.34 units. The shutter, the strips and the hinges keep every triangle (the reducer keeps parts of
+12 triangles or fewer whole). Stronger reductions were tried and rejected: relative error 0.015 (117 and 99 faces)
+moves the surface 1.96 and 1.68 units; 0.02 (115 and 91 faces) keeps 0.978 and 0.962 of the front.
+The lines above are recommended values, open for approval: at 1.5 units of Hausdorff distance no point of a
+window's surface lies more than 0.375 map units from the original's, and at 0.98 a part loses at most 2 % of the area
+it shows from the front or from a side.
+
+**What it costs**, measured on the Seyda Neen frame as the builder writes it (the 25 window placements the area
+owns): 232,203 placed faces become 235,316 (3,113 more, 1.3 %); the stored model faces grow by 221; the model records
+go from 570 to 547 (25 panels, one per placement, become two shared models); the frame's files shrink by 9,244
+bytes; the memory gate's peak for the frame's active ring at 16 MB grows by 2,112 bytes, to 4,570,032 of its
+6,242,304. Frame time is not measured yet: the full windows cost about 10 % of the frame time at one view in v0.0.23,
+before the CHIM world.
+
+**Other towns.** The same two windows stand in Caldera, Dagon Fel and Pelagiad, and there they keep the flat panel. A
+window is drawn by every frame whose edge it reaches, each built by that frame's own area: Caldera's 47 windows are
+drawn by twelve frames, Dagon Fel's 18 by four, and Pelagiad's by its two frames. Of the 25 windows the Seyda Neen
+area owns, 21 are on Seyda Neen's houses and four are near Pelagiad (references of exterior cell 0,-7): those four
+become models in the Seyda Neen frame and stay flat in Pelagiad's frames. Six more of Pelagiad's windows
+reach the Seyda Neen frame copied from Pelagiad's own frame, so they stay flat in both. Adding area ids to the file's
+`areas` list rebuilds only those areas' two window meshes and their frames.

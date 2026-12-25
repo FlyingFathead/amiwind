@@ -108,7 +108,9 @@ def skeletal_task(task):
         raise ValueError(error)
     rep = out['report']
     model, raw = rep['model'], out['model']
-    layout_bytes = (out['layout'] + '\n').encode('ascii')
+    fx = out.get('effects')
+    # HEART-OF-LORKHAN-LOOK-62: the layout names the effects record (aw_anim.c hands the word to aw_actorfx.c)
+    layout_bytes = (out['layout'] + (' ' + fx['layout_word'] if fx else '') + '\n').encode('ascii')
     files = {'table': (out['table'], rep['table']), 'standing_layout': (layout_bytes, model[:-4] + '.anm')}
     rec = {'triangles': rep.get('faces'), 'table_frames': rep['frames'], 'table': rep['table'],
            'table_bytes': rep['table_bytes'], 'table_groups': len(rep['groups']), 'scaled_bones': rep['scaled_bones'],
@@ -128,6 +130,13 @@ def skeletal_task(task):
               '_files': [(rec['table'], files['table'][0]), (model[:-4] + '.anm', files['standing_layout'][0])]}
     if rec.get('effects_left_out'):
         record['effects_left_out'] = rec['effects_left_out']
+    if fx:
+        record['_files'] += [fx['record'], fx['sprite']]
+        record['effects'] = {'record': fx['record'][0], 'record_bytes': len(fx['record'][1]),
+                             'record_sha256': hashlib.sha256(fx['record'][1]).hexdigest(),
+                             'sprite': fx['sprite'][0], 'sprite_bytes': len(fx['sprite'][1]),
+                             'sprite_sha256': hashlib.sha256(fx['sprite'][1]).hexdigest(),
+                             'sprite_frames': fx['bytes']['sprite_frames'], 'parts': fx['parts'], 'lost': fx['lost']}
     return app['id'], raw, record
 
 

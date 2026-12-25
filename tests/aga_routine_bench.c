@@ -51,7 +51,10 @@
  *                                 player; HOURS its duration, X Y Z its final point in game units)
  *   escort REF TARGET X Y Z [HOURS]   an AIEscort of TARGET to X Y Z (game units)
  *   travel REF X Y Z              an AITravel to X Y Z (game units)
- *   wander REF DISTANCE [HOURS [REPEAT]]   a script's AIWander (no idles: it walks at every choice)
+ *   wander REF DISTANCE [HOURS [REPEAT [I2 I3 I4 I5 I6 I7 I8 I9]]]   a script's AIWander (no idles unless the eight
+ *                                 chances follow: it walks at every choice)
+ *   idles REF                     the actor's animation table holds idle2..idle9, ten frames each at ten a second, so its
+ *                                 Wander plays them (AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75); without, it has none
  *   span REF                      from here on, the farthest REF goes from where it stands now
  *   spanout REF                   that farthest, and where it is now from there and from its spawn (game units)
  *   free REF                      the actor's edict freed (an actor that is gone)
@@ -78,8 +81,13 @@
  *                                 along and arrive (the walls and the floor stay); "ext cross" is a region map's load
  *                                 (the player walks on into the next area map: AW_SceneLoadVia "region crossing")
  *   frames N DT                   N frames of DT seconds
- * Output (stdout), one line an event: call, pkg, moved, near, local, run, journal, con, span, spanout, door, arrive,
- * stub, end. */
+ *   paralyse REF MAGNITUDE        a Paralyze of MAGNITUDE on the actor REF in the effect pool from here on (0: none), as
+ *                                 a cast, a scroll or a strike lands it (ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76; aw_effects.c
+ *                                 is not linked: the pool's every other answer is 0, as its counted stub gave)
+ *   pose REF                      the actor's frame and its aw_moving field (1: the game code steps no standing pose)
+ *   facing REF                    the actor's facing (yaw, degrees), its aw_moving field and where it is (map units)
+ * Output (stdout), one line an event: call, pkg, moved, near, local, run, journal, con, span, spanout, pose, facing,
+ * door, arrive, stub, end. */
 #include "quakedef.h"
 #include "aw_mwvm.h"
 #include "aw_anim.h"
@@ -88,6 +96,7 @@
 #include "aw_actorstate.h"
 #include "aw_questdbg.h"
 #include "aw_actors.h"
+#include "aw_skel.h"
 #include <stdarg.h>
 #include <ctype.h>
 
@@ -283,6 +292,19 @@ qboolean AW_ActorStep(edict_t *e,vec3_t move,double dt){
 qboolean AW_ActorSettle(edict_t *e){(void)e;return false;}
 static aw_anim_t walker_anim;
 const aw_anim_t *AW_AnimOf(struct edict_s *e){(void)e;return &walker_anim;}
+/* `idles REF` (AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75): one model whose animation table holds idle2..idle9, ten frames
+ * each at ten a second, which aw_ambient.c play_idle reads (its model's alias header, aw_skel.h); every other model and
+ * table answers as the counted stubs did (no header, group 0, nothing written) */
+static aw_skel_table_t idle_table;static aliashdr_t idle_header;static model_t idle_model;
+void *Mod_Extradata(model_t *m){return m==&idle_model?(void *)&idle_header:NULL;}
+int AW_SkelGroup(const aw_skel_table_t *t,const char *name){
+    if(t!=&idle_table)return 0;
+    return !strncmp(name,"idle",4) && name[4]>='2' && name[4]<='9' && !name[5]?name[4]-'2':-1;
+}
+void AW_SkelGroupAt(const aw_skel_table_t *t,int index,aw_skel_group_t *out){
+    if(t!=&idle_table)return;
+    memset(out,0,sizeof(*out));out->first=(unsigned)(index*10);out->last=out->first+9;
+}
 /* the saved named facts (aw_story.c) a script's control, menu and moon switches go to: kept */
 int AW_ControlSet(int controls,int enable){(void)controls;(void)enable;return 1;}
 int AW_StoryMenuEnable(int menus){(void)menus;return 1;}
@@ -307,6 +329,16 @@ int AW_CombatSlotState(edict_t *e,float *health){
     int i=actor_index(e);
     if(health)*health=0;
     return i>=0 && actors[i].dead?2:0;
+}
+/* the effect pool as the scenario's `paralyse` lines set it (aw_effects.h AW_EffectsMagnitude): a Paralyze (45) of a
+ * magnitude on a reference, every other effect 0 */
+#define PARALYSED 8
+static struct {uint32_t ref;float magnitude;} paralysed[PARALYSED];static int nparalysed;
+float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
+    int i;(void)arg;
+    if(effect!=45)return 0;
+    for(i=0;i<nparalysed;i++)if(paralysed[i].ref==owner)return paralysed[i].magnitude;
+    return 0;
 }
 /* a record id on a command line: '|' stands for its spaces ('_' is a character of many ids) */
 static void underscores(char *s){for(;*s;s++)if(*s=='|')*s=' ';}
@@ -531,6 +563,8 @@ static void world_setup(void){
     for(i=0;i<AW_ANIM_GROUPS;i++){walker_anim.g[i].count=8;walker_anim.g[i].step=0.1f;}
     walker_anim.g[AW_ANIM_IDLE].present=walker_anim.g[AW_ANIM_WALK].present=1;
     walker_anim.g[AW_ANIM_WALK].x=40;
+    idle_model.type=mod_alias;idle_header.aw_skel=1;idle_header.aw_skel_table=&idle_table;idle_table.rate=10;
+    sv.models[2]=&idle_model;   /* `idles REF` gives an actor this model's index */
     clock_now=1;sv.time=1;realtime=1;
 }
 static unsigned long stub_hits_total(void);
@@ -673,11 +707,14 @@ int main(int argc,char **argv){
             printf("set %d travel %lu ok %d\n",frame,r,ok);continue;
         }
         if(!strcmp(word,"wander") && sscanf(line,"%*s %lu %f",&r,&x)==2){
-            /* a script's AIWander on REF: DISTANCE [HOURS [REPEAT]], no idles (it walks at every choice) */
-            int i,j=-1,ok=0;float hours=0,rep=0;static const unsigned char no_idle[8];
-            sscanf(line,"%*s %*s %*s %f %f",&hours,&rep);
+            /* a script's AIWander on REF: DISTANCE [HOURS [REPEAT [I2..I9]]], no idles unless the eight chances follow */
+            int i,j=-1,ok=0,c[8];float hours=0,rep=0;unsigned char idle[8];
+            memset(idle,0,sizeof(idle));
+            if(sscanf(line,"%*s %*s %*s %f %f %d %d %d %d %d %d %d %d",&hours,&rep,&c[0],&c[1],&c[2],&c[3],&c[4],&c[5],
+                      &c[6],&c[7])==10)
+                for(i=0;i<8;i++)idle[i]=(unsigned char)c[i];
             for(i=0;i<nactors;i++)if(actors[i].ref==r)j=i;
-            if(j>=0)ok=aw_mwscript_wander(actors[j].e,(int)x,(int)hours,0,no_idle,rep!=0);
+            if(j>=0)ok=aw_mwscript_wander(actors[j].e,(int)x,(int)hours,0,idle,rep!=0);
             printf("set %d wander %lu ok %d\n",frame,r,ok);continue;
         }
         if(!strcmp(word,"span") && sscanf(line,"%*s %lu",&r)==1){
@@ -798,6 +835,38 @@ int main(int argc,char **argv){
             printf("door %d to %s at %.1f %.1f %.1f yaw %.0f\n",frame,sv.name,sv_player->v.origin[0],
                    sv_player->v.origin[1],sv_player->v.origin[2],t);
             if(aw_scene_followers)aw_scene_followers(sv_player,0);
+            continue;
+        }
+        if(!strcmp(word,"paralyse") && sscanf(line,"%*s %lu %f",&r,&x)==2){
+            /* a Paralyze of magnitude X on REF in the effect pool from here on (0: none) */
+            int i;
+            for(i=0;i<nparalysed && paralysed[i].ref!=(uint32_t)r;i++){}
+            if(i==nparalysed && nparalysed<PARALYSED)nparalysed++;
+            if(i<nparalysed){paralysed[i].ref=(uint32_t)r;paralysed[i].magnitude=x;}
+            printf("set %d paralyse %lu %.1f\n",frame,r,x);continue;
+        }
+        if(!strcmp(word,"pose") && sscanf(line,"%*s %lu",&r)==1){
+            /* the actor's frame and its aw_moving field */
+            int i;
+            for(i=0;i<nactors;i++)if(actors[i].ref==r)
+                printf("pose %d %lu frame %.0f moving %.0f at %.1f %.1f %.1f\n",frame,r,actors[i].e->v.frame,
+                       GetEdictFieldValue(actors[i].e,"aw_moving")->_float,actors[i].e->v.origin[0],
+                       actors[i].e->v.origin[1],actors[i].e->v.origin[2]);
+            continue;
+        }
+        if(!strcmp(word,"facing") && sscanf(line,"%*s %lu",&r)==1){
+            /* the actor's facing, its aw_moving field and where it is (AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75) */
+            int i;
+            for(i=0;i<nactors;i++)if(actors[i].ref==r)
+                printf("facing %d %lu yaw %.2f moving %.0f at %.2f %.2f %.2f\n",frame,r,actors[i].e->v.angles[1],
+                       GetEdictFieldValue(actors[i].e,"aw_moving")->_float,actors[i].e->v.origin[0],
+                       actors[i].e->v.origin[1],actors[i].e->v.origin[2]);
+            continue;
+        }
+        if(!strcmp(word,"idles") && sscanf(line,"%*s %lu",&r)==1){
+            /* the actor's model is the one whose table holds idle2..idle9 */
+            int i;
+            for(i=0;i<nactors;i++)if(actors[i].ref==r)actors[i].e->v.modelindex=2;
             continue;
         }
         if(!strcmp(word,"frames") && sscanf(line,"%*s %lu %f",&r,&t)==2){

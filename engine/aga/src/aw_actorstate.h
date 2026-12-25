@@ -97,7 +97,9 @@ typedef struct {
     short level,rank;
     unsigned short attributes[8];
     unsigned char skills[27];
-    unsigned char hello,fight,flee,alarm,disposition,reputation;
+    unsigned short hello;                /* 0..65535, the record's AIDT (ACTOR-HELLO-CLAMPED-61; a byte, cut at 255, in a
+                                          * table before v0.0.76) */
+    unsigned char fight,flee,alarm,disposition,reputation;
     unsigned short health,magicka,fatigue;
     uint32_t gold;
     uint16_t inv_first,inv_count,spell_first,spell_count;
@@ -129,7 +131,10 @@ typedef struct {
     short attr_base[8],attr_mod[8];
     short skill_base[27],skill_mod[27];
     float dyn_base[3],dyn_cur[3];        /* health, magicka, fatigue */
-    unsigned char ai[4];                 /* hello, fight, flee, alarm */
+    /* ACTOR-HELLO-CLAMPED-61 (v0.0.76): Hello whole, 0..65535, as the record's AIDT holds it (OpenMW 0.53 esm3
+     * aipackage.hpp mHello; the game data reaches 300); before it all four were bytes and Hello was cut at 255 */
+    unsigned short hello;
+    unsigned char fight,flee,alarm;      /* the other behaviour ratings, bytes as the record's AIDT */
     short disposition;
     unsigned char kind,record_flags;
     unsigned char nitems,nspells,items_capacity,spells_capacity;
@@ -201,6 +206,14 @@ void AW_ActorModCurrent(aw_actor_t *a,int dynamic,float value);   /* MODCURRENT:
 float AW_ActorRatio(const aw_actor_t *a,int dynamic);             /* current / base (1 when base is 0) */
 int AW_ActorOnDeath(aw_actor_t *a);                               /* 1 once after it died */
 void AW_ActorKill(aw_actor_t *a);                                 /* dead; OnDeath reads 1 once; dead count + 1 */
+/* MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76: a death the save or the change list already holds, put on a record that does
+ * not hold it (a save of other game data leaves the actor records and dead counts out, aw_save.c): dead as AW_ActorKill
+ * leaves it and counted as there, but no OnDeath mark and no death report (aw_actor_killed, aw_actor_died): it is no
+ * death now. OpenMW 0.51 sets the died mark only when a death's animation has just finished (actors.cpp killDeadActors
+ * 1838-1841, character.cpp kill 2825-2828) and keeps it with the actor in the save (creaturestats.cpp writeState
+ * 517-519, readState 576-578), so a body loaded dead never reads OnDeath 1 again. 1 marked now; 0 already dead (its
+ * own mark kept as it was saved: one saved before its OnDeath was read still reads 1 once) or no record */
+int AW_ActorKillSaved(aw_actor_t *a);
 /* MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66, the death rule of every path (a blow, a spell, a fall, a script): a current
  * health under 1 is death, whatever the base (OpenMW 0.51 creaturestats.cpp CreatureStats::setDynamic). FELL: a
  * change of the current health from BEFORE to NOW that crosses it; an actor already under 1 died no second time. */
@@ -610,7 +623,9 @@ int AW_ActorStateImport(const unsigned char *data,int bytes);
  * the changed records alone as "AWAR": u8 version u8 0 u16 0 u32 records, then each record: version 1 as in AWAS1;
  * version 2 (v0.0.68) with the fight order's target, a u32, after its fixed part. A block is written as version 2
  * only when a record's order names another actor (an order against the player is the flag alone, as before), so a
- * game without such an order saves the bytes it always did; both versions are read. Export
+ * game without such an order saves the bytes it always did; both versions are read. Version 3 (v0.0.74) adds the worn
+ * record; version 4 (v0.0.76, ACTOR-HELLO-CLAMPED-61) keeps Hello in 16 bits (one byte a record more), written only when
+ * a changed record's Hello is above 255, so every other game saves the bytes it did before; all four are read. Export
  * returns the bytes (OUT NULL: the bytes needed; 0 nothing; -1 too small). ImportRecords adds the records to the pool
  * after an Import (a reference already there is replaced); 1 good (also for 0 bytes), 0 a bad block (nothing added). */
 int AW_ActorStateExportCounts(unsigned char *out,int capacity);
@@ -621,9 +636,54 @@ int AW_ActorStateImportRecords(const unsigned char *data,int bytes);
  * more than MAX bytes, ALLOC said no, or the export did not give the bytes it promised (*OUT NULL then). */
 int AW_ActorStateRecordsCopy(void *(*alloc)(unsigned long),unsigned long max,unsigned char **out,int *bytes);
 /* CELL-CHANGES-59 slice 7: a respawned actor's live record goes (1 when there was one); after a load of another build's
- * save, every changed record and dead count goes (how many). */
+ * save that has no ids (below: one written before v0.0.76), every changed record and dead count goes (how many). */
 int AW_ActorForget(uint32_t reference);
 int AW_ActorStateDropAll(void);
+/* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (v0.0.76): a save's records name this table's rows (a base, an item, a spell),
+ * which another build's table holds in another order. Up to v0.0.76-dev4 every changed record and every dead count of
+ * a save of another build was dropped at its load (AW_ActorStateDropAll), while OpenMW keeps each actor's state by its
+ * reference and record id (mwworld/cellstore.cpp readReferenceCollection: a saved state goes to the reference with the
+ * same RefNum AND the same RefId, anything else is dropped; mwmechanics/actors.cpp: the death counts by record id).
+ * IDS: the record ids of the rows the save names, a block of the actor block's tail read from its end: u8 version (1),
+ * u8 0, u16 actors, u16 items, u16 spells (the entries), u32 this table's file bytes, u16 its ACTB, AITM and ASPT rows;
+ * then each entry, actors first (row order), then items, then spells: u16 the row, u8 length (1..63), the folded id;
+ * then u32 the bytes from the version byte to here, "AWID". Named: the base, item changes, spell changes and worn
+ * items of every kept record, the rows with a dead count, the player's spell changes and the EXTRA actor rows the host
+ * names (the world change list's levelled picks); never the gold row (AITM row 0 in every table). Export: the bytes, 0
+ * nothing named, -1 too small, -2 no memory for the marks. Bytes: the block ending at END (its last byte + 1), -1 none.
+ * Same: 1 when the block's table counts and file bytes are this table's (a load of the same game data, the rows read
+ * as they are), 0 when they are not (the table changed under the same content: the remap runs), -1 not a block. */
+#define AW_ACTOR_IDS_HEAD 18
+int AW_ActorStateIdsExport(unsigned char *out,int capacity,const int *extra,int nextra);
+int AW_ActorStateIdsBytes(const unsigned char *data,int bytes);
+int AW_ActorStateIdsSame(const unsigned char *block,int bytes);
+/* The remap of a load (the same commit): opened from a save's IDS block (Begin copies it: the save's buffers may go),
+ * each saved row to this table's row of the same id (actors by AW_ActorFind, items and spells by the host's lookups:
+ * aw_mwhost.c, the build's sorted id indexes). A saved row named twice, or two saved rows of one id, match nothing
+ * (ambiguous). While it is open, AW_ActorStateImport maps the dead counts, AW_ActorStateImportRecords maps each record
+ * and keeps it only when (1) its base id is in this table, (2) REFERENCE_OK says the reference is in this game and is
+ * still that record (the identity table's record hash, or a levelled list's reference whose rolled base is here), and
+ * (3) no other record of the block has the same reference and base; its item, spell and worn changes of ids this table
+ * lacks are left out one by one (OpenMW drops an inventory record that is gone). AW_ActorPlayerSpellsImport maps the
+ * player's spell changes the same way. Row: this table's actor row of a saved one, -1 none; Pick: a world change list's
+ * levelled pick (0 none, 1 nothing rolled, 2 + a saved actor row) as this table's (0: left out). End: the remap closed
+ * and freed; LINE (SIZE bytes) the report, the counts kept and left out and the first names left out; how many were
+ * left out. Without an open remap End says nothing and returns 0. Begin: 1 open, 0 a bad block or no memory (nothing
+ * mapped: the caller drops as before). */
+typedef struct {
+    int (*item_row)(void *context,const char *id);      /* this table's AITM row of ID, -1 none */
+    int (*spell_row)(void *context,const char *id);     /* this table's ASPT row of ID, -1 none */
+    int (*reference_ok)(void *context,uint32_t reference,const char *base_id);
+    void *context;
+} aw_actor_remap_io_t;
+int AW_ActorStateRemapBegin(const unsigned char *block,int bytes,const aw_actor_remap_io_t *io);
+int AW_ActorStateRemapOpen(void);
+/* 1 when the open remap changes nothing: this table has the saved table's row counts and every row the save names is
+ * the same row here (the same game data, a build whose scripts changed and whose actor table did not) */
+int AW_ActorStateRemapIdentity(void);
+int AW_ActorStateRemapRow(int saved_row);
+int AW_ActorStateRemapPick(int pick);
+unsigned long AW_ActorStateRemapEnd(char *line,int size);
 /* UNDERWATER-BREATH-62: how many times the pool (the player's record included) was emptied; a change = the
  * character's spells must be applied again */
 unsigned long AW_ActorStateEpoch(void);

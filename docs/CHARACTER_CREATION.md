@@ -1,6 +1,6 @@
 # Next milestone: dock and Census Office character creation
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -495,7 +495,8 @@ class artwork or custom-class functionality.
   `CHARGEN-NO-STARTING-CLOTHES-60`).
 - **Spells.** A new character knows the powers and abilities of its race, the spells of its birth sign and, since
   v0.0.61-dev3, the starting spells the original works out from its class and skills: a Breton mage under the Mage sign
-  has 10 spells, a warrior none. The class spells are chosen from the character as character creation builds it, and
+  has 9 spells (10 before v0.0.76, with Feet of Notorgo, which the original refuses under a base Speed of 70), a warrior
+  none. The class spells are chosen from the character as character creation builds it, and
   never later; the list is 12 rows in the game data and about 6 KB only while a character is chosen
   ([PLAYER-START-SPELLS-NOT-KNOWN-61](bugs/PLAYER-START-SPELLS-NOT-KNOWN-61.md); the rule in
   [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md), "Starting spells").

@@ -131,10 +131,14 @@ def chunk_visibility(world, terrain, by_chunk, variants, visibility, jobs=1, cac
     if visibility.get('triangles') is not None:
         from chim.ground import TriangleGround
         ground = TriangleGround(visibility['triangles'], visibility['step'], visibility['low'], visibility['size'])
-        ground_key = ('triangles', ground.rows(), ground.step, ground.low)
+
+        def ground_key():
+            return ('triangles', ground.rows(), ground.step, ground.low)
     else:
         ground = Ground(visibility['heights'], visibility['step'], visibility['low'])
-        ground_key = (ground.h, ground.step, ground.low)
+
+        def ground_key():
+            return (ground.h, ground.step, ground.low)
     occ = Occluders(world.frame['low'], world.frame['span'])
     from chim.occluders import place_columns
     mesh_pieces = 0
@@ -168,15 +172,42 @@ def chunk_visibility(world, terrain, by_chunk, variants, visibility, jobs=1, cac
                 top = max(top, p['_box'][1][2])
         tops[c] = top
     args = (world.nx, world.ny, s['grain'], world.frame['low'], ground, occ, tops, offsets)
-    whole = fingerprint('pvs', *ground_key, occ.lo, occ.hi, sorted(tops.items()), offsets,
-                        world.nx, world.ny, s['grain'], world.frame['low'])
+    from chim import pvs_reach
+    form = pvs_reach.key_form()
+    keyed = {}
+
+    def whole():
+        # the key of the method before (pvs_reach, form 'frame'): the frame's whole ground, occluder grid and tops
+        if 'whole' not in keyed:
+            keyed['whole'] = fingerprint('pvs', *ground_key(), occ.lo, occ.hi, sorted(tops.items()), offsets,
+                                         world.nx, world.ny, s['grain'], world.frame['low'])
+        return keyed['whole']
     # A fixed block count: the cached units do not depend on the worker count (CHIM-PVS-CACHE-JOBS-33).
     blocks = max(1, min(len(world.order), PVS_BLOCKS))
-    sources = [world.order[k::blocks] for k in range(blocks)]
-    items = [(fingerprint('pvs', whole, src), {'args': args, 'sources': src}) for src in sources]
+    strided = pvs_reach.strided_blocks(world.order, blocks)
+    if form == 'frame':
+        sources = strided
+        items = [(fingerprint('pvs', whole(), src), {'args': args, 'sources': src}) for src in sources]
+        unit_results = run_units('pvs', items, pvs_unit, jobs, cache)
+    else:
+        # Each unit keyed by what its sight lines read, over runs of the pack order: a ground change re-keys the
+        # units whose lines cross it, not the whole frame (BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76, chim/pvs_reach.py).
+        reach = pvs_reach.Reach(world, ground, occ, tops)
+        sources = pvs_reach.contiguous_blocks(world.order, blocks)
+        items = [(fingerprint('pvs', *reach.pvs_parts(src, offsets)), {'args': args, 'sources': src})
+                 for src in sources]
+
+        def earlier_pairs(missing):
+            # the first build with the reach key: the frame's units of the form before, put together
+            old = [pvs_reach.lookup(cache, 'pvs', fingerprint('pvs', whole(), src)) for src in strided]
+            if any(r is None for r in old):
+                return {}
+            made = pvs_reach.assemble_pairs(sources, old, offsets, world.nx, world.ny)
+            return {i: made[i] for i in missing} if made is not None else {}
+        unit_results = pvs_reach.run_with_earlier('pvs', items, pvs_unit, jobs, cache, earlier_pairs)
     seen = {c: {c} for c in world.order}
     stats = {'pairs_tested': 0, 'pairs_blocked': 0}
-    for res in run_units('pvs', items, pvs_unit, jobs, cache):
+    for res in unit_results:
         for a, b in res['pairs']:
             seen[a].add(b)
             seen[b].add(a)
@@ -195,47 +226,89 @@ def chunk_visibility(world, terrain, by_chunk, variants, visibility, jobs=1, cac
     # viewers, their candidates and near sets and the boxes of those candidates (not the chunk tops, the ring or the
     # other placements' boxes); its result is renumbered back.
     base = min(boxes) if boxes else 0
-    plocal = fingerprint('pvs', 'placement inputs', *ground_key, occ.lo, occ.hi, s['grain'], world.frame['low'])
-    pwhole = None
-    pitems, earlier = [], []
-    for src in sources:
+
+    def placement_task(src):
+        """The placement unit of the viewers SRC in the frame's own numbering, and the ids of its candidates."""
         cand = {c: [p - base for p in candidates[c]] for c in src}
         nr = {c: [p - base for p in near[c]] for c in src}
         used = sorted({p for c in src for p in cand[c]})
-        task = {'args': pargs, 'viewers': src, 'candidates': cand, 'near': nr,
-                'boxes': {p: boxes[p + base] for p in used}}
-        pitems.append((fingerprint('pvs', 'placements local', plocal, src, [cand[c] for c in src],
-                                   [nr[c] for c in src], [task['boxes'][p] for p in used]), task))
-        if cache is not None:
-            # the unit as keyed before (frame-wide ids, whole-frame inputs): reused once, renumbered
-            if pwhole is None:
-                pwhole = fingerprint('pvs', whole, sorted(boxes.items()))
-            earlier.append(fingerprint('pvs', 'placements', pwhole, src, [candidates[c] for c in src],
-                                       [near[c] for c in src]))
-    results, todo = {}, []
-    for i, (fp, task) in enumerate(pitems):
-        hit = cache.get('pvs', fp) if cache is not None else None
-        if hit is None and cache is not None:
-            old = cache.get('pvs', earlier[i])
-            if old is None and getattr(earlier[i], 'previous', None):
-                old = cache.get('pvs', earlier[i].previous)
-            if old is not None:
-                hit = {'visible': {key: [p - base for p in pids] for key, pids in old['visible'].items()},
-                       'stats': old['stats']}
-                cache.put('pvs', fp, hit)
-                counts = cache.stats.setdefault('pvs', {})
-                counts['reused_earlier_key'] = counts.get('reused_earlier_key', 0) + 1
-        if hit is None:
-            todo.append(i)
-        else:
-            results[i] = hit
-    if results:
-        cache.count('pvs', 0, len(results))
-    results.update(zip(todo, run_units('pvs', [pitems[i] for i in todo], pvl_unit, jobs, cache)))
+        return {'args': pargs, 'viewers': src, 'candidates': cand, 'near': nr,
+                'boxes': {p: boxes[p + base] for p in used}}, used
+
+    def local_key(src, task, used):
+        """The key of the form before (pvs_reach 'frame'): the frame's whole ground and occluder grid, local ids."""
+        if 'plocal' not in keyed:
+            keyed['plocal'] = fingerprint('pvs', 'placement inputs', *ground_key(), occ.lo, occ.hi, s['grain'],
+                                          world.frame['low'])
+        return fingerprint('pvs', 'placements local', keyed['plocal'], src, [task['candidates'][c] for c in src],
+                           [task['near'][c] for c in src], [task['boxes'][p] for p in used])
+
+    def frame_wide_key(src):
+        """The key before BUILD-CHIM-VIS-RECOMPUTED-48 (frame-wide ids, whole-frame inputs)."""
+        if 'pwhole' not in keyed:
+            keyed['pwhole'] = fingerprint('pvs', whole(), sorted(boxes.items()))
+        return fingerprint('pvs', 'placements', keyed['pwhole'], src, [candidates[c] for c in src],
+                           [near[c] for c in src])
+
+    def renumbered(old):
+        return {'visible': {key: [p - base for p in pids] for key, pids in old['visible'].items()},
+                'stats': old['stats']}
+
+    if form == 'frame':
+        pitems, earlier = [], []
+        for src in sources:
+            task, used = placement_task(src)
+            pitems.append((local_key(src, task, used), task))
+            if cache is not None:
+                # the unit as keyed before (frame-wide ids, whole-frame inputs): reused once, renumbered
+                earlier.append(frame_wide_key(src))
+        results, todo = {}, []
+        for i, (fp, task) in enumerate(pitems):
+            hit = cache.get('pvs', fp) if cache is not None else None
+            if hit is None and cache is not None:
+                old = cache.get('pvs', earlier[i])
+                if old is None and getattr(earlier[i], 'previous', None):
+                    old = cache.get('pvs', earlier[i].previous)
+                if old is not None:
+                    hit = renumbered(old)
+                    cache.put('pvs', fp, hit)
+                    counts = cache.stats.setdefault('pvs', {})
+                    counts['reused_earlier_key'] = counts.get('reused_earlier_key', 0) + 1
+            if hit is None:
+                todo.append(i)
+            else:
+                results[i] = hit
+        if results:
+            cache.count('pvs', 0, len(results))
+        results.update(zip(todo, run_units('pvs', [pitems[i] for i in todo], pvl_unit, jobs, cache)))
+        presults = [results[i] for i in range(len(pitems))]
+    else:
+        pitems = []
+        for src in sources:
+            task, used = placement_task(src)
+            pitems.append((fingerprint('pvs', *reach.pvl_parts(src, task['candidates'], task['near'], task['boxes']),
+                                       'placements local', src, [task['candidates'][c] for c in src],
+                                       [task['near'][c] for c in src], [task['boxes'][p] for p in used]), task))
+
+        def earlier_rows(missing):
+            # the first build with the reach key: the frame's units of the form before (local ids, or frame-wide
+            # ids renumbered), put together
+            old = []
+            for src in strided:
+                task, used = placement_task(src)
+                hit = pvs_reach.lookup(cache, 'pvs', local_key(src, task, used))
+                if hit is None:
+                    hit = pvs_reach.lookup(cache, 'pvs', frame_wide_key(src))
+                    hit = renumbered(hit) if hit is not None else None
+                if hit is None:
+                    return {}
+                old.append(hit)
+            made = pvs_reach.assemble_rows([task for _, task in pitems], old)
+            return {i: made[i] for i in missing} if made is not None else {}
+        presults = pvs_reach.run_with_earlier('pvs', pitems, pvl_unit, jobs, cache, earlier_rows)
     pvl = {}
     pstats = {'placements_tested': 0, 'placements_blocked': 0}
-    for i in range(len(pitems)):
-        res = results[i]
+    for res in presults:
         for key, pids in res['visible'].items():
             pvl[tuple(int(v) for v in key.split(','))] = {p + base for p in pids}
         for k in pstats:
@@ -536,7 +609,29 @@ def _add_unit_counts(cache, stats, pool_stats):
             cache.pool_stats[k] = cache.pool_stats.get(k, 0) + v
 
 
-def frame_rows(specs, bases, settings=None, jobs=1, cache=None, store=None):
+def rows_counter(timer, chunks):
+    """The visibility rows' counter on the stage's phase timer (build_profile.phase TIMER, or None): the chunks of the
+    frames whose rows are done (each frame adds its CHUNKS when its rows are made), labelled with the frames done;
+    returns frame(i), called as frame i's rows are made. The build's progress record (tools/build_progress.py) then
+    paces the phase by the frames done and their size. Before, the phase had no counter and the record took the last
+    unit line of the log ('CHIM pvs units [2/32]': one frame's units) for the stage's counter
+    (BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76: 30 hours forecast from 2 of 32 units). A function, not a class: a class
+    is import-time code, which the mesh units' code keys hold."""
+    chunks = list(chunks)
+    done = {'frames': 0, 'chunks': 0}
+    if timer is not None:
+        timer.total, timer.unit = sum(chunks), 'chunks'
+        timer.step(count=0, label='0/%d frames' % len(chunks))
+
+    def frame(i):
+        done['frames'] += 1
+        done['chunks'] += chunks[i]
+        if timer is not None:
+            timer.step(count=done['chunks'], label='%d/%d frames' % (done['frames'], len(chunks)))
+    return frame
+
+
+def frame_rows(specs, bases, settings=None, jobs=1, cache=None, store=None, progress=None):
     """([layout], [rows], [shift refusals or None]) of every frame, in the order given (BUILD-CHIM-SERIAL-SECTIONS-44).
     STORE (chim.frame_store.Store, the disk method, SPECS on disk): a frame of at most FRAME_VIS_CHUNKS chunks is read,
     laid out and given its rows by its worker, which writes them to the store; the lists returned then read each
@@ -550,7 +645,8 @@ def frame_rows(specs, bases, settings=None, jobs=1, cache=None, store=None):
     layouts were made in the parent while the pool asked for them (frame_visibility with a layout function): the
     parent could not keep up and the workers starved (v0.0.44-dev1: 3 min 7 s at 4.9 of 24 cores, 523 frames
     queued and none running). Same layouts, same unit keys, same rows: the world files are byte-identical.
-    AMIWIND_CHIM_VIS_ROWS=frames-parent or serial keep the earlier methods."""
+    AMIWIND_CHIM_VIS_ROWS=frames-parent or serial keep the earlier methods. PROGRESS: the phase timer the rows
+    count on (rows_counter), or None."""
     from chim import frame_store
     mode = os.environ.get(VIS_ROWS_ENV, 'frames')
     if mode not in VIS_ROWS_MODES:
@@ -570,13 +666,14 @@ def frame_rows(specs, bases, settings=None, jobs=1, cache=None, store=None):
         return made[i]
     from build_parallel import stage_ceiling
     if mode != 'frames' or stage_ceiling(jobs) <= 1 or len(specs) <= 1:
-        results = frame_visibility(specs, layout_of, settings, jobs, cache)
+        results = frame_visibility(specs, layout_of, settings, jobs, cache, progress=progress)
         return [layout_of(i) for i in range(len(specs))], results, [None] * len(specs)
     from build_parallel import ordered_map
     import progress_line
     jobs = stage_ceiling(jobs)
     worlds = [World(spec['frame'], settings) for spec in specs]
     chunks = [w.nx * w.ny for w in worlds]
+    counted = rows_counter(progress, chunks)
     small = {i for i in range(len(specs)) if chunks[i] <= FRAME_VIS_CHUNKS}
     results = [None] * len(specs)
     prepared = [None] * len(specs)      # per frame: the shift refusals of its referenced terrain
@@ -606,6 +703,7 @@ def frame_rows(specs, bases, settings=None, jobs=1, cache=None, store=None):
         if result is not None:
             results[i] = made[i] if result == 'stored' else result
             _add_unit_counts(cache, stats, pool_stats)
+            counted(i)
         done += 1
         if done % 50 == 0 or done == len(specs):
             progress_line.emit('CHIM visibility rows', 'frames', 'layout and rows, one frame per worker',
@@ -626,13 +724,14 @@ def frame_rows(specs, bases, settings=None, jobs=1, cache=None, store=None):
                 packed.update(found)
             results[i] = (packed, vis_stats)
             frame_store.release(specs[i])
+            counted(i)
     if store is not None:
         return (frame_store.StoredFrames(store, 'layout', made, worlds),
                 frame_store.StoredFrames(store, 'rows', results), prepared)
     return made, results, prepared
 
 
-def frame_visibility(specs, layouts, settings=None, jobs=1, cache=None):
+def frame_visibility(specs, layouts, settings=None, jobs=1, cache=None, progress=None):
     """[(pvs, pvl, stats)] of every frame, in the order given (B5, v0.0.42).
 
     The method before v0.0.42 (AMIWIND_CHIM_VIS_ROWS=serial) worked each frame out in turn, its blocks on the
@@ -660,6 +759,7 @@ def frame_visibility(specs, layouts, settings=None, jobs=1, cache=None):
     jobs = stage_ceiling(jobs)
     chunks = [World(spec['frame'], settings) for spec in specs]
     chunks = [w.nx * w.ny for w in chunks]
+    counted = rows_counter(progress, chunks)
     for i in range(len(specs)):
         if mode == 'frames' and jobs > 1 and len(specs) > 1 and chunks[i] <= FRAME_VIS_CHUNKS:
             small.append(i)
@@ -689,6 +789,7 @@ def frame_visibility(specs, layouts, settings=None, jobs=1, cache=None):
                 if pool_stats and hasattr(cache, 'pool_stats'):
                     for k, v in pool_stats.items():
                         cache.pool_stats[k] = cache.pool_stats.get(k, 0) + v
+            counted(i)
             done += 1
             if done % 50 == 0 or done == len(small):
                 progress_line.emit('CHIM visibility rows', 'frames', 'one frame per worker', (done, len(small), 'frames'))
@@ -699,6 +800,7 @@ def frame_visibility(specs, layouts, settings=None, jobs=1, cache=None):
                                       specs[i].get('visibility'), jobs, cache)
         from chim import frame_store
         frame_store.release(specs[i])
+        counted(i)
     return results
 
 
@@ -896,9 +998,11 @@ def build_frames(out, frames, settings=None, terrain_light=12, jobs=1, cache=Non
         bases.append(pid)
         pid += frame_store.placement_count(frames[fi])
     import build_profile      # timed phases: start/end lines with time and cores (never part of a key)
-    with section('visibility rows'), build_profile.phase('CHIM world: visibility rows', '%d frames' % len(frames)):
+    # counted in the chunks of the frames whose rows are done (world.rows_counter), for the build's progress record
+    with section('visibility rows'), build_profile.phase('CHIM world: visibility rows',
+                                                         '%d frames' % len(frames)) as rows_timer:
         layouts, visible, refusals = frame_rows([frames[fi] for fi in order], bases, settings, jobs, cache,
-                                                store=store)
+                                                store=store, progress=rows_timer)
     # Placement light levels (chim.placement_light, hybrid lighting part 2): the light the original's light sources
     # give each placement, in the placed record's flags (world format 0.12). Off, or a world without placed records:
     # nothing below changes.

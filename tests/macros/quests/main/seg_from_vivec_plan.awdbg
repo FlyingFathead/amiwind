@@ -28,6 +28,8 @@ dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg levelup
 waitfor line ", level progress " timeout 10
+# the screen read right after the sheet, which the verdict wants as the first read after the load (spec sheet)
+assert screen game
 dbg screenshot start
 assert map vpi015
 assert journal B8_MeetVivec = 55

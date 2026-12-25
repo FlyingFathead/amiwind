@@ -49,7 +49,9 @@ NAME = 'npc-voices.lut'
 HEADER = 80
 # after the magic: version, topics, then the counts of npcs, sets, list sets, list set items, lists, list items,
 # entries, conditions, sounds, globals, names, string bytes, text bytes; reset distance, greet seconds, functions,
-# 0; then (version 2) the counts of creature rows and named slots, SOUN rows, 0
+# the greeting multiplier (iGreetDistanceMultiplier, greet_multiplier; 0 in a table made before
+# MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68, which the engine reads as "no live greeting distance"); then (version 2) the
+# counts of creature rows and named slots, SOUN rows, 0
 HEADER_FORMAT = '>HH13IHHHHHHII'
 # A Sounds row (version 2): the pool file's 8 bytes, u16 length (1/100 s), u16 flags (SOUND_MAPPED: the build has it)
 SOUND_ROW = '>8sHH'
@@ -167,6 +169,36 @@ def greet_settings(kinds):
         return struct.unpack(fmt, raw)[0] if len(raw) == 4 else default
     return (value('iGreetDistanceMultiplier', 'INTV', '<i', 6), value('fGreetDistanceReset', 'FLTV', '<f', 512.) * SCALE,
             value('iGreetDuration', 'INTV', '<i', 4))
+
+
+def greet_multiplier(kinds, data=None):
+    """iGreetDistanceMultiplier as the game has it once its masters are loaded (MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68), for
+    the table's header: the masters in load order (SOUND_MASTERS: Morrowind.esm's records in KINDS, then each add-on
+    DATA holds), the last that sets it wins, as the game's store keeps the last record of an id. When no master sets
+    it: the game's own default, 6 (the Construction Set's value, OpenMW apps/opencs/model/world/defaultgmsts.cpp
+    1929; Morrowind.esm sets the same). The engine reads it from the header and works out an actor's greeting
+    distance from its Hello as it is now (OpenMW 0.53 mwmechanics/actors.cpp updateGreetingState 527-528: Hello times
+    the multiplier; aw_glut.c AW_GlutHelloUnits), so a SetHello or ModHello reaches it."""
+    from mwad.esm import first, records as esm_records, subrecords as esm_subrecords, string as esm_string
+    from mwad.paths import child_ci
+    name, default = 'igreetdistancemultiplier', 6
+    raw = first(kinds.get('GMST', {}).get(name, []), 'INTV')
+    found = struct.unpack('<i', raw)[0] if len(raw) == 4 else None
+    for master in SOUND_MASTERS[1:]:
+        path = child_ci(Path(data), master, required=False) if data is not None else None
+        if path is None:
+            continue
+        for tag, _flags, payload in esm_records(path.read_bytes()):
+            if tag != 'GMST':
+                continue
+            fields = dict(esm_subrecords(payload))
+            if esm_string(fields.get('NAME', b''), errors='replace').casefold() == name and \
+                    len(fields.get('INTV', b'')) == 4:
+                found = struct.unpack('<i', fields['INTV'])[0]
+    value = default if found is None else found
+    if not 0 <= value <= NONE16:
+        raise ValueError('Unsupported greeting setting iGreetDistanceMultiplier %d' % value)
+    return value
 
 
 def sound_resolver(data):
@@ -769,14 +801,16 @@ def _u16s(values):
 
 def pack(t):
     """The AWGL2 file of tables(): big-endian, every table 4-byte aligned (docs/NPC_VOICE_TABLE.md)."""
-    _mult, reset, duration = t['settings']
+    multiplier, reset, duration = t['settings']
+    if not 0 <= multiplier <= NONE16:
+        raise ValueError('Voice table greeting multiplier %r past 16 bits' % (multiplier,))
     count = t['functions']
     strings = t['strings'] + bytes(-len(t['strings']) % 4)
     head = MAGIC + struct.pack(HEADER_FORMAT, VERSION, len(t['topics']), len(t['npcs']), len(t['sets']),
                                len(t['listsets']), len(t['listset_items']), len(t['lists']), len(t['list_items']),
                                len(t['entries']), len(t['conds']), len(t['sounds']), len(t['globals']),
                                len(t['names']), len(strings), len(t['texts']), min(NONE16, int(round(reset))),
-                               duration, count, 0, len(t['creatures']), len(t['slots']), len(t['soun']), 0)
+                               duration, count, multiplier, len(t['creatures']), len(t['slots']), len(t['soun']), 0)
     head += bytes(HEADER - len(head))
     body = bytearray(head)
     body += b''.join(struct.pack('>I', o) for o in t['topics'])
@@ -804,7 +838,7 @@ def read(raw):
     if raw[:4] != MAGIC:
         raise ValueError('Not an AWGL file')
     (version, topics, npcs, sets, listsets, listset_items, lists, list_items, entries, conds, sounds, globals_, names,
-     string_bytes, text_bytes, reset, duration, functions, _, creatures, slots, souns,
+     string_bytes, text_bytes, reset, duration, functions, multiplier, creatures, slots, souns,
      _zero) = struct.unpack_from(HEADER_FORMAT, raw, 4)
     if version != VERSION:
         raise ValueError('AWGL version %d' % version)
@@ -838,7 +872,7 @@ def read(raw):
 
     def u16(data):
         return list(struct.unpack('>%dH' % (len(data) // 2), data))
-    out = {'topics': [s(o) for o in topic_offsets], 'reset': reset, 'duration': duration,
+    out = {'topics': [s(o) for o in topic_offsets], 'reset': reset, 'duration': duration, 'multiplier': multiplier,
            'fixture': {i: v for i, v in enumerate(fixture_raw) if bits[i >> 3] >> (i & 7) & 1},
            'sounds': [h.hex() for h, _, _ in struct.iter_unpack(SOUND_ROW, sound_raw)],
            'sound_rows': list(struct.iter_unpack(SOUND_ROW, sound_raw)),
@@ -923,15 +957,18 @@ def plan_npcs(kinds, homes=None, creatures=()):
     return order, facts, left
 
 
-def build(kinds, topics, homes=None, resolve=None, masks=None, left=None, sound=None, lengths=None):
+def build(kinds, topics, homes=None, resolve=None, masks=None, left=None, sound=None, lengths=None, multiplier=None):
     """(AWGL2 bytes, report) from loaded records (kinds with the dialogue records, topics); masks: the audiences
     already made (the worker pool's, with left), else made here; sound: sound_table()'s (rows, slots, SOUN rows,
-    report), else no creature or SOUN rows and every slot empty; lengths: media_lengths()."""
+    report), else no creature or SOUN rows and every slot empty; lengths: media_lengths(); multiplier: the header's
+    greeting multiplier (greet_multiplier of the masters), else KINDS' own."""
     from npc_anim import voice_pool_name
     resolve = resolve or voice_pool_name
     homes = homes or {}
     names = topic_names(kinds, topics)
     settings = greet_settings(kinds)
+    multiplier = greet_multiplier(kinds) if multiplier is None else multiplier
+    settings = (multiplier,) + tuple(settings[1:])
     order, facts, early = plan_npcs(kinds, homes, creature_speakers(kinds, topics))
     left = dict(early, **(left or {}))
     index = {i: n for n, i in enumerate(order)}
@@ -949,6 +986,7 @@ def build(kinds, topics, homes=None, resolve=None, masks=None, left=None, sound=
     t = tables(kinds, names, masks, keep, facts, resolve, settings, rows, slots, soun_rows, lengths)
     raw = pack(t)
     report = {'format': 'AWGL%d' % VERSION, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+              'greet_multiplier': multiplier,
               'sound_table': dict(sound_report, creature_bytes=sum(len(r) for r in t['creatures']),
                                   slot_bytes=2 * len(t['slots']), soun_bytes=sum(len(r) for r in t['soun']),
                                   sounds_with_length=sum(1 for r in t['sounds'] if r[8:10] != b'\0\0')),
@@ -1130,7 +1168,9 @@ def build_master(path, data=None, jobs=1, resolver=None, media=None):
               len(r['slots_missing']), r['soun_rows'], r['soun_mapped'],
               '' if r['catalogue'] else ', no media catalogue'), flush=True)
     lengths = media_lengths(media) if media is not None else None
-    raw, report = build(kinds, topics, homes, resolve, masks, left, sound, lengths)
+    # the greeting multiplier of the masters as the game loads them (MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68)
+    multiplier = greet_multiplier(kinds, data if data is not None else Path(path).parent)
+    raw, report = build(kinds, topics, homes, resolve, masks, left, sound, lengths, multiplier)
     report['home_cells'] = len(homes)
     # sounds named whose source file the data does not have: the engine shows the line and stays quiet
     report['missing_sources'] = sorted(missing) if available is not None else None

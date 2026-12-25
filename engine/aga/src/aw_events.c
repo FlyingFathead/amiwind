@@ -132,6 +132,15 @@ static void on_death(const aw_actor_t *a){
     if(!a)return;
     line(AW_EV_DEATH,"Death (id: %s, reference %lu)",actor_id(a,who,sizeof(who)),(unsigned long)a->reference);
 }
+/* QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: the player's own blow, shot or harmful spell killed E (aw_mwhost.c
+ * were_kill_hook), named by its record id and reference as the attack line names its attacker */
+static void on_player_kill(struct edict_s *e){
+    eval_t *id,*ref;
+    if(!e)return;
+    id=GetEdictFieldValue(e,"aw_source_id");ref=GetEdictFieldValue(e,"aw_ref");
+    line(AW_EV_DEATH,"Killed by the player (id: %.63s, reference %lu)",id && id->string?pr_strings+id->string:"?",
+         ref && ref->_float>0?(unsigned long)ref->_float:0UL);
+}
 static void on_global(int global,int32_t before,int32_t after,int script_name){
     char name[64],script[64];int type=-1,index=AW_MwvmGlobalName(global,&type);
     if(index<0 || AW_MwscriptString(index,name,sizeof(name))<=0)sprintf(name,"global %d",global);
@@ -243,6 +252,7 @@ static void bind(void){
     aw_standing_changed=m&(AW_EV_BOUNTY|AW_EV_FACTION)?on_standing:NULL;
     aw_actor_spell_changed=m&AW_EV_SPELL?on_spell:NULL;
     aw_actor_died=m&AW_EV_DEATH?on_death:NULL;
+    aw_event_player_kill=m&AW_EV_DEATH?on_player_kill:NULL;
     aw_mwvm_global_changed=m&AW_EV_GLOBAL?on_global:NULL;
     aw_event_box=m&AW_EV_BOX?on_box:NULL;
     aw_event_box_pressed=m&AW_EV_BOX?on_box_pressed:NULL;

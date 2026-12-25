@@ -207,7 +207,20 @@ void AW_UIFill(int x,int y,int w,int h,int c){assert(x>=0 && y>=0 && x+w<=320 &&
 void AW_UIBox(int a,int b,int c,int d){}
 void AW_UISmallBegin(void){}
 void AW_UISmallEnd(void){}
-void AW_UITextBox(int a,int b,int c,int d,const char *s,int e){strcat(drawn,s);strcat(drawn,"|");}
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the texts drawn in a colour of their own (the travel box's lit row), and it */
+static char lit_drawn[512];static int lit_colour=-1;
+void AW_UITextBox(int a,int b,int c,int d,const char *s,int e){
+ strcat(drawn,s);strcat(drawn,"|");
+ if(e>=0 && strlen(lit_drawn)+strlen(s)+2<sizeof(lit_drawn)){strcat(lit_drawn,s);strcat(lit_drawn,"|");lit_colour=e;}
+}
+/* the menus' pointer (aw_menu.c) the travel box has, set by the test; the world windows' pointer (aw_worldui.c, the
+ * conversation's) the box's opening puts it on; the Menu Click of a row's press (aw_worldui.c's sound hook) */
+static int menu_px=160,menu_py=63,world_px=150,world_py=88,placed,clicks;
+int AW_MenuPointer(int *x,int *y){*x=menu_px;*y=menu_py;return 1;}
+void AW_MenuPointerPlace(int x,int y){menu_px=x;menu_py=y;placed++;}
+void AW_WorldUIPointer(int *x,int *y){*x=world_px;*y=world_py;}
+extern int (*aw_worldui_sound)(const char *id);
+static int click_sound(const char *id){if(!strcmp(id,"Menu Click"))clicks++;return 1;}
 int AW_IntroPromptActive(void){return prompt;}
 int AW_UIVoiceAimOnly(void){return voice_aim;}
 int AW_CharacterActive(void){return 0;}
@@ -882,6 +895,27 @@ int main(void){
    assert(strstr(travel_said,want));
   }
   assert(strstr(travel_said,"travel: row 5: Cancel\n"));
+  /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the box takes the pointer: it is up (the HUD leaves it the screen) and the menus'
+   * pointer started where the conversation's was; the row under the pointer is drawn in a colour of its own (the
+   * original's over colour, stepped off the row's gold) and no other row is; the keys' row keeps its mark; beside the
+   * rows nothing is lit and a click does nothing; a click on a row is Enter on that row with Menu Click on the press:
+   * Cancel closes, a destination rides with its fare. Fails on the code before: no hover, the click ignored. */
+  assert(AW_TravelBoxUp() && placed==1 && menu_px==world_px && menu_py==world_py);
+  menu_px=160;menu_py=61+18+9;lit_drawn[0]=drawn[0]=0;assert(AW_TravelDraw());   /* row 2: style 2's rows of 18 from 61 */
+  sprintf(want,"  %s - %dgp|",seyda_rows[1],price[1]);assert(!strcmp(lit_drawn,want));
+  assert(lit_colour==(223+201+159)%256);   /* the over colour (this fixture's palette: the sum's low byte) */
+  sprintf(want,"|> %s - %dgp|",seyda_rows[0],price[0]);assert(strstr(drawn,want));
+  menu_px=39;lit_drawn[0]=0;assert(AW_TravelDraw() && !lit_drawn[0]);   /* one pixel left of the rows */
+  menu_px=40;menu_py=61;lit_drawn[0]=0;assert(AW_TravelDraw());   /* the first row's corner */
+  sprintf(want,"> %s - %dgp|",seyda_rows[0],price[0]);assert(!strcmp(lit_drawn,want));
+  menu_px=279;menu_py=61+5*18-1;lit_drawn[0]=0;assert(AW_TravelDraw() && !strcmp(lit_drawn,"  Cancel|"));   /* Cancel's */
+  menu_py=61+5*18;lit_drawn[0]=0;assert(AW_TravelDraw() && !lit_drawn[0]);   /* under the last row */
+  clicks=0;aw_worldui_sound=click_sound;
+  assert(AW_TravelKey(K_MOUSE1) && key_dest==key_menu && AW_TravelBoxUp() && !clicks);   /* beside them: nothing */
+  travel_run("status",NULL,NULL);assert(strstr(travel_said," row 1 selected\n"));
+  menu_py=61+4*18+9;assert(AW_TravelKey(K_MOUSE1) && key_dest==key_game && !AW_TravelBoxUp() && clicks==1);
+  assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==87 && !AW_TravelDraw());   /* Cancel: closed, nothing paid */
+  assert(AW_SceneUse() && key_dest==key_menu && placed==2);   /* the use key again (a click ride: at the end) */
   /* the ride through the window: the menu's own Enter, the fare paid, the clock, the arrival */
   queued[0]=0;travel_run("ride","balmora",NULL);
   sprintf(want,"travel: ride: done: \"Balmora\" (map balmora), %d gold paid, %d hour%s: the arrival loads\n",price[0],
@@ -921,6 +955,14 @@ int main(void){
   queued[0]=0;travel_run("ride","ald","ruhn");
   assert(!strcmp(travel_said,"travel: ride: FAILED: \"Ald-ruhn\": You do not have enough gold.\n") && !queued[0]);
   travel_run("close",NULL,NULL);assert(key_dest==key_game);
+  /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: a click on a destination rides it as Enter does: Balmora's strider again, the
+   * pointer on row 2 (Seyda Neen): its fare paid, the arrival loads, Menu Click on the press */
+  AW_StateSet(&aw_state,AW_ITEM,"gold_001",87);
+  assert(AW_SceneUse() && key_dest==key_menu && AW_TravelBoxUp());
+  queued[0]=0;menu_px=200;menu_py=61+18+1;assert(AW_TravelKey(K_MOUSE1) && clicks==2);
+  assert(!strcmp(queued,"map seyda\n") && key_dest==key_game && !AW_TravelBoxUp());
+  assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==87-price[1]);
+  aw_worldui_sound=NULL;
   printf("strider: own travel rows ok\n");
  }
  return 0;
@@ -949,12 +991,21 @@ int main(void){
   assert(!strncmp(AW_SceneLoadBoxText(),"Not enough memory to load ",26));
   assert(strstr(AW_SceneLoadBoxText()," (needs 20000 KiB, 9000 KiB available). Code LF5.\nYou are in "));
   aw_load_precheck=NULL;assert(AW_SceneUse() && key_dest==key_menu);}
+ /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the town table's rows under the pointer too (the keys' row keeps its mark) */
+ menu_px=160;menu_py=61+3*18+9;lit_drawn[0]=0;assert(AW_TravelDraw() && !strcmp(lit_drawn,"  Vivec|"));
+ drawn[0]=0;assert(AW_TravelDraw() && strstr(drawn,"> Balmora|"));
  assert(AW_TravelKey(K_ENTER));assert(!strcmp(queued,"map balmora\n"));
  assert(key_dest==key_game && AW_StateGet(&aw_state,AW_ITEM,"gold_001")==87);
  strcpy(notice,"Old room greeting");
  strcpy(sv.name,"balmora");AW_SceneSpawn(&p);assert(!AW_Interior());assert(!notice[0]);
  target.v.netname=27+strlen(pr_strings+27)+1;
  assert(AW_SceneUse());drawn[0]=0;assert(AW_TravelDraw());assert(strstr(drawn,"Seyda Neen"));
+ /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: Balmora's strider has two rows (the one back, Cancel): under the second nothing
+  * is lit; a click on Cancel closes the menu, the use key opens it again */
+ menu_px=160;menu_py=61+18+9;lit_drawn[0]=0;assert(AW_TravelDraw() && !strcmp(lit_drawn,"  Cancel|"));
+ menu_py=61+2*18+9;lit_drawn[0]=0;assert(AW_TravelDraw() && !lit_drawn[0]);
+ menu_py=61+18+9;assert(AW_TravelKey(K_MOUSE1) && key_dest==key_game && !AW_TravelBoxUp());
+ assert(AW_SceneUse() && key_dest==key_menu);
  /* DBG-TRAVEL-SERVICE-75: the ride by dbg travel, the menu's own Enter: Balmora's strider has the one row back */
  queued[0]=0;travel_run("ride","seyda","neen");
  assert(!strcmp(travel_said,"travel: ride: done: \"Seyda Neen\" (silt strider): the arrival loads\n"));
@@ -968,6 +1019,14 @@ int main(void){
  }}
  assert(AW_TravelKey(K_ENTER) && key_dest==key_game);
  assert(!AW_TravelDraw());assert(AW_SceneUse());AW_TravelKey(K_ESCAPE);assert(key_dest==key_game);
+ /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73, the town table's ride: the same rows under the pointer; a click on a row is Enter
+  * on it (row 2 goes nowhere in this fixture: the menu says so and stays, row 2 now its row), a click on Cancel closes */
+ assert(AW_SceneUse() && key_dest==key_menu && AW_TravelBoxUp());
+ menu_px=160;menu_py=61+3*18+9;lit_drawn[0]=0;assert(AW_TravelDraw() && !strcmp(lit_drawn,"  Vivec|"));
+ menu_px=300;lit_drawn[0]=0;assert(AW_TravelDraw() && !lit_drawn[0]);
+ menu_px=160;menu_py=61+18+9;assert(AW_TravelKey(K_MOUSE1) && key_dest==key_menu);
+ drawn[0]=0;assert(AW_TravelDraw() && strstr(drawn,"> Gnisis|") && strstr(drawn,"Destination not found."));
+ menu_py=61+4*18+9;assert(AW_TravelKey(K_MOUSE1) && key_dest==key_game && !AW_TravelBoxUp());
 #endif
  /* Teleport aliases share the checked scene path; no New Game/state reset. */
  travel_trace=target_trace=occluded=0;

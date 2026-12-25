@@ -1,0 +1,32 @@
+#% macro 1
+#% what: In Moril Manor's North Building: the straight walk on foot through the hall's opened door from one part of the path grid to the other, a fight on the way first, never a teleport
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local -115.2 546.5 -16.0 facing 0 tilt 0 object "the path grid's point 1"
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local -113.2 657.0 -16.0 facing 0 tilt 0 object "the path grid's point 2"
+#% expect: map rie2b2d725e9; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: leg 3 of the manorroad stage of quests/tribunal/gym_from_db_hideout_to_db_contract. The
+# North Building's two grid parts are not joined: point 1 (map local -115.2 546.5 -16.0) is the first part's nearest to
+# the second, point 2 (-113.2 657.0 -16.0) the second's nearest to the first, 110 map units apart, the hall's door
+# between them (seg_tr_hall_door opened it; its opened leaf stands about 18 units west of the line). So this leg is
+# the gridless straight walk (dbg goto point ... walk, no path: the walk's own straight route), not a teleport; a fight
+# on the way first, up to four tries. Not checked in play.
+echo ladder manorroad: leg 3 of 3, through the hall's opened door from the grid's point 1 to its point 2, a straight walk where no grid joins them
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -113 657 -16 walk
+waitfor line "goto: done" timeout 300
+end
+assert map rie2b2d725e9
+assert health > 0

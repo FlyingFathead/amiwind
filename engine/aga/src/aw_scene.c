@@ -76,6 +76,7 @@ int (*aw_can_talk)(edict_t *e);
  * whatever its state, and a stage door led into its room before its building stood. */
 int (*aw_scene_door_disabled)(unsigned reference);
 #include "amiwind_version.h"
+#include "aw_debuguse.h"
 
 /* CHIM rooms that need more Fast RAM than this start has (CHIM-ROOM-16MB-REFUSAL-48). The builder marks each
  * room map whose store set does not fit the 16 MB baseline's zone with "_chim_room_fast_mb" "32" in its
@@ -534,6 +535,24 @@ static void actor_aim_box(edict_t *e,model_t *m,float *mins,float *maxs) {
                          maxs[j]=fd->bboxmax.v[j]*md->scale[j]+md->scale_origin[j];}
     }
     actor_use_box(e,frames,mins,maxs,mins,maxs);
+}
+/* DBG-NPCLOOT-BODY-NOT-OPENED-76 (aw_fight.c, the automated body search): the middle of the box the use key's ray meets
+ * actor E in (actor_aim_box: a body by its lying box, its top AW_BODY_TOP over its floor; a person by his body; a
+ * creature as stored or in its own box), turned by E's angles as AW_NPCTargetReach turns its ray, in the world. 0, OUT
+ * untouched, when E is no actor with a model here. A few multiplies; nothing is kept. Declared here and by its caller,
+ * not in a header a CHIM stage keys. */
+int AW_SceneActorAimMiddle(edict_t *e,float *out);
+int AW_SceneActorAimMiddle(edict_t *e,float *out) {
+    model_t *m;int index,j;vec3_t mins,maxs,mid,forward,right,up;
+    if(!e || e->free || !out || !actor_edict(e))return 0;
+    index=(int)e->v.modelindex;
+    if(index<=0 || index>=MAX_MODELS || !(m=sv.models[index]) || m->type!=mod_alias)return 0;
+    actor_aim_box(e,m,mins,maxs);
+    for(j=0;j<3;j++)mid[j]=(mins[j]+maxs[j])*.5f;
+    AngleVectors(e->v.angles,forward,right,up);
+    /* the box's frame: x along FORWARD, y along -RIGHT, z along UP (AW_NPCTargetReach's ray turned into it) */
+    for(j=0;j<3;j++)out[j]=e->v.origin[j]+forward[j]*mid[0]-right[j]*mid[1]+up[j]*mid[2];
+    return 1;
 }
 /* PLAYER-MELEE-MISSES-LOW-CREATURE-73 (aw_actor_clip.h): the player's melee target in the exact hit mode (aw_combat.c
  * melee_target). The eye is the drawn one, DROP lower while sneaking (view.c sneak_drop lowers the camera and never the
@@ -1397,6 +1416,8 @@ static void load_scene(aw_scene_link_t *link,int immediate) {
         AW_SetNextLoadingDelay();
     }
     shroompicker_view=0;travel_rows_for=NULL;   /* edicts are reused by the next map: look the provider up again */
+    /* SAVE-ANCESTRY-75: the load of a debug teleport (dbg tp, dbg scene, dbg recall: tp_cmd) marks the save */
+    if(tp_cmd)AW_DebugUse(AW_DEBUG_USE_TELEPORT);
     load_from_capture(p,tp_cmd?AW_LOAD_TELEPORT:no_followers?AW_LOAD_SCRIPT:AW_LOAD_DOOR);
     next=*link;pending=1;started=Sys_FloatTime();AW_StreamTransitionBegin();
     {int last_game=place_of_last_game;place_of_last_game=0;
@@ -1686,6 +1707,52 @@ static edict_t *travel_target(void) {
     if(travel_town_ride(e))return e;   /* the town table's ride: a strider with no row of its own */
     return NULL;
 }
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel menu takes the pointer as the game's other windows do (the form of
+ * INVENTORY-ROW-NO-HOVER-73): the menus' own pointer (aw_menu.c, the one key_menu moves; never a second one) is drawn over
+ * the box, the row under it is lit in the original's over colour, and a left click on a row chooses it as Enter on that
+ * row does (OpenMW 0.51 mwgui/travelwindow.cpp: each destination a button, a click travels; mwinput/mousemanager.cpp
+ * 178-185: Menu Click on the press of a button). The maintainer asked for the status bars not to show behind the list:
+ * while the box is up aw_ui.c AW_UIHud paints the strip under the view and draws nothing on it, and aw_hud.c Sbar_Draw
+ * draws no names (both ask AW_TravelBoxUp). Declared here and by their callers: quakedef.h is keyed by the CHIM world
+ * stages. */
+int AW_MenuPointer(int *x,int *y);        /* aw_menu.c: where the menus' pointer is (1: shown since its last move) */
+void AW_MenuPointerPlace(int x,int y);    /* aw_menu.c: the menus' pointer put there */
+void AW_WorldUIPointer(int *x,int *y);    /* aw_worldui.c: where the world windows' pointer is (the conversation's) */
+int AW_UIClickSound(void);                /* aw_ui.c: the menus' click sound on (UI-CLICK-SOUND-TOGGLE-73) */
+int AW_TravelBoxUp(void);
+void AW_TravelHoverReport(void);
+/* 1 while the travel box is drawn (AW_TravelDraw below: open, in the menu, its route known, no refused room's screen) */
+int AW_TravelBoxUp(void){
+    return travel_open && !room_refused && key_dest==key_menu && (travel_services || AW_Town(travel_town));
+}
+/* row I's rectangle, the one rule the box's drawing and its click both use: UI style 2 framed rows of 18 from y 61, style
+ * 1 rows of 17 from y 63, each 240 wide from x 40 */
+static void travel_row_rect(int i,int *x,int *y,int *w,int *h){
+    *x=40;*w=240;
+    if(AW_UIMode()==2){*y=61+i*18;*h=18;}else{*y=63+i*17;*h=17;}
+}
+/* the row under the menus' pointer, found with the SAME rectangles the box draws, so the row that lights up is the row a
+ * click picks; -1 when none, WHY says why (no box up, or the pointer beside the rows) */
+static int travel_hover(const char **why){
+    int i,x,y,w,h,px,py;
+    if(why)*why="no travel menu open";
+    if(!AW_TravelBoxUp())return -1;
+    AW_MenuPointer(&px,&py);
+    for(i=0;i<travel_count;i++){
+        travel_row_rect(i,&x,&y,&w,&h);
+        if(px>=x && px<x+w && py>=y && py<y+h){if(why)*why=NULL;return i;}
+    }
+    if(why)*why="the pointer is beside the rows";
+    return -1;
+}
+/* the original's hover colour for text (Morrowind.ini [FontColor] color_normal_over 223,201,159; OpenMW's SandTextButton
+ * highlighted), stepped toward white until it is another palette entry than the row's own gold (the rule of aw_worldui.c
+ * inventory_lit, DIALOGUE-HOVER-COLOURS-MISSING-73), so the lit row shows on the screen */
+static int travel_lit(int below,int r,int g,int b){
+    int t,c=AW_UIColor(r,g,b);
+    for(t=1;c==below && t<=4;t++)c=AW_UIColor(r+(255-r)*t/4,g+(255-g)*t/4,b+(255-b)*t/4);
+    return c;
+}
 static int travel_built(const char *map,void *ctx) {(void)ctx;return map_valid(map) && AW_SceneTargetBuilt(map);}
 static int travel_use(void) {
     edict_t *e=travel_target();int i;float local[3],source[3],*player=NULL;
@@ -1722,6 +1789,9 @@ static int travel_use(void) {
         }
         travel_services=1;travel_count=travel_rows.count+1;
     }
+    /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: one pointer: the menus' pointer starts where the world windows' was (the
+     * conversation's Travel row the player clicked), not where a menu last left it */
+    {int x,y;AW_WorldUIPointer(&x,&y);AW_MenuPointerPlace(x,y);}
     travel_open=1;travel_choice=0;travel_message=NULL;
     key_dest=key_menu;IN_AWClearButtons();return 1;
 }
@@ -1781,6 +1851,15 @@ int AW_TravelKey(int key) {
     }
     if(!travel_open)return 0;
     if(!sv.active || key_dest!=key_menu){travel_open=0;return 0;}
+    /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: a left click on a row chooses it, as Enter on that row (a ride, or Cancel);
+     * beside the rows it does nothing (the box holds the click). A row is a button: Menu Click on its press, while the
+     * menus' click sound is on. */
+    if(key==K_MOUSE1){
+        int row=travel_hover(NULL);
+        if(row<0)return 1;
+        if(aw_worldui_sound && AW_UIClickSound())(void)aw_worldui_sound("Menu Click");
+        travel_choice=row;travel_message=NULL;key=K_ENTER;
+    }
     if(key==K_ESCAPE || (key==K_ENTER && travel_choice==travel_count-1)){
         travel_open=0;key_dest=key_game;IN_AWClearButtons();return 1;
     }
@@ -1797,10 +1876,13 @@ int AW_TravelKey(int key) {
     return 1;
 }
 int AW_TravelDraw(void) {
-    int i;char line[96];const aw_town_t *town=AW_Town(travel_town),*home;
+    int i,x,y,w,h,hover,over=-1;char line[96];const aw_town_t *town=AW_Town(travel_town),*home;
     if(room_refused && key_dest==key_menu){AW_UIRoomRefused(refused_text,ROOM_REFUSED_SECOND);return 1;}
     if(!travel_open || key_dest!=key_menu || (!town && !travel_services))return 0;
     home=travel_services?NULL:AW_Town(AW_TownFind(town->travel_target));
+    /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the row under the pointer in the over colour (the keys' row keeps its mark) */
+    hover=travel_hover(NULL);
+    if(hover>=0)over=travel_lit(AW_UIColor(223,199,144),223,201,159);
     AW_UIBox(18,18,284,170);AW_UISmallBegin();
     if(travel_services)sprintf(line,"Travel: %.60s",travel_rows_for?pr_strings+travel_rows_for->v.netname:"");
     else sprintf(line,"Silt Strider: %.60s",town->travel_npc);
@@ -1814,12 +1896,12 @@ int AW_TravelDraw(void) {
                 (long)travel_price[i]);
             else sprintf(line,"%sCancel",i==travel_choice?"> ":"  ");
         }else sprintf(line,"%s%.60s",i==travel_choice?"> ":"  ",travel_return?(i?"Cancel":home?home->title:"?"):travel_names[i]);
+        travel_row_rect(i,&x,&y,&w,&h);
         if(AW_UIMode()==2){
-            int y=61+i*18;
-            AW_UIBox(40,y,240,18);
-            if(i==travel_choice)AW_UIFill(43,y+3,234,12,AW_UIColor(54,47,32));
-            AW_UITextBox(44,y,232,18,line,-1);
-        }else AW_UITextBox(40,63+i*17,240,17,line,-1);
+            AW_UIBox(x,y,w,h);
+            if(i==travel_choice)AW_UIFill(x+3,y+3,w-6,12,AW_UIColor(54,47,32));
+            AW_UITextBox(x+4,y,w-8,h,line,i==hover?over:-1);
+        }else AW_UITextBox(x,y,w,h,line,i==hover?over:-1);
     }
     AW_UITextBox(26,153,268,16,travel_message?travel_message:"Arrows: select  Enter: choose",-1);
     AW_UITextBox(26,170,268,14,"Esc: cancel",-1);
@@ -1838,6 +1920,14 @@ static const char *travel_label(int i) {
     if(!travel_return)return travel_names[i];
     home=town?AW_Town(AW_TownFind(town->travel_target)):NULL;
     return home?home->title:"?";
+}
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: dbg pointer over the travel box (aw_dialwin.c pointer_report): the row under the
+ * pointer, numbered as dbg travel numbers them, with its rectangle (x y w h, the screen's 320 x 200), or why none */
+void AW_TravelHoverReport(void){
+    const char *why;int row=travel_hover(&why),x,y,w,h;
+    if(row<0){Con_Printf("Travel hover: none (%s)\n",why);return;}
+    travel_row_rect(row,&x,&y,&w,&h);
+    Con_Printf("Travel hover: row %d \"%s\" (%d %d %d %d)\n",row+1,travel_label(row),x,y,w,h);
 }
 static void travel_press(int key) {Key_Event(key,true);Key_Event(key,false);}
 static void travel_command(void) {
@@ -2980,6 +3070,7 @@ static void scene_command(void) {
                     AW_SaveReset();svs.clients[0].edict->v.health=aw_character.current[0];
                     svs.clients[0].edict->v.movetype=MOVETYPE_WALK;noclip_anglehack=false;
                     Con_Printf("Created Hors: Nord, Barbarian, The Steed; after Census.\n");
+                    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark, after the reset */
                 }
                 load_scene(&r,1);
             }
@@ -3041,6 +3132,9 @@ static void hors_census(int at_centre) {
     if(aw_game_reset)aw_game_reset(1);   /* bound at start-up (aw_loadfail.c); NULL only in the host fixtures */
     else AW_SaveReset();
     if(!AW_CharacterHorsCensus()){Con_Printf("Hors preset: character catalogue unavailable.\n");return;}
+    /* SAVE-ANCESTRY-75: after New Game's reset, the debug-use mark of a preset character, its scripted story and
+     * its place */
+    AW_DebugUse(AW_DEBUG_USE_STATS);AW_DebugUse(AW_DEBUG_USE_QUEST);AW_DebugUse(AW_DEBUG_USE_TELEPORT);
     scripts=AW_MwscriptAfterCensus();
     door_ready=0;door_close=0;
     svs.clients[0].edict->v.health=aw_character.current[0];
@@ -3114,6 +3208,9 @@ static void nerevarine_start(aw_scene_link_t *door) {
     census=AW_MwscriptAfterCensus();
     endgame=AW_MwscriptEndgameStart();
     sheet=AW_LevelupEndgame(ENDGAME_LEVEL);
+    /* SAVE-ANCESTRY-75: after New Game's reset, the debug-use mark of the endgame preset */
+    AW_DebugUse(AW_DEBUG_USE_STATS);AW_DebugUse(AW_DEBUG_USE_QUEST);AW_DebugUse(AW_DEBUG_USE_ITEMS);
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);
     door_ready=0;door_close=0;
     svs.clients[0].edict->v.health=aw_character.current[0];
     svs.clients[0].edict->v.movetype=MOVETYPE_WALK;noclip_anglehack=false;
@@ -3225,6 +3322,7 @@ static void shroompicker_command(void) {
         Con_Printf("Mushroom test teleport unavailable; start unrestricted play first.\n");return;
     }
     next.yaw=spot.yaw;shroompicker_pitch=spot.pitch;shroompicker_yaw=spot.yaw;shroompicker_view=1;
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
     {char pick[24];   /* PROMPT-KEYS-BOUND-75: the bound use key */
      Con_Printf("Mushroom spot %ld: %s [%s]. Aim and %s.\n",(long)slot,spot.label,
         spot.verified?"playtested":"source checked; native unverified",use_line("Pick",pick,sizeof(pick)));}

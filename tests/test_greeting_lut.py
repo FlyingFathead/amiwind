@@ -274,14 +274,63 @@ class LibraryAndImageStep(unittest.TestCase):
             data = Path(tmp) / 'Data Files'
             data.mkdir()
             (data / 'Morrowind.esm').write_bytes(raw)
+            # an add-on that sets the greeting multiplier: the header takes its value, the last master's
+            # (MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68)
+            (data / 'Tribunal.esm').write_bytes(esm([greet_gmst(5)]))
             report = G.image_step(data, Path(tmp) / 'id1', Path(tmp) / 'out')
             table = G.read((Path(tmp) / 'id1' / G.NAME).read_bytes())
             self.assertTrue((Path(tmp) / 'out' / 'npc-voice-table.json').is_file())
+        self.assertEqual(table['multiplier'], 5)
         self.assertEqual(sorted(table['npcs']), sorted(NPCS))
         self.assertEqual(report['npcs'], len(NPCS))
         self.assertFalse(report['reused'])
         # no sound sources in this folder: every named voice is listed as missing (the engine stays quiet)
         self.assertIn('vo/d/m/hlo_dm.mp3', report['missing_sources'])
+
+    # MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: the engine works out an actor's greeting distance from its Hello as it is now
+    # (OpenMW 0.53 mwmechanics/actors.cpp updateGreetingState 527-528: Hello times iGreetDistanceMultiplier), so a
+    # SetHello or ModHello reaches it. The header carries the masters' multiplier at the u16 that was 0 (offset 66),
+    # read from their GMST records, never typed in the builder.
+    def test_the_header_carries_the_masters_greeting_multiplier(self):
+        raw, report = G.build(kinds(), TOPICS)
+        self.assertEqual(G.read(raw)['multiplier'], 6)
+        self.assertEqual(struct.unpack_from('>H', raw, 66)[0], 6)
+        self.assertEqual(report['greet_multiplier'], 6)
+        k = kinds()
+        k['GMST']['igreetdistancemultiplier'] = greet_gmst(9)[1]
+        self.assertEqual(G.read(G.build(k, TOPICS)[0])['multiplier'], 9)      # Morrowind.esm's own value
+
+    def test_no_master_sets_it_the_games_default(self):
+        # the Construction Set's default (OpenMW apps/opencs/model/world/defaultgmsts.cpp 1929: 6)
+        k = kinds()
+        del k['GMST']['igreetdistancemultiplier']
+        self.assertEqual(G.greet_multiplier(k), 6)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(G.greet_multiplier(k, Path(tmp)), 6)              # a data folder without add-ons
+        self.assertEqual(G.read(G.build(k, TOPICS)[0])['multiplier'], 6)
+
+    def test_the_last_master_that_sets_it_wins(self):
+        # the masters in the game's load order, Morrowind.esm, Tribunal.esm, Bloodmoon.esm: the last record of the id
+        # is the one the game keeps
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            (data / 'Tribunal.esm').write_bytes(esm([greet_gmst(5)]))
+            self.assertEqual(G.greet_multiplier(kinds(), data), 5)
+            (data / 'Bloodmoon.esm').write_bytes(esm([greet_gmst(7)]))
+            self.assertEqual(G.greet_multiplier(kinds(), data), 7)
+            # an add-on with other settings only changes nothing
+            (data / 'Bloodmoon.esm').write_bytes(esm([('GMST', [('NAME', 'fGreetDistanceReset'),
+                                                                ('FLTV', struct.pack('<f', 512.))])]))
+            self.assertEqual(G.greet_multiplier(kinds(), data), 5)
+            # the value is kept to the header's 16 bits
+            (data / 'Bloodmoon.esm').write_bytes(esm([greet_gmst(-1)]))
+            with self.assertRaises(ValueError):
+                G.greet_multiplier(kinds(), data)
+
+
+def greet_gmst(value):
+    """An iGreetDistanceMultiplier GMST record of VALUE, as esm() takes it."""
+    return ('GMST', [('NAME', 'iGreetDistanceMultiplier'), ('INTV', struct.pack('<i', value))])
 
 
 def esm(records):
@@ -558,6 +607,8 @@ class NativeVoiceTable(unittest.TestCase):
         lines.append('expand\tmage\tEdwinna\tI am %Name, a %Class of the %Faction (%Rank), %PCName. 10%\t'
                      'I am Edwinna, a Mage of the Mages Guild (Journeyman), %PCName. 10%')
         lines.append('expand\tdunmer_m\tDral\t%name of %CELL in %Faction\tDral of  in ')
+        # the header's greeting multiplier and a Hello in Quake units (MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68)
+        lines.append('mult\t%d' % t['multiplier'])
         # the sound table: every creature row by its id (any case) and its eight moments, every named slot and its path
         for row, (ident, sounds) in enumerate(t['creatures']):
             lines.append('creature\t%s\t%d\t%s' % (ident.upper(), row,
@@ -576,8 +627,10 @@ class NativeVoiceTable(unittest.TestCase):
         self.assertIn('%d checks' % len(lines), self.run_check('pure', str(Path(self.tmp.name) / G.NAME), str(path)))
 
     def test_engine_glue_greet_trigger(self):
+        # the idle line every NPC of the fixture has (the glue's live Hello checks, MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68)
         present = [voice_pool_name(s)[6:22] for s in ('vo\\d\\m\\hlo_dm.mp3', 'vo\\b\\m\\hlo_bm.mp3',
-                                                      'vo\\d\\m\\atk_dm.mp3', 'vo\\b\\f\\grt_mage.mp3')]
+                                                      'vo\\d\\m\\atk_dm.mp3', 'vo\\b\\f\\grt_mage.mp3',
+                                                      'vo\\misc\\hum.mp3')]
         t = self.t
         row = dict((i.casefold(), r) for i, r in t['creatures'])['rat']
         moan = row[G.SNDG_MOMENTS.index('MOAN')]

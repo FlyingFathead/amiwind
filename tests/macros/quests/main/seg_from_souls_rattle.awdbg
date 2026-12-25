@@ -23,6 +23,7 @@ dbg logtofile r22-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map ria8bd10187b
 assert journal A1_1_FindSpymaster = 18
 assert journal A2_1_MeetSulMatuul = 60

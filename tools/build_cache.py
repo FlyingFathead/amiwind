@@ -546,7 +546,36 @@ ENTRY_ENGINE_READ = True
 # nested_keys, in their order. Each is a SourceIndex option whose default (None) is the rule, except in an index of an
 # earlier key form (unit form 1, an earlier value of those three, or an earlier rule of this list given False), which
 # reads it as the keys of that form did: so the forms written before a rule keep the digests they had.
-LATER_UNIT_KEY_RULES = ('entry_engine', 'entry_labels', 'chim_package_label')
+LATER_UNIT_KEY_RULES = ('entry_engine', 'entry_labels', 'chim_package_label', 'constant_tables')
+# Constant-named tables (RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76, UNIT-KEY-WHOLE-FILE-63): a data table that its module
+# names in one top-level constant, `NAME = <a path built from literals>`, and reads only in functions that name that
+# constant. The constant is import-time code ('<top>'), so every reach that imports the module named the table and its
+# key counted the file's bytes, though building the path reads nothing. The room roof table
+# (config/collision-room-roof.json, read only by prepare_area.room_roof_meshes for interior_visual_profile, which the room
+# converters run) re-keyed every resident (prepare_area.build_resident and publish_resident) when the v0.0.76-dev4 line
+# listed nine meshes in it (b8e782474, 735c35fbb), though no resident bake runs a function that reads it. A unit key
+# (forms 1 and 2, SourceIndex constant_tables) whose reach holds the module and nothing that can read the table counts
+# the table as the fixed value below instead of its bytes (constant_table_left): its rows then re-key no such unit, and
+# every unit stored while the table had those bytes keeps its key. The rule holds only while nothing in the reach can
+# read the table: the constant is the module's only binding of that name and only builds a path (_path_only: no call
+# but a path builder and resolve() or absolute(), no read), no other import-time statement of the module names the
+# table, and no reached unit names the constant (a reader, a default value other than a bare NAME, a from-import,
+# module.NAME), names the file or a folder or pattern that holds it, reads the module whole (globals() in it, a star
+# import, the module used as a value, getattr() on it) or imports it by a computed name. A broken module or an
+# uncertain reach keeps the bytes, and so does every stage key (form 3: the stages that convert rooms do read the
+# table). Explicit list, tested (tests/test_constant_named_tables.py).
+# 'recorded': the SHA-256 of the table's bytes as git blob 0bbb2dc545, its text from v0.0.48 (e2ed59d42) to the
+# v0.0.76-dev3 line, unchanged at 39af4b348 (v0.0.76-dev3), ecf193dd5e (the reduction memo's key rows) and cad533837
+# (the v0.0.76-dev3 kit) and first changed by b8e782474. It is fixed, never moved with the file: every resident key
+# recorded so far counted the table by it (the dev3 line's 20e0249463c7, the v0.0.76-dev2 build's f03dbaa9f39c, the
+# v0.0.73-dev6 builds' b31fe106d276, and the reduction memo's b9dfc21985b7, whose unit_store LEGACY_SOURCES row finds
+# them), and a key whose reach cannot read the table must not move when its rows change.
+CONSTANT_NAMED_TABLES = {
+    'config/collision-room-roof.json': {
+        'module': 'tools/prepare_area.py', 'constant': 'ROOM_ROOF_TABLE',
+        'recorded': 'a3fa7b30f1d81b67be5311608f8ec397798a6cc36226e8a4a4d1446d9d441f1c',
+    },
+}
 # What makes a module able to run a file or load code by name: a module holding any of them may run a script whose path
 # it names, so that naming is no label (entry_table_left).
 RUNNING_MODULES = frozenset({'subprocess', 'runpy', 'multiprocessing', 'concurrent', 'pty', 'code', 'ctypes'})
@@ -2059,7 +2088,43 @@ _ROW_KEYED_LOOKUP_PAIRS = {
           'units4:df132c689e9958b9ba893511e6fedb5497521c4d3cb7b266ad33b6f575b182aa'), ('chim-room-batches',)),
     ),
 }
-for _path, _rows in list(_ENTRY_KEYED_LOOKUP_PAIRS.items()) + list(_ROW_KEYED_LOOKUP_PAIRS.items()):
+# And on the v0.0.76-dev3 line (RESIDENT-BAKE-VIVEC-COST-59): npc_seams.simplify_body keeps each body reduction for the
+# rest of the process. Of tools/npc_seams.py the import-time code, simplify_body and three new units changed (their text
+# digests are written beside the LEGACY_SOURCES rows of tools/unit_store.py and pinned in tests/test_npc_seams.py);
+# every stage below reaches simplify_body, whose result is mold_shell.quadric_simplify's own for the same inputs, handed
+# out as a copy. In each unit cache the change re-keys (creature-model, npc-appearance, npc-scene-actor, resident-bake,
+# arena-fighter, guard-torch-skip) units compared one by one against 39af4b348 (v0.0.76-dev3), units that take the seam
+# fallbacks among them and, in the caches whose bakes take them, units that take the dev1 body rules, were byte for byte
+# the same (the table is the message of the commit that added these pairs: git log -S <a value below>
+# tools/build_cache.py). Of tools/unit_store.py only LEGACY_SOURCES changed, by the six rows of those caches, each
+# looking up every key 39af4b348 looks up: actor-library and actor-methods open the creature and NPC appearance caches,
+# area, balmora-interiors, chim-room-batches and chim-rooms-vivec_city the resident cache, and a unit any of them takes
+# from its cache is one a fresh bake of this line makes. character, hand-catalog, hands, intro and item-models open none
+# of the six and bake through simplify_body itself. Each pair is the v0.0.76-dev2 run's recorded value (84e7854) and
+# this checkout's, measured in the container from the run's recorded stage sources and this checkout's stage sources;
+# build_cache.predict of that run then keeps the same 39 stages as 39af4b348 (tests/test_npc_seams.py
+# PredictKeepsWhatTheCodeBeforeKept). A further edit of either file keys the stages as before.
+_REDUCTION_MEMO_PAIRS = {
+    'tools/npc_seams.py': (
+        (('units4:038ac5ca3738d982636e75074032104d24825bfc29b23a3998a7edf9a4f40b64',
+          'units4:314ff072ead01d56398aec3e2ffbf7d37e381260b5d9692f9c721d9834f02e32'),
+         ('character', 'hand-catalog', 'hands', 'intro', 'item-models')),
+        (('units4:6726f127d9e43c2414d97c20ef763f646bb91df8655c2e9c369fac0106862526',
+          'units4:abbd4f99125328610c018999b177bef217f77ca3856df7d88cafa485b86cfdc0'),
+         ('actor-library', 'actor-methods', 'area', 'balmora-interiors', 'chim-room-batches',
+          'chim-rooms-vivec_city')),
+    ),
+    'tools/unit_store.py': (
+        (('units4:49afb80b44565fcff033079f9a792207fc9a591f4ac0087310b862068438f2e8',
+          'units4:cf9a40245ba3e32d3d05c88f14d03b6f47f38d5e168c8b777615d2620a8e95d0'),
+         ('area', 'balmora-interiors', 'chim-room-batches', 'chim-rooms-vivec_city')),
+        (('units4:772229a9f6d47caa053082b867433384132fb67ef250a17a470786bf90b8517a',
+          'units4:c9e8781a595b085dd3f69d7e2fff6a4b37940735fbaebd350017751220c4c1e9'),
+         ('actor-library', 'actor-methods')),
+    ),
+}
+for _path, _rows in (list(_ENTRY_KEYED_LOOKUP_PAIRS.items()) + list(_ROW_KEYED_LOOKUP_PAIRS.items())
+                     + list(_REDUCTION_MEMO_PAIRS.items())):
     for _pair, _stages in _rows:
         for _stage in _stages:
             _files = PROVEN_EQUAL_SOURCES.setdefault(_stage, {})
@@ -2595,7 +2660,7 @@ class SourceIndex:
 
     def __init__(self, root=ROOT, scope=DEFAULT_SCOPE, top_format=1, chim_label_keys=False, narrow_headers=None,
                  engine_facts=None, content_keyed=True, entry_tables=True, nested_keys=True,
-                 entry_engine=None, entry_labels=None, chim_package_label=None):
+                 entry_engine=None, entry_labels=None, chim_package_label=None, constant_tables=None):
         if scope not in SCOPES:
             raise ValueError(f'fingerprint scope must be one of {", ".join(SCOPES)}')
         if top_format not in TOP_FORMATS:
@@ -2668,6 +2733,14 @@ class SourceIndex:
         # (OLDER_UNIT_KEY_FORMS; chim_label_as_recorded for stage records). None: the rule, or False in an index of an
         # earlier key form (LATER_UNIT_KEY_RULES).
         self.chim_package_label = (not earlier) if chim_package_label is None else chim_package_label
+        earlier = earlier or self.chim_package_label is False
+        # True: a unit key of one function's reach (forms 1 and 2) counts a table of CONSTANT_NAMED_TABLES that nothing
+        # in the reach can read as its fixed value (constant_table_left); False: the earlier form, its bytes wherever
+        # the reach names it (OLDER_UNIT_KEY_FORMS). None: the rule, or False in an index of an earlier key form
+        # (LATER_UNIT_KEY_RULES). Stage keys (form 3) count its bytes either way.
+        self.constant_tables = (not earlier) if constant_tables is None else constant_tables
+        # {(module, constant): (its import-time facts without the constant, the constant's own facts) or None}
+        self._constant_split = {}
         # {(repository path, function): the stop of NESTED_KEY_CODE that holds for that entry} (nested_key_stop)
         self._nested_stop = {}
         # {script: the tables its key leaves out} (_left_tables)
@@ -3661,7 +3734,8 @@ class SourceIndex:
                                           engine_facts=self.engine_facts, content_keyed=self.content_keyed,
                                           entry_tables=self.entry_tables, nested_keys=self.nested_keys,
                                           entry_engine=self.entry_engine, entry_labels=self.entry_labels,
-                                          chim_package_label=self.chim_package_label)
+                                          chim_package_label=self.chim_package_label,
+                                          constant_tables=self.constant_tables)
             self._companion._files = self.files       # the same checkout: its file hashes once
             if self._selections is not None:
                 self._companion._selections = {}      # the pre-flight's memo for both forms
@@ -3921,6 +3995,148 @@ class SourceIndex:
                     return keeps(where + " names the reader's file")
         return True
 
+    def constant_tables_left(self, python, data, units):
+        """{table of CONSTANT_NAMED_TABLES: its fixed value} for the tables a unit key of the reach PYTHON, DATA and
+        {python file: reached UNITS} (entry_units, certain) counts as that value (constant_table_left); empty in a stage
+        key, in the earlier form (constant_tables False) and outside scope 'units'."""
+        if not self.constant_tables or self.stage_form or self.scope != 'units':
+            return {}
+        return {table: rule['recorded'] for table, rule in CONSTANT_NAMED_TABLES.items()
+                if table in data and self.constant_table_left(table, python, data, units)}
+
+    def constant_table_left(self, table, python, data, units, why=None):
+        """True when nothing in the reach PYTHON, DATA, UNITS can read TABLE (CONSTANT_NAMED_TABLES): its module names it
+        only in its constant, which only builds the path, and no reached unit names that constant or the table, reads
+        the module whole or imports it by name. Fails closed: anything the text does not show keeps the table's bytes.
+        WHY (a list): gets the reason the table keeps them, when it does."""
+        why = [] if why is None else why
+
+        def keeps(reason):
+            why.append(reason)
+            return False
+        rule = CONSTANT_NAMED_TABLES[table]
+        module, constant = rule['module'], rule['constant']
+        stem = module.rsplit('/', 1)[-1][:-3]
+        if table not in data:
+            return keeps('the reach does not name the table')
+        if module not in self.files or module not in python:
+            return keeps('the reach names the table but does not hold %s' % module)
+        if self._module_symbols(module).get('broken'):
+            return keeps('%s does not parse' % module)
+        split = self.constant_split(module, constant)
+        if split is None:
+            return keeps('%s binds %s otherwise than once, at its top level, as a path it only builds' % (module, constant))
+        rest, binding = split
+        if table not in self._match_data(binding['constants'], binding['paths']):
+            return keeps('%s of %s does not name the table' % (constant, module))
+        # the module's own import-time unit as the key reads it: every name in it that names the table is one of the
+        # constant's statement (so a statement the split leaves out still keeps the bytes)
+        top = self._module_symbols(module)['units'].get('<top>') or {}
+        for kind in ('constants', 'paths'):
+            def naming(items, kind=kind):
+                return [repr(item) for item in items or () if table in (
+                    self._match_data([item], [], context=data) if kind == 'constants'
+                    else self._match_data([], [item], context=data))]
+            own = naming(binding.get(kind))
+            for item in naming(top.get(kind)):
+                if item not in own:
+                    return keeps('%s <top> names the table outside %s' % (module, constant))
+                own.remove(item)
+        for path in sorted(set(python) | {path for path in data if path.endswith('.py')}):
+            if path not in self.files:
+                continue
+            symbols = self._module_symbols(path)
+            if symbols.get('broken'):
+                return keeps('%s does not parse' % path)
+            whole = path in data or not units.get(path)
+            for unit in sorted(symbols['units'] if whole else units[path]):
+                facts = symbols['units'].get(unit)
+                if facts is None:
+                    continue
+                where = '%s %s' % (path, unit)
+                if path == module and unit == '<top>':
+                    # the import-time code without the constant's own statement and a reader's bare default
+                    facts = rest
+                    named = self._match_data(facts.get('constants') or (), facts.get('paths') or (), context=data)
+                else:
+                    named = self._unit_names_data(path, unit, facts, context=data)
+                if table in named:
+                    return keeps(where + ' names the table, or a folder or pattern that holds it')
+                if path == module and (facts.get('globals') or unit == '<top>' and top.get('globals')):
+                    return keeps(where + ' reads its module whole')
+                if _unit_names_unit(symbols, facts, path, module, constant) or path == module and any(
+                        name == constant for name, _ in facts.get('attributes') or ()):
+                    return keeps(where + ' names %s, or uses %s as a value' % (constant, stem))
+                folder = path.rsplit('/', 1)[0] if '/' in path else ''
+                for name, level, names in facts.get('imports') or ():
+                    if constant not in (names or ()) and '*' not in (names or ()):
+                        continue
+                    base = None
+                    if level:
+                        base = folder
+                        for _ in range(level - 1):
+                            base = base.rsplit('/', 1)[0] if '/' in base else ''
+                    if module in self._module_files(name, base) or name.split('.')[-1] == stem:
+                        return keeps(where + ' imports %s from %s' % (constant, stem))
+                both = (facts, top) if path == module and unit == '<top>' else (facts,)
+                if any(module in self._module_files(name, None) or name.split('.')[-1] == stem
+                       for each in both for name, _ in each.get('star') or ()):
+                    return keeps(where + ' imports every name of %s' % stem)
+                if any(module in self._module_files(name, None) or name.split('.')[-1] == stem
+                       for each in both for name in each.get('dynamic_imports') or ()):
+                    return keeps(where + ' imports %s by name' % stem)
+        return True
+
+    def constant_split(self, module, constant):
+        """(the facts of MODULE's import-time code without the one statement that binds CONSTANT and without CONSTANT
+        given bare as a function's default value, that statement's own facts), as module_symbols makes '<top>' in this
+        index's form, or None when CONSTANT is not bound exactly once in MODULE, by a top-level `CONSTANT = <path>` that
+        only builds a path (_path_only), or MODULE does not parse (CONSTANT_NAMED_TABLES). A reader's bare default
+        is read when that function runs: the function's own unit names CONSTANT, so reaching it keeps the table."""
+        key = (module, constant)
+        if key in self._constant_split:
+            return self._constant_split[key]
+        found = None
+        raw = (self.root / module).read_text(encoding='utf-8', errors='replace')
+        text = strip_provenance(raw)
+        if len(self.symbol_key(module, raw)) > 3:
+            text = strip_switches(module, text)
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            tree = None
+        if tree is not None and not self.split and _bindings_of(tree, constant) == 1:
+            refined = self.scope == 'units'
+            docstrings = _docstring_ids(tree)
+            constants = module_constants(tree) if refined else {}
+            tables = lazy_tables(tree)
+            rest, moved, statement = [], set(), None
+            for node in tree.body:
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.decorator_list:
+                    for default in [*node.args.defaults, *(d for d in node.args.kw_defaults if d is not None)]:
+                        if isinstance(default, ast.Name) and default.id == constant:
+                            continue
+                        rest.append(default)
+                        if refined and path_value(default):
+                            moved.add(id(default))    # read when its function runs (module_symbols path_defaults)
+                elif id(node) in tables:
+                    continue                          # a literal table: its own unit (lazy_tables)
+                elif isinstance(node, ast.If) and _is_main_guard(node.test):
+                    rest.extend(node.orelse)
+                elif isinstance(node, ast.Assign) and len(node.targets) == 1 \
+                        and isinstance(node.targets[0], ast.Name) and node.targets[0].id == constant:
+                    statement = node
+                else:
+                    rest.append(node)
+            if statement is not None and _path_only(statement.value):
+                facts = _unit_facts(rest, docstrings, constants, refined)
+                if moved:
+                    kept = _unit_facts([node for node in rest if id(node) not in moved], docstrings, constants, refined)
+                    facts['paths'], facts['constants'] = kept['paths'], kept['constants']
+                found = (facts, _unit_facts([statement], docstrings, constants, refined))
+        self._constant_split[key] = found
+        return found
+
     def row_flow(self, start, function, python, data, units):
         """{table of ROW_TABLES: the reason it stays in the key of START's FUNCTION (None: START run as a script) with
         the reach PYTHON, DATA, UNITS, or None when it leaves} (_RowFlow), once per reach."""
@@ -3965,10 +4181,16 @@ class SourceIndex:
         # so does a table no reached unit reads, or only the rows the unit's inputs carry (ENTRY_KEYED_TABLES)
         left = self.entry_keyed(script, function, python, data, units) if self.scope == 'units' else set()
         carried = (self.row_carried(script, function, python, data, units) | left) if self.scope == 'units' else set()
+        # a table its module names in a constant that nothing in the reach can read counts as its fixed value
+        # (CONSTANT_NAMED_TABLES)
+        constant = self.constant_tables_left(python, data, units) if self.scope == 'units' else {}
         units = units if self.scope == 'units' else None
         selected = self.recorded_tables(left)
         for path in python | data:
             if path not in files or path in exclude or path in carried:
+                continue
+            if path in constant:
+                selected[path] = constant[path]
                 continue
             fixed = content_keyed_value(path, self.content_keyed)
             if fixed is not None:
@@ -4619,6 +4841,50 @@ def path_value(node):
             return function in PATH_BUILDERS and all(part(argument) for argument in item.args)
         return False
     return built(node)
+
+
+def _path_only(node):
+    """True for an expression that only builds a path and reads nothing (CONSTANT_NAMED_TABLES): string literals and
+    names, attributes of them (__file__, ROOT, .parent, .parents), an integer subscript of one (.parents[1]), `/`
+    between them, a call of a path builder (PATH_BUILDERS) with such arguments, and resolve() or absolute() with none."""
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, str)
+    if isinstance(node, ast.Name):
+        return True
+    if isinstance(node, ast.Attribute):
+        return _path_only(node.value)
+    if isinstance(node, ast.Subscript):
+        return isinstance(node.slice, ast.Constant) and type(node.slice.value) is int and _path_only(node.value)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        return _path_only(node.left) and _path_only(node.right)
+    if isinstance(node, ast.Call) and not node.keywords:
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ('resolve', 'absolute'):
+            return not node.args and _path_only(node.func.value)
+        function = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
+        return function in PATH_BUILDERS and bool(node.args) and all(_path_only(argument) for argument in node.args)
+    return False
+
+
+def _bindings_of(tree, name):
+    """How many times the module TREE binds NAME anywhere: assignments and deletions, function and class names and
+    parameters, imports, `global` and `nonlocal`, exception names (CONSTANT_NAMED_TABLES needs exactly one)."""
+    count = 0
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)) and node.id == name:
+            count += 1
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == name:
+            count += 1
+        elif isinstance(node, ast.arg) and node.arg == name:
+            count += 1
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            count += sum(1 for alias in node.names if (alias.asname or alias.name.split('.')[0]) == name)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)) and name in node.names:
+            count += 1
+        elif isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name == name:
+            count += 1
+        elif isinstance(node, ast.MatchMapping) and node.rest == name:
+            count += 1
+    return count
 
 
 def module_symbols(tree, text=None, refined=False, split=False):
@@ -5620,7 +5886,32 @@ def _install():
     # and read (Recorder.used_record): a listing can see a new file, a process the trace does not follow can
     # read anything.
     os.write(handle, b'#v2\\n')
+    # Run-folder reads ('+' lines, BUILD-CUTOFF-WHOLE-ANCESTOR-51): every run-folder file the stage's Python processes
+    # open for reading or take whole by a hard link or a rename (a path through a symbolic link: its target too), and
+    # every run folder they list ('+' + folder + '/'). The marker says this trace lists them, so a stage's record can
+    # name what it read of the run folder (run_reads_record): an earlier stage whose outputs differ passes it over only
+    # when a file it read, listed, wrote or made is among the different ones.
+    if run is not None:
+        os.write(handle, b'#runreads1\\n')
     hook_folder = os.path.dirname(os.path.abspath(__file__))
+
+    def run_read(path, folder=False):
+        try:
+            if isinstance(path, bytes):
+                path = os.fsdecode(path)
+            path = os.path.abspath(path)
+            places = [path]
+            real = os.path.realpath(path)
+            if real != path:
+                places.append(real)
+            for place in places:
+                if (place + '/').startswith(run):
+                    line = '+' + (place + '/')[len(run):].rstrip('/') + ('/' if folder else '') + '\\n'
+                    if line not in seen:
+                        seen.add(line)
+                        os.write(handle, line.encode('utf-8', 'surrogateescape'))
+        except Exception:  # noqa: BLE001 - tracing must never change the stage; the record is then incomplete
+            os.write(handle, b'+?\\n')
 
     def listed(path, recursive=False):
         if isinstance(path, bytes):
@@ -5635,6 +5926,8 @@ def _install():
             if line not in seen:
                 seen.add(line)
                 os.write(handle, line.encode('utf-8', 'surrogateescape'))
+        if run is not None and (path.rstrip('/') + '/').startswith(run):
+            run_read(path, folder=True)
 
     def globbed(args):
         pattern = os.fsdecode(args[0]) if isinstance(args[0], bytes) else args[0]
@@ -5823,6 +6116,11 @@ def _install():
             try:
                 if event in ('os.rename', 'os.replace', 'os.link', 'os.symlink') and len(args) > 1:
                     wrote(args[1])
+                    if event != 'os.symlink' and run is not None and isinstance(args[0], (str, bytes)):
+                        # the file a hard link or a rename takes whole is read without an open ('+' line)
+                        source = os.path.abspath(os.fsdecode(args[0]) if isinstance(args[0], bytes) else args[0])
+                        if (source + '/').startswith(run) and not is_diagnostic(source):
+                            run_read(source)
                 elif event in ('os.remove', 'os.rmdir'):
                     wrote(args[0])
             except Exception:  # noqa: BLE001 - tracing must never change the stage
@@ -5850,6 +6148,8 @@ def _install():
                 return
             if path in seen:
                 return
+            if run is not None and (path + '/').startswith(run) and not is_diagnostic(path):
+                run_read(path)     # a run-folder read ('+' line); a diagnostic's is a '<' line below
             if path.startswith(root):
                 # an open made by the key code itself (the SourceIndex walk behind an in-stage unit cache key
                 # hashes the source text it reaches): not a read of the stage, as its listings are not (the area,
@@ -6078,8 +6378,9 @@ def check_calls(lines, reached, modules, run_inside=None):
 # read, '%' storage pool reads, '#' form and directory listings, '$' processes started (B7), '~' run folders a
 # process the trace does not follow was pointed at (BUILD-REUSE-INTRO-CENSUS-REPLACED-48), '^' the checkout files a C
 # compiler the stage started reads (its sources and their include closure; BUILD-CHIM-RECORD-COMPILER-INCOMPLETE-51),
-# '=' a file a cache that gave the stage a result keys whole (pass_cache.covered_lines, BUILD-KEY-UNIT-RESTORED-CODE-52).
-TRACE_MARKS = ('@', '>', '<', '%', '#', '$', '~', '^', '=')
+# '=' a file a cache that gave the stage a result keys whole (pass_cache.covered_lines, BUILD-KEY-UNIT-RESTORED-CODE-52),
+# '+' a run-folder file read or folder listed (run_reads_record, BUILD-CUTOFF-WHOLE-ANCESTOR-51).
+TRACE_MARKS = ('@', '>', '<', '%', '#', '$', '~', '^', '=', '+')
 
 
 def check_reads(lines, covered, files, root, run_inside=None):
@@ -6323,6 +6624,100 @@ def only_sources_changed(old_components, new_components):
     return bool(changed) and all(part == 'sources' or part.startswith('sources (') for part in changed)
 
 
+# --------------------------------------------------------------------------
+# What a stage took of the run folder (BUILD-CUTOFF-WHOLE-ANCESTOR-51)
+#
+# An earlier stage whose outputs differ between two runs passed every stage after it over, whatever that stage read
+# of them: in the v0.0.76-dev3 build the reading stage wrote two font files of the opening scene anew, and the actor
+# method and actor library stages, which take from that scene its palette and its resident records only, were passed
+# over and baked again (about an hour). A stage's record now names what it took of the run folder (run_reads): every
+# run-folder file its Python processes opened for reading, hard-linked or renamed ('+' trace lines; the target of a
+# path through a symbolic link as well), every run folder they listed, and the run-folder files they wrote. An earlier
+# stage whose outputs differ only in the content (SHA-256, or mode without the write bits) of files both records hold
+# (output_delta) passes the stage over only when the stage read, wrote or made one of those files, listed its folder,
+# or opened a folder above it (a listing by descriptor: os.fwalk, shutil.rmtree) (reads_spare). The whole outputs are
+# compared as before when the stage's record has no such list (recorded before the trace listed run-folder reads, or
+# not traced), when its trace saw a run-folder read it could not list, when the stage pointed a process the trace
+# does not follow at the run folder ('~' lines) or started a Python process without the trace, and when the earlier
+# stage's outputs differ in which files, links, deletions or folders they hold (a file that appears or goes is seen
+# by an existence check, which opens nothing). A stage's run-folder reads are traced as its repository reads are:
+# Python opens, hard links, renames and listings; a size or time stat without an open is not seen.
+
+RUN_READS_SCHEMA = 1
+RUN_READS_MARK = '#runreads1'
+# The scheduler's verified copies of an early reader's dependency files, laid out as the run (build_parallel
+# execute_parallel start_early: run / 'profile' / 'early-inputs' / NAME): a read there is a read of the file it copies.
+EARLY_INPUTS = 'profile/early-inputs'
+
+
+def run_reads_record(lines, stage=None, outputs=()):
+    """{'schema', 'complete', 'why', 'paths', 'listed', 'written'}: what one run of STAGE took of the run folder, from
+    its trace LINES. paths: run-relative files (and folders) opened for reading or taken whole by a link or a rename
+    ('' = the run folder itself); listed: folders listed; written: files written, renamed to, linked or removed.
+    OUTPUTS: the stage's own recorded files, links and deletions, left out of the lists (always counted as touched,
+    run_reads_of). Incomplete ('complete' False, no lists) when the trace is of an older form or saw something it
+    cannot follow."""
+    record = {'schema': RUN_READS_SCHEMA, 'complete': True, 'why': []}
+    if RUN_READS_MARK not in lines:
+        record.update(complete=False, why=['its trace lists no run-folder reads (an older trace form)'])
+        return record
+    early = f'{EARLY_INPUTS}/{stage}/' if stage else None
+    paths, listed, written, why = set(), set(), set(), []
+    for line in lines:
+        if line.startswith('+'):
+            path = line[1:]
+            if path == '?':
+                why.append('a run-folder read could not be listed')
+                continue
+            folder = path.endswith('/')
+            path = path.rstrip('/')
+            if early and (path + '/').startswith(early):
+                path = path[len(early):]
+            (listed if folder else paths).add(path)
+        elif line.startswith('>'):
+            written.add(line[1:])
+        elif line.startswith('~'):
+            why.append('pointed a process the trace does not follow at the run folder (%s)' % (line[1:] or '.'))
+        elif line.startswith('$'):
+            exe, _, flags = line[1:].partition('\t')
+            if 'untraced' in flags.split(','):
+                why.append('started a Python process without the trace (%s)' % exe)
+    if why:
+        record.update(complete=False, why=sorted(set(why))[:5])
+        return record
+    own = set(outputs)
+    record.update(paths=sorted(paths - own), listed=sorted(listed), written=sorted(written - own))
+    return record
+
+
+def run_reads_of(record):
+    """(paths, listed) of what the stage of RECORD (its output record where it last ran) took of the run folder
+    (run_reads_record), its own outputs counted with the paths; or a string saying why its record names none."""
+    if not isinstance(record, dict):
+        return 'it has no record'
+    reads = record.get('run_reads')
+    if not isinstance(reads, dict) or reads.get('schema') != RUN_READS_SCHEMA:
+        return 'its record names no run-folder reads (recorded before they were traced)'
+    if not reads.get('complete'):
+        return 'its record of run-folder reads is incomplete: ' + '; '.join(reads.get('why') or ['no reason given'])
+    paths = set(reads.get('paths') or ()) | set(reads.get('written') or ())
+    for field in ('files', 'links'):
+        paths.update(record.get(field) or {})
+    paths.update(record.get('deleted') or ())
+    return paths, set(reads.get('listed') or ())
+
+
+def read_by(reads, path):
+    """True when READS (run_reads_of) touch the run-relative PATH: read, written or made, its folder listed, or a
+    folder above it opened (listed through its descriptor)."""
+    paths, listed = reads
+    if path in paths:
+        return True
+    parts = path.split('/')
+    folders = ['/'.join(parts[:at]) for at in range(len(parts))]    # '' (the run folder), then each folder above PATH
+    return folders[-1] in listed or any(folder in paths for folder in folders)
+
+
 class Recorder:
     """Snapshots before and diffs after each stage; writes profile/manifests/STAGE.json."""
 
@@ -6457,6 +6852,25 @@ class Recorder:
         except Exception as exc:  # noqa: BLE001 - only an optimisation: without it the key is compared whole
             return {'schema': USED_SCHEMA, 'complete': False, 'why': ['record failed: %s' % exc]}
 
+    def run_reads(self, name, reads, outputs):
+        """What the stage took of the run folder (run_reads_record), for a stage that really ran with the trace; else
+        None (its record is then compared whole, and a reused stage's is the one where it ran: manifests-ran)."""
+        if not self.traced or reads is None:
+            return None
+        reused = bool((self.cache.get('reused') or {}).get(name))
+        if reused and not (self.run / 'profile' / 'reuse-fallback' / f'{name}.txt').is_file():
+            return None
+        try:
+            lines = Path(reads).read_text(encoding='utf-8', errors='surrogateescape').splitlines()
+        except OSError:
+            return None
+        record = run_reads_record(lines, name, outputs)
+        if record['complete'] and os.path.realpath(self.run) != os.path.abspath(self.run):
+            # the hook lists the run folder by its resolved path; a stage given the linked one opens no such path
+            record = {'schema': RUN_READS_SCHEMA, 'complete': False,
+                      'why': ['the run folder is reached through a symbolic link']}
+        return record
+
     def diagnostic_reads(self, reads):
         """Run-folder diagnostics (logs, timing reports) the stage's Python processes read ('<' lines)."""
         if not self.traced or reads is None:
@@ -6579,6 +6993,9 @@ class Recorder:
                     'reusable': not reasons, 'reasons': reasons, 'reads': trace}
         if used is not None:
             manifest['used'] = used
+        run_reads = self.run_reads(name, reads, [*manifest['files'], *manifest['links'], *manifest['deleted']])
+        if run_reads is not None:
+            manifest['run_reads'] = run_reads
         if unshared:
             manifest['unshared'] = len(unshared)
         manifest['counts'] = {'files': len(regular), 'bytes': sum(files[path][0] for path in regular)}
@@ -7318,8 +7735,14 @@ def plan_all(steps, run, fingerprints, components, dependencies, problems, index
                 options.setdefault(name, []).append((str(old), plan))
                 delivered.add(name)
     order = [name for name, _ in steps]
-    taken, passed_over = RA.combine(order, dependencies, options, RA.outputs_equal_from_records())
+    # an earlier stage from another run with other outputs passes a stage over only when the stage took one of the
+    # files that differ (reads_spare, BUILD-CUTOFF-WHOLE-ANCESTOR-51)
+    equal, spared = RA.outputs_equal_from_records(), RA.spared_by_reads()
+    taken, passed_over = RA.combine(order, dependencies, options, equal, spared)
     plans = RA.finish_plans(taken, dependencies)
+    kept = RA.spared_ancestors(taken, dependencies, equal, spared)
+    for name, found in kept.items():
+        plans[name]['spared_ancestors'] = found
     counts = {}
     for name, plan in plans.items():
         counts[Path(plan['from']).name] = counts.get(Path(plan['from']).name, 0) + 1
@@ -7341,12 +7764,30 @@ def plan_all(steps, run, fingerprints, components, dependencies, problems, index
         reasons[name] = why
     summary = {'workspace': str(workspace), 'candidates': sources, 'sources': counts,
                'primary': primary, 'passed_over': {name: notes[:3] for name, notes in passed_over.items()}}
+    if kept:
+        summary['spared'] = kept
     # the stages taken through edits proven to change no output, from the run each was taken from
     proven = {name: files for source, found in proven_by.items() for name, files in found.items()
               if name in plans and Path(plans[name]['from']).name == source}
     if proven:
         summary['proven'] = proven
     return plans, reasons, compared, (planned[primary][0] if primary else None), narrowed, summary
+
+
+def chim_visibility_plan(steps, run, metadata, reasons, rebuilt):
+    """(lines, plan field) of the chim stage's visibility units when the stage is made again: how many, whether their
+    code key changed and their cost from the last runs (tools/chim_visibility_forecast.py,
+    BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76). A forecast, never a stop: ([], None) when the stage is reused."""
+    import chim_visibility_forecast as forecast
+    commands = dict(steps)
+    if forecast.STAGE not in rebuilt or forecast.STAGE not in commands:
+        return [], None
+    try:
+        field = forecast.forecast(run, commands[forecast.STAGE], (reasons or {}).get(forecast.STAGE),
+                                  (metadata or {}).get('compiler_jobs'))
+    except Exception as exc:  # noqa: BLE001 - a forecast never stops the build
+        return ['   chim visibility units: no forecast (%s: %s)' % (type(exc).__name__, str(exc)[:160])], None
+    return forecast.lines(field), field
 
 
 def minute_one(steps, run, metadata, cache, reasons, index, reuse_all):
@@ -7367,6 +7808,9 @@ def minute_one(steps, run, metadata, cache, reasons, index, reuse_all):
           flush=True)
     for line in RA.minute_one_lines(steps, plans, reasons, unit_rows):
         print(line, flush=True)
+    visibility_lines, visibility = chim_visibility_plan(steps, run, metadata, reasons, rebuilt)
+    for line in visibility_lines:
+        print(line, flush=True)
     allowed = reuse_all.get('allowed') or {}
     # what each rebuilt stage cost where it last ran in full: the reuse sources' profiles (the most used first)
     sources = sorted({plan['from'] for plan in plans.values() if plan.get('from')},
@@ -7385,7 +7829,8 @@ def minute_one(steps, run, metadata, cache, reasons, index, reuse_all):
     cache['minute_one'] = {'units': {name: [list(row) for row in found] for name, found in unit_rows.items()},
                            'allowed': allowed, 'stops': [list(row) for row in problems] if strict else [],
                            **({} if strict else {'mode': 'default build: notices, no stop',
-                                                 'notices': [list(row) for row in problems]})}
+                                                 'notices': [list(row) for row in problems]}),
+                           **({'chim_visibility': visibility} if visibility else {})}
     for stage, reason in sorted(allowed.items()):
         if stage in rebuilt:
             print(f'   allowed to rebuild: {stage}: {reason}', flush=True)
@@ -7886,6 +8331,44 @@ def output_differences(run, old_run, stage):
     return differences(tree_of(new), tree_of(old))
 
 
+def output_delta(new, old):
+    """(changed, None): the run-relative compared files (no diagnostics, no memos) whose SHA-256 or mode (without the
+    write bits) differ between NEW and OLD, two complete records of one stage, when both hold the same files, links,
+    deletions and folders; else (None, why). BUILD-CUTOFF-WHOLE-ANCESTOR-51: a later stage that took none of CHANGED
+    of the run folder (reads_spare) wrote the same outputs from both."""
+    if not outputs_recorded(new) or not outputs_recorded(old):
+        return None, 'its outputs have no complete record in both runs'
+    first, second = _compared(new, 'files'), _compared(old, 'files')
+    if set(first) != set(second):
+        added, gone = len(set(first) - set(second)), len(set(second) - set(first))
+        return None, f'its outputs differ in which files they hold ({added} added, {gone} gone)'
+    for field in ('links', 'deleted', 'directories', 'deleted_directories'):
+        a, b = _compared(new, field), _compared(old, field)
+        if (sorted(a or ()) if isinstance(a, list) else a or {}) != (sorted(b or ()) if isinstance(b, list) else b or {}):
+            return None, f"its outputs differ in their {field.replace('_', ' ')}"
+    modes, old_modes = output_modes(new), output_modes(old)
+    return sorted(path for path, row in first.items() if row.get('sha256') != second[path].get('sha256')
+                  or modes[path] != old_modes[path]), None
+
+
+def reads_spare(record, changed, why=None, reads=None):
+    """(True, note) when the stage of RECORD (its output record where it last ran) read, listed, wrote and made none
+    of CHANGED, the files an earlier stage's outputs differ in (output_delta), so it writes the same outputs again;
+    else (False, why). WHY: output_delta's reason when CHANGED is None. READS: run_reads_of(RECORD), when known."""
+    if changed is None:
+        return False, why or 'its outputs cannot be compared file by file'
+    differ = f"{len(changed)} file{'' if len(changed) == 1 else 's'} differ{'s' if len(changed) == 1 else ''}"
+    reads = run_reads_of(record) if reads is None else reads
+    if isinstance(reads, str):
+        return False, f'{differ} and {reads}'
+    hit = [path for path in changed if read_by(reads, path)]
+    if hit:
+        return False, f'{differ} and it read {len(hit)} of them (first: {hit[0]})'
+    if not changed:
+        return True, 'no file it could read differs'
+    return True, f'{differ}, none of them read by it (first: {changed[0]})'
+
+
 def live_hazard(plan, run):
     """{reused stage: files it left out that this stage replaces} still missing when this stage must run after
     all. A stage that ran in this build (its reuse refused: profile/reuse-fallback/STAGE.txt, or planned as rebuilt)
@@ -7924,11 +8407,27 @@ def apply_stage(run, stage, command):
     # An earlier stage that ran in this build must have written exactly what it wrote in the old run
     # (BUILD-CACHE-NO-CUTOFF-33); then this stage's inputs are the old ones.
     differs = [name for name in rebuilt if not same_outputs(run, Path(plan['from']), name)]
+    # One whose outputs differ only in files this stage took none of (its record's run-folder reads) leaves this
+    # stage's outputs as they were (reads_spare, BUILD-CUTOFF-WHOLE-ANCESTOR-51).
+    spared, notes = {}, {}
     if differs:
+        own = ran_manifest(Path(plan['from']), stage)
+        reads = run_reads_of(own)
+        for name in differs:
+            changed, why = output_delta(load_manifest(run, name), ran_manifest(Path(plan['from']), name))
+            fine, note = reads_spare(own, changed, why, reads)
+            (spared if fine else notes)[name] = note
+        differs = [name for name in differs if name not in spared]
+    if differs:
+        for name in differs:
+            print(f'{stage}: {name} ran again with other outputs: {notes[name]}.', flush=True)
         return refuse('an earlier stage it depends on ran again and its outputs differ from the old run: '
                       + ', '.join(differs))
-    if rebuilt:
-        print(f"{stage}: earlier stages ran again with outputs identical to the old run ({', '.join(rebuilt)}).",
+    for name, note in sorted(spared.items()):
+        print(f'{stage}: {name} ran again with other outputs; this stage is reused: {note}.', flush=True)
+    same = [name for name in rebuilt if name not in spared]
+    if same:
+        print(f"{stage}: earlier stages ran again with outputs identical to the old run ({', '.join(same)}).",
               flush=True)
     for relative, expected in sorted(plan.get('inputs', {}).items()):
         path = run / relative

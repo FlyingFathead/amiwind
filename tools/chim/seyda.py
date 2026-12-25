@@ -580,6 +580,9 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
                     index['models'][mi], index['textures'])), (index['models'][mi], str(archive))) for mi in solid],
                     flight_unit, jobs, cache)
             flight_meshes = {mi for mi, n in zip(solid, counts) if n}
+    ladders = {}
+    from window_detail import first_rung, load as load_window_table
+    window_table = load_window_table()
     for mi in used:
         model = index['models'][mi]
         # the mesh's CHIM mesh method (config/mesh-methods.json), as every CHIM area applies it
@@ -588,6 +591,15 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
         if chim_rules:
             profile = chim_collision_rules(profile, model['source'], mi in flight_meshes)
         profile = profiles[model['source']] = apply_mesh_method(profile, model['source'], settings_override)
+        # the facade windows of config/window-detail.json (SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76): here a Nord
+        # window is a low-poly model, not the exterior rule's flat panel: the first rung of its ladder, judged after
+        # the batch (window_detail.settle)
+        profile, ladder = first_rung(AREA, model, profile, settings_override, window_table)
+        if ladder:
+            if mi in flight_meshes:
+                raise ValueError('%s: a window detail row on a mesh with a stair flight' % model['source'])
+            profiles[model['source']] = profile
+            ladders[mi] = ladder
         fp = mesh_fingerprint(model, profile, index['textures'], 'mesh-stair' if mi in flight_meshes else 'mesh')
         if model['source'] in rebuild_meshes:
             fp = fingerprint('mesh', fp, 'rebuild', time.time_ns())
@@ -601,6 +613,30 @@ def prepare_area(legacy, data, work, pal_bytes, qbsp, jobs, cache, timer, settin
             results.update(zip(stairs, run_units('mesh-stair', [items[k] for k in stairs], mesh_unit_stair, jobs,
                                                  cache)))
         prepared = {mi: results[k] for k, mi in enumerate(used)}
+        # each window's unit against the acceptance check: a failing rung gives the next one (the last is the
+        # original's triangles); none passing stops the build (tools/window_detail.py)
+        windows = []
+        from window_detail import report_line, settle
+        for k, mi in enumerate(used):
+            if mi not in ladders:
+                continue
+            model = index['models'][mi]
+
+            def rung_unit(candidate, model=model, mi=mi):
+                return run_units('mesh', [(mesh_fingerprint(model, candidate, index['textures']),
+                                           (mi, model, candidate, archive, index['textures']))], mesh_unit, jobs,
+                                 cache)[0]
+            profile, prepared[mi], record = settle(ladders[mi], prepared[mi], rung_unit)
+            if profile is not items[k][1][2]:
+                items[k] = (mesh_fingerprint(model, profile, index['textures']),
+                            (mi, model, profile, archive, index['textures']))
+                profiles[model['source']] = profile
+            windows.append(record)
+            print(report_line(record), flush=True)
+        if windows:
+            Path(work).mkdir(parents=True, exist_ok=True)
+            (Path(work) / 'window-detail.json').write_text(json.dumps({'format': 1, 'windows': windows}, indent=1),
+                                                           encoding='utf-8', newline='\n')
     from chim.build import mesh_result_keys
     mesh_fps = mesh_result_keys(items, prepared, used)
     mount_references(index, selected, prepared, CENTRE, SCALE)

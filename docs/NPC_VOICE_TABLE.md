@@ -1,6 +1,6 @@
 # NPC voice table (AWGL1)
 
-_Last updated with AmiWind v0.0.68 (23 November 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -76,7 +76,9 @@ in the game; and for the run-time conditions as bytecode, so that they are not s
   data's one Alarm line), and the conversation greeting (the Greeting 0 to 9 topics in turn, OpenMW's order).
 - Per NPC: its hello distance (the NPC's Hello setting times `iGreetDistanceMultiplier`, in Quake units), its base
   disposition, its faction rank, and the names its lines' text defines need (class, race, faction, rank, home
-  cell). The greet reset distance and duration (`fGreetDistanceReset`, `iGreetDuration`) are in the header.
+  cell). The greet reset distance and duration (`fGreetDistanceReset`, `iGreetDuration`) are in the header, and
+  since v0.0.76 `iGreetDistanceMultiplier` too, read from the masters' game settings in load order (the last that
+  sets it wins; none sets it: the game's default 6), so the engine can turn a Hello a script changed into a distance.
 - Sounds are the converted voice files the media stage already ships (`sound/pool/a<16 hex>.wav`, the media
   catalogue's own names): the table stores the 8-byte hash once per file and converts nothing.
 
@@ -132,12 +134,19 @@ whose conditions all hold. With `aw_npc_voice_pick 1` it picks at random among t
   when the player comes near, the QC greeting rule says the table's Hello (`aw_glut_say`, #85; `aw_glut_text`,
   #86): the line in the centre print, the voice on channel 2. A voice file the build lacks: the line is shown and
   nothing plays. Town residents keep their own per-placement hello.
+- **The Hello as it is now (v0.0.76, MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68):** the greeting distance follows the
+  actor's Hello setting as a script leaves it, as in the original (OpenMW `actors.cpp` updateGreetingState): a
+  `SetHello` or `ModHello` on a loaded NPC or creature of the table changes its distance at once (Hello times the
+  header's multiplier, in Quake units; only when the value changes), an actor whose record a script changed takes that
+  Hello when it is placed, and a loaded game gives each actor its saved Hello. Hello 0 means no greeting. A table of an
+  older build (multiplier 0 in the header) keeps the distances it was built with.
 - **Conversation greeting:** a talk with an NPC that has no `aw_greeting` of its own opens with the table's
   (`aw_converse`), its defines filled: the speaker's from the NPC row (%Name is the entity's name), the player's by
   the dialogue reader.
 - **Barks:** Idle, Hit, Attack and Flee (`aw_anim.c` AW_VoiceSay, the original's odds) come from the table for every
   NPC whose record is in it, town residents too, so every NPC has its full vocabulary. Creatures keep their
-  models' lines.
+  models' lines. An actor whose Hello is 0 says no Idle line (the original's rule, OpenMW `actors.cpp`
+  playIdleDialogue; since v0.0.76); its Hit, Attack and Flee lines are not affected.
 - `aw_npc_voice_lut 0` (saved): the previous method, each model's own bark lines and no table greeting.
 
 Not wired yet (no engine event): Intruder and Thief (crime witnesses), Alarm. Functions the engine does not know
@@ -171,7 +180,7 @@ offset and index once at load, so a pick never reads past the data.
 
 | Part | Bytes | Fields |
 | --- | --- | --- |
-| Header | 80 | `AWGL`, u16 version 2, u16 topics, u32 counts (NPCs, sets, list sets, list set items, lists, list items, entries, conditions, sounds, globals, names, string bytes, text bytes), u16 reset distance, u16 greet seconds, u16 functions, u16 0, u16 creature rows, u16 named slots, u32 SOUN rows, u32 0 |
+| Header | 80 | `AWGL`, u16 version 2, u16 topics, u32 counts (NPCs, sets, list sets, list set items, lists, list items, entries, conditions, sounds, globals, names, string bytes, text bytes), u16 reset distance, u16 greet seconds, u16 functions, u16 greeting multiplier (`iGreetDistanceMultiplier`; 0 before v0.0.76), u16 creature rows, u16 named slots, u32 SOUN rows, u32 0 |
 | Topics | 4 each | u32 string offset of the topic's name (`greeting` last) |
 | Fixture | 4 per function, then a bit map | i32 start-of-game value of each SCVR function; bit set = known |
 | NPC rows | 24 each, sorted by id | u32 id, u16 hello distance, u8 disposition, i8 rank (-1 none), u16 set, 5 x u16 define names (class, race, faction, rank, cell; 0xFFFF none), 2 x u16 0 |

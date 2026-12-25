@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -83,7 +83,7 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | `feature` | the row key of `docs/complete-game.json` |
 | `register` | the register entries it checks (`docs/bugs/bugs.json`), or `none`; a long list may go on more lines |
 | `todo` | the work items it belongs to (optional) |
-| `kind` | `full-gameplay`, `waypoint-assisted`, `teleport-assisted`, `forced-target`, `debug-intervention` or `recorded` (play recorded by the game and replayed from its recording) |
+| `kind` | `full-gameplay`, `waypoint-assisted`, `teleport-assisted`, `forced-target`, `debug-intervention`, `gym-assisted` (a side run whose character the stats gym levelled, or one from such a run's save) or `recorded` (play recorded by the game and replayed from its recording) |
 | `recording` | a recorded macro's recording, `NAME.awr` beside it (the `recorded` kind only, and always there) |
 | `level` | the evidence level it can reach: `A`, `B` or `C` (below) |
 | `shortcuts` | every debug shortcut its steps take, or `none` (below) |
@@ -100,6 +100,14 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 
 The places are copied from the debug HUD (`dbg hud on`), the register entry or the session's own lines, never
 guessed. A first budget is the session's own wait limits plus a margin; a measured run replaces it.
+
+A value that must change in the run (a health read again after a fight) is checked the other way round: the step
+reads it, a wait takes its line, and `if line "THE VALUE BEFORE"`, an `echo` naming what went wrong, `assert map NAME`
+(a map no run stands on, named for the fault) and `end` fail the entry when it did not change. The weapon entries of
+`mechanics/melee-ranged/` (since v0.0.76) do it so: `silver_blade_hurts_ghost` reads an ancestor ghost's health after
+a Redoran guard's silver longsword has fought it, `silver_arrow_plain_bow_ghost` after the player's silver arrows from
+a plain long bow, both at the gym's ring (map gym, Interior of the base game, local -60 80 17, facing east 090, tilt
+0), and `actor_shield_breaks` waits for the readout's line of a person's shield that breaks there.
 
 ### Evidence levels and shortcuts
 
@@ -163,8 +171,17 @@ naming the distance, so the macro walks there first (`dbg goto ref REF walk path
 
 Played and assisted (since v0.0.75). The kinds `full-gameplay`, `waypoint-assisted` and `recorded` are played: the
 player's own keys and windows do it, on a route a script chooses for `waypoint-assisted`. The kinds
-`teleport-assisted`, `forced-target` and `debug-intervention` are assisted: a teleport, a forced target or another
-debug shortcut stands in for the player. The main quest chart shows each rung's kind with its class and counts both.
+`teleport-assisted`, `forced-target`, `debug-intervention` and `gym-assisted` are assisted: a teleport, a forced
+target, another debug shortcut or the stats gym's levels stand in for the player. The main quest chart shows each rung's
+kind with its class and counts both.
+`gym-assisted` (since v0.0.76) is a side run beside the played ladder: its character is levelled in the stats gym (the
+level, attributes and skills set there) so that it reaches the later rungs early and finds their faults before the
+played ladder's own levelling gets there. Such an entry visits the gym in its run (`gym/gym_enter` among the macros it
+calls) or starts from the save of another gym-assisted entry; an entry that starts from such a save is gym-assisted
+too, whatever it plays, as the save holds the gym's levels (the check refuses either otherwise). Its verdict names the
+gym stage as `stage S by gym-levelled (needs: ...)` and ends `QUEST RESULT INTERVENED`; it is reported apart and never
+counted as played. The played ladder levels only by real means: real fights, paid training with gold earned in play,
+and the jump loop.
 A run that took any of these never makes a played pass: a goto or interact run whose done line says
 `teleport-assisted` (a `tp`, or an `auto` where the walk did not go on), and every step that ran `teleport`,
 `give-items`, `set-stats`, `journal-set`, `god`, `noclip`, `kill`, `kill-hostiles`, `force-cast`, `console-equip`,
@@ -309,7 +326,7 @@ one bridge), `menu.idx` 23,094 bytes, 733 library files of 2,476,088 bytes.
 4 the gym. `RUNG` is the chain's number or `-`. `START` is `m:MAP`, `s:SAVE` (its character's quicksave), `f:SAVE` (the
 named save file), `t` (the title menu) or `p` (in play). `LEAVES` is the `saves` row or `-`. `KIND` is one letter:
 `f` full-gameplay, `w` waypoint-assisted, `r` recorded, `t` teleport-assisted, `x` forced-target, `d`
-debug-intervention. `ROLE` is `r` for the rung's entry, `v` for a variant played in its place (the rung's entry takes
+debug-intervention or gym-assisted (the browser shows both as a debug shortcut). `ROLE` is `r` for the rung's entry, `v` for a variant played in its place (the rung's entry takes
 a shortcut and the variant, which starts from the same save, does not) and `b` for a bridge played after the rung
 (the part one session plays on to the save the next rung starts from). The chain ends before the first rung whose
 entry is not written yet.
@@ -370,6 +387,14 @@ objects, actors, levelled, packages, spells, effects, standing, clock) and compa
 `mechanics/saves/save_load_all_parts` saves, loads and waits for `all 14 parts equal to the save of slot 1`;
 `save_load_all_parts_map_change` does it across a change of map, after the check has named the place as changed. A
 part the load did not bring back is named in the verdict line (`K of 14 parts differ from ...: NAMES`).
+`mechanics/saves/other_build_kill_part1` and `_part2` keep a death over a load on a later build's image (since
+v0.0.76, [Saves of another actor table](../../docs/SAVEGAME_PLAN.md#saves-of-another-actor-table-v0076)): part 1,
+from the opening rung's save `seyda_released` outside the census office (map `seyda`, exterior, cell -2,-9, local
+266.3 36.5 74.9, facing 45), walks to the shore mudcrab of Seyda Neen (reference 341046, placed at -15217.7 -67712.4
+94.7), kills it in a fight, reads its record dead and keeps the named save `other_build_kill`; part 2 is run from that
+run's saves folder on a later build's image whose actor table differs, and reads the mudcrab's record and dead count
+dead after the load. At that load the console names what was kept and left out (`Actor records matched by reference
+and record id: ...`).
 
 ### Save and load equivalence
 
@@ -475,14 +500,32 @@ to a new game, so a chain of rungs counts as played only when every rung in it w
 - the lane (honest, or the assisted lane of `dbg lane assisted`);
 - the gym witnesses: a `dbg gym` step that went there or changed anything there (its listing words do not count), and
   any `aw_gym_` item id in the bytes of a kept save. The item check is an extra witness, never proof: the game takes
-  the gym's copies away when the player leaves the gym.
+  the gym's copies away when the player leaves the gym;
+- the debug-use mark of every kept save (`marks`: its path, state, word and kinds). The engine keeps it in the save
+  itself ([the debug-use mark](../../docs/SAVEGAME_PLAN.md#the-debug-use-mark-v0076)): one bit for each kind of debug
+  command that stood in for play (a gym visit, a teleport, items given, god mode, no-clip, stats set, a quest set, the
+  world changed, the clock set, vanish), set where the command took effect and carried by every later save. New Game
+  starts it clean and nothing in the game clears it. A save's mark is `clean`, `marked` (its kinds by name),
+  `unknown` (a save of a build that keeps no mark, or a game loaded from one, never counted as clean) or `unreadable`.
 
 `check` walks the chain from a record back to its origin and judges every record again by its own run, never by the
 verdict written in it. It ends with `ANCESTRY RESULT UNINTERRUPTED`, `INTERRUPTED` (the rungs that were not played,
 the oldest first) or `UNKNOWN`, and exits 0, 1 or 2. The chain is unknown, never uninterrupted, when a start save has no
 record, when a record names a start record that is gone or was changed after it, or when a start save was changed
 after its record was written. A map start is not a new game. Each record names its start record by its place beside
-it, so the chain still reads when the run folders are moved together.
+it, so the chain still reads when the run folders are moved together. A kept save whose debug-use mark has a kind set
+makes its rung not played, even when the run's own lines show no shortcut (a command typed before the run, or in an
+earlier session of that save); each run's line shows its saves' marks (`debug-use marks: 1 clean`).
+
+`inspect` reads the kept save's own witnesses: for each file its debug-use mark (`debug-use mark CLEAN 0x8000`, or
+`MARKED` with each kind by name and the commands that set it) and the `aw_gym_` item ids in its bytes. It exits 0 when
+every save is clean and holds no gym item, 1 when a save carries a mark or a gym item, and 2 when it found none but a
+mark is unknown or a file is not a readable save. The macro `mechanics/saves/debug_use_mark` makes the two cases in
+play: from the opening rung's save `seyda_released`, outside the census office (map `seyda`, exterior, cell -2,-9,
+local 266.3 36.5 74.9, facing 45), the named save `dbgmark_clean`, then `dbg god on` and the named save
+`dbgmark_marked`; `dbg save status` reads the mark the next save carries before each save and after the second load.
+Its two files are then read with `python3 tools/save_ancestry.py inspect RUN/saves/files/dbgmark_clean.aws
+RUN/saves/files/dbgmark_marked.aws`.
 
 `chart` gives two counts, kept apart: the rungs passed in play (each run judged by itself), and the longest
 uninterrupted played chain from a new game.
@@ -533,7 +576,10 @@ Balmora), the door of Caius's house and Caius himself by `walk path`, the same r
 none teleports. Its start is rung 0's save (`quests/main/opening_restart_to_seyda`, the ship, the docks and the census
 office played there), so nothing stands in for the player in it; up to v0.0.74 it started from the preset character
 (`dbg aw hors`), which the chains of segments (`opening_chain_to_hasphat`, `chain_to_puzzle_box`) still do, declared
-(stage `start`, its need: the ship, the docks and the census office played).
+(stage `start`, its need: the ship, the docks and the census office played). Before the road, rung 1 and both chains
+put on and ready the dagger the census office's back room gave (stage `armdagger`, `seg_arm_dagger`: `dbg inventory
+equip`, a use stage, played), as the game's box there asks: the game leaves it carried, not worn, and a creature on
+the road was fought bare-handed.
 
 Run it with the harness, then read its log with the verdict:
 
@@ -554,7 +600,11 @@ The quest failure ladder, in order; the first evidence step without its evidence
 **evidence steps** of one entry; a **rung** is a different thing: one entry of the main quest's chain, from one kept
 save to the next, numbered 0 to the end in `tests/macros/main-chain.json` and drawn rung by rung, with its files and how
 to reproduce it, in [the main quest's page](../../docs/macros/quest-main.md#the-chain-rung-by-rung) (`python3 tools/main_chain.py check`
-holds the chain closed, `list` prints it):
+holds the chain closed, `list` prints it). The same check holds each hand-over: what a rung's start reads of the save
+it loads (the map, a journal, an item, a death or a life, the health, the bounty, a global), the rung before reads in
+its kept stage, after the save's load, at least as strictly, and so does each variant of it that writes that save; so
+a save that lacks what the next rung needs stops the rung that kept it. After rung 51 a keep's gold read is the floor
+the next start asks, never the ledger's figure (the bribes' rolls make the purse in play differ from it):
 
 | Evidence step | Holds when |
 | --- | --- |
@@ -581,6 +631,18 @@ How the run marks it for the verdict:
   the road, and a level-up it makes due, show only as a held notice line ("You should rest and meditate on what you've
   learned."): no box and no event, so a walked rung goes on through them as the player does. The `levelup` event is
   the level-up box, which opens after a full rest asleep, by a script's EnableLevelupMenu or by `dbg levelup`.
+  For a death the handler first waits, at most 30 s, for the death box (`waitfor screen death`), which the game
+  draws once the death animation has run; a death whose box never comes fails the handler at that wait, its line
+  naming the screen it read. The bound comes from the engine's numbers: the fall is the body's death group, 1.667 s
+  for the assembled body, 1.042 s or 1.667 s for the baked bodies and 1.5 s with no body. The fall counts game time,
+  at most 0.1 s a frame, and the wait counts real time, so 30 s covers frames of up to 1.76 s. The run's verdict
+  names the outcome after "interrupted by death, which the run has no answer for": "died, the death box up" (with its
+  buttons), "died, the death box did not appear within 30 s" (with the screen read, for example "menu" when there
+  was no save to load) or "died, the screen read with no wait for the death box", which is what a handler without
+  the wait gives (tests/test_quest_ladder_death.py).
+- A box or window that stands when a save has loaded came before the script, so no handler sees it: the start
+  segment of every rung that starts from a save reads the screen after the load (`assert screen game`) and fails
+  at once, naming the screen, instead of walking behind it. Such a box is never clicked away by the macro.
 - Each command whose outcome matters is followed by a `waitfor line` on its done line and a second one, `timeout 1`,
   on the outcome wanted, so the step that fails is the one that names the outcome. The two stay in one part: the
   executor runs a script in parts of 64 steps, and a line wait sees only the lines printed while the step before it
@@ -1413,6 +1475,7 @@ the quest's journals with every index Tribunal.esm writes, in the quest's order,
 | 1 | `quests/tribunal/from_db_attacked_to_guard_word` | `db_attacked` (rung 0: Caius's house, `TR_DBAttack` 10 or 20) | `start`, `guardroad`, `guard`, `guardkept`, `end` | `db_guard_word` |
 | 2 | `quests/tribunal/from_db_guard_word_to_mournhold` | `db_guard_word` (rung 1: The Razor Hole, `TR_DBAttack` 30) | `start`, `portroad`, `strider`, `dockroad`, `boat`, `ebonroad`, `apelles`, `chambers`, `asciene`, `transport`, `royalguard`, `mhkept`, `end` | `mournhold_arrived` |
 | 3 | `quests/tribunal/from_mournhold_arrived_to_db_hideout` | `mournhold_arrived` (rung 2: the Royal Palace's Reception Area, `TR_DBAttack` 100) | `start`, `sewerroad`, `hideout`, `dbhkept`, `end` | `db_hideout` |
+| 4, side run (gym-assisted) | `quests/tribunal/gym_from_db_hideout_to_db_contract` | `db_hideout` (rung 3: the Manor District, `TR_DBHunt` 1, level 1) | `start`, `gym`, `manorroad`, `dandras`, `contract`, `dbckept`, `end` | `db_contract_gym` |
 
 Rung 0 plays the Dark Brotherhood's first attack. The quest begins with no conversation: Tribunal's global script
 `dbattackScript` rolls once a sleep, anywhere but the Census and Excise Office, while `TR_dbAttack` is below 50. Below
@@ -1516,10 +1579,158 @@ Not checked in play: what lives on the way against a character of level 1 (disea
 and leveled goblins in the Palace Sewers, the leveled undead of the Bazaar Sewers, the Manor District's eleven leveled
 Dark Brotherhood assassins).
 
-The next rung, from `db_hideout`, is the hideout itself: Moril Manor's North Building by its door (reference 10316),
-its assassins, and Dandras Vules (level 55, 402 health), whose script holds him at 50 health or less for his deathbed
-greeting (`TR_DBHunt` 100) before the contract on his body (110). The cell's path grid does not join its entry to
-his place (two parts), and the ladder's character is still at level 1 there; that rung is not written yet.
+Rung 4, from `db_hideout`, is the hideout itself: Moril Manor's North Building by its door (reference 10316), its
+assassins, and Dandras Vules (Tribunal.esm reference 18050: level 55, 402 health, Fight 90), whose script
+`dandrasScript` holds him at 50 health or less (below 1 it resurrects him) and greets the player from his deathbed
+(`TR_DBHunt` 100) before the contract on his body (110). The ladder's character is still at level 1 there. A duel
+model of the combat rules (not a game run; face to face, no spells or potions) puts the lowest level winning nine
+fights in ten against him at 30 with the iron battle axe and no armour worn, 25 with the Dark Brotherhood armour worn.
+The rung is written first as a gym-assisted side run; the played rung follows the played ladder's levelling block.
+
+The side run `quests/tribunal/gym_from_db_hideout_to_db_contract` (kind `gym-assisted`):
+
+- `start`: the save `db_hideout`, `TR_DBHunt` 1, no bounty, level 1.
+- `gym`: the character levelled in the stats gym (`seg_gym_levels`): Axe 88, Block 78, Athletics 78 and Unarmored 44
+  raised one by one, the attributes and the level set to a Nord Barbarian's level-30 sheet by the original's
+  autocalculation, back where the visit began. The stage reads the gym's lines, the level and each skill, and is
+  named `stage gym by gym-levelled (needs: ...)`: the run ends `QUEST RESULT INTERVENED`, never a played pass.
+- `manorroad`: three legs on foot: the Manor District's door into the North Building (reference 10316); over the
+  first part of its path grid to the hall's hinged door (reference 10779, no lock), opened with the use key from in
+  front of its leaf; and the straight walk through it to the first point of the grid's second part, 110 map units
+  on, where no grid joins the two parts (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75). A teleported leg fails the stage.
+- `dandras`: Dandras Vules walked to and fought until his script holds him; his deathbed greeting opens in the fight
+  and writes `TR_DBHunt` 100, its Goodbye ends it and his death is read.
+- `contract`: his body emptied (`dbg npcloot`), the contract `bk_dbcontract` among it, whose script writes 110.
+- `dbckept`: the quicksave and its load, `TR_DBHunt` read back at 110; the waypoint save `db_contract_gym`.
+
+| What goes wrong in the side run | Verdict |
+| --- | --- |
+| The gym does not set the level | FAIL in `gym`: the wait for the level's line times out |
+| His greeting writes no index | FAIL in `dandras`: the wait for `TR_DBHunt` 100 times out |
+| The contract is not on his body | FAIL in `contract`: the wait for `TR_DBHunt` 110 times out |
+| A leg of the walk is taken over by a teleport | FAIL, evidence step 2 |
+
+Not checked in play: the North Building's assassins against the levelled character, the hinged door's opening side,
+and the straight walk between the grid's two parts.
+
+The levelling target is measured, never played, by four spar entries (kind `debug-intervention`, `tools/quest_ladder.py`
+`TR_SPARS`): `quests/tribunal/spar_dandras`, `spar_warchief`, `spar_armion` and `spar_yarnar`. Each starts from
+`db_hideout`, puts on the character's own weapon and the Dark Brotherhood armour with the inventory window's keys
+(`seg_tr_gear`), sets in the stats gym the sheet of the duel model's line (`seg_spar_sheet_25`, `_30`, `_35`: a Nord
+Barbarian's sheet by the original's autocalculation, Axe, Block, Athletics and Light Armor raised one at a time, the
+attributes and the level set), and spars ten rounds at the ring (`seg_spar`) with the bounty read before and after the
+spar. A spar's partner has its script off and a round ends when a side falls under a third of its health, so a spar
+bounds the real fight from both sides and is never counted as a fight of the ladder; the spars have no verdict, no stage
+and no row.
+
+| Spar | Foe (record) | Sheet | Weapon | The duel model at that sheet |
+| --- | --- | --- | --- | --- |
+| `spar_dandras` | Dandras Vules (`dandras vules`) | level 25 | iron battle axe | 100 % of 200 fights to his hold at 50 health |
+| `spar_warchief` | Warchief Durgoc (`goblin_warchief1`) | level 35 | silver war axe | 92 % of 200 fights to the death |
+| `spar_armion` | Armion (`armion`) | level 30 | iron battle axe | 92 % of 200 fights to the death |
+| `spar_yarnar` | Yarnar (`yarnar`) | level 30 | iron battle axe | 98 % of 200 fights to the death |
+
+The goblins row's weapon (`TR_GOBLIN_WEAPON`): the warchiefs resist normal weapons, so iron and steel never hurt them.
+The played ladder already carries one that does: the silver war axe bought from Mebestian Ence's chest in Pelagiad
+(Morrowind.esm reference 368276) in the base ladder's played rung `quests/main/tomb_walk_to_llevule_skull`, stage
+`axebuy`, and kept through every rung since (no rung sells it). It is put on with the inventory window's keys
+(`seg_tr_gear`) before the warchiefs. A dwarven battle axe would lower the line to level 30, but none is sold on the
+route and the free ones lie off it (Zebabi, reference 402308) or past the goblins (Bamz-Amschend, Tribunal.esm reference
+23467).
+
+The played levelling block stands between rung 3 and the played rung 4: the played ladder levels by real means only
+(real fights, paid training with gold earned in play, the jump loop), never in the stats gym. Its first rung,
+`quests/tribunal/from_db_hideout_to_hideout_jumps` (kind `full-gameplay`, `TR_JUMPS`, the dbhunt row's `levelling`),
+starts from `db_hideout` at the Manor District's arrival, where sleeping is legal (the cell's flags 0x3), and plays
+levels 2 to 9:
+
+- `start`: the save `db_hideout`, `TR_DBHunt` 1, no bounty, level 1.
+- `jumptwo` to `jumpnine` (kind `train`): Acrobatics by the player's own jump key held eighty seconds a try
+  (`seg_tr_jump_level`, at most 99 tries a level), the district's assassins (the levelled list `db_assassins`,
+  references 24553 to 24562 and 24792) fought with the player's own attacks before a try when one is in sight, until
+  `dbg levelup` reads the level-up due. Acrobatics is a minor skill of a Nord Barbarian and a jump is one use of 0.15,
+  so a point at V takes (V + 1) / 0.15 jumps: 15 to 95 is about 29600 jumps, some eight hours of jumping.
+- `boxtwo` to `boxnine` (kind `levelup`): the rest on the spot by the rest window's rules until a full night passes
+  (`seg_tr_rest_here`: an attacker fought first, a woken or refused rest taken again, at most six), then the box's
+  coins and OK with the pointer (`quests/main/seg_levelup_coins`).
+- `jumpskept`: the quicksave and its load, level 9 read back; the waypoint save `hideout_jumps`.
+
+| What goes wrong in the block | Verdict |
+| --- | --- |
+| The jumps make no level progress | FAIL in `jumptwo`: the loop's 99 tries end without the level-up due |
+| A rest is woken by an attacker | the attacker is fought and the rest taken again; still PASS |
+
+Level 9 is short of the line (25 against Dandras Vules with the armour worn). The block's next rungs start from
+`hideout_jumps`: the gold of the district's assassins' gear sold (the second rung, below), paid training with it (the
+third rung, below: a row of the Training page picked by its name, `dbg autodialogue guided service:training row:NAME`,
+since v0.0.76), and the real fights by the Khuul boat (S'virr, Bloodmoon.esm reference 8368 at Khuul, to Fort Frostmoth), where every creature placed
+within three cells of the arrival is a levelled list, which the Solstheim exterior defers to a run-time roll
+(SOL-ACTORS-860-DEFERRED-76).
+
+Not checked in play: the district's assassins against a level-1 character between the tries, the rest on the spot with
+them alive elsewhere in the district, and the hours of jumping.
+
+The block's second rung, `quests/tribunal/from_hideout_jumps_to_db_gear_sold` (kind `waypoint-assisted`,
+`TR_GEAR_SOLD`, the dbhunt row's `levelling`), earns the training's gold in play from `hideout_jumps`:
+
+- `start`: the save `hideout_jumps` at the arrival, `TR_DBHunt` 1, no bounty, level 9.
+- `bodies` (kind `bodies`): three of the district's assassins, references 24561 and 24562 on the terrace by the grid's
+  point 27 and 24792 below by point 7 (`seg_tr_db_body`): each walked to over the grid, an attacker on the way fought
+  first; then `dbg npcloot`, which empties a body lying dead already (fought on the way, or in the jumps) with the
+  window's Take All. One still alive is refused (`not dead`); after his own attack (Fight 100, so the player never
+  strikes first) `dbg npcattack` fights him with the player's keys and empties his body. The stage holds, for each
+  reference, an OK line of either word with the body looted, the eight armour pieces' Item added lines three times
+  over, and the bounty read at 0 after each body.
+- `bazaarroad` (kind `road`, five legs, all walked): the district's door down to the Bazaar Sewers (10315), their
+  trapdoor up into the Great Bazaar (25557), its gate to Plaza Brindisi Dorom (25107), the plaza's gate to Godsreach
+  (24400) and its door into the Craftsmen's Hall (20839); each room's grid joins its arrival to the next door.
+- `gearsale` (kind `sell`, spec `purse`): the smith Bols Indalen (reference 25691, 8000 gold, who buys armour), the
+  eight kinds sold three at a time, the cheapest first (each accepted trade raises his disposition by one for the
+  rest of the conversation), the copies carried before the set worn (the page lists a kind's worn copies as a row of
+  their own). The purse is read by `player->getitemcount gold_001` before the first sale and after the last, and the
+  stage holds its rise to the sum of the done lines' gold.
+- `gearkept`: the quicksave and its load, `TR_DBHunt` 1 and the purse read back; the waypoint save `db_gear_sold`.
+
+| What goes wrong in the rung | Verdict |
+| --- | --- |
+| A body not emptied (no OK line names its reference) | FAIL in `bodies` |
+| The bodies give fewer than three of a piece | FAIL in `bodies`, the piece and its count named |
+| A leg teleported | FAIL in `bazaarroad`: teleported where the walk is played |
+| The purse not read after the sales, or risen by another sum | FAIL in `gearsale` |
+
+Not checked in play: which entry of `db_assassins` each placement holds (rolled once, at the room's first load), the
+fights at level 9, where the three stand by the time the walk comes, and the pieces' condition after the fights (the
+page's offer is the condition's share of the value).
+
+The block's third rung, `quests/tribunal/from_db_gear_sold_to_light_armor_trained` (kind `waypoint-assisted`,
+`TR_TRAINED`, the dbhunt row's `levelling`), is the paid training, with the gold of the second:
+
+- `start`: the save `db_gear_sold` by Bols Indalen, `TR_DBHunt` 1, no bounty, level 9, the purse read.
+- `guarroad` (kind `road`, four legs, all walked): the Craftsmen's Hall's door out to Godsreach (25695); Godsreach's
+  grid to its point 79, the nearest of its main part to The Winged Guar's door, whose own nearest points are a part of
+  their own (`seg_tr_guar_walk`); the straight walk from there to the landing where that door puts a player coming out
+  (the inn's door's arrival); and the door (20840), whose arrival the inn's one grid joins to the trainer.
+- `lessons` (kind `paidtrain`): five lessons of Light Armor from Bakh gro-Sham (reference 18048, an Orc "agent" who offers
+  Training only; his page offers Sneak, Acrobatics and Light Armor, 86 each), one conversation a lesson as the
+  original ends it (`seg_tr_lesson`): the use key opens it, the purse (`player->getitemcount gold_001`) and the clock
+  (`dbg time`) are read, `dbg autodialogue guided service:training row:light_armor` picks the Training row and the
+  skill's row by its name, and both are read again. The stage holds, for each lesson, the trained OK line for Light
+  Armor with the row's price paid and the skill up by one from where the lesson before left it, the price the
+  original's (iTrainingMod 10 times the base through his barter offer: 15 gold a point of base toward the preset
+  character), the conversation ended, the purse down by the price and the clock two hours on.
+- `trainkept`: the quicksave and its load, `TR_DBHunt` 1, the purse and the level's progress read back; the waypoint
+  save `light_armor_trained`.
+
+| What goes wrong in the rung | Verdict |
+| --- | --- |
+| A price that is not 15 times the base | FAIL in `lessons`, the lesson, the price and the original's named |
+| The purse not read around a lesson, or down by another sum | FAIL in `lessons` |
+| The clock not two hours on (up to an hour more for the steps) | FAIL in `lessons` |
+| Another row trained, or the row not found (greyed, not offered) | FAIL in `lessons` |
+
+Not checked in play: the straight walk up to the landing, a Service Refusal at his disposition toward the player (40),
+and the player's base Light Armor at the save (the price follows it; the rate assumes the preset character's
+Mercantile 5, Luck 40 and Personality 30 at full fatigue, which the block's level-ups and sales leave as they are).
 
 ## Tries and outcomes
 

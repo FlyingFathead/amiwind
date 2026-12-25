@@ -149,10 +149,11 @@ static int skel_crossing_scan (void)
 }
 
 /* ANIM-TABLE-RELEASE-KEEPS-ACTOR-STATE-76: in a stay, everyone moving after the player keeps the table it moves on while
- * its model is out of the cache: a follower, an escort and a pursuer (aw_ambient.c AW_AmbientLeaderOf: its follow,
- * escort or pursuit is the player) and anyone fighting him (aw_combat.c AW_CombatTargetOf). Both are reads; asked only
+ * its model is out of the cache: a follower, an escort and a pursuer (aw_ambient.c AW_AmbientChaseOf: its follow,
+ * escort or pursuit is the player; not AW_AmbientLeaderOf, the fights' sides, which a pursuit is not on since
+ * GUARDS-FIGHT-EACH-OTHER-65) and anyone fighting him (aw_combat.c AW_CombatTargetOf). Both are reads; asked only
  * when no slot is free (the make-room), a look over the edicts. */
-edict_t *AW_AmbientLeaderOf (edict_t *e);					/* aw_ambient.h */
+edict_t *AW_AmbientChaseOf (edict_t *e);					/* aw_ambient.c, not in aw_ambient.h */
 edict_t *AW_CombatTargetOf (edict_t *e, int *fights_player);	/* aw_combat.h */
 static void skel_with_player_scan (void)
 {
@@ -166,7 +167,7 @@ static void skel_with_player_scan (void)
 		if (e == p || e->free || e->v.modelindex <= 0)
 			continue;
 		fights = 0;
-		if (AW_AmbientLeaderOf (e) == p || (AW_CombatTargetOf (e, &fights), fights))
+		if (AW_AmbientChaseOf (e) == p || (AW_CombatTargetOf (e, &fights), fights))
 			skel_used_add (actor_table (e));
 	}
 }

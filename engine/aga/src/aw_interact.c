@@ -175,6 +175,13 @@ static struct {
     int waits,all_waits,wait_ent;
     float wait_from[3];
     double wait_began,wait_back_until,wait_until;
+    /* INTERACT-WALK-BLOCKED-BY-WANDERER-75 (v0.0.76): the one not fighting that still held the link when the waits and
+     * the ways round it were used up (held_note): held 1, its edict, the waits for it, creature 1, its reference, place
+     * and name; the blocked end names it (held_words); cleared when a point counts */
+    int held,held_ent,held_waits,held_creature;
+    unsigned long held_ref;
+    float held_at[3];
+    char held_who[64];
     /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: when a route point or a goto point counts (aw_pathfind.h
      * AW_RoutePointCredit; no hold any more: ROUTE-POINT-REACH-CUTS-CORNER-74's "held, then it counts" counted Wolverine
      * Hall's dock point from the water). The feet's place last frame and whether it was this stage's (the frame's move
@@ -1292,6 +1299,32 @@ static int stall_next(edict_t *p,const float *to,const char *what){
     }
     return local_stall(p,to,what,being);
 }
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75 (v0.0.76): the stall's waits and ways round used up, the one still in the way to
+ * TO when it is a person or creature that is not fighting (aw_pathfind.c AW_PathfindBeingAhead, the stall's own look),
+ * kept for the blocked end; anything else in the way (the map, a shape, a door) clears it. Up to v0.0.76-dev3 the end
+ * named the one in the way by its name alone, so a person standing on a room's only link read like a wall: on
+ * v0.0.75-dev8 the walk out of the Hall of Wisdom ended "blocked ... in the way: delmene helas" (map vpi008, Interior,
+ * local 1297 782 3184, facing S 162), and nothing said she was the one who never gave way, nor where she stood */
+static void held_note(edict_t *p,const float *to,const char *what){
+    int being=AW_PathfindBeingAhead(p,to,ix.being?ix.edict:0,NULL);edict_t *e;
+    if(being<=0){ix.held=0;return;}
+    e=EDICT_NUM(being);
+    ix.held_waits=ix.held && ix.held_ent==being?ix.held_waits+ix.waits:ix.waits;
+    ix.held=1;ix.held_ent=being;ix.held_ref=edict_ref(e);
+    ix.held_creature=e->v.classname && !strcmp(pr_strings+e->v.classname,"aw_creature");
+    VectorCopy(e->v.origin,ix.held_at);
+    Q_snprintf(ix.held_who,sizeof(ix.held_who),"%s",what);
+}
+/* the blocked end's words of the one who holds the link (aw_interact.h AW_InteractHeldWords), after "; "; "" when none
+ * does */
+static const char *held_words(void){
+    static char out[256];
+    out[0]=0;
+    if(!ix.held)return out;
+    out[0]=';';out[1]=' ';
+    AW_InteractHeldWords(ix.held_who,ix.held_creature,ix.held_ref,ix.held_at,ix.held_waits,out+2,(int)sizeof(out)-2);
+    return out;
+}
 /* while going round: the forward and strafe keys, the view on the way; its end starts the stall's count again */
 static int going_round(edict_t *p,const float *to,usercmd_t *cmd){
     float speed;
@@ -1997,7 +2030,10 @@ static void plan_route(edict_t *p){
         stop_run_key();ix.route=IX_RK_NONE;
         if(falls_back()){say("%s: no route: %s; teleport-assisted",verb(),ix.route_why);to_teleport();return;}
         /* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: no way left without the blocked links: blocked, by the last one */
-        if(ix.detours){fail("blocked","%s; no other way over the path grid: %s",ix.detour_words,ix.route_why);return;}
+        if(ix.detours){
+            fail("blocked","%s; no other way over the path grid: %s%s",ix.detour_words,ix.route_why,held_words());
+            return;
+        }
         fail("no route","%s",ix.route_why);return;
     }
     if(kind==AW_PF_ROUTE_STRAIGHT){
@@ -2019,7 +2055,7 @@ static void plan_route(edict_t *p){
             to_teleport();return;
         }
         fail("blocked","%s; no other way over the path grid: the grid point nearest the target is reached only "
-             "through it",ix.detour_words);
+             "through it%s",ix.detour_words,held_words());
         return;
     }
     ix.nearest_before=plan.end_nearest;
@@ -2196,6 +2232,7 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
             }
             if(ix.refused_key==ix.leg+1){ix.recovered++;ix.refused_key=0;}
             ix.end_why[0]=0;   /* walked on: an earlier refusal is no reason for a later end */
+            ix.held=0;         /* nor the one who held an earlier link (INTERACT-WALK-BLOCKED-BY-WANDERER-75) */
             say("%s: point %d of %d (%s%s) at local %ld %ld %ld",verb(),ix.leg+1,ix.legs,name,
                 s->seam?", over the cell border":"",(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2]);
             ix.leg++;ix.points_walked++;ix.retried=0;ix.evade_until=0;ix.waits=0;ix.wait_until=0;
@@ -2214,6 +2251,7 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
         if(verdict==AW_IX_STALLED && door_next(p,s->at))return;   /* a hinged door in the way */
         what=walk_blocker(p,s->at);
         if(verdict==AW_IX_STALLED && stall_next(p,s->at,what))return;
+        if(verdict==AW_IX_STALLED)held_note(p,s->at,what);   /* who holds the link, for a blocked end */
         if(verdict==AW_IX_STALLED && detour(p,what))return;   /* the route again without that link */
         AW_PathfindStepName(ix.leg,name,sizeof(name));
         if(ix.leg)AW_PathfindStepName(ix.leg-1,from,sizeof(from));else Q_snprintf(from,sizeof(from),"the player's place");
@@ -2231,8 +2269,8 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
         }
         if(verdict==AW_IX_TOO_LONG)fail("not reached","point %d of %d (%s) still %ld away after %ld s",ix.leg+1,ix.legs,
                                        name,(long)distance,(long)AW_IX_WALK_SECONDS);
-        else fail("blocked","the link from %s to %s is blocked, %ld short of it, in the way: %s",from,name,
-                  (long)distance,what);
+        else fail("blocked","the link from %s to %s is blocked, %ld short of it, in the way: %s%s",from,name,
+                  (long)distance,what,verdict==AW_IX_STALLED?held_words():"");
         return;
     }
     face_way(p,s->at);

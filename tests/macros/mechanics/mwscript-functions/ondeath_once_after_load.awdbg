@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The save dagoth_gares loaded where Dagoth Gares fell: no message box of his death script comes up again, and he reads dead
+#% title: OnDeath once after a load
+#% feature: mwscript-functions
+#% register: none
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save dagoth_gares from quests/main/from_souls_rattle_to_dagoth_gares
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1039.8 1196.7 3056.0 ref 470765 object "dagoth gares"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1015 867 3061 facing 59 tilt 30
+#% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 50; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76 (its register row goes in once the entry is in docs/bugs/bugs.json). Dagoth
+# Gares' script (CorprusOnPC, Morrowind.esm) gives Corprus, a message box and the journal entry A2_2_6thHouse 50 on
+# OnDeath 1, with no guard of its own. The save dagoth_gares (left by quests/main/from_souls_rattle_to_dagoth_gares:
+# its quicksave where he fell, his OnDeath read, A2_2_6thHouse at 50) loaded on a build of other game data left his
+# record out, the change list laid his body down again, and that was a new death on his record: OnDeath 1 again and
+# the box up before the run's first wait (the v0.0.76-dev3 run of 2026-12-24, rung 23; the same save on the
+# v0.0.75-dev2 image loaded with the game screen). A death already saved is no new death (OpenMW keeps the died mark
+# with the actor and sets it only when a death happens): after the load and two waits the screen is the game's, no
+# box came at any time (the handler stops the run on one), and he reads dead. The spot of the run's picture is the
+# second place row (the player's position and camera, from its HUD); the first is his reference. A load of this save
+# made on an older image is the case of the fault: the console then prints, once for his body, "actors: dagoth gares
+# (ref 470765): its record had lost its death (a save of other game data): dead as saved, no OnDeath"; on the same
+# image his record is kept dead and no such line comes.
+on messagebox call quests/main/stop_on_event messagebox
+echo ondeath check: the save dagoth_gares loaded in Ilunibi, Soul's Rattle, where Dagoth Gares fell, reference 470765
+dbg logtofile ondeath-after-load
+dbg events on journal spell death box
+dbg hud on
+waitfor loaded timeout 300
+dbg screen
+assert map ria8bd10187b
+assert journal A2_2_6thHouse = 50
+assert dead "dagoth gares"
+sleep 5
+dbg screen
+dbg screenshot ondeath-after-load
+assert screen game
+assert dead "dagoth gares"
+sleep 10
+assert screen game
+assert journal A2_2_6thHouse = 50
+assert health > 0

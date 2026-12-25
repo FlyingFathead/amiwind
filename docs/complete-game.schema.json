@@ -35,7 +35,7 @@
   "area_key": {"enum": ["worlds", "systems", "scripts", "interactions", "quests"]},
   "state": {"enum": ["plays", "partial", "missing", "not-checked"]},
   "way": {"enum": ["original", "openmw", "amiwind"]},
-  "tracker": {"enum": ["progress", "game-features", "mwscript", "census", "quests"]},
+  "tracker": {"description": "lights: the light source census (tools/light_census.py --tracker docs/light-sources.json, the newest run's figures); sound-parity: the sound parity table (tools/sound_parity.py tracker, docs/sound-parity-figures.json).", "enum": ["progress", "game-features", "mwscript", "census", "quests", "lights", "sound-parity"]},
   "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d+)?$"},
   "register_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"},
   "text": {"type": "string", "minLength": 1, "maxLength": 8000},

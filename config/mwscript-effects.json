@@ -150,14 +150,14 @@
   },
   "cellchanged": {
    "effect": "part",
-   "missing": "A global script sees it only when another map loads, and an object's script when its object is attached or comes into range; walking from one outdoor cell into the next within the same map does not set it. A script started by another script or a dialogue answer reads it as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame.",
+   "missing": "A script started by another script or a dialogue answer reads it as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame.",
    "register": [
     "MWSCRIPT-CELLCHANGED-ON-LOAD-75",
     "MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68",
     "MWSCRIPT-CELLCHANGED-VOLATILE-54",
     "MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [
     {
      "version": "0.0.76-dev2",
@@ -166,7 +166,8 @@
     }
    ],
    "checked": {
-    "MWSCRIPT-CELLCHANGED-ON-LOAD-75": "confirmed in play: v0.0.76-dev2 (84e7854)"
+    "MWSCRIPT-CELLCHANGED-ON-LOAD-75": "confirmed in play: v0.0.76-dev2 (84e7854)",
+    "MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68": "shipped: v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947)"
    }
   },
   "changeweather": {
@@ -509,18 +510,22 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-FORCEGREETING-TALK-RULES-68": "shipped: v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9)"
+    "MWSCRIPT-FORCEGREETING-TALK-RULES-68": "shipped: v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9)",
+    "DIALOGUE-CREATURE-SPEAKERS-66": "confirmed by a test: v0.0.76-dialogue (1fb5355128)"
    }
   },
   "forcerun": {
    "effect": "part",
    "missing": "A person or creature given it does not run: the flag is kept, saved and read back, but its walks keep their walking speed, on its wander and travel walks as when it follows or escorts.",
    "register": [
-    "MWSCRIPT-FORCED-STANCE-ACTORS-68"
+    "MWSCRIPT-FORCED-STANCE-ACTORS-68",
+    "MWSCRIPT-FORCERUN-ACTOR-NO-RUN-69"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-FORCERUN-ACTOR-NO-RUN-69": "fixed: closed"
+   }
   },
   "forcesneak": {
    "effect": "full",
@@ -679,7 +684,9 @@
    ],
    "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68": "shipped: v0.0.75-dev9 (750b692df, build 2026_12_20_v0.0.75-dev9_full-v0.0.75-dev9_750b692)"
+   }
   },
   "getdistance": {
    "effect": "full",
@@ -1345,12 +1352,12 @@
    "checked": {}
   },
   "modflee": {
-   "effect": "part",
-   "missing": "The changed Flee is kept and read back, but a fighting actor still decides whether to flee by the Flee of its game data.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },
@@ -1472,7 +1479,9 @@
    ],
    "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68": "shipped: v0.0.75-dev9 (750b692df, build 2026_12_20_v0.0.75-dev9_full-v0.0.75-dev9_750b692)"
+   }
   },
   "modresistfire": {
    "effect": "full",
@@ -1636,10 +1645,14 @@
   "ondeath": {
    "effect": "full",
    "missing": "",
-   "register": [],
-   "basis": "source",
+   "register": [
+    "MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76"
+   ],
+   "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76": "fixed in source: v0.0.76-dev4 (5e913c57d5)"
+   }
   },
   "onknockout": {
    "effect": "full",
@@ -1871,7 +1884,8 @@
    "basis": "source",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)"
+    "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
+    "MWSCRIPT-POSITIONCELL-NPC-62": "shipped: v0.0.62-dev1 (93a5a3980)"
    }
   },
   "raiserank": {
@@ -2160,12 +2174,12 @@
    "checked": {}
   },
   "setflee": {
-   "effect": "part",
-   "missing": "The new Flee is kept and read back, but a fighting actor still decides whether to flee by the Flee of its game data.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },
@@ -2192,13 +2206,13 @@
    "checked": {}
   },
   "sethello": {
-   "effect": "none",
-   "missing": "The value is kept and read back by GetHello (a value over 255 as 255), but nothing uses it: the distance at which a person greets the player stays the one from its game data.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68",
     "ACTOR-HELLO-CLAMPED-61"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },

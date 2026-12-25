@@ -1,0 +1,25 @@
+#% macro 1
+#% what: The answer of mechanics/crime/guards_one_side to a pursuing guard's arrest talk: the screen and the fighters logged, the talk left with its Goodbye
+#% feature: crime
+#% register: GUARDS-FIGHT-EACH-OTHER-65
+#% todo: GUARDS-FIGHT-EACH-OTHER-65
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 60
+#% last-pass: unrecorded
+#% args: EVENT
+#% end
+# A handler (on arrest call mechanics/crime/guards_arrest_logged arrest): a pursuing guard reached the player and opened
+# the arrest talk, as the original's AiPursue does (OpenMW 0.53 aipursue.cpp). Not a failure of the guards' sides: the
+# pursuit did its own work. The screen report and the fighters go into the log, then the talk's Goodbye as a player
+# clicks it (dbg autodialogue guided goodbye); a talk that keeps the player in it says so on its own line and the run
+# goes on.
+echo guards on one side: event $1: a pursuing guard reached the player and opened the arrest talk
+dbg screen
+dbg actorstate fights
+dbg autodialogue guided goodbye
+sleep 2

@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.62-dev2 at 2026-11-07 21:34 +0200: Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each time, the machine otherwise idle.
 - Reported with v0.0.69-dev4 at 2026-11-25 23:21 +0200: Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step.
 - Reported with v0.0.72-dev8 at 2026-12-08 03:04 +0200: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
 - Reported with v0.0.75 at 2026-12-22 05:19 +0200: Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited.
+- Reported with v0.0.76-dev4 at 2026-12-24 20:18 +0200: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: the reuse check ran on about one core of 24 for more than 6 minutes before any stage.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,8 +17,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 3 November 2026, in v0.0.59 |
-| Last checked | 22 December 2026 03:19 UTC, in v0.0.75, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Last checked | 24 December 2026 18:18 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Where | tools/build.py reuse check phase (the check container, before the stages run) |
@@ -51,6 +52,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-25 23:21 +0200 | v0.0.69-dev4 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step. |
 | 2026-12-08 03:04 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up. |
 | 2026-12-22 05:19 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited. |
+| 2026-12-24 20:18 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on 24 December 2026 with the v0.0.76-dev4 build check: the reuse check ran on about one core of 24 for more than 6 minutes before any stage. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -59,13 +61,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-25 23:21 +0200: seen again in v0.0.69-dev4: Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step.
 - 2026-12-08 03:04 +0200: seen again in v0.0.72-dev8: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
 - 2026-12-22 05:19 +0200: seen again in v0.0.75: Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited.
+- 2026-12-24 20:18 +0200: seen again in v0.0.76-dev4: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: the reuse check ran on about one core of 24 for more than 6 minutes before any stage.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -110,6 +113,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -201,6 +205,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

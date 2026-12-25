@@ -1,0 +1,211 @@
+#% macro 1
+#% what: From the waypoint save neloth_vote: Nartise Arobar asked in Tel Naga's Great Hall (stage 50) and walked with her back over the town to Gals Arethi on the dock, her script setting 70
+#% title: Nartise Arobar to the dock
+#% feature: quest-redoran
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file neloth_vote from quests/main/from_gothren_dead_to_neloth_vote
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -884.0 -340.0 343.8 global 148016.0 35504.0 1375.0 object "the root bridge's west end past the town's map border"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -748.0 -188.0 368.0 global 148560.0 36112.0 1472.0 object "the road's end before Tel Naga's Great Hall"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -702.9 -192.9 391.3 global 148740.4 36092.4 1565.0 ref 8829 object ex_t_door_01
+#% place: map ri471df6e7f0 interior base cell "Sadrith Mora, Tel Naga Great Hall" local 194.0 194.0 36.0 ref 470833 object "nartise arobar"
+#% place: map ri471df6e7f0 interior base cell "Sadrith Mora, Tel Naga Great Hall" local -0.3 -114.2 122.6 ref 263844 object ex_t_door_01
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -745.1 -193.1 381.5 global 148571.8 36091.7 1526.0 object "the set-down outside the Great Hall's door"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local 796.0 100.0 198.3 global 146544.0 37264.0 793.0 object "the escort's second leg's end at the foot of the town's steps"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -303.8 151.5 51.3 global 142145.0 37470.0 205.0 object "the follow's point on the dock's road"
+#% expect: map vf2332; journal HR_ArobarKidnap = 70; health > 0
+#% budget: 4800
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74 (the coordinator's brief of 2026-12-23: the side, guild and Bloodmoon escort and
+# follow rows of config/escort-table.json, played with real travel and walking, no debug shortcut on the way): House
+# Redoran's HR_ArobarKidnap (Morrowind.esm, "Miner Arobar's Support"), the escort row info:7564184892099431787:1; played
+# from the main quest's named save neloth_vote (Sadrith Mora's dock beside the shipmaster Gals Arethi, Master Neloth's
+# vote given; the harness loads it first). The quest is not asked of Miner Arobar first: Nartise Arobar's own answers
+# carry no journal condition below 70, so a player who finds her plays the escort the same way; her answer sets 50 and
+# her script runs from stage 50 on.
+# THE MASTER'S ROWS (ids and numbers):
+# - Nartise Arobar (reference 470833, in "Sadrith Mora, Tel Naga Great Hall" at 776.0 776.0 144.0, with three others
+#   of the hall, none hostile) greets with DIAL "Greeting 5" INFO 19128797848968483 (no condition), whose words name her
+#   topic travel together, known since the main quest's Huleeya: read known with dbg savecheck list before it is asked
+#   (its entry's key topic:travel together waited for); DIAL "travel together": INFO 2004991511984523450 (her local
+#   followNow 1: the Choice again while she follows), INFO 23359297413114422156 (no condition: the Choice); its first,
+#   INFO 7564184892099431787 (Choice 1): AiFollow Player 0 142145 37470 205 and Journal HR_ArobarKidnap 50, no Goodbye;
+#   the second, INFO 16721250622073629515 (Choice 2): AiWander, she stays;
+# - the journal's rows: 0 (its name), 10, 20, 45, 50, 70 and 100 (finished): 50 has its row, so its notice and dated
+#   entry come with it;
+# - her script nartiseArobarScript, while HR_ArobarKidnap is 50 to 69, she lives and her follow runs
+#   (GetCurrentAiPackage 3): at the follow's end (GetAIPackageDone, near its point 142145 37470 205 on the dock's road)
+#   or, every two seconds, within 600 of Gals Arethi (GetDistance, reference 262172 at 142120.3 39365.6 278.5): Journal
+#   HR_ArobarKidnap 70, AiWander 256, Say, SetHello 30; no ForceGreeting (no window opens);
+# - the Great Hall's upper door in, 8829 (ex_t_door_01, cell 18,4 at 148740.4 36092.4 1565.0, the open world's map
+#   vf2384), puts the player at -1.2 -305.7 468.5 of the hall; its door out, 263844 (ex_t_door_01 at -1.2 -456.8 490.3),
+#   at 148571.8 36091.7 1526.0 of the cell. The hall's lower door (15987, at 1117.0) is not used: on the v0.0.76-dev2
+#   world's hull its set-down stands 160 over the ground and tools/walk_route.py finds no way to the door itself.
+# THE ROAD: from the dock east up through the town by the points tools/walk_route.py planned on the v0.0.76-dev2 world
+# with --levels (from the upper door's set-down to Gals Arethi, 35 points, 10801 units, and from the root bridge's west
+# end to the set-down, 7 points, 1099 units; no descent, so each is walked both ways), run by the run key (no follower
+# yet), over the map border into cell 18,4 and the root bridge to the Great Hall's upper door; back with her at the
+# walking pace by the same points the other way, over the map border, to Gals Arethi. Every point and the leg's end
+# walked with her up, and a door or a map border takes her along only within 800 of the original's units.
+# The stages: start (seg_from_neloth_vote: the save's place, its journals, the gold read, the automatic healing set;
+# HR_ArobarKidnap not begun); telnagaroad (two legs: the road to the Great Hall's upper door, the door used); nartise
+# (her greeting, the topic read known, travel together and its first answer: 50 with its notice, goodbye, her follow
+# read, package 3); escort (two legs: the hall's door out with her, her read after it; back over the root bridge and
+# the map border down the town's steps, judged at its end: her health, distance and package read); docks (her read
+# before the walk, then the walk with her to Gals Arethi, where her script sets 70, at her follow's end or near him);
+# arobarkept (the journal over a quicksave and its load). NOT CHECKED in play: the walk over the hall from its upper
+# door down to her (the room's own floors), the run over the root bridge, Nartise keeping the walking pace through the
+# door and over the map border, her follow's end at its point, her script's run on the dock. tools/quest_ladder.py has it
+# in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_neloth_vote
+dbg logtofile side-arobar-start
+dbg hud on
+dbg screenshot start
+assert journal HR_ArobarKidnap = 0
+echo ladder telnagaroad: leg 1 of 2, from Sadrith Mora's dock east up through the town and over its map border to the road's end before Tel Naga's Great Hall, cell 18,4
+dbg logtofile side-arobar-road-leg1
+call quests/main/seg_road_point 141744 39472 256
+call quests/main/seg_road_point 141616 39472 213
+call quests/main/seg_road_point 141584 39408 229
+call quests/main/seg_road_point 141584 39184 184
+call quests/main/seg_road_point 141744 38864 166
+call quests/main/seg_road_point 141872 38608 224
+call quests/main/seg_road_point 141904 38448 218
+call quests/main/seg_road_point 141904 37904 201
+call quests/main/seg_road_point 142000 37680 223
+call quests/main/seg_road_point 142416 37200 179
+call quests/main/seg_road_point 142544 37136 157
+call quests/main/seg_road_point 142608 37136 141
+call quests/main/seg_road_point 143344 37264 98
+call quests/main/seg_road_point 144080 37392 514
+call quests/main/seg_road_point 146544 37264 793
+call quests/main/seg_road_point 146576 37232 821
+call quests/main/seg_road_point 146608 37264 853
+call quests/main/seg_road_point 146640 37232 885
+call quests/main/seg_road_point 146672 37264 915
+call quests/main/seg_road_point 146704 37264 941
+call quests/main/seg_road_point 146736 37232 967
+call quests/main/seg_road_point 146800 37296 1021
+call quests/main/seg_road_point 146928 37200 1138
+call quests/main/seg_road_point 148016 35504 1375
+call quests/main/seg_road_point 147952 35920 1248
+call quests/main/seg_road_point 148016 36048 1234
+call quests/main/seg_road_point 148080 36048 1243
+call quests/main/seg_road_point 148144 36016 1298
+call quests/main/seg_road_point 148208 36016 1341
+call quests/main/seg_road_point 148560 36112 1472
+dbg pos
+dbg screenshot road-leg1
+assert map vf2384
+assert health > 0
+call quests/main/seg_walked_door_leg telnagaroad 2 2 8829 ri471df6e7f0 "the upper door of Tel Naga's Great Hall used, reference 8829" side-arobar-road-leg2
+echo ladder nartise: Nartise Arobar asked to travel together, the topic read known first, the first answer chosen: stage 50 with its journal notice, and she follows the player
+dbg logtofile side-arobar-talk
+waitfor alive "nartise arobar" timeout 30
+assert map ri471df6e7f0
+assert journal HR_ArobarKidnap = 0
+dbg pos
+dbg screenshot hall
+dbg interact ref 470833 walk path
+# one wait, on the outcome: the executor's cut into parts of 64 steps falls here since the start segment read
+# the screen after the load (v0.0.76), so the pair's second wait would open a part of its own (tests/macros/README.md)
+waitfor line "interact: done: dialogue opened" timeout 300
+dbg screenshot nartise-talk
+dbg savecheck list arobar-topic globals
+waitfor line "topic:travel together" timeout 60
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal HR_ArobarKidnap = 50 timeout 10
+dbg screenshot stage-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+"nartise arobar"->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 3" timeout 5
+dbg screenshot nartise-follows
+assert health > 0
+call quests/main/seg_walked_door_leg escort 1 2 263844 vf2384 "with Nartise Arobar out of Tel Naga's Great Hall by its upper door, reference 263844" side-arobar-escort-leg1
+sleep 4
+call quests/side/seg_follower_read "nartise arobar"
+echo ladder escort: leg 2 of 2, with Nartise Arobar back over the root bridge and the town's map border down its steps to cell 17,4
+dbg logtofile side-arobar-escort-leg2
+call quests/side/seg_follower_road_point 148208 36016 1341 "nartise arobar"
+call quests/side/seg_follower_road_point 148144 36016 1298 "nartise arobar"
+call quests/side/seg_follower_road_point 148080 36048 1243 "nartise arobar"
+call quests/side/seg_follower_road_point 148016 36048 1234 "nartise arobar"
+call quests/side/seg_follower_road_point 147952 35920 1248 "nartise arobar"
+call quests/side/seg_follower_road_point 148016 35504 1375 "nartise arobar"
+call quests/side/seg_follower_road_point 146928 37200 1138 "nartise arobar"
+call quests/side/seg_follower_road_point 146800 37296 1021 "nartise arobar"
+call quests/side/seg_follower_road_point 146736 37232 967 "nartise arobar"
+call quests/side/seg_follower_road_point 146704 37264 941 "nartise arobar"
+call quests/side/seg_follower_road_point 146672 37264 915 "nartise arobar"
+call quests/side/seg_follower_road_point 146640 37232 885 "nartise arobar"
+call quests/side/seg_follower_road_point 146608 37264 853 "nartise arobar"
+call quests/side/seg_follower_road_point 146576 37232 821 "nartise arobar"
+call quests/side/seg_follower_road_point 146544 37264 793 "nartise arobar"
+sleep 6
+assert map vf2332
+call quests/side/seg_follower_read "nartise arobar"
+dbg pos
+dbg screenshot escort-leg2
+assert health > 0
+echo ladder docks: with Nartise Arobar on west by the dock's road to the shipmaster Gals Arethi, her script there sets 70
+dbg logtofile side-arobar-docks
+assert map vf2332
+call quests/side/seg_follower_read "nartise arobar"
+call quests/side/seg_follower_road_point 144080 37392 514 "nartise arobar"
+call quests/side/seg_follower_road_point 143344 37264 98 "nartise arobar"
+call quests/side/seg_follower_road_point 142608 37136 141 "nartise arobar"
+call quests/side/seg_follower_road_point 142544 37136 157 "nartise arobar"
+call quests/side/seg_follower_road_point 142416 37200 179 "nartise arobar"
+call quests/side/seg_follower_road_point 142000 37680 223 "nartise arobar"
+call quests/side/seg_follower_road_point 141904 37904 201 "nartise arobar"
+call quests/side/seg_follower_road_point 141904 38448 218 "nartise arobar"
+call quests/side/seg_follower_road_point 141872 38608 224 "nartise arobar"
+call quests/side/seg_follower_road_point 141744 38864 166 "nartise arobar"
+call quests/side/seg_follower_road_point 141584 39184 184 "nartise arobar"
+call quests/side/seg_follower_road_point 141584 39408 229 "nartise arobar"
+call quests/side/seg_follower_road_point 141616 39472 213 "nartise arobar"
+call quests/side/seg_follower_road_point 141744 39472 256 "nartise arobar"
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 262172 walk path
+waitfor line "goto: done" timeout 900
+end
+waitfor journal HR_ArobarKidnap = 70 timeout 300
+dbg pos
+dbg screenshot docks
+assert map vf2332
+assert health > 0
+echo ladder arobarkept: the journal over a quicksave and its load on the dock
+dbg logtofile side-arobar-kept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2332
+assert journal HR_ArobarKidnap = 70
+assert journal B7_NelothHort = 50
+dbg quest HR_ArobarKidnap
+waitfor line "stage 70 now, active" timeout 10
+assert health > 0
+call quests/main/seg_end

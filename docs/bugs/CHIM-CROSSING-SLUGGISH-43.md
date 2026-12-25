@@ -18,7 +18,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 02:42 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (3 releases); the last look: a sighting, 5 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (4 releases); the last look: a sighting, 5 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | every CHIM cell crossing; worst where four frames meet (corners) |

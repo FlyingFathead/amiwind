@@ -11,6 +11,11 @@
     python3 tools/bug_lookup.py ROOM-ACTORS-FLOATING-48 --page   print the report page too
     python3 tools/bug_lookup.py --json ...                  the matching records as JSON
     python3 tools/bug_lookup.py --like "Balmora chunks leave holes"   closest titles, open, fixed and closed
+    python3 tools/bug_lookup.py ID --review                 the stale review's mark and what was applied from it
+
+With three bugs shown or fewer (or --review), each one stalemate-hunted by the stale review (docs/bugs/stalemate.json)
+shows its mark under it: when, in which version, the proposal and the maintainer's decision, beside its own state, and
+the rows of the applied log for it. A mark says it was looked at and what was proposed, never that it was solved.
 
 Before registering a bug, look it up: a problem seen again is marked PERSISTING on its existing entry, never added
 twice; a fixed or closed bug seen again is a regression, reopened with tools/bug_register.py reopen
@@ -41,6 +46,48 @@ def load(root=ROOT):
 
 def text(bug):
     return ' '.join(str(bug.get(field) or '') for field in TEXT_FIELDS).casefold()
+
+
+PROPOSAL_WORDS = {'recheck': 'check again', 'close-fixed-after-check': 'check, then close as fixed',
+                  'merge-with': 'merge into %s', 'park': 'park', 'keep-stale': 'keep as it is',
+                  'close-outdated': 'close as outdated', 'link': 'link to %s', 'rehome': 'move to another work item'}
+DECISION_WORDS = {'agreed': 'agreed by the maintainer', 'disagreed': 'not agreed by the maintainer',
+                  'changed': 'changed by the maintainer'}
+
+
+def stale_review(root=ROOT):
+    """The stale review's file (docs/bugs/stalemate.json): {entries, applied}, or empty ones when there is none."""
+    path = Path(root) / 'docs' / 'bugs' / 'stalemate.json'
+    if not path.is_file():
+        return {'entries': {}, 'applied': []}
+    doc = json.loads(path.read_text(encoding='utf-8'))
+    return {'entries': doc.get('entries') or {}, 'applied': doc.get('applied') or []}
+
+
+def proposal_words(p):
+    word = PROPOSAL_WORDS.get(p.get('kind'), p.get('kind') or 'none')
+    return word % p['target'] if '%s' in word and p.get('target') else word.replace(' %s', '')
+
+
+def review_lines(bug, review):
+    """The lines under a bug: its stalemate-hunted mark beside its own state, then what was applied from it."""
+    out = []
+    h = (review['entries'].get(bug.get('id')) or {}).get('hunted')
+    if h:
+        at = h['at']
+        d = (h.get('decision') or {}).get('status')
+        state = bug.get('state') or 'unknown'
+        out.append('    stalemate-hunted %s %s UTC in %s: proposal %s; %s; %s' % (
+            at[:10], at[11:16], h['line']['version'], proposal_words(h['proposal']),
+            DECISION_WORDS.get(d, 'not asked yet'), 'still open' if state == 'open' else 'now ' + state))
+        if h['proposal'].get('check'):
+            out.append('      the check: %s' % h['proposal']['check'])
+    for a in review['applied']:
+        if a.get('entry') == bug.get('id'):
+            out.append('    applied %s %s UTC in %s: %s%s%s' % (
+                a['at'][:10], a['at'][11:16], a['version'], a['what'], ' %s' % a['target'] if a.get('target') else '',
+                ' (%s)' % a['ticket'] if a.get('ticket') else ''))
+    return out
 
 
 def matches(bug, args):
@@ -78,6 +125,8 @@ def main(argv=None):
     parser.add_argument('--limit', type=int, default=40)
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--page', action='store_true', help='print each report page too')
+    parser.add_argument('--review', action='store_true', help='show the stale review\'s mark under every bug shown '
+                                                              '(with three bugs or fewer it is shown anyway)')
     parser.add_argument('--like', metavar='TITLE', help='rank every bug (open, fixed, closed, archived) by how many '
                                                         'title words it shares with TITLE, closest first')
     parser.add_argument('--root', type=Path, default=ROOT, help=argparse.SUPPRESS)
@@ -90,7 +139,12 @@ def main(argv=None):
         found = [bug for _, bug in bug_register.closest(found, args.like, limit=args.limit,
                                                         states=bug_register.STATES)]
     shown = found[:args.limit]
+    review = stale_review(args.root) if (args.review or 0 < len(shown) <= 3) else None
     if args.json:
+        if args.review:
+            shown = [dict(bug, stale_review={'hunted': (review['entries'].get(bug.get('id')) or {}).get('hunted'),
+                                             'applied': [a for a in review['applied'] if a.get('entry') == bug.get('id')]})
+                     for bug in shown]
         print(json.dumps(shown, indent=2, ensure_ascii=False))
         return 0 if found else 1
     for bug in shown:
@@ -100,6 +154,8 @@ def main(argv=None):
         print('%-44s %-6s %-8s %-14s %s%s' % (bug.get('id'), bug.get('state'), bug.get('severity') or '-',
                                               bug.get('found_in') or '-',
                                               title if len(title) <= 90 else title[:87] + '...', back))
+        for line in review_lines(bug, review) if review else []:
+            print(line)
         page = Path(args.root) / 'docs' / 'bugs' / ('%s.md' % bug.get('id'))
         if args.page and page.is_file():
             print(page.read_text(encoding='utf-8'))

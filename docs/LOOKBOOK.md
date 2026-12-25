@@ -1,6 +1,6 @@
 # The confirmed look book
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -107,7 +107,12 @@ Where a page needs a number the console did not give, the engine has a small rea
   a loading art's or black) and the screen it is read on (inventory, map, journal, a window, menu, game). The page of
   the windows' colours reads it with each window open after the book's start from the title menu by a console command:
   until v0.0.68-dev7 such a start left the inventory, the map and the other windows on the title art's palette until
-  Escape was pressed ([MENU-COLOURS-GAME-PALETTE](lookbook/MENU-COLOURS-GAME-PALETTE.md)).
+  Escape was pressed ([MENU-COLOURS-GAME-PALETTE](lookbook/MENU-COLOURS-GAME-PALETTE.md)). Since v0.0.76 that page
+  closes the inventory with Q, its close key in the default style 2, where I opens the item's information box.
+- `dbg inventory keys` (`aw_inventory keys`, v0.0.76): the open inventory's key line as the next frame draws it for the
+  selected row: the row, its record id, its tab and whether it is worn, the action the line names (`equip`, `unequip`,
+  `use`, `drink`, `eat`, `read`, `alchemy` or `none`) and both rows. The page of the key line per kind reads it on the
+  first row of each tab ([INVENTORY-HINT-PER-KIND](lookbook/INVENTORY-HINT-PER-KIND.md)).
 
 ## Marked code
 

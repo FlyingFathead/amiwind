@@ -2772,6 +2772,18 @@ int main(void){
     set.max=2;n=AW_CastStartSpells(s,5,&set,sk,at,race,1,out,8);printf("max2 %d",n);for(i=0;i<n;i++)printf(" %d",out[i]);printf("\n");
     at[1]=6;set.max=100;n=AW_CastStartSpells(s,5,&set,sk,at,NULL,0,out,8);printf("int6 %d",n);for(i=0;i<n;i++)printf(" %d",out[i]);printf("\n");
     at[1]=40;sk[10]=5;n=AW_CastStartSpells(s,5,&set,sk,at,NULL,0,out,8);printf("weak %d",n);for(i=0;i<n;i++)printf(" %d",out[i]);printf("\n");
+    /* PLAYER-START-SPELLS-NOT-KNOWN-61 (v0.0.76): the effects' fixed flags, never the record's (the masters' records
+     * carry none of them, so every flag word here is 0). A Water Walking (no magnitude: 1, whatever its record's 50)
+     * beside a Light: the Light's school is the weakest, its term 2 x 30; read at 50 the Water Walking's (2 x 40) was.
+     * A Fortify Speed (it names an attribute): refused under a base Speed of 70, taken at 70 (attrSkillCheck). */
+    sk[10]=30;sk[11]=40;
+    spell(&s[0],20,5,2,2,AW_RANGE_SELF,0,10,50,50,10,0);
+    s[0].n=2;s[0].e[1]=s[0].e[0];s[0].e[1].effect=41;s[0].e[1].magnitude_min=s[0].e[1].magnitude_max=5;
+    s[0].m[1].school=3;s[0].m[1].base_cost=1;s[0].m[1].flags=0;
+    printf("fixed %.2f",AW_CastStartChance(&s[0],sk,at,0.5f));
+    spell(&s[0],21,5,2,79,AW_RANGE_SELF,5,1,10,10,10,0);s[0].e[0].attribute=4;
+    at[4]=40;n=AW_CastStartSpells(s,1,&set,sk,at,NULL,0,out,8);printf(" speed40 %d",n);
+    at[4]=70;n=AW_CastStartSpells(s,1,&set,sk,at,NULL,0,out,8);printf(" speed70 %d\n",n);
     return 0;
 }
 '''
@@ -2803,8 +2815,11 @@ class ItemAndStartSpellRuleTests(unittest.TestCase):
         # all: the race's own and the one naming a skill under 70 left out; past 2 the cheapest (fire, 5) gives way to
         # the next one dearer than it; with Intelligence 6 only the spells of cost 6 or less (fire 5; the always one 3
         # now that no race excludes it); Destruction 5: the fire bolt's chance is 17, under 50
+        # PLAYER-START-SPELLS-NOT-KNOWN-61: the fixed flags: 60 - 5 + 8 + 4 = 67 (read from the records, 80 - 5 + 12 =
+        # 87); a Fortify Speed at a base Speed of 40 refused, at 70 taken (read from the records, taken at both)
         self.assertEqual(out, ['cost 40 20 1 5', 'charge 10.0 0.0 -1.0', 'chance 67.00 64.00 100.00',
-                               'all 3 10 11 14', 'max2 2 11 14', 'int6 2 10 12', 'weak 3 11 12 14'])
+                               'all 3 10 11 14', 'max2 2 11 14', 'int6 2 10 12', 'weak 3 11 12 14',
+                               'fixed 67.00 speed40 0 speed70 1'])
 
 
 RESIST_RULES_HARNESS = r'''

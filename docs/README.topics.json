@@ -225,6 +225,7 @@
       "docs": [
         "AUDIO.md",
         "SOUND_PARITY.md",
+        "sound-parity-figures.json",
         "NPC_VOICE_TABLE.md",
         "VOICED_DIALOGUE.md",
         "DIALOGUE_AND_WAIT.md",

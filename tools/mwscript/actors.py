@@ -4,15 +4,18 @@
 Built once from the game data by the mwscript stage, written as sections of id1/mwscript.awm that stay on disk
 (the engine reads one row when an actor is first needed, aw_actorstate.c):
 
-  ACTB  96 bytes an actor, sorted by its folded id (binary search by id):
+  ACTB  98 bytes an actor, sorted by its folded id (binary search by id):
           u16 id  u8 kind (0 NPC, 1 creature)  u8 flags (ACTOR_*)  u16 level
-          u16 attributes[8]  u8 skills[27]  u8 hello fight flee alarm  u8 disposition  u8 reputation  i8 rank
+          u16 attributes[8]  u8 skills[27]  u8 hello (cut at 255; the whole value is the u16 at the row's end)
+          u8 fight flee alarm  u8 disposition  u8 reputation  i8 rank
           u16 health magicka fatigue  u16 race class faction (strings, 0xFFFF none)  u32 gold
           u16 first inventory entry, u16 entries  u16 first spell entry, u16 entries
           u8 weapon (its inventory entry, 0xFF none)  u8 creature type (bits 0-6; bit 7, v0.0.72: a creature whose
           FLAG has "weapon and shield", which has an inventory store as an NPC does: OpenMW creature.cpp
           hasInventoryStore; bit 6 of a person's row, v0.0.74: its race is a beast race, ACTOR_BEAST)
           u16 attack min/max x3 (creatures)  u16 soul
+          u16 hello (v0.0.76, ACTOR-HELLO-CLAMPED-61: the record's AIDT Hello whole, 0..65535; a table before it has
+          96-byte rows and only the byte, which the engine and read_actor still read)
   AINV  6 bytes an inventory entry: u16 item (AITM row)  i16 count  u8 flags (INV_*)  u8 its start slot (v0.0.74:
         a person's worn entry, the slot + 1, bit 5 the right ring too; 0 none, and every entry of a creature)
   AITM  32 bytes an item, shared by every actor that carries it and every script that names it:
@@ -75,7 +78,9 @@ GOLD_SHEET_APART = 0x40
 ACTOR_SHEET_APART = 0x20
 ITEM_UNKNOWN, ITEM_WEAPON, ITEM_ARMOR, ITEM_CLOTHING, ITEM_OTHER, ITEM_LEVELLED = 0, 1, 2, 3, 4, 5
 OTHER_ITEMS = ('ALCH', 'APPA', 'BOOK', 'INGR', 'LIGH', 'LOCK', 'MISC', 'PROB', 'REPA')
-ACTB_BYTES, AINV_BYTES, AITM_BYTES, ASPT_BYTES, AENC_BYTES = 96, 6, 32, 4, 16
+ACTB_BYTES, AINV_BYTES, AITM_BYTES, ASPT_BYTES, AENC_BYTES = 98, 6, 32, 4, 16
+ACTB_OLD_BYTES = 96             # a table before v0.0.76: no u16 Hello at the row's end (ACTOR-HELLO-CLAMPED-61)
+ACTB_FORMAT = '>HBBH8H27B4BBBbHHHHHHIHHHHBB6HHH'
 SPELL_PC_START = 2
 ENCH_TYPES = 4                  # ENDT 0 cast once, 1 when strikes, 2 when used, 3 constant effect
 CREATURE_HOLDS = 0x80           # ACTB creature type byte: the creature has an inventory store (FLAG 0x4, v0.0.72)
@@ -533,7 +538,8 @@ class ActorTables:
             self.report.setdefault('malformed', []).append(key)
             return None
         aidt = _first(fields, 'AIDT')
-        ai = (min(255, struct.unpack_from('<H', aidt)[0]), aidt[2], aidt[3], aidt[4]) if len(aidt) >= 5 else (0, 0, 0, 0)
+        # ACTOR-HELLO-CLAMPED-61 (v0.0.76): Hello whole, as AIDT keeps it (16 bits; the game data reaches 300)
+        ai = (struct.unpack_from('<H', aidt)[0], aidt[2], aidt[3], aidt[4]) if len(aidt) >= 5 else (0, 0, 0, 0)
         race = _text(_first(fields, 'RNAM'))
         spells = self._spells(fields)
         if race.casefold() in self.records['RACE']:
@@ -566,7 +572,7 @@ class ActorTables:
             spec = struct.unpack_from('<i', sk, 4)[0] if len(sk) >= 8 else 0
             skills.append((combat, magic, stealth)[spec] if 0 <= spec <= 2 else combat)
         aidt = _first(fields, 'AIDT')
-        ai = (min(255, struct.unpack_from('<H', aidt)[0]), aidt[2], aidt[3], aidt[4]) if len(aidt) >= 5 else (0, 0, 0, 0)
+        ai = (struct.unpack_from('<H', aidt)[0], aidt[2], aidt[3], aidt[4]) if len(aidt) >= 5 else (0, 0, 0, 0)
         carried = self._carried(fields, level)
         # NPC-CREATURE-COMBAT-STYLE-STATS-66 (CREATURE-COMBAT-WEAPON-54): a creature whose FLAG has "weapon and shield"
         # (0x4) fights with the weapon and wears the armour its inventory gives, as an NPC does (OpenMW 0.51
@@ -676,8 +682,9 @@ class ActorTables:
         self.report['birthsign_spells_unknown'] = unknown
         actb = bytearray()
         for row in self.rows:
-            actb += struct.pack('>HBBH8H27B4BBBbHHHHHHIHHHHBB6HH', row['id'], row['kind'], row['flags'],
-                                max(0, min(0xFFFF, row['level'])), *row['attributes'], *row['skills'], *row['ai'],
+            actb += struct.pack(ACTB_FORMAT, row['id'], row['kind'], row['flags'],
+                                max(0, min(0xFFFF, row['level'])), *row['attributes'], *row['skills'],
+                                min(255, row['ai'][0]), *row['ai'][1:],
                                 row['disposition'], row['reputation'], max(-128, min(127, row['rank'])),
                                 *row['dynamic'], s(row['race']) if row['race'] else NONE,
                                 s(row['clas']) if row['clas'] else NONE, s(row['faction']) if row['faction'] else NONE,
@@ -685,7 +692,7 @@ class ActorTables:
                                 row['spell_first'], row['spell_count'], row['weapon_entry'],
                                 (row['ctype'] & 31) | (CREATURE_HOLDS if row.get('holds') else 0) |
                                 (ACTOR_BEAST if row.get('beast') else 0) | (ACTOR_SHEET_APART if row.get('apart') else 0),
-                                *row['attack'], max(0, min(0xFFFF, row['soul'])))
+                                *row['attack'], max(0, min(0xFFFF, row['soul'])), max(0, min(0xFFFF, row['ai'][0])))
         ainv = b''.join(struct.pack('>HhBB', i, c, f, self.worn_codes.get(k, 0))
                         for k, (i, c, f) in enumerate(self.inventory))
         # the held models' paths are interned here, after every string the tables and the scripts named before
@@ -915,11 +922,20 @@ def sheet_apart(items, start, sheet_rows):
     return False
 
 
-def read_actor(raw, index):
-    """One ACTB row as a dict (tests, the measurement)."""
-    v = struct.unpack_from('>HBBH8H27B4BBBbHHHHHHIHHHHBB6HH', raw, ACTB_BYTES * index)
+def actb_row_bytes(raw, rows=None):
+    """The ACTB row size of a section RAW of ROWS rows: 98 (v0.0.76), or 96 for a table before it; ACTB_BYTES when
+    the count is not given."""
+    return ACTB_OLD_BYTES if rows and len(raw) == ACTB_OLD_BYTES * rows else ACTB_BYTES
+
+
+def read_actor(raw, index, rows=None):
+    """One ACTB row as a dict (tests, the measurement). ROWS, the section's row count (awms.read's ACTB_rows), lets it
+    read a table written before v0.0.76 too (96-byte rows, Hello the byte cut at 255)."""
+    size = actb_row_bytes(raw, rows)
+    v = struct.unpack_from(ACTB_FORMAT[:-1], raw, size * index)
+    hello = struct.unpack_from('>H', raw, size * index + ACTB_OLD_BYTES)[0] if size >= ACTB_BYTES else v[39]
     return {'id': v[0], 'kind': v[1], 'flags': v[2], 'level': v[3], 'attributes': list(v[4:12]),
-            'skills': list(v[12:39]), 'hello': v[39], 'fight': v[40], 'flee': v[41], 'alarm': v[42],
+            'skills': list(v[12:39]), 'hello': hello, 'fight': v[40], 'flee': v[41], 'alarm': v[42],
             'disposition': v[43], 'reputation': v[44], 'rank': v[45], 'health': v[46], 'magicka': v[47],
             'fatigue': v[48], 'race': v[49], 'class': v[50], 'faction': v[51], 'gold': v[52], 'inv_first': v[53],
             'inv_count': v[54], 'spell_first': v[55], 'spell_count': v[56], 'weapon': v[57], 'type': v[58] & 31,

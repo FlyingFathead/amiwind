@@ -55,6 +55,14 @@ static void lower_index_test(void){
     JOURNAL(130,0);assert(r==AW_JH_RAISE && kept==130 && notices==5 && h.count==5 && replayed_finished(&h,kept));
     /* and a row above it after that: dated, with the box, as before */
     JOURNAL(140,1);assert(kept==140 && notices==6 && h.count==6);
+    /* JOURNAL-NOTICE-EMPTY-ENTRY-67: a row whose text is empty (EXISTS 2; OpenMW Journal::addEntry adds it to the
+     * quest but not to the journal, no box): above the kept index, raised and dated for its mark, no box; at or below
+     * it, not heard before, dated, no box; again, nothing. Up to v0.0.76-dev4 each gave the box. */
+    JOURNAL(150,2);assert(r==(AW_JH_RAISE|AW_JH_SILENT) && kept==150 && notices==6 && h.count==7);
+    JOURNAL(145,2);assert(r==AW_JH_SILENT && kept==150 && notices==6 && h.count==8);
+    JOURNAL(145,2);assert(r==0 && kept==150 && notices==6 && h.count==8);
+    /* a row with text above it: the box as before */
+    JOURNAL(160,1);assert(r==(AW_JH_RAISE|AW_JH_NOTICE) && kept==160 && notices==7 && h.count==9);
 #undef JOURNAL
     AW_JHistClear(&h);
 }

@@ -71,7 +71,7 @@ def compile_and_run(test):
             host_slice((SRC / 'aw_mwhost.c').read_text(encoding='utf-8', errors='replace')), encoding='utf-8')
         exe = tmp / 'check'
         sources = [SRC / n for n in ('aw_combat.c', 'aw_combat_rules.c', 'aw_move_rules.c', 'aw_npcpath.c', 'mathlib.c',
-                                     'aw_anim.c', 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c')]
+                                     'aw_anim.c', 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c', 'aw_debuguse.c')]
         if (SRC / 'aw_actorhealth.c').exists():          # to_fighter's copy since v0.0.74 (ACTOR-HEALTH-STATES-74)
             sources.append(SRC / 'aw_actorhealth.c')
         cmd = [COMPILER, '-fsanitize=undefined', '-fno-sanitize-recover=all', '-DAW_ANIM_HOST_TEST',

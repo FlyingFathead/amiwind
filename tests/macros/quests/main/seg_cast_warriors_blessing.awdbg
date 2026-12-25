@@ -14,12 +14,15 @@
 #% args: STAGE LOG
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81. BOOK sc_warriorsblessing (Scroll of Warrior's Blessing, value 152, cast
-# once: Fortify Attack 10 to 30 for 60 s, on self), Faras Thirano's of rung 79, read after Dagoth Ur's talk (his Fight 90:
-# he waits for the first blow) so its 60 s are the fight's. Selected in the Magic window with its own keys (dbg magic
-# select) and cast as the cast button casts it with magic ready (+attack), as quests/main/seg_cast_golden_saint reads
-# its scroll; the item's selection puts the weapon away (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75), so Sunder is taken in hand
-# again with the inventory window's equip key, its done line or its "already worn", and readied. STAGE names the
-# ladder stage, LOG the log file.
+# once: Restore Health and Restore Fatigue 20 to 80 for 2 s, Fortify Attack 10 to 30 for 60 s, on self), Faras
+# Thirano's of rung 79, read after Dagoth Ur's talk (his Fight 90: he waits for the first blow) so its 60 s are the
+# fight's. Selected in the Magic window with its own keys (dbg magic select) and cast as the cast button casts it with
+# magic ready (+attack), as quests/main/seg_cast_golden_saint reads its scroll; the item's selection puts the weapon away
+# (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75), so Sunder is taken in hand again with the inventory window's equip key, its done
+# line or its "already worn", and readied. STAGE names the ladder stage, LOG the log file.
+# QUEST-VERDICT-CAST-EFFECT-UNREAD-76: the player's active effects are read before and after the scroll (aw_magicfx spell
+# list, the Magic list's read-out: it casts nothing): the ladder passes the cast only on its Fortify Attack (effect
+# 117) on the player after it, the item's, magnitude 10 to 30 with up to 60 s left.
 echo ladder $1: the Scroll of Warrior's Blessing read beside Dagoth Ur before the first blow, Sunder in hand again
 dbg logtofile $2
 assert map ri71c3339d8b
@@ -29,9 +32,11 @@ waitfor line "magic: select: done: sc_warriorsblessing " timeout 10
 sleep 1
 dbg ready magic
 waitfor line "dbg ready: magic: OK" timeout 30
+aw_magicfx spell list
 +attack
 waitfor line "Used Scroll of Warrior's Blessing (cast once): " timeout 30
 -attack
+aw_magicfx spell list
 dbg screenshot blessing
 dbg inventory equip sunder
 waitfor line "inventory: equip: " timeout 30

@@ -26,6 +26,7 @@ dbg logtofile r53-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map vf1997
 assert journal B2_AhemmusaSafe = 50
 assert journal B3_ZainabBride = 0

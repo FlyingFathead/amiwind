@@ -52,6 +52,8 @@ int AW_ViewEquipmentReady(void){return 1;}
 int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
 int (*aw_combat_player_spend_round)(void);
 int (*aw_combat_player_round_id)(char *id,int capacity);
+/* PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74: the round counts as an ordinary weapon (the shot's resistance rule) */
+int (*aw_combat_player_round_normal)(void);
 void AW_InventoryRoundsBind(void);
 /* GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the fight's view of the player's gear (aw_combat.c's hooks, defined there in the
  * engine; aw_combat_rules.c gives the unarmoured rating), bound by AW_InventoryCombatBind as AW_InventoryInit binds them */
@@ -89,10 +91,11 @@ static int round_now(void){
 static int carried(const char *id){return (int)AW_StateGet(&aw_state,AW_ITEM,id);}
 static const char *slot(int s){return aw_state.inventory.equipped[s];}
 int main(int argc,char **argv){
-    aw_inventory_item_t bow,arrow,bolt,crossbow,dart,flame,vfx;int i;
+    aw_inventory_item_t bow,arrow,bolt,crossbow,dart,flame,vfx,silver,spirit;int i;
     assert(argc==2);folder=argv[1];aw_ledger_on=0;
     bow=row("chitin short bow");arrow=row("iron arrow");bolt=row("iron bolt");crossbow=row("steel crossbow");
-    dart=row("iron dart");flame=row("flame arrow");vfx=row("vfx_bolt");
+    dart=row("iron dart");flame=row("flame arrow");vfx=row("vfx_bolt");silver=row("silver arrow");spirit=row("spirit dart");
+    assert((silver.weapon_flags&AW_WEAPON_SILVER) && (spirit.weapon_flags&AW_WEAPON_MAGICAL) && !arrow.weapon_flags);
     /* the rows: an arrow and a bolt go to the ammunition slot with their own chop; the spell's bolt (no name of its own)
      * stays carried with no action */
     assert(arrow.slots==1U<<AW_SLOT_AMMUNITION && bolt.slots==arrow.slots && flame.slots==arrow.slots);
@@ -112,7 +115,7 @@ int main(int argc,char **argv){
     assert(AW_ItemAdd(&aw_state,"iron arrow",20) && AW_InventoryCanEquip(&arrow));
     assert(AW_InventoryEquipConflict(&arrow,&bow,NULL)==-1 && AW_InventoryEquipConflict(&arrow,&crossbow,&arrow)==-1);
     AW_InventoryRoundsBind();
-    assert(aw_combat_player_round && aw_combat_player_spend_round && aw_combat_player_round_id);
+    assert(aw_combat_player_round && aw_combat_player_spend_round && aw_combat_player_round_id && aw_combat_player_round_normal);
     assert(AW_InventoryEquip(&aw_state,&arrow) && !strcmp(slot(AW_SLOT_AMMUNITION),"iron arrow"));
     assert(!aw_state.inventory.equipped_serial[AW_SLOT_AMMUNITION] && AW_InventoryEquipped(&aw_state,"iron arrow")==1);
     assert(!slot(AW_SLOT_RIGHT)[0] && !slot(AW_SLOT_LEFT)[0]);
@@ -140,11 +143,25 @@ int main(int argc,char **argv){
     /* an enchanted arrow says so */
     assert(AW_InventoryEquip(&aw_state,&bow) && AW_ItemAdd(&aw_state,"flame arrow",3) && AW_InventoryEquip(&aw_state,&flame));
     assert(round_now()==1 && enchanted==1 && count==3 && lo==1 && hi==4);
+    /* PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74: the round is judged on its own (OpenMW 0.53 combat.cpp isNormalWeapon
+     * 180-191 on the projectile, projectileHit 268-272): the enchanted arrow and a silver arrow are not ordinary, the iron
+     * arrow is; the bow in the hand is not asked here (aw_combat_player_weapon_normal judges it) */
+    assert(!aw_combat_player_round_normal());                                        /* enchanted */
+    assert(AW_ItemAdd(&aw_state,"silver arrow",2) && AW_InventoryEquip(&aw_state,&silver));
+    assert(round_now()==1 && enchanted==0 && count==2 && !aw_combat_player_round_normal());   /* silver */
+    assert(AW_InventoryEquip(&aw_state,&arrow) && round_now()==1 && aw_combat_player_round_normal()==1);   /* iron */
+    assert(AW_InventoryEquip(&aw_state,&flame) && round_now()==1 && enchanted==1 && count==3);
+    printf("rounds: the iron arrow ordinary, the silver and the enchanted arrow not\n");
     /* a thrown weapon is its own round, its stack in the right hand; the ammunition slot is not touched */
     assert(AW_ItemAdd(&aw_state,"iron dart",3) && AW_InventoryEquip(&aw_state,&dart) && !strcmp(slot(AW_SLOT_RIGHT),"iron dart"));
     assert(round_now()==1 && lo==2 && hi==5 && enchanted==0 && count==3 && !strcmp(round_id(),"iron dart"));
+    assert(aw_combat_player_round_normal()==1);                                      /* an iron dart: ordinary */
     for(i=0;i<3;i++)assert(aw_combat_player_spend_round()==1);
     assert(!carried("iron dart") && !slot(AW_SLOT_RIGHT)[0] && !round_now() && carried("flame arrow")==3);
+    assert(aw_combat_player_round_normal()==1);                                      /* no round: nothing to judge */
+    /* a magical thrown weapon is its own round, judged as one */
+    assert(AW_ItemAdd(&aw_state,"spirit dart",1) && AW_InventoryEquip(&aw_state,&spirit) && round_now()==1 && count==1);
+    assert(!aw_combat_player_round_normal() && aw_combat_player_spend_round()==1 && !slot(AW_SLOT_RIGHT)[0]);
     assert(!strcmp(slot(AW_SLOT_AMMUNITION),"flame arrow"));
     printf("thrown: its own stack of 3, the hand empty after the third; the enchanted arrow says enchanted\n");
     /* GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the fight's sheet holds the right hand's weapon, a ranged one too (OpenMW 0.53

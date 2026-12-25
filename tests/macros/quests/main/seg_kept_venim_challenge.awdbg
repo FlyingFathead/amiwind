@@ -48,6 +48,7 @@ assert item shadow_shield = 1
 assert item malipu_ataman's_belt = 1
 assert item moon_and_star = 1
 assert item key_venimmanor = 1
+assert bounty = 0
 dbg quest B5_ArobarHort
 waitfor line "(B5_ArobarHort): stage 50 now, active" timeout 10
 dbg quest B5_VenimHort

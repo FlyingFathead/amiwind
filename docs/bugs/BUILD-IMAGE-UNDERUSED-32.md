@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 41 times; something has to be done
+## PERSISTING: reported 42 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -45,6 +45,7 @@
 - Reported with v0.0.72-dev4 at 2026-12-05 09:28 +0200: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores. Passes below half the cores, longest first: the contact check of placed people (70 s, fixed on a branch since), the CHIM world read (51 s), disk layout and partitions (36 s), player body parts all reused (30 s), the actor record check (28 s), world interface tables (26 s), the partition tool (24 s), room door links and world doors (23 s), two payload preflights (23 s, 30 s), CHIM region frames from cache (19 s). The room heap check now runs on about 19 cores.
 - Reported with v0.0.75-dev8 at 2026-12-20 06:47 +0200: Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes.
 - Reported with v0.0.75 at 2026-12-22 01:43 +0200: Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores.
+- Reported with v0.0.76-dev3 at 2026-12-24 10:41 +0200: Seen again on v0.0.76-dev3: with every world stage reused, the image step ran on about 4 of its 24 cores for several minutes while its small sub-steps ran one after another.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -53,7 +54,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 November 2026, in v0.0.62-dev1 |
-| Last checked | 21 December 2026 23:43 UTC, in v0.0.75, a report |
+| Last checked | 24 December 2026 08:41 UTC, in v0.0.76-dev3, a report |
 | Status reason | Came back (reopened 1 time; last between v0.0.48 and v0.0.62-dev1). |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
@@ -68,7 +69,7 @@
 | Severity | high: Regressed in v0.0.62-dev1 (was medium): Several image passes run serially or leave most CPUs idle, slowing builds. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
+| Deferred by the maintainer | 2026-12-24: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded) |
 
@@ -126,6 +127,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 09:28 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores. |
 | 2026-12-20 06:47 +0200 | v0.0.75-dev8 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes. |
 | 2026-12-22 01:43 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores. |
+| 2026-12-24 10:41 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | - | Seen again on v0.0.76-dev3: with every world stage reused, the image step ran on about 4 of its 24 cores for several minutes while its small sub-steps ran one after another. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -181,8 +183,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 22:36 +0200: seen again in v0.0.72-dev4: The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts.
 - 2026-12-05 09:28 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores.
 - 2026-12-20 06:47 +0200: seen again in v0.0.75-dev8: Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes.
-- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
 - 2026-12-22 01:43 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores.
+- 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-24 10:41 +0200: seen again in v0.0.76-dev3: Seen again on v0.0.76-dev3: with every world stage reused, the image step ran on about 4 of its 24 cores for several minutes while its small sub-steps ran one after another.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -191,7 +194,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 41 times; something has to be done](#persisting-reported-41-times-something-has-to-be-done)
+- [PERSISTING: reported 42 times; something has to be done](#persisting-reported-42-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -374,6 +377,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -464,6 +468,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

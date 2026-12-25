@@ -5,6 +5,8 @@
 // index header is already above them. tests/test_cell_progress.py checks that the logo block here and in index.html agree.
 //   AmiWindToolkitHeader.mount('World Map', '#pagetitle')   adds the header at the top of the page, hides the old title
 // The logo address can be replaced before mount (window.AW_LOGO_SRC), as the standalone inspector export does with a data URI.
+// At the right of the logo row the header shows what runs now and puts a dot on the pages that have something active (now(),
+// below; the main page calls it for its own buttons).
 (function (root) {
   const VERSION_TEXT = 'Last updated with AmiWind v0.0.76';     // set by hand when the Toolkit is next updated, as in index.html
   const LOGO = '../resources/media/AmiWind_logo_name_only.png';
@@ -115,6 +117,227 @@
     doc.addEventListener('click', e => { if (!box.contains(e.target)) set(false); });
     return set;
   }
+  // ---- What runs now (TOOLKIT-HEADER-NOW-RUNNING-76) ----
+  // The server's /api/now (tools/toolkit_now.py) says what runs: builds, gates, open steps, the Live Feed's sessions, a playtest,
+  // the maintainer's notes not yet answered, and lines of the operator's own (--now-extra). The header asks it every NOW_MS
+  // (NOW_HIDDEN_MS while the tab is hidden) and shows, at the right of the logo row, one line per running thing, each a link to
+  // its page ("Idle" when nothing runs), and a green dot on the button of each page that has something active, whose title and
+  // aria-label say what. Only the header asks, once per window: the pages in the main page's tabs ask nothing. A server without
+  // /api/now (a plain file server) answers 404, and an exported page opened from a file asks nothing: no panel, no dots. In a
+  // narrow window (NARROW) the lines move into the folded menu and the menu button carries the dot.
+  const NOW_URL = '/api/now', NOW_FORMAT = 'aw-toolkit-now-1', NOW_MS = 5000, NOW_HIDDEN_MS = 30000, NOW_RETRY_MAX = 60000, NOW_SHOWN = 4;
+  const DOT_PAGES = ['monitor', 'live', 'playtest', 'tracker'];
+  // the panel takes the room left in the logo row (at least 280px, else it starts a row of its own), at most 600px or half the
+  // window, at the row's right end
+  const NOW_CSS = '.awnow{margin-left:auto;flex:1 1 280px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;max-width:min(600px,50vw);' +
+    'font:12px/1.35 system-ui,sans-serif;color:#cfe0f0}.awnow[hidden]{display:none!important}' +
+    '.awnow .awnowh{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#7f95ab}' +
+    '.awnow .awnowi{display:block;max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#edf3fa;text-decoration:none}' +
+    '.awnow a.awnowi:hover,.awnow a.awnowi:focus{color:#ffe28a}' +
+    '.awnow .awnowi small{display:block;color:#9fb3c8;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.awnow .awnowidle{color:#7f95ab}.awnow .awnowwarn{color:#f2c46b}.awnow .awnowmore{color:#9fb3c8}.awnow.awnowstale .awnowi{opacity:.55}' +
+    '.awnow i.awnowlive{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ddc84;margin:0 6px 1px 0;vertical-align:middle}' +
+    '.awhasdot{position:relative}.awdot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#3ddc84;' +
+    'border:2px solid #0f1b27;box-sizing:border-box;cursor:help}' +
+    '.awnowmenu{display:none!important}' +
+    '@media (max-width:' + NARROW + 'px){.awnow.awinbar{display:none!important}' +
+    '.awfold.awopen .awnowmenu:not([hidden]){display:flex!important;margin:6px 0 0;max-width:100%;width:100%}}';
+  const isNum = v => typeof v === 'number' && isFinite(v);
+  // A duration as the Build Monitor writes it: "1 h 5 min", "3 min 4 s", "12 s".
+  function nowSpan(s) {
+    if (!isNum(s)) return '';
+    s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return ((h ? h + ' h ' : '') + (h || m ? m + ' min ' : '') + (h ? '' : (s % 60) + ' s')).trim();
+  }
+  // A moment (epoch seconds) as a full stamp: the local date, time and zone of this browser, then the UTC date and time.
+  function nowStamp(epoch) {
+    if (!isNum(epoch)) return '';
+    const d = new Date(epoch * 1000), p = n => String(n).padStart(2, '0'), off = -d.getTimezoneOffset();
+    const zone = (off >= 0 ? '+' : '-') + p(Math.floor(Math.abs(off) / 60)) + p(Math.abs(off) % 60);
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + zone +
+      ' / ' + d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
+  }
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+  const timing = (started, elapsed, left) => [started ? 'started ' + nowStamp(started) : '', isNum(elapsed) ? 'elapsed ' + nowSpan(elapsed) : '',
+    isNum(left) ? 'about ' + nowSpan(left) + ' left' : ''].filter(Boolean).join(', ');
+  const stepText = s => s && isNum(s.n) ? 'step ' + s.n + (isNum(s.of) ? ' of ' + s.of : '') + (s.text ? ': ' + s.text : '') : (s && s.text) || '';
+  const buildName = b => [b.version, b.kind].filter(Boolean).join(' ') || b.run || 'a build';
+  function buildDone(b) {
+    const out = [];
+    if (b.stage) {
+      const u = b.stage.units, what = [b.stage.name, u ? u.done + ' of ' + u.total + ' ' + u.unit : ''].filter(Boolean).join(': ');
+      out.push('stage ' + b.stage.n + (isNum(b.stages_total) ? ' of ' + b.stages_total : '') + (what ? ' (' + what + ')' : ''));
+    }
+    if (isNum(b.stages_done) && isNum(b.stages_total)) out.push(b.stages_done + ' of ' + count(b.stages_total, 'stage') + ' done');
+    if (isNum(b.percent)) out.push(b.percent + ' %');
+    return out.join(', ');
+  }
+  const pageOf = link => { const file = String(link || '').split(/[?#]/)[0]; const hit = PAGES.find(p => p[1] === file && p[2]); return hit ? hit[2] : null; };
+  // nowLines(doc): the panel's lines for an /api/now answer, [{kind, page, text, detail, href, title, warn}]; one quiet "Idle"
+  // line when nothing runs; [] for an answer that is not one.
+  function nowLines(doc) {
+    if (!doc || !doc.ok || doc.format !== NOW_FORMAT) return [];
+    const out = [], add = (kind, page, text, detail, href, warn) => out.push({kind, page, text, detail: detail || '', href: href || null,
+      warn: !!warn, title: text + (detail ? ' · ' + detail : '')});
+    for (const b of doc.builds || []) {
+      const left = isNum(b.left_s) ? b.left_s : b.estimate_left && isNum(b.estimate_left.mid_s) ? b.estimate_left.mid_s : null;
+      const quiet = isNum(b.quiet_s) && b.quiet_s >= 300 ? 'no news for ' + nowSpan(b.quiet_s) : '';
+      const done = buildDone(b);
+      add('build', 'monitor', 'Now building ' + buildName(b) + (b.status === 'starting' ? ' (starting)' : '') + (done ? ': ' + done : ''),
+        [timing(b.started, b.elapsed_s, left), quiet].filter(Boolean).join(', '), b.link || 'monitor.html', !!quiet);
+    }
+    for (const g of doc.gates || []) {
+      const phase = g.phase ? ': ' + g.phase : '';
+      add('gate', 'monitor', 'Gate ' + g.gate + ' running' + phase, [timing(g.started, g.elapsed_s),
+        g.phase && isNum(g.phase_elapsed_s) ? g.phase + ' for ' + nowSpan(g.phase_elapsed_s) : ''].filter(Boolean).join(', '), g.link || 'monitor.html');
+    }
+    for (const s of doc.steps || [])
+      add('step', 'monitor', 'Running ' + (s.name || s.kind), [timing(s.started, s.elapsed_s), isNum(s.p90_s) ? 'usually ' + nowSpan(s.p90_s) : '']
+        .filter(Boolean).join(', '), s.link || 'monitor.html');
+    const live = doc.live || {};
+    if (live.writing > 0)
+      add('live', 'live', 'Live feed: ' + count(live.writing, 'session') + ' writing' + (live.stalled ? ', ' + live.stalled + ' stalled' : ''),
+        (live.sessions || []).map(s => [s.macro || s.title || s.id, stepText(s.step)].filter(Boolean).join(' ')).join('; '), live.link || 'live.html');
+    else if (live.stalled > 0)
+      add('live', 'live', 'Live feed: ' + count(live.stalled, 'session') + ' stalled', 'no news within its stall time', live.link || 'live.html', true);
+    const play = doc.playtest || {};
+    if (play.running && play.run) {
+      const r = play.run;
+      add('playtest', 'playtest', 'Playtest running: ' + (r.play || r.id || 'a play'), [r.build ? 'build ' + r.build : '', stepText(r.step),
+        timing(r.started, r.elapsed_s)].filter(Boolean).join(', '), play.link || 'playtest.html');
+    }
+    const file = doc.extra_file || {}, stale = file.stale && isNum(file.age_s) ? 'not updated for ' + nowSpan(file.age_s) : '';
+    for (const x of doc.extra || [])
+      add('extra', x.page || pageOf(x.link), x.text, [x.detail, isNum(x.elapsed_s) ? 'for ' + nowSpan(x.elapsed_s) : '', stale].filter(Boolean).join(', '),
+        x.link, !!stale);
+    if (!out.length) out.push({kind: 'idle', page: null, text: 'Idle', detail: '', href: null, warn: false,
+      title: 'Nothing runs now: no build, gate, live session or playtest' + (doc.now ? ' (as of ' + nowStamp(doc.now) + ')' : '')});
+    return out;
+  }
+  // nowDots(doc): {page key: what is active there} for the dots: Build Monitor while a build or a gate runs, Live Feed while a
+  // session writes, Playtest while one runs, Dev Tracker while maintainer notes wait for an answer, and the page an extra line names.
+  function nowDots(doc) {
+    const dots = {};
+    if (!doc || !doc.ok || doc.format !== NOW_FORMAT) return dots;
+    const add = (page, text) => { if (page && text) dots[page] = dots[page] ? dots[page] + '; ' + text : text; };
+    for (const b of doc.builds || []) { const done = buildDone(b); add('monitor', 'build ' + buildName(b) + ' running' + (done ? ', ' + done : '')); }
+    for (const g of doc.gates || []) add('monitor', 'gate ' + g.gate + ' running' + (g.phase ? ' (' + g.phase + ')' : ''));
+    const live = doc.live || {};
+    if (live.writing > 0) add('live', count(live.writing, 'session') + ' writing to the live folder');
+    const play = doc.playtest || {};
+    if (play.running && play.run) add('playtest', 'playtest running: ' + (play.run.play || play.run.id || 'a play'));
+    const notes = doc.notes || {};
+    if (notes.shown && notes.awaiting > 0) add('tracker', count(notes.awaiting, 'maintainer note') + ' not yet answered');
+    for (const x of doc.extra || []) add(x.page || pageOf(x.link), x.text);
+    return dots;
+  }
+  // The server's ?served=1 is carried along on every link, as nav() does.
+  function withServed(href, search) {
+    if (!/(?:^|[?&])served=1(?:&|$)/.test(search || '') || /(?:^|[?&])served=1(?:&|#|$)/.test(href)) return href;
+    const hash = href.indexOf('#'), base = hash < 0 ? href : href.slice(0, hash), tail = hash < 0 ? '' : href.slice(hash);
+    return base + (base.indexOf('?') < 0 ? '?' : '&') + 'served=1' + tail;
+  }
+  // nowPanel(doc, search, shown): the panel's markup for an answer: a heading and at most SHOWN lines (the rest counted), or one
+  // quiet "Idle" line.
+  function nowPanel(doc, search, shown) {
+    const lines = nowLines(doc), max = shown || NOW_SHOWN;
+    if (!lines.length) return '';
+    if (lines[0].kind === 'idle') return '<span class="awnowi awnowidle" title="' + esc(lines[0].title) + '">Idle</span>';
+    const rest = lines.slice(max);
+    return '<span class="awnowh">Now running</span>' + lines.slice(0, max).map(l => {
+      const cls = 'awnowi' + (l.warn ? ' awnowwarn' : ''), body = (l.warn ? '' : '<i class="awnowlive" aria-hidden="true"></i>') + esc(l.text) +
+        (l.detail ? '<small>' + esc(l.detail) + '</small>' : '');
+      return l.href ? '<a class="' + cls + '" href="' + esc(withServed(l.href, search)) + '"' + (l.page ? ' data-page="' + esc(l.page) + '"' : '') +
+        ' title="' + esc(l.title) + '">' + body + '</a>' : '<span class="' + cls + '" title="' + esc(l.title) + '">' + body + '</span>';
+    }).join('') + (rest.length ? '<span class="awnowi awnowmore" title="' + esc(rest.map(l => l.title).join('\n')) + '">and ' + rest.length + ' more</span>' : '');
+  }
+  // paintDots(dotFor, dots, keys): a dot on the element dotFor(key) of each KEY with something active in DOTS (its title and
+  // aria-label say what; the element's own title gets it too, and has its old one back when the dot goes), none on the others.
+  function paintDots(dotFor, dots, keys) {
+    for (const key of keys) {
+      const host = dotFor(key);
+      if (!host) continue;
+      const text = dots[key] || '';
+      let dot = host.querySelector('.awdot');
+      if (host.getAttribute('data-awtitle') === null) host.setAttribute('data-awtitle', host.getAttribute('title') || '');
+      const own = host.getAttribute('data-awtitle');
+      if (!text) {
+        if (dot) dot.remove();
+        host.classList.remove('awhasdot');
+        if (own) host.setAttribute('title', own); else host.removeAttribute('title');
+        continue;
+      }
+      if (!dot) { dot = root.document.createElement('span'); dot.className = 'awdot'; dot.setAttribute('role', 'img'); host.appendChild(dot); }
+      dot.setAttribute('title', 'Now active: ' + text);
+      dot.setAttribute('aria-label', 'now active: ' + text);
+      host.classList.add('awhasdot');
+      host.setAttribute('title', (own ? own + ' · ' : '') + 'Now active: ' + text);
+    }
+  }
+  let nowOn = null;
+  // now({bar, fold, burger, dotFor, pick, search, url, onSize}): the panel at the end of BAR (the logo row), its copy for the
+  // narrow menu at the end of FOLD (the box burger() folds), the dots on dotFor(page key) and on BURGER; PICK(page key) may take a
+  // click on a line instead of the link (the main page opens its tab). Once per window; only over http(s). Returns
+  // {stop, tick, panel, menu} or null when nothing is asked.
+  function now(opts) {
+    const doc = root.document, loc = root.location || {};
+    opts = opts || {};
+    if (nowOn) return nowOn;
+    if (!doc || !opts.bar || !/^https?:$/.test(loc.protocol || '') || typeof root.fetch !== 'function') return null;
+    if (!doc.getElementById('aw-now-css')) { const st = doc.createElement('style'); st.id = 'aw-now-css'; st.textContent = NOW_CSS; doc.head.appendChild(st); }
+    const make = cls => { const el = doc.createElement('div'); el.className = cls; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Now running'); el.hidden = true; return el; };
+    const panel = make('awnow awinbar'), menu = opts.fold ? make('awnow awnowmenu') : null;
+    opts.bar.appendChild(panel);
+    if (menu) opts.fold.appendChild(menu);
+    const search = opts.search !== undefined ? opts.search : loc.search || '';
+    const dotFor = key => key === '_menu' ? opts.burger || null : opts.dotFor ? opts.dotFor(key) : null;
+    let timer = null, last = null, failed = 0, stopped = false;
+    const painted = new Set(DOT_PAGES.concat('_menu'));
+    const onPick = e => {
+      const a = e.target && e.target.closest ? e.target.closest('a[data-page]') : null;
+      if (a && opts.pick && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !e.button && opts.pick(a.getAttribute('data-page'))) e.preventDefault();
+    };
+    for (const el of [panel, menu]) if (el) el.addEventListener('click', onPick);
+    function render(d, stale) {
+      const html = nowPanel(d, search), dots = nowDots(d);
+      const why = Object.keys(d.errors || {}).map(k => k + ': ' + d.errors[k]);
+      const title = stale ? 'No answer from the server; the last answer was of ' + nowStamp(d.now) : (why.length ? 'Not read now: ' + why.join('; ') : '');
+      for (const el of [panel, menu]) if (el) {
+        if (el.awNowHtml !== html) { el.innerHTML = html; el.awNowHtml = html; }       // unchanged lines are left as they are
+        el.hidden = !html; el.classList.toggle('awnowstale', !!stale);
+        if (title) el.setAttribute('title', title); else el.removeAttribute('title');
+      }
+      const all = Object.values(dots);
+      if (all.length) dots._menu = all.join('; ');
+      for (const k of Object.keys(dots)) painted.add(k);
+      paintDots(dotFor, dots, Array.from(painted));
+      if (opts.onSize) opts.onSize();
+    }
+    function stop(clear) {
+      stopped = true; clearTimeout(timer);
+      if (clear) { for (const el of [panel, menu]) if (el) { el.hidden = true; el.innerHTML = ''; el.awNowHtml = ''; } paintDots(dotFor, {}, Array.from(painted)); if (opts.onSize) opts.onSize(); }
+    }
+    const later = ms => { clearTimeout(timer); if (!stopped) timer = setTimeout(tick, ms); };
+    async function tick() {
+      if (stopped) return;
+      try {
+        const r = await root.fetch(opts.url || NOW_URL, {cache: 'no-store'});
+        if (r.status === 404 || r.status === 405 || r.status === 501) { stop(true); return; }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        if (!d || d.format !== NOW_FORMAT) { stop(true); return; }       // not this Toolkit's server
+        failed = 0; last = d; render(d, false);
+      } catch (e) {
+        failed += 1;
+        if (last) render(last, true);
+      }
+      later(failed ? Math.min(NOW_RETRY_MAX, NOW_MS * Math.pow(2, failed)) : doc.hidden ? NOW_HIDDEN_MS : NOW_MS);
+    }
+    doc.addEventListener('visibilitychange', () => { if (!doc.hidden && !stopped) later(0); });
+    later(300);
+    nowOn = {stop, tick, panel, menu};
+    return nowOn;
+  }
   const HELP_CSS = '.awhelp{position:fixed;top:64px;right:16px;z-index:2147483000;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow:auto;' +
     'background:#162433;color:#edf3fa;border:1px solid #6a85a3;border-radius:8px;padding:12px 16px;box-shadow:0 6px 24px #000a;font:14px/1.5 system-ui,sans-serif}' +
     '.awhelp h2{font-size:16px;margin:0 0 6px;color:#ffe28a}.awhelp p{margin:0 0 6px}.awhelp ul{margin:0 0 8px;padding-left:18px}.awhelp a{color:#8bd5ff}' +
@@ -165,7 +388,11 @@
     burger(links, links.querySelector('.awburger'));
     const helpBtn = bar.querySelector('.awnote');
     if (helpBtn) helpBtn.onclick = () => help(KEYS[subtitle] || 'world', helpBtn);       // a button: click, Enter and Space all arrive here
-    root.document.documentElement.style.setProperty('--awh', (bar.offsetHeight + links.offsetHeight) + 'px');       // pages that size to the window subtract it
+    const size = () => root.document.documentElement.style.setProperty('--awh', (bar.offsetHeight + links.offsetHeight) + 'px');
+    size();       // pages that size to the window subtract it
+    // what runs now: the lines at the right of the logo row, the dots on the page links (the links are in the order of PAGES)
+    const linkFor = key => { const i = PAGES.findIndex(p => p[2] === key); return i < 0 ? null : links.querySelectorAll('.awlinks a')[i] || null; };
+    now({bar, fold: links, burger: links.querySelector('.awburger'), dotFor: linkFor, onSize: size});
     for (const sel of [].concat(hide || [])) for (const el of root.document.querySelectorAll(sel)) el.style.display = 'none';
     return true;
   }
@@ -173,7 +400,8 @@
   //   <script src="header.js" data-subtitle="3D Map Inspector" data-hide="header h1"></script>
   const tag = typeof document !== 'undefined' && document.currentScript;
   if (tag && tag.dataset && tag.dataset.subtitle) mount(tag.dataset.subtitle, tag.dataset.hide || '');
-  const api = {VERSION_TEXT, LOGO, NOTE, markup, mount, help, nav, burger, HELP, KEYS, PAGES, NARROW, BURGER_CSS};
+  const api = {VERSION_TEXT, LOGO, NOTE, markup, mount, help, nav, burger, HELP, KEYS, PAGES, NARROW, BURGER_CSS,
+    NOW_URL, NOW_FORMAT, NOW_MS, NOW_HIDDEN_MS, NOW_SHOWN, NOW_CSS, DOT_PAGES, now, nowLines, nowDots, nowPanel, paintDots, nowSpan, nowStamp, withServed};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AmiWindToolkitHeader = api;
 })(typeof window !== 'undefined' ? window : this);

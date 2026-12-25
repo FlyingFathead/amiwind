@@ -31,15 +31,18 @@
 # Vivec's Temple canton, two legs: from Caius Cosades' house in Balmora to the Hall of Wisdom's door in the canton,
 # reference 117196 (exterior cell 4,-13), and through it, seg_assisted_door_leg: the teleport fallback, declared, as the
 # leg NEEDS A SILT STRIDER RIDE, Balmora to Vivec, and the walk over the cantons that the ladder does not play yet
-# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the stage's needs); then through the Hall to her door, seg_wisdom_milo_door:
-# up the corridor, or, when someone holds it, out and round the Hall to its north door, LEVITATE-IN-PLAY-
-# MINISTRY-TELVANNI-75);
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the stage's needs; since v0.0.75 that leg is walked, seg_walked_door_leg, after
+# the strider ride); then through the Hall to her door, seg_wisdom_milo_door: round the ground-floor corridor, which
+# Delmene Helas (reference 482631) holds for good, through the Canon Offices (map vpi003: up a side gallery's ramp, in
+# by its door, out by the door beside her quarters), or, when no side door is used, out and round the Hall to its north
+# door, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, INTERACT-WALK-BLOCKED-BY-WANDERER-75);
 # quartersopen (seg_unseen_open: the scroll read at her door's lock, 20, owned by the Hall's Ordinator, once the
 # game's own witness test names no one who would see the trespass; the bounty read 0 before and after); quarters
 # (her door used, seg_spared_door_leg: the Temple's Ordinators and the Hall's people are never fought); note and potions (seg_amaya_note: her note to Amaya read where it
 # lies, A2_4_MiloGone 10, and taken with the reader's own Take; her two Levitation potions); hallout (back through her
-# door, then out of the Hall by its south door into the canton, cell 4,-13, seg_wisdom_out_south: by the north
-# door and round the Hall when the corridor is held; walked);
+# door, then out of the Hall by its south door into the canton, cell 4,-13, seg_wisdom_out_south: through the Canon
+# Offices to a side gallery and down its ramp, the held corridor never walked, or by the north door and round the Hall
+# when the Canon Offices' ways are held; walked);
 # ascent (seg_ministry_ascent: a potion drunk, then up to the Ministry of Truth's top entrance, which floats over the
 # canton: the teleport fallback, declared, as the climb NEEDS LEVITATE, the flight the walk does not play yet); alvela (seg_alvela_key: her key to the Ministry's entrance and her warning,
 # A2_4_MiloGone 15); keykept (seg_kept_ministry_key: the journal over a quicksave and its load, the waypoint save
@@ -67,6 +70,7 @@ call quests/main/seg_unseen_open quartersopen vpi008 "ordinator wander" "an Open
 call quests/main/seg_spared_door_leg quarters 1 1 482765 vpi012 "Mehra Milo's door in the Hall of Wisdom, opened by the scroll, reference 482765" r28-quarters
 call quests/main/seg_amaya_note
 call quests/main/seg_spared_door_leg hallout 1 2 470787 vpi008 "her quarters' door back to the Hall of Wisdom, reference 470787" r28-hallout-leg1
+call quests/main/seg_wisdom_delmene_readout hallout
 call quests/main/seg_wisdom_out_south hallout 2 2 r28-hallout-leg2
 call quests/main/seg_ministry_ascent
 call quests/main/seg_alvela_key

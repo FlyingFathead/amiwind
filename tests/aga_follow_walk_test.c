@@ -17,17 +17,26 @@
  * second corridor of the same width one level down, the dead end reached by the stairs beside the walkway.
  *
  * The follower walks through aw_companion.c AW_FollowThink with the ladder of aw_npcpath.c and the rules of
- * aw_ambient.c follow_think (distance 16 + both boxes, kind follower, mimic 0, place 0, a think every 0.1 s, standing
- * within the distance less 7.5 and walking again beyond it plus 7.5). Its step slides along the box faces it meets,
- * as the player's walk does (aw_walk.c AW_ActorStep through AW_WalkPlayer), and goes up and down the stairs.
+ * aw_ambient.c follow_think (distance 16 + both boxes, kind follower, OpenMW AiFollow's run and walk
+ * AW_FOLLOW_SPEED_AIFOLLOW, place 0, a think every 0.1 s, standing within the distance less 7.5 and walking again
+ * beyond it plus 7.5, the distance feet to feet). Its step slides along the box faces it meets, as the player's walk
+ * does (aw_walk.c AW_ActorStep through AW_WalkPlayer), and goes up and down the stairs.
  *
  * The check: when the player reaches the door (no wait there), the follower kept up: on the player's level and within
  * half the door's reach of followers (aw_ambient.h AW_FOLLOWER_RANGE, 200; OpenMW actionteleport.cpp getFollowers,
- * 800 of the original's), the distance between the two origins as AW_AmbientFollowersOf measures it. Before the
- * change, the follower was held in the mouth (fix2's walk, 374 at the door) or went down the stairs to the corridor
- * below (fix4's walk, 215 there, one level down). And a follower held for good says so on the console with its
- * place, again and again, never only once. Run with arguments it is a probe: X Y of the resident [mode] [t: traced,
- * 2: fix2's walk] [WX WY LEG: where the resident walks, from the player's point LEG]. */
+ * 800 of the original's), the distance feet to feet as AW_AmbientFollowersOf measures it (OpenMW's positions; from
+ * the player's box's middle before v0.0.76). Before the change, the follower was held in the mouth (fix2's walk, 374
+ * at the door) or went down the stairs to the corridor below (fix4's walk, 215 there, one level down). And a follower
+ * held for good says so on the console with its place, again and again, never only once.
+ *
+ * A crowd: people standing on the walk (on the walkway, at the stairs' landing and in the north hall, each where the
+ * player's box went by it), the follower keeps up through them. The run and the walk: OpenMW's follow runs when the
+ * followed actor is farther than 450 original units and walks again under 325 (aifollow.cpp 217-228; ours ran beyond
+ * twice its distance, about 300, and walked under it).
+ *
+ * Run with arguments it is a probe: X Y of the resident [mode] [t: traced, 2: fix2's walk] [WX WY LEG: where the
+ * resident walks, from the player's point LEG]; or "crowd 4|2 MODE [t] X Y ...": people standing at X Y, the walk of
+ * fix4 or fix2. */
 #include "quakedef.h"
 #include <assert.h>
 #include "aw_anim.h"
@@ -131,8 +140,14 @@ static int floor_near(float x,float y,float feet,float rise,float *z){
     return found;
 }
 /* the resident stands on the walk's level */
+/* and the people standing on the walk's level (a crowd; none but the resident unless a case sets them) */
+#define CROWD 8
+static float crowd[CROWD][2];static int crowd_n;
 static int resident_at(float x,float y,float feet){
-    return blocked_by_resident && overlap(x,y,blocker) && feet<FLOOR+TALL && feet+TALL>FLOOR;
+    int i;
+    if(!(feet<FLOOR+TALL && feet+TALL>FLOOR))return 0;
+    for(i=0;i<crowd_n;i++)if(overlap(x,y,crowd[i]))return 1;
+    return blocked_by_resident && overlap(x,y,blocker);
 }
 /* a box with its feet at FEET at (x,y): inside the open space (some floor at or below it, the box under that space's
  * top) and clear of the resident */
@@ -255,8 +270,10 @@ static int fair_spot(const float at[2]){
     }
     return 1;
 }
-static float dist3(edict_t *a,edict_t *b){
-    float dx=a->v.origin[0]-b->v.origin[0],dy=a->v.origin[1]-b->v.origin[1],dz=a->v.origin[2]-b->v.origin[2];
+/* the distance follow_think and AW_AmbientFollowersOf measure: feet to feet, in 3D (OpenMW's positions; v0.0.76) */
+static float gap_feet(edict_t *a,edict_t *b){
+    float dx=a->v.origin[0]-b->v.origin[0],dy=a->v.origin[1]-b->v.origin[1],
+          dz=a->v.origin[2]+a->v.mins[2]-b->v.origin[2]-b->v.mins[2];
     return (float)sqrt(dx*dx+dy*dy+dz*dz);
 }
 static int count(const char *text,const char *what){int n=0;for(;(text=strstr(text,what));text++)n++;return n;}
@@ -281,16 +298,17 @@ static float walk(int resident,float *worst,float *gap_at_door){
         if(resident==2 && leg>=wander_leg && !resident_walks && !resident_idle && blocker[0]==spot[0] && blocker[1]==spot[1])
             resident_walks=1;                     /* the player is past it (912 1018): its wander takes it home */
         resident_step(p,e);
-        /* aw_ambient.c follow_think: OpenMW's distance (16 + both boxes), stand within it less 7.5, walk beyond plus 7.5 */
-        fd=16.0f+p->v.maxs[0]+2*e->v.maxs[0];th=moving?fd-7.5f:fd+7.5f;d=dist3(p,e);
+        /* aw_ambient.c follow_think: OpenMW's distance (16 + both boxes), stand within it less 7.5, walk beyond plus 7.5,
+         * feet to feet */
+        fd=16.0f+p->v.maxs[0]+2*e->v.maxs[0];th=moving?fd-7.5f:fd+7.5f;d=gap_feet(p,e);
         if(d<=th)moving=0;
         else{
             moving=1;
-            r.distance=(int)fd;r.kind=AW_ACTOR_FOLLOWER;r.mimic=0;r.place=0;r.name="Follower";
+            r.distance=(int)fd;r.kind=AW_ACTOR_FOLLOWER;r.mimic=AW_FOLLOW_SPEED_AIFOLLOW;r.place=0;r.name="Follower";
             at[0]=p->v.origin[0];at[1]=p->v.origin[1];at[2]=p->v.origin[2]+p->v.mins[2];
             AW_FollowThink(&f,e,p,at,&r,.1f);
         }
-        d=dist3(p,e);if(d>*worst)*worst=d;
+        d=gap_feet(p,e);if(d>*worst)*worst=d;
         if(tracing){
             printf("%5.1f player %4.0f %4.0f follower %6.2f %7.2f %6.1f mode %d gap %3.0f resident %6.2f %7.2f%s",
                    i*.1,p->v.origin[0],p->v.origin[1],e->v.origin[0],e->v.origin[1],e->v.origin[2],f.path.mode,d,
@@ -299,7 +317,7 @@ static float walk(int resident,float *worst,float *gap_at_door){
         }
     }
     assert(done);
-    *gap_at_door=dist3(p,e);
+    *gap_at_door=gap_feet(p,e);
     level_at_door=e->v.origin[2];
     printf("follow walk, %s%s: the door reached at %.1f s; the follower %.0f from the player there (at %.0f %.0f %.0f), "
            "%.0f at most on the way; %d stuck lines, %d evade lines\n",resident==2?"the resident steps into the mouth":
@@ -327,11 +345,11 @@ static int held_walk(void){
         aw_follow_rules_t r;float goal[3];
         sv.time+=.1;host_framecount++;
         player_walk(p,.1f);
-        fd=16.0f+p->v.maxs[0]+2*e->v.maxs[0];th=moving?fd-7.5f:fd+7.5f;d=dist3(p,e);
+        fd=16.0f+p->v.maxs[0]+2*e->v.maxs[0];th=moving?fd-7.5f:fd+7.5f;d=gap_feet(p,e);
         if(d<=th)moving=0;
         else{
             moving=1;
-            r.distance=(int)fd;r.kind=AW_ACTOR_FOLLOWER;r.mimic=0;r.place=0;r.name="Follower";
+            r.distance=(int)fd;r.kind=AW_ACTOR_FOLLOWER;r.mimic=AW_FOLLOW_SPEED_AIFOLLOW;r.place=0;r.name="Follower";
             goal[0]=p->v.origin[0];goal[1]=p->v.origin[1];goal[2]=p->v.origin[2]+p->v.mins[2];
             AW_FollowThink(&f,e,p,goal,&r,.1f);
         }
@@ -350,6 +368,61 @@ static int held_walk(void){
     return lines;
 }
 
+/* OpenMW AiFollow's run and walk (aifollow.cpp 217-228): the player stands in the corridor; the follower, set down
+ * GAP east of it, takes a think's step. Returns the step's length (walk 12, run 20 in a think of 0.1 s). With RUNNING
+ * the follower ran on its think before (its flag). */
+static float follow_step(aw_follow_t *f,float gap,int fresh){
+    edict_t *p=&edicts[1],*e=&edicts[2];aw_follow_rules_t r;float at[3],was;
+    blocked_by_resident=0;crowd_n=0;
+    if(fresh){
+        memset(p,0,sizeof(*p));memset(e,0,sizeof(*e));
+        p->v.origin[0]=600;p->v.origin[1]=1024;p->v.origin[2]=FLOOR+16.625f;
+        p->v.mins[0]=-HALF_X;p->v.mins[1]=-HALF_Y;p->v.mins[2]=-16.625f;p->v.maxs[0]=HALF_X;p->v.maxs[1]=HALF_Y;
+        p->v.maxs[2]=16.625f;p->v.view_ofs[2]=13;p->v.health=100;
+        e->v.origin[1]=1024;e->v.origin[2]=FLOOR;e->v.modelindex=1;e->v.solid=SOLID_SLIDEBOX;
+        e->v.mins[0]=-HALF_X;e->v.mins[1]=-HALF_Y;e->v.maxs[0]=HALF_X;e->v.maxs[1]=HALF_Y;e->v.maxs[2]=33.25f;
+        e->v.origin[0]=600+gap;AW_FollowStart(f,e);console[0]=0;
+    }
+    r.distance=(int)(16.0f+p->v.maxs[0]+2*e->v.maxs[0]);r.kind=AW_ACTOR_FOLLOWER;r.mimic=AW_FOLLOW_SPEED_AIFOLLOW;
+    r.place=0;r.name="Follower";
+    at[0]=p->v.origin[0];at[1]=p->v.origin[1];at[2]=p->v.origin[2]+p->v.mins[2];
+    was=e->v.origin[0];sv.time+=.1;host_framecount++;
+    AW_FollowThink(f,e,p,at,&r,.1f);
+    return was-e->v.origin[0];
+}
+static void run_rule(void){
+    static aw_follow_t f;float s,gap;int runs=0,walks=0;
+    /* 100 away (400 original): it walks (before: it ran, beyond twice its distance of 38) */
+    s=follow_step(&f,100,1);
+    printf("follow run rule: 100 away, a step of %.1f\n",s);
+    assert(s>11.5f && s<12.5f);
+    /* 113 away (452): it runs; on in to 82 it keeps running (the dead zone, 325 to 450), under 81.25 it walks */
+    s=follow_step(&f,113,1);
+    printf("follow run rule: 113 away, a step of %.1f\n",s);
+    assert(s>19.5f && s<20.5f);
+    for(gap=113-s;gap>60;gap-=s){
+        int before=(int)floor(edicts[2].v.origin[0])-600;
+        s=follow_step(&f,0,0);
+        printf("follow run rule: %d away, a step of %.1f\n",before,s);
+        if(before>=82){assert(s>19.5f && s<20.5f);runs++;}
+        else if(before<81){assert(s>11.5f && s<12.5f);walks++;}
+    }
+    assert(runs>=1 && walks>=1);
+}
+
+/* The crowd: people standing where the player's box went by them (fair_spot), the follower 38 behind at the start;
+ * returns the gap at the door */
+static float crowd_walk(int run,const float (*at)[2],int n,float *worst){
+    float door;int i;
+    use_track(run);crowd_n=0;
+    for(i=0;i<n && i<CROWD;i++){
+        assert(room_free(at[i][0],at[i][1]) && fair_spot(at[i]));
+        crowd[crowd_n][0]=at[i][0];crowd[crowd_n][1]=at[i][1];crowd_n++;
+    }
+    walk(0,worst,&door);crowd_n=0;
+    return door;
+}
+
 int main(int argc,char **argv){
     float worst,door;
     setvbuf(stdout,NULL,_IONBF,0);
@@ -357,6 +430,18 @@ int main(int argc,char **argv){
     sv.active=1;sv.edicts=edicts;sv.num_edicts=3;sv.models[1]=&model;model.numframes=21;sv.time=1;
     svs.maxclients=1;svs.clients=&client;client.edict=&edicts[1];cls.state=ca_connected;key_dest=key_game;
     AW_CompanionInit();
+    if(argc>=4 && !strcmp(argv[1],"crowd")){    /* a probe: crowd 4|2 MODE [t] X Y ...: people standing at X Y */
+        int k=4;static float at[CROWD][2];int n=0;
+        if(argc>k && argv[k][0]=='t'){tracing=1;k++;}
+        for(;k+1<argc && n<CROWD;k+=2,n++){at[n][0]=(float)atof(argv[k]);at[n][1]=(float)atof(argv[k+1]);}
+        use_track(atoi(argv[2])==2?2:4);crowd_n=0;
+        for(k=0;k<n;k++){
+            printf("person %d at %.0f %.0f: %s, %s\n",k,at[k][0],at[k][1],room_free(at[k][0],at[k][1])?"room":"no room",
+                   fair_spot(at[k])?"clear of the player's walk":"in the player's way");
+            crowd[crowd_n][0]=at[k][0];crowd[crowd_n][1]=at[k][1];crowd_n++;
+        }
+        walk(atoi(argv[3]),&worst,&door);fputs(console,stdout);return 0;
+    }
     if(argc>=2 && !strcmp(argv[1],"held")){     /* a probe of the held walk [t: traced] */
         tracing=argc>2;held_walk();fputs(console,stdout);return 0;
     }
@@ -407,6 +492,26 @@ int main(int argc,char **argv){
     wander_to[0]=960;wander_to[1]=1024;wander_leg=9;
     walk(2,&worst,&door);
     assert(KEPT_UP(door));
+
+    /* a crowd on fix4's walk and on fix2's: people on the walkway beside the player's way down it, at the stairs'
+     * landing, at the walkway's foot and in the north hall, each where the player's box went by it. Before the trail
+     * and the evade (b504cd039e) the follower went round them down the stairs to the corridor one level below (203 and
+     * 210 from the player at the door) or stood at the walkway's top (397): left behind */
+    {
+        static const float hall[][2]={{1006,1129},{976,1064},{981,994},{931,1094}};
+        static const float walkway[][2]={{981,1114},{976,1044},{951,979},{926,1089}};
+        door=crowd_walk(4,hall,4,&worst);
+        assert(KEPT_UP(door));
+        door=crowd_walk(2,hall,4,&worst);
+        assert(KEPT_UP(door));
+        door=crowd_walk(4,walkway,4,&worst);
+        assert(KEPT_UP(door));
+        door=crowd_walk(2,walkway,4,&worst);
+        assert(KEPT_UP(door));
+    }
+
+    /* OpenMW's run and walk */
+    run_rule();
 
     /* held for good: a stuck follower says so with its place, again and again (before: once, or never) */
     assert(held_walk()>=3);

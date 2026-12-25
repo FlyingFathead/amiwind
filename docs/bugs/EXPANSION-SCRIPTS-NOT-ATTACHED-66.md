@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 21 November 2026 23:33 UTC, in v0.0.68-dev5, a report |
-| Status reason | Not seen or checked since v0.0.68-dev5 (7 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev6 (95a3d6e37, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e), 22 November 2026. |
+| Status | Fixed, since 24 December 2026, in v0.0.76-dev3 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 24 December 2026 at 07:38 UTC, in v0.0.76-dev3; approved by the maintainer; fixed (ea09ba1) |
 | Where | builder: the script stage (tools/prepare_mwscript.py build) writes the bindings with compiler.bindings(program, compiled), without the add-on masters, so image/boot/id1/mwscript.awm has no binding for any reference an expansion places |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 17 November 2026, in v0.0.66 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66 (last seen) |
+| Persists in | fixed in v0.0.68-dev6 |
 | Severity | high: every scripted actor and object an expansion places runs without its own script: in the v0.0.66 release build 172 actor placements in Tribunal's rooms (84 scripts) and 359 on Solstheim (122 scripts), and Tribunal's and Bloodmoon's teleport enablers in Dagoth Ur, Facility Cavern |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Tribunal and Bloodmoon (`expansions`) |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.67-dev1 (af9d6bcd, 2c5786c7) | 2026-11-17 | gate 11030 passed on e75db7b8; tests/test_expansion_bindings.py and tests/test_expansion_held_items.py | the script stage binds the selected expansions' own placements (1,150 of Tribunal, 1,178 of Bloodmoon on the game data) and their holders' scripted items (77 and 42); with the base game alone the bindings are byte for byte as before |
 | fixed in source | a gated commit | v0.0.68-dev5 line (5ebc6981) | 2026-11-22 | gate 12441 | The scripted objects of Mournhold's five districts are bound at their place on the district frames and the engine attaches them there (366 on the v0.0.68-dev5 data, now 0 never attached); left: the in-play check on an image of this branch and the look-book check of the districts |
 | shipped | the v0.0.68-dev6 snapshot build | v0.0.68-dev6 (95a3d6e37, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e) | 2026-11-22 06:23 +0200 | the delivered build's commit 95a3d6e37 holds the fix commits af9d6bcd, 2c5786c7, 5ebc6981 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest tests.test_expansion_bindings tests.test_expansion_held_items | Ran 8 tests, OK, with test_selected_expansions_own_placements_are_bound and the presented district cases test_a_presented_district_s_rows_are_at_their_moved_place and test_the_engine_places_presented_rows_on_the_district_s_frame ok. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -46,6 +47,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-17 | v0.0.66 | noticed | v0.0.66 | - | - | - | build | - |
 | 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-11-22 01:33 +0200 | v0.0.68-dev5 | seen again | - | - | - | - | - | Measured on the v0.0.68-dev5 build: 2,088 of 2,534 scripted references of the expansions run their script. |
+| 2026-12-24T07:38Z | v0.0.76-dev3 | fixed | ea09ba1 | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -55,6 +57,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-22: fixed in source: a gated commit, v0.0.68-dev5 line (5ebc6981); gate 12441: The scripted objects of Mournhold's five districts are bound at their place on the district frames and the engine attaches them there (366 on the v0.0.68-dev5 data, now 0 never attached); left: the in-play check on an image of this branch ...
 - 2026-11-22 01:33 +0200: seen again in v0.0.68-dev5: Measured on the v0.0.68-dev5 build: 2,088 of 2,534 scripted references of the expansions run their script.
 - 2026-11-22 06:23 +0200: shipped: the v0.0.68-dev6 snapshot build, v0.0.68-dev6 (95a3d6e37, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e); the delivered build's commit 95a3d6e37 holds the fix commits af9d6bcd, 2c5786c7, 5ebc6981 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest tests.test_expansion_bindings tests.test_expansion_held_items: Ran 8 tests, OK, with test_selected_expansions_own_placements_are_bound and the presented district cases test_a_presented_district_s_rows_are_at_their_moved_place and test_the_engine_places_presented_rows_on_the_district_s_frame ok.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -221,6 +224,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ENGINE-QC-ARGS-SYSERROR-35](ENGINE-QC-ARGS-SYSERROR-35.md): Bad QuakeC sound arguments stopped the program; lightstyle had no range check
 - [EQUIP-ACTION-REGRESSION-62](EQUIP-ACTION-REGRESSION-62.md): Some weapons, armour and clothing show no Equip action in the inventory (the census office dagger reads "Actions unavailable for this item")
 - [EQUIP-SHARDAXE-REFUSED-61](EQUIP-SHARDAXE-REFUSED-61.md): Equipping the iron shardaxe is refused while the iron longsword can be equipped
+- [ESCORT-RUNS-WHERE-ORIGINAL-WALKS-76](ESCORT-RUNS-WHERE-ORIGINAL-WALKS-76.md): An escort runs while it leads the player instead of walking
 - [FABRICANTS-STAY-DRAWN-IN-FIGHT-67](FABRICANTS-STAY-DRAWN-IN-FIGHT-67.md): Two verminous fabricants that a script keeps out of the world stay drawn while they fight
 - [FACTION-EXPEL-MESSAGE-64](FACTION-EXPEL-MESSAGE-64.md): An expulsion from a faction shows no message to the player
 - [FACTION-STATS-PAGE-64](FACTION-STATS-PAGE-64.md): The stats page shows no factions, ranks, reputation or bounty
@@ -234,6 +238,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FOLLOW-DONE-READS-AS-TRAVEL-74](FOLLOW-DONE-READS-AS-TRAVEL-74.md): A finished follow order reads as a finished travel order to scripts
 - [FOLLOWER-ARRIVES-IN-PLAYER-WAY-74](FOLLOWER-ARRIVES-IN-PLAYER-WAY-74.md): A follower carried through a door into a narrow corridor arrives in front of the player and blocks the way on
 - [FOLLOWER-FALLS-BEHIND-ON-WALK-74](FOLLOWER-FALLS-BEHIND-ON-WALK-74.md): A follower can fall far behind the player on a walk through a busy corridor and is then left behind at the next door
+- [FOLLOWER-SPEED-NOT-FROM-STATS-76](FOLLOWER-SPEED-NOT-FROM-STATS-76.md): A follower walks and runs at one fixed speed instead of its own
 - [FOLLOWER-STANDS-AFTER-DOOR-74](FOLLOWER-STANDS-AFTER-DOOR-74.md): A follower carried through a door with the player stops following once it arrives in the new area
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
@@ -300,8 +305,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-AIWANDER-NOT-SAVED-68](MWSCRIPT-AIWANDER-NOT-SAVED-68.md): A wander a script gives an actor is not kept in a saved game and is centred on the placed spot; after a follow or escort ends the package reads as travel; Face turns at once
 - [MWSCRIPT-CAST-PARTIAL-68](MWSCRIPT-CAST-PARTIAL-68.md): A script's Cast lands on the player only for stat and cure spells, with no resistance to its damage and no bolt; ExplodeSpell sends no bolt for Target effects
 - [MWSCRIPT-CASTPENALTY-SIGN-74](MWSCRIPT-CASTPENALTY-SIGN-74.md): GetCastPenalty returns the Sound effect's magnitude as a positive value
+- [MWSCRIPT-CELLCHANGED-ATTACH-OUTSIDE-MAP-CHANGE-76](MWSCRIPT-CELLCHANGED-ATTACH-OUTSIDE-MAP-CHANGE-76.md): An object's script attached outside a map change (a placed or moved actor, a creature that interrupts a rest) reads CellChanged as 1 on its first run
 - [MWSCRIPT-CELLCHANGED-ON-LOAD-75](MWSCRIPT-CELLCHANGED-ON-LOAD-75.md): After a save is loaded, every script reads CellChanged as 1 on its first run, so an untaken Ring of Azura in the Facility Cavern disables itself on a reload
 - [MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68](MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68.md): CellChanged does not read 1 when the player walks from one outdoor cell into the next within the same map
+- [MWSCRIPT-CELLCHANGED-PCADD-FIRST-RUN-76](MWSCRIPT-CELLCHANGED-PCADD-FIRST-RUN-76.md): An item's script started from the player's inventory reads CellChanged as 1 on its first run in any frame
 - [MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76](MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76.md): A script started by another script or a dialogue answer reads CellChanged as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame
 - [MWSCRIPT-CELLCHANGED-VOLATILE-54](MWSCRIPT-CELLCHANGED-VOLATILE-54.md): CellChanged made the sound-marker scripts volatile: 85 percent of Vivec's per-frame script work
 - [MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68](MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68.md): GetAttacked, HitOnMe, HurtStandingActor and HurtCollidingActor count only what the player does or where the player stands, not other people and creatures
@@ -327,6 +334,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-MOVER-TURN-WRONG-AXIS-70](MWSCRIPT-MOVER-TURN-WRONG-AXIS-70.md): A script's Rotate or SetAngle about x or y turns a scripted object drawn as scenery about the wrong axis: a bar counter flap twists about its length instead of lifting on its hinge
 - [MWSCRIPT-NPC-STATS-SKIP-FIGHT-68](MWSCRIPT-NPC-STATS-SKIP-FIGHT-68.md): An attribute or skill a script sets or changes on an NPC or creature does not reach its fighting, which keeps the game data's values
 - [MWSCRIPT-OLD-CONFIG-OFF-57](MWSCRIPT-OLD-CONFIG-OFF-57.md): An install whose saved config holds aw_mwscript 0 keeps compiled scripts off after the default turned on
+- [MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76](MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76.md): Loading a saved game where Dagoth Gares is dead shows his death message box again
 - [MWSCRIPT-ONPCHITME-NEVER-SET-68](MWSCRIPT-ONPCHITME-NEVER-SET-68.md): The script variable OnPCHitMe is never set: a script that waits for the player to strike its actor never sees the blow
 - [MWSCRIPT-PACKAGE-DONE-UNWIRED-69](MWSCRIPT-PACKAGE-DONE-UNWIRED-69.md): A script's GetAIPackageDone always reads not done and GetCurrentAIPackage none, so a script walk that waits for each AITravel leg never goes past its first
 - [MWSCRIPT-PACKAGE-END-NO-FALLBACK-69](MWSCRIPT-PACKAGE-END-NO-FALLBACK-69.md): After a scripted travel, follow or escort has ended, the actor stands where it is and still reports that package, where the original returns it to its own wander
@@ -439,6 +447,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-ACTOR-ROWS-EXPANSION-ROOMS-66](SAVE-ACTOR-ROWS-EXPANSION-ROOMS-66.md): A save is refused once an NPC was in a room of an expansion: the saved actor rows took place numbers up to the base game's rooms only, and the expansions' rooms are numbered after them
 - [SAVE-AUTOSAVE-NOT-WRITTEN-67](SAVE-AUTOSAVE-NOT-WRITTEN-67.md): Autosaves are not written at all in a played game of the v0.0.66 release
 - SAVE-CHANGES-FULL-REFUSES-SAVE-59 (no report page): When the world change list is full (2,048 entries for all actors and objects), the whole save is refused and the previous one kept
+- [SAVE-CONTENT-ID-OMITS-SCRIPT-TABLE-76](SAVE-CONTENT-ID-OMITS-SCRIPT-TABLE-76.md): The save's content id does not cover the script and actor tables, so a build that changed only them reads an earlier save's row-keyed parts as its own rows
 - [SAVE-CRIME-MARKS-32-ROWS-66](SAVE-CRIME-MARKS-32-ROWS-66.md): The crime marks table holds 32 NPCs, the 33rd witness takes a bystander's row, and a save keeps at most those 32
 - [SAVE-EFFECTS-BLOCK-SIZE-61](SAVE-EFFECTS-BLOCK-SIZE-61.md): Loading a save with a spell effect active loses the effects and the made spells, enchanted items, soul gems and other blocks saved after them
 - [SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72](SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72.md): A game saved while an Absorb with a caster is active loses its spell effects and every saved part after them when loaded in an earlier build
@@ -451,6 +460,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-LOAD-ACTOR-ROWS-GROW-75](SAVE-LOAD-ACTOR-ROWS-GROW-75.md): After loading a save, the actor change table holds more rows than the save did (97 saved, 114 after the load in Seyda Neen)
 - [SAVE-LOCALS-BOUND-UNDER-GAME-66](SAVE-LOCALS-BOUND-UNDER-GAME-66.md): The saved script locals are bounded at 8,192 values while the base game alone declares 7,388
 - [SAVE-MADE-RECORDS-64-CAP-66](SAVE-MADE-RECORDS-64-CAP-66.md): Made spells, enchanted items, potions and filled soul gems are capped at 64 each in the saved game
+- [SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76](SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76.md): A save made with another build loses every actor's record and dead count at the load
 - [SAVE-PACKAGES-LOAD-READS-64-75](SAVE-PACKAGES-LOAD-READS-64-75.md): A saved game with more than 64 actor travel, follow or escort packages loads with none: the load reads at most 64 packages while the save writes all of them, and refuses the whole block
 - [SAVE-REFUSED-MESSAGE-WRONG-REASON-70](SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md): A save refused while the player is in noclip, has a book open or waits for a load says "Save unavailable: complete registration and release first, and check the writable save folder."
 - [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
@@ -474,6 +484,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SKILL-RAISE-NOT-SEEN-62](SKILL-RAISE-NOT-SEEN-62.md): In a playtest of v0.0.61 no skill was ever seen to rise: no skill-increased line and no sound in normal play
 - [SNEAK-VIEW-DROP-NOT-ORIGINAL-74](SNEAK-VIEW-DROP-NOT-ORIGINAL-74.md): Sneaking lowers the first person view about four times as far as the original game does
 - [SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72](SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72.md): With fights switched off for debugging, a creature hit by a damage spell strong enough to kill it stays standing
+- [SPELL-DOT-KILL-NOT-PLAYERS-76](SPELL-DOT-KILL-NOT-PLAYERS-76.md): An actor killed by a damage-over-time spell the player cast does not count as killed by the player
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence
@@ -506,6 +517,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [VIEW-VANITY-UNDOES-SET-VIEW-67](VIEW-VANITY-UNDOES-SET-VIEW-67.md): A turn of the view the game makes while the idle camera orbits is undone: the view goes back to where it faced when the orbit began
 - [WAIT-DURING-COMBAT-36](WAIT-DURING-COMBAT-36.md): Waiting is allowed in the middle of a fight
 - [WAIT-FEET-IN-WATER-36](WAIT-FEET-IN-WATER-36.md): Waiting is allowed with the feet in water (the original refuses it)
+- [WALK-SLOWER-VIEW-TILTED-76](WALK-SLOWER-VIEW-TILTED-76.md): On the ground the player walks and runs slower the more the view is tilted up or down, up to 13 % at the view's limit
 - [WATER-GAMEPLAY-PARITY-38](WATER-GAMEPLAY-PARITY-38.md): Water gameplay lacks complete original behavior verification
 - [WATER-RIPPLES-UNDER-ACTORS-MISSING-68](WATER-RIPPLES-UNDER-ACTORS-MISSING-68.md): No ripples on the water: a swimmer at the surface or a player walking on water leaves no rings of ripples, which the original draws
 - [WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md): Water Walking cast deep under the water is applied and lifts the player to the surface, where the original refuses the effect

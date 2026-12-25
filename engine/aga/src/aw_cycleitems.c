@@ -73,6 +73,7 @@ float AW_LightWalkPitch(float t)
 #include "aw_hand_models.h"
 #include "aw_combat.h"
 #include "aw_tryalloc.h"
+#include "aw_debuguse.h"
 float (*aw_view_held_gap)(int hand);
 extern int (*aw_mwscript_paused)(void);   /* aw_mwhost.c: the game's scripts wait while it says so */
 /* aw_lighttest_scripts 1: the game's scripts run in the corridor too (default 0: paused there) */
@@ -201,6 +202,7 @@ static int hold(void)
     granted=0;
     if(AW_StateGet(&aw_state,AW_ITEM,it.id)<1){
         int given;
+        AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
         AW_TX_CAUSE(("dbg cycleitems: the test grant"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         given=AW_ItemAdd(&aw_state,it.id,1);
         AW_TX_CAUSE_END();
@@ -343,7 +345,7 @@ static void command(void)
         }
         start(1);return;
     }
-    if(!Q_strcasecmp((char *)a,"here")){only_kind[0]=0;here=1;start(Cmd_Argc()>2?Q_atoi(Cmd_Argv(2)):1);here=0;return;}
+    if(!Q_strcasecmp((char *)a,"here")){only_kind[0]=0;AW_DebugUse(AW_DEBUG_USE_ITEMS);here=1;start(Cmd_Argc()>2?Q_atoi(Cmd_Argv(2)):1);here=0;return;}
     if(!Q_strcasecmp((char *)a,"stop")){if(running)stop("stopped");else Con_Printf("The item tester is not running.\n");return;}
     if(!Q_strcasecmp((char *)a,"status")){
         if(running)Con_Printf("CYCLEITEMS: item %d of %d (%s), %d with the grip off the hand so far.\n",current,total,

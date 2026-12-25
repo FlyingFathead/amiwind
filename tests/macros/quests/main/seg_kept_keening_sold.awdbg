@@ -46,6 +46,7 @@ assert item sc_warriorsblessing >= 1
 assert item sc_purityofbody >= 1
 assert item potion_local_liquor_01 >= 2
 assert item p_restore_health_q >= 2
+assert item gold_001 >= 146
 player->getitemcount p_restore_health_s
 player->getitemcount gold_001
 dbg quest C0_Act_C

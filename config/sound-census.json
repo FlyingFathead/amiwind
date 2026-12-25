@@ -1,10 +1,14 @@
 {
- "format": "aw-sound-census-1",
+ "format": "aw-sound-census-2",
  "masters": [
   "Morrowind.esm",
   "Tribunal.esm",
   "Bloodmoon.esm"
  ],
+ "openmw": {
+  "commit": "c0790fc755",
+  "tree": "21e673c1c5116fe7"
+ },
  "records": [
   {
    "id": "alitMOAN",
@@ -13562,6 +13566,1589 @@
       "door_ravenrock_mine"
      ]
     }
+   ]
+  }
+ ],
+ "sites": [
+  {
+   "where": "apps/openmw/mwclass/armor.cpp:404",
+   "call": "setSound",
+   "in": "Armor::use",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/clothing.cpp:235",
+   "call": "setSound",
+   "in": "Clothing::use",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/container.cpp:176",
+   "call": "playSound3D",
+   "in": "Container::activate",
+   "to": 177,
+   "ids": [
+    "Disarm Trap"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/container.cpp:199",
+   "call": "setSound",
+   "in": "Container::activate",
+   "ids": [
+    "Disarm Trap Fail"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/container.cpp:206",
+   "call": "setSound",
+   "in": "Container::activate",
+   "ids": [
+    "LockedChest"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:121",
+   "call": "setSound",
+   "in": "Door::activate",
+   "ids": [
+    "LockedDoor"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:167",
+   "call": "playSound3D",
+   "in": "Door::activate",
+   "to": 168,
+   "ids": [
+    "Disarm Trap"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:180",
+   "call": "setSound",
+   "in": "Door::activate",
+   "ids": [
+    "Disarm Trap Fail"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:197",
+   "call": "setSound",
+   "in": "Door::activate",
+   "via": "the door's opening sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:215",
+   "call": "fadeOutSound3D",
+   "in": "Door::activate",
+   "via": "the door's closing sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:220",
+   "call": "setSound",
+   "in": "Door::activate",
+   "via": "the door's opening sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:224",
+   "call": "fadeOutSound3D",
+   "in": "Door::activate",
+   "via": "the door's opening sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:227",
+   "call": "setSound",
+   "in": "Door::activate",
+   "via": "the door's closing sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/door.cpp:237",
+   "call": "setSound",
+   "in": "Door::activate",
+   "ids": [
+    "LockedDoor"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/ingredient.cpp:78",
+   "call": "setSound",
+   "in": "Ingredient::use",
+   "ids": [
+    "Swallow"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/light.cpp:57",
+   "call": "playSound3D",
+   "in": "Light::insertObject",
+   "to": 58,
+   "via": "the light's own sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/light.cpp:198",
+   "call": "setSound",
+   "in": "Light::use",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/lockpick.cpp:132",
+   "call": "setSound",
+   "in": "Lockpick::use",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/npc.cpp:653",
+   "call": "playSound3D",
+   "in": "Npc::hit",
+   "to": 654,
+   "ids": [
+    "critical damage"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/npc.cpp:776",
+   "call": "say",
+   "in": "Npc::onHit",
+   "via": "a voice line of the topic",
+   "topic": "hit"
+  },
+  {
+   "where": "apps/openmw/mwclass/potion.cpp:129",
+   "call": "setSound",
+   "in": "Potion::use",
+   "ids": [
+    "Drink"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwclass/probe.cpp:131",
+   "call": "setSound",
+   "in": "Probe::use",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwclass/weapon.cpp:313",
+   "call": "setSound",
+   "in": "Weapon::use",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwdialogue/dialoguemanagerimp.cpp:658",
+   "call": "say",
+   "in": "DialogueManager::say",
+   "via": "a voice file"
+  },
+  {
+   "where": "apps/openmw/mwgui/alchemywindow.cpp:145",
+   "call": "playSound",
+   "in": "AlchemyWindow::createPotions",
+   "ids": [
+    "potion success"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/alchemywindow.cpp:155",
+   "call": "playSound",
+   "in": "AlchemyWindow::createPotions",
+   "ids": [
+    "potion fail"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/alchemywindow.cpp:341",
+   "call": "playSound",
+   "in": "AlchemyWindow::onItemSelected",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/alchemywindow.cpp:408",
+   "call": "playSound",
+   "in": "AlchemyWindow::onSelectedItem",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/alchemywindow.cpp:561",
+   "call": "playSound",
+   "in": "AlchemyWindow::filterListButtonHandler",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/alchemywindow.cpp:620",
+   "call": "playSound",
+   "in": "AlchemyWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/bookwindow.cpp:146",
+   "call": "playSound",
+   "in": "BookWindow::onTakeButtonClicked",
+   "ids": [
+    "Item Book Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/bookwindow.cpp:206",
+   "call": "playSound",
+   "in": "BookWindow::nextPage",
+   "ids": [
+    "book page2"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/bookwindow.cpp:217",
+   "call": "playSound",
+   "in": "BookWindow::prevPage",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/charactercreation.cpp:685",
+   "call": "say",
+   "in": "CharacterCreation::showClassQuestionDialog",
+   "via": "a voice file"
+  },
+  {
+   "where": "apps/openmw/mwgui/container.cpp:266",
+   "call": "playSound",
+   "in": "ContainerWindow::onTakeAllButtonClicked",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/dialogue.cpp:182",
+   "call": "playSound",
+   "in": "PersuasionDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/dialogue.cpp:297",
+   "call": "playSound",
+   "in": "Choice::activated",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/dialogue.cpp:303",
+   "call": "playSound",
+   "in": "Topic::activated",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/dialogue.cpp:309",
+   "call": "playSound",
+   "in": "Goodbye::activated",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/dialogue.cpp:948",
+   "call": "playSound",
+   "in": "DialogueWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/draganddrop.cpp:70",
+   "call": "playSound",
+   "in": "DragAndDrop::startDrag",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/draganddrop.cpp:105",
+   "call": "playSound",
+   "in": "DragAndDrop::drop",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/enchantingdialog.cpp:229",
+   "call": "playSound",
+   "in": "EnchantingDialog::onItemSelected",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/enchantingdialog.cpp:251",
+   "call": "playSound",
+   "in": "EnchantingDialog::onSoulSelected",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/enchantingdialog.cpp:376",
+   "call": "playSound",
+   "in": "EnchantingDialog::onBuyButtonClicked",
+   "ids": [
+    "enchant success"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/enchantingdialog.cpp:382",
+   "call": "playSound",
+   "in": "EnchantingDialog::onBuyButtonClicked",
+   "ids": [
+    "enchant fail"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/inventorywindow.cpp:309",
+   "call": "playSound",
+   "in": "InventoryWindow::onItemSelectedFromSourceModel",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/inventorywindow.cpp:318",
+   "call": "playSound",
+   "in": "InventoryWindow::onItemSelectedFromSourceModel",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/inventorywindow.cpp:435",
+   "call": "playSound",
+   "in": "InventoryWindow::sellItem",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/inventorywindow.cpp:881",
+   "call": "playSound",
+   "in": "InventoryWindow::pickUpObject",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/inventorywindow.cpp:1071",
+   "call": "playSound",
+   "in": "InventoryWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/inventorywindow.cpp:1085",
+   "call": "playSound",
+   "in": "InventoryWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/itemtransfer.hpp:69",
+   "call": "playSound",
+   "in": "ItemTransfer::apply",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:439",
+   "call": "playSound",
+   "in": "notifyTopicClicked",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:467",
+   "call": "playSound",
+   "in": "notifyQuestClicked",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:499",
+   "call": "playSound",
+   "in": "notifyJournal",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:542",
+   "call": "playSound",
+   "in": "notifyIndexLinkClicked",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:558",
+   "call": "playSound",
+   "in": "notifyTopics",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:623",
+   "call": "playSound",
+   "in": "SetNamesInactive::notifyQuests",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:648",
+   "call": "playSound",
+   "in": "notifyCancel",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:655",
+   "call": "playSound",
+   "in": "notifyClose",
+   "ids": [
+    "book close"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:678",
+   "call": "playSound",
+   "in": "notifyNextPage",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/journalwindow.cpp:696",
+   "call": "playSound",
+   "in": "notifyPrevPage",
+   "ids": [
+    "book page"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/levelupdialog.cpp:390",
+   "call": "playSound",
+   "in": "LevelupDialog::onControllerButtonEvent",
+   "ids": [
+    "Item Gold Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/mainmenu.cpp:172",
+   "call": "playSound",
+   "in": "MainMenu::onButtonClicked",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/mapwindow.cpp:1417",
+   "call": "playSound",
+   "in": "MapWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/mapwindow.cpp:1422",
+   "call": "playSound",
+   "in": "MapWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/merchantrepair.cpp:161",
+   "call": "playSound",
+   "in": "MerchantRepair::onRepairButtonClick",
+   "ids": [
+    "Repair"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/quickkeysmenu.cpp:269",
+   "call": "playSound",
+   "in": "QuickKeysMenu::onAssignItem",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/recharge.cpp:125",
+   "call": "playSound",
+   "in": "Recharge::onItemSelected",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/recharge.cpp:148",
+   "call": "playSound",
+   "in": "Recharge::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/repair.cpp:66",
+   "call": "playSound",
+   "in": "Repair::setPtr",
+   "ids": [
+    "Item Repair Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/repair.cpp:133",
+   "call": "playSound",
+   "in": "Repair::onItemSelected",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/repair.cpp:162",
+   "call": "playSound",
+   "in": "Repair::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/savegamedialog.cpp:503",
+   "call": "playSound",
+   "in": "SaveGameDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/savegamedialog.cpp:515",
+   "call": "playSound",
+   "in": "SaveGameDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/scrollwindow.cpp:116",
+   "call": "playSound",
+   "in": "ScrollWindow::onTakeButtonClicked",
+   "ids": [
+    "Item Book Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/settingswindow.cpp:1246",
+   "call": "playSound",
+   "in": "SettingsWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/settingswindow.cpp:1254",
+   "call": "playSound",
+   "in": "SettingsWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/spellbuyingwindow.cpp:197",
+   "call": "playSound",
+   "in": "SpellBuyingWindow::onSpellButtonClick",
+   "ids": [
+    "Item Gold Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/spellcreationdialog.cpp:401",
+   "call": "playSound",
+   "in": "EditEffectDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/spellcreationdialog.cpp:408",
+   "call": "playSound",
+   "in": "EditEffectDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/spellcreationdialog.cpp:663",
+   "call": "playSound",
+   "in": "SpellCreationDialog::onBuyButtonClicked",
+   "ids": [
+    "mysticism hit"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/spellcreationdialog.cpp:1038",
+   "call": "playSound",
+   "in": "EffectEditorBase::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/spellcreationdialog.cpp:1043",
+   "call": "playSound",
+   "in": "EffectEditorBase::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/spellview.cpp:351",
+   "call": "playSound",
+   "in": "SpellView::onControllerButton",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/textinput.cpp:95",
+   "call": "playSound",
+   "in": "TextInputDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/tradewindow.cpp:325",
+   "call": "playSound",
+   "in": "TradeWindow::sellItem",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwgui/tradewindow.cpp:479",
+   "call": "playSound",
+   "in": "TradeWindow::onOfferButtonClicked",
+   "ids": [
+    "Item Gold Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/tradewindow.cpp:728",
+   "call": "playSound",
+   "in": "TradeWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/tradewindow.cpp:742",
+   "call": "playSound",
+   "in": "TradeWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/travelwindow.cpp:191",
+   "call": "playSound",
+   "in": "TravelWindow::onTravelButtonClick",
+   "ids": [
+    "mysticism cast"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/travelwindow.cpp:268",
+   "call": "playSound",
+   "in": "TravelWindow::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/waitdialog.cpp:345",
+   "call": "playSound",
+   "in": "WaitDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/waitdialog.cpp:352",
+   "call": "playSound",
+   "in": "WaitDialog::onControllerButtonEvent",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/windowmanagerimp.cpp:999",
+   "call": "playSound",
+   "in": "WindowManager::setActiveControllerWindow",
+   "ids": [
+    "Menu Size"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwgui/windowmanagerimp.cpp:2480",
+   "call": "playSound",
+   "in": "WindowManager::playSound",
+   "to": 2481,
+   "expr": "soundId"
+  },
+  {
+   "where": "apps/openmw/mwinput/controllermanager.cpp:154",
+   "call": "playSound",
+   "in": "ControllerManager::buttonPressed",
+   "to": 155,
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwinput/mousemanager.cpp:184",
+   "call": "playSound",
+   "in": "MouseManager::mousePressed",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:152",
+   "call": "playSound",
+   "in": "initAmbientPackage",
+   "to": 153,
+   "expr": "sound"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:159",
+   "call": "playSound",
+   "in": "initAmbientPackage",
+   "to": 160,
+   "expr": "VFS::Path::Normalized(fileName)"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:165",
+   "call": "stopSound3D",
+   "in": "initAmbientPackage",
+   "expr": "sound"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:168",
+   "call": "stopSound3D",
+   "in": "initAmbientPackage",
+   "expr": "VFS::Path::Normalized(fileName)"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:188",
+   "call": "say",
+   "in": "initAmbientPackage",
+   "via": "a voice file"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:228",
+   "call": "playSound3D",
+   "in": "initCoreSoundBindings",
+   "to": 229,
+   "expr": "sound"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:232",
+   "call": "playSound3D",
+   "in": "initCoreSoundBindings",
+   "to": 233,
+   "expr": "sound"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:241",
+   "call": "playSound3D",
+   "in": "initCoreSoundBindings",
+   "to": 242,
+   "expr": "VFS::Path::Normalized(fileName)"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:248",
+   "call": "stopSound3D",
+   "in": "initCoreSoundBindings",
+   "expr": "sound"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:252",
+   "call": "stopSound3D",
+   "in": "initCoreSoundBindings",
+   "expr": "VFS::Path::Normalized(fileName)"
+  },
+  {
+   "where": "apps/openmw/mwlua/soundbindings.cpp:268",
+   "call": "say",
+   "in": "initCoreSoundBindings",
+   "via": "a voice file"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/actors.cpp:225",
+   "call": "playSound3D",
+   "in": "soulTrap",
+   "to": 226,
+   "ids": [
+    "conjuration hit"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/actors.cpp:452",
+   "call": "say",
+   "in": "Actors::playIdleDialogue",
+   "via": "a voice line of the topic",
+   "topic": "idle"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/actors.cpp:549",
+   "call": "say",
+   "in": "Actors::updateGreetingState",
+   "via": "a voice line of the topic",
+   "topic": "hello"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/actors.cpp:1043",
+   "call": "playSound3D",
+   "in": "updateDrowning",
+   "ids": [
+    "drown"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/actors.cpp:1144",
+   "call": "playSound",
+   "in": "updateEquippedLight",
+   "to": 1145,
+   "ids": [
+    "Torch Out"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/actors.cpp:1829",
+   "call": "say",
+   "in": "Actors::killDeadActors",
+   "via": "a voice line of the topic",
+   "topic": "hit"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/aicombat.cpp:274",
+   "call": "say",
+   "in": "AiCombat::attack",
+   "via": "a voice line of the topic",
+   "topic": "flee"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/aicombat.cpp:353",
+   "call": "say",
+   "in": "AiCombat::attack",
+   "via": "a voice line of the topic",
+   "topic": "flee"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/aicombat.cpp:693",
+   "call": "say",
+   "in": "AiCombatStorage::startAttackIfReady",
+   "via": "a voice line of the topic",
+   "topic": "attack"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:1014",
+   "call": "playSound3D",
+   "in": "CharacterController::handleTextKey",
+   "via": "the animation's sound key"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:1051",
+   "call": "playSound3D",
+   "in": "CharacterController::handleTextKey",
+   "to": 1052,
+   "via": "the sound generator's sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:1056",
+   "call": "playSound3D",
+   "in": "CharacterController::handleTextKey",
+   "via": "the sound generator's sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:1416",
+   "call": "playSound3D",
+   "in": "CharacterController::updateWeaponState",
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:1478",
+   "call": "playSound3D",
+   "in": "CharacterController::updateWeaponState",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:1489",
+   "call": "playSound3D",
+   "in": "CharacterController::updateWeaponState",
+   "ids": [
+    "WolfEquip1",
+    "WolfEquip2",
+    "WolfEquip3",
+    "WolfEquip4",
+    "WolfEquip5"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:1746",
+   "call": "playSound3D",
+   "in": "CharacterController::updateWeaponState",
+   "via": "the pick's or the probe's result sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:2261",
+   "call": "playSound3D",
+   "in": "CharacterController::update",
+   "ids": [
+    "Health Damage"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:2290",
+   "call": "playSound3D",
+   "in": "CharacterController::update",
+   "to": 2291,
+   "ids": [
+    "DefaultLand",
+    "DefaultLandWater"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:2537",
+   "call": "playSound3D",
+   "in": "CharacterController::update",
+   "ids": [
+    "WolfRun"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:2542",
+   "call": "stopSound3D",
+   "in": "CharacterController::update",
+   "ids": [
+    "WolfRun"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/character.cpp:3086",
+   "call": "playSound3D",
+   "in": "CharacterController::playSwishSound",
+   "ids": [
+    "WolfSwing",
+    "WolfSwing1",
+    "WolfSwing2",
+    "WolfSwing3",
+    "Weapon Swish"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:144",
+   "call": "playSound3D",
+   "in": "blockMeleeAttack",
+   "ids": [
+    "Light Armor Hit"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:146",
+   "call": "playSound3D",
+   "in": "blockMeleeAttack",
+   "ids": [
+    "Medium Armor Hit"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:148",
+   "call": "playSound3D",
+   "in": "blockMeleeAttack",
+   "ids": [
+    "Heavy Armor Hit"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:287",
+   "call": "playSound3D",
+   "in": "projectileHit",
+   "to": 288,
+   "ids": [
+    "critical damage"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:411",
+   "call": "playSound3D",
+   "in": "applyElementalShields",
+   "to": 412,
+   "ids": [
+    "Health Damage"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:522",
+   "call": "playSound3D",
+   "in": "getHandToHandDamage",
+   "ids": [
+    "WolfHit1",
+    "WolfHit2",
+    "WolfHit3"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:528",
+   "call": "playSound3D",
+   "in": "getHandToHandDamage",
+   "ids": [
+    "Hand To Hand Hit",
+    "Hand to Hand Hit 2"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/combat.cpp:802",
+   "call": "say",
+   "in": "friendlyHit",
+   "via": "a voice line of the topic",
+   "topic": "hit"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/mechanicsmanagerimp.cpp:1182",
+   "call": "say",
+   "in": "MechanicsManager::commitCrime",
+   "via": "a voice line of the topic",
+   "topic": "thief"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/mechanicsmanagerimp.cpp:1326",
+   "call": "say",
+   "in": "MechanicsManager::reportCrime",
+   "via": "a voice line of the topic",
+   "topic": "intruder"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/mechanicsmanagerimp.cpp:1690",
+   "call": "say",
+   "in": "MechanicsManager::startCombat",
+   "via": "a voice line of the topic",
+   "topic": "attack"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/mechanicsmanagerimp.cpp:1752",
+   "call": "say",
+   "in": "MechanicsManager::startCombat",
+   "via": "a voice line of the topic",
+   "topic": "attack"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/recharge.cpp:78",
+   "call": "playSound",
+   "in": "rechargeItem",
+   "ids": [
+    "enchant success"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/recharge.cpp:84",
+   "call": "playSound",
+   "in": "rechargeItem",
+   "ids": [
+    "enchant fail"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/repair.cpp:75",
+   "call": "playSound",
+   "in": "Repair::repair",
+   "ids": [
+    "Repair"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/repair.cpp:80",
+   "call": "playSound",
+   "in": "Repair::repair",
+   "ids": [
+    "repair fail"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/repair.cpp:107",
+   "call": "playSound",
+   "in": "Repair::repair",
+   "ids": [
+    "Item Repair Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:87",
+   "call": "playSound3D",
+   "in": "CastSpell::explodeSpell",
+   "via": "the effect's area sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:89",
+   "call": "playSound3D",
+   "in": "CastSpell::explodeSpell",
+   "to": 91,
+   "via": "the effect's area sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:274",
+   "call": "playSound3D",
+   "in": "CastSpell::cast",
+   "to": 275,
+   "via": "the school's failure sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:364",
+   "call": "playSound3D",
+   "in": "CastSpell::cast",
+   "via": "the school's failure sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:498",
+   "call": "playSound3D",
+   "in": "CastSpell::playSpellCastingEffects",
+   "via": "the effect's cast sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:500",
+   "call": "playSound3D",
+   "in": "CastSpell::playSpellCastingEffects",
+   "to": 501,
+   "via": "the effect's cast sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:512",
+   "call": "playSound3D",
+   "in": "playEffects",
+   "via": "the effect's hit sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spellcasting.cpp:514",
+   "call": "playSound3D",
+   "in": "playEffects",
+   "to": 515,
+   "via": "the effect's hit sound"
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spelleffects.cpp:430",
+   "call": "playSound3D",
+   "in": "playMagicSound",
+   "to": 431,
+   "ids": [
+    "magic sound"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spelleffects.cpp:1061",
+   "call": "stopSound3D",
+   "in": "removeMagicEffect",
+   "to": 1062,
+   "ids": [
+    "magic sound"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spelleffects.cpp:1280",
+   "call": "playSound3D",
+   "in": "applyMagicEffect",
+   "to": 1281,
+   "ids": [
+    "Open Lock"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spelleffects.cpp:1306",
+   "call": "playSound3D",
+   "in": "applyMagicEffect",
+   "to": 1307,
+   "ids": [
+    "Open Lock"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwmechanics/spelleffects.cpp:1316",
+   "call": "playSound3D",
+   "in": "applyMagicEffect",
+   "to": 1317,
+   "ids": [
+    "Open Lock Fail"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwrender/npcanimation.cpp:740",
+   "call": "stopSound",
+   "in": "NpcAnimation::removeIndividualPart",
+   "via": "a playing sound it holds",
+   "expr": "mSounds[type]"
+  },
+  {
+   "where": "apps/openmw/mwrender/npcanimation.cpp:820",
+   "call": "playSound3D",
+   "in": "NpcAnimation::addOrReplaceIndividualPart",
+   "to": 821,
+   "via": "the carried light's sound"
+  },
+  {
+   "where": "apps/openmw/mwrender/weaponanimation.cpp:76",
+   "call": "playSound3D",
+   "in": "WeaponAnimation::attachArrow",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwscript/miscextensions.cpp:751",
+   "call": "playSound3D",
+   "in": "OpDrop::execute",
+   "to": 752,
+   "via": "the item's down sound"
+  },
+  {
+   "where": "apps/openmw/mwscript/soundextensions.cpp:42",
+   "call": "say",
+   "in": "OpSay::execute",
+   "via": "a voice file"
+  },
+  {
+   "where": "apps/openmw/mwscript/soundextensions.cpp:82",
+   "call": "playSound",
+   "in": "OpPlaySound::execute",
+   "to": 83,
+   "via": "the script's sound"
+  },
+  {
+   "where": "apps/openmw/mwscript/soundextensions.cpp:101",
+   "call": "playSound",
+   "in": "OpPlaySoundVP::execute",
+   "to": 102,
+   "via": "the script's sound"
+  },
+  {
+   "where": "apps/openmw/mwscript/soundextensions.cpp:117",
+   "call": "playSound3D",
+   "in": "OpPlaySound3D::execute",
+   "to": 118,
+   "via": "the script's sound"
+  },
+  {
+   "where": "apps/openmw/mwscript/soundextensions.cpp:139",
+   "call": "playSound3D",
+   "in": "OpPlaySoundVP3D::execute",
+   "to": 140,
+   "via": "the script's sound"
+  },
+  {
+   "where": "apps/openmw/mwscript/soundextensions.cpp:155",
+   "call": "stopSound3D",
+   "in": "OpStopSound::execute",
+   "via": "the script's sound"
+  },
+  {
+   "where": "apps/openmw/mwsound/soundmanagerimp.cpp:979",
+   "call": "playSound",
+   "in": "SoundManager::updateRegionSound",
+   "via": "the region's sound"
+  },
+  {
+   "where": "apps/openmw/mwsound/soundmanagerimp.cpp:1008",
+   "call": "playSound",
+   "in": "SoundManager::updateWaterSound",
+   "via": "the loop near water"
+  },
+  {
+   "where": "apps/openmw/mwsound/soundmanagerimp.cpp:1209",
+   "call": "playSound",
+   "in": "SoundManager::updateSounds",
+   "ids": [
+    "Underwater"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwworld/action.cpp:43",
+   "call": "playSound",
+   "in": "MWWorld::Action::execute",
+   "to": 44,
+   "expr": "mSoundId"
+  },
+  {
+   "where": "apps/openmw/mwworld/action.cpp:49",
+   "call": "playSound3D",
+   "in": "MWWorld::Action::execute",
+   "to": 51,
+   "expr": "mSoundId"
+  },
+  {
+   "where": "apps/openmw/mwworld/action.cpp:53",
+   "call": "playSound3D",
+   "in": "MWWorld::Action::execute",
+   "to": 54,
+   "expr": "mSoundId"
+  },
+  {
+   "where": "apps/openmw/mwworld/actionharvest.cpp:24",
+   "call": "setSound",
+   "in": "ActionHarvest::ActionHarvest",
+   "ids": [
+    "Item Ingredient Up"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwworld/class.cpp:357",
+   "call": "setSound",
+   "in": "Class::defaultItemActivate",
+   "via": "the item's up sound"
+  },
+  {
+   "where": "apps/openmw/mwworld/class.cpp:374",
+   "call": "setSound",
+   "in": "Class::getWerewolfRefusalAction",
+   "via": "the werewolf's refusal sound"
+  },
+  {
+   "where": "apps/openmw/mwworld/projectilemanager.cpp:416",
+   "call": "playSound3D",
+   "in": "ProjectileManager::launchMagicBolt",
+   "via": "the effect's bolt sound"
+  },
+  {
+   "where": "apps/openmw/mwworld/projectilemanager.cpp:707",
+   "call": "stopSound",
+   "in": "ProjectileManager::cleanupMagicBolt",
+   "via": "a playing sound it holds",
+   "expr": "state.mSounds.at(soundIter)"
+  },
+  {
+   "where": "apps/openmw/mwworld/projectilemanager.cpp:854",
+   "call": "playSound3D",
+   "in": "ProjectileManager::readRecord",
+   "to": 855,
+   "via": "the effect's bolt sound"
+  },
+  {
+   "where": "apps/openmw/mwworld/scene.cpp:422",
+   "call": "stopSound",
+   "in": "Scene::unloadCell",
+   "via": "a playing sound it holds",
+   "expr": "cell"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:207",
+   "call": "playSound",
+   "in": "Weather::lightningAndThunder",
+   "via": "the weather's thunder"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:942",
+   "call": "stopSound",
+   "in": "WeatherManager::update",
+   "via": "a playing sound it holds",
+   "expr": "mAmbientSound"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:947",
+   "call": "playSound",
+   "in": "WeatherManager::update",
+   "to": 948,
+   "via": "the weather's loop"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:957",
+   "call": "stopSound",
+   "in": "WeatherManager::update",
+   "via": "a playing sound it holds",
+   "expr": "mRainSound"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:962",
+   "call": "playSound",
+   "in": "WeatherManager::update",
+   "to": 963,
+   "via": "the weather's rain loop"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:974",
+   "call": "stopSound",
+   "in": "WeatherManager::stopSounds",
+   "via": "a playing sound it holds",
+   "expr": "mAmbientSound"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:981",
+   "call": "stopSound",
+   "in": "WeatherManager::stopSounds",
+   "via": "a playing sound it holds",
+   "expr": "mRainSound"
+  },
+  {
+   "where": "apps/openmw/mwworld/weather.cpp:993",
+   "call": "stopSound3D",
+   "in": "WeatherManager::stopSounds",
+   "via": "the weather's thunder"
+  },
+  {
+   "where": "apps/openmw/mwworld/worldimp.cpp:1484",
+   "call": "stopSound3D",
+   "in": "World::rotateDoor",
+   "via": "the door's opening sound"
+  },
+  {
+   "where": "apps/openmw/mwworld/worldimp.cpp:1491",
+   "call": "stopSound3D",
+   "in": "World::rotateDoor",
+   "via": "the door's closing sound"
+  },
+  {
+   "where": "apps/openmw/mwworld/worldimp.cpp:2426",
+   "call": "playSound3D",
+   "in": "World::hurtStandingActors",
+   "ids": [
+    "Health Damage"
+   ]
+  },
+  {
+   "where": "apps/openmw/mwworld/worldimp.cpp:2460",
+   "call": "playSound3D",
+   "in": "World::hurtCollidingActors",
+   "ids": [
+    "Health Damage"
+   ]
+  },
+  {
+   "where": "files/data/scripts/omw/activationhandlers.lua:13",
+   "call": "core.sound.playSound3d",
+   "in": "ESM4DoorActivation",
+   "via": "the door's opening sound"
+  },
+  {
+   "where": "files/data/scripts/omw/input/button.lua:40",
+   "call": "ambient.playSound",
+   "in": "buttonFocus",
+   "ids": [
+    "Menu Click"
+   ]
+  },
+  {
+   "where": "files/data/scripts/omw/mechanics/actorcontroller.lua:14",
+   "call": "core.sound.playSound3d",
+   "in": "PlaySound3d",
+   "expr": "data.sound"
+  },
+  {
+   "where": "files/data/scripts/omw/mechanics/actorcontroller.lua:16",
+   "call": "core.sound.playSoundFile3d",
+   "in": "PlaySound3d",
+   "expr": "data.file"
+  },
+  {
+   "where": "files/data/scripts/omw/mechanics/globalcontroller.lua:19",
+   "call": "core.sound.playSound3d",
+   "in": "onPlaySound3d",
+   "expr": "data.sound"
+  },
+  {
+   "where": "files/data/scripts/omw/mechanics/globalcontroller.lua:21",
+   "call": "core.sound.playSoundFile3d",
+   "in": "onPlaySound3d",
+   "expr": "data.file"
+  },
+  {
+   "where": "files/data/scripts/omw/ui.lua:146",
+   "call": "ambient.playSound",
+   "in": "onUiModeChangedEvent",
+   "ids": [
+    "book open"
+   ]
+  },
+  {
+   "where": "files/data/scripts/omw/ui.lua:149",
+   "call": "ambient.playSound",
+   "in": "onUiModeChangedEvent",
+   "ids": [
+    "book close"
+   ]
+  },
+  {
+   "where": "files/data/scripts/omw/ui.lua:153",
+   "call": "ambient.playSound",
+   "in": "onUiModeChangedEvent",
+   "ids": [
+    "scroll"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/combat/local.lua:41",
+   "call": "core.sound.playSound3d",
+   "in": "applyArmor",
+   "ids": [
+    "Light Armor Hit"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/combat/local.lua:43",
+   "call": "core.sound.playSound3d",
+   "in": "applyArmor",
+   "ids": [
+    "Medium Armor Hit"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/combat/local.lua:45",
+   "call": "core.sound.playSound3d",
+   "in": "applyArmor",
+   "ids": [
+    "Heavy Armor Hit"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/combat/local.lua:47",
+   "call": "core.sound.playSound3d",
+   "in": "applyArmor",
+   "ids": [
+    "Hand To Hand Hit"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/combat/local.lua:110",
+   "call": "core.sound.playSound3d",
+   "in": "onHit",
+   "ids": [
+    "Health Damage"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/combat/local.lua:120",
+   "call": "core.sound.playSound3d",
+   "in": "onHit",
+   "ids": [
+    "miss"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/playerskillhandlers.lua:101",
+   "call": "ambient.playSound",
+   "in": "skillLevelUpHandler",
+   "ids": [
+    "skillraise"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/spellcasting/lockable.lua:45",
+   "call": "core.sound.playSound3d",
+   "in": "onApplyMagicEffects",
+   "ids": [
+    "Open Lock"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/spellcasting/lockable.lua:59",
+   "call": "core.sound.playSound3d",
+   "in": "onApplyMagicEffects",
+   "ids": [
+    "Open Lock"
+   ]
+  },
+  {
+   "where": "files/data-mw/scripts/omw/spellcasting/lockable.lua:64",
+   "call": "core.sound.playSound3d",
+   "in": "onApplyMagicEffects",
+   "ids": [
+    "Open Lock Fail"
    ]
   }
  ],

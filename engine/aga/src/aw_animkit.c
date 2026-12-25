@@ -360,10 +360,15 @@ static int pick_on=1;         /* dbg animkit pick on/off (not saved) */
 #define PICKERS 96
 #define TURN_DEGREES 30.f              /* yaw per second that counts as turning on the spot (AmiWind threshold) */
 #define TURN_HOLD .5                   /* seconds a turn keeps playing after the yaw stops changing */
+#define TURN_WINDOW .125f              /* seconds of sends the turn is read over: the idle think (STANDING-NPC-
+                                        * RAPID-SHAKE-73) */
+/* STANDING-NPC-RAPID-SHAKE-73 (aw_animkit_rules.c; declared here and in the host test, not in aw_animkit.h): the
+ * turn on the spot read from the yaw over a window of sends: 1 left, -1 right, 0 none, 2 the window still open */
+int AW_AnimKitTurnRead(float *sum,float *span,float dyaw,float dt,float window,float rate);
 #define IDLE_CHANCE_MULT 75            /* fIdleChanceMultiplier 0.75 (the original's GMST) x 100 */
 typedef struct {
     edict_t *e;double seen,last_time,idle_until,turn_until;
-    vec3_t last_origin,vel;float last_yaw,yaw_rate;
+    vec3_t last_origin,vel;float last_yaw,turn_sum,turn_span;   /* turn_*: STANDING-NPC-RAPID-SHAKE-73 */
     int fighting,weapon,knocked,turn;
     unsigned char sneak,has_chances,idle,roll,chances[8];
     int over_from,over_to;float over_t;     /* equip, unequip, cast: a one-shot over the source (-1 none) */
@@ -659,7 +664,7 @@ static void over_sounds(picker_t *p,edict_t *e,const aw_skel_table_t *t,int fram
  * werewolf's body */
 static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_t *a,int g,int storm,int were) {
     aw_pick_state_t s;aw_pick_t o;const aw_fighter_t *f=AW_CombatFighter(e);
-    int frame=(int)e->v.frame,fighting=f && !f->dead,out=frame,planned=0,rising=0;
+    int frame=(int)e->v.frame,fighting=f && !f->dead,out=frame,planned=0,rising=0,turn_read=2;
     float dt=(float)(pick_now-p->last_time),progress;
     const aw_anim_group_t *src=&a->g[g];
     if(p->last_time<=0 || dt<0 || dt>3)dt=0;
@@ -668,7 +673,7 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
         VectorSubtract(e->v.origin,p->last_origin,d);VectorScale(d,1.f/dt,p->vel);
         while(yaw>180)yaw-=360;
         while(yaw<-180)yaw+=360;
-        p->yaw_rate=yaw/dt;
+        turn_read=AW_AnimKitTurnRead(&p->turn_sum,&p->turn_span,yaw,dt,TURN_WINDOW,TURN_DEGREES);
     }
     VectorCopy(e->v.origin,p->last_origin);p->last_yaw=e->v.angles[1];p->last_time=pick_now;p->seen=realtime;
     p->send=pick_sends;   /* JOURNEY-STEP7-FIGHT-NO-DAMAGE-71: in use (picker_of) */
@@ -738,8 +743,10 @@ static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_
     switch(g){
     case AW_ANIM_IDLE:case AW_ANIM_SWIMIDLE:
         /* turning on the spot (Quake's yaw grows to the left), held a moment past the last turning frame (OpenMW holds
-         * it 0.05 s; an actor here snaps its yaw in one think, so the hold is longer: TURN_HOLD) */
-        if(p->yaw_rate>TURN_DEGREES || p->yaw_rate<-TURN_DEGREES){p->turn=p->yaw_rate>0?AW_PM_TURNLEFT:AW_PM_TURNRIGHT;p->turn_until=pick_now+TURN_HOLD;}
+         * it 0.05 s; an actor here snaps its yaw in one think, so the hold is longer: TURN_HOLD). STANDING-NPC-RAPID-
+         * SHAKE-73: read over TURN_WINDOW of sends (AW_AnimKitTurnRead), never over one send: a yaw set to and fro by a
+         * fraction of a degree is no turn at any frame time */
+        if(turn_read==1 || turn_read==-1){p->turn=turn_read>0?AW_PM_TURNLEFT:AW_PM_TURNRIGHT;p->turn_until=pick_now+TURN_HOLD;}
         if(p->turn && pick_now<p->turn_until)s.move=(unsigned char)p->turn;
         else if(!fighting && p->has_chances){
             if(pick_now>=p->idle_until){

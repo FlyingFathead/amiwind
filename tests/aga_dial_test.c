@@ -65,6 +65,13 @@ static int disp_rank(const char *faction,int *expelled){
     }
     *expelled=0;return -1;
 }
+/* "said": the values of now for a topic page entry without its copy: %PCName is SAID_NAME (the player's name now) */
+static char said_name[32];
+static void said_fill(char *out,int capacity,const char *source){
+    const char *at=strstr(source,"%PCName");
+    if(!at){snprintf(out,(size_t)capacity,"%s",source);return;}
+    snprintf(out,(size_t)capacity,"%.*s%s%s",(int)(at-source),source,said_name,at+7);
+}
 
 int main(int argc,char **argv) {
     long size,vsize,resident;unsigned char *data,*voices;aw_dial_t d;aw_glut_t g;file_t file;char line[4096];
@@ -258,6 +265,49 @@ int main(int argc,char **argv) {
             sprintf(got+strlen(got)," full %d %d first %d",m,AW_DialHeardCount(),e);
             AW_DialHeardReset();
             if(strcmp(got,f[1])){fprintf(stderr,"heard: %s, want %s\n",got,f[1]);return 1;}
+        }else if(!strcmp(f[0],"said")){          /* said: the topic pages' entries as said (JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67):
+                                                  * kept when the text has a define, read so after the value changed,
+                                                  * gone with its entry, through a save, an older save, a newer part,
+                                                  * the bound */
+            static unsigned char pages[1<<16],kept[1<<17];static char big[1001];
+            char got[512],text[256];int m,s,a,b,c,d,k,first,last;long used,cap,bound;
+            AW_DialHeardReset();
+            AW_DialHeardAdd(5,1,"Fargoth");AW_DialHeardAdd(9,1,"Hrisskar");AW_DialHeardAdd(7,2,"Fargoth");
+            strcpy(said_name,"Hors");said_fill(text,sizeof(text),"%PCName, a word.");
+            a=AW_DialHeardKeep(5,"%PCName, a word.",text);                      /* said to Hors */
+            b=AW_DialHeardKeep(9,"No define here.","No define here.");           /* nothing to keep */
+            c=AW_DialHeardKeep(3,"%PCName, unheard.","Hors, unheard.");         /* not on a page */
+            strcpy(said_name,"Other");                                           /* the name changed since */
+            d=AW_DialHeardText(5,"%PCName, a word.",text,sizeof(text),said_fill);
+            sprintf(got,"keep %d %d %d read %d:%s",a,b,c,d,text);
+            d=AW_DialHeardText(7,"%PCName, again.",text,sizeof(text),said_fill);
+            sprintf(got+strlen(got)," %d:%s",d,text);
+            /* through a save: the pages (AWTP) and their copies (AWTF) after them */
+            m=AW_DialHeardExport(pages,sizeof(pages));s=AW_DialHeardExportSaid(kept,sizeof(kept));
+            AW_DialHeardReset();
+            k=AW_DialHeardImport(pages,m)==m && AW_DialHeardImportSaid(kept,s)==s;
+            AW_DialHeardText(5,"%PCName, a word.",text,sizeof(text),said_fill);
+            sprintf(got+strlen(got)," save %d %s",k,text);
+            /* a save written before the copies (AWTP alone): the pages read with the values of now */
+            AW_DialHeardReset();k=AW_DialHeardImport(pages,m)==m;
+            AW_DialHeardText(5,"%PCName, a word.",text,sizeof(text),said_fill);
+            sprintf(got+strlen(got)," older %d %s",k,text);
+            /* a newer version of the part: skipped whole by its length, none kept; a cut part refused */
+            kept[4]=AW_DIAL_SAID_VERSION+1;k=AW_DialHeardImportSaid(kept,s);kept[4]=AW_DIAL_SAID_VERSION;
+            sprintf(got+strlen(got)," newer %d %d cut %d",k==s,AW_DialHeardSaid(5,text,sizeof(text)),
+                    AW_DialHeardImportSaid(kept,s-1));
+            /* gone with its entry: ClearInfoActor takes Fargoth's last on topic 1 */
+            AW_DialHeardReset();AW_DialHeardAdd(5,1,"Fargoth");AW_DialHeardAdd(8,1,"Fargoth");
+            AW_DialHeardKeep(8,"%PCName.","Hors.");AW_DialHeardRemoveLast(1,"fargoth");
+            sprintf(got+strlen(got)," gone %d %d",AW_DialHeardSaid(8,text,sizeof(text)),AW_DialHeardSaidStats(NULL,NULL,NULL));
+            /* the bound: copies of 1000 bytes, the oldest gives way, never a refusal */
+            AW_DialHeardReset();memset(big,'x',1000);big[0]='%';big[1000]=0;first=last=0;
+            for(k=0;k<70;k++){AW_DialHeardAdd(100+k,4,"X");d=AW_DialHeardKeep(100+k,big,big);if(d==2 && !first)first=k;last=d;}
+            AW_DialHeardSaidStats(&used,&cap,&bound);
+            sprintf(got+strlen(got)," bound %d at %d last %d oldest %d newest %d within %d",bound==65536,first,last,
+                    AW_DialHeardSaid(100,text,sizeof(text)),AW_DialHeardSaid(169,text,sizeof(text)),used<=bound && cap<=bound);
+            AW_DialHeardReset();
+            if(strcmp(got,f[1])){fprintf(stderr,"said: %s, want %s\n",got,f[1]);return 1;}
         }else if(!strcmp(f[0],"reactreset")){
             unsigned char blob[256];int k=AW_DialReactionsExport(blob,sizeof(blob)),m;
             m=AW_DialReactionsImport(blob,k);   /* through a save and back: the same changes */

@@ -31,6 +31,7 @@ assert journal A1_11_ZainsubaniInformant = 50
 assert journal A2_1_MeetSulMatuul = 1
 assert item bk_a1_1_packagedecoded = 1
 assert item bk_a1_11_zainsubaninotes = 1
+assert item gold_001 >= 425
 dbg quest A2_1_MeetSulMatuul
 waitfor line "stage 1 now, active" timeout 10
 dbg quest A1_11_ZainsubaniInformant

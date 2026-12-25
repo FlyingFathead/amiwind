@@ -15,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
-| Last checked | 16 November 2026 07:47 UTC, in v0.0.66-dev10, a report |
-| Status reason | Not seen or checked since v0.0.66-dev10 (9 releases); the last look: a sighting, 16 November 2026. |
+| Status | Open, since 24 October 2026, in v0.0.50 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.50 |
 | Closed | Not closed |
 | Where | engine/aga/src/chim room load (room rifa4ef181ed); the CHIM chunk zone |
@@ -42,6 +42,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a test | a test module | v0.0.76-dev4 (2803911c30) | 2026-12-24 | test_aga_native_source scene test (room rifa4ef181ed short of memory: purge, retry, way back, LF5 box), test_chim_engine_native roomgrow and roomhandles, test_chim_room_fast_ram, test_load_fallbacks, test_recover_in_play, test_chim_room_heap, test_endgame_heart, test_heart_chamber_floor: 68 OK | Checked on the current source: a machine with less Fast RAM than the chamber's build mark (32 MB) is refused at the door with nothing loaded, and a load that still runs short of memory frees what it can, tries once more and then returns the player to where they came in with a message, instead of stopping the game. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -60,6 +66,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-26 14:10 +0200: seen again in v0.0.52-dev3: Confirmed in the dev3 image: from Balmora at 32 MB the skeletal tables gave back 1589 KiB, the room loaded whole on try 3; the refuse-at-the-door part stays open
 - 2026-11-07: seen again in v0.0.61: Seen again on the v0.0.61 release image in FS-UAE on Linux: the debug teleport to heartchamber stops on the Loading screen with the music playing; the console says the room record or models cannot be loaded; afterwards the teleport command ...
 - 2026-11-16 09:47 +0200: seen again in v0.0.66-dev10: the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image, FS-UAE JIT, 32 MB Fast, IDE: dbg tp heartchamber from Seyda Neen loaded the room in play after 41 s (one frame of 41,930 ms, 40,917 ms of it disk); the Heart ...
+- 2026-12-24: confirmed by a test: a test module, v0.0.76-dev4 (2803911c30); test_aga_native_source scene test (room rifa4ef181ed short of memory: purge, retry, way back, LF5 box), test_chim_engine_native roomgrow and roomhandles, test_chim_room_fast_ram, test_load_fallbacks, test_recover_in_play, test_chim_room_heap, test_endgame_heart, test_heart_chamber_floor: 68 OK: Checked on the current source: a machine with less Fast RAM than the chamber's build mark (32 MB) is refused at the door with nothing loaded, and a load that still runs short of memory frees what it can, tries once more and then returns ...
 
 <!-- END GENERATED TIMELINE -->
 

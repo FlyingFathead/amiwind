@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-dev3 (d8099ed05), 23 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 23 December 2026 at 15:06 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | the builder's terrain step for the outdoor worlds |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a test module | v0.0.76-dev3 (d8099ed05) | 2026-12-23 | tests/test_terrain_coverage_on_edge.py (16 tests: all fail on fedc02b39, all pass on d8099ed05) and a census of every frame of the island, Solstheim, the Solstheim sea and Mournhold with the frame checks before and after | A ground sample on a face edge, or within four float32 steps of one, is checked on both sides of the edge; two faces meeting there pass, and a missing face, an opening or an overlap of twice that precision still fails. Census over 2496 frames: the old check fails 2964 chunks in 779 frames of the land-fit world, the new check none, and no chunk turns from pass to fail. |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit d8099ed05 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev3
 - 2026-12-23: fixed in source: a test module, v0.0.76-dev3 (d8099ed05); tests/test_terrain_coverage_on_edge.py (16 tests: all fail on fedc02b39, all pass on d8099ed05) and a census of every frame of the island, Solstheim, the Solstheim sea and Mournhold with the frame checks before and after: A ground sample on a face edge, or within four float32 steps of one, is checked on both sides of the edge; two faces meeting there pass, and a missing face, an opening or an overlap of twice that precision still fails.
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit d8099ed05 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -123,6 +125,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [SEAM-STOP-ACCEPTS-THINNED-LIMB-72](SEAM-STOP-ACCEPTS-THINNED-LIMB-72.md): The seam check of the actor model reduction passes a limb pinched to a tenth of its thickness, although another measurement of the same check reports the thinning
 - [SEAM-STOP-ENTRY-BYPASSES-FAIL-72](SEAM-STOP-ENTRY-BYPASSES-FAIL-72.md): A model with an extra-faces entry passes the seam check whatever its geometry, even when the check is set to fail
 - [SEYDA-GROUND-BRIDGES-PONDS-69](SEYDA-GROUND-BRIDGES-PONDS-69.md): The coarse terrain of the town map fills in small ponds and dips around the Bitter Coast town, so some lily pads and roots are hidden
+- [SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76](SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76.md): Some houses and huts of Seyda Neen lack outside windows and other facade details after their models were reduced
 - [SKY-GROUND-28](SKY-GROUND-28.md): Rebuilt LAND faces invisible; clouds scroll too fast
 - [SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72](SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72.md): Outdoor smoke and steam puffs are drawn as opaque blue-grey blobs of one sprite, without the see-through fade of the original and without each emitter's own colour
 - [SOL-GLACIER-ICE-BROWN-SHEER-68](SOL-GLACIER-ICE-BROWN-SHEER-68.md): The Mortrag Glacier's ice draws brown instead of white and shows a sheer vertical drop where the original slopes

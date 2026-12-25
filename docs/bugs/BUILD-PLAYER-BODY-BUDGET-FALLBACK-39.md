@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.39-rc2 at 2026-10-13 (time not recorded): RC2 all-body run fails Breton female:480 exceeds alias budget;384/320/256 trip leg guard. Two controls plus Argonian male/female and Breton male read back; remaining set incomplete.
 - Reported with v0.0.39-rc2 at 2026-10-13 (time not recorded): RC2 body checks pass 20/20: 16 prior pairs reused, four female models newly baked below 512 KiB. Tail excluded from leg guard; 33 checks pass. Native/package acceptance pending.
 - Reported with v0.0.40-dev2 at 2026-10-15 (time not recorded): Fresh Argonian fit stopped at105frames. A later guarded320 mesh fits122frames in511392B with head/hair intact. Fitter now searches for full sampling; production/native pending.
+- Reported with v0.0.76-dev4 at 2026-12-24 09:57 +0200: Still true on the v0.0.76-dev4 line: a player body over its face budget is fitted by trying older methods one after another (`tools/prepare_player_view.py` 250-300), and the log shows only a fallback line instead of a budget conflict with numbers.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
-| Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.40-dev2 (35 releases); the last look: a sighting, 15 October 2026. |
+| Status | Open, since 13 October 2026, in v0.0.39-dev1 |
+| Last checked | 24 December 2026 07:57 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By someone not recorded, on 14 October 2026, time not recorded, in v0.0.39 |
 | Closed | Not closed |
 | Where | Player-body converter mesh and animation byte-budget selection |
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-13 | v0.0.39-rc2 | seen again | - | - | - | - | - | RC2 body checks pass 20/20: 16 prior pairs reused, four female models newly baked below 512 KiB. |
 | 2026-10-14 | v0.0.39 | filed | - | - | - | - | someone not recorded | - |
 | 2026-10-15 | v0.0.40-dev2 | seen again | - | - | - | - | - | Fresh Argonian fit stopped at105frames. |
+| 2026-12-24 09:57 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Still true on the v0.0.76-dev4 line: a player body over its face budget is fitted by trying older methods one after another (`tools/prepare_player_view.py` 250-300), and the log shows only a fallback line instead of a budget conflict with ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -59,6 +61,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-14: Renewed RC2 gameplay reports: PLAYER-JUMP-THIRDPERSON-38, PLAYER-READY-THIRDPERSON-38 and BUILD-PLAYER-BODY-BUDGET-FALLBACK-39: 13 October 2026: twenty actual model/layout readbacks pass; 1,751 non-body assets unchanged.
 - 2026-10-15: seen again in v0.0.40-dev2: Fresh Argonian fit stopped at105frames.
 - 2026-10-15: CHIM-CELL-FEATURE-LIST-INCOMPLETE-38: ocean source and town scope: BUILD-PLAYER-BODY-BUDGET-FALLBACK-39 — 15 October 2026, v0.0.40-dev2: continue past reduced animation fits to seek full action sampling under unchanged geometry and memory ...
+- 2026-12-24 09:57 +0200: seen again in v0.0.76-dev4: Still true on the v0.0.76-dev4 line: a player body over its face budget is fitted by trying older methods one after another (`tools/prepare_player_view.py` 250-300), and the log shows only a fallback line instead of a budget conflict with ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -67,7 +70,7 @@ _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -328,6 +331,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - MINIWIND-EXTERIOR-DIRECT-START-CELL-57 (no report page): An exterior MiniWind direct start at cell 0,-7 (the Ascadian Isles creatures recipe) fails in the image step: no map of the build holds the point
 - PREFLIGHT-GUARD-UNSTAMPED-NPCS-48 (no report page): The payload preflight guard count refused census.bsp: its three NPCs get their source identity later in the image step
 - [QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76](QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76.md): The main quest verdict fails the opening's ring stage although the ring is given
+- [REGISTER-STALE-COUNT-UNDATED-NOTES-76](REGISTER-STALE-COUNT-UNDATED-NOTES-76.md): The stale count leaves out releases whose notes carry no date
 - [RELEASE-FINAL-LINE-STALE-RC-48](RELEASE-FINAL-LINE-STALE-RC-48.md): The v0.0.48 final line was cut from an older rc1 head than the image: it lacked the two layout fixes the shipped image was built with
 - [RELEASE-GUARD-NO-FROMSCRATCH-RULE-54](RELEASE-GUARD-NO-FROMSCRATCH-RULE-54.md): No release guard rule requires a from-scratch build: v0.0.52 and v0.0.53 shipped without one
 - [RELEASE-PREVIOUS-FIXES-MISSING-33](RELEASE-PREVIOUS-FIXES-MISSING-33.md): The next release line did not contain the previous release's last fixes, and no gate checked it

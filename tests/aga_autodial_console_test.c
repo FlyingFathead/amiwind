@@ -114,6 +114,9 @@ unsigned long AW_DialServed(char *name,int capacity,int *refused,long *entry){  
 unsigned long AW_DialPersuaded(aw_ad_persuasion_t *p,int *disposition,long *gold){   /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 */
     memset(p,0,sizeof(*p));*disposition=40;*gold=0;return 0;}
 const char *AW_DialPersuasionLabel(int row){(void)row;return "";}
+unsigned long AW_DialPicked(aw_ad_pick_t *p){memset(p,0,sizeof(*p));return 0;}   /* AUTODIAL-NO-SERVICE-ROW-STEP-76 */
+int AW_DialPage(void){return AW_AD_PAGE_TOPICS;}
+int AW_DialHoverRow(char *label,int capacity){if(capacity>0)label[0]=0;return -1;}
 /* New Game's register: the command's reset is kept to end a run between the checks */
 static aw_reset_fn autodial_reset;
 int AW_ResetRegister(const char *name,aw_reset_fn reset,aw_reset_digest_fn digest){(void)name;(void)digest;autodial_reset=reset;return 1;}
@@ -172,6 +175,11 @@ int main(int count,char **values){
     started("3 steps: topic:little secret link:ring choice:2");
     typed("amiwind debug autodialogue guided topic:orders");
     started("1 step: topic:orders");
+    /* AUTODIAL-NO-SERVICE-ROW-STEP-76: a row of the Training, Spells or Repair page by its name, typed and scripted */
+    typed("dbg autodialogue guided service:training row:Long_Blade");
+    started("2 steps: service:training row:long blade");
+    scripted("dbg autodialogue guided row:Iron_War_Axe row:back");
+    started("2 steps: row:iron war axe row:back");
     /* an apostrophe is a word of its own to Quake's parser as well: the step keeps it */
     typed("dbg autodialogue guided topic:vivec's_palace");
     started("1 step: topic:vivec's palace");
@@ -188,7 +196,8 @@ int main(int count,char **values){
     /* a step is a word as typed: a blank ends it, nothing joins two (a step left without its name is refused, never
      * joined to the next word) */
     typed("dbg autodialogue guided topic: goodbye");
-    refused("Autodialogue: REFUSED: topic:: expected topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION or goodbye");
+    refused("Autodialogue: REFUSED: topic:: expected topic:NAME, link:NAME, choice:N, service:NAME, row:NAME, persuade:ACTION "
+            "or goodbye");
     typed("dbg autodialogue guided topic :report_to_caius_cosades");
     refused("Autodialogue: REFUSED: :report_to_caius_cosades: expected topic:NAME");
     typed("dbg autodialogue guided choice:x");

@@ -3,7 +3,10 @@
 
 Placement ids run on across the frames of a world, so one placement more in an earlier frame renumbered every later
 frame; keyed by those ids, every placement-visibility unit of the island was computed again (the v0.0.48-dev2 try 5
-build spent 1 h 20 min in visibility rows). Synthetic frame only."""
+build spent 1 h 20 min in visibility rows). Synthetic frame only. The renumbering holds under both key forms of
+chim/pvs_reach.py; the units keyed before BUILD-CHIM-VIS-RECOMPUTED-48 are found by the whole-frame form (the reach
+form puts them together, tests/test_chim_pvs_reach_key.py)."""
+import os
 import sys
 import tempfile
 import unittest
@@ -70,7 +73,12 @@ class PlacementVisibilityKeyTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
 
     def test_renumbered_frame_reuses_every_visibility_unit(self):
-        cache = U.UnitCache(self.temp.name)
+        for form in ('reach', 'frame'):
+            with self.subTest(form=form), patch.dict(os.environ, {'AMIWIND_CHIM_PVS_KEY': form}):
+                self.renumbered_frame_reuses_every_visibility_unit(Path(self.temp.name) / form)
+
+    def renumbered_frame_reuses_every_visibility_unit(self, folder):
+        cache = U.UnitCache(folder)
         chunks, pvl, stats = visible(0, cache)
         self.assertGreater(stats['placements_blocked'], 0)          # the wall hides some posts
         self.assertGreater(cache.stats['pvs']['built'], 0)
@@ -79,10 +87,11 @@ class PlacementVisibilityKeyTests(unittest.TestCase):
         self.assertEqual(cache.stats['pvs'].get('built', 0), 0, cache.stats)
         self.assertEqual(chunks2, chunks)
         self.assertEqual(pvl2, {c: {p + 500 for p in ids} for c, ids in pvl.items()})
-        fresh, _, _ = visible(500, U.UnitCache(Path(self.temp.name) / 'fresh'))
+        fresh, _, _ = visible(500, U.UnitCache(Path(folder) / 'fresh'))
         self.assertEqual(visible(500, None)[1], pvl2)                # the same rows computed without a cache
         self.assertEqual(fresh, chunks2)
 
+    @patch.dict(os.environ, {'AMIWIND_CHIM_PVS_KEY': 'frame'})
     def test_units_keyed_before_are_reused_once(self):
         # the units the earlier key form stored (frame-wide ids) are found, renumbered and stored in the new form
         cache = U.UnitCache(self.temp.name)

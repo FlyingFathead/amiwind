@@ -45,6 +45,9 @@ assert item bk_brownbook426 = 1
 assert item p_levitation_s = 4
 assert item sc_nerusislockjaw = 3
 assert item sc_summongoldensaint = 2
+assert item bonemold_boots = 1
+assert item bonemold_towershield = 1
+assert item gold_001 >= 90
 assert bounty = 0
 dbg quest B7_GothrenHort
 waitfor line "(B7_GothrenHort): stage 5 now, active" timeout 10

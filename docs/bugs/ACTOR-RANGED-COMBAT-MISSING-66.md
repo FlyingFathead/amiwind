@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 13 November 2026, in v0.0.65, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.65 (10 releases); the last look: first noticed, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (11 releases); the last look: first noticed, 13 November 2026. Its last fix step: shipped, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Engine combat (no ranged attack) and the builder's equipment choice (prepare_combat.equipment skips weapon types 9 to 13) |
@@ -26,11 +26,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.76-dev3 (8c1abc5f43) | 2026-12-23 | tests/aga_combat_rules_test.c (the four rules), tests/aga_combat_test.c (an NPC with a longsword in hand and a bow and arrows in its pack takes up the bow at its first decision and shoots; a Burden of 125 cast mid-fight is a load of 0.5 at once, a Feather lifts it) and tests/test_combat.py OwnStatsWiringTests fail on the base ce5836ffe6 and pass on 8c1abc5f43; in the v0.0.76-dev3 kit head f31ae33f52, gate 18235 | A fighter that carries a bow or thrown weapons now takes it up when it rates best, so a fighter that came in with its blade can shoot. Not yet seen in play. |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit 8c1abc5f4 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-13: reported in v0.0.65
+- 2026-12-23: fixed in source: a gated commit, v0.0.76-dev3 (8c1abc5f43); tests/aga_combat_rules_test.c (the four rules), tests/aga_combat_test.c (an NPC with a longsword in hand and a bow and arrows in its pack takes up the bow at its first decision and shoots; a Burden of 125 cast mid-fight is a load of 0.5 at once, a Feather lifts it) and tests/test_combat.py OwnStatsWiringTests fail on the base ce5836ffe6 and pass on 8c1abc5f43; in the v0.0.76-dev3 kit head f31ae33f52, gate 18235: A fighter that carries a bow or thrown weapons now takes it up when it rates best, so a fighter that came in with its blade can shoot.
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit 8c1abc5f4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.66 (13 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 13 November 2026](#status-13-november-2026)
 - [How it was found](#how-it-was-found)
 - [Possibly related](#possibly-related)
@@ -204,6 +224,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

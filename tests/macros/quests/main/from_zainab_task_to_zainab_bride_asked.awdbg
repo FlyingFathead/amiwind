@@ -90,4 +90,7 @@ call quests/main/seg_fought_walk_leg wisewoman 3 3 192882 "Sonummu Zabamat in th
 call quests/main/seg_sonummu_telaruhn
 call quests/main/seg_zainab_cure
 call quests/main/seg_kept_zainab_bride_asked
+# the hand-over (MSQ-HANDOVER-KEEPS-UNKEPT-76): what rung 55's start reads of the save, read here in the
+# kept stage after the keep above, whose call is one part of 64 steps already (aw_script.c fill_part)
+assert journal B3_ZainabBride = 25
 call quests/main/seg_end

@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.76: Groove Is In The Heart Chamber, 24 December 2026](#v0076-groove-is-in-the-heart-chamber-24-december-2026)
+- [v0.0.76-dev4: fourth snapshot of v0.0.76, 24 December 2026](#v0076-dev4-fourth-snapshot-of-v0076-24-december-2026)
 - [v0.0.76-dev3: third snapshot of v0.0.76, 23 December 2026](#v0076-dev3-third-snapshot-of-v0076-23-december-2026)
 - [v0.0.76-dev2: second snapshot of v0.0.76, 22 December 2026](#v0076-dev2-second-snapshot-of-v0076-22-december-2026)
 - [v0.0.76-dev1: first snapshot of v0.0.76, 22 December 2026](#v0076-dev1-first-snapshot-of-v0076-22-december-2026)
@@ -296,6 +298,48 @@ _Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.76: Groove Is In The Heart Chamber, 24 December 2026
+
+Release ([its notes](releases/notes/RELEASE-v0.0.76.md)), made from the fourth snapshot with only the version and the
+documents changed. Its emulator presets are `AmiWind-v0.0.76-FS-UAE.fs-uae` and `AmiWind-v0.0.76-WinUAE.uae`, both with
+32 MB of Fast RAM. The changes since v0.0.75 are in the four entries below; in short:
+
+- **The end of the main quest:** the Heart of Lorkhan takes the player's blow, Dagoth Ur's fight goes on from his balcony,
+  and the Heart's shells and death light are drawn from its own model.
+- **Fights, magic and people:** every fighter weighs its weapons by its own stats, magic that changes attributes and skills
+  counts in play, followers keep up, people wander near their start and carry out their orders, and guards no longer fight
+  each other.
+- **Saves and scripts:** a save made by another build keeps its characters' changes and who is dead, a death script runs
+  once, and scripts see a change of place on every outdoor step.
+- **Windows and maps:** a room's map is a picture from above, the loot window has Dispose of Corpse and a count box, and
+  the travel menu takes the pointer.
+- **Memory and speed:** the free Fast RAM no longer falls with every new kind met, and a frame does less work.
+- **The automated playthrough** of the main quest is written to its end, and a build is faster and makes the same scene
+  palette on every machine.
+- **Known:** each change is tested and gated, and whether it has been seen in play is on its entry in the bug tracker; the
+  main quest is not yet played to its end in the honest automated run, and the character and creature models ship as an
+  exception to the model shape check.
+
+## v0.0.76-dev4: fourth snapshot of v0.0.76, 24 December 2026
+
+The fourth development snapshot of v0.0.76 ([release notes](releases/notes/RELEASE-v0.0.76-dev4.md)). Emulator presets:
+`AmiWind-v0.0.76-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.76-dev4-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **A save made by another build keeps its characters' changes and who is dead.**
+- **A script's greeting, flight and Hello settings reach the actor it names,** and a death script runs once after a load
+  and not again.
+- **Followers keep up by the original's distances,** people wander near their start by its rule, and a started script
+  reads a cell change only in the frame it happened.
+- **The Seyda Neen houses have windows with depth,** and the Heart of Lorkhan's shells and death light are drawn from
+  its own model.
+- **The main quest's automated walk goes further on its own:** the rides of rungs 30 to 33, a readied dagger, the death box
+  awaited, and the Tribunal levelling block.
+- **A build reuses more:** the visibility units, the stages that read none of the files that differ, and the image's early
+  checks.
+- **Toolkit:** the header says what runs, and the Dev Tracker reads archived entries and shows the stale review.
+- **The creature and character models are not repaired yet.**
 
 ## v0.0.76-dev3: third snapshot of v0.0.76, 23 December 2026
 

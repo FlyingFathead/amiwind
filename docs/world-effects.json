@@ -372,6 +372,19 @@
     "commit": "9a236c638",
     "note": "the effect table's version 2 holds the motion; at most 16 particles of one emitter are drawn, of a mire's 104 alive in the original",
     "seen": null
+   },
+   {
+    "method": "the skeletal actor effects record: the Heart of Lorkhan's ten particle bursts (its own, cloud, mist, spark and bubble textures), two at the start of each strike group and of its death, each thrown every way on the magic effects' particle rule with its own count, speed and life, as much of it out as its emission keys say on the Heart's animation table frame",
+    "code": [
+     "tools/actor_effects.py",
+     "engine/aga/src/aw_actorfx.c",
+     "engine/aga/src/aw_actorfx_rules.c"
+    ],
+    "needle": "def burst_share(part, t):",
+    "since": "v0.0.76",
+    "commit": "5c62af534",
+    "note": "also its shells and its death's rays and glows, as sprites (docs/SCRIPTED_ACTORS.md, the Heart's effects)",
+    "seen": null
    }
   ],
   "steam": [
@@ -589,6 +602,19 @@
     "since": "v0.0.72",
     "commit": "79c748c50",
     "seen": null
+   },
+   {
+    "method": "the skeletal actor effects record: the Heart of Lorkhan's ten particle bursts (its own, cloud, mist, spark and bubble textures), two at the start of each strike group and of its death, each thrown every way on the magic effects' particle rule with its own count, speed and life, as much of it out as its emission keys say on the Heart's animation table frame",
+    "code": [
+     "tools/actor_effects.py",
+     "engine/aga/src/aw_actorfx.c",
+     "engine/aga/src/aw_actorfx_rules.c"
+    ],
+    "needle": "def burst_share(part, t):",
+    "since": "v0.0.76",
+    "commit": "5c62af534",
+    "note": "also its shells and its death's rays and glows, as sprites (docs/SCRIPTED_ACTORS.md, the Heart's effects)",
+    "seen": null
    }
   ],
   "spray": [
@@ -749,7 +775,20 @@
     "needle": "OUTDOOR_VARIANTS = {",
     "since": "v0.0.72",
     "commit": "9a236c638",
-    "note": "the two placed in rooms, the models r/heart_Akulakhan.NIF and Amalexia_summon.NIF, have no route",
+    "note": "of the two placed in rooms, Amalexia_summon.NIF has no route; the Heart of Lorkhan's (r/heart_Akulakhan.NIF): the next method",
+    "seen": null
+   },
+   {
+    "method": "the skeletal actor effects record: the Heart of Lorkhan's ten particle bursts (its own, cloud, mist, spark and bubble textures), two at the start of each strike group and of its death, each thrown every way on the magic effects' particle rule with its own count, speed and life, as much of it out as its emission keys say on the Heart's animation table frame",
+    "code": [
+     "tools/actor_effects.py",
+     "engine/aga/src/aw_actorfx.c",
+     "engine/aga/src/aw_actorfx_rules.c"
+    ],
+    "needle": "def burst_share(part, t):",
+    "since": "v0.0.76",
+    "commit": "5c62af534",
+    "note": "also its shells and its death's rays and glows, as sprites (docs/SCRIPTED_ACTORS.md, the Heart's effects)",
     "seen": null
    }
   ],

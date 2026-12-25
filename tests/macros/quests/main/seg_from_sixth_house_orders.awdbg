@@ -21,6 +21,7 @@ dbg logtofile r19-start
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map bmcaius
 assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 7

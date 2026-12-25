@@ -21,6 +21,8 @@ cvar_t effectsvolume={"effectsvolume","0.75",true,false,.75f},dialoguevolume={"d
 static int audio_sets;
 static int highlight_y,highlight_w,scroll_top,scroll_total;
 static int own_cursor;   /* the menu's own (AmiWind) cursor strokes drawn: AW_UICursor below said no */
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c), drawn instead of the menu while the test says so */
+static int travel_box;
 /* Controls > Combat style / Dice rolls / Blocking (aw_combat.c's saved options). */
 static float combat_miss=1,combat_dice=1,combat_block=0;   /* the shipped defaults (COMBAT-BLOCK-DEFAULT-62: automatic block) */
 /* Controls > Weapon sway (aw_fp_sway, FP-WEAPON-SWAY-61: 1 AmiWind groove, the default; 2 Morrowind stiff). */
@@ -150,7 +152,8 @@ static int outdoor_colour;
 static int cursor_kind=2,cursor_calls,cursor_art=1;
 int AW_UICursorType(void){return cursor_kind;}
 void AW_UICursorTypeSet(int type){assert(type==1 || type==2);cursor_kind=type;}
-int AW_UICursor(int x,int y){assert(x>=0 && x<320 && y>=0 && y<200);cursor_calls++;return cursor_kind==2 && cursor_art;}
+static int cursor_x,cursor_y;   /* where the pointer was last drawn */
+int AW_UICursor(int x,int y){assert(x>=0 && x<320 && y>=0 && y<200);cursor_calls++;cursor_x=x;cursor_y=y;return cursor_kind==2 && cursor_art;}
 static char sens_value[16],help[64];static int photo_colour,tabs_drawn,audio_draws,boxes,full_box,preview_x,previews;
 void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+h<=200 && x>=0 && x+w<=320);note(s);
  if(!strcmp(s,"Prefs") || !strcmp(s,"Controls") || !strcmp(s,"Video"))tabs_drawn++;
@@ -525,6 +528,23 @@ int main(void){
   assert(strstr(drawn,"Exit the game?") && strstr(drawn,"|Cancel|") && !strstr(drawn,"unsaved"));
   M_Keydown(K_ESCAPE);
  }
+ /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: over the travel box (drawn instead of the menu) the menus' pointer is drawn after
+  * the box from its first frame, before any move (as a world window shows its own), where the box's opening put it
+  * (AW_MenuPointerPlace); a move moves it alone, never the row of the menu under the box (here the pause menu, opened
+  * first); once the box is gone the menu is as it was. Fails on the code before: no pointer over the box, and a move
+  * over it changed the hidden menu's row. */
+ {
+  int before,x,y;
+  key_dest=key_game;sv.active=true;M_ToggleMenu_f();assert(key_dest==key_menu && !AW_MenuFrontEnd());
+  highlight_y=-1;M_Draw();before=highlight_y;assert(before>=0);
+  travel_box=1;cursor_calls=0;M_Draw();assert(cursor_calls==1);
+  AW_MenuPointerPlace(100,90);cursor_calls=0;M_Draw();assert(cursor_calls==1 && cursor_x==100 && cursor_y==90);
+  AW_MenuMouse(10,54+3*19+5-90);assert(AW_MenuPointer(&x,&y) && x==110 && y==54+3*19+5);
+  highlight_y=-1;M_Draw();assert(cursor_x==110 && cursor_y==54+3*19+5 && highlight_y==-1);   /* only the box and it */
+  AW_MenuPointerPlace(-5,400);AW_MenuPointer(&x,&y);assert(x==0 && y==199);   /* kept on the screen */
+  travel_box=0;highlight_y=-1;M_Draw();assert(highlight_y==before);   /* the menu's row as it was */
+  M_Keydown(K_ESCAPE);assert(key_dest==key_game);
+ }
  return 0;
 }
 
@@ -538,7 +558,8 @@ void AW_SaveMenuDraw(void){}
 int AW_AutosaveCount(void){return 3;}
 void AW_SetAutosaveCount(int n){}
 
-int AW_TravelDraw(void){return 0;}
+int AW_TravelDraw(void){return travel_box;}
+int AW_TravelBoxUp(void){return travel_box;}
 int AW_WaitDraw(void){return 0;}
 static int load_method=1,buffer_index;
 int AW_CellChangeMethod(void){return load_method;}

@@ -54,7 +54,7 @@ class RoadLegTests(unittest.TestCase):
         v, line = judge(MadeRun(change={(ROAD_TP, 1): {'out': in_lane(teleported)}}).log())
         self.assertEqual(v.as_json()['result'], 'INTERVENED', '\n'.join(v.lines()))
         self.assertEqual(line, held_by([held_leg('road', 'leg 4', 'legs 1 to 9')], 'the road 9 legs, 8 without a '
-                                       'teleport'))
+                                       'teleport; items used played: armdagger (equip 1 chargen dagger)'))
         self.assertEqual([lg['lane'] for lg in v.legs], ['honest'] * 3 + ['assisted'] + ['honest'] * 5)
         detail = next(d for s, r, ok, d in v.report if (s, r) == ('road', 2))
         self.assertIn('INTERVENTION teleport (leg 4 teleport-assisted in the assisted lane', detail)
@@ -71,8 +71,8 @@ class RoadLegTests(unittest.TestCase):
         walked = goto(6130, 'reached')
         v, line = judge(MadeRun(change={(ROAD_TP, 1): {'out': in_lane(walked)}}).log())
         # the ladder's words since v0.0.75-rungmap (7786f0700): evidence steps 0 to 9 (held_leg above)
-        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 9 legs, 9 without a teleport',
-                         '\n'.join(v.lines()))
+        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 9 legs, 9 without a teleport'
+                         '; items used played: armdagger (equip 1 chargen dagger)', '\n'.join(v.lines()))
         self.assertEqual(v.legs[3]['lane'], 'assisted')
         # a tp in the assisted lane is the teleport the macro asked for (its words say tp is the teleport), never the
         # lane's fallback: it fails the road as in the honest lane

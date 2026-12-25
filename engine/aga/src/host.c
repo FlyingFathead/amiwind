@@ -670,6 +670,10 @@ void Host_ServerFrame (void)
 #endif
 
 
+/* zone.c (FIGHT-FRAMES-REOPEN-MODELS-74): the model cache's frame marks, once a frame that runs (declared here, not in
+ * zone.h: a header a world stage keys) */
+void Cache_FrameBegin (void);
+
 /*
 ==================
 Host_Frame
@@ -695,6 +699,7 @@ void _Host_Frame (float time)
 // decide the simulation time
     if (!Host_FilterTime (time))
         return;			// don't run too fast, or packets will flood out
+    Cache_FrameBegin ();		// the model cache: this frame's blocks apart from the previous frame's (zone.c)
     AW_RecorderFrame ();		// the recorder: this frame's length kept, or the recorded one replayed
 
 // get new key events

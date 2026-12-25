@@ -203,6 +203,36 @@ int AW_AnimKitPickerSlot(int count,const unsigned char *used,const unsigned long
 }
 /* REGRESSION JOURNEY-STEP7-FIGHT-NO-DAMAGE-71 end */
 
+/* STANDING-NPC-RAPID-SHAKE-73 (aw_animkit.c drive; declared there and in the host test, not in aw_animkit.h): the turn on
+ * the spot read from an actor's yaw. DYAW: the yaw's change since the send before (degrees, wrapped to -180..180; Quake's
+ * yaw grows to the left), DT: that send's seconds; *SUM and *SPAN hold what the reading window has gathered. Once *SPAN
+ * reaches WINDOW seconds the window says its turn by its rate *SUM / *SPAN against RATE degrees a second: 1 turning left,
+ * -1 turning right, 0 not turning, and the next window starts; while it is open: 2 (the reading before stands). The
+ * original turns an actor by the angle it wants and not under a dead band (OpenMW 0.53 apps/openmw/mwmechanics/
+ * steering.cpp smoothTurn, epsilon 0.5 degrees; 5 for the greeting turn, actors.cpp updateGreetingState: "reduce the
+ * turning animation glitch"), and plays a turn group only while the actor turns (character.cpp 2322-2333, held 0.05 s
+ * 2356-2370; read, not copied). The picker sees the yaw at each send only. Read over one send, a change of one degree at
+ * 1/60 s was 60 degrees a second: a yaw that two writers set a fraction of a degree apart in turn (world.qc aw_npc_idle's
+ * greeting turn to a whole degree, and a facing set to the exact bearing, aw_opening.c and aw_nav.c) played turnleft and
+ * turnright in turn, each from its first frame, several times a second, and the standing actor shook. Over a window as
+ * long as the idle think's interval (0.125 s) such a to and fro sums to nothing, and a real turn (22.5 degrees a think,
+ * 900 degrees a second in a fight) is read at any frame time. The numbers: the window (TURN_WINDOW, 0.125 s) and the
+ * rate (TURN_DEGREES, 30 degrees a second) are AmiWind's, as the hold after the last turn (TURN_HOLD, 0.5 s, where OpenMW
+ * holds 0.05 s): OpenMW plays the turn from the rotation its actor logic asks for, the picker from the yaw it finds, and its
+ * window is the idle think's interval, the shortest time in which the greeting's turn moves the yaw once. Its dead
+ * band is in degrees per window (30 x 0.125 = 3.75 degrees), above both of OpenMW's epsilons (0.5 and 5 degrees are
+ * angles to the wanted facing, where a turn starts; this is the turn seen afterwards). Pure (host-tested). */
+int AW_AnimKitTurnRead(float *sum,float *span,float dyaw,float dt,float window,float rate);
+int AW_AnimKitTurnRead(float *sum,float *span,float dyaw,float dt,float window,float rate) {
+    float r;
+    if(!(dt>0))return 2;
+    *sum+=dyaw;*span+=dt;
+    if(*span<window)return 2;
+    r=*sum/ *span;
+    *sum=0;*span=0;
+    return r>rate?1:r<-rate?-1:0;
+}
+
 /* Every humanoid animation group hooked up (aw_animpick.h, ANIM-GROUPS-NOT-HOOKED-54): the group choice by OpenMW's
  * rules, kept in this unit (no new engine source file: the Makefile is an input of the world's heap check key,
  * STAGE-CONTENT-KEYS). */

@@ -745,6 +745,16 @@ int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],f
     }
     return started;
 }
+int AW_FxEmit(const aw_magic_emitter_t *e,const float centre[3],int n) {
+    static cast_t world;        /* only its axes: the world's own (an emitter's axis and start box in them) */
+    unsigned long keep=frame_particles;int started=0;
+    if(!e || !centre || n<=0 || !(e->life>0))return 0;
+    if(n>256)n=256;
+    world.right[0]=world.forward[1]=world.up[2]=1;
+    for(;started<n && free_particles;started++)particle(e,centre,&world);
+    frame_particles=keep;       /* the magic effects' own count stays theirs */
+    return started;
+}
 int AW_FxSprite(struct model_s *model,const float at[3],float world_size,int frame) {
     entity_t *e;
     if(!model || model->type!=mod_sprite || !at || !(world_size>0))return 0;

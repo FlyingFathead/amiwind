@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: first noticed, 6 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: first noticed, 6 December 2026. |
 | Filed | By the developer, on 6 December 2026 at 21:45 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | the actor model reduction's search for the needed face count (tools/outer_reduce.py) and the model reduction page |

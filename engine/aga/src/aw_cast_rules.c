@@ -148,11 +148,23 @@ float AW_CastItemCharge(float charge,int cost){return charge<(float)cost?-1.0f:c
 #define MGEF_TARGET_SKILL 0x1
 #define MGEF_TARGET_ATTRIBUTE 0x2
 #define MGEF_APPLIED_ONCE 0x1000
+/* PLAYER-START-SPELLS-NOT-KNOWN-61 (v0.0.76): the flags these rules read are the effect's fixed ones. The MGEF records
+ * carry only Spellmaking, Enchanting and Negative; OpenMW 0.51 components/esm3/loadmgef.cpp 204-207 keeps those of a
+ * record and adds its fixed list (HardcodedFlags), so a skill, an attribute, no magnitude, no duration and applied once
+ * come from that list alone (aw_effects.h AW_EffectFixedFlags, EFFECT-FIXED-FLAGS-MISSING-73). Before, they were read
+ * from the record: no starting spell ever named a skill or an attribute, so a Breton mage, healer or spellsword started
+ * with Feet of Notorgo (Fortify Speed), which attrSkillCheck refuses under a base Speed of iAutoSpellAttSkillMin (70). */
+#define START_FIXED (MGEF_TARGET_SKILL|MGEF_TARGET_ATTRIBUTE|AW_MGEF_NO_DURATION|AW_MGEF_NO_MAGNITUDE|MGEF_APPLIED_ONCE)
+static unsigned start_flags(const aw_start_spell_t *s,int i){
+    int e=s->e[i].effect;
+    return e>=0 && e<AW_EFFECT_COUNT?(s->m[i].flags&~(unsigned)START_FIXED)|AW_EffectFixedFlags(e):s->m[i].flags;
+}
 static int start_skill_check(const aw_start_spell_t *s,const float skills[27],const float attributes[8],int minimum){
     int i;
     for(i=0;i<s->n;i++){
-        if((s->m[i].flags&MGEF_TARGET_SKILL) && (s->e[i].skill<0 || s->e[i].skill>=27 || skills[s->e[i].skill]<(float)minimum))return 0;
-        if((s->m[i].flags&MGEF_TARGET_ATTRIBUTE) &&
+        unsigned f=start_flags(s,i);
+        if((f&MGEF_TARGET_SKILL) && (s->e[i].skill<0 || s->e[i].skill>=27 || skills[s->e[i].skill]<(float)minimum))return 0;
+        if((f&MGEF_TARGET_ATTRIBUTE) &&
            (s->e[i].attribute<0 || s->e[i].attribute>=8 || attributes[s->e[i].attribute]<(float)minimum))return 0;
     }
     return 1;
@@ -162,10 +174,10 @@ static int start_skill_check(const aw_start_spell_t *s,const float skills[27],co
 static float start_skill_term(const aw_start_spell_t *s,const float skills[27],float cost_mult){
     float low=3.0e38f,term=0;int i;
     for(i=0;i<s->n;i++){
-        int lo=1,hi=1,duration=0;float x,k;
-        if(!(s->m[i].flags&AW_MGEF_NO_MAGNITUDE)){lo=s->e[i].magnitude_min;hi=s->e[i].magnitude_max;}
-        if(!(s->m[i].flags&AW_MGEF_NO_DURATION))duration=s->e[i].duration;
-        if(!(s->m[i].flags&MGEF_APPLIED_ONCE) && duration<1)duration=1;
+        int lo=1,hi=1,duration=0;float x,k;unsigned f=start_flags(s,i);
+        if(!(f&AW_MGEF_NO_MAGNITUDE)){lo=s->e[i].magnitude_min;hi=s->e[i].magnitude_max;}
+        if(!(f&AW_MGEF_NO_DURATION))duration=s->e[i].duration;
+        if(!(f&MGEF_APPLIED_ONCE) && duration<1)duration=1;
         x=0.5f*(float)((lo>1?lo:1)+(hi>1?hi:1));
         x*=0.1f*s->m[i].base_cost;
         x*=(float)(1+duration);

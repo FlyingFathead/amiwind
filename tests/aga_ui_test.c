@@ -128,6 +128,8 @@ void Cmd_AddCommand(char *s,void(*f)(void)){}
 char *Cmd_Argv(int i){return "";}
 int Cmd_Argc(void){return 0;}
 int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: aw_scene.c's travel box, up while the test says so */
+static int travel_up;int AW_TravelBoxUp(void){return travel_up;}
 static void check_hud_bars(int health,int magicka,int fatigue) {
  int row,x,n,expected[3];expected[0]=health;expected[1]=magicka;expected[2]=fatigue;
  memset(vid.buffer,137,64000);AW_UIHud();
@@ -463,6 +465,13 @@ int main(int argc,char **argv){
   hud_parameter->value=1;AW_UIHud();assert(vid.buffer[174*320+88]!=0);
   AW_StoryReset(1);AW_UIHud();for(y=174;y<198;y++)for(x=8;x<140;x++)assert(vid.buffer[y*320+x]==0);
   hud_debug=1;AW_UIHud();assert(vid.buffer[174*320+88]!=0);hud_debug=0;
+  /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: under the travel box the strip under the view is painted black and nothing of
+   * the HUD is drawn on it (the bars, the boxes); with the box gone they are again. Fails on the code before: the bars
+   * were drawn behind the box's list. */
+  hud_debug=1;travel_up=1;memset(vid.buffer,137,64000);AW_UIHud();
+  for(y=172;y<200;y++)for(x=0;x<320;x++)assert(vid.buffer[y*320+x]==0);
+  for(x=0;x<320;x++)assert(vid.buffer[171*320+x]==137);   /* the view above it untouched */
+  travel_up=0;AW_UIHud();assert(vid.buffer[174*320+88]!=0);hud_debug=0;
   AW_StoryReset(0);memset(&r_refdef.vrect,0,sizeof(r_refdef.vrect));cls.state=ca_disconnected;
  }
  /* Guard is painted at the lower right under the viewport, never over the world or the crosshair.

@@ -29,6 +29,7 @@
 #include "aw_reset.h"        /* the views end with a New Game */
 #include "aw_gallery_view.h" /* the views for stills: the part framed, the camera, the projection (NPC-FACE-GALLERY-RANKED-73) */
 #include "aw_npc_lod.h"      /* the model the renderer draws an actor with (its near or far model) */
+#include "aw_debuguse.h"
 typedef struct {
     int number;char kind[8],model[2][24],id[96],name[96];float size[3];
     char race[32],cls[32],cell[64],mdl[64];   /* v2: the race, class, first cell and the game model of the actor */
@@ -610,6 +611,8 @@ static void reload(void) {
     if(view)view_pause();       /* the view stays set: the next model takes it up once it has spawned */
     turn_end(!arena && !combat && !torch_test && !light_test);
     close_browser();read_voice();editing=help=0;key_dest=key_game;IN_AWClearButtons();
+    /* SAVE-ANCESTRY-75: the debug-use mark: the gallery, the tests' scenes and the arena */
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);
     if(arena){
         /* "here": the captured scene's own region is selected again. */
         if(!strcmp(arena_map,back_map) && !AW_RegionSelect(back_map,back_origin,back_intro)){Con_Printf("Arena: scene region unavailable.\n");return;}

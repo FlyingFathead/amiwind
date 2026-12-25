@@ -1,6 +1,6 @@
 # Mechanics parity: every actor by its own stats
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 Every character, creature and NPC fights, moves, talks and reacts by its own attributes, skills, Fight, Flee,
 disposition and gear. The reference for each rule is the OpenMW engine (0.51 source), which keeps the original
@@ -19,7 +19,8 @@ time.
 
 25 rows: 16 SAME, 7 DIFFERENT (rows 4, 9, 10, 16, 20 and 25 put right in v0.0.66, row 21 in part), 1 MISSING put
 right in v0.0.66 (row 23), and row 24 not audited yet. Since v0.0.76-dev3: 26 rows; rows 10, 16 and 23 put right
-further and row 26 (the weapon at each decision) put right in source.
+further and row 26 (the weapon at each decision) put right in source. Since v0.0.76-dev4: 28 rows; rows 3 and 6 put
+right in source, and rows 27 (ordinary weapons) and 28 (a broken weapon or shield) added, put right in source.
 
 ## The table
 
@@ -27,10 +28,10 @@ further and row 26 (the weapon at each decision) put right in source.
 |---|----------|--------------------|------|---------|----------------|
 | 1 | Hit chance | `mwmechanics/combat.cpp:316` getHitChance, `creaturestats.cpp` getFatigueTerm, getEvasion | `aw_combat_rules.c:73` AW_CombatHitChance | SAME | weapon skill (a creature's combat value), Agility, Luck, fatigue; Fortify Attack, Blind, Sanctuary, Chameleon, Invisibility |
 | 2 | Weapon damage | `mwclass/npc.cpp:573` Npc::hit, `combat.cpp:452` adjustWeaponDamage | `aw_combat_rules.c:227` AW_CombatSwing | SAME | the weapon's chop/slash/thrust, its condition, Strength, swing strength |
-| 3 | Weapon wear | `combat.cpp:416` reduceWeaponCondition | `aw_combat_rules.c` wear | SAME | damage dealt, the weapon's condition |
+| 3 | Weapon wear | `combat.cpp:416` reduceWeaponCondition, `:150` blockMeleeAttack (the shield) | `aw_combat_rules.c` wear, `aw_combat.c` parse_actor | DIFFERENT, put right in source in v0.0.76 | damage dealt, the weapon's and the shield's condition: from v0.0.54 to v0.0.76 a person's sheet never read the condition the builder wrote for its weapon and shield, so they never wore or broke (and every shield blocked with the light armour sound) |
 | 4 | Hand to hand | `combat.cpp:478` getHandToHandDamage, `:331` getHitChance, `:80` blockMeleeAttack | `aw_combat_rules.c:227` AW_CombatSwing | DIFFERENT, put right in v0.0.66 | Hand-to-hand skill, swing strength; a paralysed victim took fatigue damage only (the reference: health damage, no evasion and no block, as when knocked down) |
 | 5 | A creature's own attack | `mwclass/creature.cpp:258` Creature::hit | `aw_combat_rules.c:227` AW_CombatSwing, `:350` AW_CombatCreatureSheet | SAME | the record's attack ranges, swing strength |
-| 6 | A creature's melee weapon | `creature.cpp:258` Creature::hit with a weapon | `aw_combat_rules.c:371` AW_CombatCreatureWeapon | SAME | the weapon's damage and condition, Strength, the creature's combat value |
+| 6 | A creature's melee weapon | `creature.cpp:258` Creature::hit with a weapon; `mwworld/store.cpp:919` the thrown type has no condition | `aw_combat_rules.c` AW_CombatCreatureWeapon | DIFFERENT, put right in source in v0.0.76 | the weapon's damage and condition, Strength, the creature's combat value: until v0.0.76 a thrown weapon taken up in a fight kept its record's condition, so its shots wore it and its damage fell |
 | 7 | Armour | `files/data-mw/scripts/omw/combat/local.lua` adjustDamageForArmor; `npc.cpp:1025` getArmorRating | `aw_combat_rules.c:227` (armour step), `:125` AW_CombatUnarmoredRating | SAME | armour rating (worn pieces and their skills, Unarmored) |
 | 8 | Block chance | `combat.cpp:71` blockMeleeAttack | `aw_combat_rules.c:158` blocks | SAME | Block, Agility, Luck, fatigue of both; the attacker's weapon skill; swing strength; standing still |
 | 9 | Block fatigue cost | `combat.cpp:157-168` blockMeleeAttack | `aw_combat_rules.c:158` blocks | DIFFERENT, put right in v0.0.66 | the load over the capacity (at most 1) x fFatigueBlockMult was not counted |
@@ -51,6 +52,8 @@ further and row 26 (the weapon at each decision) put right in source.
 | 26 | The weapon at each decision | `aicombataction.cpp:202-229` prepareNextAction, `weaponpriority.cpp:22` rateWeapon (`:55` the enemy's getMaxAttackDistance, `aicombataction.cpp:265`), `:146` rateAmmo | `aw_combat.c` weapons_weigh, weapons_take, next_action; `aw_combat_rules.c` AW_CombatRateWeapon, AW_CombatMaxAttackDistance | DIFFERENT, put right in source in v0.0.76 | every weapon carried with its best round, the weapon skills, Strength, the enemy's greatest attack distance: until v0.0.76 only the weapon in the hand was rated at a decision (the others only when the rounds ran out), and "beyond the enemy's reach" was its melee reach |
 | 24 | Alarm and reporting a crime | `mechanicsmanagerimp.cpp` commitCrime, reportCrime | `aw_crime_rules.c` | not audited yet | Alarm, disposition, distance, sight |
 | 25 | The weapon taken into a fight | `weaponpriority.cpp:23` rateWeapon, rateAmmo; `combat.cpp` getHitChance; `creature.cpp` getSkill | `tools/prepare_combat.py` equipment, best_weapon, combat_rating | DIFFERENT, put right in v0.0.66 | the weapon skills (a creature's Combat, Magic or Stealth), Agility, Luck: the melee weapon was the one of the highest maximum damage whatever the skill, a weapon of skill 0 was still taken |
+| 27 | Ordinary weapons against Resist Normal Weapons | `combat.cpp:180` isNormalWeapon, `:193` resistNormalWeapon, `:268` projectileHit; `npc.cpp:604`/`:624` and `creature.cpp:331` hit; `weaponpriority.cpp:82` rateWeapon | `aw_combat.c` blow_normal, item_normal, shot_normal, weigh_resist; `aw_combat_rules.c` AW_CombatNormalWeaponFactor | DIFFERENT, put right in source in v0.0.76 | the weapon's and the round's silver and magical flags (the item catalogue) and enchantment, the target's resistance now: until v0.0.76 a person's or creature's weapon and round always counted as ordinary, the player's shot was judged by his bow alone, and a fighter weighed its weapons by the resistance the last blow on its enemy had met |
+| 28 | A weapon or shield that breaks | `combat.cpp:446` reduceWeaponCondition (unequipped), `:155` blockMeleeAttack (unequipped); `weaponpriority.cpp:28` rateWeapon (0 health rates 0) | `aw_combat.c` weapon_broke, shield_broke, weapons_weigh | MISSING, put right in source in v0.0.76 | the condition at 0: the broken weapon stayed drawn in the hand with its stance and was weighed as whole again; a broken shield stayed on the arm |
 
 ## What changed in v0.0.66
 
@@ -97,6 +100,20 @@ further and row 26 (the weapon at each decision) put right in source.
 - With the fight readout on (`dbg combat readout on`, the default), a weapon taken up at a decision is named
   ("Combat: NAME weighs its weapons and takes up its ID to shoot (rating R)"), and so is a load that changed in the
   fight ("Combat: NAME carries a load of L now (Burden less Feather B, Strength S)").
+- A person's or creature's silver, magical or enchanted weapon hurts a target that resists ordinary weapons, as the
+  original's does (row 27): ghosts, atronachs, daedra and vampires meet such a fighter as they meet the player. A shot
+  is resisted only when both the bow or crossbow and the round are ordinary (a thrown weapon by itself), for the
+  player too: a silver arrow from a plain bow now hurts a ghost. The flags come from the item catalogue, read only for a
+  target that resists or is weak to ordinary weapons and kept for the last 32 weapons looked up. A fighter weighs its weapons by its
+  enemy's resistance now, so an archer with only plain arrows against a ghost puts its bow away. `dbg combat` counts
+  the weapons looked up. Native tests: `tests/aga_combat_test.c`, `tests/aga_ammo_slot_test.c`.
+- A person's weapon and shield fight with the condition the builder wrote on its sheet again (row 3), so they wear
+  and their damage falls with it; a thrown weapon has no condition (row 6). Native tests: `tests/aga_combat_test.c`,
+  `tests/aga_combat_rules_test.c`.
+- A weapon that breaks leaves the hand at once (no put-away), the fighter goes on with its fists and at its next
+  think takes up its best weapon left, the broken one never again in that fight; a shield that breaks leaves the arm
+  (row 28). `dbg combat` counts both. The broken item's condition is not kept after the fight yet. Native tests:
+  `tests/aga_combat_test.c`.
 
 ## Open
 
@@ -107,3 +124,5 @@ further and row 26 (the weapon at each decision) put right in source.
 - Row 26, the rest: the player's readied magic in the enemy's attack distance; a Cast When Strikes enchantment and
   the werewolf's silver multiplier in a weapon's rating.
 - A character under Paralyze that is in no fight still walks its route (tracked; the walkers are another part).
+- Row 28, the rest: the condition a person's or creature's weapon, shield and armour lose in a fight is not kept on
+  its record after the fight, so the items looted from it are whole (tracked).

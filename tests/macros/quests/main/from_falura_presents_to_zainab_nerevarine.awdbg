@@ -63,4 +63,7 @@ call quests/main/seg_kaushad_thong
 call quests/main/seg_falura_bridegroom
 call quests/main/seg_kaushad_wedding_gift
 call quests/main/seg_kept_zainab_nerevarine
+# the hand-over (MSQ-HANDOVER-KEEPS-UNKEPT-76): what rung 57's start reads of the save, read here in the
+# kept stage after the keep above, whose call is one part of 64 steps already (aw_script.c fill_part)
+assert journal B3_ZainabBride = 60
 call quests/main/seg_end

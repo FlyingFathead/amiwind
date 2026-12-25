@@ -28,6 +28,9 @@ assert bounty = 0
 assert item wraithguard = 1
 assert item bk_vivecs_plan = 1
 assert item key_vivec_secret = 1
+assert item gold_001 >= 357
+assert item hortatorbelt = 1
+assert item thong = 1
 dbg quest B8_MeetVivec
 waitfor line "(B8_MeetVivec): stage 55 now, active" timeout 10
 assert health > 0

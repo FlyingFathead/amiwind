@@ -37,6 +37,7 @@ assert journal B5_LlethriHort = 50
 assert journal B5_MorvaynHort = 50
 assert journal B5_ArobarHort = 50
 assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 0
 assert item caius_ring = 1
 assert item bk_notetoamaya = 1
 assert item key_ministry_ext = 1

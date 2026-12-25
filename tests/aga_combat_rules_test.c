@@ -761,6 +761,32 @@ int main(void) {
      memset(&o,0,sizeof(o));
      assert(AW_CombatCreatureWeapon(&o,&bow) && o.weapon==10 && o.weapon_skill==AW_SK_MARKSMAN && o.damage[0][1]==25);
      memset(&o,0,sizeof(o));assert(!AW_CombatCreatureWeapon(&o,&arrow) && o.weapon==0);
+     /* ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74: a bow keeps its record's condition and wears by its shot; a thrown weapon
+      * (a dart, health 10 in its record) has none: 20 shots wear nothing and its damage stays its full chop (OpenMW 0.53
+      * store.cpp 919-920, combat.cpp reduceWeaponCondition 424); before, it took the record's 10 and wore to nothing */
+     {aw_fighter_t victim;aw_swing_t sw;aw_item_t dart=bow;int n,wore=0,low=0,was_dice=aw_combat_dice;float first=-1;
+      unsigned char dart_chop[2]={2,5};
+      bow.health=500;assert(AW_CombatCreatureWeapon(&o,&bow) && o.weapon_health==500 && o.weapon_health_max==500);
+      dart.type=11;dart.health=10;dart.damage[0]=2;dart.damage[1]=5;
+      memset(&o,0,sizeof(o));o.skills[AW_SK_MARKSMAN]=200;o.attributes[3]=100;o.attributes[7]=100;o.fatigue=o.fatigue_max=300;
+      assert(AW_CombatCreatureWeapon(&o,&dart) && o.weapon==12 && o.weapon_skill==AW_SK_MARKSMAN);
+      printf("a thrown weapon's condition: %.0f of %.0f (its record's 10)\n",(double)o.weapon_health,(double)o.weapon_health_max);
+      fflush(stdout);
+      assert(o.weapon_health==0 && o.weapon_health_max==0);
+      aw_combat_dice=0;   /* every shot lands with the same damage while the condition holds */
+      for(n=0;n<20;n++){
+          aw_fighter_t shot;
+          victim=mevil();victim.health=victim.health_max=10000;victim.aware=1;victim.armor=0;victim.block_off=1;
+          AW_CombatShotSheet(&o,dart_chop,&shot);
+          AW_CombatShotSwing(&s,&shot,&victim,1,&r,&sw);
+          wore+=sw.weapon_wear>0;if(shot.weapon_health_max>0)o.weapon_health=shot.weapon_health;o.weapon=shot.weapon;
+          if(first<0)first=sw.damage;
+          low+=sw.outcome!=AW_HIT_HEALTH || !near(sw.damage,first);
+      }
+      aw_combat_dice=was_dice;
+      printf("20 thrown shots: %d wore it, its condition %.0f of %.0f, each %.2f damage (%d otherwise)\n",wore,
+             (double)o.weapon_health,(double)o.weapon_health_max,(double)first,low);
+      assert(!wore && o.weapon==12 && o.weapon_health_max==0 && !low && first>0);}
      printf("shot rules ok: the flight lands within %.2f units after %d steps\n",(double)fabsf(pos[2]-to[2]),steps);
     }
     /* ACTOR-SHOT-FLIGHT-NUMBERS-69: a thrown weapon flies at fThrownWeaponMinSpeed 300 .. fThrownWeaponMaxSpeed 1000 by

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Status | Closed, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 5 October 2026, in v0.0.29-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-dev1 (46 releases); the last look: first noticed, 5 October 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 23 December 2026 at 23:19 UTC, in v0.0.76-dev3; outdated, what it was about was replaced or removed |
 | Where | Bitter Coast, near global -10940,-74750,81 |
 | Map | not recorded |
 | Coordinates | not recorded |

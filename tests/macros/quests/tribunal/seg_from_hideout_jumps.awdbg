@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The start of a rung of the played levelling block from the save hideout_jumps: the events on, the save's place, journal and bounty read after its load, level 9 read, the healing reflex set
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save hideout_jumps from quests/tribunal/from_db_hideout_to_hideout_jumps
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 53.6 22.5 253.1 facing 90 tilt 0 object "the arrival by the Bazaar Sewers' door"
+#% expect: map ri4dd2560bad; journal TR_DBHunt = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage start of the levelling block's rungs after its first (quests/tribunal/
+# from_hideout_jumps_to_db_gear_sold). The save hideout_jumps holds Old Mournhold's Manor District at its arrival by the
+# Bazaar Sewers' door, TR_DBHunt 1, level 9 (the jumps of quests/tribunal/from_db_hideout_to_hideout_jumps), no bounty;
+# the healing reflex is set again here, as a save does not keep it.
+echo ladder start: from the waypoint save hideout_jumps at the Manor District's arrival, TR_DBHunt 1, at level 9
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map ri4dd2560bad
+assert journal TR_DBHunt = 1
+assert bounty = 0
+assert health > 0
+dbg levelup
+waitfor line "Level 9, level progress " timeout 10
+dbg autoheal 50 any

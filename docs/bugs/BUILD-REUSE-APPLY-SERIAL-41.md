@@ -1,12 +1,21 @@
 # BUILD-REUSE-APPLY-SERIAL-41: A reused stage staged its files one at a time: world terrain, scenery and flora took 8 to 12 seconds each, one after another, at the start of every reuse build
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.50-dev at 2026-10-24 (time not recorded): The same fault was also filed apart as BUILD-REUSE-APPLY-SERIAL-49; that entry is merged into this one.
+- Reported with v0.0.68-dev12 at 2026-11-24 04:53 +0200: A reused stage took 16 seconds against its recorded 5 seconds while another job was reading the same build storage; the next reused stage ran at its usual speed.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026 02:53 UTC, in v0.0.68-dev12, a report |
-| Status reason | Not seen or checked since v0.0.68-dev12 (7 releases); the last look: a sighting, 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev12 (8 releases); the last look: a sighting, 24 November 2026. |
 | Filed | By the developer, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
 | Closed | Not closed |
 | Where | tools/build_cache.py apply_stage |
@@ -35,12 +44,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-16 | v0.0.41 | noticed | 2026_10_16_v0.0.41_release_ce7ace6 | - | - | - | developer | - |
 | 2026-10-17 | v0.0.42-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-10-24 | v0.0.50-dev | seen again | - | - | - | - | review | The same fault was also filed apart as BUILD-REUSE-APPLY-SERIAL-49; that entry is merged into this one. |
 | 2026-11-24 04:53 +0200 | v0.0.68-dev12 | seen again | - | - | - | - | - | A reused stage took 16 seconds against its recorded 5 seconds while another job was reading the same build storage; the next reused stage ran at its usual speed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-14: INVENTORY-CATALOG-LOOKUP-40: native catalogue failure: BUILD-REUSE-APPLY-SERIAL-41: 17 October 2026, v0.0.42-dev1: the v0.0.41 final build applied the reused world terrain, scenery and flora on under one core each, about 30 s on the ...
 - 2026-10-16: reported in v0.0.41
+- 2026-10-24: seen again in v0.0.50-dev: The same fault was also filed apart as BUILD-REUSE-APPLY-SERIAL-49; that entry is merged into this one.
 - 2026-11-24 04:53 +0200: seen again in v0.0.68-dev12: A reused stage took 16 seconds against its recorded 5 seconds while another job was reading the same build storage; the next reused stage ran at its usual speed.
 
 <!-- END GENERATED TIMELINE -->
@@ -50,6 +61,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 17 October 2026](#status-17-october-2026)
 - [Symptom](#symptom)
@@ -150,6 +162,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -241,6 +254,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

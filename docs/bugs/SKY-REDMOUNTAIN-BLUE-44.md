@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Open, since 19 October 2026, in v0.0.44-dev1 |
 | Last checked | 22 December 2026 18:41 UTC, in v0.0.75, a report |
-| Status reason | Fixed in source in v0.0.76 branch v0.0.76-weather (d665b89), 22 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | Red Mountain region inside the Ghostfence, cell 2,5 (global 20605 47338 4890, game time 15:47) |
@@ -46,6 +46,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit on branch v0.0.76-weather | v0.0.76 branch v0.0.76-weather (d665b89) | 2026-12-22 | tests/aga_weather_rules_test.c through tests/test_region_weather.py: fails on base 0ac8e7fa3, passes on the branch | Returning to the weather already coming in now drops the weather queued from the region just left, so Red Mountain no longer ends on the Ashlands' clear or cloudy sky; ordinary passing of the clock over a full hour no longer counts as an hour waited and no longer switches the weather at once. Not yet seen in play. |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit d665b89 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -66,6 +67,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-20 21:33 +0300: seen again in v0.0.46: maintainer, v0.0.46 playtest: inside the Ghostfence the blight sky turns blue at once (time = when the report reached the fix; the report's own time was not passed on)
 - 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-weather, v0.0.76 branch v0.0.76-weather (d665b89); tests/aga_weather_rules_test.c through tests/test_region_weather.py: fails on base 0ac8e7fa3, passes on the branch: Returning to the weather already coming in now drops the weather queued from the region just left, so Red Mountain no longer ends on the Ashlands' clear or cloudy sky; ordinary passing of the clock over a full hour no longer counts as an ...
 - 2026-12-22 20:41 +0200: seen again in v0.0.75: Seen again on v0.0.75: inside the Ghostfence at Red Mountain (cell 2,5, global 21662 43999 3366, local 295 1783 841, facing SE 142, pitch 27) the sky is clear blue between blight storms, before Dagoth Ur is defeated.
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit d665b89 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -260,6 +262,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [LIGHT-ENTITIES-UNWIRED-33](LIGHT-ENTITIES-UNWIRED-33.md): Morrowind lights are never turned into Quake light entities, so the light compiler bakes nothing
 - LIGHT-EXTERIOR-JUMP-29 (no report page): Brightness discontinuity at the reported Seyda Neen shack
 - [LIGHT-FALLOFF-31](LIGHT-FALLOFF-31.md): Interior lights stop dead at their radius
+- [LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76](LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76.md): Indoor lights that flicker or pulse are drawn steady; outdoor lamps use one radius and flicker by their kind instead of their own record
 - LIGHT-GRADIENT-29 (no report page): Unsigned light gradients overflow during surface interpolation
 - [LIGHT-NEGATIVE-31](LIGHT-NEGATIVE-31.md): Negative (darkening) lights bake as bright white light
 - [LIGHT-OFF-31](LIGHT-OFF-31.md): Lights flagged Off by default would bake as lit

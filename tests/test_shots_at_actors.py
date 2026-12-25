@@ -65,7 +65,7 @@ class ShotsAtActorsTests(unittest.TestCase):
 
     def test_an_actor_is_struck_by_the_shots_one_rule(self):
         hit = body(self.combat, 'static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned char chop[2]) {')
-        self.assertIn('shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);', hit)
+        self.assertIn('shot_swing(&s->f,chop,s->e,-1,&v->f,v->e,strength,&before,&out);', hit)
         self.assertIn('if(victim_outcome(v,s->e,&out))actor_deaths++;', hit)
         # it fights back only when the shooter fights it (a collateral hit is ignored)
         self.assertIn('fights_it=s->target_num==(short)NUM_FOR_EDICT(v->e);', hit)
@@ -96,7 +96,7 @@ class ShotsAtActorsTests(unittest.TestCase):
         self.assertIn('!strcmp(c,"aw_npc") || !strcmp(c,"aw_creature")', who)  # a person or a creature
         hit = body(self.combat,
                    'static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigned char chop[2]) {')
-        self.assertIn('shot_swing(&s->f,chop,s->e,1,&victim,t,strength,&before,&out);', hit)   # the one rule
+        self.assertIn('shot_swing(&s->f,chop,s->e,-1,&victim,t,strength,&before,&out);', hit)   # the one rule
         self.assertIn('victim.aware=1;', hit)                                  # an actor's shot is never unaware
         self.assertIn('if(aw_combat_attacked)aw_combat_attacked(t);', hit)
         self.assertIn('aw_combat_bystander_hurt(t,loss)', hit)

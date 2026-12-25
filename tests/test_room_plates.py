@@ -12,18 +12,25 @@ its triangles, as the room's own meshes/i/ meshes do.
 The shape here is a synthetic passage (floor, two walls, a pitched roof, open at both ends, one connected component):
 the standing box walked along it is inside the convex conversion everywhere, and free of the plates everywhere.
 
-The Dwemer bridge (ex_dwrv_bridge10) is the same fault on a floor: the hull of its deck and the raised curbs on either
-side fills the channel between them, so a piece stands up to 29.5 units over the deck, and in Arkngthand's Hall of
-Centrifuge the ramp up onto the bridge met a wall instead of the deck. A synthetic curbed deck shows the rule; the
-bridge itself is measured on a build's room export (HallOfCentrifugeBridge, skipped unless AW_LOCALROUTE_ROOM names a
-build run folder, as test_local_route_world.HallOfFyrDrop):
+A bridge's deck between raised curbs is the same fault on a floor: the hull of the deck and the curbs fills the channel
+between them. A synthetic curbed deck shows the rule. The Dwemer bridge (ex_dwrv_bridge10), whose pieces stood up to
+29.5 units over its deck so that in Arkngthand's Hall of Centrifuge the ramp up onto it met a wall, was listed here
+first; the room roof rule judged against the whole mesh finds the same way over it with a third of the model, so it is
+on the room roof table instead (tests/test_room_roof.py HallOfCentrifugeBridgeRoof) and no longer here.
+
+Two meshes of the room roof survey (ROOM-X-MESH-ROOF-SURVEY-48) are listed, each measured on a build's room export
+(SurveyedMeshes, skipped unless AW_LOCALROUTE_ROOM names a build run folder, as test_local_route_world.HallOfFyrDrop):
 
   AW_LOCALROUTE_ROOM=/vol/ws8/build/RUN PYTHONPATH=src:tools:tests python3 -B tools/run_tests.py -p test_room_plates.py
 
-Two meshes of the room roof survey (ROOM-X-MESH-ROOF-SURVEY-48) are listed the same way, each measured on a build's room
-export (SurveyedMeshes, skipped the same way): the Dwemer ruin (ex_dwrv_ruin00), whose convex pieces leave most of its
+The Dwemer ruin (ex_dwrv_ruin00), whose convex pieces leave most of its
 floor without a piece under it, so the standing box falls through it in Arkngthand and Mudan Grotto, and the rope
 bridge (ex_ropebridge_01), whose pieces cover its deck, so none of the deck is the top of a piece.
+
+The ramp up to the Dwemer bridge in Arkngthand's Hall of Centrifuge (ex_dwrv_wall40, a wall section placed turned at
+scale 2) is listed (ROOM-WALL40-CONVEX-SINKS-RAMP-TOP-76): its convex conversion held the box up to 2.3 units under the
+ramp's authored top where the ramp meets the bridge, so the step onto the bridge's deck was past the step move's 8.5
+(CentrifugeRampTop, skipped the same way; the walk itself: tests/test_local_route_walk.py).
 """
 import json
 import os
@@ -45,6 +52,8 @@ ENTRANCE = 'meshes/x/ex_dwrv_enter00.nif'
 BRIDGE = 'meshes/x/ex_dwrv_bridge10.nif'
 RUIN = 'meshes/x/ex_dwrv_ruin00.nif'
 ROPE_BRIDGE = 'meshes/x/ex_ropebridge_01.nif'
+RAMP = 'meshes/x/ex_dwrv_wall40.nif'
+RAMP_REF = 468521               # its only placement: the Hall of Centrifuge, origin local -248 564 316
 CENTRIFUGE = 'ri0affe0bf72'     # Arkngthand, Hall of Centrifuge
 ZAINSIPILU = 'ri1ac3a85e8a'     # Zainsipilu
 
@@ -174,10 +183,17 @@ class RoomPlates(unittest.TestCase):
         built = roofs(v, f, mesh_geometry.collision_pieces(v, f, {})[0])
         self.assertGreater(max(built), STEP_HEIGHT, 'a convex piece stands more than a step over the deck it holds '
                                                     '(the old behaviour)')
-        profile = room_plates(BRIDGE, {}, room_plate_meshes())
-        self.assertTrue(profile.get('hollow_collision'), 'the Dwemer bridge is listed')
+        profile = room_plates(ROPE_BRIDGE, {}, room_plate_meshes())
+        self.assertTrue(profile.get('hollow_collision'), 'the rope bridge is listed')
         plates = roofs(v, f, mesh_geometry.collision_pieces(v, f, profile)[0])
         self.assertLess(max(plates), .5, 'no plate stands over the deck (each is 0.2 units to either side of a face)')
+
+    def test_the_dwemer_bridge_takes_the_room_roof_rule_instead(self):
+        from prepare_area import interior_visual_profile, room_roof_meshes
+        self.assertNotIn(BRIDGE, room_plate_meshes())
+        self.assertNotIn('hollow_collision', room_plates(BRIDGE, {}, room_plate_meshes()))
+        self.assertIn(BRIDGE, room_roof_meshes())
+        self.assertEqual(interior_visual_profile(BRIDGE), {'roof_collision_beyond': STEP_HEIGHT})
 
     def test_the_table_lists_the_dwemer_entrance(self):
         meshes = room_plate_meshes()
@@ -194,6 +210,13 @@ class RoomPlates(unittest.TestCase):
             with self.subTest(mesh=mesh):
                 self.assertIn(mesh, meshes)
                 self.assertEqual(room_plates(mesh, {}, meshes), {'hollow_collision': True})
+
+    def test_the_table_lists_the_centrifuge_ramp(self):
+        meshes = room_plate_meshes()
+        self.assertIn(RAMP, meshes)
+        self.assertEqual(room_plates(RAMP, {}, meshes), {'hollow_collision': True})
+        doc = json.loads((ROOT / 'config/collision-room-plates.json').read_text(encoding='utf-8'))
+        self.assertIn('468521', doc['meshes'][RAMP], 'the row names the placement it was measured on')
 
     def test_only_listed_meshes_change(self):
         meshes = frozenset({ENTRANCE})
@@ -230,33 +253,6 @@ class RoomPlates(unittest.TestCase):
 
 
 @unittest.skipUnless(os.environ.get('AW_LOCALROUTE_ROOM'), 'AW_LOCALROUTE_ROOM names no build (its room export)')
-class HallOfCentrifugeBridge(unittest.TestCase):
-    """The Dwemer bridge as the Hall of Centrifuge's export holds it (its authored RootCollisionNode, read only from the
-    build run folder AW_LOCALROUTE_ROOM names), converted with the profile the CHIM rooms stage gives it
-    (chim.interior.room_input: the room default, prepare_mesh_bsp.rock_profile, then room_plates): no piece may stand
-    a step over the bridge's own walkable deck. As converted before it was listed, five pieces stood more than a step
-    over it, the highest 29.5 units, and the ramp up onto the bridge met a wall there."""
-
-    def test_no_piece_stands_a_step_over_the_bridge_deck(self):
-        from mwad.scene import read_asset, unpack_geometry
-        from prepare_mesh_bsp import rock_profile
-        folder = Path(os.environ['AW_LOCALROUTE_ROOM']) / 'chim-room-batches/scene/area-work' / CENTRIFUGE / 'source'
-        index = json.loads((folder / 'scenery-index.json').read_text(encoding='utf-8'))
-        model = next(m for m in index['models'] if m['source'].replace(chr(92), '/').casefold() == BRIDGE)
-        self.assertEqual(model['collision'].get('source'), 'NIF RootCollisionNode')
-        with (folder / 'scenery.mwpak').open('rb') as stream:
-            v, f, _ = unpack_geometry(read_asset(stream, model['collision']))
-        v, f = np.array(v, float), np.array(f)
-        default = rock_profile(model['source'], model['triangles'])
-        before = roofs(v, f, mesh_geometry.collision_pieces(v, f, default)[0])
-        self.assertGreater(max(before), STEP_HEIGHT, 'the convex conversion stands over the deck (the old behaviour)')
-        profile = room_plates(model['source'], default, room_plate_meshes())
-        self.assertTrue(profile.get('hollow_collision'))
-        now = roofs(v, f, mesh_geometry.collision_pieces(v, f, profile)[0])
-        self.assertLess(max(now), .5, 'the plates hold the deck where it is authored')
-
-
-@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_ROOM'), 'AW_LOCALROUTE_ROOM names no build (its room export)')
 class SurveyedMeshes(unittest.TestCase):
     """Two meshes of the room roof survey as a build's room export holds them, converted with the profile the CHIM rooms
     stage gives them (the room default, then room_plates): every walkable face of their collision is a piece's top and
@@ -290,6 +286,99 @@ class SurveyedMeshes(unittest.TestCase):
         before = self.check(ZAINSIPILU, ROPE_BRIDGE)
         v, f, _, _, _ = export_collision(ZAINSIPILU, ROPE_BRIDGE)
         self.assertEqual(floors(v, f, before)[0][0], 0, 'no deck face was a piece top as converted before')
+
+
+def placed_triangles(room, mesh, number):
+    """MESH's authored collision triangles placed as reference NUMBER of ROOM's export places it (local map units: the
+    reference's turn, prepare_scenery.reference_rotation, its scale and position, a quarter of the original's)"""
+    from prepare_scenery import reference_rotation
+    v, f, _, _, _ = export_collision(room, mesh)
+    folder = Path(os.environ['AW_LOCALROUTE_ROOM']) / 'chim-room-batches/scene/area-work' / room / 'source'
+    index = json.loads((folder / 'scenery-index.json').read_text(encoding='utf-8'))
+    ref = next(r for r in index['references'] if r['number'] == number)
+    m = np.array(reference_rotation({'rotation_radians': list(ref['rotation_radians'])}), float)
+    tris = (v[f[:, :3], :3] * .25).reshape(-1, 3) @ (m.T * float(ref.get('scale', 1.0)))
+    return tris.reshape(-1, 3, 3) + np.asarray(ref['position'], float) * .25
+
+
+def authored_rest(tris, x, y, step=.1):
+    """The bottom of the standing box let down at X Y on the triangles TRIS: their highest point under its footprint
+    (sampled every STEP; on a slope of 1 at most STEP / 2 low)"""
+    gx = np.arange(x + MINS[0], x + MAXS[0] + 1e-6, step)
+    gy = np.arange(y + MINS[1], y + MAXS[1] + 1e-6, step)
+    px, py = [a.ravel() for a in np.meshgrid(gx, gy)]
+    best = np.full(len(px), -np.inf)
+    lo, hi = tris[:, :, :2].min(axis=1), tris[:, :, :2].max(axis=1)
+    near = (hi[:, 0] >= gx[0]) & (lo[:, 0] <= gx[-1]) & (hi[:, 1] >= gy[0]) & (lo[:, 1] <= gy[-1])
+    for a, b, c in tris[near]:
+        d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(d) < 1e-12:
+            continue
+        l1 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / d
+        l2 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / d
+        inside = (l1 >= -1e-9) & (l2 >= -1e-9) & (1 - l1 - l2 >= -1e-9)
+        z = l1 * a[2] + l2 * b[2] + (1 - l1 - l2) * c[2]
+        best = np.where(inside & (z > best), z, best)
+    return float(best.max())
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_ROOM'), 'AW_LOCALROUTE_ROOM names no build (its room export)')
+class CentrifugeRampTop(unittest.TestCase):
+    """The ramp up to the Dwemer bridge in the Hall of Centrifuge (ex_dwrv_wall40, reference 468521) converted as the
+    CHIM rooms stage converts the placement (tests/test_local_route_walk.py room_lump: the model built untilted, the
+    room's hollow bevels) with the profile the stage gives it, traced as the engine traces a room placement
+    (chim.placed_clip.PlacedTable): the standing box let down on it at x -256 to -240 local and where the v0.0.76-dev2
+    walk stopped (local -219 656) comes to rest on its authored triangles, never more than 0.25 under them. Before it was
+    listed, the 4 convex pieces held the box 1.2 to 2.3 under them at the ramp's top (y 645 to 649), 6.5 under at that
+    stop, and 3.6 to 3.8 over them lower down (y 600)."""
+
+    XS, YS = (-256., -248., -240.), (600., 645., 649.)
+    STOP = (-219., 656.)     # the v0.0.76-dev2 walk's stop (local -219 656 356)
+    UNDER, OVER = .25, .75   # the plates hold the box 0.42 to 0.63 over: each plate 0.2 to either side, approximate bevels
+
+    def test_the_ramp_top_keeps_its_authored_height(self):
+        from chim.cut import source_ref
+        from chim.interior import room_hollow_bevels, room_settings
+        from chim.placed_clip import PlacedTable, table_pieces
+        from chim.room_records import installed_room
+        from test_local_route_walk import room_lump
+        build = Path(os.environ['AW_LOCALROUTE_ROOM'])
+        folder = build / 'chim-room-batches/scene/area-work' / CENTRIFUGE / 'source'
+        index = json.loads((folder / 'scenery-index.json').read_text(encoding='utf-8'))
+        _, _, source, kind, default = export_collision(CENTRIFUGE, RAMP)
+        self.assertEqual(kind, 'NIF RootCollisionNode')
+        profile = room_plates(source, default, room_plate_meshes())
+        self.assertTrue(profile.get('hollow_collision'), 'the ramp is listed')
+        ref = next(r for r in index['references'] if r['number'] == RAMP_REF)
+        bevels = room_hollow_bevels(room_settings(CENTRIFUGE))
+        tris = placed_triangles(CENTRIFUGE, RAMP, RAMP_REF)
+        with tempfile.TemporaryDirectory() as tmp:
+            maps = Path(tmp) / 'id1' / 'maps'
+            maps.mkdir(parents=True)
+            (maps / (CENTRIFUGE + '.chim')).symlink_to(build / 'image/boot/id1/maps' / (CENTRIFUGE + '.chim'))
+            (Path(tmp) / 'id1' / 'chimi').symlink_to(build / 'chim-interiors/chimi')
+            place = next(p for p in installed_room(maps / (CENTRIFUGE + '.chim'))['placements']
+                         if source_ref(p['ref']) == RAMP_REF)
+        points = [(x, y) for x in self.XS for y in self.YS] + [self.STOP]
+        rests, rows = {}, []
+        for name, given in (('before', default), ('now', profile)):
+            table = PlacedTable(table_pieces(room_lump(folder, index, source, ref, given, bevels)), place['angles'],
+                                place['origin'], MINS, MAXS)
+            for x, y in points:
+                hit = table.trace((x, y, 460.), (x, y, 280.))
+                self.assertTrue(hit and not hit['startsolid'], (name, x, y))
+                rests[(name, x, y)] = 460. + (280. - 460.) * hit['fraction'] + MINS[2]
+        for x, y in points:
+            a = authored_rest(tris, x, y)
+            rows.append((x, y, a, rests[('before', x, y)] - a, rests[('now', x, y)] - a))
+        report = '\n'.join('local x %.0f y %.0f: the authored top %.2f, before %+.2f, now %+.2f' % r for r in rows)
+        print('the box\'s bottom on the ramp (map %s, reference %d) against its authored triangles:\n%s' % (
+            CENTRIFUGE, RAMP_REF, report))
+        top = [r for r in rows if r[1] >= 645.]
+        self.assertLess(max(r[3] for r in top), -.75, 'as converted before, the ramp\'s top sank\n' + report)
+        self.assertLess(rows[-1][3], -6., 'as converted before, the stop sank\n' + report)
+        self.assertGreater(min(r[4] for r in rows), -self.UNDER, report)
+        self.assertLess(max(r[4] for r in rows), self.OVER, report)
 
 
 if __name__ == '__main__':

@@ -181,6 +181,13 @@ if(!new URLSearchParams(location.search).has('cell') && ['worldzip','world','map
     if (start === 'local') frame.addEventListener('load', () => tab.click(), {once: true}); else tab.click();
   }
 }
+// What runs now (TOOLKIT-HEADER-NOW-RUNNING-76): the lines at the right of the logo row and the dots on the buttons, from what
+// the server says runs; a click on a line opens its tab here (the tabs ask nothing themselves). A copy of the shared script
+// from before this panel has no now(): the page works on without it.
+if (typeof window.AmiWindToolkitHeader.now === 'function')
+  window.AmiWindToolkitHeader.now({bar: document.getElementById('pages').parentNode, fold: document.getElementById('pages'),
+    burger: document.getElementById('navburger'), dotFor: k => document.getElementById('tab-' + k),
+    pick: k => { const b = document.getElementById('tab-' + k); if (!b) return false; b.click(); return true; }});
 </script>
 </body>
 </html>

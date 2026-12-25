@@ -137,6 +137,21 @@ int AW_DialHeardRemoveLast(int topic,const char *speaker);
 int AW_DialHeardHas(int entry);
 int AW_DialHeardExport(unsigned char *out,int capacity);
 int AW_DialHeardImport(const unsigned char *p,int bytes);
+/* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: a heard entry's text as it was said, its defines filled then with the
+ * speaker's values (OpenMW journalentry.cpp Entry), kept for an entry whose text has a define (HasDefine: '%', '^' or
+ * the builder's define codes), 64 KB at most, the oldest copy giving way (aw_dial.c). Keep: FILLED for ENTRY when RAW
+ * has a define: 1 kept, 2 kept and older copies gave way, 0 no define (nothing to keep), -1 not kept (not heard, too
+ * long, no memory). Said: 1 the copy into OUT. Text: the entry as its topic page shows it, the copy as said (1), else
+ * PLAIN filled now by FILL_NOW (0). SaidStats: the copies, their bytes, the allocation and the bound. Saved as "AWTF"
+ * with its own version byte and length, after the merchants' gold (AWGP), read after AWTP. */
+#define AW_DIAL_SAID_VERSION 1
+int AW_DialHasDefine(const char *text);
+int AW_DialHeardKeep(int entry,const char *raw,const char *filled);
+int AW_DialHeardSaid(int entry,char *out,int capacity);
+int AW_DialHeardText(int entry,const char *plain,char *out,int capacity,void (*fill_now)(char *,int,const char *));
+int AW_DialHeardSaidStats(long *used,long *allocated,long *bound);
+int AW_DialHeardExportSaid(unsigned char *out,int capacity);
+int AW_DialHeardImportSaid(const unsigned char *p,int bytes);
 void AW_DialReactionsReset(void);
 int AW_DialReactionChange(const char *a,const char *b,int value,int set);
 /* v0.0.63 (MWSCRIPT-GAPS-63): A's reaction toward B with the scripts' changes, 0 for an unknown faction; the window's
@@ -405,6 +420,8 @@ int AW_MwscriptPlayerAttribute(int attribute);
 /* the speaker's spells for sale (plain spells the player lacks, by name) with names and costs; buying adds one */
 int AW_MwscriptSpellsForSale(const char *record,unsigned long reference,int *out,int max,char (*names)[48],int *costs);
 int AW_MwscriptBuySpell(int spell);
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76: whether the player knows SPELL (1, 0; -1 no player record); read only */
+int AW_MwscriptPlayerKnowsSpell(int spell);
 /* Barter (the plain pages; OpenMW's full window is its own tracker row): a ware of the merchant's stock or the
  * player's inventory, its name, value, inventory category, whether enchanted and how many */
 typedef struct {char id[40],name[48];int value,category,enchanted,count,row,worn;unsigned long serial;} aw_dial_ware_t;
@@ -442,6 +459,9 @@ int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int 
 int AW_MwscriptMend(const char *id);
 /* REPAIR-WORN-COPY-NOT-LISTED-70: a listed copy's condition (ROW as AW_MwscriptRepairables gives it) set to SHARE */
 int AW_MwscriptMendCopy(const char *id,int row,float share);
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76: that copy's condition in whole points, as the Repair page lists it, and its MAXIMUM
+ * (the record's health); -1 when there is no such copy or ID is no weapon or armour with health; read only */
+int AW_MwscriptCopyCondition(const char *id,int row,int *maximum);
 /* the effects the player may make spells with (aw_actorstate.h aw_spell_effect_t) */
 int AW_MwscriptKnownEffects(aw_spell_effect_t *out,int max);
 /* Dialogue result scripts (aw_mwhost.c): the answer's result TEXT (LENGTH bytes) run on the speaker; the window's
@@ -466,6 +486,9 @@ extern int (*aw_journal_topic_name)(int topic,char *out,int capacity);
 extern int (*aw_journal_entry_text)(int entry,char *out,int capacity);
 extern void (*aw_journal_updated)(void);   /* aw_mwhost.c defines it: a quest's journal index rose */
 extern int (*aw_journal_entry_marked)(int entry,char *out,int capacity,unsigned short *topics,int max);
+/* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: how a heard entry reads on its page (as said, or with the values of now), for
+ * dbg journal topic NAME (aw_worldui.c defines it, NULL in the tools' native tests) */
+extern const char *(*aw_journal_entry_how)(int entry);
 /* Enchanting: the player's enchantable things (points, kind AW_DIAL_ENCHANT_*); making MADE with filled gem GEM */
 int AW_MwscriptEnchantables(aw_dial_ware_t *out,int *points,int *kind,int max);
 int AW_MwscriptEnchant(const aw_made_item_t *made,int gem);
@@ -496,6 +519,8 @@ int AW_DialWindowActive(void);
 void AW_DialWindowMessage(const char *text);
 /* the compiled scripts' file string reads that went to disk (aw_mwhost.c read_string; cached names do not count) */
 unsigned long AW_MwscriptStringReads(void);
+/* the actor table's disk wait in seconds since the start (aw_mwhost.c actor_read; BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75) */
+double AW_MwscriptActorWait(void);
 /* RankRequirement from the loaded table (AW_DialRankRequirement; 0 without the table) */
 int AW_DialWindowRankRequirement(const char *faction,int rank,const short *attributes,const short *skills,int reputation);
 #endif

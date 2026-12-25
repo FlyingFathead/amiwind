@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 00:27 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 4 December 2026. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | Seyda Neen maps (lantern meshes absent) |

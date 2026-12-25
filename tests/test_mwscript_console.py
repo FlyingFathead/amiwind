@@ -498,7 +498,10 @@ class Census(unittest.TestCase):
         # it the other way round, so player->getspell "argonian breathing" answered 0 for a player holding the spell
         # (and a trap's spell and additem of a known item missed too). Every call site keeps the convention.
         host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8')
-        self.assertIn('return fread(out,1,bytes,actor_file)!=bytes;', host)
+        # (BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: the answer kept in "bad" while the reader's disk wait is added up)
+        self.assertIn('bad=!actor_file || fseek(actor_file,actor_base+(long)offset,SEEK_SET) || '
+                      'fread(out,1,bytes,actor_file)!=bytes;', host)
+        self.assertIn('    return bad;\n}', host)
         calls = re.findall(r'(.{0,4})actor_read\(NULL,', host)
         self.assertTrue(calls)
         for before in calls:
@@ -601,7 +604,8 @@ class NativeLines(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp(prefix='aw-mwcon-'))
         (cls.tmp / 't.c').write_text(NATIVE, encoding='utf-8')
         built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
-                                '-I', str(SRC), str(cls.tmp / 't.c'), str(SRC / 'aw_mwconsole.c'), '-o',
+                                '-I', str(SRC), str(cls.tmp / 't.c'), str(SRC / 'aw_mwconsole.c'),
+                                str(SRC / 'aw_debuguse.c'), '-o',
                                 str(cls.tmp / 't')], capture_output=True, text=True)
         assert built.returncode == 0, built.stdout + built.stderr
 
@@ -922,7 +926,8 @@ class CellTable(unittest.TestCase):
         cls.write_blob(cls.tmp / 'cells.bin', cls.cells, cls.grid)
         (cls.tmp / 'c.c').write_text(CELLS, encoding='utf-8')
         built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
-                                '-I', str(SRC), str(cls.tmp / 'c.c'), str(SRC / 'aw_mwconsole.c'), '-o',
+                                '-I', str(SRC), str(cls.tmp / 'c.c'), str(SRC / 'aw_mwconsole.c'),
+                                str(SRC / 'aw_debuguse.c'), '-o',
                                 str(cls.tmp / 'c')], capture_output=True, text=True)
         assert built.returncode == 0, built.stdout + built.stderr
 

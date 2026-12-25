@@ -482,6 +482,20 @@ const aw_skel_table_t *AW_SkelTableLoaded (const char *name)
 	return NULL;
 }
 
+/* FIGHT-FRAMES-REOPEN-MODELS-74 (v0.0.76; declared where it is used, aw_items.c bones_table; aw_skel.h keys build
+ * stages): 1 when T is a slot's table that is in memory now (loaded, not given back, not failed, not being loaded), 0
+ * otherwise; T is compared, never read. A slot given to another table tells its keepers first (aw_skel_release.c
+ * AW_SkelRebound), so a kept T that is live is still its own table. */
+int AW_SkelTableLive (const void *t);
+int AW_SkelTableLive (const void *t)
+{
+	int i;
+	for (i=0 ; t && i<AW_SKEL_TABLES ; i++)
+		if ((const void *)&tables[i].table == t)
+			return tables[i].name[0] && !tables[i].released && !tables[i].failed && !tables[i].busy;
+	return 0;
+}
+
 const aw_skel_table_t *AW_SkelTableFor (const char *name)
 {
 	int i, size;

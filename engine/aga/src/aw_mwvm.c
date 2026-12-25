@@ -72,6 +72,9 @@ typedef struct {
     int loaded;aw_mwvm_stats_t stats;
     unsigned char warned_park,warned_cells,warned_inst;
     unsigned char load_unchanged;      /* a save was loaded: its first frame raises no CellChanged (AW_MwvmTick) */
+    /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: the player's cell changed in this frame (a map's attach, an outdoor
+     * grid step, a new game); the end of the frame's scripts and a load's first frame clear it (global_start) */
+    unsigned char cell_frame;
     unsigned char grid_set;int32_t grid_x,grid_y;   /* the player's outdoor grid centre (AW_MwvmPlayerGrid) */
     unsigned char marks[MAX_CODE];
 } vm_t;
@@ -566,6 +569,10 @@ static void end_instance(aw_mwvm_instance_t *in){
 void AW_MwvmBeginMap(void){
     int k;
     if(!ON)return;
+    /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: a map change is a cell change for this frame: a global script
+     * started before its scripts have run reads it too (global_start). A stopped global script's flag raised here is
+     * overwritten when it starts (a carried item's run, AW_MwvmPcAdd, still reads it as before). */
+    vm.cell_frame=1;
     for(k=0;k<vm.ninst;k++){
         aw_mwvm_instance_t *in=&vm.inst[k];
         if(!(in->flags&AWI_USED))continue;
@@ -593,6 +600,7 @@ int AW_MwvmCellStep(void){
         /* an attached object out of range now reads it at its first run in range anyway (AW_MwvmTick) */
         in->flags|=AWI_CELLCHANGED;in->flags&=~AWI_QUIET;n++;
     }
+    vm.cell_frame=1;   /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: a script started in this frame reads it too */
     vm.stats.cell_steps++;
     return n;
 }
@@ -734,17 +742,35 @@ static int global_instance(int script,int create){
     }
     k=new_instance();if(k<0)return -1;
     vm.high-=n;note_cells();
-    vm.inst[k].script=(uint16_t)script;vm.inst[k].flags=AWI_USED|AWI_GLOBAL|AWI_CELLCHANGED;
+    /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: made without CellChanged; its start sets it (global_start) */
+    vm.inst[k].script=(uint16_t)script;vm.inst[k].flags=AWI_USED|AWI_GLOBAL;
     vm.inst[k].locals=vm.high;vm.inst[k].last_run=vm.now;
     memset(&vm.cells[vm.high],0,n*sizeof(aw_mwcell_t));
     vm.global_instance[script]=(int16_t)k;
     return k;
 }
+/* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: a stopped or new global script starts (StartScript in a script or a
+ * dialogue answer, the console's, the start-up list, a new game's): it runs from this frame on, and its first run reads
+ * CellChanged 1 only when the player's cell changed in this frame. The original's CellChanged is the scene's one flag
+ * for the frame (OpenMW 0.51 mwscript/cellextensions.cpp:30-37 hasCellChanged), raised by a cell change with its event
+ * (mwworld/scene.cpp:699-700, 987-988) and cleared after the frame's local and global scripts (engine.cpp:280-289) and
+ * after a load (mwstate/statemanagerimp.cpp:650-652); StartScript only sets the script running (mwscript/
+ * miscextensions.cpp:144-162, globalscripts.cpp:128-154), and it runs in that frame's GlobalScripts::run
+ * (globalscripts.cpp:174-185) reading the frame's flag. A global's own flag here was set when it was made, and at every
+ * map change while it was stopped (AW_MwvmBeginMap), so the twelve cell-check scripts the masters start this way
+ * (TherdonCellCheck, MoveMehra, JeleenScript ...) moved, disabled or killed their person on the run after the answer.
+ * The flag is set from the frame's mark (vm.cell_frame) instead: a start in a door's or a step's frame reads 1 on its
+ * first run (in this frame's tick or, made during it, the next, as a run the budget defers), any other start 0. */
+static void global_start(aw_mwvm_instance_t *in){
+    in->flags|=AWI_RUNNING;
+    in->flags&=~(AWI_QUIET|AWI_CELLCHANGED);
+    if(vm.cell_frame)in->flags|=AWI_CELLCHANGED;
+}
 void AW_MwvmStartScript(int script){
     int k;
     if(!ON || script<0 || script>=vm.nscrp || !vm.runnable[script] || AW_MwvmScriptHeld(script))return;
     k=global_instance(script,1);
-    if(k>=0)vm.inst[k].flags|=AWI_RUNNING;
+    if(k>=0 && !(vm.inst[k].flags&AWI_RUNNING))global_start(&vm.inst[k]);
 }
 /* a new game begins (any opening): the scripts Main starts under CharGenState == 1 in the original (Startup and
  * VampireCheck), each once; a script that cannot run (hand-written, broken, out of range) is left out by StartScript */
@@ -754,6 +780,7 @@ int AW_MwvmNewGame(void){
     /* MWSCRIPT-CELLCHANGED-ON-LOAD-75: a new game enters its first cell with the change event (OpenMW
      * statemanagerimp.cpp startNewGame: changeToCell with changeEvent true), so the reset before it is not a load's */
     vm.load_unchanged=0;
+    vm.cell_frame=1;   /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: the scripts it starts read that change too */
     vm.grid_set=0;   /* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68: its first outdoor position sets the grid's centre */
     for(i=0;i<vm.nnewg;i++){
         s=(int)U16(vm.newg+2*i);
@@ -879,6 +906,7 @@ void AW_MwvmLocalsReset(void){
      * here, in the attach of the load's spawn and at each instance's first activation. The next tick clears it on
      * every instance; a new game takes the mark back (AW_MwvmNewGame). */
     vm.load_unchanged=1;
+    vm.cell_frame=0;   /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: nor does a script the import starts */
     /* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68: the loaded position sets the outdoor grid's centre again, without a step
      * (OpenMW's load sets mCurrentGridCenter to the saved cell in changeCellGrid, with no change event) */
     vm.grid_set=0;
@@ -936,7 +964,11 @@ int AW_MwvmPcAdd(uint32_t reference,int script,int slot){
     if((k=global_instance(script,1))<0)return 0;
     if(none && (vm.inst[k].flags&AWI_RUNNING))return 2;
     if(!none){vm.cells[vm.inst[k].locals+slot].i=1;vm.generation++;}
-    vm.inst[k].flags|=AWI_RUNNING|(none?AWI_CELLCHANGED:0);vm.inst[k].flags&=~AWI_QUIET;
+    /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: an item's run kept as it was (not a StartScript): CellChanged on
+     * its first run when it has no slot, or when it starts here (made, or stopped since a frame: the tick's first
+     * activation raised it on a global instance until then) */
+    vm.inst[k].flags|=AWI_RUNNING|((none || !(vm.inst[k].flags&AWI_ACTIVE))?AWI_CELLCHANGED:0);
+    vm.inst[k].flags&=~AWI_QUIET;
     return 2;
 }
 /* The last item of SCRIPT left the player's inventory: its carried instance stops (its values stay, as OpenMW keeps
@@ -979,7 +1011,9 @@ int AW_MwvmGlobalScriptSet(int script,int running){
     int k;
     if(!ON || script<0 || script>=vm.nscrp || !vm.runnable[script])return 0;
     if((k=global_instance(script,running))<0)return !running;    /* stopped and never made: nothing to keep */
-    if(running)vm.inst[k].flags|=AWI_RUNNING;else vm.inst[k].flags&=~AWI_RUNNING;
+    /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: a start as StartScript's (the console's, a save's import) */
+    if(!running)vm.inst[k].flags&=~AWI_RUNNING;
+    else if(!(vm.inst[k].flags&AWI_RUNNING))global_start(&vm.inst[k]);
     vm.inst[k].flags&=~AWI_QUIET;
     return 1;
 }
@@ -1078,7 +1112,9 @@ static int run(int k){
     /* CellChanged reads 1 on this run and 0 on the next: the next one runs too ("if ( CellChanged == 0 )" starts
      * the sound markers' loops), so CellChanged needs no VOLATILE. A load raises none (AW_MwvmTick,
      * MWSCRIPT-CELLCHANGED-ON-LOAD-75): a marker's loop starts on the first run after it. An outdoor grid step raises
-     * it on every running script (AW_MwvmCellStep, MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68). */
+     * it on every running script (AW_MwvmCellStep, MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68). A global script started by
+     * StartScript or a dialogue answer reads 1 on its first run only when the cell changed in its start's frame
+     * (global_start, MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76). */
     int cell_changed=(in->flags&AWI_CELLCHANGED)!=0;
     int tr=trace.ref && in->reference==trace.ref;   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: its runs traced */
     float elapsed=vm.now-in->last_run;
@@ -1216,7 +1252,7 @@ static int run(int k){
         case AWM_STARTSCRIPT:{
             int sk=(int)U16(pc),gk=vm.runnable[sk]?global_instance(sk,1):-1;pc+=2;
             in=&vm.inst[k];
-            if(gk>=0 && !(vm.inst[gk].flags&AWI_RUNNING)){vm.inst[gk].flags|=AWI_RUNNING;changed=1;vm.generation++;}
+            if(gk>=0 && !(vm.inst[gk].flags&AWI_RUNNING)){global_start(&vm.inst[gk]);changed=1;vm.generation++;}
             acted=1;break;}
         case AWM_STOPSCRIPT:{
             int gk=global_instance((int)U16(pc),0);pc+=2;
@@ -1347,6 +1383,7 @@ void AW_MwvmTick(float dt,const float player[3]){
          * flag after the frame's scripts, and a load never sets it). An instance out of range now drops ACTIVE below
          * and reads 1 when the player comes near, as an object a cell change brings in does. */
         vm.load_unchanged=0;
+        vm.cell_frame=0;   /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: a script started in it reads 0 too */
         for(i=0;i<n;i++)
             if(vm.inst[i].flags&AWI_USED){vm.inst[i].flags&=~AWI_CELLCHANGED;vm.inst[i].flags|=AWI_ACTIVE;}
     }
@@ -1354,7 +1391,13 @@ void AW_MwvmTick(float dt,const float player[3]){
         int k=(start+i)%n;aw_mwvm_instance_t *in=&vm.inst[k];int flags;
         if(!(in->flags&AWI_USED))continue;
         if(!active(in,player)){in->flags&=~AWI_ACTIVE;vm.stats.skipped_far++;trace_skip(in,"not active");continue;}
-        if(!(in->flags&AWI_ACTIVE)){in->flags|=AWI_ACTIVE|AWI_CELLCHANGED;in->flags&=~AWI_QUIET;}
+        /* an object coming into range reads CellChanged 1, as one a cell change brings in; a global script's start is
+         * not a cell change: its flag was set by its start (global_start, MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76;
+         * a carried item's run, AW_MwvmPcAdd) */
+        if(!(in->flags&AWI_ACTIVE)){
+            in->flags|=AWI_ACTIVE;in->flags&=~AWI_QUIET;
+            if(!(in->flags&AWI_GLOBAL))in->flags|=AWI_CELLCHANGED;
+        }
         flags=(int)U16(vm.scrp+16*in->script+4);
         if(!(flags&AWS_VOLATILE) && (in->flags&AWI_QUIET) && in->generation==vm.generation &&
            !(in->flags&AWI_CELLCHANGED)){vm.stats.skipped_quiet++;trace_skip(in,"quiet");continue;}
@@ -1363,6 +1406,9 @@ void AW_MwvmTick(float dt,const float player[3]){
         used+=run(k);vm.stats.runs++;
     }
     vm.cursor=next>=0?next:start+1;
+    /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: the frame's scripts have run: its cell change is over for a script
+     * started from now on (OpenMW 0.51 engine.cpp:289 markCellAsUnchanged after the local and global scripts) */
+    vm.cell_frame=0;
     vm.stats.ops+=used;
     if((unsigned long)used>vm.stats.max_ops_frame)vm.stats.max_ops_frame=used;
     if(aw_mwvm_clock)vm.stats.tick_time+=aw_mwvm_clock()-t0;   /* MWSCRIPT-TICK-SHARE-66: the interpreter with its calls */

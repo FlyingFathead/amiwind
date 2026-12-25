@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026 18:37 UTC, in v0.0.68-dev11, a report |
-| Status reason | Not seen or checked since v0.0.68-dev11 (7 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev11 (8 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
 | Filed | By the maintainer, on 29 October 2026, time not recorded, in v0.0.55 |
 | Closed | Not closed |
 | Where | the build volume's shared cache; tools/build_gc.py exists but nothing runs it |
@@ -143,6 +143,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - MINIWIND-EXTERIOR-DIRECT-START-CELL-57 (no report page): An exterior MiniWind direct start at cell 0,-7 (the Ascadian Isles creatures recipe) fails in the image step: no map of the build holds the point
 - PREFLIGHT-GUARD-UNSTAMPED-NPCS-48 (no report page): The payload preflight guard count refused census.bsp: its three NPCs get their source identity later in the image step
 - [QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76](QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76.md): The main quest verdict fails the opening's ring stage although the ring is given
+- [REGISTER-STALE-COUNT-UNDATED-NOTES-76](REGISTER-STALE-COUNT-UNDATED-NOTES-76.md): The stale count leaves out releases whose notes carry no date
 - [RELEASE-FINAL-LINE-STALE-RC-48](RELEASE-FINAL-LINE-STALE-RC-48.md): The v0.0.48 final line was cut from an older rc1 head than the image: it lacked the two layout fixes the shipped image was built with
 - [RELEASE-GUARD-NO-FROMSCRATCH-RULE-54](RELEASE-GUARD-NO-FROMSCRATCH-RULE-54.md): No release guard rule requires a from-scratch build: v0.0.52 and v0.0.53 shipped without one
 - [RELEASE-PREVIOUS-FIXES-MISSING-33](RELEASE-PREVIOUS-FIXES-MISSING-33.md): The next release line did not contain the previous release's last fixes, and no gate checked it

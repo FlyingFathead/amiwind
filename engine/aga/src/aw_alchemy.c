@@ -44,6 +44,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_alchemy.h"
 #include "aw_inventory.h"
 #include "aw_actorstate.h"
@@ -393,6 +394,11 @@ static int add(int index){
     }
     if(free_slot<0)return 0;
     win->slot[free_slot]=win->list[index].row;win->message[0]=0;
+    /* ALCHEMY-INGREDIENT-ADD-NO-SOUND-76 (SFX-ALL-MAPPED-73): an ingredient put into a slot sounds as the original's,
+     * its up sound (OpenMW 0.53 apps/openmw/mwgui/alchemywindow.cpp onSelectedItem 401-408: once the ingredient is
+     * taken, the item's getUpSoundId, "Item Ingredient Up" for every ingredient, mwclass/ingredient.cpp), through the
+     * windows' sound player (aw_inventory.h aw_worldui_sound); one refused (one of each, no free slot) stays silent */
+    if(aw_worldui_sound)(void)aw_worldui_sound("Item Ingredient Up");
     update();return 1;
 }
 static int take_out(int slot){
@@ -890,6 +896,7 @@ static void consume_command(void){
     after=AW_StateGet(&aw_state,AW_ITEM,it.id);stats_line(now,sizeof(now));
     if(r!=1){Con_Printf("dbg consume: REFUSED: %s (%s) cannot be used now (the window says: Cannot use this item now); "
                         "carried %d -> %d\n",it.name,it.id,before,after);return;}
+    AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark: an item used up by command */
     Con_Printf("dbg consume: %s %s (%s): carried %d -> %d; before: %s; after: %s\n",
                it.alchemy_kind==AW_ALCHEMY_POTION?"drank":"ate",it.name,it.id,before,after,was,now);
     /* CONSUME-SHORTCUT-INCONSISTENT-75: the window's Use without the window, or what opening it asks: the consume

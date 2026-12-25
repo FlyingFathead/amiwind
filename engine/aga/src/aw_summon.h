@@ -22,6 +22,9 @@
  *    back to 0 when its last fight ends. A shot is never friendly (npc.cpp 692).
  * Not as OpenMW: a summon already in a fight keeps its foe until that fight ends (OpenMW adds a fight and turns to the
  * nearest of them, aisequence.cpp 278-339).
+ * The same friendly hits on the player's own followers and escorts (GUARDS-FIGHT-EACH-OTHER-65, AW_SummonFollowerHit):
+ * friendlyHit 789-792 asks getActorsSidingWith(player) (actors.cpp 2175: a package that sides with its target, an
+ * AiFollow or AiEscort, aifollow.hpp 61 and aiescort.hpp 41), never a guard's AiPursue (aipackage.hpp 41: false).
  * aw_summon_rules.c: the rules alone, no engine dependencies (host-tested, tests/aga_summon_test.c); the engine:
  * aw_mwhost.c summons (summon_hit_attempt, summons_fight, summon_friendly_blow) and the hit attempts aw_combat.c
  * reports (aw_combat_hit_attempt). */
@@ -59,5 +62,22 @@ int AW_SummonHitKept(int owner_is_player,int owner_alive,int owner_fights,int ow
 /* combat.cpp 783-804: the player's melee blow or harmful spell on his own summon; SUMMON_FIGHTS: it is in a fight now;
  * HITS: its count of friendly hits, raised here. 1: a friendly hit (no fight with the player); 0: it turns on him */
 int AW_SummonFriendlyHit(int summon_fights,unsigned char *hits);
+/* GUARDS-FIGHT-EACH-OTHER-65: the player's friendly hits on his own followers and escorts, each follower's own count
+ * (OpenMW creaturestats.cpp 282-295: the count is the actor's), kept for AW_SUMMON_FOLLOWERS_KEPT followers at once.
+ * Not saved (creaturestats.cpp 524 leaves it out of the save state): emptied at a load and at New Game. REF the
+ * follower's reference (never 0), NUM the edict it was when it was last struck (the engine's, unread here), HITS its
+ * count, FOUGHT whether it was in a fight at the last look (AW_SummonFollowerLook). */
+#define AW_SUMMON_FOLLOWERS_KEPT 8
+typedef struct {unsigned long ref;short num;unsigned char hits,fought;} aw_summon_follower_t;
+/* combat.cpp 783-804 for the player's melee blow or harmful spell on his follower REF (edict NUM); FIGHTS: it is in a
+ * fight now (every hit friendly, none counted: 795-796). Its row of KEPT (N rows) is found or taken (a free one, else
+ * the one with the fewest hits, which starts again at 0) and its count raised (AW_SummonFriendlyHit); *COUNT (when
+ * given) the count after it. 1: a friendly hit (no fight with the player, no assault); 0: it turns on him (the fourth,
+ * 797-799), or no row could be had (REF 0, no table) */
+int AW_SummonFollowerHit(aw_summon_follower_t *kept,int n,unsigned long ref,int num,int fights,int *count);
+/* a kept ROW as its follower is now (FIGHTS: in a fight): the count back to 0 once a fight seen at an earlier look has
+ * ended (aisequence.cpp 83-90 onPackageRemoved: the last combat package gone; 258-262 resetFriendlyHits), the row free
+ * again once it keeps no count and no fight */
+void AW_SummonFollowerLook(aw_summon_follower_t *row,int fights);
 
 #endif

@@ -21,6 +21,7 @@ dbg logtofile r25-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map ri7f818982ea
 assert journal A2_2_6thHouse = 50
 assert journal A2_3_CorprusCure = 25

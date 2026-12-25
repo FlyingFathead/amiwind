@@ -61,6 +61,7 @@
 #include <string.h>
 #include <math.h>
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_gym.h"
 #include "aw_save.h"
 #include "aw_character.h"
@@ -2071,6 +2072,8 @@ static void enter(void){
      log_event("enter",d);}
     state_row("enter");log_flush();
     Con_Printf("Gym: entering the stats gym from %s (the same character: every gain counts).\n",back_map);
+    /* SAVE-ANCESTRY-75: the debug-use mark (kept apart from the snapshot, which the visit restores) */
+    AW_DebugUse(AW_DEBUG_USE_GYM);
     Cbuf_InsertText("map " AW_GYM_MAP "\n");
 }
 static void leave(void){

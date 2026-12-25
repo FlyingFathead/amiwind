@@ -1875,6 +1875,11 @@ class DiagnosticOutputTests(unittest.TestCase):
             'tools/playtest_folder.py': 'the Toolkit Playtest page (not a builder stage) shows the game log of its own '
                                         'playtest to a person, read-only (TOOLKIT-PLAYTEST-LAUNCHER-75)',
             'tools/monitor_read.py': 'the Toolkit Monitor reader (not a builder stage) shows logs to a person, read-only',
+            'tools/chim_visibility_forecast.py': 'the start-up plan\'s forecast of the CHIM visibility units (in the '
+                                                 'builder before the first stage, not a stage) reads the unit lines '
+                                                 'of the chim log of an EARLIER run for their cost when that run has '
+                                                 'no timing record; never a stage input or output '
+                                                 '(BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76)',
             'tools/resource_plan.py': 'the resource plan (in the builder before the first stage, not a stage) reads '
                                       'the stair gate worker line in the log of an EARLIER run for its memory model; '
                                       'never a stage input or output',

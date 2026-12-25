@@ -1,0 +1,47 @@
+{
+ "format": "amiwind-window-detail-1",
+ "about": "Facade windows drawn as low-poly models instead of the flat panel of config/surface-flattening.json, in the CHIM areas named here (tools/window_detail.py, SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76). Each window takes the first rung of its ladder whose mesh passes the acceptance check; the last rung is the original's own triangles with planar merge only; a window no rung passes stops the build. Areas not named here keep the flat panel. Adding an area id rebuilds only that area's window meshes and its frames.",
+ "areas": ["seyda"],
+ "acceptance": {
+  "note": "Measured on the faces the mesh unit writes, in source units (4 per runtime unit), against the original's drawn triangles: outer measures per axis kept (and never larger), every part present with its own outer measures, each part's surface facing out of the wall and facing each side kept, the Hausdorff distance, no opening added or closed, no seam or rim torn. Recommended lines, for approval: the chosen rung moves no point of the surface more than 1.5 source units (0.375 runtime units), loses at most 2 % of a part's front or side surface and at most 1 % of a width, depth or height.",
+  "outer_min": 0.99,
+  "part_outer_min": 0.99,
+  "front_min": 0.98,
+  "sides_min": 0.98,
+  "hausdorff_max": 1.5
+ },
+ "models": {
+  "meshes/x/ex_nord_win_01.nif": {
+   "facing": {"axis": 1, "sign": -1},
+   "ladder": [
+    {"method": "meshopt+merge", "ratio": 0.1, "meshopt_error_share": 0.01},
+    {"method": "merge"}
+   ],
+   "measured": {
+    "what": "the Nord window (161 triangles: stone surround 135, shutter 2, metal strips 12, hinges 12; 75.17 x 37.23 x 96.46 source units), v0.0.76-dev2 data, 2026-12-24",
+    "flat panel": {"faces": 1, "note": "the exterior rule before: one baked face on the wall, no depth"},
+    "merge": {"faces": 140, "triangles": 161, "hausdorff": 0.05},
+    "meshopt+merge e0.01": {"faces": 132, "triangles": 151, "outer_min": 0.9964, "stone_front": 0.991, "stone_sides": 0.99, "hausdorff": 1.35},
+    "meshopt+merge e0.015": {"faces": 117, "triangles": 135, "stone_front": 0.985, "hausdorff": 1.96, "rejected": "Hausdorff over 1.5"},
+    "meshopt+merge e0.02": {"faces": 115, "triangles": 133, "stone_front": 0.978, "hausdorff": 2.38, "rejected": "front surface and Hausdorff"},
+    "meshopt+merge e0.05": {"faces": 104, "triangles": 123, "stone_front": 0.944, "hausdorff": 5.25, "rejected": "front surface and Hausdorff"}
+   }
+  },
+  "meshes/x/ex_nord_win_02.nif": {
+   "facing": {"axis": 1, "sign": -1},
+   "ladder": [
+    {"method": "meshopt+merge", "ratio": 0.1, "meshopt_error_share": 0.01},
+    {"method": "merge"}
+   ],
+   "measured": {
+    "what": "the Nord window, second form (142 triangles: stone surround 116, shutter 2, metal strips 12, hinges 12; 78.57 x 37.23 x 93.17 source units), v0.0.76-dev2 data, 2026-12-24",
+    "flat panel": {"faces": 1, "note": "the exterior rule before: one baked face on the wall, no depth"},
+    "merge": {"faces": 119, "triangles": 142, "hausdorff": 0.05},
+    "meshopt+merge e0.01": {"faces": 114, "triangles": 136, "outer_min": 1.0, "stone_front": 0.989, "stone_sides": 0.992, "hausdorff": 1.34},
+    "meshopt+merge e0.015": {"faces": 99, "triangles": 120, "stone_front": 0.972, "hausdorff": 1.68, "rejected": "front surface and Hausdorff"},
+    "meshopt+merge e0.02": {"faces": 91, "triangles": 112, "stone_front": 0.962, "hausdorff": 2.33, "rejected": "front surface and Hausdorff"},
+    "meshopt+merge e0.05": {"faces": 88, "triangles": 110, "stone_front": 0.917, "hausdorff": 4.29, "rejected": "front surface and Hausdorff"}
+   }
+  }
+ }
+}

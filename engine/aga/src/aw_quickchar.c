@@ -10,6 +10,7 @@
  * Resident cost: the state below (under 64 bytes) and the name buffer.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_story.h"
 #include "aw_character.h"
 #include "aw_quickchar.h"
@@ -171,6 +172,7 @@ static void quickchar_command(void){
      * silently and leave the old box on screen (CHARGEN-BIRTHSIGN-REVIEW-58: the birthsign step showed the class
      * page's confirm box) */
     if(active)finish(0);
+    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     if(!AW_QuickCharOpen(wanted|AW_QC_VOICE,on_debug_done) && key_dest==key_game && !sv.active)Cbuf_AddText("aw_main_menu\n");
 }
 /* aw_quickchar_set FIELD VALUE [N]: a fully specified character without menus, for
@@ -194,6 +196,7 @@ static void set_command(void){
     if(!AW_CharacterSet(&aw_character,Cmd_Argv(1),Cmd_Argv(2),Cmd_Argc()==4?Cmd_Argv(3):NULL)){
         Con_Printf("Not set: %s %s (unknown field, name or value).\n",Cmd_Argv(1),Cmd_Argv(2));return;
     }
+    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     scripted=1;
     if(sv.active && svs.maxclients==1 && svs.clients && (p=svs.clients[0].edict))p->v.health=aw_character.current[0];
 }
@@ -261,6 +264,7 @@ static void race_command(void){
     }
     /* Validate appearance with the existing builder, but preserve the test
      * character's level, stats and current vitals instead of rebuilding them. */
+    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     aw_character.race=trial.race;aw_character.head=trial.head;aw_character.hair=trial.hair;
     p->v.view_ofs[2]=AW_CharacterEyeHeight()+p->v.mins[2];
     IN_AWClearButtons();
@@ -330,6 +334,7 @@ static void swap_command(void){
         return;
     }
     /* the appearance from the trial (a valid head and hair); the stats, class and level as they were */
+    AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     aw_character.race=trial.race;aw_character.female=trial.female;aw_character.head=trial.head;aw_character.hair=trial.hair;
     p->v.view_ofs[2]=AW_CharacterEyeHeight()+p->v.mins[2];
     IN_AWClearButtons();

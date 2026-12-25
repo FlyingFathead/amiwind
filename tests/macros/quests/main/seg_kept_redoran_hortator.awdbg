@@ -40,6 +40,7 @@ assert journal B5_ArobarHort = 50
 assert journal B5_VenimHort = 50
 assert journal B5_RedoranHort = 70
 assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 0
 assert item caius_ring = 1
 assert item bk_notetoamaya = 1
 assert item key_ministry_ext = 1
@@ -56,6 +57,7 @@ assert item key_venimmanor = 1
 assert item hortatorring = 1
 assert item bk_saryoni_note = 1
 assert item bk_nerevarinenotice = 1
+assert item sc_ondusisunhinging = 0
 assert bounty = 0
 dbg quest B5_RedoranHort
 waitfor line "(B5_RedoranHort): stage 70 now, finished" timeout 10

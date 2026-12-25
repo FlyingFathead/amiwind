@@ -16,14 +16,22 @@ kept (RUN/saves, tools/engine_smoke.py --saves-out) it writes RUN/saves/ANCESTRY
                  own rules: a teleport, a given item, god mode, a gym visit...), with its step text
     lane         honest or assisted (dbg lane, read from the goto and interact lines)
     gym          the two cheap witnesses of the gym: a dbg gym step in the run, and an aw_gym_ item id in a kept save
-    uninterrupted true only when this run is a played pass with no intervention and no gym witness AND its start is a
-                 new game or an earlier record that is itself uninterrupted (checked by its SHA-256); else false with
-                 the rung where the chain was broken, or null ("ancestry unknown") when the start has no record or a
-                 record that does not match
+    marks        the debug-use mark of every kept save (the second witness, below): clean, marked (its kinds by
+                 name), unknown (a save of a build that keeps no mark, or a game loaded from one) or unreadable
+    uninterrupted true only when this run is a played pass with no intervention, no gym witness and no kept save
+                 carrying a debug-use mark AND its start is a new game or an earlier record that is itself
+                 uninterrupted (checked by its SHA-256); else false with the rung where the chain was broken, or null
+                 ("ancestry unknown") when the start has no record or a record that does not match
 
-The record is the primary witness: what a save went through is read from the run logs of the chain, never from the
-save alone (a gym item can be sold, a teleport leaves nothing in the file). The aw_gym_ item check is an extra,
-never proof.
+The record is the primary witness: what a save went through is read from the run logs of the chain. The save's own
+witnesses are extras, never proof of a clean history. The aw_gym_ item check reads ids in the bytes (a gym item can be
+sold). The debug-use mark (engine/aga/src/aw_debuguse.h, docs/SAVEGAME_PLAN.md "The debug-use mark") is kept by the
+engine itself: one bit per kind of debug command that stood in for play, set where the command takes effect and carried
+by every later save; New Game starts it clean and the game never clears it. It is the label's two last bytes (file
+bytes 98 and 99, u16 little-endian): bit 15 kept (a build that keeps the mark wrote it), bit 14 unknown before (the game
+was loaded from a save that kept none), bits 0 to 13 the kinds (DEBUG_USE_BITS). A set kind interrupts the chain at
+that rung even when the run's lines show nothing (a command typed before the run, or in an earlier session of that
+save); a save without the mark reads as unknown, never as clean.
 
     save_ancestry.py write RUN --entry NAME [--start-saves DIR | --new-game] [--ladder LINE] [--commit SHA]
                      [--repo ROOT] [--out FILE]
@@ -31,7 +39,10 @@ never proof.
                                                     2 unknown
     save_ancestry.py chart RECORD ...               rungs passed in play, and the longest uninterrupted played chain
                                                     from a new game
-    save_ancestry.py inspect SAVE ...               the kept save's own witnesses (the aw_gym_ item ids in its bytes)
+    save_ancestry.py inspect SAVE ...               the kept save's own witnesses: its debug-use mark by name and
+                                                    family, and the aw_gym_ item ids in its bytes; exit 0 every save
+                                                    clean, 1 a witness found, 2 none found but a mark unknown or a file
+                                                    unreadable
 
 Every command prints one result line ("ANCESTRY ..."). Standard library only; the run's lines are read with the
 macro checker's and the ladder's own rules (tools/macro_library.py, tools/quest_ladder.py).
@@ -41,7 +52,9 @@ import hashlib
 import json
 import os
 import re
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 SCHEMA = 'aw-save-ancestry 1'
@@ -51,6 +64,80 @@ GYM_ITEM = re.compile(rb'aw_gym_[a-z0-9_]{1,60}')                     # engine/a
 GYM_STEP = re.compile(r'^(dbg gym|aw_gym)\b(?!\s+(status|kits|list|help|log\b.*)\s*$)', re.I)
 NEW_GAME_STEP = re.compile(r'^(dbg completegamerestart|aw_complete_game_restart)\b', re.I)
 NEW_GAME_LINE = 'new game started ('                                    # aw_complete_game_restart's last line
+# the debug-use mark (engine/aga/src/aw_save_codec.c: AWS4 header 12 bytes, sequence 4, profile 4, content 32, place 16,
+# then the 32-byte label; the mark is its bytes 30 and 31)
+LABEL_AT, LABEL_BYTES = 68, 32
+MARK_AT = LABEL_AT + 30
+DEBUG_USE_KEPT, DEBUG_USE_UNKNOWN, DEBUG_USE_KINDS = 0x8000, 0x4000, 0x3fff
+# bit: (name, the commands that set it), as engine/aga/src/aw_debuguse.c names[] and families[] hold them
+DEBUG_USE_BITS = (
+    ('gym visit', 'dbg gym and its stations'),
+    ('teleport', 'dbg tp, tp id, tp map, tp menu, door roulette, door go, scene, tpscene, recall, unstuck, recover, '
+                 'reset location, view, shroompicker, the galleries and test rooms, cam recall, facetrack, aw hors, '
+                 'aw nerevarine; coc, coe; Position, PositionCell and SetPos on the player'),
+    ('items given', 'dbg give, additem, inventory grant, gear, weapon, torch, soulgem, consume, condition, cycleitems '
+                    'here, cast spell grant and make, aw nerevarine; AddItem, RemoveItem, Equip, Drop, AddSpell, '
+                    'RemoveSpell, the soul gem functions'),
+    ('god mode', 'dbg god, godmode, tp id ... god, tgm, god'),
+    ('no-clip', 'dbg noclip, noclip, tcl, fly'),
+    ('stats set', 'dbg setattr, levelup use, raise and book, setlevel, maxstats, restorestats, superspeed, noburden, '
+                  'werewolf, quickchar, race, set race, characterchange, aw hors, aw nerevarine; Set, Mod and '
+                  'ModCurrent of the player\'s stats; BecomeWerewolf on the player'),
+    ('quest set', 'dbg quest, quests, mwscript result, mwscript call journal, setglobal, raiserank and the faction and '
+                  'standing calls, aw hors, aw nerevarine; Journal, SetJournalIndex, AddTopic'),
+    ('world changed', 'dbg kill, despawn, spawn, creatures off, combat calm, door lock and unlock, doorlocks off, '
+                      'weather, worldbounds off, companion, pickcompanion, companiontest, dbattack, levitate, cast '
+                      'now, cast strike, mwscript off and its calls that set (disposition, setlocal, startscript, '
+                      'stopscript, placeatpc, controls, forcegreeting, aifollow, summon); Enable, Disable, '
+                      'the AI packages, PlaceAtPC, PlaceAtMe, PlaceItem, Position, SetPos, SetAngle and the stats of '
+                      'another, '
+                      'ChangeWeather, ModRegion, StartScript, StopScript, Cast, ExplodeSpell, RemoveSpellEffects, Lock, '
+                      'Unlock, Activate, StartCombat, StopCombat and the other functions that set'),
+    ('time set', 'dbg time, set time, settime, timeofday, 24hrcycle, daynight off, cam recall'),
+    ('vanish', 'dbg vanish, tp id ... vanish'),
+)
+
+
+def debug_mark(path):
+    """The debug-use mark of the save file PATH: {state, word, kinds, unknown_before, why}. STATE is clean (kept, no
+    kind, no unknown bit), marked (a kind set: KINDS their names), unknown (no kept mark: an older form or a build that
+    keeps none; or kept with only the unknown bit: loaded from such a save, nothing set since) or unreadable (not a
+    save whose size and checksum hold). Never clean without the kept bit."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError as e:
+        return {'state': 'unreadable', 'word': None, 'kinds': [], 'unknown_before': None, 'why': str(e)}
+
+    def out(state, word, why, kinds=(), before=None):
+        return {'state': state, 'word': None if word is None else '0x%04x' % word, 'kinds': list(kinds),
+                'unknown_before': before, 'why': why}
+    if len(data) < LABEL_AT + LABEL_BYTES or data[:3] != b'AWS' or data[3:4] not in (b'1', b'2', b'3', b'4'):
+        return out('unreadable', None, 'not a save (%d bytes, no AWS1 to AWS4 header)' % len(data))
+    size, crc = struct.unpack_from('<II', data, 4)
+    if size != len(data):
+        return out('unreadable', None, 'its size field %d is not its size %d' % (size, len(data)))
+    if crc != zlib.crc32(data[12:]) & 0xffffffff:
+        return out('unreadable', None, 'its checksum does not match its bytes (damaged)')
+    if data[3:4] != b'4':
+        return out('unknown', None, 'an AWS%s save: an older form that keeps no debug-use mark' % data[3:4].decode())
+    word = data[MARK_AT] | data[MARK_AT + 1] << 8
+    if not word & DEBUG_USE_KEPT or 0 not in data[LABEL_AT:MARK_AT]:
+        return out('unknown', word, 'a save of a build that keeps no debug-use mark')
+    kinds = [DEBUG_USE_BITS[b][0] if b < len(DEBUG_USE_BITS) else 'kind %d' % b
+             for b in range(14) if word & (1 << b)]
+    before = bool(word & DEBUG_USE_UNKNOWN)
+    if kinds:
+        return out('marked', word, ', '.join(kinds) + ('; before that unknown (loaded from a save that kept no mark)'
+                                                       if before else ''), kinds, before)
+    if before:
+        return out('unknown', word, 'none since a load of a save that kept no mark; before that unknown', (), True)
+    return out('clean', word, 'clean: no debug command that stands in for play since its new game', (), False)
+
+
+def mark_line(mark):
+    """One line of a save's debug-use mark for a person."""
+    word = (' %s' % mark['word']) if mark['word'] else ''
+    return 'debug-use mark %s%s: %s' % (mark['state'].upper(), word, mark['why'])
 
 
 def sha256_file(path):
@@ -221,6 +308,11 @@ def own_problems(record):
         own.append('it went to the gym (%s)' % record['gym']['steps'][0]['step'])
     if record['gym']['items']:
         own.append('a kept save holds gym items (%s)' % ', '.join(record['gym']['items'][:4]))
+    marked = [m for m in record.get('marks') or () if m.get('state') == 'marked']
+    if marked:
+        own.append('%d kept save%s carr%s the debug-use mark (%s: %s)' % (
+            len(marked), '' if len(marked) == 1 else 's', 'ies' if len(marked) == 1 else 'y', marked[0]['path'],
+            ', '.join(dict.fromkeys(k for m in marked for k in m['kinds']))))
     return own
 
 
@@ -266,6 +358,7 @@ def write(run, entry, start_saves=None, new_game=False, ladder=None, commit=None
     saves_dir = Path(out).parent if out else run / 'saves'
     saves = saves_listing(saves_dir)
     items = sorted({i for s in saves if s['path'].endswith('.aws') for i in gym_items(saves_dir / s['path'])})
+    marks = [dict(path=s['path'], **debug_mark(saves_dir / s['path'])) for s in saves if s['path'].endswith('.aws')]
     record = {
         'schema': SCHEMA,
         'run': {'folder': str(run), 'entry': entry, 'macro': macro_file, 'macro_sha256': macro_sha,
@@ -279,6 +372,7 @@ def write(run, entry, start_saves=None, new_game=False, ladder=None, commit=None
         'interventions': interventions(steps),
         'lane': lane_of(lines),
         'gym': {'steps': [{'line': n, 'step': t[:200]} for n, t in steps if GYM_STEP.match(t)], 'items': items},
+        'marks': marks,
     }
     record['uninterrupted'], record['why'] = judge(record)
     target = Path(out) if out else run / 'saves' / RECORD
@@ -368,10 +462,13 @@ def check(path):
             lines.append('  ? %s: %s' % (p, problem))
             continue
         own = own_problems(rec)
-        lines.append('  %s %s (%s, build %s, start %s)%s%s' % (
+        states = [m.get('state') for m in rec.get('marks') or ()]
+        marks = ', '.join('%d %s' % (states.count(s), s) for s in ('clean', 'marked', 'unknown', 'unreadable')
+                          if s in states)
+        lines.append('  %s %s (%s, build %s, start %s%s)%s%s' % (
             'played' if not own else 'not played', rec['run']['entry'], rec['result'], rec['run']['build'],
-            (rec.get('start') or {}).get('kind', 'unknown'), (': ' + '; '.join(own)) if own else '',
-            (' [%s]' % problem) if problem else ''))
+            (rec.get('start') or {}).get('kind', 'unknown'), ('; debug-use marks: ' + marks) if marks else '',
+            (': ' + '; '.join(own)) if own else '', (' [%s]' % problem) if problem else ''))
     return {True: 0, False: 1, None: 2}[state], lines
 
 
@@ -434,14 +531,24 @@ def main(argv=None):
               '%d run%s%s' % (passed, len(a.records), '' if len(a.records) == 1 else 's', longest,
                               '' if longest == 1 else 's', (' (%s)' % ' > '.join(names)) if names else ''))
         return 0
-    found = 0
+    found, states = 0, []
     for p in a.saves:
-        items = gym_items(p)
+        items, mark = gym_items(p), debug_mark(p)
         found += bool(items)
-        print('%s: %s' % (p, ('gym items %s' % ', '.join(items)) if items else 'no gym item id in its bytes'))
-    print('ANCESTRY INSPECT: %d of %d save%s hold gym item ids (an extra witness only: a save without them may still '
-          'have been to the gym)' % (found, len(a.saves), '' if len(a.saves) == 1 else 's'))
-    return 1 if found else 0
+        states.append(mark['state'])
+        print('%s: %s; %s' % (p, mark_line(mark), ('gym items %s' % ', '.join(items)) if items else
+                              'no gym item id in its bytes'))
+        for name in mark['kinds']:
+            fam = [f for n, f in DEBUG_USE_BITS if n == name]
+            print('  %s: %s' % (name, fam[0] if fam else 'a kind this tool has no name for'))
+    n = len(a.saves)
+    print('ANCESTRY INSPECT: %d of %d save%s carry the debug-use mark, %d clean, %d unknown, %d unreadable; %d hold gym '
+          'item ids (extra witnesses only: the run\'s record is the primary one)' % (
+              states.count('marked'), n, '' if n == 1 else 's', states.count('clean'), states.count('unknown'),
+              states.count('unreadable'), found))
+    if found or 'marked' in states:
+        return 1
+    return 2 if any(s != 'clean' for s in states) else 0
 
 
 if __name__ == '__main__':

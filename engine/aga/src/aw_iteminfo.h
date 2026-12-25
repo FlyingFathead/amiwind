@@ -43,7 +43,17 @@
  * bytes, in it: about 2.4 KB), the text (its properties and a book's text, at most AW_ITEMINFO_TEXT_MAX bytes) and 6
  * bytes a wrapped line, all freed on close; one read of books.awb when a book's box opens, one picture read (a carried
  * item's from the area load's cache) and one open of gfx/effects.awe for an enchanted item's icons; per frame only the
- * lines in view, their icons and the one picture are drawn. */
+ * lines in view, their icons and the one picture are drawn.
+ * THE TIP (INVENTORY-HOVER-NO-ITEM-INFO-73, INVENTORY-ITEM-INFO-STYLE2-66): the same box in the form of the original's
+ * tooltip, shown while the pointer rests on an inventory row (aw_worldui.c, inventory style 2): the caption and the
+ * same lines with the effects' icons, no picture and no written text (OpenMW 0.53 mwgui/tooltips.cpp 194-201: an
+ * item list's tooltip is getToolTipViaPtr(count, false), without its image; mwclass/book.cpp: no text), no buttons,
+ * no scroll bar: lines past the screen's height are left out and counted. As wide as its widest line or caption, at
+ * most AW_ITEMINFO_TIP_W; placed at the pointer as OpenMW's ToolTips::position (tooltips.cpp 322-337): under the
+ * pointer by the pointer's height, moved left by the pointer's share of the screen width times its own width, held
+ * inside the screen's right edge, and above the pointer when it would leave the bottom. Budget: nothing resident; while
+ * shown, the box as above (its picture's 1,024 bytes unused) and the text (512 bytes and the effect lines), freed when
+ * the pointer leaves the row. */
 #ifndef AW_ITEMINFO_HEADER
 #define AW_ITEMINFO_HEADER
 #include "aw_inventory.h"
@@ -69,6 +79,15 @@
 #define AW_ITEMINFO_FX_ROW 13        /* an effect's first row: the icon and a pixel (aw_spelllist.h AW_SL_EFFECT_H) */
 #define AW_ITEMINFO_FX_TEXT 14       /* its text this far right of the icon's left edge (aw_spelllist.h AW_SL_ICON_W) */
 #define AW_ITEMINFO_FX_MORE 255      /* a wrapped line's mark: a further row of an effect's line, under its text */
+/* THE TIP: the screen it stands on, its widest (ours: 46 console letters a line; OpenMW's 300 pixels at its own
+ * resolution, tooltips.cpp 363), and the pointer's height it stands under (gfx/cursor.awc and the original's pointer
+ * read at 16 x 16, tools/prepare_ui.py CURSOR; OpenMW's 32 for its 32-pixel pointer, and 8 above it, both halved) */
+#define AW_ITEMINFO_SCREEN_W 320
+#define AW_ITEMINFO_SCREEN_H 200
+#define AW_ITEMINFO_TIP_W 200
+#define AW_ITEMINFO_TIP_TEXT 512     /* the tip's properties; the effect lines are added to it */
+#define AW_ITEMINFO_CURSOR 16
+#define AW_ITEMINFO_TIP_ABOVE 4
 
 /* What the box shows beyond the item's catalogue row, gathered by the window when it opens (aw_worldui.c) */
 typedef struct {
@@ -114,6 +133,8 @@ typedef struct {
     int effects;                 /* the effect icons' count */
     unsigned char effect_ok[AW_ITEMINFO_EFFECTS];
     unsigned char effect_icon[AW_ITEMINFO_EFFECTS][AW_ITEMINFO_FX_PIXELS];
+    int tip;                     /* 1: the tip (AW_ItemTipOpen): no picture, no buttons, no scroll bar, at the pointer */
+    int cut;                     /* the tip's wrapped lines left out: they did not fit the screen's height */
 } aw_iteminfo_t;
 enum {AW_ITEMINFO_KEEP,AW_ITEMINFO_CLOSE,AW_ITEMINFO_ACTION};
 /* Open the box for IT (X its extras, NULL none; ACTION the action button's word, NULL or "" for OK alone): the text
@@ -136,6 +157,11 @@ void AW_ItemInfoDraw(const aw_iteminfo_t *b,int mouse_x,int mouse_y);
 int AW_ItemInfoKey(aw_iteminfo_t *b,int key,int mouse_x,int mouse_y,int use_key,int info_key);
 /* The pointer moved to MOUSE_Y while the scroll bar is held */
 void AW_ItemInfoDrag(aw_iteminfo_t *b,int mouse_y);
+/* THE TIP (above): open it for IT (X its extras, NULL none; a picture or a written text in X is not shown), its size
+ * set and its place 0 0; NULL when there is no memory. AW_ItemTipPlace puts it at the pointer MOUSE_X MOUSE_Y; it is
+ * drawn by AW_ItemInfoDraw and freed by AW_ItemInfoClose. */
+aw_iteminfo_t *AW_ItemTipOpen(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x);
+void AW_ItemTipPlace(aw_iteminfo_t *b,int mouse_x,int mouse_y);
 
 /* The window's sources for the extras (aw_worldui.c defines them; NULL in the fixtures: none shown): the carried
  * copy's condition (aw_inventory.c), an enchantment's effect lines and the effect of each line into EFFECTS (MAX at

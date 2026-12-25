@@ -24,6 +24,7 @@
 #include "quakedef.h"
 #include "aw_vanish.h"
 #include "aw_reset.h"
+#include "aw_debuguse.h"
 
 extern void (*aw_hud_vanish_draw)(int view_bottom,int lift,int guard_w);   /* aw_ui.c */
 extern int (*aw_fxrow_vanish_reserve)(void);                                /* aw_fxrow.c */
@@ -77,6 +78,7 @@ static void leave(edict_t *p) {
 static void enter(void) {
     int *g=player_global(),ended;
     vanish_on=1;kept_player=g?*g:-1;
+    AW_DebugUse(AW_DEBUG_USE_VANISH);   /* SAVE-ANCESTRY-75: the debug-use mark */
     ended=AW_CombatVanishEnd();
     Con_Printf("vanish ON: no damage, flight through walls, no one sees, hears or attacks you; your blows, shots and "
                "spells harm and alert no one (not saved)");

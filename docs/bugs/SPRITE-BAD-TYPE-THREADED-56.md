@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 08:22 UTC, in v0.0.72-dev8, a report |
-| Status reason | Not seen or checked since v0.0.72-dev8 (3 releases); the last look: a sighting, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev8 (4 releases); the last look: a sighting, 8 December 2026. |
 | Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
 | Closed | Not closed |
 | Where | Amiberry 8.5.0 on a Raspberry Pi 4 with cpu_threaded=true; dbg aw hors 0, Seyda Neen |

@@ -18,14 +18,14 @@ from test_quest_ladder import (ARYON, AZURA, BEHIND, BRIBES_PAID, DAYNALI_REF, D
                                LOWER_TOWER, NELOTH, THERANA, TELVANNI_HORT, outdoors,
                                MERCHANT_GOLD, PLACES, RIDES, ROOMS, ROOT, SEDYNI_REF, STRIDER_ROWS, TITLES, TONAS_REF,
                                TOWER_DOOR,
-                               TOWER_OUT, VOS_SIGN, WARES, a2_4, chain_lines, gold_floor, held_by, judge, ledger,
-                               ql, ranks_at, saved_gold, script_lines, stage_fare, stage_sales, stage_trades,
+                               TOWER_OUT, VOS_SIGN, WARES, a2_4, chain_lines, gold_floor, held_by, judge, keep_gold,
+                               ledger, ql, ranks_at, saved_gold, script_lines, stage_fare, stage_sales, stage_trades,
                                trade_terms)  # noqa: E402
 from test_quest_ladder_zainab import (GIDREN_DOOR, INIEL_REF, MOLAG, SHRINE, SHRINE_DOOR, SHRINE_HALL_DOOR,
                                       WH_GUILD_DOOR, ZainabTaskRun)  # noqa: E402
 
 
-DRATHA_STEPS = 839   # tools/macro_library.py expands it to that many steps (each until's body once)
+DRATHA_STEPS = 843   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 60's places (Morrowind.esm; the maps the dev8 build's world manifest and room table give): the Wise Woman's
 # yurt's door in the Erabenimsun camp (to 109739.7 -3907.8 634.5 in cell 13,-1), the eight things on the ground the
 # road south over the Molag Amur runs between (cells 13,-2 to 12,-8: the one road of the Telvanni and Erabenimsun
@@ -465,7 +465,7 @@ class DrathaVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/dratha_vote.aws', 'Game restored: Hors.'])
 
 
-ARYON_STEPS = 367   # tools/macro_library.py expands it to that many steps (each until's body once)
+ARYON_STEPS = 375   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 61's places (Morrowind.esm; the maps the dev8 build's world manifest, room table and door audit give): Tel Vos's
 # Southern Tower's ground door from the courtyard (to 5505.4 5771.4 13840.0 in the tower), its upper door out onto the
 # bridge to Aryon's pod (to 85447.7 118003.0 4609.5 in cell 10,14), the pod's door on its ledge (to 3133.3 2024.5
@@ -688,12 +688,15 @@ class AryonVoteTests(unittest.TestCase):
         self.assertIn('call mechanics/saves/console_named_save dratha_vote', kept)
 
     def test_the_gold_is_read_never_checked_and_the_fare_is_counted(self):
-        # no gold check in the rung (the boat's 1 gold needs no floor, and a check of the ledger's figure would fail with
-        # any change in the purse rung 59's bribes leave, which the game's rolls decide in play): the console's purse
-        # read after
-        # the ledger's echo at the start and the end, and before and after the paid boat
+        # no gold check of the ledger's figure in the rung (the boat's 1 gold needs no floor, and a check of the ledger's
+        # figure would fail with any change in the purse rung 59's bribes leave, which the game's rolls decide in play):
+        # one check, at the keep, the floor rung 62's start asks (the hand-over, keep_gold, off GOLD_FLOORS too); the
+        # console's purse read after the ledger's echo at the start and the end, and before and after the paid boat
         texts = self.steps()
-        self.assertFalse([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)])
+        self.assertNotIn(ARYON, tql.GOLD_FLOORS)
+        self.assertEqual([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)],
+                         ['assert item gold_001 >= %d' % keep_gold(ARYON)])
+        self.assertEqual(keep_gold(ARYON), gold_floor(KIT, 'start'))
         for seg in ('seg_from_dratha_vote', 'seg_kept_aryon_vote'):
             lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
             said = [t for t in lines if t.startswith('echo the gold ledger carries ')]
@@ -756,7 +759,7 @@ class AryonVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/aryon_vote.aws', 'Game restored: Hors.'])
 
 
-KIT_STEPS = 833   # tools/macro_library.py expands it to that many steps (each until's body once)
+KIT_STEPS = 837   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 62's places (Morrowind.esm; the maps the dev8 build's world manifest, room table and door audit give): the
 # Telvanni Council House's door (to 3950.0 4095.2 1200.6 in its Entry), the Entry's door into the council hall (to -0.2
 # -305.1 467.0), the three Mouths on their pulpits, the hall's door back (to 3950.6 4492.4 1232.0) and the Entry's door
@@ -1020,9 +1023,10 @@ class TelvanniKitTests(unittest.TestCase):
         texts = self.steps()
         self.assertIn(KIT, tql.GOLD_FLOORS)
         checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
+        # and one at the keep: the floor rung 63's start asks, read over the save (the hand-over, keep_gold)
         self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(KIT, s)
-                                  for s in ('start', 'shieldsale')])
-        for check in checks:
+                                  for s in ('start', 'shieldsale')] + ['assert item gold_001 >= %d' % keep_gold(KIT)])
+        for check in checks[:2]:
             self.assertEqual(texts[texts.index(check) - 1], 'player->getitemcount gold_001')
         for seg, sid in (('seg_from_aryon_vote', 'start'), ('seg_sell_verick_shadow_shield', 'shieldsale'),
                          ('seg_kept_telvanni_kit', None)):
@@ -1091,15 +1095,24 @@ class TelvanniKitTests(unittest.TestCase):
 
     def test_a_purse_the_sale_cannot_lift_to_the_rest_stops_after_the_sale(self):
         # the start's floor exactly, and the offer less than the costs after it: the check after the sale stops the run
-        # in Verick Gemain's shop by name, never at Folms Mirel's page or a guide it cannot pay; the least purse the rung
-        # passes from is the start's floor plus what the sale leaves short (gold_floor of both checks)
+        # in Verick Gemain's shop by name, never at Folms Mirel's page or a guide it cannot pay; a purse that pays the
+        # rung's costs and leaves less than rung 63's start asks stops at the keep, over the save it would start from
+        # (the hand-over, keep_gold); the least purse the rung passes from is the start's floor plus what the sale leaves
+        # short of the costs after it and the hand-over (gold_floor of both checks, keep_gold)
         offer = sum(sum(each) for _, _, each in stage_sales(KIT, 'shieldsale'))
-        least = gold_floor(KIT, 'start') + max(0, gold_floor(KIT, 'shieldsale') - offer)
-        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=least - 1))
+        paid = gold_floor(KIT, 'start') + max(0, gold_floor(KIT, 'shieldsale') - offer)
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=paid - 1))
         lines = self.run_kit(saved=saved)
         v, line = judge(lines)
         self.assertTrue(line.startswith('QUEST RESULT FAIL (stage shieldsale, '), '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith('interact: start: person folms mirel')])
+        least = gold_floor(KIT, 'start') + max(0, gold_floor(KIT, 'shieldsale') + keep_gold(KIT) - offer)
+        self.assertGreater(least, paid)
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=paid))
+        v, line = judge(self.run_kit(saved=saved))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step ') and
+                        '(stage kitkept): step failed: assert item gold_001 >= %d ' % keep_gold(KIT) in line,
+                        '\n'.join(v.lines()))
         saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=least))
         v, line = judge(self.run_kit(saved=saved))
         self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
@@ -1123,7 +1136,7 @@ class TelvanniKitTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/telvanni_kit.aws', 'Game restored: Hors.'])
 
 
-GOTHREN_STEPS = 1154   # tools/macro_library.py expands it to that many steps (each until's body once)
+GOTHREN_STEPS = 1162   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 63's places (Morrowind.esm; the maps the dev9 build's world manifest, room table and door audit give): Wolverine
 # Hall's door down to the Imperial Shrine (to -320 -96 0 in the shrine) and the shrine's outer door (to 148896 28512
 # 1472 in cell 18,3); in Tel Aruhn the Tower Entry's low door (to 4053.1 3844.2 13716.1 in the Entry), Brarayni Sarys,
@@ -1422,9 +1435,13 @@ class GothrenDeadTests(unittest.TestCase):
         asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
         self.assertEqual(asked, ['service:travel', 'service:travel', 'goodbye', 'topic:telvanni_hortator', 'choice:2',
                                  'goodbye', 'goodbye'])
-        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t
+        # (the Magic list's read-out of the player's active effects casts nothing: QUEST-VERDICT-CAST-EFFECT-UNREAD-76
+        # reads the saint scrolls' effect with it, before and after each, as tools/macro_library.py's rule leaves it)
+        self.assertFalse([t for t in texts if t not in ql.SPELL_LIST and (
+                          '->additem' in t or '->unlock' in t or '->lock' in t
                           or t.startswith(('player->set', 'dbg give', 'aw_inventory give', 'dbg persuade',
-                                           'dbg disposition', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg consume'))])
+                                           'dbg disposition', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg consume')))])
+        self.assertEqual([t for t in texts if t in ql.SPELL_LIST], ['aw_magicfx spell list'] * 4)
         self.assertEqual([t for t in texts if t.startswith('dbg inventory use ')], ['dbg inventory use p_levitation_s'])
         self.assertEqual([t for t in texts if t.startswith('dbg magic select ')], [
             'dbg magic select sc_summongoldensaint', 'dbg magic select sc_summongoldensaint', 'dbg magic select woad',
@@ -1452,7 +1469,11 @@ class GothrenDeadTests(unittest.TestCase):
             'waitfor line "dbg npcattack: at map" timeout 60',
             'waitfor line "(attacker: gothren, reference %d" timeout 1' % GOTHREN_REF, 'waitfor hostile timeout 10',
             'assert bounty = 0', 'dbg goto ref %d walk path' % GOTHREN_REF, 'waitfor line "goto: done" timeout 60'])
-        self.assertEqual([texts[i - 1] for i, t in enumerate(texts) if t == '+attack'],
+        # (each saint scroll's cast after the read-out of the player's active effects, QUEST-VERDICT-CAST-EFFECT-UNREAD-76)
+        attacks = [i for i, t in enumerate(texts) if t == '+attack']
+        self.assertEqual([texts[i - 1] for i in attacks], ['aw_magicfx spell list'] * 2 +
+                         ['waitfor line "dbg ready: magic: OK" timeout 30'] * 2)
+        self.assertEqual([next(texts[j] for j in range(i - 1, -1, -1) if texts[j] not in ql.SPELL_LIST) for i in attacks],
                          ['waitfor line "dbg ready: magic: OK" timeout 30'] * 4)
         self.assertEqual(texts.count('assert bounty = 0'), 6)
         # on foot and by the run key but for the paid boats; the purse read at the start, at each ride and page before
@@ -1540,7 +1561,9 @@ class GothrenDeadTests(unittest.TestCase):
         self.assertIn(GOTHREN, tql.GOLD_FLOORS)
         self.assertEqual(gold_floor(GOTHREN, 'daggersale'), 0)
         checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
-        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(GOTHREN, 'start')])
+        # and one at the keep: the floor the next rung's start asks, read over the save (the hand-over, keep_gold)
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(GOTHREN, 'start'),
+                                  'assert item gold_001 >= %d' % keep_gold(GOTHREN)])
         self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
         for seg in ('seg_from_telvanni_kit', 'seg_sell_barusi_dagger', 'seg_kept_gothren_dead'):
             lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
@@ -1628,6 +1651,61 @@ class GothrenDeadTests(unittest.TestCase):
         self.assertIn('stage woad', '\n'.join(v.lines()))
         self.assertFalse(line.startswith('QUEST RESULT FAIL (stage woad'), line)
 
+    def test_the_saint_scrolls_read_the_saint_and_its_renewal(self):
+        # QUEST-VERDICT-CAST-EFFECT-UNREAD-76: the first scroll's effect 113 on the player, the saint's arrival and its
+        # distance read; the second scroll renews the same effect (more seconds left than before it) and calls up no
+        # second saint (engine/aga/src/aw_effects.c AW_EffectsRecast, aw_mwhost.c summons_tick)
+        lines = self.run_gothren()
+        v, line = judge(lines)
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        said = {s: d for s, r, ok, d in v.report if s in ('saintone', 'sainttwo')}
+        self.assertRegex(said['saintone'], r'on the player after the use \(dbg cast spell list\): Summon Golden Saint '
+                                           r'\(effect 113\) magnitude 1, 5\d s left; Summon: golden saint_summon \(effect '
+                                           r'113, reference \d+\) by you\.; golden saint_summon 131 from the player '
+                                           r'\(getdistance, at most 512\)')
+        self.assertRegex(said['sainttwo'], r'Summon Golden Saint \(effect 113\) magnitude 1, 5\d s left, renewed from '
+                                           r'\d+ s left; golden saint_summon 131 from the player')
+        self.assertEqual(len([x for x in lines if x.startswith('Summon: golden saint_summon (effect 113, ')]), 1)
+
+    def test_a_saint_scroll_that_lands_nothing_fails_saintone(self):
+        lines = self.run_gothren(inert={'saintone'})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage saintone, outside the ladder): after the use, no Summon '
+                                        'Golden Saint (effect 113) of the item on the player at magnitude 1 with 1 to 60 '
+                                        's left: read none of it'), '\n'.join(v.lines()))
+        self.assertEqual(len([x for x in lines if x.startswith('Used Scroll of Summon Golden Saint (cast once): ')]), 2)
+
+    def test_a_saint_who_never_arrives_fails_saintone(self):
+        # the effect read on the player, the saint's arrival line not in the log: the creature is unread, never a pass
+        lines = [x for x in self.run_gothren() if not x.startswith('Summon: golden saint_summon ')]
+        v, line = judge(lines)
+        self.assertEqual(line, 'QUEST RESULT FAIL (stage saintone, outside the ladder): after the use, no arrival of '
+                               'golden saint_summon ("Summon: golden saint_summon (effect 113, reference R) by you.")',
+                         '\n'.join(v.lines()))
+
+    def test_a_saint_not_beside_the_player_fails_the_saint_stages(self):
+        # the console finds no saint: saintone fails on its read
+        lines = self.run_gothren(summon_at=None)
+        v, line = judge(lines)
+        self.assertEqual(line, 'QUEST RESULT FAIL (stage saintone, outside the ladder): after the arrival, no read of '
+                               'golden saint_summon beside the player ("golden saint_summon"->getdistance player: '
+                               '"getdistance -> D")', '\n'.join(v.lines()))
+        # farther than our 512: never a pass
+        lines = self.run_gothren(summon_at=900.0)
+        v, line = judge(lines)
+        self.assertEqual(line, 'QUEST RESULT FAIL (stage saintone, outside the ladder): golden saint_summon read 900 '
+                               'from the player after the arrival (getdistance), farther than 512 (ours, not the '
+                               'original\'s: placed 120 in front, then it follows)', '\n'.join(v.lines()))
+
+    def test_a_second_scroll_that_renews_nothing_fails_sainttwo(self):
+        # the second use line, the first scroll's effect still running with its own seconds: no renewal read
+        lines = self.run_gothren(stale={'sainttwo'})
+        v, line = judge(lines)
+        self.assertRegex(line, r'^QUEST RESULT FAIL \(stage sainttwo, outside the ladder\): after the use, no Summon '
+                               r'Golden Saint \(effect 113\) of the item on the player at magnitude 1 with 1 to 60 s '
+                               r'left, more than the \d+ s left before the use: read effect 113 arg -1 magnitude 1 \d+ s '
+                               r'left \(an item\'s\)$')
+
     def test_woad_without_its_shield_fails_the_woad_stage(self):
         lines = self.run_gothren(setup={'no_shield': True})
         v, line = judge(lines)
@@ -1698,7 +1776,7 @@ class GothrenDeadTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/gothren_dead.aws', 'Game restored: Hors.'])
 
 
-NELOTH_STEPS = 638   # tools/macro_library.py expands it to that many steps (each until's body once)
+NELOTH_STEPS = 640   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 64's places (Morrowind.esm; the maps the dev9 build's world manifest and room table give): in Sadrith Mora the
 # alchemist Arangaer outside (cell 17,4) and his chest, on Tel Naga's top (cell 18,4) the street lamp and the Upper
 # Tower's door (to 259.1 -90.5 980.9 in the tower, facing N), in the Upper Tower Master Neloth and its door out (to
@@ -1718,8 +1796,9 @@ BEHIND[NAGA_DOOR] = (NAGA_UPPER, 'map %s, Interior, cell "Sadrith Mora, Tel Naga
                      % NAGA_UPPER)
 BEHIND[NAGA_OUT] = ('vf2384', 'map vf2384, Exterior, cell 18,4 (%s), local -586 -197 867, global 149209 36076 3468, '
                               'facing W' % AZURA)
-# the open world's maps the road's points lie in (by the original's cell of 8192 units): the town's two cells
-CELL_MAPS = {(17, 4): 'vf2332', (18, 4): 'vf2384'}
+# the open world's maps the road's points lie in (by the original's cell of 8192 units): the shared model's table
+# (tests/quest_ladder_data.py CELL_MAPS), the town's two cells among its rows
+CELL_MAPS = tql.CELL_MAPS
 # Master Neloth's Telvanni Hortator at disposition 70 (his vote, the model's INFO number; the master's text) and goodbye
 NELOTH_50 = ('When I finally got Master Neloth to listen to me, he casually gave his vote for me as Hortator. It was clear '
              'that he didn\'t care one way or the other.')
@@ -1762,12 +1841,12 @@ class NelothVoteRun(GothrenDeadRun):
     def command(self, text, n):
         g = self.game
         m = re.match(r'^dbg goto point (-?\d+) (-?\d+) (-?\d+) (walk|run)( path)?$', text)
-        if m and outdoors(g['map']):
+        if m and outdoors(g['map']) and not m.group(5):
+            # with a path, the shared model's road point (tests/quest_ladder_data.py MadeRun: CELL_MAPS, the map
+            # borders walked over); without one, engine/aga/src/aw_interact.c spot_frame: straight toward the point on
+            # the level
             x, y, z = (int(v) for v in m.group(1, 2, 3))
             g['map'] = CELL_MAPS.get((x // 8192, y // 8192), g['map'])
-            if m.group(5):
-                return super().command(text, n)
-            # engine/aga/src/aw_interact.c spot_frame: no path, straight toward the point on the level
             return ['goto: start: point %d %d %d, Exterior, global units; by walk, straight' % (x, y, z),
                     'goto: done: reached: point %d %d %d (walked 104 units in 2 s; 14 from it on the level, within a '
                     'route point\'s reach 28); at map %s, Exterior, cell %d,%d (%s), global %d %d %d, facing N; full '
@@ -1931,7 +2010,9 @@ class NelothVoteTests(unittest.TestCase):
         texts = self.steps()
         self.assertIn(NELOTH, tql.GOLD_FLOORS)
         checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
-        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(NELOTH, 'start')])
+        # and one at the keep: the floor the next rung's start asks, read over the save (the hand-over, keep_gold)
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(NELOTH, 'start'),
+                                  'assert item gold_001 >= %d' % keep_gold(NELOTH)])
         self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
         for seg in ('seg_from_gothren_dead', 'seg_kept_neloth_vote'):
             lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
@@ -2020,7 +2101,14 @@ class NelothVoteTests(unittest.TestCase):
         v, line = judge(lines)
         self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
+        # the floor exactly pays the rung's costs and leaves less than the next rung's start asks: the keep stops the run
+        # over the save it would start from (the hand-over, keep_gold); the floor and that much more passes
         saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(NELOTH, 'start')))
+        v, line = judge(self.run_neloth(saved=saved))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step ') and
+                        '(stage nelothkept): step failed: assert item gold_001 >= %d ' % keep_gold(NELOTH) in line,
+                        '\n'.join(v.lines()))
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(NELOTH, 'start') + keep_gold(NELOTH)))
         v, line = judge(self.run_neloth(saved=saved))
         self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
 
@@ -2032,7 +2120,7 @@ class NelothVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/neloth_vote.aws', 'Game restored: Hors.'])
 
 
-THERANA_STEPS = 1244   # tools/macro_library.py expands it to that many steps (each until's body once)
+THERANA_STEPS = 1247   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 65's places (Morrowind.esm; the maps the dev9 build's world manifest and room table give): in Tel Branora the
 # Upper Tower's door on the tower's top (cell 15,-13; to 4016.0 4504.0 14358.6 in the Upper Tower, facing S), in the
 # Upper Tower its door down to Therana's Chamber (to -174.9 1203.5 -1136.0, facing S) and its door out (to 126851.7
@@ -2061,8 +2149,8 @@ BEHIND[CHAMBER_UP] = (BRANORA_UPPER, 'map %s, Interior, cell "Tel Branora, Upper
                       % BRANORA_UPPER)
 BEHIND[BRANORA_OUT] = ('vf2218', 'map vf2218, Exterior, cell 15,-13 (%s), local -31 180 592, global 126852 -101680 '
                                  '2367, facing N' % AZURA)
-# the open world's maps the road's points lie in: Tel Branora's dock (cell 14,-13) and its tower (15,-13)
-CELL_MAPS.update({(14, -13): 'vf2154', (15, -13): 'vf2218'})
+# the open world's maps the road's points lie in: Tel Branora's dock (cell 14,-13) and its tower (15,-13), rows of the
+# shared CELL_MAPS
 # the shaft's foot in the lower corridor (the climb's start and the drop's end) and the upper hall's south end over the
 # shaft, the room's locals (the master's over 4: the shaft's axis -178.9 1018.8, the elbow's floor there about -1188)
 SHAFT_FOOT, HALL_END = (-45, 255, -297), (-45, 296, -180)
@@ -2297,7 +2385,9 @@ class TheranaVoteTests(unittest.TestCase):
         texts = self.steps()
         self.assertIn(THERANA, tql.GOLD_FLOORS)
         checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
-        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(THERANA, 'start')])
+        # and one at the keep: the floor the next rung's start asks, read over the save (the hand-over, keep_gold)
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(THERANA, 'start'),
+                                  'assert item gold_001 >= %d' % keep_gold(THERANA)])
         self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
         for seg in ('seg_from_neloth_vote', 'seg_kept_telvanni_named'):
             lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
@@ -2398,7 +2488,14 @@ class TheranaVoteTests(unittest.TestCase):
         v, line = judge(lines)
         self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
+        # the floor exactly pays the rung's costs and leaves less than the next rung's start asks: the keep stops the run
+        # over the save it would start from (the hand-over, keep_gold); the floor and that much more passes
         saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(THERANA, 'start')))
+        v, line = judge(self.run_therana(saved=saved))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step ') and
+                        '(stage namedkept): step failed: assert item gold_001 >= %d ' % keep_gold(THERANA) in line,
+                        '\n'.join(v.lines()))
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(THERANA, 'start') + keep_gold(THERANA)))
         v, line = judge(self.run_therana(saved=saved))
         self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
 
@@ -2415,7 +2512,7 @@ class TheranaVoteTests(unittest.TestCase):
                                                              '(B7_TheranaHort): stage 50 now, active'])
 
 
-HORTATOR_STEPS = 414   # tools/macro_library.py expands it to that many steps (each until's body once)
+HORTATOR_STEPS = 424   # tools/macro_library.py expands it to that many steps (each until's body once)
 # Master Aryon's Telvanni Hortator once the player is named (INFO 3143321756286653938: the journal, then the robe; no
 # choice, no goodbye), goodbye (the model's INFO number; the master's text of the journal index)
 TELVANNI_70 = 'Master Aryon gave me the Robe of the Hortator, an heirloom token of my status as Telvanni Hortator.'
@@ -2580,7 +2677,9 @@ class HortatorRobeTests(unittest.TestCase):
         texts = self.steps()
         self.assertIn(TELVANNI_HORT, tql.GOLD_FLOORS)
         checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
-        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(TELVANNI_HORT, 'start')])
+        # and one at the keep: the floor the next rung's start asks, read over the save (the hand-over, keep_gold)
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(TELVANNI_HORT, 'start'),
+                                  'assert item gold_001 >= %d' % keep_gold(TELVANNI_HORT)])
         self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
         for seg in ('seg_from_telvanni_named', 'seg_kept_telvanni_hortator'):
             lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
@@ -2652,7 +2751,14 @@ class HortatorRobeTests(unittest.TestCase):
         v, line = judge(lines)
         self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
+        # the floor exactly pays the rung's costs and leaves less than the next rung's start asks: the keep stops the run
+        # over the save it would start from (the hand-over, keep_gold); the floor and that much more passes
         saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(TELVANNI_HORT, 'start')))
+        v, line = judge(self.run_robe(saved=saved))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step ') and
+                        '(stage hortatorkept): step failed: assert item gold_001 >= %d ' % keep_gold(TELVANNI_HORT) in line,
+                        '\n'.join(v.lines()))
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(TELVANNI_HORT, 'start') + keep_gold(TELVANNI_HORT)))
         v, line = judge(self.run_robe(saved=saved))
         self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
 

@@ -13,11 +13,31 @@
 #% last-pass: unrecorded
 #% args: EVENT
 #% end
-# A handler (on EVENT call quests/main/stop_on_event EVENT): one screen report into the log, so the run log shows the
-# box, the window or the death screen; then a line naming the event, and an assert that never holds (no screen has
-# that name), so the waiting step fails and the run stops with the handler and the event named. tools/quest_ladder.py
-# reads it as the run interrupted by EVENT at the rung it was on.
-dbg screen
-sleep 1
+# A handler (on EVENT call quests/main/stop_on_event EVENT): a line naming the event; for a death, the death box
+# waited for, at most 30 s; then one screen report into the log, so the run log shows the box, the window or the
+# death screen; and an assert that never holds (no screen has that name), so the waiting step fails and the run stops
+# with the handler and the event named. tools/quest_ladder.py reads it as the run interrupted by EVENT at the rung it
+# was on. MACRO-DEATH-CHECK-BEFORE-BOX-76 (since v0.0.76): the game draws the death box once the death animation has
+# run (engine/aga/src/aw_view.c death_seconds; the screen reads "death" while it stands, aw_remote.c screen_name),
+# and up to then the report came after a fixed sleep 1: on v0.0.76-dev3 it read "game" with no box while the
+# box came later (the run's final still shows it). The wait is bounded and is never a pass: a death whose box
+# does not come fails the handler there, the wait's line naming the screen it read. The if reads the echo's own line
+# (a line condition sees what the step before it printed).
+# THE BOUND, FROM THE ENGINE'S NUMBERS: the box comes when the fall has run (aw_view_rules.c AW_DeathStep: FALLING,
+# then ASK), its length the body's death group, (count - 1) x step (aw_view.c death_seconds; 1.5 s with no body): on
+# v0.0.76-dev3 the assembled body has 14 frames of 0.1282 s, 1.667 s (view/parts_hm.txt), the baked bodies 1.042 s or
+# 1.667 s. That is game time, at most 0.1 s a frame (host.c Host_FilterTime), while the wait counts the host's real
+# time (aw_exec.c), so the fall takes at most 17 frames and 30 s covers frames of up to 1.76 s (0.57 fps); the dev3
+# run had 52 fps at the death and its assert came 1.2 s after it. OpenMW 0.53 waits the same
+# way, for the death animation's end, no fixed time (mwmechanics/actors.cpp killDeadActors: askLoadRecent once the
+# player's death animation has finished; mwstate/statemanagerimp.cpp askLoadRecent: the main menu with no save, else
+# the box asking to load the most recent one). A death with no save and no retry has no box (aw_view.c: the main
+# menu), so its wait fails, the line naming the screen "menu". tools/quest_ladder.py reads the outcome from these
+# steps' lines: "died, the death box up", "died, the death box did not appear within 30 s" or "died, the screen read
+# before the death box came".
 echo quest run stopped: event $1, which this run has no answer for
+if line "event death, which this run has no answer for"
+waitfor screen death timeout 30
+end
+dbg screen
 assert screen stopped-by-$1

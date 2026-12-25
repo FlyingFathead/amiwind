@@ -1,12 +1,21 @@
 # DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72: The 80 lights of Mournhold's five districts (77 street lamps and lanterns, 3 light sources without a model) give no light: no light table of the build carries them
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.76-dev2 at 2026-12-24 03:09 +0200: A light census over the v0.0.76-dev2 build still finds the 80 Mournhold district lights missing from the built light table.
+- Reported with v0.0.76-dev2 at 2026-12-24 05:11 +0200: Seen again in v0.0.76-dev2 by a count of every placed light: 80 lights of the Mournhold districts are still missing (Great Bazaar 14, Godsreach 11, Plaza Brindisi Dorom 10).
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: first noticed, 4 December 2026. |
+| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Last checked | 24 December 2026 03:11 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev2. |
 | Filed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2 |
 | Closed | Not closed |
 | Where | Mournhold's districts; the light table and the placement light levels of the outdoor build (tools/light_sources.py lamp_table, tools/chim/placement_light.py) |
@@ -25,6 +34,27 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | v0.0.72-dev2 | filed | - | - | - | - | someone not recorded | - |
+| 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | audit | - |
+| 2026-12-24 03:09 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | - | A light census over the v0.0.76-dev2 build still finds the 80 Mournhold district lights missing from the built light table. |
+| 2026-12-24 05:11 +0200 | v0.0.76-dev2 | seen again | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | - | - | - | - | Seen again in v0.0.76-dev2 by a count of every placed light: 80 lights of the Mournhold districts are still missing (Great Bazaar 14, Godsreach 11, Plaza Brindisi Dorom 10). |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-04: reported in v0.0.72-dev1
+- 2026-12-24 03:09 +0200: seen again in v0.0.76-dev2: A light census over the v0.0.76-dev2 build still finds the 80 Mournhold district lights missing from the built light table.
+- 2026-12-24 05:11 +0200: seen again in v0.0.76-dev2: Seen again in v0.0.76-dev2 by a count of every placed light: 80 lights of the Mournhold districts are still missing (Great Bazaar 14, Godsreach 11, Plaza Brindisi Dorom 10).
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -61,6 +91,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [LIGHT-ENTITIES-UNWIRED-33](LIGHT-ENTITIES-UNWIRED-33.md): Morrowind lights are never turned into Quake light entities, so the light compiler bakes nothing
 - LIGHT-EXTERIOR-JUMP-29 (no report page): Brightness discontinuity at the reported Seyda Neen shack
 - [LIGHT-FALLOFF-31](LIGHT-FALLOFF-31.md): Interior lights stop dead at their radius
+- [LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76](LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76.md): Indoor lights that flicker or pulse are drawn steady; outdoor lamps use one radius and flicker by their kind instead of their own record
 - LIGHT-GRADIENT-29 (no report page): Unsigned light gradients overflow during surface interpolation
 - [LIGHT-NEGATIVE-31](LIGHT-NEGATIVE-31.md): Negative (darkening) lights bake as bright white light
 - [LIGHT-OFF-31](LIGHT-OFF-31.md): Lights flagged Off by default would bake as lit

@@ -1,0 +1,36 @@
+#% macro 1
+#% what: A lesson of Light Armor (lesson, of): Bakh gro-Sham's conversation opened by the use key, the purse and clock read, his Training row and the skill's row picked by name, both read again
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, AUTODIAL-NO-SERVICE-ROW-STEP-76
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% args: N OF
+#% place: map ria425e8ab52 interior tribunal cell "Mournhold, The Winged Guar" local -120.0 -43.5 -89.3 facing 0 tilt 0 ref 18048 object "bakh gro-sham"
+#% expect: map ria425e8ab52; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: one lesson of the lessons stage of quests/tribunal/from_db_gear_sold_to_light_armor_trained
+# (a stage of kind paidtrain, tools/quest_ladder.py). Bakh gro-Sham (reference 18048) is walked to over The Winged
+# Guar's grid and his conversation opened by the use key (dbg interact ... walk path); the purse (player->getitemcount
+# gold_001) and the clock (dbg time) are read; the guided run picks the conversation's Training row and then the Light
+# Armor row of its page by the row's name (row:light_armor, the window's hover naming that row before the press); its
+# OK line gives the skill's base before and after, the gold before and after and the hours passed; the original ends
+# the conversation after a lesson, so each lesson opens it again. Then the purse and the clock are read once more.
+echo ladder lessons: lesson $1 of $2, Light Armor on Bakh gro-Sham's Training page
+waitfor alive "bakh gro-sham" timeout 30
+assert map ria425e8ab52
+dbg interact ref 4212352 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+player->getitemcount gold_001
+dbg time
+dbg autodialogue guided service:training row:light_armor
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+player->getitemcount gold_001
+dbg time
+assert health > 0

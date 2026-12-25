@@ -1,0 +1,31 @@
+#% macro 1
+#% what: The save other_build_kill of part 1 loaded on a later build's image: the shore mudcrab of Seyda Neen still dead, its record and dead count read by reference and record id
+#% title: Other build save, part 2
+#% feature: saves
+#% register: none
+#% todo: SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save file other_build_kill from mechanics/saves/other_build_kill_part1
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -15217.7 -67712.4 94.7 ref 341046 object mudcrab
+#% expect: loaded; map seyda; dead mudcrab; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76, part 2 of 2. Run on a later build's image than part 1's, from part 1's saves
+# folder (the harness loads other_build_kill before the script runs). At that load the console prints the one line
+# of the remap when the two actor tables differ: "Actor records matched by reference and record id: N kept, M left
+# out; ..." (a save of other game data also prints the migration's line), or, from a save made before v0.0.76, "Saved
+# actor records of another actor table dropped: the save holds no ids of its rows". Read here: the place (dbg pos,
+# the HUD), the mudcrab's record (dbg actorstate 341046: dead 1) and its dead count (dead mudcrab). Before v0.0.76
+# both were dropped at this load and the mudcrab stood alive again on the shore. Not yet run in play.
+echo other build save 2: the save other_build_kill on a later build, the shore mudcrab (reference 341046) still dead
+waitfor loaded timeout 300
+assert map seyda
+dbg hud on
+dbg pos
+call mechanics/melee-ranged/actor_health_read 341046 after-the-load
+assert dead mudcrab
+dbg screenshot other_build_kill_loaded
+assert health > 0

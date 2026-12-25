@@ -1,0 +1,29 @@
+#% macro 1
+#% what: Delmene Helas read for 30 s at her place in the Hall of Wisdom (stage): her wander trace and the ambient list at the start and the end
+#% feature: quest-main
+#% register: AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75
+#% todo: AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75, INTERACT-WALK-BLOCKED-BY-WANDERER-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1310.2 761.8 3174.5 ref 482631 object "delmene helas"
+#% expect: map vpi008; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% args: STAGE
+#% end
+# AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: call quests/main/seg_wisdom_delmene_readout STAGE, in the Hall of Wisdom
+# (map vpi008) before the walk out by its south door (quests/main/seg_wisdom_out_south). Delmene Helas (reference 482631)
+# read for 30 s at her place (Interior, local 1310.2 761.8 3174.5): her package's trace over the 30 s (each spot she
+# tries, and where she stands at each change of her state: every idle and every roll that picks a spot) and the ambient
+# list at the start and the end (her row: state, where she stands, her home). By the original's rule (a Wander of 64
+# with no grid point in reach: every spot lies within the arrival's 64) she keeps her spot and only turns toward the
+# spots she rolls. A readout, not a gate: the leg after it takes its way round her. Its own leg, so the walk's own
+# call fits in one executor part of 64 steps (aw_script.c fill_part; tools/macro_library.py check).
+echo ladder $1: Delmene Helas, reference 482631, read for 30 s at her place: map vpi008, local 1310.2 761.8 3174.5
+chim actors ambient trace 482631 300
+chim actors ambient list
+sleep 30
+chim actors ambient list
+chim actors ambient trace off

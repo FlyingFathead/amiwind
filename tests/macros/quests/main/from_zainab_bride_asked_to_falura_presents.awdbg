@@ -82,4 +82,8 @@ call quests/main/seg_savile_bought
 call quests/main/seg_key_door_leg cage 1 1 404059 key_savilecagekey "the slave pod's door beside Savile Imayn, opened with her key, reference 404059" r55-cage-leg1
 call quests/main/seg_falura_presents
 call quests/main/seg_kept_falura_presents
+# the hand-over (MSQ-HANDOVER-KEEPS-UNKEPT-76): what rung 56's start reads of the save, read here in the
+# kept stage after the keep above, whose call is one part of 64 steps already (aw_script.c fill_part)
+assert journal B3_ZainabBride = 45
+waitfor alive "falura llervu" timeout 30
 call quests/main/seg_end

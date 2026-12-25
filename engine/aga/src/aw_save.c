@@ -12,6 +12,7 @@
 #include "aw_jhist.h"	/* the dated journal history, feature 128 (JOURNAL-ORIGINAL-VIEW-59) */
 #include "aw_vanish.h"	/* dbg vanish is never saved (DBG-VANISH-72) */
 #include "aw_saveslot.h"	/* a slot's file and label (DBG-SAVE-LOAD-CONSOLE-75) */
+#include "aw_debuguse.h"	/* the debug-use mark every save carries (SAVE-ANCESTRY-75) */
 /* CELL-CHANGES-59 slice 7: 1 while a save of other game data is loaded (aw_mwhost.c leaves out what names another
  * build's table rows: the known-topic bits by row); the hooks (aw_mwhost.c binds them; NULL: a save of other game
  * data is refused as before, nothing is migrated) */
@@ -20,9 +21,11 @@ int (*aw_save_other_ok)(void);
 int (*aw_save_ident_refresh)(struct aw_ledger_s *ledger);
 long (*aw_save_migrate)(struct aw_ledger_s *ledger,void *dropped);
 int (*aw_save_drop_actor_records)(void);
+int (*aw_save_actor_ids)(const unsigned char *actors,int bytes,int other);   /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 */
 void (*aw_save_notice)(const char *line);
 void (*aw_save_new_game)(void);
 void (*aw_save_load_started)(void);   /* DBG-VANISH-72 (aw_vanish.c): a load ends dbg vanish */
+void (*aw_save_actor_loaded)(struct edict_s *e);   /* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68 (aw_mwhost.c) */
 static int pending_other;
 #ifdef AMIGA
 #include <proto/dos.h>
@@ -169,7 +172,8 @@ static void migrate_report(void)
     Con_Printf("This save was made with other game data or another build: %lu changes of things this game no longer has, "
                "or that are now other things, were left out (objects %lu, containers %lu, ranks %lu, dispositions %lu, "
                "script locals %lu, actors %lu, levelled rolls %lu, drops %lu, stolen marks %lu; content files missing %lu); "
-               "%lu actor records and dead counts of the other actor table were left out.\n",v->migrated_all,
+               "%lu actor records, dead counts and changes of the other actor table could not be matched by reference "
+               "and record id and were left out.\n",v->migrated_all,
                v->migrated.objects,v->migrated.containers,v->migrated.ranks,v->migrated.dispositions,v->migrated.locals,
                v->migrated.actors,v->migrated.picks,v->migrated.drops,v->migrated.stolen,v->migrated.files,v->records);
     snprintf(line,sizeof(line),"Save of other game data: %lu changes left out (things no longer in the game).",
@@ -340,7 +344,7 @@ void AW_SaveSnapshotRestore(const aw_save_t *snapshot)
 }
 void AW_SaveSpawn(void)
 {
-    int i,j,k,scene=scene_id(),npc;edict_t *e;eval_t *v;uint32_t ref;aw_saved_actor_t *a;
+    int i,j,k,scene=scene_id(),npc,remapped=0;edict_t *e;eval_t *v;uint32_t ref;aw_saved_actor_t *a;
     if(loading){
         if(strcmp(sv.name,pending.scene)){loading=0;AW_SaveChangesFree(&pending_changes);Con_Printf("Saved scene could not be loaded.\n");return;}
         /* the loaded save's item table becomes the game's (the old one given back; aw_state.h OWNERSHIP) */
@@ -348,6 +352,8 @@ void AW_SaveSpawn(void)
         /* and its actor rows (aw_save.h OWNERSHIP): every place's, so a place left long ago is as it was left */
         if(world.actors!=pending.actors)AW_SaveActorsFree(&world);
         world=pending;aw_story=world.story;aw_character=world.character;aw_state=world.state;
+        /* SAVE-ANCESTRY-75: the loaded save's debug-use mark is the session's (a save that kept none: unknown) */
+        AW_DebugUseLoaded(AW_SaveDebugMarks(&world));
         memset(&pending.state.items,0,sizeof(pending.state.items));memset(&world.state.items,0,sizeof(world.state.items));
         pending.actors=NULL;pending.actor_count=pending.actor_capacity=0;
         /* its rows weighed now, at the load (aw_inventory.c: one pass over the item file for many kinds;
@@ -364,6 +370,9 @@ void AW_SaveSpawn(void)
         /* slice 7: a save of other game data: every change of a reference this game no longer has, or that now names
          * another record, is dropped and counted (aw_ledger.h AW_LedgerMigrate), before anything reads the list */
         aw_save_migrating=pending_other;
+        /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: the actor records, dead counts and levelled picks of another actor
+         * table read by record id (the block's ids, opened before the migration maps the picks), not dropped */
+        remapped=aw_save_actor_ids?aw_save_actor_ids(pending_changes.actors,pending_changes.actor_bytes,pending_other):0;
         if(pending_other)migrate_loaded();
         if(aw_save_actors_import)aw_save_actors_import(pending_changes.actors,pending_changes.actor_bytes);
         /* MAP-EXPLORED-SAVE-BLOCK-66: the explored map's own section (a v0.0.66-dev save has it in the actor block
@@ -378,10 +387,11 @@ void AW_SaveSpawn(void)
         AW_JHistMove(&aw_jhist,&pending_jhist);
         if(!aw_jhist.count)AW_JHistTakeOver(&aw_jhist,&aw_state);
         if(aw_save_markers_loaded)aw_save_markers_loaded();   /* the map markers as saved (MAP-MULTI-MARKERS-66) */
-        if(pending_other){
-            /* the actor records and dead counts name another build's actor table rows: they go, counted */
-            aw_ledger_events.records=aw_save_drop_actor_records?(unsigned long)aw_save_drop_actor_records():0;
-            migrate_report();
+        if(pending_other || remapped){
+            /* the actor records and dead counts name another build's actor table rows: read by record id where the
+             * save has its ids (the remap closed now, what could not be matched counted), else they go, counted */
+            unsigned long left=aw_save_drop_actor_records?(unsigned long)aw_save_drop_actor_records():0;
+            if(pending_other){aw_ledger_events.records=left;migrate_report();}
         }
         aw_save_migrating=pending_other=0;
         AW_BarrierLoad();AW_OpeningSpawn();
@@ -392,6 +402,9 @@ void AW_SaveSpawn(void)
         e=EDICT_NUM(i);if(e->free || !row_actor(e))continue;
         npc=!strcmp(pr_strings+e->v.classname,"aw_npc");
         ref=actor_id(e);if(!ref)continue;
+        /* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: a loaded save's actor records are in now (the place's actors spawned
+         * before them): each actor takes what its record holds for its greeting (aw_save.h aw_save_actor_loaded) */
+        if(loading && aw_save_actor_loaded)aw_save_actor_loaded(e);
         if(scene>=0 && (j=AW_SaveActorFind(&world,ref,scene))>=0){
             a=&world.actors[j];
             if(a->fields&AW_ROW_PLACE){VectorCopy(a->position,e->v.origin);VectorCopy(a->angles,e->v.angles);}
@@ -423,6 +436,7 @@ void AW_SaveReset(void){
     memset(&world,0,sizeof(world));loading=scheduled=0;last_auto=realtime;AW_LedgerClear(&aw_ledger);AW_JHistClear(&aw_jhist);
     /* SAVE-AUTOSAVE-REGRESSED-67: a save the last game queued is not written into this one; the status starts empty */
     queued_slot=-1;last_save[0]=0;last_entries=0;
+    AW_DebugUseReset();   /* SAVE-ANCESTRY-75: a new game starts with no debug-use mark */
     if(aw_save_markers_reset)aw_save_markers_reset();   /* MAP-MULTI-MARKERS-66: no marker in a new game */
     if(aw_save_new_game)aw_save_new_game();}
 /* SAVE-AUTOSAVE-REGRESSED-67: why no save may be taken now, NULL when one may (AW_SaveAllowed's conditions in its
@@ -607,6 +621,8 @@ static byte *encode_world(const char *label,int bump,int *size)
         world.sequence++;
     }
     memset(world.label,0,sizeof(world.label));strcpy(world.label,label);
+    /* SAVE-ANCESTRY-75: the session's debug-use mark, kept (every save of this build says it keeps one) */
+    AW_SaveSetDebugMarks(&world,AW_DebugUseWord()|AW_DEBUG_USE_KEPT);
     /* Keep larger serialized storage off the fixed Amiga task stack. The world change list (CELL-CHANGES-59) adds
      * its own bytes to the buffer: a save is never refused because the list is long. */
     capacity=AW_SAVE_BYTES;
@@ -1185,6 +1201,11 @@ static void save_status(void)
         if(newest_info(world.profile,slot,&info)>=0)manual++;
     Con_Printf("Console saves: dbg quicksave, dbg quickload, dbg savegame, dbg loadgame; manual slots used %d of %d\n",
                manual,AW_SAVE_MANUAL_LAST-AW_SAVE_MANUAL_FIRST+1);
+    /* SAVE-ANCESTRY-75: the debug-use mark the next save carries (aw_debuguse.h; tools/save_ancestry.py inspect reads a
+     * save file's own) */
+    {char marks[200];unsigned w=AW_DebugUseWord();
+     AW_DebugUseText(w|AW_DEBUG_USE_KEPT,marks,sizeof(marks));
+     Con_Printf("Debug-use mark: 0x%04x %s (the next save carries it)\n",w|AW_DEBUG_USE_KEPT,marks);}
 }
 void AW_SaveInit(void)
 {

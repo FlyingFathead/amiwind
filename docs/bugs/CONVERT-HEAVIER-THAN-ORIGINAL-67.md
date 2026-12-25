@@ -14,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 17 November 2026, in v0.0.67-dev1 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 12 December 2026 16:12 UTC, in v0.0.73-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
+| Status reason | Not seen or checked since v0.0.73-dev6 (3 releases); the last look: a sighting, 12 December 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | the mesh converter's extent split (prepare_mesh_bsp, 240 texels per face); every CHIM room and frame that places such a model |

@@ -1,0 +1,71 @@
+#% macro 1
+#% what: The silt strider's travel menu takes the pointer: the row under it lit, a click choosing it as Enter does, nothing beside the rows, and no status bars drawn behind the list
+#% title: Travel menu by the pointer
+#% feature: travel
+#% register: TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73
+#% todo: TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint, teleport
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% status: draft
+#% end
+# TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73. Before v0.0.76 the travel menu took keys only: no pointer was drawn over it, a
+# click did nothing, and the status bars and equipment boxes stayed drawn in the strip under the view, behind the list.
+# Since then the menu has the menus' own pointer (engine/aga/src/aw_menu.c), the row under it is lit in the original's
+# over colour, a left click on a row chooses it as Enter on that row does (aw_scene.c travel_hover, the same rectangles
+# the menu draws), and nothing of the HUD is drawn behind it (aw_ui.c AW_UIHud, aw_hud.c Sbar_Draw).
+# THE PLACE: Seyda Neen (map seyda, Exterior, base game, cell -2,-9, Bitter Coast Region); the caravaner Darvame Hleran,
+# reference 270748, at global -8604.4 -70205.1 831.3 (Morrowind.esm, read for mechanics/travel/striders_own_rows). The
+# player's own place and facing at the strider are in the log (dbg pos after the walk and after the arrival).
+# THE ROWS: the menu's rows are 18 high from y 61 in UI style 2 (17 from y 63 in style 1), 240 wide from x 40; the
+# pointer is put at x 160 on y 70 (row 1 in both styles) and y 88 (row 2), and on y 30 (the title, beside the rows).
+# His rows are his record's order (Balmora first, read for mechanics/travel/striders_own_rows), so the click on row 1
+# rides to Balmora. Each dbg pointer step prints "Pointer at X Y (window travel, ...)" and a "Travel hover:" line.
+# THE STILLS: travel_box_row2_lit must show the pointer on row 2, that row's text brighter than the others, the "> "
+# mark still on row 1, and the strip under the view plain black (no bars, no equipment boxes, no names);
+# travel_box_nothing_lit the pointer over the title with no row lit; travel_box_arrived the arrival with the bars back.
+# Written for the session after the change is in a delivered build; not run yet (status draft).
+call smoke/hors_new_game
+player->additem gold_001 100
+sleep 1
+echo travelbox step 1: Seyda Neen's strider, his Travel row, the travel menu
+dbg interact ref 270748 auto path
+waitfor line "interact: done" timeout 180
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg pos
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: open: Travel: Darvame Hleran, " timeout 5
+echo travelbox step 2: the pointer over the menu: row 2 lit, no status bars behind the list
+dbg pointer where
+waitfor line "(window travel, key_dest " timeout 5
+dbg pointer to 160 88
+waitfor line "Travel hover: row 2 " timeout 5
+dbg screenshot travel_box_row2_lit
+echo travelbox step 3: beside the rows nothing is lit and a click does nothing
+dbg pointer to 160 30
+waitfor line "Travel hover: none (the pointer is beside the rows)" timeout 5
+dbg pointer down
+dbg pointer up
+dbg travel status
+waitfor line " row 1 selected" timeout 5
+dbg screenshot travel_box_nothing_lit
+echo travelbox step 4: a click on row 1 rides it, as Enter on it does
+dbg pointer to 160 70
+waitfor line "Travel hover: row 1 " timeout 5
+dbg pointer down
+dbg pointer up
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+dbg pos
+dbg screenshot travel_box_arrived
+assert health > 0

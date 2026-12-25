@@ -894,6 +894,19 @@ void AW_LedgerFilesSet(aw_ledger_t *l,const aw_ledger_file_t *files,int count){
 }
 
 /* --- slice 7: migration (aw_ledger.h) --- */
+int (*aw_ledger_pick_map)(int pick);   /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (aw_ledger.h) */
+unsigned long AW_LedgerPicksMap(aw_ledger_t *l,int (*map)(int pick)){
+    unsigned long left=0;int i,k;
+    if(!l)return 0;
+    for(i=k=0;i<l->actor_count;i++){
+        aw_ledger_actor_t *a=&l->actor[i];
+        if(a->pick){int pick=map?map(a->pick):0;
+            if(pick<=0 || pick>0x8001){a->pick=0;left++;}else a->pick=(uint16_t)pick;}
+        if(actor_fields(a))l->actor[k++]=*a;   /* a row left with no field goes, as in the migration */
+    }
+    l->actor_count=k;
+    return left;
+}
 static int same_name(const char *a,const char *b){
     for(;*a && *b;a++,b++){
         int x=(unsigned char)*a,y=(unsigned char)*b;
@@ -985,7 +998,10 @@ unsigned long AW_LedgerMigrate(aw_ledger_t *l,const aw_ledger_file_t *now,int no
         aw_ledger_actor_t *a=&l->actor[i];
         if(!actor_fields(a))continue;
         if(!still_there(&m,a->key)){d.actors++;continue;}
-        if(a->pick){a->pick=0;d.picks++;}   /* a base row of the save's actor table: rolled again here */
+        /* a base row of the save's actor table: rolled again here, or (SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76) the
+         * same record's row of this table when the load's remap can tell it */
+        if(a->pick){int pick=aw_ledger_pick_map?aw_ledger_pick_map(a->pick):0;
+            if(pick<=0 || pick>0x8001){a->pick=0;d.picks++;}else a->pick=(uint16_t)pick;}
         if(actor_fields(a))l->actor[k++]=*a;
     }
     l->actor_count=k;

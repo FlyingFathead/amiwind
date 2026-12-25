@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.38 (date not recorded) |
-| Last checked | 10 October 2026, in v0.0.35, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.35 (40 releases); the last look: first noticed, 10 October 2026. |
+| Status | Open, since 10 October 2026, in v0.0.35 |
+| Last checked | 24 December 2026 07:57 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | tools/AmiWind-FS-UAE-launcher.py and the package's RUN-FS-UAE.sh (Linux) |
@@ -24,6 +24,25 @@
 | CHIM engine version | none: legacy engine |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.35 | noticed | source | - | - | - | maintainer | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-24 09:57 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Still true on the v0.0.76-dev4 line: when the emulator cannot open its graphics context, the launcher (`tools/AmiWind-FS-UAE-launcher.py`) neither explains the failure nor offers to start with software drawing. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-10: reported in v0.0.35
+- 2026-12-24 09:57 +0200: seen again in v0.0.76-dev4: Still true on the v0.0.76-dev4 line: when the emulator cannot open its graphics context, the launcher (`tools/AmiWind-FS-UAE-launcher.py`) neither explains the failure nor offers to start with software drawing.
+
+<!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 

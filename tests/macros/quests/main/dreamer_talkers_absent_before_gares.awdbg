@@ -43,6 +43,8 @@
 # falls) fails the first or the third; a disabled talker drawn fails the second. The journal is read again at the end:
 # still 10.
 on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_raesa_report
 dbg hud on

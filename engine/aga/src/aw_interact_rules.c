@@ -549,7 +549,24 @@ int AW_InteractRangeWords(int assisted,float distance,float reach,const char *wh
     }
     if(n<0 && size>0)out[0]=0;
     return ok;
-}int AW_InteractStallUse(int verdict,float distance,float reach,int focus){
+}
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75 (v0.0.76): who holds the link a blocked walk could not pass (aw_interact.h) */
+int AW_InteractHeldWords(const char *who,int creature,unsigned long reference,const float at[3],int waits,char *out,
+                         int size){
+    char ref[32],place[64];int n;
+    if(!out || size<=0)return 0;
+    if(!who || !*who)who="someone";
+    if(reference)snprintf(ref,sizeof(ref),"reference %lu",reference);
+    else snprintf(ref,sizeof(ref),"no reference");
+    if(at)snprintf(place,sizeof(place),"standing at local %ld %ld %ld",(long)at[0],(long)at[1],(long)at[2]);
+    else snprintf(place,sizeof(place),"standing at a place not measured");
+    n=snprintf(out,(size_t)size,"held by %s is not fighting and stays in the way: %s (%s), %s, still there after %d "
+               "wait%s; the walk does not pass there",creature?"a creature that":"a person who",who,ref,place,waits,
+               waits==1?"":"s");
+    if(n<0){out[0]=0;return 0;}
+    return n<size?n:size-1;
+}
+int AW_InteractStallUse(int verdict,float distance,float reach,int focus){
     return verdict==AW_IX_STALLED && focus && distance>=0 && distance<=reach;
 }
 /* DBG-USE-WHEN-FOCUS-75 (aw_interact.h) */

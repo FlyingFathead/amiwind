@@ -1,0 +1,62 @@
+#% macro 1
+#% what: A walker in no fight stands under a Paralyze: Fargoth, fights kept off, under Medusa's Gaze stands where he is for its 15 seconds and walks his wander again when it ends
+#% title: Paralysed walker stands
+#% feature: npc-ai
+#% register: ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76
+#% todo: ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, calm, give-items, set-stats, force-cast, force-target
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 ref 128964 object fargoth
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76 (engine/aga/src/aw_ambient.c paralysis_holds; OpenMW 0.53
+# apps/openmw/mwmechanics/creaturestats.cpp isParalyzed, actors.cpp and character.cpp: a paralysed actor's movement and
+# animation are dropped). Before v0.0.76 a Paralyze held a person or creature only in a fight (aw_combat.c); one that
+# was only walking its wander, travel, follow or escort went on as if nothing had landed.
+# 1. Fargoth (Morrowind.esm, ref 128964: a wander of 512 units around his placement in Seyda Neen) is reached in play
+#    and his package traced (chim actors ambient trace). Fights are kept off (dbg combat off), so the cast starts none
+#    and he stays a walker: the case the fix is for. His Willpower and Luck are set to 0, so no resistance roll can
+#    stop the effect, and god mode makes the cast succeed.
+# 2. The player casts the game's Medusa's Gaze (Paralyze 15 s, on target) at him. The trace writes "ai: held:
+#    paralysed" as the walker's think stops before his package. On the old code no such line came and he walked on.
+#    The crime level the cast earned is set back to 0, so no guard comes for the player.
+# 3. Five seconds later he is still held (the still shows him where he stood). When the effect ends the trace writes
+#    "ai: moves again: the Paralyze ended" and his wander goes on.
+# Each report command prints its line in its own step, so each is followed by one wait only (the wait rule).
+echo paralysed walker: Fargoth, in no fight, under Medusa's Gaze
+call smoke/hors_new_game
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg god on
+dbg combat off
+chim actors ambient trace 128964 400
+waitfor line "Ambient: trace of reference 128964 on" timeout 10
+fargoth->SetWillpower 0
+fargoth->SetLuck 0
+dbg give spell "medusa's gaze"
+sleep 1
+dbg cast spell "medusa's gaze"
+waitfor line "Selected " timeout 5
+dbg aim actor fargoth
+sleep 1
+dbg screenshot paralysed_before
+echo paralysed walker step 2: the cast
+dbg cast now
+waitfor line "ai: held: paralysed" timeout 10
+player->SetPCCrimeLevel 0
+dbg screenshot paralysed_held
+echo paralysed walker step 3: still held five seconds later, then walking again
+sleep 5
+dbg screenshot paralysed_still_held
+waitfor line "ai: moves again: the Paralyze ended" timeout 30
+sleep 5
+dbg screenshot paralysed_walks_again
+chim actors ambient trace off
+dbg combat on
+dbg combat calm
+assert health > 0

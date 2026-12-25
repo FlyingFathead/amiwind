@@ -138,6 +138,15 @@ int main(void){
     for(i=0;i<8;i++)assert(!AW_ActorTurnToward(&actor,target,90,.1));
     assert(AW_ActorTurnToward(&actor,target,90,.1) && fabs(actor.v.angles[1]+90)<.01f);
     actor.v.angles[1]=170;target[0]=-10;   /* bearing 180, yaw 90: from 170 the short way down */
-    assert(!AW_ActorTurnToward(&actor,target,90,.1) && fabs(actor.v.angles[1]-161)<.01f);}
+    assert(!AW_ActorTurnToward(&actor,target,90,.1) && fabs(actor.v.angles[1]-161)<.01f);
+    /* STANDING-NPC-RAPID-SHAKE-73: within 2 degrees of facing it the yaw is not written: a yaw the greeting's turn set on
+     * a whole degree (world.qc aw_npc_idle) stays, at the speaker's 900 degrees a second too; past them it turns */
+    target[0]=10;target[1]=0;                        /* bearing 0: yaw -90 */
+    actor.v.angles[1]=-90.8f;
+    assert(AW_ActorTurnToward(&actor,target,900,.02) && actor.v.angles[1]==-90.8f);
+    actor.v.angles[1]=-88.1f;
+    assert(AW_ActorTurnToward(&actor,target,900,.02) && actor.v.angles[1]==-88.1f);
+    actor.v.angles[1]=-87.5f;
+    assert(AW_ActorTurnToward(&actor,target,900,.02) && fabs(actor.v.angles[1]+90)<.01f);}
     return 0;
 }

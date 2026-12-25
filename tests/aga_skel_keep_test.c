@@ -5,7 +5,9 @@
  * (tools/skeletal_actor.py write_table), written by tests/test_anim_table_keep.py into the folder given as the first
  * argument. The rest of the engine is stood in for here: the model cache (a model is in memory or not; drawn again, it is
  * read again and links its table by name, as model.c and AW_SkelLinkAlias do), the edicts, the clock, the follow and
- * fight reads (aw_ambient.c AW_AmbientLeaderOf, aw_combat.c AW_CombatTargetOf) and every other module as a no-op.
+ * fight reads (aw_ambient.c AW_AmbientChaseOf and AW_AmbientLeaderOf, aw_combat.c AW_CombatTargetOf) and every other
+ * module as a no-op. A pursuit moves after the player (the chase) but is on no side in a fight (the leader read gives
+ * NULL for it, GUARDS-FIGHT-EACH-OTHER-65): the stay's pursuer keeps its table only by the chase.
  *
  * The second argument is the phase:
  *  door   the player goes through a door with a companion and his summon (what aw_mwhost.c followers() carries), an escort
@@ -40,6 +42,7 @@ unsigned long AW_SkelTablesRelease (void);
 void AW_SkelTablesBytes (unsigned long *held, unsigned long *disk, unsigned long *index);
 void AW_AnimPickServerReset (void);
 struct edict_s *AW_AmbientLeaderOf (struct edict_s *e);
+struct edict_s *AW_AmbientChaseOf (struct edict_s *e);
 
 static int failed;
 static void check (int ok, const char *fmt, ...)
@@ -153,10 +156,14 @@ int NUM_FOR_EDICT (edict_t *e) {return (int)(e - edicts);}
 static double now = 1.0;
 double AW_WorldClock (void) {return now;}
 
-/* the follow and fight reads the engine already has (aw_ambient.c, aw_combat.c), as each actor's state here sets them */
+/* the follow and fight reads the engine already has (aw_ambient.c, aw_combat.c), as each actor's state here sets them:
+ * LEADER the one it moves after by a follow, an escort or a pursuit (AW_AmbientChaseOf); PURSUES a guard's pursuit,
+ * which sides with no one in a fight (AW_AmbientLeaderOf: NULL for it; OpenMW aipackage.hpp 41, AiPursue keeps
+ * mSideWithTarget false) */
 static edict_t *leader[EDICTS];
-static int fights_you[EDICTS];
-struct edict_s *AW_AmbientLeaderOf (struct edict_s *e) {return leader[NUM_FOR_EDICT (e)];}
+static int fights_you[EDICTS], pursues[EDICTS];
+struct edict_s *AW_AmbientChaseOf (struct edict_s *e) {return leader[NUM_FOR_EDICT (e)];}
+struct edict_s *AW_AmbientLeaderOf (struct edict_s *e) {int n = NUM_FOR_EDICT (e); return pursues[n] ? NULL : leader[n];}
 struct edict_s *AW_CombatTargetOf (struct edict_s *e, int *fights_player)
 {
 	if (fights_player)
@@ -422,6 +429,7 @@ static void door (void)
 	pursuer = place (5, 103, DRIVER_RUN);
 	resident = place (6, 104, DRIVER_IDLE);
 	leader[2] = leader[3] = leader[4] = leader[5] = &edicts[1];
+	pursues[5] = 1;		/* the pursuer: no side in a fight */
 	(void)resident;
 	for (i=0 ; i<4 ; i++)
 		tick (.05f);
@@ -491,9 +499,11 @@ static void stay (void)
 	unsigned long held, disk, index;
 	for (i=0 ; i<6 ; i++)
 		e[i] = place (2 + i, 110 + i, i == 2 || i == 3 || i == 4 ? DRIVER_RUN : i == 1 ? DRIVER_WALK : DRIVER_IDLE);
-	leader[2] = leader[3] = leader[4] = &edicts[1];	/* follows, escorts, pursues the player (AW_AmbientLeaderOf) */
+	leader[2] = leader[3] = leader[4] = &edicts[1];	/* follows, escorts, pursues the player (AW_AmbientChaseOf) */
+	pursues[4] = 1;						/* the pursuer is on no side (AW_AmbientLeaderOf NULL) */
 	fights_you[5] = 1;					/* fights the player (AW_CombatTargetOf) */
 	leader[6] = &edicts[9];					/* a guard after someone else */
+	pursues[6] = 1;
 	edicts[9].free = false;
 	for (i=0 ; i<5 ; i++)
 		tick (.05f);
@@ -554,6 +564,7 @@ static void state (void)
 	fighting = place (6, 124, DRIVER_RUN);
 	fighter = fighting;
 	leader[5] = &edicts[9];		/* pursuing someone else: no one keeps its table */
+	pursues[5] = 1;
 	edicts[9].free = false;
 	caster->v.health = 37;		/* wounded */
 	VectorCopy (speed, runner->v.velocity);

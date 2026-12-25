@@ -33,11 +33,16 @@ int AW_JHistAdd(aw_jhist_t *h,uint32_t quest,int32_t stage,int32_t days,int32_t 
  * an entry not heard before (EXISTS: the journal table has a row for it) is dated, so the book applies its finished or
  * restart mark, with the notice; an entry already heard, or one without a row, does nothing. Returns AW_JH_RAISE
  * (the caller raises the kept index) and AW_JH_NOTICE ("Your journal has been updated."). SetJournalIndex does not
- * come here: it sets the index without an entry or a notice. */
+ * come here: it sets the index without an entry or a notice.
+ * JOURNAL-NOTICE-EMPTY-ENTRY-67: EXISTS 2 is a row whose text is empty. OpenMW's Journal::addEntry still adds it to
+ * its quest (the index and the finished or restart mark) but keeps it off the journal and shows no notice (read, not
+ * copied): it is dated as any entry, so the book's marks hold, and AW_JH_SILENT comes instead of AW_JH_NOTICE (the
+ * book does not show its empty text). No entry of the three masters is empty; a mod's data can have one. */
 #define AW_JH_RAISE 1
 #define AW_JH_NOTICE 2
-/* 1 when the journal table has quest ID's entry at INDEX (aw_worldui.c sets it at start; NULL: none known, so a
- * Journal at or below the kept index adds nothing) */
+#define AW_JH_SILENT 4
+/* 1 when the journal table has quest ID's entry at INDEX, 2 when that entry's text is empty (aw_worldui.c sets it at
+ * start; NULL: none known, so a Journal at or below the kept index adds nothing) */
 extern int (*aw_journal_entry_exists)(const char *id,int32_t index);
 int AW_JHistJournal(aw_jhist_t *h,uint32_t quest,int32_t current,int32_t index,int exists,int32_t days,int32_t milliseconds);
 /* 1 when QUEST has an entry (any stage). */

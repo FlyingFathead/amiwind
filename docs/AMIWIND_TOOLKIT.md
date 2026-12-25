@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
 - [v0.0.38 controls](#v0038-controls)
 - [Starting it](#starting-it)
 - [Your data](#your-data)
+- [The header](#the-header)
 - [The tabs](#the-tabs)
   - [World](#world)
   - [Local](#local)
@@ -146,6 +147,70 @@ by itself, so each one has to be chosen.
 4. **Build folder (local).** A build's image `id1` folder (or a delivered copy: `maps`, `chim`, `chimi`): the World
    Map then opens a cell's CHIM frame and any room the build holds in the 3D Inspector without a server (the files are
    handed to the inspector; only the room maps' headers are read to name the rooms).
+
+## The header
+
+Every Toolkit page starts with the same header: the AmiWind logo, "Toolkit" with "Last updated with AmiWind vX" under
+it, the **?** help button, the page's own name, and the page buttons (on the main page, its tabs).
+
+**Now running.** When `tools/toolkit_serve.py` serves the Toolkit, the right end of the logo row says what runs now, one
+line per running thing, each a link to its page:
+
+- a build: `Now building v0.0.76-dev3 full: stage 5 of 12 (world: 340 of 1200 cells), 4 of 12 stages done, 41 %`, and
+  under it when it started (a full stamp: your local time and zone, then UTC), how long it has run and the time left
+  the [Monitor](#monitor) expects; a build whose progress has not moved for five minutes says so, in amber;
+- a gate: its number and the part that runs (`Gate 18240 running: suite`), with its elapsed time;
+- the other steps the step-time ledger (`--step-times`) has open, with how long that kind of step usually takes;
+- the [Live Feed](#live-feed): how many sessions write to the live folder now, their macros and steps, and how many
+  have stalled (in amber);
+- a [playtest](#playtest): what plays, on which build, its step and when it started;
+- lines of your own (`--now-extra`, below).
+
+With nothing running the panel shows one quiet line, **Idle**. A line too long for the room is cut; its tooltip has all
+of it. The header asks the server every 5 seconds (every 30 while the browser tab is hidden); when the server does not
+answer, the last lines stay, dimmed, until it does. Only the header asks: the pages inside the main page's tabs ask
+nothing of their own. Opened from a file, or from a server without this endpoint, the header shows no panel.
+
+**Activity dots.** A green dot on a page button says something is active there: **Build Monitor** while a build or a
+gate runs, **Live Feed** while a session writes to the live folder, **Playtest** while one runs, and **Dev Tracker**
+while maintainer notes wait for an answer (only for a browser that may read the notes, [Dev Tracker](#dev-tracker)). A
+line of your own can light any page's button. The dot is never the only sign: its tooltip and its accessible label say
+what is active ("now active: gate 18240 running (suite)"), and so does the button's own tooltip.
+
+**In a narrow window** (760 pixels or less) the panel leaves the logo row and shows at the end of the folded page menu
+when it is opened; the three-line menu button carries a dot while anything is active.
+
+**The endpoint.** `GET /api/now` answers one small JSON document (format `aw-toolkit-now-1`) made from what the server
+was started with. A source it was not given is an empty part; a source that fails says why under `errors`, and the rest
+is answered as usual.
+
+| Part | From | Holds |
+|---|---|---|
+| `builds` | `--builds`, `--builds-command` or `--monitor-docker`; `--build-eta-history` | each running build: run, version, kind, stages done of total, the running stage with its units, percent, started, elapsed, time left |
+| `gates` | `--machine-jobs` (the gate's containers) and `--step-times` | each running gate: number, phase, elapsed |
+| `steps` | `--step-times` | the other open steps, with elapsed and their kind's usual time |
+| `live` | `--live` or the settings file | the sessions writing now, the stalled ones |
+| `playtest` | `--playtest` | whether one runs, and what |
+| `notes` | `--maintainer-dir` | the notes not yet answered, counted only for a browser that may read them |
+| `extra` | `--now-extra` | your own lines |
+
+The document is made at most once every 4 seconds for every page that asks, and only while a page asks. The step-time
+ledger is read once, then only what was added to it; an open step far past its kind's usual time (four times its 90th
+percentile, at least 15 minutes, at most 12 hours) is taken as ended without its end line and not shown.
+
+**Lines of your own.** `--now-extra FILE` names a file of JSON lines that a script of yours writes (a release route, a
+chain of builds, a test run): one object per line, `{"kind": "chain", "text": "Dev chain: step 3 of 7 (gate)"}`, with
+the optional `"detail"` (the smaller second line), `"link"` (a Toolkit page, such as `monitor.html?run=RUN`), `"page"`
+(the page whose button gets the dot: `monitor`, `live`, `playtest`, `tracker` or another page's key; without it, the
+page its link opens), `"since"` and `"until"` (epoch seconds: since when it runs, shown as its elapsed time, and after
+when it is no longer shown). The file is read again when it changes and need not exist when the server starts. A line
+of another form is left out (the document counts them under `extra_file`), and when the file has not been written for
+ten minutes its lines turn amber and say so. Write the file whole and rename it into place, so that the server never
+reads half of it.
+
+```bash
+python3 tools/toolkit_serve.py --monitor-docker VOLUME:PATH --step-times steps.jsonl --live LIVE --now-extra now-extra.jsonl
+```
 
 ## The tabs
 
@@ -668,7 +733,8 @@ sits below each panel, never over the lines. `cell_progress.py ingest --png` wri
 
 **One header.** Every Toolkit page opened on its own carries the same header as the index page: the AmiWind logo, "Toolkit"
 with "Last updated with AmiWind vX" under it, and the page's own name next to it. Inside the Toolkit's tabs only the index
-header shows. The standalone 3D inspector export carries the header too, without the logo picture.
+header shows. The standalone 3D inspector export carries the header too, without the logo picture. At the right of the
+logo row the header says what runs now, and dots on the page buttons say where ([The header](#the-header)).
 
 The status chips above the map and the status rows of the **legend** come in three groups, so every square says where it
 stands:
@@ -989,7 +1055,7 @@ later), World, Local, 3D Inspector, **Build Monitor** (the Monitor above), Mesh 
 [**Faces**](#faces), [**Live Feed**](#live-feed) (scripted test sessions as they run, one tile each) and
 [**Playtest**](#playtest) (start an automated playtest and follow it).
 A page opened on its own shows the same list of pages under its header, back to the main page. In a narrow window the list folds behind a three-line
-menu button that opens it.
+menu button that opens it, with the lines of what runs now at its end ([The header](#the-header)).
 
 ```sh
 python3 tools/toolkit_serve.py --gallery INDEX --gallery-media DIR
@@ -1145,8 +1211,32 @@ repository's register, read only.
   answers. Only this machine writes notes, unless
   `--maintainer-allow NET` lets a network in with the access key (`--maintainer-local`, `--public-version-file`,
   `--line-version-file`, `--stamp-zone`, `--review-contract`: [DEV_TRACKER.md](DEV_TRACKER.md#the-maintainers-notes)).
+- The stalemate review: the stalemate hunter's results, the register's own `stalemate.json` (`docs/bugs/stalemate.json`,
+  schema `docs/bugs/stalemate.schema.json`), read again whenever it changes, public as the register is: a plain clone
+  shows all of it, read-only without the maintainer's notes (`--stalemate-file FILE` reads another file). A ⚙ column
+  at the left puts a badge on each assessed Stale row (the verdict, outdated, likely fixed, part of bigger, still live
+  or needs a look, and its leading score; the pointer shows all four scores; "affected by N" where another entry's
+  fault touches it, and "age?" where its age may be overstated; "answered" where the maintainer answered it already;
+  a quiet "hunted" on a judged row that is no longer stale). Every judged entry carries its stalemate-hunted mark (on
+  the row, its card and its entry panel): when and in which version it was hunted, the proposal, the decision, and
+  always the entry's own status now, so the mark never reads as a fix. The ⚙ Stalemate review button in the header bar
+  opens the review: its head (the rule, the counts, the last run, when and at which
+  commit the file was made); a card per entry with the suggestion, why, the evidence, the scores, the signals (the
+  finals, release candidates and dev snapshots since the last look counted apart; the code it names still there,
+  removed or never in this code; the work as its public line and state, never a planning id), the entry's lineage
+  (filed, seen, linked, merged, fixed, came back, each with its date, version and commit) and the recommended note as
+  lit tag buttons, answered with **Agree** or **Disagree** (and apart on the rationale); a duplicate's card shows the
+  entry kept and ties the two in one click; the Nebulae tab lists the duplicate pairs and each cluster with how long it
+  has lingered, the releases it spans, its sightings, the commits on it and its fix attempts, answered for the whole
+  cluster; the History tab lists what was done on the proposals, newest first (when, version, entry, what was done, the
+  ticket, the commit, the decision, the entry's status now), with the queue of proposals by kind, and "Nothing applied
+  yet" until a row exists; the Release record tab lists the CHANGELOG versions without a release note and the release
+  notes without a CHANGELOG line; the runs of the hunter, and with the notes a run asked for from there, one at a time.
+  Every answer is a note; an agreed one names the proposal it decides. Without the file the page has no column, button
+  or review
+  ([DEV_TRACKER.md](DEV_TRACKER.md#the-stalemate-review)).
 
-The columns, the views, the notes and the work-item format: [DEV_TRACKER.md](DEV_TRACKER.md).
+The columns, the views, the notes, the stalemate review and the work-item format: [DEV_TRACKER.md](DEV_TRACKER.md).
 
 ## Faces
 

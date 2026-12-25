@@ -37,12 +37,19 @@ typedef struct {
     /* OpenMW obstacle.cpp's check (aw_companion.c obstacle): its state, the evade direction last taken (0..6, its
      * evadeDirections), the evades since the follower last stood at its distance */
     unsigned char obstacle, evade_dir, evades;
+    unsigned char run;          /* OpenMW AiFollow's run flag (AW_FOLLOW_SPEED_AIFOLLOW), kept between thinks */
     int obstacle_prev[2], obstacle_dest[2], obstacle_initial;
     float obstacle_time;        /* seconds in the state */
     float said_at;              /* the server time of the last stuck line (a stuck follower says so every few seconds) */
 } aw_follow_t;
+/* The speed rules (aw_follow_rules_t mimic). The walk and run speeds are ours (aw_npcpath.h AW_PATH_WALK_SPEED,
+ * AW_PATH_RUN_SPEED); AIFOLLOW is OpenMW AiFollow's choice between them (aifollow.cpp 217-228, aw_npcpath.c
+ * AW_PathFollowRun: run beyond 450 original units feet to feet, walk under 325, the flag kept in the dead zone). */
+#define AW_FOLLOW_SPEED_FIXED 0     /* walk, run beyond twice the distance */
+#define AW_FOLLOW_SPEED_MATCH 1     /* the target's own speed, a quarter more beyond twice the distance */
+#define AW_FOLLOW_SPEED_AIFOLLOW 2  /* OpenMW AiFollow's run flag (v0.0.76, FOLLOWER-FALLS-BEHIND-ON-WALK-74) */
 /* What one caller asks of the think: the distance to keep (feet to feet, game units), the actor kind (AW_ACTOR_*,
- * its stuck policy), the speed rule (1 match the target's speed, 0 walk and run), whether the stuck response may
+ * its stuck policy), the speed rule (AW_FOLLOW_SPEED_*), whether the stuck response may
  * place the follower near the target (0: never, as OpenMW's packages inside a cell), and a name for the log. */
 typedef struct {
     int distance, kind, mimic, place;

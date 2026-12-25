@@ -56,6 +56,11 @@ int AW_ActorVitals(struct edict_s *e,aw_vitals_t *out);
  * (marked dead, AWL_DEAD, or out of a fight its health below 1, AW_ACTOR_HEALTH_DEAD, as the original's isDead); a
  * body placed dead. 0 when alive or not an actor. Never makes a record. */
 int AW_ActorIsDead(struct edict_s *e);
+/* MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76: a saved death laid down again on E (aw_combat.c AW_CombatLayCorpse: a load's, a
+ * room's or a joining cell's body): its record (made from its base when it has none) takes the death as the save held
+ * it, AW_ActorKillSaved: no OnDeath mark, no death report. 1 when its record had lost the death (a save of other game
+ * data), 0 when the record was dead already (its OnDeath mark as saved) or E is no placed person or creature. */
+int AW_ActorSavedDeath(struct edict_s *e);
 /* 1 when E is a living person or creature (an aw_npc or aw_creature entity) or the living player */
 int AW_ActorIsAlive(struct edict_s *e);
 /* E's current health (AW_ActorVitals); 0 when it has none */

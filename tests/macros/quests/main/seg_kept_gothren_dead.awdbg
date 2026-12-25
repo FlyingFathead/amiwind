@@ -50,6 +50,7 @@ assert item "daedric dagger" = 0
 assert item sc_summongoldensaint = 0
 assert item sc_nerusislockjaw = 2
 assert item p_levitation_s = 4
+assert item gold_001 >= 490
 assert bounty = 0
 dbg quest B7_GothrenHort
 waitfor line "(B7_GothrenHort): stage 30 now, active" timeout 10

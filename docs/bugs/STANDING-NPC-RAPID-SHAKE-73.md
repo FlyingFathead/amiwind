@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev4 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 16:13 UTC, in v0.0.73-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
+| Status reason | Not seen or checked since v0.0.73-dev4 (3 releases); the last look: a sighting, 11 December 2026. Its last fix step: fixed in source, v0.0.76 (6d1dbfaee), 24 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 16:03 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen's guards and the Census and Excise Office clerk, and other places |
@@ -31,6 +31,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.76 (6d1dbfaee) | 2026-12-24 | tests/aga_animkit_test.c (the turn read replayed at frame times 1/60, 1/50, 1/30, 1/20 and 1/10 s), tests/aga_nav_test.c (the facing dead band), tests/test_game_reset.py (the clerk's facing line) | Two writers set a standing speaker's facing a fraction of a degree apart in turn: the greeting's whole-degree turn every 0.125 s, and the exact facing of the census clerk and of the opening's speaker every frame. The animation picker read each frame's change as a turn on the spot, so it switched between turning left and right. It now reads a turn from the facing summed over at least 0.125 s, and both exact facings keep a 2 degree dead band. The replay picks no turn for either case at any frame time and still plays the greeting's, the fight's and a slow turn once each. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -43,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-12-11: reported in v0.0.73-dev4
 - 2026-12-11 18:13 +0200: seen again in v0.0.73-dev4: Also seen on the guards of Skaal Village while they attack the player in werewolf form.
+- 2026-12-24: fixed in source: a gated commit, v0.0.76 (6d1dbfaee); tests/aga_animkit_test.c (the turn read replayed at frame times 1/60, 1/50, 1/30, 1/20 and 1/10 s), tests/aga_nav_test.c (the facing dead band), tests/test_game_reset.py (the clerk's facing line): Two writers set a standing speaker's facing a fraction of a degree apart in turn: the greeting's whole-degree turn every 0.125 s, and the exact facing of the census clerk and of the opening's speaker every frame.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -193,6 +200,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

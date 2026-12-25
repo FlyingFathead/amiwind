@@ -41,6 +41,7 @@
  * at the next cell load).
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_actors.h"
 #include "aw_anim.h"
 #include "aw_items.h"
@@ -2007,6 +2008,8 @@ static void Command (void)
 		}
 		else
 			creatures_on = !creatures_on;	/* DBG-SUPERSPEED-62: bare turns it the other way */
+		if (!creatures_on)
+			AW_DebugUse (AW_DEBUG_USE_WORLD);	/* SAVE-ANCESTRY-75: the debug-use mark: the creatures released */
 		for (i=1 ; sv.active && i<sv.num_edicts ; i++)
 		{
 			e = EDICT_NUM(i);
@@ -2073,6 +2076,7 @@ static void Command (void)
 	}
 	if (Cmd_Argc () == 4 && !strcmp (a, "despawn") && !strcmp (Cmd_Argv (3), "all"))
 	{
+		AW_DebugUse (AW_DEBUG_USE_WORLD);	/* SAVE-ANCESTRY-75: the debug-use mark */
 		AW_MwscriptDespawnAll ();
 		return;
 	}
@@ -2085,6 +2089,7 @@ static void Command (void)
 			e = EDICT_NUM(k);
 			if (IsActor (e) && RefOf (e) == want && AW_CombatSlotState (e, NULL) != 2 && AW_CombatTestEngage (e, 1))
 			{
+				AW_DebugUse (AW_DEBUG_USE_WORLD);	/* SAVE-ANCESTRY-75: the debug-use mark */
 				Con_Printf ("chim actors kill: %s (ref %.0f) at %.1f game hours\n", e->v.netname ? pr_strings + e->v.netname : "?",
 					RefOf (e), GameHours ());
 				return;
@@ -2107,6 +2112,8 @@ static void Command (void)
 		}
 		if (a[0] == 'h')
 			AW_CombatSetHealth (e, (float)Q_atof (Cmd_Argv (3)));
+		/* SAVE-ANCESTRY-75: the debug-use mark: a fight, a kill or a health set by command */
+		AW_DebugUse (AW_DEBUG_USE_WORLD);
 		Con_Printf ("chim actors %s: %s (ref %.0f, edict %ld)\n", a, e->v.netname ? pr_strings + e->v.netname : "?",
 			RefOf (e), (long)NUM_FOR_EDICT(e));
 		return;

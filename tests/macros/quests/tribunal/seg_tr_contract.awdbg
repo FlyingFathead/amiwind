@@ -1,0 +1,25 @@
+#% macro 1
+#% what: Dandras Vules's body walked to and emptied by its window's Take All (dbg npcloot); the Dark Brotherhood's contract among it writes TR_DBHunt 110 once it is carried
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local 0.6 800.7 -4.9 facing 268 tilt 0 ref 18050 object "dandras vules"
+#% expect: map rie2b2d725e9; journal TR_DBHunt = 110; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage contract of quests/tribunal/gym_from_db_hideout_to_db_contract (tools/quest_ladder.py
+# stage_search). dbg npcloot with no item named walks to the body, opens it by the use key and takes everything with
+# its window's Take All. Dandras Vules carries bk_dbcontract (his NPC_ inventory, Tribunal.esm); its dbcontractScript
+# writes TR_DBHunt 110 once the book is carried. The book is no thrown weapon: it is always on the body, so a body
+# without it fails the stage. Not checked in play.
+echo ladder contract: Dandras Vules's body emptied by its window's Take All, the contract among it writing TR_DBHunt 110
+dbg npcloot 4212354
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor journal TR_DBHunt = 110 timeout 10
+assert item bk_dbcontract = 1
+assert health > 0

@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: Seen again in the v0.0.46-dev1 rebuild (try2): the CHIM stair gate walked 1196 frames again, 261,038 steps and ramps, 8 min 53 s (the first dev1 run is the first report)
 - Reported with v0.0.46-dev1 at 2026-10-20 18:11 +0300: 2026-10-20 15:11 UTC: the dev1 rebuild walked 1,198 frames and 1,553 maps again after the heap fix (BUILD-STAIR-WALK-SCOPE-KEY-46)
+- Reported with v0.0.76-dev4 at 2026-12-24 09:47 +0200: Seen again on the v0.0.76-dev4 line: the stair walk is still how the builder answers it; its key option only chooses how the walks are keyed (`tools/build_parser.py` line 622, `tools/chim/collision.py` line 748), and no method that reads the answer from the game data was found in the builder.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
-| Last checked | 20 October 2026 15:11 UTC, in v0.0.46-dev1, a report |
-| Status reason | Not seen or checked since v0.0.46-dev1 (29 releases); the last look: a sighting, 20 October 2026. |
+| Status | Open, since 20 October 2026, in v0.0.46-dev1 |
+| Last checked | 24 December 2026 07:47 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.46 |
 | Closed | Not closed |
 | Where | collision conversion and the CHIM stair gate (mesh_geometry, chim/validate) |
@@ -40,6 +41,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a build | developer | v0.0.76-dev3 (the try3 build, source 31a9c924a3) | 2026-12-24 | Off by default since f0139e6cb4: the dev3 build skipped it (no flight tried) and judged its stairs from their geometry instead, with method 1 collision (the default since 2eb382d693); its stair check passed in every area. | Checked against the build's own outputs; still to be seen in play before it is closed. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -48,12 +55,15 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-20 | v0.0.46-dev1 | noticed | 2026_10_20_v0.0.46-dev1_dev1_f5a1404a | - | - | - | maintainer | - |
 | 2026-10-20 14:48 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.46-dev1 rebuild (try2): the CHIM stair gate walked 1196 frames again, 261,038 steps and ramps, 8 min 53 s (the first dev1 run is the first report) |
 | 2026-10-20 18:11 +0300 | v0.0.46-dev1 | seen again | - | - | - | - | - | 2026-10-20 15:11 UTC: the dev1 rebuild walked 1,198 frames and 1,553 maps again after the heap fix (BUILD-STAIR-WALK-SCOPE-KEY-46) |
+| 2026-12-24 09:47 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Seen again on the v0.0.76-dev4 line: the stair walk is still how the builder answers it; its key option only chooses how the walks are keyed (`tools/build_parser.py` line 622, `tools/chim/collision.py` line 748), and no method that reads ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-20: reported in v0.0.46-dev1
 - 2026-10-20 14:48 +0300: seen again in v0.0.46-dev1: Seen again in the v0.0.46-dev1 rebuild (try2): the CHIM stair gate walked 1196 frames again, 261,038 steps and ramps, 8 min 53 s (the first dev1 run is the first report)
 - 2026-10-20 18:11 +0300: seen again in v0.0.46-dev1: 2026-10-20 15:11 UTC: the dev1 rebuild walked 1,198 frames and 1,553 maps again after the heap fix (BUILD-STAIR-WALK-SCOPE-KEY-46)
+- 2026-12-24: confirmed by a build: developer, v0.0.76-dev3 (the try3 build, source 31a9c924a3); Off by default since f0139e6cb4: the dev3 build skipped it (no flight tried) and judged its stairs from their geometry instead, with method 1 collision (the default since 2eb382d693); its stair check passed in every area.: Checked against the build's own outputs; still to be seen in play before it is closed.
+- 2026-12-24 09:47 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the stair walk is still how the builder answers it; its key option only chooses how the walks are keyed (`tools/build_parser.py` line 622, `tools/chim/collision.py` line 748), and no method that reads ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -62,7 +72,7 @@ _Last updated with AmiWind v0.0.46-dev1 (20 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -193,6 +203,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water

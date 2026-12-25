@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | Sotha Sil, Dome of Udok and Sotha Sil, Central Gearworks: the hot oil pools (act_hot_oil_512); the room batch's liquid texture and the engine's liquid surface drawing |

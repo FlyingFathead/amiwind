@@ -51,9 +51,12 @@ VARIANTS = ({}, {'disposition': 0, 'random': 0}, {'disposition': 100, 'random': 
             # sick and cursed: a blight disease, Corprus and vampirism, dressed in what is worth 2000 gold, and the
             # speaker attacked before (the conditions the engine reads live since v0.0.67-dev3,
             # DIALOGUE-CONDITIONS-PARTIAL-67)
-            {'disposition': 40, 'random': 75, 'blight': 1, 'corprus': 1, 'vampire': 1, 'clothing': 2000, 'attacked': 1})
+            {'disposition': 40, 'random': 75, 'blight': 1, 'corprus': 1, 'vampire': 1, 'clothing': 2000, 'attacked': 1},
+            # sneaking and not noticed by the speaker (Detected 0; read live since v0.0.76, DIALOGUE-CONDITIONS-PARTIAL-67)
+            {'disposition': 50, 'random': 50, 'detected': 0})
 STATE_FUNCTIONS = (('common', 'PcCommonDisease'), ('blight', 'PcBlightDisease'), ('corprus', 'PcCorprus'),
-                   ('vampire', 'PcVampire'), ('clothing', 'PcClothingModifier'), ('attacked', 'Attacked'))
+                   ('vampire', 'PcVampire'), ('clothing', 'PcClothingModifier'), ('attacked', 'Attacked'),
+                   ('detected', 'Detected'))
 
 
 def variant(st, change, npc=None):

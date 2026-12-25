@@ -63,6 +63,9 @@ static int post_retries;static double post_retry;   /* the walk to his post trie
 #define AW_PIER_GUARD_SCRIPT_X 330.0f
 #define AW_PIER_GUARD_SCRIPT_Y -200.25f
 #define AW_PIER_GUARD_REACH 37.5f
+/* STANDING-NPC-RAPID-SHAKE-73: the census clerk's facing while he holds the player (census 10) is set only when
+ * he faces further away than this, in degrees: aw_nav.c AW_ActorTurnToward's dead band (AmiWind's 2) */
+#define CLERK_FACING 2.0f
 static int post_leg;   /* the earlier walk: 0 to the point in front of the door, 1 aside to the post; the fixed route:
                         * 0 his walk to the plank, 1 his walk to the post (the second, after the race form) */
 /* the dock guard's walks: 1 the fixed route on the pier's centre line (PIER-GUARD-POST-STUCK-67, the default), 0 the
@@ -464,8 +467,18 @@ int AW_OpeningTick(void)
          * follow it as well, from his class window on until the review is done */
         if(aw_story.census==0 && aw_story.stage>=AW_STAGE_CLASS && aw_story.stage<AW_STAGE_PAPERS)aw_story.census=10;
         if(clerk && aw_story.census==10){
+            /* STANDING-NPC-RAPID-SHAKE-73: set only when he faces more than CLERK_FACING away, the dead band of aw_nav.c
+             * AW_ActorTurnToward (2 degrees, AmiWind's; OpenMW 0.53's turn has 0.5 degrees by default and 5 for the
+             * greeting's turn to the player: steering.hpp zTurn, actors.cpp updateGreetingState). His greeting's turn
+             * (world.qc aw_npc_idle, while his lines play) holds his yaw on a whole degree each think; this set it back to
+             * the exact bearing every frame, the two set it to and fro by a fraction of a degree, and he shook behind
+             * his desk (aw_animkit.c read it as turns, left and right in turn) */
             edict_t *p=svs.clients[0].edict;
-            clerk->v.angles[1]=Q_atan2(p->v.origin[1]-clerk->v.origin[1],p->v.origin[0]-clerk->v.origin[0])*180/M_PI-90;
+            float want=Q_atan2(p->v.origin[1]-clerk->v.origin[1],p->v.origin[0]-clerk->v.origin[0])*180/M_PI-90,
+                  off=want-clerk->v.angles[1];
+            while(off>180)off-=360;
+            while(off<-180)off+=360;
+            if(off>CLERK_FACING || off<-CLERK_FACING)clerk->v.angles[1]=want;
         }
     }
     if(!AW_CensusLegacy()){

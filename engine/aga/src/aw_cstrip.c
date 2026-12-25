@@ -467,13 +467,24 @@ const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound 
 static int act_count;
 /* CORPSE-DISPOSE-MISSING-65: 1 when the last Take All left something the player could not carry */
 static int take_all_refused;
+/* ITEM-UP-DOWN-SOUNDS-SILENT-73 (SFX-ALL-MAPPED-73): the window's moves sound as the original's, through the windows'
+ * sound player (aw_inventory.h aw_worldui_sound: the record's own sound): a thing taken or put in one step, its kind's
+ * down sound (OpenMW 0.53 apps/openmw/mwgui/itemtransfer.hpp apply 69, the window's one-step move); Take All, the first
+ * thing's up sound (mwgui/container.cpp onTakeAllButtonClicked 259-267); nothing when nothing moved. */
+static void strip_sound(const char *id,int up){
+    aw_inventory_item_t it;const char *s;
+    if(id && id[0] && aw_worldui_sound && AW_InventoryRead(id,&it) && (s=AW_InventoryItemSound(&it,up))!=NULL)
+        (void)aw_worldui_sound(s);
+}
 /* HOW: 0 one, 1 the stack, 2 everything in the container, 3 the count box's number (act_count) */
 static void strip_act(int how){
     aw_cstrip_list_t *l=&strip->list;const aw_cstrip_entry_t *e=AW_CStripSelected(l);const char *why="",*bound;
-    char line[96];int moved=0,i,refused=-1,amount;
+    char line[96],first[64];int moved=0,i,refused=-1,amount;
     strip_dirty=STRIP_DIRTY_FRAMES;
     if(how==2){
         if(l->side!=AW_CSTRIP_CONTAINER)return;
+        first[0]=0;
+        if(l->count[AW_CSTRIP_CONTAINER]>0)Q_snprintf(first,sizeof(first),"%s",l->row[AW_CSTRIP_CONTAINER][0].id);
         for(i=0;i<l->count[AW_CSTRIP_CONTAINER];i++){
             const aw_cstrip_entry_t *t=&l->row[AW_CSTRIP_CONTAINER][i];
             int n=on_record()?share_move(t->id,t->count,0,&why):
@@ -482,6 +493,7 @@ static void strip_act(int how){
             moved+=n;
         }
         take_all_refused=refused>=0;
+        if(moved)strip_sound(first,1);
         if(refused>=0)AW_InventoryRefused(strip->title,l->row[AW_CSTRIP_CONTAINER][refused].id,
                                           l->row[AW_CSTRIP_CONTAINER][refused].count);
         if(moved && AW_SceneNameLabelsAmiWind()){   /* the AmiWind style says it; the Morrowind style shows no text */
@@ -497,6 +509,7 @@ static void strip_act(int how){
     if(l->side==AW_CSTRIP_CONTAINER){
         moved=on_record()?share_move(e->id,amount,0,&why):
               AW_ContainerTake(strip->reference,e->id,amount,strip->owned,&why);
+        if(moved)strip_sound(e->id,0);
         if(moved && AW_SceneNameLabelsAmiWind()){AW_CStripTakeLine(line,sizeof(line),e->name,moved,strip->owned,NULL,0);AW_UIPickupNotice(line,3);}
         else if(!strcmp(why,"capacity"))AW_InventoryRefused(strip->title,e->id,amount);
     }else if((bound=AW_InventoryBoundLine(e->id))!=NULL){
@@ -506,7 +519,8 @@ static void strip_act(int how){
         AW_UISubtitle(strip->title,bound,3);
     }else{
         moved=on_record()?share_move(e->id,amount,1,&why):AW_ContainerPut(strip->reference,e->id,amount,&why);
-        if(!moved)AW_UISubtitle(strip->title,"Cannot put it here.",3);
+        if(moved)strip_sound(e->id,0);
+        else AW_UISubtitle(strip->title,"Cannot put it here.",3);
     }
     strip_fill();
 }

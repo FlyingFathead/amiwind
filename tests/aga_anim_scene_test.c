@@ -44,6 +44,9 @@ sfxcache_t *S_LoadSound(sfx_t *s){(void)s;return NULL;}
 static edict_t edicts[SESSION+4];
 edict_t *EDICT_NUM(int n){return n>=0 && n<SESSION+4?&edicts[n]:NULL;}
 int NUM_FOR_EDICT(edict_t *e){(void)e;return 0;}
+/* AW_VoiceSay reads a script's Hello (aw_hello_distance, MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68); no field here: the idle line
+   is not muted, as for an actor with no script setting */
+eval_t *GetEdictFieldValue(edict_t *e,char *field){(void)e;(void)field;return NULL;}
 
 static void spawn(edict_t *e,int reset){
     memset(&sv,0,sizeof(sv));

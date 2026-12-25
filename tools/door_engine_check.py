@@ -197,6 +197,8 @@ def compile_harness(engine_src, tmp, scene_source=None):
     version.generate_native(ROOT / 'VERSION', tmp)
     src = Path(engine_src)
     files = [Path(scene_source) if scene_source and n == 'aw_scene.c' else src / n for n in ENGINE_FILES]
+    if (src / 'aw_debuguse.c').exists():   # the debug-use mark the scene's debug teleports set (SAVE-ANCESTRY-75)
+        files.append(src / 'aw_debuguse.c')
     exe = tmp / 'door_engine_check'
     cmd = [os.environ.get('CC', 'cc'), '-std=gnu89', '-O1', '-w', *os.environ.get('AW_DOOR_CHECK_CFLAGS', '').split(),
            '-ffunction-sections', '-fdata-sections',

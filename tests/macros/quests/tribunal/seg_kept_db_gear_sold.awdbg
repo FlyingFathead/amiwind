@@ -1,0 +1,23 @@
+#% macro 1
+#% what: The gold of the assassins' armour kept in the Craftsmen's Hall: a quicksave and its load, TR_DBHunt 1 and the purse read back, the waypoint save db_gear_sold
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local 19.8 355.3 -25.3 facing 188 tilt 0 ref 25691 object "bols indalen"
+#% expect: map rie222d11124; journal TR_DBHunt = 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+echo ladder gearkept: the gold kept over a quicksave and its load, TR_DBHunt 1 and the purse read back
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map rie222d11124
+assert journal TR_DBHunt = 1
+dbg quest TR_DBHunt
+player->getitemcount gold_001
+assert health > 0

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.37 (date not recorded) |
-| Last checked | 10 October 2026, in v0.0.34, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.34 (41 releases); the last look: first noticed, 10 October 2026. |
+| Status | Open, since 10 October 2026, in v0.0.34 |
+| Last checked | 24 December 2026 07:47 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | engine/aga/src/snd_amiga.c SNDDMA_GetSamples |
@@ -29,10 +29,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.35 | filed | - | - | - | - | someone not recorded | - |
+| 2026-10-10 | v0.0.34 | noticed | source | - | - | - | review | - |
+| 2026-12-24 09:47 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Seen again on the v0.0.76-dev4 line: the mixer still works out the audio position from the elapsed time and the rate (`snd_amiga.c` lines 211-221), with no read of the hardware position; the drift per hour was not measured. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-10: reported in v0.0.34
 - 2026-10-10: Engine review fixes (ENGINE-PAK-HEADER-TRUST-35 and thirteen more): A source review of the engine found fifteen problems; fourteen are fixed in source on the v0.0.35 line, each with a regression check.
+- 2026-12-24 09:47 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the mixer still works out the audio position from the elapsed time and the rate (`snd_amiga.c` lines 211-221), with no read of the hardware position; the drift per hour was not measured.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -123,6 +132,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [AW-20260929-05](AW-20260929-05.md): Ship waves too quiet
 - [BOOK-JOURNAL-SOUNDS-SILENT-73](BOOK-JOURNAL-SOUNDS-SILENT-73.md): Opening, turning the pages of and closing a book, a scroll or the journal plays no sound
 - [BOOK-OPEN-SOUND-SILENT-73](BOOK-OPEN-SOUND-SILENT-73.md): Opening a book to read it plays no sound, where the original plays its book-opening sound
+- [CARRIED-LIGHT-SOUND-SILENT-76](CARRIED-LIGHT-SOUND-SILENT-76.md): A carried torch or lantern that has a sound plays no sound while it is held, by the player or by a person
 - [CHIM-ROOMS-WATER-SOUND-48](CHIM-ROOMS-WATER-SOUND-48.md): CHIM water rooms have no ambient water sound in their water: room maps got it from their visibility pass
 - [COMBAT-AMBIENT-SPEECH-GATING-38](COMBAT-AMBIENT-SPEECH-GATING-38.md): Ambient greetings and subtitles interrupt combat
 - [COMBAT-MUSIC-AIR-SWING-35](COMBAT-MUSIC-AIR-SWING-35.md): Swinging at the air starts the combat music; it should start only when the player attacks a valid combat target (an NPC or creature)
@@ -173,6 +183,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
 - [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
 - [STEP-CUTS-BODY-CHANNEL-SOUNDS-70](STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md): A footstep cuts the other sounds on the same actor's body channel: the player's steps (when switched on) end a load door's opening or closing sound, and an NPC's or creature's steps end its own landing or drowning sound
+- [THROWN-NEXT-DRAW-SOUND-SILENT-76](THROWN-NEXT-DRAW-SOUND-SILENT-76.md): Drawing the next thrown weapon (a dart, a star, a throwing knife) into the hand for a throw plays no sound
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water
 - [WEATHER-SOUNDS-MISSING-68](WEATHER-SOUNDS-MISSING-68.md): The weathers have no sounds: no rain, thunderstorm, ash storm, blight storm or blizzard sound plays

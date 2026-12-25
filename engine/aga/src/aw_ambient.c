@@ -4,8 +4,10 @@
  * Rules (OpenMW 0.51 apps/openmw/mwmechanics/aiwander.cpp, our own code): choose an action: an idle by the
  * original's roll (Idle2..Idle9 of the actor's animation table, played once), or with no idle and a distance, walk
  * to a random allowed destination other than the current one along the grid route; with no allowed destination
- * walk now and then (4 % per reaction) to a random spot 0.2..1 x the distance from the start, straight, stopping
- * at an obstacle; arrive within 64 original units; ten failed steps in a row end a walk; a greeting pauses it; an
+ * walk now and then (4 % per reaction, a flyer or a swimmer 8 %) to a random spot within 0.2..1 x the distance of the
+ * start, straight, one that is neither hidden nor taken by another actor (ten tries), stopping at the roll after its
+ * obstacle check side-steps, and turn toward it (v0.0.76, near_start); arrive within 64 original units; ten failed
+ * steps in a row end a walk on the routes; a greeting pauses it; an
  * idle actor further than 1.6 x the activation distance (192) from every allowed destination walks back. The
  * reaction (destinations, the manual roll) runs every 0.25 s; the think (steps, frames) every think interval (0.1 s; chim actors ambient think S).
  * Actors further than OpenMW's processing range (7168 original units) from the player do nothing. Combat owns an
@@ -21,8 +23,9 @@
  * the CHIM frame world holds the ground only around the player, so a walker farther out walks its route without the
  * collision (the original keeps every processed actor's cell in its physics) and is set on the floor when it is held
  * again; a walk without a route waits there. "chim actors ambient offground on|off" (default on).
- * Not done (said in docs/NPC_PATHFINDING.md): occupied destinations, the package is not saved (an actor starts it again
- * where it stands).
+ * Not done (said in docs/NPC_PATHFINDING.md): the package is not saved (an actor starts it again where it stands); a
+ * spot near the start over water is not skipped for a walker. Occupied spots near the start are skipped since v0.0.76
+ * (the original checks no other destination).
  * The records' package lists (v0.0.76, ACTOR-PACKAGES-NOT-HELD-66; seq_* below, aw_ambient.h AW_AmbientSequences): a
  * record whose list is more than one Wander runs its Wander, Travel, Follow, Escort and Activate packages in order, each
  * on the code the scripts' packages use, from id1/npc-packages.lut.
@@ -569,6 +572,7 @@ int AW_AmbientSequenceNext(int count,int at,int repeat,unsigned long *gone) {
 #include "aw_spike.h"
 #include "aw_crime.h"
 #include "aw_actorstate.h"
+#include "aw_effects.h"       /* AW_EffectsMagnitude: a Paralyze holds a walker (ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76) */
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_rest.h"          /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the rest's enemies rule (AW_RestEnemyNear) */
 #include "aw_inventory.h"   /* AW_ActivateDistance, AW_PlacedDoors (WANDER-DOOR-RULE-66) */
@@ -585,7 +589,10 @@ int AW_AreaPlaceKeys(unsigned long *keys,int max,unsigned long *generation);   /
 #define NEAR_ALLOWED 76.8f      /* iMaxActivateDist 192 x 1.6 x 0.25 */
 #define STUCK_STEPS 10          /* countBeforeReset */
 #define REACTION 0.25f          /* aitimer.hpp AI_REACTION_TIME */
-enum {S_CHOOSE,S_IDLE,S_WALK,S_OFF};
+#define NEAR_TRIES 10           /* aiwander.cpp wanderNearStart: ten spots at most a roll (OpenMW 0.53 388) */
+/* S_MOVE (v0.0.76, AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75): a Wander with no allowed destination that drew no idle
+ * (aiwander.cpp Wander_MoveNow, 587-590): nothing until its next roll (react) */
+enum {S_CHOOSE,S_IDLE,S_WALK,S_OFF,S_MOVE};
 
 typedef struct {
     edict_t *e;float ref;vec3_t home;
@@ -601,6 +608,7 @@ typedef struct {
     aw_anim_play_t play;
     int skel_first,skel_count;float skel_rate;
     unsigned char were_idle;    /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: its idle plays on the werewolf's table (play_idle) */
+    unsigned char paralysed;    /* ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76: a Paralyze holds it where it stands (paralysis_holds) */
     float idle_secs;            /* that idle's length (its end when no send drives it) */
     float manual_goal[2];
     unsigned char travel;       /* AITravel (v0.0.57): 1 walking to travel_to, 2 arrived (the package is done);
@@ -659,6 +667,9 @@ static int aggro_on;static void aggro_facts(slot_t *s);   /* below (aggro on sig
 static void travel_end(slot_t *s,int cause);
 static void package_end(slot_t *s,int reason,const char *how);   /* below the trace (NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74) */
 static void atrace_note(slot_t *s,const char *text);
+/* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: the traced actor's spot near the start, WHAT it was (taken, hidden, ...),
+ * GOAL in map units; nothing while no trace names the actor */
+static void atrace_spot(slot_t *s,const char *what,const float goal[2]);
 /* ACTOR-ANIM-GROUPS-NEVER-PLAYED-76: the traced actor's wander idle as it starts (NAME idle2..idle9; WERE: a turned
  * NPC's, on the werewolf's table); nothing while no trace names the actor */
 static void atrace_idle(slot_t *s,const char *name,int were);
@@ -753,7 +764,9 @@ static struct {unsigned long thinks,steps,traces,walks,idles,bad_idles,registere
                route_steps,ground_waits,rejoined,rejoin_missed,
                route_starts,route_moved,route_skips,slides,slide_stops,
                seq_lists,seq_starts,seq_ends,seq_holds,seq_skips,seq_cancels,
-               evasions,travel_giveups;                  /* v0.0.76: a travel's side-steps and its old-rule give-ups */
+               evasions,travel_giveups,                  /* v0.0.76: a travel's side-steps and its old-rule give-ups */
+               /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75 (v0.0.76): the walks to a spot near the start (near_start) */
+               near_tries,near_hidden,near_taken,near_none,near_ended,near_evaded,near_turns,near_traces,near_boxes;
                unsigned long ends[3][AW_AMBIENT_ENDS];   /* travel, follow, escort: how each ended (package_end) */
                double seconds,worst,elapsed;} st;
 /* "chim actors ambient offground on|off" (CHIM-COLLISION-WALKS-67; default on, id1/default-game.cfg; no cvar of its own:
@@ -1640,6 +1653,29 @@ static int idle_over(slot_t *s) {
     s->e->v.frame=(float)(s->skel_first+(int)(s->t*s->skel_rate));
     return (int)(s->t*s->skel_rate)>=s->skel_count;
 }
+/* ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76 (v0.0.76): a Paralyze magnitude above 0 holds an actor that is in no fight where
+ * it stands, as aw_combat.c paralysis_holds holds a fighter (MAGIC-PARALYZE-DOES-NOT-HOLD-72). OpenMW 0.53, read, not
+ * copied: creaturestats.cpp 207 isParalyzed (the magnitude above 0); npc.cpp 869 and creature.cpp 497 getMaxSpeed 0;
+ * actors.cpp 1719-1720 skipAnim and character.cpp 2455 and 2488-2490: its animation is not advanced and its movement is
+ * dropped, whatever package it runs. Here the think stops before its package: no step of a wander, a travel, a follow
+ * or an escort, no idle frame, and its standing pose is held too (aw_moving 1: world.qc aw_npc_idle steps no pose).
+ * The package's own clocks wait meanwhile (OpenMW runs the package and drops its movement: a follow's hours count the
+ * held minutes at its next think here). The engage check before it still runs (OpenMW engageCombat does not ask it),
+ * and a fight that starts holds it in aw_combat.c. When the effect ends it goes on from where it stood. The effect
+ * pool's entries on its reference only (aw_effects.c, at most AW_EFFECTS_MAX: a cast, a scroll, a potion, a strike, a
+ * trap); the always-active spells of its list are not read here (one in the masters: a disease's Paralyze). */
+static int paralysis_holds(slot_t *s) {
+    int held=s->ref>=1 && s->ref<=16777215.0f &&
+             AW_EffectsMagnitude((uint32_t)s->ref,AW_EFFECT_PARALYZE,AW_EFFECT_NO_ARG)>0;
+    if(held!=s->paralysed){
+        s->paralysed=(unsigned char)held;
+        if(held){atrace_note(s,"held: paralysed (a Paralyze on it), it stands where it is, its package waits");
+                 set_field(s->e,"aw_moving",1);}
+        else{atrace_note(s,"moves again: the Paralyze ended, its package goes on");
+             set_field(s->e,"aw_moving",(s->state==S_WALK && !s->greeting) || s->state==S_IDLE);}
+    }
+    return held;
+}
 /* ---- the think ---- */
 static void choose(slot_t *s) {
     int idle=AW_AmbientPickIdle(s->cdf,roll16()),played;
@@ -1656,22 +1692,144 @@ static void choose(slot_t *s) {
         s->goal=(unsigned char)goal;s->at=(short)hop;s->pkg.cur=(unsigned char)goal;   /* mCurrentPosition = destination */
         begin_walk(s);
     }
+    /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75 (v0.0.76): with no allowed destination and no idle drawn it moves now
+     * (aiwander.cpp 587-590 Wander_MoveNow), which is nothing until its next roll (react): a walker draws again after a
+     * roll that failed, a flyer or a swimmer after its next walk; before, it drew an idle again at every think */
+    else if(!idle && s->pkg.distance && s->can_walk && s->pkg.manual)s->state=S_MOVE;
 }
-/* aiwander.cpp reactionTimeActions: the manual wander roll (no allowed destination) */
-static void react(slot_t *s) {
-    if(s->pkg.manual && s->can_walk && s->state!=S_WALK && roll16()%100>=96){
-        unsigned r=roll16();float radius=(0.2f+0.8f*(float)(r&1023)/1023.0f)*s->pkg.distance*AW_MOVE_UNIT_SCALE;
-        int heading=(int)(roll16()%AW_PATH_FAN);
-        /* around the wander's centre (aiwander.cpp getRandomPointAround(mInitialActorPosition)), not the spawn */
-        s->manual_goal[0]=s->centre[0]+aw_path_fan[heading][0]*radius/AW_PATH_FAN_RADIUS;
-        s->manual_goal[1]=s->centre[1]+aw_path_fan[heading][1]*radius/AW_PATH_FAN_RADIUS;
-        if(s->flags&AW_AMBIENT_SWIMMER){
-            /* aiwander.cpp wanderNearStart: a water creature's spot must be in water (destinationIsAtWater) */
-            vec3_t at;at[0]=s->manual_goal[0];at[1]=s->manual_goal[1];at[2]=s->centre[2];
-            if(!AW_AmbientInWater(at)){last_dry=SV_PointContents(at);st.dry++;return;}   /* water, as aw_anim.c reads it (<= CONTENTS_WATER) */
+/* ---- AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75 (v0.0.76): a Wander with no allowed destination, by OpenMW 0.53
+ * apps/openmw/mwmechanics/aiwander.cpp (read, not copied; our own code): reactionTimeActions 308-362, wanderNearStart
+ * 384-456, isDestinationHidden 74-93, evadeObstacles 608-635, and the arrival of aipackage.cpp pathTo 124-125 and
+ * 195-201. Before, the spot lay on the circle, nothing was checked, a failed roll left the actor drawing idles at every
+ * think, and an obstacle ended the walk after ten failed steps. Delmene Helas (482631) in the Hall of Wisdom, whose
+ * wander distance 64 is the arrival distance itself, walks nowhere in the original either: she turns toward her spots.
+ * Placed actors this concerns in Morrowind.esm: 1,167 with no grid point in reach, 750 of them with a distance of 128
+ * or more (229 flyers or swimmers). ---- */
+/* the collision box an actor has: its own model's for a creature that has one (as eye_level reads it), else the
+ * edict's; LO and HI from its origin */
+static void own_box(const edict_t *e,float lo[3],float hi[3]) {
+    if(!AW_CreatureOwnBox(e,lo,hi)){VectorCopy(e->v.mins,lo);VectorCopy(e->v.maxs,hi);}
+}
+/* the largest half extent of E's box (getPathfindingAgentBounds mHalfExtents: max of x, y, z) and its half height */
+static float half_extent(const edict_t *e,float lo[3],float *half_z) {
+    float hi[3],h,m=0;int k;
+    own_box(e,lo,hi);
+    for(k=0;k<3;k++){h=(hi[k]-lo[k])*.5f;if(h>m)m=h;}
+    *half_z=(hi[2]-lo[2])*.5f;
+    return m;
+}
+/* isDestinationHidden (74-93): a ray from where the actor stands (its feet) to the spot's middle (a flyer's or a
+ * swimmer's: the spot itself), carried on past it by the box's largest half extent, against the world, the doors and
+ * the actors (SV_Move, a point: the world, every solid entity); GOAL in the plane at the wander centre's height. A
+ * start inside a solid that the ray leaves is not a hit (the trace's fraction stays 1). */
+static int spot_hidden(slot_t *s,const float goal[2]) {
+    edict_t *e=s->e;float lo[3],half_z,ext=half_extent(e,lo,&half_z),d[3],len;vec3_t a,b;trace_t tr;int k;
+    int air=(s->flags&(AW_AMBIENT_FLYER|AW_AMBIENT_SWIMMER))!=0;
+    a[0]=e->v.origin[0];a[1]=e->v.origin[1];a[2]=e->v.origin[2]+lo[2];
+    b[0]=goal[0];b[1]=goal[1];b[2]=s->centre[2]+lo[2];
+    for(k=0;k<3;k++)d[k]=b[k]-a[k];
+    len=(float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+    if(len>0)for(k=0;k<3;k++)b[k]+=d[k]/len*ext;
+    if(!air)b[2]+=half_z;
+    tr=SV_Move(a,vec3_origin,vec3_origin,b,MOVE_NORMAL,e);st.near_traces++;
+    return tr.fraction<1;
+}
+/* World::isAreaOccupiedByOtherActor (worldimp.cpp 3792-3797, physicssystem.cpp 844-858): another actor's box, the
+ * player's too, within twice the box's largest half extent of the spot (the sphere against the box); the spot at the
+ * wander centre's height, at the feet. The bodies are the slide boxes: every person and creature (world.qc
+ * aw_npc_floor) and the player (PutClientInServer), as the original's actor collision holds them. */
+static int spot_taken(slot_t *s,const float goal[2]) {
+    float lo[3],hi[3],half_z,r=2*half_extent(s->e,lo,&half_z),p[3],d,q,a,b;int i,k;edict_t *o;
+    p[0]=goal[0];p[1]=goal[1];p[2]=s->centre[2]+lo[2];
+    for(i=1;i<sv.num_edicts;i++){
+        o=EDICT_NUM(i);
+        if(o==s->e || o->free || o->v.solid!=SOLID_SLIDEBOX)continue;
+        own_box(o,lo,hi);st.near_boxes++;
+        for(d=0,k=0;k<3;k++){
+            a=o->v.origin[k]+lo[k];b=o->v.origin[k]+hi[k];
+            q=p[k]<a?a-p[k]:p[k]>b?p[k]-b:0;d+=q*q;
         }
-        s->manual_walk=1;s->state=S_WALK;begin_walk(s);st.manual++;
+        if(d<=r*r)return 1;
     }
+    return 0;
+}
+/* wanderNearStart (384-456): up to ten spots a roll, each (0.2..1) x the distance from the wander's centre
+ * (getRandomPointAround(mInitialActorPosition), the centre, not the spawn): a walker's anywhere inside that circle, as the
+ * navigation mesh's random point is (findRandomPointAroundCircle: a random place of the walkable area within the radius,
+ * by area; we have no mesh: uniform over the disc), a flyer's or a swimmer's on it; skipped when it is hidden or another
+ * actor stands at it, a swimmer's when it is not in water (ours: OpenMW 0.53 asks a water creature nothing and its
+ * physics keeps it in the water; it takes one of the ten). Not modelled: a walker's spot over water is not skipped
+ * (destinationIsAtWater 461-468). The first spot that passes is walked to straight, with the obstacle check. */
+static void near_start(slot_t *s) {
+    int air=(s->flags&(AW_AMBIENT_FLYER|AW_AMBIENT_SWIMMER))!=0,tries,heading;unsigned r;float radius,goal[2];
+    for(tries=0;tries<NEAR_TRIES;tries++){
+        r=roll16();radius=(0.2f+0.8f*(float)(r&1023)/1023.0f)*s->pkg.distance*AW_MOVE_UNIT_SCALE;
+        heading=(int)(roll16()%AW_PATH_FAN);
+        if(!air)radius*=(float)sqrt((float)(roll16()&1023)/1023.0f);
+        goal[0]=s->centre[0]+aw_path_fan[heading][0]*radius/AW_PATH_FAN_RADIUS;
+        goal[1]=s->centre[1]+aw_path_fan[heading][1]*radius/AW_PATH_FAN_RADIUS;
+        st.near_tries++;
+        if(s->flags&AW_AMBIENT_SWIMMER){
+            vec3_t at;at[0]=goal[0];at[1]=goal[1];at[2]=s->centre[2];
+            if(!AW_AmbientInWater(at)){last_dry=SV_PointContents(at);st.dry++;atrace_spot(s,"out of water",goal);continue;}   /* water, as aw_anim.c reads it (<= CONTENTS_WATER) */
+        }
+        if(spot_hidden(s,goal)){st.near_hidden++;atrace_spot(s,"hidden",goal);continue;}
+        if(spot_taken(s,goal)){st.near_taken++;atrace_spot(s,"taken by another actor",goal);continue;}
+        s->manual_goal[0]=goal[0];s->manual_goal[1]=goal[1];
+        s->manual_walk=1;begin_walk(s);AW_AmbientObstacleStart(&s->obstacle);st.manual++;
+        atrace_spot(s,"walks to",goal);
+        return;
+    }
+    st.near_none++;
+}
+/* completeManualWalking (470-475): the walk to the spot ends, IdleNow, which draws again at once (no idle runs) */
+static void end_near_walk(slot_t *s,const char *why) {
+    atrace_spot(s,why,s->manual_goal);
+    stop_walk(s);s->state=S_CHOOSE;st.near_ended++;
+}
+/* reactionTimeActions (308-362), every 0.25 s: a flyer or a swimmer rolls 92 or more for a walk to a spot near the start
+ * when it is not walking one already, any other walker 96 or more when it is not walking to a spot; a walker's other
+ * rolls are its IdleNow, which draws again (an idle, or MoveNow). While it walks to its spot, the walk ends at the roll
+ * after its obstacle check began to side-step (337-341), and when the spot is hidden from it or another actor stands at
+ * it (359-362). */
+static void react(slot_t *s) {
+    int air=(s->flags&(AW_AMBIENT_FLYER|AW_AMBIENT_SWIMMER))!=0;
+    if(!s->pkg.manual || !s->can_walk)return;
+    if(s->state==S_WALK){
+        if(!s->manual_walk || s->travel)return;
+        if(s->obstacle.state==AW_OBSTACLE_EVADE){st.stuck++;st.near_evaded++;end_near_walk(s,"stopped by an obstacle");return;}
+        if(spot_hidden(s,s->manual_goal)){end_near_walk(s,"ended: the spot is hidden now");return;}
+        if(spot_taken(s,s->manual_goal))end_near_walk(s,"ended: another actor stands at the spot");
+        return;
+    }
+    if(roll16()%100>=(air?92u:96u)){near_start(s);return;}
+    if(!air && s->state==S_MOVE)s->state=S_CHOOSE;
+}
+/* aipackage.cpp pathTo 195-201 with steering.cpp smoothTurn and steering.hpp getAngularVelocity: a walker at its spot
+ * turns toward it for the one frame it arrives in (the package chooses again after it, aiwander.cpp 560-570), by at
+ * most one frame of the turn rate: 15 degrees (the rate's own constants: 15 a frame, 60 frames a second) times its
+ * speed over 200 original units when it is faster ("smooth movement" off: settings-default.cfg 346); its facing on our
+ * walk's fan of headings (AW_PathHeading), as the walk faces. One frame at 60, not one of our thinks (a few a second):
+ * a think's worth (up to 180 degrees) would spin it round at once, where the original nudges it. */
+static void face_spot(slot_t *s,float dx,float dy,float speed) {
+    float want,diff,limit,game=speed/AW_MOVE_UNIT_SCALE;
+    if(!(dx*dx+dy*dy>0))return;
+    want=AW_PathHeading((int)(dx*64),(int)(dy*64))*360.0f/AW_PATH_FAN-90;
+    diff=want-s->e->v.angles[1];
+    while(diff>180)diff-=360;
+    while(diff<-180)diff+=360;
+    limit=15.0f*(game>200?game/200:1);
+    if(diff>limit)diff=limit;else if(diff<-limit)diff=-limit;
+    if(diff!=0){s->e->v.angles[1]+=diff;st.near_turns++;}
+}
+/* the walk to a spot near the start: OpenMW's obstacle check (pathTo 223, evadeObstacles 608-635) to DEST, the spot (the
+ * walker's own height: a spot has none of its own), as a travel's (travel_obstacle) but with no give-up; OUT the
+ * side-step */
+static int wander_obstacle(slot_t *s,const float dest[3],float speed,float dt,float out[2]) {
+    int r=AW_AmbientObstacleUpdate(&s->obstacle,s->e->v.origin,dest,speed,dt,0,-2,0);
+    if(r==AW_OBSTACLE_SIDESTEP)
+        AW_AmbientEvadeMove(s->obstacle.dir,dest[0]-s->e->v.origin[0],dest[1]-s->e->v.origin[1],speed*dt,out);
+    return r;
 }
 static int near_allowed(slot_t *s) {
     int i,xyz[3];float dx,dy;
@@ -1810,8 +1968,9 @@ static void ground_back(slot_t *s) {
 }
 /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (v0.0.76): a travel's obstacle check before its step (aw_ambient.h
  * AW_AmbientObstacleUpdate): DEST its next point, 3D; AW_OBSTACLE_SIDESTEP: this step is the evasion's (OUT, map units,
- * in the plane); AW_OBSTACLE_GIVE_UP: the old end rule gave it up (counted). Nothing for any other walk: a Wander keeps
- * its own rule (AW_AmbientSameSpot). */
+ * in the plane); AW_OBSTACLE_GIVE_UP: the old end rule gave it up (counted). Nothing for any other walk: a Wander on its
+ * routes keeps its own rule (AW_AmbientSameSpot); its walk to a spot near the start has its own check (wander_obstacle,
+ * no give-up, v0.0.76). */
 static int travel_obstacle(slot_t *s,const float dest[3],float speed,float dt,int flyer,float out[2]) {
     float gx=s->travel_to[0]-s->e->v.origin[0],gy=s->travel_to[1]-s->e->v.origin[1],gz=s->travel_to[2]-s->e->v.origin[2];
     float goal=(float)sqrt(gx*gx+gy*gy+(flyer?gz*gz:0));unsigned short n=s->obstacle.evasions;
@@ -1828,6 +1987,7 @@ static void walk(slot_t *s,float dt) {
     int flyer=(s->flags&(AW_AMBIENT_FLYER|AW_AMBIENT_SWIMMER))!=0;   /* swimmers move the same way, in water */
     float tz=s->manual_walk && !s->travel?s->centre[2]:s->home[2];   /* a spot near the wander's centre: its height */
     int straight=s->travel==1 && s->manual_walk,evade=AW_OBSTACLE_WALK;float side[2]={0,0};
+    int wander=s->manual_walk && !s->travel;   /* a walk to a spot near the start (near_start; the console's put) */
     if(AW_ActorStationary(s->e))return;   /* HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65: it cannot move: no step */
     if(s->travel==1){
         /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: near the target for 2 s is done, as in OpenMW (aitravel.cpp: the
@@ -1851,6 +2011,7 @@ static void walk(slot_t *s,float dt) {
         dx=target[0]-s->e->v.origin[0];dy=target[1]-s->e->v.origin[1];
         if(!straight && dx*dx+dy*dy+dz*dz<=ARRIVE*ARRIVE){
             int next;
+            if(wander)face_spot(s,dx,dy,speed);   /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: it turns toward its spot */
             if(s->manual_walk || s->at==s->goal || (next=AW_AmbientHop(&s->pkg,s->at,s->goal))<0){
                 if(s->travel==1){travel_end(s,AW_AMBIENT_END_ARRIVED);return;}
                 stop_walk(s);s->state=S_CHOOSE;return;}
@@ -1865,14 +2026,28 @@ static void walk(slot_t *s,float dt) {
             if(fly(s,t3,speed*dt)){st.steps++;st.flights++;walk_frames(s,speed,dt);}else walk_frames(s,0,dt);
             return;
         }
+        if(wander){
+            /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: to its spot near the start a flyer or a swimmer side-steps in the
+             * plane when blocked (the obstacle check) and stops at its first think of side-stepping (evadeObstacles
+             * 624-634: counted while it evades, getCountBeforeReset 1 for a pure flyer or swimmer), or at the roll
+             * after it (react); before, its first blocked step ended the walk */
+            if(wander_obstacle(s,t3,speed,dt,side)==AW_OBSTACLE_SIDESTEP){
+                t3[0]=s->e->v.origin[0]+side[0];t3[1]=s->e->v.origin[1]+side[1];t3[2]=s->e->v.origin[2];}
+            if(fly(s,t3,speed*dt)){st.steps++;st.flights++;walk_frames(s,speed,dt);}else walk_frames(s,0,dt);
+            if(s->obstacle.state==AW_OBSTACLE_EVADE){st.stuck++;st.near_evaded++;end_near_walk(s,"stopped by an obstacle");}
+            return;
+        }
         if(fly(s,t3,speed*dt)){s->stuck=0;st.steps++;st.flights++;walk_frames(s,speed,dt);}
         else{st.stuck++;if(!stuck_by_door(s)){stop_walk(s);s->state=S_CHOOSE;}}   /* getCountBeforeReset: 1 for a flyer */
         return;
     }
     dx=target[0]-s->e->v.origin[0];dy=target[1]-s->e->v.origin[1];
-    len=straight?(float)sqrt(dx*dx+dy*dy):(float)AW_PathLength((int)dx,(int)dy);
+    /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: a walk to a spot near the start arrives by the true distance (pathTo
+     * 124-125 isDestReached); AW_PathLength reads up to 6.75 % long */
+    len=straight || wander?(float)sqrt(dx*dx+dy*dy):(float)AW_PathLength((int)dx,(int)dy);
     if(!straight && len<=ARRIVE){
         int next;
+        if(wander)face_spot(s,dx,dy,speed);   /* it turns toward its spot (pathTo 195-201) */
         if(s->manual_walk || s->at==s->goal || (next=AW_AmbientHop(&s->pkg,s->at,s->goal))<0){
             if(s->travel==1){travel_end(s,AW_AMBIENT_END_ARRIVED);return;}
             stop_walk(s);s->state=S_CHOOSE;return;}
@@ -1890,6 +2065,13 @@ static void walk(slot_t *s,float dt) {
         d3[2]=straight?s->travel_to[2]:tz+(kind==AW_AMBIENT_GRID?s->route_dz:kind==AW_AMBIENT_PARTWAY?s->route_dz*.5f:0);
         evade=travel_obstacle(s,d3,speed,dt,0,side);
         if(evade==AW_OBSTACLE_GIVE_UP){travel_end(s,s->waited?AW_AMBIENT_END_GROUND:AW_AMBIENT_END_STUCK);return;}
+    }
+    else if(wander){
+        /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: the walk to a spot near the start runs the obstacle check too, its
+         * side-step replacing the step (below), in the plane (the spot has no height of its own) */
+        float d3[3];
+        d3[0]=target[0];d3[1]=target[1];d3[2]=s->e->v.origin[2];
+        evade=wander_obstacle(s,d3,speed,dt,side);
     }
     {
         /* CHIM-COLLISION-WALKS-67 (aw_ambient.h AW_AmbientGroundMove): where the collision does not hold the ground,
@@ -1961,10 +2143,18 @@ static void walk(slot_t *s,float dt) {
                   bx=target[0]-s->e->v.origin[0],by=target[1]-s->e->v.origin[1],bz=s->manual_walk?0:wz-s->e->v.origin[2];
             slid=AW_AmbientSameSpot((float)sqrt(ax*ax+ay*ay+az*az),(float)sqrt(bx*bx+by*by+bz*bz),step);
         }
-        if(slid)st.slides++;else s->stuck=0;
+        if(slid)st.slides++;else if(!wander)s->stuck=0;
     }
     else if(steplog)log_failed_step(s,move);
     if(s->travel==1){if(!stepped)walk_frames(s,0,dt);}   /* v0.0.76: a travel's blocked step is its obstacle check's */
+    else if(wander){
+        /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: a blocked walk to a spot near the start presses on until its obstacle
+         * check side-steps (1.5 s at the same spot), then ends at the roll after it (react) or at its tenth think of
+         * side-stepping (evadeObstacles 624-634: counted only while it evades); before, ten failed steps ended it */
+        if(!stepped)walk_frames(s,0,dt);
+        if(s->obstacle.state==AW_OBSTACLE_EVADE && ++s->stuck>=STUCK_STEPS){
+            st.stuck++;st.near_evaded++;end_near_walk(s,"stopped by an obstacle");}
+    }
     else if(!stepped || slid){
         /* countBeforeReset; a Wander walker with a door ahead takes another destination (WANDER-DOOR-RULE-66) */
         if(++s->stuck>=STUCK_STEPS){st.stuck++;st.slide_stops+=(unsigned long)slid;if(!stuck_by_door(s)){stop_walk(s);s->state=S_CHOOSE;}}
@@ -1991,6 +2181,7 @@ static void think(slot_t *s,float dt) {
                     return;}
     AW_SPIKE_STAGE(AW_SP_AMBAGGRO,aggro(s));    /* a finished package does not end the engage check (OpenMW) */
     if(AW_CombatSlotState(e,NULL)){atrace_note(s,"held: a fight owns it, its package waits");s->fighting=1;s->mover=0;return;}
+    if(paralysis_holds(s))return;               /* ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76: no package, no step */
     /* ACTOR-PACKAGES-NOT-HELD-66: its record's list goes on (a waiting package tried again, an ended one followed by the
      * next; seq_step) */
     if(s->seq_n && seq_step(s))return;
@@ -2039,6 +2230,7 @@ static void think(slot_t *s,float dt) {
         }
         break;
     case S_WALK:AW_SPIKE_STAGE(AW_SP_AMBWALK,walk(s,dt));break;
+    case S_MOVE:break;   /* MoveNow with no allowed destination: its next roll decides (react) */
     }
 }
 /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: "chim actors ambient trace REF [LINES] [RADIUS]" (off: REF 0 or "off"): a
@@ -2082,6 +2274,16 @@ static void atrace_note(slot_t *s,const char *text){
     char b[200];
     if(!atrace.ref || s->ref!=atrace.ref)return;
     snprintf(b,sizeof(b),"ai: %s",text);atrace_line(b);
+}
+static void atrace_spot(slot_t *s,const char *what,const float goal[2]){
+    char b[200];float dx,dy,c[3],g[3];
+    if(!atrace.ref || s->ref!=atrace.ref)return;
+    dx=goal[0]-s->centre[0];dy=goal[1]-s->centre[1];
+    c[0]=goal[0];c[1]=goal[1];c[2]=s->centre[2];AW_MwscriptGameUnits(c,g);
+    snprintf(b,sizeof(b),"ai: near the start: %s the spot %.2f %.2f (game %.1f %.1f), %.2f from the centre, %.2f from it",
+             what,goal[0],goal[1],g[0],g[1],(float)sqrt(dx*dx+dy*dy),
+             (float)sqrt((goal[0]-s->e->v.origin[0])*(goal[0]-s->e->v.origin[0])+(goal[1]-s->e->v.origin[1])*(goal[1]-s->e->v.origin[1])));
+    atrace_line(b);
 }
 static void atrace_idle(slot_t *s,const char *name,int were){
     char b[96];
@@ -2221,17 +2423,19 @@ static void atrace_skip(const char *why){
 }
 static void atrace_think(slot_t *s,const char *when,float dt){
     char b[520],stuck[120];edict_t *p=sv_player;
-    float tx,ty,plane,half,g[3],pause,speed,px=0,py=0;int here,there,mode,paused,changed,count;
+    float tx,ty,plane,half,g[3],pause,speed,px=0,py=0;int here,there,mode,paused,changed,count,key;
     if(!atrace.ref || s->ref!=atrace.ref)return;
     atrace.skip=NULL;
     tx=s->travel_to[0]-s->e->v.origin[0];ty=s->travel_to[1]-s->e->v.origin[1];
     plane=(float)sqrt(tx*tx+ty*ty);half=(s->e->v.maxs[2]-s->e->v.mins[2])*.5f;
     pause=field(s->e,"aw_face_until",0)-(float)sv.time;paused=pause>0;
     count=s->travel==1?s->obstacle.state*256+s->obstacle.rounds:s->stuck;   /* a travel: its obstacle check */
-    changed=!atrace.valid || atrace.travel!=s->travel || atrace.state!=s->state || atrace.at!=s->at ||
+    if(s->manual_walk && !s->travel)count=s->obstacle.state*256+s->stuck;  /* a walk to a spot near the start: both */
+    key=s->state==S_MOVE?S_CHOOSE:s->state;   /* MoveNow and the choice it waits on are one state to the trace */
+    changed=!atrace.valid || atrace.travel!=s->travel || atrace.state!=key || atrace.at!=s->at ||
             atrace.manual!=s->manual_walk || atrace.stuck!=count || atrace.paused!=paused;
     if(!changed && !(s->travel==1 && plane<=atrace.radius))return;
-    atrace.valid=1;atrace.travel=s->travel;atrace.state=s->state;atrace.at=s->at;atrace.manual=s->manual_walk;
+    atrace.valid=1;atrace.travel=s->travel;atrace.state=key;atrace.at=s->at;atrace.manual=s->manual_walk;
     atrace.stuck=count;atrace.paused=paused;
     speed=walk_speed(s);
     here=ground_at(s->e->v.origin);there=ground_at(s->travel_to);
@@ -2242,6 +2446,9 @@ static void atrace_think(slot_t *s,const char *when,float dt){
         snprintf(stuck,sizeof(stuck),"obstacle %s, %u evasions in a row of %u in all (%s)",
                  AW_AmbientObstacleName(s->obstacle.state),(unsigned)s->obstacle.rounds,(unsigned)s->obstacle.evasions,
                  travelend_openmw?"travelend openmw: no give-up":"travelend old: gives up after 7");
+    else if(s->manual_walk && !s->travel)
+        snprintf(stuck,sizeof(stuck),"obstacle %s, stuck %u of %d (counted while it side-steps)",
+                 AW_AmbientObstacleName(s->obstacle.state),(unsigned)s->stuck,STUCK_STEPS);
     else snprintf(stuck,sizeof(stuck),"stuck %u of %d",(unsigned)s->stuck,STUCK_STEPS);
     snprintf(b,sizeof(b),"travel %d state %d at %d goal %u %s %s; at %.1f %.1f %.1f (game %.1f %.1f %.1f); "
              "target %.1f %.1f %.1f: plane %.2f, half height %.2f, less it %.2f, arrival %.0f; speed %.1f step %.2f; "
@@ -2337,7 +2544,9 @@ static void travel_end(slot_t *s,int cause) {
  * (game hours) ends it, and so does reaching the final point when one is given (AIFollowCell, v0.0.62: only in the room
  * it names; a cell that is no room: never, as OpenMW). Since v0.0.62 the player's followers within 800 original units go
  * through a door, a travel or a region map's load with the player (AW_AmbientFollowersOf; OpenMW actionteleport.cpp
- * getFollowers); within one map they are never warped.
+ * getFollowers); within one map they are never warped. Every distance here is feet to feet, as OpenMW's positions
+ * (v0.0.76; the player's origin is its box's middle), and the follower runs beyond 450 original units and walks again
+ * under 325, as aifollow.cpp sets its run flag (v0.0.76; before, it ran beyond twice its distance, about 300).
  * FOLLOW-DONE-READS-AS-TRAVEL-74: an ended follow or escort reads as itself with its done (3 or 2, done 1), no longer as
  * a finished travel (1): the scripts that nest GetAIPackageDone inside GetCurrentAIPackage == 3 (fourteen followers of
  * the base game: Hides-His-Foot, Huleeya, Falura Llervu, Sinnammu Mirpal and ten more) now see their follow's end.
@@ -2390,7 +2599,10 @@ static void follow_think(slot_t *s,float dt) {
         s->state=S_CHOOSE;s->follow_moving=0;minutes_now(&s->follow_minutes);
         return;
     }
-    VectorSubtract(t->v.origin,e->v.origin,d);dist2=DotProduct(d,d);
+    VectorSubtract(t->v.origin,e->v.origin,d);d[2]+=t->v.mins[2]-e->v.mins[2];dist2=DotProduct(d,d);
+    /* FOLLOWER-FALLS-BEHIND-ON-WALK-74: feet to feet, as OpenMW's positions (aifollow.cpp 120-122; an actor's position
+     * is at its feet, the player's origin here is its box's middle: before v0.0.76 the follower stood 16.6 units short of
+     * its distance on the player's floor, FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74) */
     fd=16.0f+t->v.maxs[0]+2*e->v.maxs[0];
     if(s->travel==3){
         if(sv.time<s->follow_check)return;
@@ -2426,11 +2638,12 @@ static void follow_think(slot_t *s,float dt) {
     s->follow_moving=1;
     {
         /* ESCORT-FOLLOW-63: the companion's follow think moves it (its path search, stuck detectors and response;
-         * OpenMW's follow distance; no placement near the target inside a cell, no speed matching) */
+         * OpenMW's follow distance; no placement near the target inside a cell, no speed matching; OpenMW's run and
+         * walk, aifollow.cpp 217-228: it runs beyond 450 original units and walks again under 325, v0.0.76) */
         aw_follow_t *f=follower_of(s);
         if(f){
             aw_follow_rules_t r;float at[3];
-            r.distance=(int)fd;r.kind=AW_ACTOR_FOLLOWER;r.mimic=0;r.place=0;r.name="Follower";
+            r.distance=(int)fd;r.kind=AW_ACTOR_FOLLOWER;r.mimic=AW_FOLLOW_SPEED_AIFOLLOW;r.place=0;r.name="Follower";
             at[0]=t->v.origin[0];at[1]=t->v.origin[1];at[2]=t->v.origin[2]+t->v.mins[2];
             aw_ambient_follow_think(f,e,t,at,&r,dt);st.steps++;
             return;
@@ -2675,15 +2888,31 @@ static void keep_package(slot_t *s,saved_pkg_t *k) {
     /* and an AIEscort's destination (no cell named), which a region map's load carries to the next area map */
     if(s->travel==5 && !s->follow_place){AW_MwscriptGameUnits(s->travel_to,k->to);k->final=2;}
 }
-/* aw_ambient.h: the actor E follows or escorts (AIFollow, AIFollowCell, AIEscort, AIEscortCell), NULL none; a read
- * only (the fights' sides, COMBAT-ACTOR-VS-ACTOR-62; OpenMW AiPackage::sideWithTarget) */
-edict_t *AW_AmbientLeaderOf(edict_t *e) {
+/* the one E's follow, escort or pursuit moves after (a guard's pursuit to arrest is a follow of the player here: pursue
+ * below), NULL none; a read only. Not in aw_ambient.h (quakedef.h includes it: the CHIM world's key). */
+edict_t *AW_AmbientChaseOf(edict_t *e);
+edict_t *AW_AmbientChaseOf(edict_t *e) {
     slot_t *s;edict_t *t;
     if(!e || e->free || slots_world!=sv.worldmodel || !(s=slot_for(e)))return NULL;
     if(s->travel!=3 && s->travel!=4 && s->travel!=5)return NULL;
     if(s->follow_num<=0 || s->follow_num>=sv.num_edicts)return NULL;
     t=EDICT_NUM(s->follow_num);
     return t->free?NULL:t;
+}
+/* aw_ambient.h: the actor E follows or escorts (AIFollow, AIFollowCell, AIEscort, AIEscortCell), NULL none; a read
+ * only (the fights' sides, COMBAT-ACTOR-VS-ACTOR-62; OpenMW AiPackage::sideWithTarget). GUARDS-FIGHT-EACH-OTHER-65: a
+ * guard's pursuit to arrest is none. Only a follow and an escort side with their target in a fight (OpenMW 0.53
+ * apps/openmw/mwmechanics/aifollow.hpp 61 and aiescort.hpp 41 set mSideWithTarget; aipackage.hpp 41 leaves it false
+ * for every other package, AiPursue's too; actors.cpp getActorsSidingWith 2175 and engageCombat 778 read it; read,
+ * not copied). Before v0.0.76 the pursuit was read here as the player's follower, so a guard pursuing the player
+ * joined every fight on the player's side (aw_mwhost.c join_fights: anyone fighting the player is a follower's enemy)
+ * and struck the other guard of the same crime, who fought the player. The pursuit itself still moves after the player
+ * (AW_AmbientChaseOf above: the actors' tables in a stay keep it, aw_skel_release.c). */
+edict_t *AW_AmbientLeaderOf(edict_t *e) {
+    slot_t *s;
+    if(!e || e->free || slots_world!=sv.worldmodel || !(s=slot_for(e)))return NULL;
+    if((s->travel==3 || s->travel==4) && AW_CrimePursues((unsigned long)s->ref))return NULL;   /* AiPursue */
+    return AW_AmbientChaseOf(e);
 }
 /* quakedef.h: a follower's script local by name, read only (aw_mwhost.c) */
 int (*aw_ambient_script_local)(edict_t *e,const char *name,long *value);
@@ -2721,7 +2950,10 @@ int AW_AmbientFollowersOf(edict_t *p,edict_t **out,int max) {
         combat=AW_CombatSlotState(s->e,NULL);
         if(combat!=2 && AW_ActorIsDead(s->e))combat=2;   /* a record marked dead: the one reading (ACTOR-HEALTH-STATES-74) */
         if(combat==1)foe=AW_CombatTargetOf(s->e,&fights);
-        VectorSubtract(s->e->v.origin,p->v.origin,d);dist2=DotProduct(d,d);
+        /* OpenMW actionteleport.cpp getFollowers 102-104: the two positions, at the feet (FOLLOWER-FALLS-BEHIND-ON-
+         * WALK-74; before v0.0.76 the player's origin, its box's middle 16.6 units up: a follower on the player's floor
+         * 798 to 800 original units away was left behind, and one standing higher up taken from beyond 800) */
+        VectorSubtract(s->e->v.origin,p->v.origin,d);d[2]+=s->e->v.mins[2]-p->v.mins[2];dist2=DotProduct(d,d);
         id=source_id(s->e);ref=(long)s->ref;
         /* a guard's pursuit to arrest is a follow of the player here (aw_crime.c, the crime row says it pursues); in
          * OpenMW an AiPursue, which goes through no door */
@@ -2795,7 +3027,7 @@ int AW_AmbientFollowersRead(edict_t *p,const char *left_by) {
         slot_t *s=&slots[i];
         if(!s->e || s->e->free || s->follow_num!=pn || (s->travel!=3 && s->travel!=4 && s->travel!=5))continue;
         if(AW_ActorIsDead(s->e))continue;          /* the one reading (aw_actorhealth.c): a fight's body included */
-        VectorSubtract(s->e->v.origin,p->v.origin,d);n++;
+        VectorSubtract(s->e->v.origin,p->v.origin,d);d[2]+=s->e->v.mins[2]-p->v.mins[2];n++;   /* feet to feet */
         how=s->travel==5?"escorts":AW_CrimePursues((unsigned long)s->ref)?"pursues":"follows";
         if(left_by)Con_Printf("Followers: %s (ref %ld), %.0f units away: left behind, %s takes nobody (it %s you)\n",
                               source_id(s->e),(long)s->ref,sqrt(DotProduct(d,d)),left_by,how);
@@ -3141,6 +3373,11 @@ static void status(void) {
     Con_Printf("  %lu registered, %lu actors not in the table, %lu cannot walk (no walk animation), %lu route bytes read\n",
                st.registered,st.unknown,st.no_walk,st.blob_bytes);
     Con_Printf("  %lu flying or swimming steps (straight, off the ground; %lu swim spots out of water skipped, last contents %d)\n",st.flights,st.dry,last_dry);
+    /* AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75 */
+    Con_Printf("  near the start: %lu spots tried, %lu hidden, %lu taken by another actor, %lu rolls with no spot; "
+               "%lu walks ended before the spot (%lu by an obstacle); %lu turns toward the spot; %lu traces, %lu boxes\n",
+               st.near_tries,st.near_hidden,st.near_taken,st.near_none,st.near_ended,st.near_evaded,st.near_turns,
+               st.near_traces,st.near_boxes);
     Con_Printf("  %lu levelled creatures on their reference's routes; aggro %s: %lu checks, %lu fights started, %lu waited (4 fighting); "
                "%lu actors without a package watched for it; %lu thinks skipped for a disabled actor\n",
                st.levelled,aggro_on?"on":"off",st.aggro_checks,st.aggro_engaged,st.aggro_full,st.standing,st.disabled);
@@ -3322,7 +3559,8 @@ void AW_AmbientCommand(void) {
     else if(!strcmp(a,"put") && Cmd_Argc()>7){
         /* "chim actors ambient put SLOT X Y Z [GX GY]" (AMBIENT-UNSTUCK-FLOOD-61, for the collision owner): the
          * slot's actor ("list" numbers them) stands at X Y Z (map units, as "list" prints them), with GX GY it walks
-         * straight there (a manual walk, ten failed steps end it); without, it chooses again. Not saved. */
+         * straight there (a manual walk, a walk to a spot near the start's rules since v0.0.76: its obstacle check ends
+         * it, it turns toward the goal on arrival); without, it chooses again. Not saved. */
         int i=Q_atoi(Cmd_Argv(4));slot_t *s=i>=0 && i<SLOTS?&slots[i]:NULL;
         if(!s || !s->e)Con_Printf("Ambient: no actor in slot %d\n",i);
         else{
@@ -3331,7 +3569,7 @@ void AW_AmbientCommand(void) {
             SV_LinkEdict(s->e,false);stop_walk(s);s->state=S_CHOOSE;
             if(Cmd_Argc()>9){
                 s->manual_goal[0]=(float)Q_atof(Cmd_Argv(8));s->manual_goal[1]=(float)Q_atof(Cmd_Argv(9));
-                s->manual_walk=1;begin_walk(s);
+                s->manual_walk=1;begin_walk(s);AW_AmbientObstacleStart(&s->obstacle);
             }
             Con_Printf("Ambient: %s put at %.2f %.2f %.2f%s (%s)\n",source_id(s->e),s->e->v.origin[0],s->e->v.origin[1],
                        s->e->v.origin[2],s->manual_walk?", walking straight to the goal":"",

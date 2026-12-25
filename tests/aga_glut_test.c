@@ -70,6 +70,11 @@ int main(int argc,char **argv) {
             if(AW_GlutFind(&g,f[1])!=atoi(f[2])){fprintf(stderr,"find %s: %d, want %s\n",f[1],AW_GlutFind(&g,f[1]),f[2]);return 1;}
         }else if(!strcmp(f[0],"hello")){
             assert(n==3 && AW_GlutHelloDistance(&g,AW_GlutFind(&g,f[1]))==atoi(f[2]));
+        }else if(!strcmp(f[0],"mult")){         /* mult M: the header's iGreetDistanceMultiplier; a Hello in Quake units */
+            int m=atoi(f[1]);
+            assert(n==2);
+            if(AW_GlutGreetMultiplier(&g)!=m){fprintf(stderr,"mult: %d, want %d\n",AW_GlutGreetMultiplier(&g),m);return 1;}
+            assert(AW_GlutHelloUnits(&g,30)==30*m*0.25f && AW_GlutHelloUnits(&g,0)==0 && AW_GlutHelloUnits(&g,-1)<0);
         }else if(!strcmp(f[0],"pick")){
             aw_glut_state_t s;int got;
             assert(n==8);
@@ -125,6 +130,13 @@ int main(int argc,char **argv) {
         checks++;
     }
     fclose(x);
+    /* a table of an older build (its u16 at 66 was 0, MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68): it opens, has no
+     * multiplier and so no Hello in units: the engine keeps the distances it baked */
+    {unsigned char *old=(unsigned char *)malloc((size_t)size);aw_glut_t o;
+     assert(old);memcpy(old,data,(size_t)size);old[66]=old[67]=0;
+     assert(AW_GlutOpen(&o,old,resident,size) && AW_GlutGreetMultiplier(&o)==0 && AW_GlutHelloUnits(&o,30)<0);
+     assert(o.npcs==g.npcs && AW_GlutHelloDistance(&o,0)==AW_GlutHelloDistance(&g,0));
+     free(old);}
     assert(AW_GlutFind(&g,"nobody")==-1 && AW_GlutFind(&g,"")==-1 && AW_GlutFind(&g,NULL)==-1);
     /* the shown greeting and the voice table's line of the same INFO (VOICE-COVERAGE-58): the link marks,
        pseudo-asterisks, spacing and letter case do not count; another line or an empty one never matches */
@@ -235,6 +247,9 @@ static void actor(int n,const char *id,const char *name,const char *voice,float 
     edicts[n].v.netname=add_string(name);
     edicts[n].v.health=100;
 }
+/* the script host's hook (aw_mwhost.c spawn_hello): the Hello of the record a script changed, -1 none */
+static int live_edict=-1,live_value=-1;
+static int live_hello(edict_t *e){return NUM_FOR_EDICT(e)==live_edict?live_value:-1;}
 int main(int argc,char **argv){
     char text[512];int before;
     assert(argc==6 && !strcmp(argv[1],"glue"));
@@ -338,6 +353,37 @@ int main(int argc,char **argv){
       assert(strcmp(argv[4],"-")?r==1 && played==before+1 && last_channel==2 && !strcmp(what,argv[4]):r==0);}
      assert(AW_SoundEvent(AW_SE_ROAR,&edicts[4],-1,what)==-1);         /* an NPC is not a creature */
      cls.state=ca_disconnected;assert(AW_SoundEvent(AW_SE_SWISH,&edicts[4],-1,what)==-1);cls.state=ca_connected;}
+    /* THE LIVE HELLO (MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68, aw_glut.h). An idle line needs a Hello as it is now (OpenMW
+     * 0.53 actors.cpp playIdleDialogue 432): imperial_m's record has Hello 0, its greeting distance is 0 and it says no
+     * idle line; breton_m (Hello 30, 45 Quake units) says its own (the same unconditional line). Before v0.0.76 both
+     * spoke. A SetHello 30 (AW_GlutHelloSet, as the script host calls it) makes imperial_m greet from 45 (30 x the
+     * header's multiplier 6 x 0.25: world.qc aw_npc_idle greets inside aw_hello_distance) and speak; a SetHello 0
+     * leaves it no greeting (aw_npc_idle greets only above 0) and no idle line; a raised Hello greets from farther. The
+     * other barks keep their own rules: a Hello-0 actor still shouts in a fight. */
+    actor(2,"breton_m","Jean",NULL,0);actor(3,"imperial_m","Marcus",NULL,0);
+    assert(AW_GlutPrep(&edicts[2]) && fields[2].hello._float==45 && AW_GlutPrep(&edicts[3]) && fields[3].hello._float==0);
+    realtime=500;before=played;
+    assert(AW_VoiceSay(&edicts[2],AW_VOICE_IDLE_LINE,10000) && played==before+1);
+    assert(!AW_VoiceSay(&edicts[3],AW_VOICE_IDLE_LINE,10000) && played==before+1);
+    assert(AW_GlutHelloSet(&edicts[3],30) && fields[3].hello._float==45);
+    realtime=510;assert(AW_VoiceSay(&edicts[3],AW_VOICE_IDLE_LINE,10000) && played==before+2);
+    assert(AW_GlutHelloSet(&edicts[3],0) && fields[3].hello._float==0);
+    realtime=520;assert(!AW_VoiceSay(&edicts[3],AW_VOICE_IDLE_LINE,10000) && played==before+2);
+    realtime=530;assert(AW_VoiceSay(&edicts[3],AW_VOICE_ATTACK_LINE,10000) && played==before+3);
+    assert(AW_GlutHelloSet(&edicts[2],100) && fields[2].hello._float==150);
+    /* an actor the table does not know keeps what it has */
+    fields[5].hello._float=7;assert(!AW_GlutHelloSet(&edicts[5],30) && fields[5].hello._float==7);
+    /* at spawn (QC aw_npc -> aw_glut_prep) an actor whose record a script changed takes that record's Hello: 60 ->
+     * 90; a town resident's own greeting too (its record's Hello is the one the engine reads, as in the original);
+     * without a changed record (-1) the table's or its own as before */
+    aw_glut_live_hello=live_hello;
+    live_edict=3;live_value=60;actor(3,"imperial_m","Marcus",NULL,0);
+    assert(AW_GlutPrep(&edicts[3]) && fields[3].hello._float==90 && fields[3].reset._float==128);
+    live_value=-1;actor(3,"imperial_m","Marcus",NULL,0);assert(AW_GlutPrep(&edicts[3]) && fields[3].hello._float==0);
+    live_edict=4;live_value=0;actor(4,"mage","Edwinna","npc/a_town.wav",30);
+    assert(AW_GlutPrep(&edicts[4]) && fields[4].hello._float==0);
+    live_edict=-1;actor(4,"mage","Edwinna","npc/a_town.wav",30);assert(AW_GlutPrep(&edicts[4]) && fields[4].hello._float==30);
+    aw_glut_live_hello=NULL;
     printf("glue ok\n");
     return 0;
 }

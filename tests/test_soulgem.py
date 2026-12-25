@@ -378,8 +378,9 @@ class SoulGemSourceTests(unittest.TestCase):
         self.assertIn('return gem_count++;', body(code('aw_actorstate.c'), 'int AW_GemAdd('))
 
     def test_the_information_box_asks_for_a_gems_souls(self):
+        # since INVENTORY-HOVER-NO-ITEM-INFO-73 the box and the item tip read their lines through inventory_extras
         ui = code('aw_worldui.c')
-        self.assertIn('else if(aw_worldui_soul_lines)aw_worldui_soul_lines(item,magic,INV_INFO_MAGIC);', ui)
+        self.assertIn('else if(aw_worldui_soul_lines){inv_extra_reads++;aw_worldui_soul_lines(item,e->magic,INV_INFO_MAGIC);}', ui)
         self.assertIn('aw_worldui_soul_lines=soul_lines;', code('aw_soulgem.c'))
 
     def test_a_soul_gem_is_used_from_the_inventory(self):
@@ -549,8 +550,12 @@ class SoulGemSourceTests(unittest.TestCase):
         self.assertLess(update.index('else shots_missed++;\n            shot_now=-1;'), update.index('VectorCopy(next,'))
         cast = code('aw_cast.c')
         cast_it = body(cast, 'static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int item){')
-        self.assertIn('mg.type!=AW_ENCH_STRIKES-1', cast_it)
-        self.assertIn('en.type!=AW_ENCH_STRIKES-1', cast_it)
+        # the round's enchantment, read for a hit and for a round that stops on no actor alike (since v0.0.76,
+        # MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: round_magic)
+        self.assertIn('!round_magic(id,item,&mg))return;', cast_it)
+        reads = body(cast, 'static int round_magic(const char *id,int item,item_magic_t *mg){')
+        self.assertIn('mg->type==AW_ENCH_STRIKES-1', reads)
+        self.assertIn('en.type!=AW_ENCH_STRIKES-1', reads)
         self.assertNotIn('AW_CastItemCharge', cast_it)       # a projectile spends no charge (spellcasting.cpp 248-250)
         self.assertNotIn('AW_ActorChargeSet', cast_it)
         self.assertIn('if(shooter==sv_player)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_STRIKE,1);', cast_it)

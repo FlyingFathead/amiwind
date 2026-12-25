@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.32 (date not recorded) |
 | Last checked | date not recorded, in v0.0.29-dev4, a report |
-| Status reason | Not seen or checked since v0.0.29-dev4 (46 releases); the last look: first noticed, date not recorded. |
+| Status reason | Not seen or checked since v0.0.29-dev4 (47 releases); the last look: first noticed, date not recorded. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Mushroom placement and picking across world maps |
@@ -35,6 +35,12 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [FLORA-FAUNA-PARITY-SWEEP-76](FLORA-FAUNA-PARITY-SWEEP-76.md) (open): Plants and creatures of the original are missing in places, Solstheim at least: a census per region of what the build places against the masters. Why: Harvestable plants placed against trees, and picking them in front of sprite trees, are checked by the flora and fauna parity sweep.
 
 ## Bugs in the same category
 

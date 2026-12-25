@@ -24,7 +24,7 @@
 #define HZ 16.625f
 
 /* ---- the made-up ground ---- */
-enum {G_FLAT,G_SLOPE,G_RIDGE,G_TERRACE,G_SHELF};
+enum {G_FLAT,G_SLOPE,G_RIDGE,G_TERRACE,G_SHELF,G_LIP};
 typedef struct {int kind;float x0,y0,x1,y1,top;int stand;float bottom;} solid_t;   /* a box: a rock, a wall (stand: its
     top a floor); from far below, or from BOTTOM up when that is above 0 (an upper floor over a lower one) */
 typedef struct {float x,y,r,top;} post_t;                              /* a post or trunk, from the ground up */
@@ -33,6 +33,7 @@ static struct {
     int ground;float slope;            /* G_SLOPE: rise per unit along +x (negative: down) */
     float ridge_x0,ridge_x1,ridge_gap_y0,ridge_gap_y1,ridge_rise;   /* G_RIDGE: a steep band with a walkable ramp */
     float ter_x,ter_h,ramp_y0,ramp_y1;                              /* G_TERRACE: a step up at x, a ramp at y0..y1 */
+    float lip_x,lip_h,lip_slope;      /* G_LIP: a floor climbing LIP_SLOPE a unit to a lip of LIP_H at x, a ramp at y0..y1 */
     solid_t solid[16];int solids;
     post_t post[16];int posts;
     rope_t rope[4];int ropes;
@@ -65,6 +66,15 @@ static float terrain(float x,float y){
             return (x-r0)*0.5f;
         }
         return x>=w.ter_x?w.ter_h:0;
+    case G_LIP:
+        /* LOCALROUTE-LIP-BETWEEN-POINTS-76: up LIP_SLOPE a unit along +x to a lip of LIP_H at x = LIP_X, level over it;
+         * for y in RAMP the lip is a ramp up to its top instead, 0.5 rise per unit */
+        {
+            float top=w.lip_slope*w.lip_x+w.lip_h,h=w.lip_slope*x;
+            if(x>=w.lip_x)return top;
+            if(y>=w.ramp_y0 && y<=w.ramp_y1 && top-(w.lip_x-x)*0.5f>h)return top-(w.lip_x-x)*0.5f;
+            return h;
+        }
     }
     return 0;
 }
@@ -159,6 +169,7 @@ static aw_lr_search_t s;
 static int calls;
 static double plan_ms;
 static float drop_most,drop_lo,drop_hi;   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the plans' drops (DROP_MOST 0: none) */
+static long most_over;   /* the most probes a frame ran past its budget, over every plan (printed at the end) */
 static int plan(const float start[3],const float goal[3],int level,float reach,int size,const aw_lr_fails_t *fails,
                 double now){
     void *block=malloc(AW_LocalSearchBytes(size));int st;long before;clock_t t0=clock();
@@ -170,10 +181,13 @@ static int plan(const float start[3],const float goal[3],int level,float reach,i
     do{
         before=s.traces;
         st=AW_LocalSearchRun(&s,AW_LR_FRAME_TRACES);
-        assert(s.traces-before<=AW_LR_FRAME_TRACES+2);   /* the frame's budget: a step's last traces past it by two */
+        /* the frame's budget: the last step judged in it runs past by its own probes at most (aw_localroute.h THE
+         * BUDGET: up to v0.0.76-dev3 "by two", while a step's floor alone could take three) */
+        assert(s.traces-before<=AW_LR_FRAME_TRACES-1+AW_LR_STEP_PROBES);
+        if(s.traces-before-AW_LR_FRAME_TRACES>most_over)most_over=s.traces-before-AW_LR_FRAME_TRACES;
         calls++;
     }while(st==AW_LR_RUNNING);
-    assert(s.traces<=AW_LR_PLAN_TRACES+2);
+    assert(s.traces<=AW_LR_PLAN_TRACES-1+AW_LR_STEP_PROBES);
     plan_ms=(double)(clock()-t0)*1000.0/CLOCKS_PER_SEC;
     free(block);
     return st;
@@ -354,6 +368,101 @@ static void refused_then_reached(void){
     assert(st==AW_LR_FOUND && s.closed[AW_LR_RISE]+s.closed[AW_LR_SOLID]>0 && route_side(0,58,62)==1);
     route_walkable();
 }
+/* LOCALROUTE-LIP-BETWEEN-POINTS-76. 23. a lip across the way at the top of a gentle slope, the Hall of Centrifuge's
+ *     shape (Arkngthand, map ri0affe0bf72: the ramp ex_dwrv_wall40, reference 468521, up onto the bridge 468519): the
+ *     floor climbing 0.1 a unit to the lip at x 67.5, level over it, a ramp round it at y 60 to 100. The box's rest
+ *     jumps where its front reaches the lip, at x 60.18, between the lattice's points at x 56 and 64 (and 48 and 64 on
+ *     the widest), which lie 8.92 to 9.74 apart: more than a step, within the walkable slope over a diagonal step's run
+ *     (11.86) and over the widest lattice's (16.8). A lip of 8.52 (the ramp's top as built at local x -256) is more than
+ *     the step move climbs: with the ramp the route goes round by it, every stretch of it walkable (the box coming off
+ *     the ramp's side onto the floor before the lip is a dip the walk does not climb out of); without it there is no
+ *     way over, the route ends before the lip; up to v0.0.76-dev3 rule 2 took a diagonal step over it whole and the
+ *     route crossed it. One of 8.4, just under the step height, is climbed: without the ramp the route goes over it on
+ *     both lattices, rule 4 probing its straight steps (their ends 8.8 apart, the slope's climb with the lip's; on the
+ *     72 by 8 lattice past rule 2's step height, found by rule 1's wider range: LOCALROUTE-SLOPE-THEN-LIP-76; up to
+ *     v0.0.76-dev3 rule 2 refused those there and with them every diagonal over it, judge's corner check: no way) */
+static void lip_world_on(float lip,int ramp,float slope){
+    world_clear();w.ground=G_LIP;w.lip_x=67.5f;w.lip_h=lip;w.lip_slope=slope;
+    w.ramp_y0=ramp?60.f:1e9f;w.ramp_y1=ramp?100.f:-1e9f;
+}
+static void lip_world(float lip,int ramp){lip_world_on(lip,ramp,0.1f);}
+static void lip_between_points(void){
+    float a[3]={0,0,0},g[3]={120,0,0};int st,k,i;
+    for(k=0;k<2;k++){
+        int size=k?AW_LR_SIZE2:AW_LR_SIZE1;
+        lip_world(8.52f,1);
+        a[2]=ground_under(a[0],a[1])+HZ;g[2]=ground_under(g[0],g[1])+HZ;
+        st=plan(a,g,1,8,size,NULL,0);
+        said(k?"a lip of 8.52 (64 by 16): round by the ramp":"a lip of 8.52 (72 by 8): round by the ramp",st);
+        assert(st==AW_LR_FOUND && s.closed[AW_LR_RISE]>0);
+        assert(route_side(30,58,70)==1);   /* over the lip's line by the ramp, north of y 30 */
+        route_walkable();
+        lip_world(8.52f,0);
+        st=plan(a,g,1,8,size,NULL,0);said(k?"a lip of 8.52 (64 by 16): no way":"a lip of 8.52 (72 by 8): no way",st);
+        assert(st!=AW_LR_FOUND && s.closed[AW_LR_RISE]>0);
+        for(i=0;i<s.points;i++)assert(s.route[i][0]<w.lip_x-HX);   /* never over the lip */
+        route_walkable();
+        lip_world(8.4f,0);
+        a[2]=ground_under(a[0],a[1])+HZ;g[2]=ground_under(g[0],g[1])+HZ;
+        st=plan(a,g,1,8,size,NULL,0);said(k?"a lip of 8.4 (64 by 16): over it":"a lip of 8.4 (72 by 8): over it",st);
+        assert(st==AW_LR_FOUND && s.route[s.points-1][0]>w.lip_x);
+        route_walkable();
+    }
+    /* one step on its own (AW_LocalStep, the side check's): across the 8.52 lip refused as a rise, the 8.4 one open */
+    {
+        float from[3]={56,0,0},to[3];int bl;long traces=0;
+        lip_world(8.52f,0);from[2]=ground_under(from[0],from[1])+HZ;
+        assert(AW_LocalStep(&io,from,64,8,to,&bl,&traces)==AW_LR_RISE);
+        lip_world(8.4f,0);from[2]=ground_under(from[0],from[1])+HZ;
+        assert(AW_LocalStep(&io,from,64,8,to,&bl,&traces)==AW_LR_OPEN && fabs(to[2]-from[2])>AW_LR_STEP_HEIGHT);
+        printf("aga_localroute_test: %-34s %ld probes for the two steps across it\n","a lip on its own",traces);
+    }
+}
+/* 17b. LOCALROUTE-SLOPE-THEN-LIP-76: a walkable slope, 0.8 a unit (39 degrees), up to a lip of 8 (the Hall of
+ *      Centrifuge's ramp onto the bridge: 0.65 a unit up to a lip of 8.0 to 8.5 on its west side). A straight step
+ *      across it climbs the slope's part and the lip, 11.3, past rule 2's step height (the lattices 8 apart; their
+ *      diagonals over it are refused with it by the corner check): found by rule 1's wider range and taken as the walk
+ *      takes it (rule 4); up to v0.0.76-dev3 no way on either lattice 8 apart. A lip of 8.52 there still refused. A band
+ *      too steep to walk (10 up over 6, 59 degrees) between two floors, its steps' ends no further apart than the
+ *      slope's ones: refused (rule 4's middles on it, steep), never opened by the wider range; a slope too steep
+ *      (1.3 a unit, 52 degrees), its floor itself steep */
+static void slope_then_lip(void){
+    float a[3]={0,0,0},g[3]={120,0,0},from[3],to[3];int st,k,i,bl;long traces=0;
+    for(k=0;k<2;k++){
+        int size=k?AW_LR_SIZE1:AW_LR_SIZE0;
+        lip_world_on(8.0f,0,0.8f);
+        a[2]=ground_under(a[0],a[1])+HZ;g[2]=ground_under(g[0],g[1])+HZ;
+        st=plan(a,g,1,8,size,NULL,0);
+        said(k?"a slope onto a lip of 8 (72 by 8)":"a slope onto a lip of 8 (48 by 8)",st);
+        assert(st==AW_LR_FOUND && s.route[s.points-1][0]>w.lip_x);
+        route_walkable();
+        lip_world_on(8.52f,0,0.8f);
+        a[2]=ground_under(a[0],a[1])+HZ;g[2]=ground_under(g[0],g[1])+HZ;
+        st=plan(a,g,1,8,size,NULL,0);
+        said(k?"a slope onto a lip of 8.52 (72 by 8)":"a slope onto a lip of 8.52 (48 by 8)",st);
+        assert(st!=AW_LR_FOUND && s.closed[AW_LR_RISE]>0);
+        for(i=0;i<s.points;i++)assert(s.route[i][0]<w.lip_x-HX);   /* never over the lip */
+    }
+    /* one step across it on its own (AW_LocalStep): open, its ends past the step height and the slope's rise */
+    lip_world_on(8.0f,0,0.8f);from[0]=56;from[1]=0;from[2]=ground_under(56,0)+HZ;
+    assert(AW_LocalStep(&io,from,64,0,to,&bl,&traces)==AW_LR_OPEN && to[2]-from[2]>8*AW_LR_SLOPE_RISE &&
+           to[2]-from[2]>AW_LR_STEP_HEIGHT);
+    lip_world_on(8.52f,0,0.8f);from[2]=ground_under(56,0)+HZ;
+    assert(AW_LocalStep(&io,from,64,0,to,&bl,&traces)==AW_LR_RISE);
+    /* the steep band, no ramp through it */
+    world_clear();w.ground=G_RIDGE;w.ridge_x0=60;w.ridge_x1=66;w.ridge_rise=10;w.ridge_gap_y0=1e9f;w.ridge_gap_y1=-1e9f;
+    a[2]=ground_under(a[0],a[1])+HZ;g[2]=ground_under(g[0],g[1])+HZ;
+    st=plan(a,g,1,8,AW_LR_SIZE1,NULL,0);said("a steep band (59 degrees, 10 high)",st);
+    assert(st!=AW_LR_FOUND && s.closed[AW_LR_STEEP]>0);
+    for(i=0;i<s.points;i++)assert(s.route[i][0]<w.ridge_x0);
+    from[0]=52;from[1]=0;from[2]=ground_under(52,0)+HZ;
+    assert(AW_LocalStep(&io,from,60,0,to,&bl,&traces)==AW_LR_STEEP);
+    /* the slope too steep: its floor itself */
+    world_clear();w.ground=G_SLOPE;w.slope=1.3f;
+    from[0]=0;from[1]=0;from[2]=ground_under(0,0)+HZ;
+    assert(AW_LocalStep(&io,from,8,0,to,&bl,&traces)==AW_LR_STEEP);
+    printf("aga_localroute_test: %-34s %ld probes for the five steps on their own\n","a slope then a lip",traces);
+}
 /* 18. the goal on a shelf 64 above, within the reach (30) of the ground beside it on the level: not there until the
  *     shelf is walked onto by its stairs (the arrival counts the height) */
 static void another_floor(void){
@@ -518,6 +627,20 @@ static void follow(void){
     at[0]=4;at[1]=100;
     st=AW_LocalFollow((const float (*)[3])r,4,at,&seg,AW_LR_LOOK,8,to,&along,&off);
     assert(st==AW_LR_FOLLOW_END);
+    {
+        /* LOCALROUTE-FOLLOW-HELD-AT-SHARP-TURN-76: west along a stretch, then back north-east (a turn of 135 degrees),
+         * as the Hall of Centrifuge's route along the ramp's top and over the lip: he cuts the corner and stands on the
+         * next stretch short of the first one's end (more than half a step from it): on the next stretch, the steering
+         * point LOOK on along it. Up to v0.0.76-dev3 he stayed on the first, its steering point where he stood */
+        float t[4][3]={{0,0,0},{-32,0,0},{-24,8,0},{-24,48,0}};
+        seg=0;at[0]=-27;at[1]=5;at[2]=0;
+        st=AW_LocalFollow((const float (*)[3])t,4,at,&seg,AW_LR_LOOK,8,to,&along,&off);
+        printf("aga_localroute_test: %-34s on stretch %d, %.2f off it, the steering point %.2f away\n",
+               "past a sharp turn's corner",seg,off,sqrt((to[0]-at[0])*(to[0]-at[0])+(to[1]-at[1])*(to[1]-at[1])));
+        assert(st==AW_LR_FOLLOW_GOING && seg==1 && off<0.01f);
+        assert((to[0]-at[0])*(to[0]-at[0])+(to[1]-at[1])*(to[1]-at[1])>AW_LR_LOOK*0.5f*AW_LR_LOOK*0.5f);
+        assert(along>32);
+    }
 }
 /* the side check (aw_pathfind.c AW_PathfindSideOpen): the box walked AW_PF_SIDE_LOOK (32) to the side across a
  * hillside follows the ground up and down it; a level sweep of the box meets the hillside itself (both sides read
@@ -682,6 +805,8 @@ int main(void){
     fence_corner();
     dead_end();
     refused_then_reached();
+    lip_between_points();
+    slope_then_lip();
     another_floor();
     far_and_unloaded();
     failed_approach();
@@ -691,6 +816,8 @@ int main(void){
     follow();
     side_walk();
     seyda_rock();
+    printf("aga_localroute_test: %-34s %ld probes at most (a step's own: %d at most)\n","a frame past its budget",
+           most_over,AW_LR_STEP_PROBES-1);
     puts("aga_localroute_test: ok");
     return 0;
 }

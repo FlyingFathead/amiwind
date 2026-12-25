@@ -8,6 +8,7 @@
  * forces one weather until dbg weather auto or reset (not saved); each says what it did (WEATHER-AUTO-SAYS-NOTHING-73).
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_weather.h"
 #include "aw_world.h"
 #include "aw_state.h"
@@ -266,6 +267,7 @@ static void weather_command(void)
         else if(!strcmp(s,"skyonly") || !strcmp(s,"2")){Cvar_SetValue(aw_weather.name,2);forced=-1;}
         else if((w=AW_WeatherIndex(s))>=0){
             forced=w;instant=1;
+            AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
             Con_Printf("Weather forced to %s until dbg weather auto (or reset); not saved.\n",aw_weather_names[w]);
             return;
         }

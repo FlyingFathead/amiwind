@@ -1,0 +1,111 @@
+#% macro 1
+#% what: Mehra Milo stays where she stands after her answer that gives her the Divine Intervention scroll and starts MoveMehra, and is at Holamayan Monastery once the player has left her cell
+#% feature: mwscript-functions
+#% register: MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76
+#% todo: MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport journal-set give-items waypoint
+#% start: map seyda
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -0.8 122.3 -23.6 ref 294923 object "mehra milo"
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 301.8 93.0 -148.0 ref 294923 object "mehra milo"
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 274.8 99.2 -152.5 ref 472806 object "gilvas barelo"
+#% expect: in-play
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76 in play, the main quest's case. Her answer on the Divine Intervention
+# scrolls (Morrowind.esm, INFO 133612291843529903, after the Choice Continue of INFO 1345913876324724030) sets
+# A2_4_MiloGone 20, takes one scroll and runs StartScript MoveMehra. MoveMehra waits for the player's next cell change:
+# if ( GetJournalIndex "A2_4_MiloGone" == 20 ), if ( CellChanged == 1 ), "Mehra Milo"->PositionCell 1207 372 -592 0
+# "Holamayan Monastery" (local 301.8 93.0 -148.0 there), StopScript MoveMehra. A global script StartScript starts read
+# CellChanged 1 on its first run, so she was moved at once, in front of the player, and the script stopped. The fix
+# (engine/aga/src/aw_mwvm.c global_start, AW_MwvmTick) follows OpenMW 0.51: CellChanged is the scene's one flag for the
+# frame (mwscript/cellextensions.cpp:30-37), StartScript only sets the script running (mwscript/miscextensions.cpp
+# 144-162), and the flag is cleared after the frame's scripts (engine.cpp:289).
+# DEBUG INTERVENTIONS (declared): a preset character (dbg aw hors 0); the journal set to 15 as rung 28 leaves it
+# (Journal A2_4_MiloGone 15) and one Divine Intervention scroll given (rung 28 buys them); the Library of Vivec, her one
+# placement (reference 294923), reached by dbg tp id, where rung 29 meets her in the Ministry of Truth's Holding Cells
+# (Caius's answer moves her there; her answers name no cell); the walks to her by dbg interact and dbg goto (walk
+# path). The conversation is rung 29's own (quests/main/seg_mehra_scroll): her topic's link, its Continue, Goodbye.
+# THE STEPS AND WHAT DECIDES THEM (each read by a waitfor on the console line named):
+# 1. Before her answer MoveMehra does not run (scriptrunning MoveMehra -> 0).
+# 2. DECISIVE: her answer (A2_4_MiloGone 20), the window closed, 5 s in her cell: MoveMehra still runs
+#    (scriptrunning MoveMehra -> 1) and she stands in front of the player (the view's target is Mehra Milo; her X is
+#    logged, in the original's units: placed at -3.2). The fault (the v0.0.76-dev4 image) moved her and stopped the
+#    script on its first run: scriptrunning MoveMehra -> 0 there and no target, so these waitfors fail.
+# 3. The player leaves for Seyda Neen (a real cell change): MoveMehra ran and stopped (scriptrunning MoveMehra -> 0).
+# 4. DECISIVE: Holamayan Monastery reached by Gilvas Barelo (reference 472806): she is there, walked to and reached by
+#    dbg goto ref 294923 (walk path: it never teleports) with the map still Holamayan's; her X is logged (1207 where
+#    MoveMehra puts her).
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg hud on
+wait 2
+batch mehrago timeout 600
+Journal A2_4_MiloGone 15
+player->additem sc_divineintervention 1
+dbg tp id "mehra milo"
+waitfor line "dbg tp id: facing" timeout 300
+waitfor map vpi011 timeout 120
+waitfor loaded timeout 120
+sleep 3
+scriptrunning MoveMehra
+waitfor line "scriptrunning MoveMehra -> 0" timeout 5
+"mehra milo"->getpos x
+waitfor line "getpos X -> " timeout 5
+dbg screenshot mehra-before-answer
+end
+shot mehra_before_answer
+rec mehra_answer_stays
+batch mehraanswer timeout 900
+dbg interact ref 294923 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided link:divine_intervention_scrolls
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_4_MiloGone = 20 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+sleep 5
+scriptrunning MoveMehra
+waitfor line "scriptrunning MoveMehra -> 1" timeout 5
+waitfor target "Mehra Milo" timeout 10
+"mehra milo"->getpos x
+waitfor line "getpos X -> " timeout 5
+dbg screenshot mehra-stays-after-answer
+end
+shot mehra_stays_after_answer
+recstop
+batch mehraleave timeout 900
+dbg tp seydaneen
+waitfor map seyda timeout 300
+waitfor loaded timeout 120
+sleep 3
+scriptrunning MoveMehra
+waitfor line "scriptrunning MoveMehra -> 0" timeout 5
+end
+rec mehra_at_holamayan
+batch mehraholamayan timeout 900
+dbg tp id "gilvas barelo"
+waitfor line "dbg tp id: facing" timeout 300
+waitfor map ri2b39324e8f timeout 120
+waitfor loaded timeout 120
+sleep 3
+dbg goto ref 294923 walk path
+waitfor line "goto: done" timeout 300
+waitfor line "goto: done: reached" timeout 1
+assert map ri2b39324e8f
+"mehra milo"->getpos x
+waitfor line "getpos X -> " timeout 5
+dbg screenshot mehra-at-holamayan
+end
+shot mehra_at_holamayan
+recstop

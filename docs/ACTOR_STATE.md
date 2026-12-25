@@ -1,6 +1,6 @@
 # The actor record
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -72,7 +72,7 @@ after the script sections. Big-endian; the layout is in `tools/mwscript/actors.p
 | Section | Row | Holds | Stays |
 | --- | ---: | --- | --- |
 | OACT | 2 | the actor each script object names (the scripts' targets) | in memory with the scripts |
-| ACTB | 96 | one actor: id, kind, flags, level, attributes, skills, behaviour ratings, disposition, reputation, rank, health, magicka, fatigue, race, class, faction, gold, its inventory and spell lists, its weapon, creature type, attacks, soul (v0.0.74: bit 6 of the type byte marks a person of a beast race, bit 5 a person whose start set puts other armour on than its fight sheet) | on disk |
+| ACTB | 98 | one actor: id, kind, flags, level, attributes, skills, behaviour ratings, disposition, reputation, rank, health, magicka, fatigue, race, class, faction, gold, its inventory and spell lists, its weapon, creature type, attacks, soul (v0.0.74: bit 6 of the type byte marks a person of a beast race, bit 5 a person whose start set puts other armour on than its fight sheet), and since v0.0.76 the Hello rating whole (16 bits, at the row's end; the byte before it holds it cut at 255, as the 96-byte rows of an older table do, which are still read) | on disk |
 | AINV | 6 | an inventory entry: item, count, flags (worn at the start, from a levelled list, restocks, on the fight sheet), and since v0.0.74 the slot a person's worn entry starts in (both ring slots for a pair) | on disk |
 | AITM | 32 | a shared item: id, kind, type, condition, armour rating, damage, flags, weight, speed, reach, its enchantment (v0.0.61; 28 bytes before, still read), and the model an actor holding it is drawn with (v0.0.69: a weapon's and a shield's, the item model of its mesh, the one the player holds; none for every other item); since v0.0.74 an armour piece's weight class and a head or foot part in its flags, a piece of clothing's value in its speed field and its head or foot part in its flags, and row 0 (the gold) the three game settings of the unarmoured rating (fUnarmoredBase1, fUnarmoredBase2, iBaseArmorSkill) in its speed, reach and rating fields, and in its flags that the table marks the fight sheet's pieces apart from the start set | on disk |
 | ASPT | 4 | a shared spell: id, type, its flags (autocalculated, a starting spell, always succeeds; v0.0.61); every spell of the masters has one (v0.0.74, below) | on disk |
@@ -147,6 +147,7 @@ void AW_ActorModCurrent(aw_actor_t *a,int dynamic,float value);
 float AW_ActorRatio(const aw_actor_t *a,int dynamic);
 int AW_ActorOnDeath(aw_actor_t *a);
 void AW_ActorKill(aw_actor_t *a);
+int AW_ActorKillSaved(aw_actor_t *a);   /* a saved death put back: no OnDeath, no report */
 int AW_ActorDeadCount(int row);
 int AW_ActorItemCount(const aw_actor_t *a,int item);
 int AW_ActorAddItem(aw_actor_t *a,int item,int count);
@@ -196,6 +197,14 @@ containerextensions.cpp; apps/openmw/mwmechanics/stat.cpp), written independentl
   script's kill also a base above 0, so a script's SetHealth 0 never killed.
 - The ratio is current over base (1 when the base is 0).
 - OnDeath reads 1 once after the actor died. The dead count of an actor id counts every death of it.
+- A death already saved is no new death (since v0.0.76). When a load, a cell loaded again or a joining cell lays a
+  dead body down from the change list, its record keeps the death as it was saved: OnDeath reads no second 1, and no
+  soul trap, essential character's box or event line comes again. A mark saved before a script read it still reads 1
+  once, as OpenMW keeps it with the actor (creaturestats.cpp writeState and readState). When the record does not hold
+  the death (a save of other game data leaves the actor records and dead counts out), the body's record takes it
+  first, dead and counted as the laying always counted it, with no mark (AW_ActorKillSaved, aw_combat.c
+  AW_CombatLayCorpse). From v0.0.74-dev8 until this change in v0.0.76 that laying was a new death: a character's
+  OnDeath script ran its death branch again after such a load (MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76).
 - Item counts are the row's entries plus play's changes; AddItem and RemoveItem with a negative count read it as
   the unsigned 16-bit number it is, and 0 does nothing; RemoveItem takes at most what the actor has. A removal takes
   worn copies first, and the slot a removed piece held stays empty (v0.0.74, [What a person wears](#what-a-person-wears)).
@@ -422,6 +431,18 @@ item row, 0xFFFF for an empty slot). A block without one is written as before (v
 against another actor), so a save that changes no one's set is the same bytes. A record saved before wears its start
 set, as it did: tests/test_actorstate.py loads a save written by the engine's writer before this change and finds every
 person's set unchanged.
+
+Since v0.0.76 a record keeps the Hello rating whole, 0 to 65,535, as the game data holds it (one person of the three
+masters has 300); before, it was cut to 255 in the actor table, the live record and the save. A block with a record
+whose Hello is above 255 is written as version 4: Hello takes two bytes where its byte stood (183 bytes of fixed part),
+with the fight order and the worn record of versions 2 and 3. A block without one is written as before, so a save
+in which no changed person has a Hello above 255 is the same bytes. A save written before holds each Hello in its
+byte and loads with it unchanged: tests/test_actor_hello.py loads saves of each version written by the engine's
+writer before this change.
+
+Since v0.0.76 a save made with another build keeps its changed records and dead counts. Their rows are matched to
+this build's table by reference and record id, as OpenMW does, instead of being dropped at the load
+([SAVEGAME_PLAN.md](SAVEGAME_PLAN.md#saves-of-another-actor-table-v0076) "Saves of another actor table").
 
 ## Next
 

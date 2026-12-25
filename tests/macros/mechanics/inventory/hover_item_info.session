@@ -1,0 +1,116 @@
+#% macro 1
+#% what: The inventory's item tip and style 2 keys: the pointer resting on Hors's iron dagger and on a potion, I on the pointed potion, Q closing the box and then the window
+#% feature: inventory
+#% register: INVENTORY-HOVER-NO-ITEM-INFO-73
+#% todo: INVENTORY-ITEM-INFO-STYLE2-66
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset give-items
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: in-play
+#% budget: 420
+#% last-pass: unrecorded
+#% status: draft
+#% end
+# INVENTORY-HOVER-NO-ITEM-INFO-73 / INVENTORY-ITEM-INFO-STYLE2-66 (docs/INVENTORY.md "The item tip and the window's keys,
+# style 2"): in style 2 (the default since v0.0.76; set here with dbg ui invstyle 2, as a saved setting may say 1) the
+# item under the pointer shows its information beside the pointer, as the original's tooltip; I on the pointed item
+# opens its information box, Q closes the box and then the window. Written for the session after the change is in a
+# delivered build; not run yet (status draft).
+# THE PLACE: Seyda Neen after the census (dbg aw hors 0), the place the barter macro's passing run of v0.0.75-dev11 read
+# (map seyda, Exterior, base game, region "Bitter Coast Region", local 0 0 64, facing 0, tilt 0); the session prints its
+# own position (state map, state local, state angles) to check it.
+# THE ROWS: the list's rows are 16 high from y 54 (dbg invrows prints each row's rectangle x y w h: 130 54+16*i); the
+# pointer is put on row 0's middle. Hors carries one weapon, an iron dagger (barter_window_keys.session), so the Weapons
+# tab (one Tab from All) holds that one row; the potion given here is on the Potions tab (three Tabs more), with any
+# potion Hors carries sorted by name beside it, so the check names row 0, whichever potion it is.
+# THE READING: after each pointer move dbg pointer prints the inventory's hover lines: "Inv hover: row 0" and the tip's
+# "Inv tip: row 0 "<caption>", N lines (0 left out), box X Y W H; ..." (dbg invrows prints the same); dbg screen reads the
+# tip's lines back from what the frame drew. A key of the keyboard (Tab) hides the tip until the pointer moves, so the
+# pointer is moved to a different spot of row 0 after the Tabs.
+wait 8
+cmd developer 1
+cmd dbg aw hors 0
+until map seyda 120
+until loaded 60
+wait 4
+cmd aw_camera vanity off
+cmd dbg headlamp off
+cmd dbg hud on
+state map
+state local
+state angles
+mark
+cmd dbg give p_restore_health_s 1
+saw 10 added to your inventory
+cmd dbg ui invstyle 2
+wait 1
+rec inventory-item-tip
+# 1. the inventory by its key, the Weapons tab: Hors's iron dagger alone
+key i
+waitfor screen 10 inventory
+wait 2
+key Tab
+wait 1
+mark
+cmd dbg invrows
+saw 5 Inv rows: generation
+saw 5 id "iron dagger"
+shot tip0-weapons-tab
+# 2. the pointer resting on the dagger's row: its tip beside the pointer
+mark
+cmd dbg pointer to 216 62
+saw 5 Pointer at 216 62 (window open
+saw 5 Inv hover: row 0 id "iron dagger"
+saw 5 Inv tip: row 0 "Iron Dagger"
+wait 1
+mark
+cmd dbg screen
+saw 5 "text":"Type: Short Blade
+shot tip1-dagger
+# 3. the Potions tab (three Tabs): the tip goes with the key; the pointer on row 0 again, at another spot of it
+key Tab
+key Tab
+key Tab
+wait 1
+mark
+cmd dbg invrows
+saw 5 Inv tip: none (a key was pressed
+mark
+cmd dbg pointer to 220 64
+saw 5 Pointer at 220 64 (window open
+saw 5 Inv tip: row 0 "
+wait 1
+mark
+cmd dbg screen
+saw 5 "text":"Weight:
+shot tip2-potion
+# 4. the pointer off the list: no tip
+mark
+cmd dbg pointer to 60 100
+saw 5 Inv tip: none (no row under the pointer
+wait 1
+shot tip3-pointer-out
+# 5. back on the potion, I: its information box (the tip gone under it); Q closes the box, Q again the window
+mark
+cmd dbg pointer to 216 62
+saw 5 Inv tip: row 0 "
+wait 1
+key i
+wait 1
+mark
+cmd dbg invrows
+saw 5 Inv hover: none (information box open)
+shot tip4-info-box
+key q
+wait 1
+mark
+cmd dbg invrows
+saw 5 Inv rows: generation
+shot tip5-box-closed
+key q
+waitfor screen 10 game
+wait 1
+shot tip6-back-in-game
+recstop

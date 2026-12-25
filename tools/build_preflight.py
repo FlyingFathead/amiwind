@@ -373,6 +373,11 @@ EARLY_CHECKS = [
     # outdoors at their moved places: every reference in one cell of its block, the same rows by count and kind as
     # the cell gives as a room, inside the engine's tables; from the game files alone, before any stage
     ('district-tables', 'inputs', 'expansion_preflight:district_tables'),
+    # the files the image step stages from the checkout alone (the script browser's library, the game settings, the
+    # debug catalogues), staged into a scratch folder with the image step's own code and checked with its payload
+    # preflight's own functions (payload-names, file-formats, host-paths): the v0.0.76-dev3 build met a library name
+    # over 30 bytes there after 7 h 46 min of world stages (BUILD-IMAGE-NO-RESUME-33, tools/image_checkout_checks.py)
+    ('image-checkout-files', 'inputs', 'image_checkout_checks:checkout_files'),
     # every table builder's READER on the selected game files, without baking: the exterior cells, the load doors,
     # travel, magic, the creature and container census with the focus tables' read, the journal and region names,
     # the harvest catalogue, the world survey, the dialogue tables, the script plan. A reader that cannot read an
@@ -460,6 +465,9 @@ EARLY_CHECKS = [
     # a stage taken from a run made on a toolchain that is not the reference (tools/toolchain_parity.py,
     # TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76): a build on the reference toolchain builds it again
     ('toolchain-parity', 'stored', 'toolchain_parity:stored'),
+    # the image step's soundtrack check (its payload preflight's music: every track decodes and matches its manifest)
+    # on the music stage's stored output, when the stage is taken from an earlier run (tools/image_checkout_checks.py)
+    ('image-soundtrack', 'stored', 'image_checkout_checks:soundtrack_stored'),
 ]
 
 

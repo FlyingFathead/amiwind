@@ -41,6 +41,7 @@
 #include "aw_reset.h"
 #include "aw_tryalloc.h"
 #include "aw_format.h"
+#include "aw_debuguse.h"
 
 int AW_SceneStarting(void);                         /* aw_scene.c: a load is pending */
 extern int con_notify_quiet;                        /* console.c */
@@ -592,6 +593,7 @@ static void facetrack_command(void){
 		set_orbit(a.command==AW_FT_CMD_ORBIT);return;
 	default:
 		if(AW_SceneTpHold("aw_facetrack"))return;   /* a load runs: held and run once it has arrived, as dbg tp */
+		AW_DebugUse(AW_DEBUG_USE_TELEPORT);	/* SAVE-ANCESTRY-75: the debug-use mark: it travels to the one it tracks */
 		start(&a);
 	}
 }

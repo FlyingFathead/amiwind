@@ -1,6 +1,6 @@
 # Dev Tracker: the bug register as one table
 
-_Last updated with AmiWind v0.0.76 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -10,6 +10,8 @@ _Last updated with AmiWind v0.0.76 (23 December 2026)._
 - [Views, sort and filters](#views-sort-and-filters)
 - [The entry panel](#the-entry-panel)
 - [The maintainer's notes](#the-maintainers-notes)
+- [The stalemate review](#the-stalemate-review)
+  - [The stalemate file](#the-stalemate-file)
 - [Copying a ticket line](#copying-a-ticket-line)
 - [What to show](#what-to-show)
 - [Work items of your own](#work-items-of-your-own)
@@ -37,7 +39,8 @@ then open the Toolkit and pick **Dev Tracker** in the top menu (after Playtest),
 `http://127.0.0.1:8031/amiwind-toolkit/tracker.html` directly. Any server of the Toolkit serves the page; it reads the
 repository's own register (`docs/bugs/bugs.json` with its archives) through the register's own code
 (`tools/bug_register.py`), so the table always shows what the register says. `--tracker-register DIR` shows another
-register folder instead (one holding `bugs.json`, `families.json` and the `ID.md` report pages).
+register folder instead (one holding `bugs.json`, `families.json` and the `ID.md` report pages), with the frozen
+archives under its own `archive/` when it has them, read under the register's file names and in its order.
 
 The page asks the server again every minute while it is in view; the server answers "not changed" until the register
 changes, so a new entry or a new sighting shows without a reload. Each bug's id opens its report page. A server that
@@ -180,8 +183,8 @@ folder for a reviewer, who answers it.
   open, an answer that comes in shows by itself at the next round of the page, unless a note is being written there.
 - **Internal comment**: first what it is, **Comment** (something seen or thought about the entry) or **Request**
   (something wanted done; it needs its text), then the text (an entry id in it becomes a link to that entry), then the tags: Stale, Fixed, Closed,
-  Open, Still seen, Same as…, Accept the closing, Reopen, Raise priority, Lower priority, Park, Needs a picture, Check in
-  play, Wrong area, Question, each one a click on or off; a tag of his own is typed in the field after them (Enter adds
+  Open, Still seen, Same as…, Related to…, Accept the closing, Reopen, Raise priority, Lower priority, Park, Needs a
+  picture, Check in play, Wrong area, Question, each one a click on or off; a tag of his own is typed in the field after them (Enter adds
   it, one line of at most 40 characters; typing a listed tag's name picks that tag). A comment needs its text or a tag; a
   status tag (Stale, Fixed, Closed, Open, Reopen, Park) needs the reason in the text. Stale and Fixed together ask
   "both?"; saving works either way.
@@ -248,6 +251,9 @@ folder for a reviewer, who answers it.
   entries before finished ones). Enter or a click picks one, the down arrow goes through the results; then an optional
   reason and **Mark it**. Until it is answered the row shows "dup of ID?" small and grey under its status; a click opens
   the entry at its notes.
+- **Link with another entry**: **Related to…** opens the same search for an entry that is related but not the same
+  fault (the same place or system); the pick and an optional reason write a comment carrying the Related to… tag and
+  naming that entry, so the two can be followed together.
 - **The closing**, on a finished entry: **Accept the closing** (with an optional note; it carries the "Accept the
   closing" tag) or **Reject it**, which asks to reopen the entry and needs the reason. Both answer the finished entry's
   warning by themselves. On an entry that is not finished the row says there is no closing yet.
@@ -306,6 +312,192 @@ repository's `VERSION`, else the newest release of `docs/CHANGELOG.md`; `--line-
 a JSON object with a `version` field, else its first field named `..._version`) records the version of the line being made beside it. `--stamp-zone NAME` sets the stamps' time
 zone (default: the server's). `--review-contract FILE` (JSON with `outcomes` and `why_required_for`) replaces the
 answers' outcomes and the rule which of them need a reason.
+
+## The stalemate review
+
+The register's `stalemate.json` (in a clone, `docs/bugs/stalemate.json`) holds the stalemate hunter's results: a
+triage pass over the stale entries that runs apart from the page and writes that one file
+([the stalemate file](#the-stalemate-file); its schema is `docs/bugs/stalemate.schema.json`). The page reads it from
+`/tracker/stalemate.json`, read again whenever the file changes. It is public as the register is: every browser sees
+the whole review, a plain clone included, with or without the maintainer's notes. Without `--maintainer-dir`, or on a
+browser that may not write the notes, the review is read-only: every card, count and history is there, and no button
+to answer, tick or run. Without the file the page has no ⚙ column, no ⚙ button and no review, and works as before.
+`--stalemate-file FILE` reads another file instead of the register's.
+
+- **The head** of the review: the rule that makes an entry stale ("open, no look in the last 3 final releases", with
+  the newest final); the counts (stale, judged, answered, to judge, merges, links, nebulae), by verdict and by
+  suggestion; the entries whose fault touches how others read ("affected by", with how many each touches); the last
+  run; and when the file was made, by what, on which version and at which commit.
+- **The ⚙ Stalemate review button**, in the header bar beside the page's name, opens the review at the cards not
+  answered yet.
+- **The ⚙ column**, the first at the left of the table: on a Stale row the review has assessed, a badge with the gear,
+  the verdict, **outdated**, **likely fixed**, **part of bigger**, **still live** or **needs a look**, and its leading
+  score (the verdict's own score; for still live and needs a look the highest of the four). The pointer shows all four
+  scores, Stale, Outdated, Likely fixed and Bigger picture, the suggestion and the stalemate-hunted mark; a click opens
+  the review at that entry's card. A judged entry whose row is no longer stale (closed since, or looked at again)
+  keeps a quiet **⚙ hunted** mark that opens its card. A row the file marks affected by another entry also says
+  "affected by N"; affected by an entry whose fault can make the age wrong (`STALE_AFFECTED_NOTES` in
+  `tools/dev_tracker.py` names them), it adds "age?": its age may be overstated, said again on its card. An entry the
+  maintainer has answered already says **answered**, with its status. A row without an assessment leaves the cell
+  empty.
+- **The stalemate-hunted mark**, on every judged entry: on the row's pointer, at the top of its card and in its entry
+  panel (with **Open its card in the stalemate review**). It says when and in which version the entry was hunted, the
+  proposal, the maintainer's decision or "no decision yet", and always the entry's own status now from the table:
+  "Stalemate-hunted 2026-12-23 in v0.0.76-dev3: proposal recheck with a still at the gate; no decision yet; the entry
+  is open". The mark records a look and a proposal, not a fix: it has no tick and no colour of a fixed entry. It is
+  the file's `hunted` record where the hunter wrote one, else it is made from the judgment (its time, the file's
+  version, the verdict, the suggestion; the decision is the maintainer's answer when there is one).
+- **A card per entry**: the suggestion as its heading (**Merge with ID**, **Close as outdated**, **Close as fixed,
+  after the check**, **Keep as stale**, **Rehome under** an entry or the work, **Recheck with** the check, **Park
+  it**), an entry a link; the entry's title and status; why, with its evidence (files, commits, entries, the work,
+  stills, logs); the four scores as labelled bars; the signals: when it was last looked at and in which version, the
+  days since with the finals, release candidates and dev snapshots counted apart, the finals without a look, the code it
+  names (still there, removed from this code, or never in this code), the commits since, the work it belongs to, what it
+  is affected by; when the code it names went: when, why, where and how; the lineage; the links the review found to
+  other entries; the nebula it belongs to, a link to its card. The work is shown as its public line and its state,
+  never as a planning id and never as a link. A name this code held and removed says "removed from this code", one its
+  history never held, such as a reference source or a branch never merged, says "never in this code"; neither is a
+  commit link. Under them stands the recommended note as the same tag buttons as the comment box, lit as recommended:
+  any button may be lit or put out, the text changed, **Comment** or **Request** picked, and **Back to the recommended
+  note** undoes it. **Agree** posts the lit note; **Disagree** says no to the suggestion, his words beside it saying
+  why. The rationale has its own **Agree** and **Disagree** and a "why" field; they go into the same note as the answer
+  to the suggestion, or alone with **Save the rationale answer alone**. Each alternative is a button that writes its
+  note at once. **Link with ID** adds the Related to… tag naming that entry to the note. Enter on a card (the card
+  itself in focus) agrees and brings up the next card; Tab stays inside the review and Esc closes it.
+- **Duplicates**: a card whose suggestion is that its entry is the same as another shows the entry kept beside it (its
+  id, title and status, a link, and why that one is kept) and its **Same as ID** button lit, so **Agree** ties the two
+  together in one click. **Keep this one instead** writes the same tie the other way round: this entry kept and the
+  other folded into it.
+- **The lineage**, on every card the file gives it for: one strip of the steps the entry went through, oldest first,
+  each with its date and version: filed (in which area, in which version), seen, linked, homed, merged, fixed (the
+  commit and its stage: final, release candidate or dev snapshot) and came back (its window: closed in which version at
+  which commit, seen again in which). The entry kept of a duplicate pair says "Also filed as ID" and folds that entry's
+  steps into its own strip, each marked with its name, so one fault is followed through every name it had. A commit is
+  shown as its short id, not a link: the commits of a development line are not the commits of the published history.
+- **Answered by the maintainer**, at the end of the entries: the entries he has answered already, with the register's
+  status; not judged again, nothing to answer.
+- **Nebulae**, the second tab: first **Duplicates**, every pair the review suggests tying together, with why the one is
+  kept, the other way round as the alternative, his answer and a way to its card; then a card per nebula, a cluster of
+  entries that are one problem. It starts with its history ("Lingering 64 days over 3 finals, 1 release candidate, 12
+  dev snapshots": since its first member was noticed, when and in which version; the releases it spans, the finals
+  named; its sightings in all and per version, the last one; the commits on it; every fix attempt with its commit,
+  version and stage, one a member came back after marked "came back" with the version), then the umbrella it would
+  rehome them under (an entry, the work as its line and state, or both) or the new item it proposes, why, and the
+  members with their verdicts. His answer is for the whole cluster: **Rehome all**, **Rehome the picked ones** (the
+  members ticked) or **Disagree**, with his words. The finals, release candidates and dev snapshots are always counted
+  apart, never summed as "releases".
+- **History**, the third tab: what was done on the hunter's proposals (the file's `applied`), newest first. Each row:
+  when, the version, the entry, what was done (merged into an entry, parked, a check step added, check passed and
+  closed, check failed and kept open, rehomed, linked, closed as outdated, kept as stale) with its note and the
+  proposal it carried out, the ticket it made, the commit that carried it, the decision, and the entry's status now. A
+  filter by what was done and a search by id, ticket or commit. Above it the queue: what is proposed now, by kind.
+  While the file has no row it says "Nothing applied yet.", the queue beside it.
+- **Release record**, the fourth tab: the finals, release candidates and dev snapshots the release notes and the
+  CHANGELOG know, the versions in the CHANGELOG without a release note, the release notes without a CHANGELOG line, and
+  every version with its date, kind and both marks.
+- **Filters and sorts**: by verdict, suggestion, area, nebula, and answered or not (at first the cards not answered
+  yet); sorted by the leading score, any of the four or the id; grouped by verdict, suggestion or nebula, or not at all.
+  An answered card shows his answer and the reviewer's answer to it, and leaves the cards not answered yet.
+- **The runs**: every run of the stalemate hunter the file records, newest first, with when, the version and commit it
+  ran on, its scope and its counts; the newest is "The last run". With the notes: the scope, the stale entries not
+  assessed yet (at first), every stale entry again, or the cards ticked, and **Request a run**, written as a note. A
+  request is taken up by the run record that names it, else by the first run after it, and stays requested until
+  then. One at a time: while a run is requested, the button shows that one, and the server refuses a second.
+
+Every answer goes through the same route as his other notes (`POST /tracker/notes/add`; only the server writes the
+notes) and names the assessment it answers: the entry, the assessment's stamp, its suggestion and its verdict. A newer
+assessment of the same entry is a new card, not answered by an answer to the older one. The kinds:
+
+| Kind | Fields |
+| --- | --- |
+| `stalemate-answer` | On the entry: `assessment` {`assessed`, `suggestion`, `verdict`}; `suggestion_verdict` agree or disagree and `rationale_verdict` agree or disagree (one or both), `rationale_why`; with agree the note agreed with: `draft` (recommended, alternative-1, alternative-2, changed or swapped), `action` (the proposal it decides: {`kind`, `target`, `check`}, the suggestion's, the alternative's, or merge-with the entry kept for the swapped draft), `as` (comment or request), `tags`, `text`, `same_as` with `keep` (other: the entry named is kept; this: this one is, the swapped draft), `related_to`, `area`, `priority`; `comment` (his words); `nebula` |
+| `stalemate-nebula` | On no entry: `nebula`, `answer` (rehome-all, rehome-some or disagree), `members`, `umbrella` (the umbrella's entry, when it has one), `comment` |
+| `stalemate-run` | On no entry: `scope` (unassessed, all-stale or ticked) and, for ticked, `ids` |
+
+`/tracker/notes/state.json` carries his answers by entry and by nebula, the runs (the file's run records and his
+requests, newest first) and the one requested now.
+
+### The stalemate file
+
+The stalemate hunter writes it; nothing on the page types it, and nothing private is in it. Format
+`aw-stalemate-public-1` (in full: `docs/bugs/stalemate.schema.json`):
+
+```json
+{"schema": "aw-stalemate-public-1",
+ "generated": {"by": "tools/stale_hunter.py write", "at": "2026-12-23T20:10:00Z",
+               "line": {"version": "v0.0.76-dev3", "commit": "0123abc4567"}, "register_commit": "0123abc4567"},
+ "rule": {"stale": "open, no look in the last 3 final releases", "window_finals": 3, "newest_final": "v0.0.75"},
+ "counts": {"stale": 10, "answered": 1, "to_judge": 1, "judged": 8, "by_verdict": {"outdated": 2}, "by_suggestion": {"merge-with": 1},
+            "merges": 1, "links": 3, "nebulae": 2, "affected_by": {"BUG-ID-07": 1}},
+ "releases": {"finals": 3, "release_candidates": 1, "dev_snapshots": 4,
+              "versions": [{"version": "v0.0.72-rc1", "date": "2026-11-28", "kind": "rc", "in_changelog": true, "has_note": false}],
+              "changelog_without_note": ["v0.0.72-rc1"], "note_without_changelog_line": ["v0.0.71-dev2"]},
+ "entries": {"BUG-ID-01": {
+   "title": "...", "area": "doors-travel", "answered": null,
+   "signals": {"last_look": {"date": "2026-12-10", "version": "v0.0.73-dev2", "what": "a sighting"}, "days_since_look": 14,
+               "since_look": {"finals": 1, "release_candidates": 0, "dev_snapshots": 5, "from": "v0.0.73-dev2", "to": "v0.0.76-dev3"},
+               "register_finals_without_look": 1, "affected_by": ["BUG-ID-07"],
+               "code": {"existing": ["src/door.c"], "vanished": [], "outside_history": []}, "commits_since_look": 0},
+   "lineage": {"filed": {"version": "v0.0.70", "date": "2026-11-01"},
+               "sightings": [{"date": "2026-11-20", "version": "v0.0.72", "kind": "seen"}],
+               "fixes": [{"commit": "abcdef1234", "version": "v0.0.71", "stage": "final", "when": "2026-11-10"}],
+               "reopenings": [{"date": "2026-11-20", "version": "v0.0.72", "window": "closed in v0.0.71 at abcdef1234, seen in v0.0.72"}],
+               "gone": {"when": "2026-11-30, in v0.0.72", "why": "...", "where": "...", "how": "..."}},
+   "judgment": {"verdict": "part-of-bigger", "scores": {"stale": 60, "outdated": 20, "likely_fixed": 35, "bigger_picture": 77},
+                "suggestion": {"kind": "merge-with", "target": "BUG-ID-02", "tags": ["same-as"], "note": "The same fault as BUG-ID-02."},
+                "alternatives": [{"suggestion": {"kind": "rehome", "target": "the work's public line"}, "reason": "why"}],
+                "rationale": ["Why, in plain words."],
+                "evidence": [{"kind": "entry", "ref": "BUG-ID-02", "note": "what it shows"},
+                             {"kind": "work", "ref": "the work's public line", "state": "open"}],
+                "work": [{"work": "the work's public line", "state": "open"}],
+                "links": [{"entry": "BUG-ID-03", "relation": "the same place", "reason": "why"}],
+                "merge": {"keeper": "BUG-ID-02", "reason": "why that one is kept"}, "nebula": "NEB-1",
+                "judged": {"by": "review", "at": "2026-12-23T20:01:00Z"}}},
+  "BUG-ID-06": {"title": "...", "answered": {"status": "closed"},
+                "judgment": {"verdict": "answered-by-maintainer", "judged": {"by": "review", "at": "2026-12-23T20:05:00Z"}}}},
+ "nebulae": {"NEB-1": {"title": "...", "members": ["BUG-ID-01", "BUG-ID-03"],
+   "umbrella": {"entry": "BUG-ID-02", "work": "the work's public line", "state": "open"}, "proposed_item": null,
+   "rationale": ["Why they are one problem."],
+   "history": {"age": {"first_noticed": "2026-10-20", "first_version": "v0.0.68", "days": 64,
+                       "since_first": {"finals": 3, "release_candidates": 1, "dev_snapshots": 12}},
+               "sightings": {"total": 4, "per_version": {"v0.0.68": 1}, "last": "2026-12-10", "last_version": "v0.0.73-dev2"},
+               "fixes": [{"member": "BUG-ID-02", "commit": "abcdef1234", "version": "v0.0.71", "when": "2026-11-10",
+                          "stage": "final", "came_back": "v0.0.72"}],
+               "releases": {"from": "v0.0.68", "to": "v0.0.76-dev3", "finals": 3, "release_candidates": 1, "dev_snapshots": 12,
+                            "finals_list": ["v0.0.68", "v0.0.71", "v0.0.72"]},
+               "activity": {"commits": 17, "from": "2026-10-20", "to": "2026-12-20"}}}},
+ "merges": [{"entry": "BUG-ID-01", "keeper": "BUG-ID-02", "reason": "why", "alternative": "the other way round, and why"}],
+ "runs": [{"at": "2026-12-23T20:10:00Z", "line": {"version": "v0.0.76-dev3", "commit": "0123abc4567"}, "register_commit": "0123abc4567",
+           "judged": "2026-12-23T20:06:00Z", "scope": "unassessed", "counts": {"judged": 8}}],
+ "applied": [{"at": "2026-12-24T02:30:00Z", "version": "v0.0.76-dev3", "entry": "BUG-ID-01", "what": "merged", "target": "BUG-ID-02",
+              "ticket": "the ticket line it made", "commit": "def5678abc9",
+              "decision": {"status": "agreed", "asks": null, "note": "agreed by the maintainer"},
+              "proposal": {"kind": "merge-with", "target": "BUG-ID-02", "check": null}, "note": "one plain line"}]}
+```
+
+An entry may carry its own stalemate-hunted mark, written by the hunter: `"hunted": {"at", "line": {"version",
+"commit"}, "run" (the `at` of the run that judged it), "verdict", "proposal": {"kind", "target", "check"}, "decision"
+(null while none is recorded, else {"status", "asks", "note"})}`. `applied` grows by one row each time a proposal is
+carried out; `what` is merged, parked, check-added, check-passed-closed, check-failed-kept, rehomed, linked,
+closed-outdated or kept-stale (another word is shown as written). A version and commit are read from `line` or, in an
+older file, from `version` and `commit` beside it.
+
+The four scores are 0 to 100. `verdict` is outdated, likely-fixed, part-of-bigger, still-live, needs-a-look or
+answered-by-maintainer (an entry the maintainer answered already: `answered` gives the register's status, and the
+judgment holds nothing else). `suggestion.kind` is merge-with (its `target` an entry), rehome (its `target` an entry
+or the work's public line), close-outdated, close-fixed-after-check, keep-stale, recheck (with its `check`) or park. A
+suggestion is made into the note it stands for (merge-with: Same as and the entry; close-outdated: Closed;
+close-fixed-after-check: Fixed and Check in play; keep-stale: Stale; rehome: a request, Wrong area when it names an
+`area`; recheck: Check in play; park: Park); its own `tags` and `note`, when it gives them, are the note. A tag the
+tracker does not have is taken out and said on the card. A piece of evidence is a file (a path of the repository), a
+commit (its short id), an entry (a register id), the work (a work item's public line, with its `state`), a still or a
+log; a name in `signals.code.vanished` is shown as removed from this code, one in `outside_history` as never in this
+code. No planning id is shown or linked: the work is its public line and its state. The finals, release candidates and
+dev snapshots are given apart everywhere; `activity.commits` is counted from the history of the code. A row without
+its four scores, its verdict, its suggestion, its rationale or its judged stamp is left out, as is a nebula of fewer
+than two members, and the review's line says how many and why; an entry not judged yet (`judgment` null) is counted
+and keeps its marks on its row. `entries` may also be a list of rows, each with its `id`. A run record may name the
+request note it took up (`request`).
 
 ## Copying a ticket line
 
@@ -407,14 +599,15 @@ From `tools/toolkit_serve.py`, read only but for the notes:
 | --- | --- |
 | `/tracker/bugs.json` | Every register entry as a row (format `aw-dev-tracker-bugs-1`), with the statuses, types, priorities, areas and families, and whether the maintainer's notes are on; an ETag and gzip, made again only when a register file or the day changes |
 | `/tracker/todo.json` | The work items and fixes of `--tracker-todo FILE`; 404 "not available" without it |
+| `/tracker/stalemate.json` | The stalemate hunter's results, the register's `stalemate.json` (or `--stalemate-file FILE`), as the page shows them (with the verdicts, scores and suggestions named, and what was left out); an ETag and gzip, made again when the file changes; public as the register is, to every browser, with or without the notes; 404 while there is no file |
 | `/tracker/page/ID.md` | A bug's report page as text, its bytes exactly as the file has them |
 | `/tracker/entry/bug/ID.json` | One register entry as the entry panel shows it, with its work so far and (with a gallery) the stills and clips that name it; 404 "no such entry" for an id the register does not have |
 | `/tracker/entry/todo/ID.json` | One work item as the entry panel shows it, the same; 404 without `--tracker-todo FILE` |
-| `/tracker/notes/state.json` | Whether this browser may write notes; with that: the page's token, the tags, the versions, the fields a suggestion may name per kind and every entry's notes summary (with a "same as" and a priority proposed and not answered yet). 404 without `--maintainer-dir` |
+| `/tracker/notes/state.json` | Whether this browser may write notes; with that: the page's token, the tags, the versions, the fields a suggestion may name per kind and every entry's notes summary (with a "same as" and a priority proposed and not answered yet); with the stalemate file also his stalemate answers and the runs (the file's run records and his requests). 404 without `--maintainer-dir` |
 | `/tracker/notes/thread/ID.json` | An entry's notes and their answers as threads, and its timeline |
 | `/tracker/notes/filed.json` | The new issues filed from the page (on no entry), newest first, with their answers |
 | `/tracker/notes/file/NOTE/NAME` | One attachment of a note, as it was sent; the server's own machine only |
-| POST `/tracker/notes/add` | A note (JSON); the answer is the note as written, with its id and stamp |
+| POST `/tracker/notes/add` | A note (JSON); the answer is the note as written, with its id and stamp. A stalemate answer on an entry or nebula the stalemate file has no card of (one the maintainer answered already included), and a run asked for while another is requested, are refused (409); without the stalemate file every stalemate note is (404) |
 | POST `/tracker/notes/upload` | An attachment's bytes (its name in `X-File-Name`), kept for the note that names it in `uploads`; one no note takes within six hours is moved aside |
 | POST `/tracker/notes/key` | The access key of a browser of `--maintainer-allow` |
 

@@ -17,6 +17,11 @@
 # inmate's killing noted (A2_3_CorprusKiller at 0), and the quests' status by dbg quest: A2_3_CorprusCure finished at
 # 50 (the finishing flag as Tribunal.esm and Bloodmoon.esm write it). The quicksave is the waypoint save corprus_cured
 # (slot 0 of the run's character): back to Caius Cosades next.
+# LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76: none of the three Quality Levitation potions Caius gives at rung 23 is
+# left. The played route drinks one at each of rungs 24, 25 and 26 (the last in this rung, up to Divayth Fyr's floor,
+# 1 -> 0), so the save corprus_cured is checked for p_levitation_q = 0 where it is written. A corprus_cured save
+# written by a chain that took a flight by the teleport fallback still carries a potion; without this check the next
+# two rungs ran on it and only rung 28's start check refused it.
 echo ladder curedkept: the journal over a quicksave and its load in the Hall of Fyr, the waypoint save corprus_cured
 dbg logtofile r26-curedkept
 call mechanics/saves/console_quicksave
@@ -31,6 +36,7 @@ assert journal A2_3_CorprusCure = 50
 assert journal A2_3_Corprus_Vistha = 1
 assert journal A2_3_CorprusKiller = 0
 assert item dwemer_boots of flying = 0
+assert item p_levitation_q = 0
 assert item gold_001 >= 1113
 dbg quest A2_3_CorprusCure
 waitfor line "stage 50 now, finished" timeout 10

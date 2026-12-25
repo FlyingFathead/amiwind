@@ -116,10 +116,16 @@ Dev Tracker (amiwind-toolkit/tracker.html, tools/dev_tracker.py, docs/DEV_TRACKE
   --stamp-zone NAME  the time zone of the notes' stamps (an IANA name); without it, this machine's
   --review-contract FILE  the reviews' outcomes and why rule from this file ("outcomes", "why_required_for")
   --tracker-register DIR  another register folder (bugs.json, families.json, the ID.md report pages) instead of the
-               repository's docs/bugs
+               repository's docs/bugs, with the frozen archives under its own archive/ when it has them, read
+               under the register's file names and in its order
   --tracker-todo FILE  work items of your own beside the bugs (/tracker/todo.json): a JSON file in the format
                aw-dev-tracker-todo-1 (tools/dev_tracker.py), read again whenever it changes; it need not exist yet
                when the server starts. Without it there are no work items and the page shows the bugs alone
+  --stalemate-file FILE  the stalemate review (/tracker/stalemate.json) from FILE instead of the register's own
+               stalemate.json (docs/bugs/stalemate.json, the stalemate hunter's public results, schema
+               aw-stalemate-public-1, tools/dev_tracker.py); read again whenever it changes, and need not exist yet.
+               Every browser is shown it; with --maintainer-dir the maintainer's answers and run requests are notes.
+               Without the file the page shows no stalemate column, button or review
 Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters, ranked and marked by hand.
   --faces SET        a set folder holding faces.json (tools/face_gallery.py collect) and the stills under it; the page
                ranks each character (good / off / broken, a note) and draws marks on its stills, saved by POST into
@@ -127,6 +133,17 @@ Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters,
                only as JSON from a page of this server itself (its own address, never another site's page)
   --faces-reference DIR  optional: reference stills named by record id (fargoth.png), shown beside each character
   --faces-who NAME   who the saved ranks and marks are recorded as (default: reviewer)
+
+The header's NOW RUNNING panel and the activity dots on its page buttons (amiwind-toolkit/header.js, tools/toolkit_now.py,
+docs/AMIWIND_TOOLKIT.md "The header"), always served: GET /api/now, one small document of what runs now, made from the
+sources above that the server was given (the running builds with their stage, progress, start, elapsed and time left;
+the gates with their phase; the open steps of --step-times; the Live Feed's sessions writing now; a running playtest;
+with --maintainer-dir the maintainer's notes not yet answered, for a browser that may read them), at most every few
+seconds while a page asks. A source the server was not given is an empty part.
+  --now-extra FILE   lines of your own for the panel (a launcher's chains, routes or helpers): one JSON object per line,
+               {"kind", "text"} with the optional "detail", "link" (a Toolkit page such as monitor.html), "page" (the page
+               button whose dot it lights), "since" and "until" (epoch seconds); read again when it changes; it need not
+               exist yet when the server starts
 
 Keeping one server, on the newest checkout (tools/toolkit_supervisor.py; docs/AMIWIND_TOOLKIT.md "Starting it"):
   --follow RECORD --follow-checkout  run the server from the checkout of this repository that has the record's head
@@ -157,6 +174,7 @@ import live_feed  # noqa: E402  (the Live Feed's format and its reader)
 import playtest_folder  # noqa: E402  (the folder the Playtest page and a starter share)
 import dev_tracker  # noqa: E402  (the Dev Tracker's rows: the bug register and the optional work items)
 import tracker_notes  # noqa: E402  (the Dev Tracker's maintainer notes: their folder, their checks, who may write)
+import toolkit_now  # noqa: E402  (the header's NOW RUNNING panel and activity dots: /api/now)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILES =('world-progress.json', 'island.png', 'island.json', 'island-world.png', 'island-world.json',
@@ -1513,10 +1531,50 @@ class Handler(SimpleHTTPRequestHandler):
     tracker_access = None
     tracker_token = None  # the token every write of the notes carries (X-Tracker-Token), made at start, given to a
                           # page of this server that may write (state.json): another site's page cannot read it
+    tracker_stale = None  # the stalemate review's file (dev_tracker.StalemateFile): --stalemate-file FILE, or stale_file()
+    tracker_stale_lock = threading.Lock()   # one run request at a time: its check and its write under this lock
     tracker_lock = threading.Lock()
     tracker_media_cache = (None, {})   # (the gallery list's ETag, {entry id: its slim rows, newest first})
     tracker_media_lock = threading.Lock()
     TRACKER_MEDIA_SHOWN = 24           # the stills and clips an entry's panel shows; the gallery's page has them all
+    now_extra = None   # --now-extra FILE: lines of the operator's own for the header's NOW RUNNING panel, or None
+    now_board = None   # the /api/now document's maker (toolkit_now.NowBoard), made on the first ask from the options
+    now_lock = threading.Lock()
+
+    @staticmethod
+    def now_board_made():
+        """The header's /api/now maker over this server's own sources (made once, on the first ask)."""
+        with Handler.now_lock:
+            if Handler.now_board is None:
+                def live():
+                    folder = Handler.live_folder()
+                    return Handler.live_list(folder) if folder is not None else None
+
+                def playtest():
+                    folder = Handler.playtest_dir
+                    return playtest_folder.status(folder, Handler.live_folder()) if folder is not None else None
+                Handler.now_board = toolkit_now.NowBoard(
+                    builds=Handler.builds, estimates=Handler.build_eta, docker=Handler.machine_docker,
+                    steps=Handler.step_times, live=live, playtest=playtest if Handler.playtest_dir is not None else None,
+                    extra=Handler.now_extra)
+            return Handler.now_board
+
+    def now_view(self):
+        """GET /api/now (the header's NOW RUNNING panel and its activity dots): toolkit_now's document, with the count of
+        the maintainer's notes not yet answered added for a browser that may read the notes."""
+        board = Handler.now_board_made()
+        doc = dict(board.doc())
+        store = Handler.tracker_store
+        if store is None:
+            doc['notes'] = {'there': False, 'shown': False, 'awaiting': 0}
+        else:
+            may = self.tracker_may()[0] if Handler.tracker_access is not None else False
+            try:
+                awaiting = board.notes(store) if may else 0
+            except Exception:  # noqa: BLE001 - the notes failing never fails the answer
+                awaiting, doc['errors'] = 0, dict(doc.get('errors') or {}, notes='the notes cannot be read')
+            doc['notes'] = {'there': True, 'shown': bool(may), 'awaiting': awaiting, 'link': 'tracker.html'}
+        return self.send_json(doc)
 
     @staticmethod
     def tracker_table():
@@ -2471,13 +2529,17 @@ class Handler(SimpleHTTPRequestHandler):
         day changes), /tracker/todo.json (the work items; 404 "not available" without --tracker-todo),
         /tracker/page/ID.md (a bug's report page as text, its bytes as the file has them) and
         /tracker/entry/bug/ID.json, /tracker/entry/todo/ID.json (an entry as a document for the entry panel); with
-        --maintainer-dir also /tracker/notes/... (tracker_notes_get)."""
+        --maintainer-dir also /tracker/notes/... (tracker_notes_get); /tracker/stalemate.json, the stalemate review
+        (tracker_stalemate)."""
         if parts and parts[0] == 'notes':
             return self.tracker_notes_get(parts[1:])
+        if parts == ['stalemate.json']:
+            return self.tracker_stalemate()
         if parts == ['bugs.json']:
             try:
                 body, packed, etag = Handler.tracker_table().answer(todo=Handler.tracker_todo is not None,
-                                                                    maintainer=Handler.tracker_notes is not None)
+                                                                    maintainer=Handler.tracker_notes is not None,
+                                                                    stalemate=Handler.stale_file().present())
             except (OSError, ValueError, KeyError, TypeError) as e:
                 return self.send_json({'ok': False, 'error': 'the register cannot be read (%s)' % e}, 500)
             return self.send_made(body, packed, etag, 'application/json')
@@ -2493,6 +2555,72 @@ class Handler(SimpleHTTPRequestHandler):
             raw = Handler.tracker_table().page(parts[1][:-len('.md')])
             return self.send_bytes(raw, 'text/plain; charset=utf-8') if raw is not None else self.send_error(404)
         return self.send_error(404)
+
+    @staticmethod
+    def tracker_tag_ids():
+        """The tags the tracker has: the notes folder's (tags.json, else the defaults), the defaults without a folder."""
+        store = Handler.tracker_store
+        if store is None:
+            return {t[0] for t in tracker_notes.DEFAULT_TAGS}
+        return {t['id'] for t in store.read()['tags']}
+
+    @staticmethod
+    def stale_file():
+        """The stalemate review's file (dev_tracker.StalemateFile): --stalemate-file FILE, else the register's own
+        stalemate.json beside its bugs.json (docs/bugs/stalemate.json in a clone), made on the first ask."""
+        with Handler.tracker_lock:
+            if Handler.tracker_stale is None:
+                Handler.tracker_stale = dev_tracker.StalemateFile(dev_tracker.stale_default(
+                    Handler.tracker_bugs.folder if Handler.tracker_bugs is not None else None))
+            return Handler.tracker_stale
+
+    def tracker_stalemate(self):
+        """/tracker/stalemate.json: the stalemate hunter's results (dev_tracker.StalemateFile; an ETag and gzip, made
+        again when the file changes), public as the register is: to every browser, with or without the notes. 404
+        while there is no file."""
+        stale = Handler.stale_file()
+        if not stale.present():
+            return self.send_json({'ok': False, 'error': 'not available: the register has no stalemate file (%s)'
+                                                         % dev_tracker.STALE_NAME}, 404)
+        try:
+            body, packed, etag = stale.answer(Handler.tracker_tag_ids())
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return self.send_json({'ok': False, 'error': 'the stalemate file cannot be read (%s)' % e}, 500)
+        return self.send_made(body, packed, etag, 'application/json')
+
+    @staticmethod
+    def tracker_stale_state(store):
+        """What state.json says of the stalemate review to a browser that may write: his answers (NoteStore.stalemate),
+        the runs (his requests with the run records of the file that took them up, and the other records, newest
+        first) and the request open now; None while there is no readable stalemate file."""
+        stale = Handler.stale_file()
+        doc = stale.read(Handler.tracker_tag_ids()) if stale.present() else None
+        if not doc or not doc.get('ok'):
+            return None
+        answers = store.stalemate()
+        merged = dev_tracker.stale_runs(answers['runs'], doc.get('runs') or [])
+        return {'entries': answers['entries'], 'nebulae': answers['nebulae'], 'runs': merged['rows'], 'open': merged['open']}
+
+    def tracker_stale_refusal(self, body, store):
+        """Why a stalemate note of BODY is not taken here, as (status, reason), or None: the server has no stalemate
+        file; an answer on an entry the file has no card of, or on a nebula it does not have; a run request while
+        another one is still requested."""
+        kind = body.get('kind') if isinstance(body, dict) else None
+        if kind not in ('stalemate-answer', 'stalemate-nebula', 'stalemate-run'):
+            return None
+        stale = Handler.stale_file()
+        if not stale.present():
+            return 404, 'this server has no stalemate review (the register has no %s)' % dev_tracker.STALE_NAME
+        tags = Handler.tracker_tag_ids()
+        if kind == 'stalemate-answer' and stale.assessment(body.get('entry_id'), tags) is None:
+            return 409, 'the stalemate review has no assessment of %s now: load the review again' % body.get('entry_id')
+        if kind == 'stalemate-nebula' and stale.nebula(body.get('nebula'), tags) is None:
+            return 409, 'the stalemate review has no nebula %s now: load the review again' % body.get('nebula')
+        if kind == 'stalemate-run':
+            now = (Handler.tracker_stale_state(store) or {}).get('open')
+            if now is not None:
+                return 409, 'a run is %s already (%s): one at a time' % (now['state'], now.get('request') or 'started by hand')
+        return None
 
     def tracker_entry(self, kind, entry_id):
         """One entry as the entry panel shows it: a register entry, or a work item of --tracker-todo (404 without it)."""
@@ -2645,7 +2773,8 @@ class Handler(SimpleHTTPRequestHandler):
                                    'issue_types': list(tracker_notes.ISSUE_TYPES),
                                    'place_keys': list(tracker_notes.PLACE_KEYS), 'filed': store.filed_summary(),
                                    'suggest': {k: list(v) for k, v in tracker_notes.SUGGEST.items()},
-                                   'files': peer == 'local', 'index': store.index(), 'problems': data['problems']})
+                                   'files': peer == 'local', 'index': store.index(), 'problems': data['problems'],
+                                   'stalemate': Handler.tracker_stale_state(store)})
         if not may:
             return self.send_json({'ok': False, 'error': why, 'need_key': peer == 'allowed'}, 403)
         if len(parts) == 2 and parts[0] == 'thread' and parts[1].endswith('.json'):
@@ -2742,7 +2871,11 @@ class Handler(SimpleHTTPRequestHandler):
             entry = None
             if isinstance(body, dict) and body.get('entry_kind') in ('bug', 'todo') and isinstance(body.get('entry_id'), str):
                 entry = brief(body['entry_kind'], body['entry_id'])
-            rec = store.add(body, entry, known)
+            with Handler.tracker_stale_lock:              # one run request at a time: the check and the write together
+                stale_refused = self.tracker_stale_refusal(body, store)
+                if stale_refused:
+                    return self.send_json({'ok': False, 'error': stale_refused[1]}, stale_refused[0])
+                rec = store.add(body, entry, known)
         except tracker_notes.NoteError as e:
             return self.send_json({'ok': False, 'error': str(e)}, e.status)
         except OSError as e:
@@ -2877,6 +3010,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.playtest_view(parts[1:], split.query)
         if parts and parts[0] == 'tracker':
             return self.tracker_view(parts[1:])
+        if parts == ['api', 'now']:
+            return self.now_view()
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1] in INCLUSION_FILES:
             return self.send_inclusion(parts[1])
         if parts == ['amiwind-toolkit', 'version.json']:
@@ -3103,11 +3238,17 @@ def main(argv=None):
                         'starter\'s state, game log and recording are shown')
     p.add_argument('--tracker-register', type=Path, metavar='DIR',
                    help='the Dev Tracker (amiwind-toolkit/tracker.html): another register folder (bugs.json, '
-                        'families.json and the ID.md report pages) instead of the repository\'s docs/bugs')
+                        'families.json and the ID.md report pages) instead of the repository\'s docs/bugs, with '
+                        'the frozen archives under its own archive/ when it has them, read under the register\'s '
+                        'file names and in its order')
     p.add_argument('--tracker-todo', type=Path, metavar='FILE',
                    help='the Dev Tracker: work items of your own beside the bugs, a JSON file in the format '
                         'aw-dev-tracker-todo-1 (tools/dev_tracker.py; docs/DEV_TRACKER.md), read again whenever it '
                         'changes; its folder must exist, the file need not exist yet')
+    p.add_argument('--stalemate-file', type=Path, metavar='FILE',
+                   help='the Dev Tracker: the stalemate review from FILE instead of the register\'s own stalemate.json '
+                        '(schema aw-stalemate-public-1, tools/dev_tracker.py; docs/DEV_TRACKER.md); read again whenever '
+                        'it changes; its folder must exist, the file need not yet')
     p.add_argument('--maintainer-dir', type=Path, metavar='DIR',
                    help='the Dev Tracker: the maintainer\'s notes folder (docs/DEV_TRACKER.md); without it the page is '
                         'read only')
@@ -3122,6 +3263,9 @@ def main(argv=None):
     p.add_argument('--stamp-zone', metavar='NAME', help='with --maintainer-dir: the time zone of the notes\' stamps')
     p.add_argument('--review-contract', type=Path, metavar='FILE',
                    help='with --maintainer-dir: the reviews\' outcomes and why rule from this file')
+    p.add_argument('--now-extra', type=Path, metavar='FILE',
+                   help='the header\'s NOW RUNNING panel: lines of your own, one JSON object per line ({"kind", "text"}, '
+                        'optional "detail", "link", "page", "since", "until"), read again when the file changes')
     p.add_argument('--port', type=int, default=8031)
     p.add_argument('--open', action='store_true', help='open the toolkit in your browser')
     p.add_argument('--follow-checkout', action='store_true',
@@ -3233,11 +3377,15 @@ def main(argv=None):
     if a.tracker_todo and (a.tracker_todo.is_dir() or not a.tracker_todo.resolve().parent.is_dir()):
         p.error('--tracker-todo wants a file in an existing folder (the work-item file of docs/DEV_TRACKER.md): %s'
                 % a.tracker_todo)
+    if a.stalemate_file and (a.stalemate_file.is_dir() or not a.stalemate_file.resolve().parent.is_dir()):
+        p.error('--stalemate-file wants a file in an existing folder (the stalemate file of docs/DEV_TRACKER.md "The '
+                'stalemate review"): %s' % a.stalemate_file)
     if a.maintainer_dir and not a.maintainer_dir.is_dir():
         p.error('--maintainer-dir wants an existing folder (the maintainer\'s notes of docs/DEV_TRACKER.md): %s'
                 % a.maintainer_dir)
     Handler.tracker_bugs = dev_tracker.BugTable(a.tracker_register) if a.tracker_register else None
     Handler.tracker_todo = dev_tracker.TodoFile(a.tracker_todo.resolve()) if a.tracker_todo else None
+    Handler.tracker_stale = dev_tracker.StalemateFile(a.stalemate_file.resolve()) if a.stalemate_file else None
     Handler.tracker_notes = a.maintainer_dir.resolve() if a.maintainer_dir else None
     notes_only = [o for o, v in (('--maintainer-allow', a.maintainer_allow), ('--maintainer-local', a.maintainer_local),
                                  ('--public-version-file', a.public_version_file), ('--line-version-file', a.line_version_file),
@@ -3261,7 +3409,7 @@ def main(argv=None):
             Handler.tracker_access.key()          # made now, so it is there to open; never printed
     if (not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
             and not a.gallery and not a.faces and not a.live and not a.playtest and not a.tracker_todo
-            and not a.tracker_register):
+            and not a.tracker_register and not a.stalemate_file):
         p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
                 '--mesh-cache DIR, --gallery INDEX, --faces SET, --live DIR, --playtest DIR or --tracker-todo FILE)')
     if (a.mesh_data_files or a.mesh_docker) and not a.mesh_cache:
@@ -3298,6 +3446,10 @@ def main(argv=None):
         p.error('--build-eta-history needs --console-logs (the build logs it estimates)')
     Handler.build_eta = (BuildEstimates(a.console_logs.resolve(), a.build_eta_history.resolve())
                          if a.build_eta_history else None)
+    if a.now_extra and (a.now_extra.is_dir() or not a.now_extra.resolve().parent.is_dir()):
+        p.error('--now-extra wants a file in an existing folder (it need not exist yet): %s' % a.now_extra)
+    Handler.now_extra = a.now_extra.resolve() if a.now_extra else None
+    Handler.now_board = None                     # made on the first /api/now from the options above
     Handler.reference = (a.reference or REFERENCE_DEFAULT).resolve() if (a.reference or REFERENCE_DEFAULT.is_file()) else None
     Handler.data_dir = data.resolve() if data else None
     Handler.maps_dir = a.maps.resolve() if a.maps else None
@@ -3378,6 +3530,8 @@ def main(argv=None):
           (url, a.tracker_register or 'the repository register', a.tracker_todo or 'none (--tracker-todo FILE)',
            'maintainer notes: %s' % Handler.tracker_notes if Handler.tracker_notes else 'read only (--maintainer-dir DIR)'),
           flush=True)
+    if Handler.tracker_stale:
+        print('  Stalemate review: %s' % Handler.tracker_stale.path, flush=True)
     if Handler.tracker_notes and a.maintainer_allow:
         print('  Maintainer notes also from %s with the access key: open %s yourself (it is never printed)'
               % (', '.join(a.maintainer_allow), Handler.tracker_access.key_path), flush=True)

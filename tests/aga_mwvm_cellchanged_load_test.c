@@ -19,14 +19,29 @@
  * it (scene.cpp getNewGridCenter 557-573, playerMoved 575-587, changeCellGrid 699-700); the flag lasts one frame
  * (engine.cpp 283-289).
  *
+ * MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: what a global script started later reads on its first run, started by
+ * another script's StartScript (StarterTest, a running global, when the harness sets the global StartLate) or by a
+ * dialogue answer's (the result text found and run as the host runs it: aw_mwhost.c AW_MwscriptRunResult), in a frame
+ * without a cell change, in an outdoor step's and a door's frame, after a door while it was stopped, and in a load's first
+ * frame. The original's rule: CellChanged is the scene's one flag for the frame; StartScript only sets the script running,
+ * and its run reads that frame's flag (OpenMW 0.51 mwscript/cellextensions.cpp:30-37, mwscript/miscextensions.cpp:
+ * 144-162, globalscripts.cpp:128-185, engine.cpp:280-289). LateWatch records its reads as the watchers do; CheckTest
+ * has the shape of the masters' cell checks (TherdonCellCheck): at a cell change it sets the talker's local change and
+ * stops, and the talker's own script disables it when it reads change 1 (Therdon's).
+ *
  * Every value is printed; the Python side checks them. Lines:
- *   PHASE WHEN NAME runs R cc C reads N   (WHEN t0 before the phase's first tick, t1 after it, end after the last;
- *                                          cc what CellChanged read on the last run, reads how many runs read 1)
+ *   PHASE WHEN NAME runs R cc C reads N   (WHEN t0 before the phase's first tick, t1 after it, end after the last, or
+ *                                          the tick's number in the started scripts' phases; cc what CellChanged read
+ *                                          on the last run, reads how many runs read 1)
  *   PHASE TICK loop NAME                  (a CellChanged == 0 sound marker started its loop)
- *   PHASE TICK disable NAME               (the ring's script disabled its object)
+ *   PHASE TICK disable NAME               (the ring's or the talker's script disabled its object)
  *   PHASE TICK step grid                  (the player's outdoor grid moved: AW_MwvmPlayerGrid raised CellChanged)
  *   PHASE TICK at X Y                     (a walk's position that tick, game units)
- * Usage: aga_mwvm_cellchanged_load_test FILE.awm WATCH_SCRIPT */
+ *   PHASE WHEN talker change V check R    (the talker's local change, attached or parked; CheckTest running 1, stopped
+ *                                          0, never started -1)
+ *   PHASE 0 talk check ran R              (the dialogue answer's result run before the phase's first tick)
+ * Usage: aga_mwvm_cellchanged_load_test FILE.awm WATCH LATE CHECK STARTER START_LATE (the scripts' numbers and the
+ * global's) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,8 +62,13 @@ static int tick, watch_script;
 #define FAR_B 702u      /* CellWatch, out of the activation range until the player walks there */
 #define GRID_B 703u     /* CellWatch at 8000 8000, in range of the whole outdoor walk */
 #define DRIP_B 704u     /* MarkerZero beside it */
+#define TALKER_C 801u   /* TalkerScript, in a room of its own (map C): the dialogue answers' speaker */
 static const uint32_t map_a[] = {RING_A, DRIP_A, AZURA_A, 0};
 static const uint32_t map_b[] = {RING_B, FAR_B, GRID_B, DRIP_B, 0};
+static const uint32_t map_c[] = {TALKER_C, 0};
+static int late_script, check_script, starter_script, start_late;
+/* the talker's answer (tests/test_mwvm_cellchanged_load_native.py ANSWER): its result starts the cell check */
+static const char answer_text[] = "StartScript CheckTest";
 static float far_origin[3];
 static int outdoors;    /* the loaded map: map B is outdoors (its game units are 4 times its map units, origin 0) */
 static int steps;       /* the grid's steps seen by the host (the stats line) */
@@ -65,6 +85,7 @@ static const char *name_of(uint32_t ref) {
     case FAR_B: return "far_b";
     case GRID_B: return "grid_b";
     case DRIP_B: return "drip_b";
+    case TALKER_C: return "talker";
     default: return "other";
     }
 }
@@ -168,18 +189,52 @@ static void watch_line(const char *when, const char *name, uint32_t ref) {
         if (!AW_MwvmLocalGet(ref, slot, &script, &v[slot])) {printf("%s %s %s none\n", phase, when, name);return;}
     printf("%s %s %s runs %d cc %d reads %d\n", phase, when, name, (int)v[0].i, (int)v[1].i, (int)v[2].i);
 }
-static void global_line(const char *when) {
+/* a global script's instance, -1 never made */
+static int global_of(int script) {
     int k;
     for (k = 0; k < AW_MwvmInstanceCount(); k++) {
         aw_mwvm_instance_t *in = AW_MwvmInstance(k);
-        if (in && (in->flags & AWI_GLOBAL) && (int)in->script == watch_script) {
-            printf("%s %s watch runs %d cc %d reads %d\n", phase, when, (int)AW_MwvmLocal(k, 0).i,
-                   (int)AW_MwvmLocal(k, 1).i, (int)AW_MwvmLocal(k, 2).i);
-            return;
-        }
+        if (in && (in->flags & (AWI_USED | AWI_GLOBAL)) == (AWI_USED | AWI_GLOBAL) && (int)in->script == script) return k;
     }
-    printf("%s %s watch none\n", phase, when);
+    return -1;
 }
+static void script_line(const char *when, const char *name, int script) {
+    int k = global_of(script);
+    if (k < 0) {printf("%s %s %s none\n", phase, when, name);return;}
+    printf("%s %s %s runs %d cc %d reads %d\n", phase, when, name, (int)AW_MwvmLocal(k, 0).i,
+           (int)AW_MwvmLocal(k, 1).i, (int)AW_MwvmLocal(k, 2).i);
+}
+static void global_line(const char *when) {script_line(when, "watch", watch_script);}
+/* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: LateWatch's values, the talker's change and CheckTest's state */
+static void start_lines(const char *when) {
+    int script, k = global_of(check_script);aw_mwcell_t change;
+    script_line(when, "late", late_script);
+    if (!AW_MwvmLocalGet(TALKER_C, 0, &script, &change)) change.i = -1;
+    printf("%s %s talker change %d check %d\n", phase, when, (int)change.i,
+           k < 0 ? -1 : (AW_MwvmInstance(k)->flags & AWI_RUNNING) ? 1 : 0);
+}
+static int read_mem(void *u, uint32_t off, void *out, uint32_t n) {
+    (void)u;
+    if ((long)off + (long)n > nbuf) return 0;
+    memcpy(out, buf + off, n);
+    return 1;
+}
+/* the talker's answer chosen, as the host runs a result (aw_mwhost.c AW_MwscriptRunResult): the speaker's attached
+ * script, the result's row, the run on the talker */
+static void answer(const char *name) {
+    int k, speaker = -1, row_speaker, broken, chosen, ran = 0, length = (int)strlen(answer_text);
+    phase = name;
+    for (k = 0; k < AW_MwvmInstanceCount(); k++) {
+        aw_mwvm_instance_t *in = AW_MwvmInstance(k);
+        if (in && (in->flags & (AWI_USED | AWI_GLOBAL)) == AWI_USED && in->reference == TALKER_C) {speaker = in->script;break;}
+    }
+    chosen = AW_MwvmFindDialogue(read_mem, NULL, AW_MwvmTextHash(answer_text, length), length, speaker, &row_speaker,
+                                 &broken);
+    if (chosen >= 0 && !broken) ran = AW_MwvmRunDialogue(chosen, TALKER_C, row_speaker);
+    printf("%s 0 talk check ran %d\n", phase, ran);
+}
+/* StarterTest's StartScript LateWatch on its next run: the global it reads (a set of the harness wakes it) */
+static void start_late_watch(void) {AW_MwvmGlobalSetBits(start_late, 1);}
 static void lines(const char *when) {
     watch_line(when, "ring_a", RING_A);
     watch_line(when, "ring_b", RING_B);
@@ -222,6 +277,19 @@ static void walk(const char *name, int n, const float *xy) {
     }
     lines("end");
 }
+/* the started scripts' phases: N frames at the positions of XY (game units), the values before, after every tick and
+ * at the end (a script started in a tick runs first on the next when it was made in it) */
+static void started(const char *name, int n, const float *xy) {
+    char when[8];
+    phase = name;
+    start_lines("t0");
+    for (tick = 1; tick <= n; tick++) {
+        frame(xy + 2 * (tick - 1));
+        sprintf(when, "%d", tick);
+        start_lines(when);
+    }
+    start_lines("end");
+}
 
 int main(int argc, char **argv) {
     FILE *f;float here[3] = {0, 0, 0};static save_t at_a, at_b, at_grid;
@@ -238,10 +306,15 @@ int main(int argc, char **argv) {
     static const float back_home[] = {1100, 12000, 1100, 12000, 1100, 12000, 1100, 12000};
     static const float step_again[] = {9300, 12000, 9300, 12000, 9300, 12000};
     static const float newgame_far[] = {4096, 4096, 4096, 4096};
-    if (argc < 3) {printf("usage: FILE WATCH_SCRIPT\n");return 2;}
+    static const float stay[] = {4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096};        /* (0,0)'s middle, no step */
+    static const float east[] = {9300, 4096, 9300, 4096, 9300, 4096};                     /* a step to (1,0) */
+    static const float room[] = {0, 0, 0, 0, 0, 0, 0, 0};
+    static save_t at_c;
+    if (argc < 7) {printf("usage: FILE WATCH LATE CHECK STARTER START_LATE\n");return 2;}
     if (!(f = fopen(argv[1], "rb"))) {printf("no file\n");return 2;}
     nbuf = (long)fread(buf, 1, sizeof(buf), f);fclose(f);
-    watch_script = atoi(argv[2]);
+    watch_script = atoi(argv[2]);late_script = atoi(argv[3]);check_script = atoi(argv[4]);
+    starter_script = atoi(argv[5]);start_late = atoi(argv[6]);
     host.warn = warn;host.sound = sound;host.sound_playing = sound_playing;host.object = object;
     if (!AW_MwvmLoad(buf, (unsigned long)nbuf, &host)) {printf("load failed\n");return 1;}
     /* a new game in the room (map A): CellChanged 1 on the first run */
@@ -289,6 +362,32 @@ int main(int argc, char **argv) {
     enter(map_b);walk("grid_door_out", 3, step_again);
     /* a new game far from the centre: set again without a step */
     new_game(map_b);walk("grid_newgame", 2, newgame_far);
+    /* MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: StarterTest runs from here on (a start in a frame without a
+     * change: it reads nothing itself) */
+    AW_MwvmStartScript(starter_script);
+    /* LateWatch made by StartScript in a frame without a cell change (outdoors, at (0,0)'s middle): 0 */
+    start_late_watch();started("start_quiet", 4, stay);
+    /* stopped, then started again in the frame of an outdoor step: 1 */
+    AW_MwvmGlobalScriptSet(late_script, 0);start_late_watch();started("start_step", 3, east);
+    /* stopped, through a door into the talker's room: it does not run there */
+    AW_MwvmGlobalScriptSet(late_script, 0);enter(map_c);started("talk_room", 3, room);
+    /* started again in a frame without a change, after the door it missed while stopped: 0 */
+    start_late_watch();started("restart_quiet", 4, room);
+    /* stopped, then started in a door's frame (by StarterTest, which the door raises too): 1 */
+    AW_MwvmGlobalScriptSet(late_script, 0);enter(map_c);start_late_watch();started("start_door", 4, room);
+    /* stopped and saved; the save loaded in the room and LateWatch started in the load's first frame: 0
+     * (MWSCRIPT-CELLCHANGED-ON-LOAD-75 kept) */
+    AW_MwvmGlobalScriptSet(late_script, 0);save(&at_c);load(&at_c, map_c);start_late_watch();
+    started("start_load", 4, room);
+    /* the talker's answer starts CheckTest in a frame without a change: it waits, the talker stays */
+    answer("answer_quiet");started("answer_quiet", 4, room);
+    /* the player leaves through a door: CheckTest reads 1, sets the parked talker's change and stops */
+    enter(map_a);started("answer_leave", 3, room);
+    /* back in the room: the talker's own script disables it on its first run */
+    enter(map_c);started("answer_back", 3, room);
+    /* the answer again (a cell check the masters start twice, HolmarCellCheck) after the door it missed while
+     * stopped: it waits again */
+    answer("answer_again");started("answer_again", 4, room);
     {const aw_mwvm_stats_t *s = AW_MwvmStats();
      printf("stats runs %lu steps %d aborted %lu\n", s->runs, steps, s->aborted);}
     return 0;

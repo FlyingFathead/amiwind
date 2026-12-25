@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 October 2026, in v0.0.36-dev3 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 15:19 UTC, in v0.0.73-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
+| Status reason | Not seen or checked since v0.0.73-dev3 (3 releases); the last look: a sighting, 11 December 2026. |
 | Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | engine/aga/src/r_draw.c face emit paths; r_reportsurfout 0 by default |

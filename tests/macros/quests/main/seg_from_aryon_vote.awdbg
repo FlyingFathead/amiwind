@@ -31,6 +31,7 @@ dbg logtofile r62-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map vf2052
 assert journal B7_AryonHort = 55
 assert journal B7_TelvanniBook = 1

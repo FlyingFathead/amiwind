@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 03:49 UTC, in v0.0.72-dev7, a report |
-| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: a sighting, 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: a sighting, 8 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 18:09 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Indoors 5,381 lights in 640 rooms (light_tikitorch002 reference 281991 in Abaelun Mine, map ri4cf7fd4eae, at 63.3 4267.8 -949.9, master placement; the most in Raven Rock, Mine); outdoors the sparks and ash of fires |

@@ -17,6 +17,7 @@ dbg logtofile r72-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map vpi009
 assert journal B8_MeetVivec = 30
 assert journal B8_All_Hortator >= 50

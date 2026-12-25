@@ -41,6 +41,7 @@ def line(text, head):
 
 def noclip_slice(host, phys):
     return ('/* cut from host_cmd.c and sv_phys.c by tests/test_noclip_unstuck.py */\n'
+            + ('#include "aw_debuguse.h"\n' if 'AW_DebugUse' in host else '')   # SAVE-ANCESTRY-75
             + function(host, 'void Host_Noclip_f (void)\n{')
             + line(phys, 'unsigned long aw_stuck_searches,aw_stuck_tests,aw_stuck_failed;')
             + function(phys, 'void SV_CheckStuck (edict_t *ent)\n{'))
@@ -69,6 +70,8 @@ class NoclipUnstuckNativeTests(unittest.TestCase):
                    str(ROOT / 'tests/aga_noclip_unstuck_test.c')]
             if (SRC / 'aw_move_rules.c').exists():    # the word of dbg noclip on / off (AW_NoclipWanted)
                 cmd.append(str(SRC / 'aw_move_rules.c'))
+            if (SRC / 'aw_debuguse.c').exists():      # the debug-use mark noclip sets (SAVE-ANCESTRY-75)
+                cmd.append(str(SRC / 'aw_debuguse.c'))
             cmd += ['-lm', '-o', str(exe)]
             built = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(built.returncode, 0, built.stdout + built.stderr)

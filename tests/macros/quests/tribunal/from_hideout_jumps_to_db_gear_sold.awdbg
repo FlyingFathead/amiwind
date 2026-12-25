@@ -1,0 +1,60 @@
+#% macro 1
+#% what: From the save hideout_jumps: three Manor District assassins fought and emptied, on foot to the Craftsmen's Hall, their Dark Brotherhood armour sold to Bols Indalen, the purse read before and after
+#% title: Assassins' armour sold
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save hideout_jumps from quests/tribunal/from_db_hideout_to_hideout_jumps
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 53.6 22.5 253.1 facing 90 tilt 0 object "the arrival by the Bazaar Sewers' door"
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 783.6 95.8 198.1 facing 0 tilt 0 ref 24561 object db_assassins
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 750.4 54.5 197.4 facing 0 tilt 0 ref 24562 object db_assassins
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 1035.4 941.4 -181.0 facing 263 tilt 0 ref 24792 object db_assassins
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 648.5 1390.0 -167.5 facing 180 tilt 0 ref 10315 object door_cavern_doors10
+#% place: map riee63a7a381 interior tribunal cell "Old Mournhold: Bazaar Sewers" local 687.5 -559.4 -112.2 facing 92 tilt 0 ref 25557 object in_m_sewer_trapdoor_01
+#% place: map ri547dd8c80e interior tribunal cell "Mournhold, Great Bazaar" local -134.7 -665.6 109.0 facing 195 tilt 0 ref 25107 object Ex_MH_Pav_Gate_Door
+#% place: map ri1122b892ad interior tribunal cell "Mournhold, Plaza Brindisi Dorom" local -792.6 431.2 80.7 facing 320 tilt 0 ref 24400 object Ex_MH_Pav_Gate_Door
+#% place: map ri896f24c5df interior tribunal cell "Mournhold, Godsreach" local -0.4 -439.8 108.1 facing 182 tilt 0 ref 20839 object EX_MH_door_02
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local 19.8 355.3 -25.3 facing 188 tilt 0 ref 25691 object "bols indalen"
+#% expect: map rie222d11124; journal TR_DBHunt = 1; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: db_gear_sold
+#% end
+# STORYLINE-SMOKE-STACK-73 (v0.0.76): the played levelling block's second rung, the gold that its paid training needs,
+# earned in play (the coordinator's order: the district assassins' Dark Brotherhood gear sold to a trader for real,
+# the gold read before and after). It starts from the save hideout_jumps that quests/tribunal/
+# from_db_hideout_to_hideout_jumps leaves: the Manor District's arrival, TR_DBHunt 1, level 9, the Dark Brotherhood
+# armour of rung 0 worn. What the master says (Tribunal.esm): the district holds eleven placements of the leveled
+# list db_assassins (Fight 100); the three nearest the way out are references 24561 and 24562 on the terrace by the
+# grid's point 27 and 24792 below by point 7, all on the district grid's one part. Each is walked to and fought, and
+# his body emptied (quests/tribunal/seg_tr_db_body; one already dead is searched only), so the stage takes eight
+# kinds of armour three times (Item added lines). The way to a merchant who buys armour and holds the gold for it:
+# the district's door down to the Bazaar Sewers (reference 10315), their trapdoor up into the Great Bazaar (25557),
+# its gate to Plaza Brindisi Dorom (25107), the plaza's gate to Godsreach (24400) and its door into the Craftsmen's
+# Hall (20839): each room's path grid joins its arrival to the next door (read from its PGRD), so every leg is the
+# engine's own walk (quests/main/seg_door_leg, a fight on the way first). The merchant is the smith Bols Indalen, who
+# offers the most for a set of the armour buyers read in Mournhold (the original's barter formula on their records'
+# terms) and holds 8000 gold (the Pawnbroker Ten-Tongues Weerhat holds 1000, Daron 2000): the pieces sold on his Barter
+# page, the purse read before and after (quests/tribunal/seg_tr_sell_db_gear), then the gold kept over the waypoint
+# save db_gear_sold. Never the gym, the console's sets or a given thing. Not checked in play: the
+# assassins' levels (rolled at level 1, so taken as db_assassin1c, not read from a save), the fights against them at
+# level 9, where they wander by the time the walk comes, and the pieces' condition after the fights (the page's price
+# is the condition's share of the value).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+call quests/tribunal/seg_from_hideout_jumps
+call quests/tribunal/seg_tr_db_body bodies 1 3 4218865 "the assassin of placement 24561 on the terrace by the grid's point 27"
+call quests/tribunal/seg_tr_db_body bodies 2 3 4218866 "the assassin of placement 24562 beside him"
+call quests/tribunal/seg_tr_db_body bodies 3 3 4219096 "the assassin of placement 24792 below, by the grid's point 7"
+call quests/main/seg_door_leg bazaarroad 1 5 4204619 riee63a7a381 "the Manor District's door down to the Bazaar Sewers, reference 10315"
+call quests/main/seg_door_leg bazaarroad 2 5 4219861 ri547dd8c80e "the Bazaar Sewers' trapdoor up into the Great Bazaar, reference 25557"
+call quests/main/seg_door_leg bazaarroad 3 5 4219411 ri1122b892ad "the Great Bazaar's gate to Plaza Brindisi Dorom, reference 25107"
+call quests/main/seg_door_leg bazaarroad 4 5 4218704 ri896f24c5df "Plaza Brindisi Dorom's gate to Godsreach, reference 24400"
+call quests/main/seg_door_leg bazaarroad 5 5 4215143 rie222d11124 "Godsreach's door into the Craftsmen's Hall, reference 20839"
+call quests/tribunal/seg_tr_sell_db_gear
+call quests/tribunal/seg_kept_db_gear_sold
+call quests/main/seg_end

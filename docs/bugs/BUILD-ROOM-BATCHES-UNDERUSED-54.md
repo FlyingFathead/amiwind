@@ -16,9 +16,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 28 October 2026, in v0.0.54-dev2 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 22 December 2026 00:49 UTC, in v0.0.73-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.73-dev6. |
+| Status reason | Not seen or checked since v0.0.73-dev6 (3 releases); the last look: a sighting, 22 December 2026. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.55-dev1 |
 | Closed | Not closed |
 | Where | the chim-room-batches stage |
@@ -31,7 +31,7 @@
 | Severity | medium: Rule 6: a stage under half its cores for minutes; the build waits on it. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
+| Deferred by the maintainer | 2026-12-24: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76) |
 | Playtest version | 2026_10_28_v0.0.54-dev2_full-dev2-try2_dea1bef |
 | From commit | source dea1bef, engine dea1bef, CHIM world dea1bef |
 | CHIM engine version | CHIM 0.2.2, engine dea1bef, world format 0.13 |
@@ -62,8 +62,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-08: seen again in v0.0.62: Seen again in the v0.0.62 release build: the Vivec rooms stage ran at about 4 of 24 cores for a while.
 - 2026-11-17: seen again in v0.0.66: Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores, 628 minutes): five underuse warnings for chim-room-batches: 2.2 of 5 cores for 142 s with 3 units queued and none running; 1.0 of 7 cores for 61 s with 1,701 queued ...
 - 2026-11-28 19:27 +0200: seen again in v0.0.69-dev6: Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and ...
-- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
 - 2026-12-22 02:49 +0200: seen again in v0.0.73-dev6: Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued.
+- 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -163,6 +163,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -254,6 +255,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

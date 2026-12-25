@@ -1583,9 +1583,13 @@ def build_world(areas, data_files, out, palette, qbsp=None, jobs=None, settings_
             'converted_records': 0, 'native_verified': False, 'packaged': False}
     write_json(out / 'chim-receipt.json', receipt, split=RECEIPT_LISTS, jobs=jobs)
     # Worker count, unit cache hits and wall time: a diagnostic beside the receipt, so the receipt is
-    # byte-reproducible (BUILD-OUTPUTS-NOT-REPRODUCIBLE-33); chim/stats.py reads it for its build figures.
+    # byte-reproducible (BUILD-OUTPUTS-NOT-REPRODUCIBLE-33); chim/stats.py reads it for its build figures. The
+    # visibility units' code key: the next build's start-up plan says whether it changed
+    # (tools/chim_visibility_forecast.py, BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76).
+    from chim.units import tool_fingerprint
     write_json(out / TIMING_FILE, {'jobs': jobs, 'units': cache.stats, 'timing': timer.report(),
-                                   'wall_seconds': round(time.time() - t0, 1)})
+                                   'wall_seconds': round(time.time() - t0, 1),
+                                   'unit_codes': {'pvs': tool_fingerprint('pvs')}})
     written.__exit__(None, None, None)
     _log('units: ' + ', '.join('%s %d built %d reused' % (k, v.get('built', 0), v.get('reused', 0))
                                for k, v in sorted(cache.stats.items())))
@@ -2389,6 +2393,10 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
     group = index['groups'][town_field(settings, 'visual_group')]['visual_profiles']
     flatten = load_profiles(scene_kind='exterior')
     profiles, items = {}, []
+    # the facade windows of config/window-detail.json (SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76): the areas it names
+    ladders = {}
+    from window_detail import first_rung as window_first_rung, load as load_window_table
+    window_table = load_window_table()
     from visual_recipes import load_recipes, apply_recipe, everywhere_recipe
     from model_method2 import apply_method2, is_method2, load_table as load_method2, unit_kind as method2_kind
     recipe_name = settings.get('visual_recipe')
@@ -2504,6 +2512,13 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
                 # the standing box (open_room: Ghostgate's passage was one convex piece,
                 # GHOSTGATE-PASSAGE-SEALED-HULL-75)
                 profile['open_room'] = OPEN_ROOM_DEPTH
+        # in an area config/window-detail.json names, a Nord window is a low-poly model, not the exterior rule's flat
+        # panel: the first rung of its ladder, judged after the batch (window_detail.settle); elsewhere as it was
+        profile, ladder = window_first_rung(town, model, profile, settings_override, window_table)
+        if ladder:
+            if mi in flight_meshes or is_method2(profile) or profile.get('floor_room') is not None:
+                raise ValueError('%s: a window detail row on a stair, method-2 or floor-room mesh' % model['source'])
+            ladders[mi] = ladder
         model['_profile'] = profile
         profiles[model['source']] = profile
         fp = mesh_fingerprint(model, profile, index['textures'], floor_kind(
@@ -2518,6 +2533,31 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
                                               cache, defer=defer)
     if prepared is None:
         return None             # DEFER: its stair collision units first, side by side (prepare_areas_parallel)
+    if ladders:
+        # each window's unit against the acceptance check: a failing rung gives the next one (the last is the
+        # original's triangles), behind the collision surface gate as every mesh; none passing stops the build
+        from window_detail import report_line, settle
+        windows = []
+        for mi, ladder in sorted(ladders.items()):
+            model = index['models'][mi]
+
+            def rung_unit(candidate, model=model, mi=mi):
+                item = (mesh_fingerprint(model, candidate, index['textures']),
+                        (mi, model, candidate, archive, index['textures']))
+                result = run_units('mesh', [item], mesh_unit, jobs, cache)[0]
+                hull_surface_gate(town, index['models'], {mi: result}, mesh_result_keys([item], {mi: result}, [mi]),
+                                  archive, hull_points, jobs, cache)
+                return result
+            profile, prepared[mi], record = settle(ladder, prepared[mi], rung_unit)
+            if profile is not items[mi][1][2]:
+                items[mi] = (mesh_fingerprint(model, profile, index['textures']),
+                             (mi, model, profile, archive, index['textures']))
+                mesh_fps.update(mesh_result_keys([items[mi]], prepared, [mi]))
+                model['_profile'] = profiles[model['source']] = profile
+            windows.append(record)
+            print(report_line(record), flush=True)
+        Path(work).mkdir(parents=True, exist_ok=True)
+        write_json(Path(work) / 'window-detail.json', {'format': 1, 'windows': windows})
     if stair_collision == '1':
         # stair collision method 1: each mesh's stair check (prepare_mesh_bsp: lod stair_check) for the stage's
         # collected report and gate (chim_build: stair_mesh.require); method 0 writes nothing

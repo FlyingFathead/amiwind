@@ -15,8 +15,20 @@ MIN_WALL seconds:
   Anything else is different work and is never compared.
   FAIL when a section that ran in parallel now runs serial, when its share of usable cores drops
   below CORE_DROP of the baseline's, or when its time grows beyond TIME_TOLERANCE (and TIME_SECONDS)
-  with the same units. A section measured on a busy host (other work above the profiler's share,
-  in this run or the baseline) is marked BUSY and not compared (HOST LOAD SKEWS TIMINGS).
+  with the same units. The time baseline is the newest record of the same work (of the RECENT_RUNS
+  newest, the newest measured on a host as busy as this run's), never a median of old runs
+  (PERF-GUARD-RESIDENT-BASELINE-STALE-72). Time is judged on wall time when both runs were on a quiet
+  host and on the same cores; otherwise on CPU seconds per unit: with TIME_TOLERANCE when this run was
+  quiet, BUSY_TOLERANCE when both were on a busy host, BUSY_ON_QUIET_TOLERANCE when only this run was
+  (a busy host itself raises the CPU a unit takes; PERF-GUARD-RESIDENT-BUSY-HOST-57). A section on a
+  busy host whose time cannot be put on CPU per unit is marked BUSY and not compared.
+  The limit of the busy line, from the ledger (2026-12-23): busy runs of the same work and version differ in CPU per
+  unit by a median 1.16 times and a 90th percentile 1.56 times (the larger over the smaller), so a busy rerun of
+  unchanged code can already come near the line or past it: BUSY_TOLERANCE cannot be narrower. The town resident bake
+  it was set against (RESIDENT-BAKE-VIVEC-COST-59: 165.6 s per unit in v0.0.76-dev2 against about 104.9 s with each
+  body reduction made once, both busy) is 1.58 times: it fails, about 5 % past the line. A regression of up to 1.5
+  times on a busy host passes, and one near 1.5 to 1.6 times lies inside the ledger's own spread; a quiet run, judged
+  on TIME_TOLERANCE, is the place to see one that small.
 * without a baseline: any section over FIX_SECONDS with independent units (a parallel map's items,
   a phase's unit total, or a section the policy declares per-unit) that used under FIX_SHARE of the
   cores it could use (min(cores held, units)) is a FIX-NOW finding, and fails the guard.
@@ -57,6 +69,13 @@ CORE_DROP = 0.5          # FAIL under this share of the baseline's usable-core s
 MIN_USABLE = 4           # cores are compared only where at least this many cores were usable
 TIME_TOLERANCE = 0.25    # FAIL when the same units take more than 25 % longer ...
 TIME_SECONDS = 30.0      # ... and more than 30 s longer
+RECENT_RUNS = 3          # the time baseline comes from the newest records of the same work
+# The room a busy host gets, from the ledger's town resident bakes (CPU per unit, runs of one version, 2026-12-23):
+# the busy runs of one version differ by up to 1.2 times (chim-town-balmora v0.0.54-dev1, three runs) and 1.4 to 1.55
+# times where commits of the version differ (v0.0.61-dev1, v0.0.36-dev5); its busy runs took 1.5 to 1.9 times the
+# CPU per unit of its quiet ones (chim-town-balmora v0.0.54-dev1).
+BUSY_TOLERANCE = 0.5     # this run and its baseline both on a busy host: CPU per unit may grow 50 % ...
+BUSY_ON_QUIET_TOLERANCE = 1.5   # ... only this run on a busy host: 150 %
 FIX_SECONDS = 60.0       # FIX-NOW: over a minute ...
 FIX_SHARE = 0.25         # ... on under a quarter of the cores it could use
 
@@ -212,13 +231,21 @@ def _share(record):
     return record['cores'] / max(1.0, record.get('usable') or record.get('budget') or 1)
 
 
+def newest_first(records):
+    """RECORDS ordered by the start of their runs, the newest first."""
+    return sorted(records, key=lambda r: (str(r.get('started_at') or ''), str(r.get('run') or '')), reverse=True)
+
+
 def pick_baseline(row, records, own_run=None):
     """The baseline for one row from earlier records of the same stage and section, never other work.
     Cores: the best share of usable cores demonstrated by any record of the same work scale (exact
     fingerprint, the same units, or both saturating: at least as many independent units as cores);
-    parallelism never regresses from what it reached. Time: the median of the exact records, else of the
-    same-units records (never across different unit counts). Busy-host records count only when no
-    quiet one exists (and then the baseline is marked busy)."""
+    parallelism never regresses from what it reached; busy-host records count only when no quiet one
+    exists (and then the baseline is marked busy). Time: ONE record, the newest of the exact records, else
+    of the same-units records (never across different unit counts): of their RECENT_RUNS newest, the
+    newest measured on a host as busy (or as quiet) as this row's, else the newest of them
+    (PERF-GUARD-RESIDENT-BASELINE-STALE-72: a median of every quiet record judged the town residents
+    against measurements seven weeks and many bake changes old)."""
     same = [r for r in records if r.get('stage') == row['stage'] and r.get('section') == row['section']
             and r.get('run') != own_run]
     units = row['units']
@@ -234,17 +261,19 @@ def pick_baseline(row, records, own_run=None):
     pool = quiet or list(scale)
     best = max(pool, key=lambda r: (_share(r), r['run']))
     tier = 'exact' if best in exact else 'units' if best in by_units else 'saturating'
-    timed = exact or by_units
-    timed_quiet = [r for r in timed if not r.get('busy')] or timed
+    recent = newest_first(exact or by_units)[:RECENT_RUNS]
+    timed = ([r for r in recent if bool(r.get('busy')) == bool(row.get('busy'))] or recent)[:1]
+    time = timed[0] if timed else None
     return {'tier': tier, 'run': best['run'], 'cores': best['cores'],
             'usable': best.get('usable') or best.get('budget') or 1, 'share': round(_share(best), 3),
-            'wall': round(_median([r['wall'] for r in timed_quiet]), 1) if timed else None,
-            # the cores the timed records ran on, and their CPU seconds per unit (PERF-GUARD-RESIDENT-BUSY-HOST-57)
-            'time_cores': round(_median([r['cores'] for r in timed_quiet]), 2) if timed else None,
-            'cpu_per_unit': (round(_median([r['cores'] * r['wall'] / r['units'] for r in timed_quiet]), 3)
-                             if timed and all(r.get('units') for r in timed_quiet) else None),
-            'time_tier': ('exact' if exact else 'units') if timed else None,
-            'time_busy': bool(timed) and all(r.get('busy') for r in timed),
+            'wall': round(time['wall'], 1) if time else None,
+            # the cores the time record ran on, and its CPU seconds per unit (PERF-GUARD-RESIDENT-BUSY-HOST-57)
+            'time_cores': round(time['cores'], 2) if time else None,
+            'cpu_per_unit': (round(time['cores'] * time['wall'] / time['units'], 3)
+                             if time and time.get('units') else None),
+            'time_tier': ('exact' if exact else 'units') if time else None,
+            'time_run': time['run'] if time else None,
+            'time_busy': bool(time and time.get('busy')),
             'samples': len(pool), 'busy': not quiet}
 
 
@@ -267,12 +296,25 @@ CORES_MATCH = 0.15       # a section's cores within this share of its timed base
 
 
 def cpu_basis(row, base):
-    """True when a row's time is judged on CPU seconds per unit: the cores it ran on differ from its timed baseline's
-    by more than CORES_MATCH, and both have the figures (PERF-GUARD-RESIDENT-BUSY-HOST-57: the chim-town
-    build_resident rows of three builds ran on half their baseline's cores with less CPU, and failed on wall time)."""
+    """True when a row's time is judged on CPU seconds per unit: this run or its time baseline was on a busy host
+    (wall time then says how many cores the host left it), or the cores it ran on differ from its time baseline's by
+    more than CORES_MATCH; and both have the figures (PERF-GUARD-RESIDENT-BUSY-HOST-57: the chim-town
+    build_resident rows of three builds ran on half their baseline's cores with less CPU, and failed on wall time;
+    on a busy host they were not compared at all while each unit took twenty times the CPU it once did)."""
     if not row.get('units') or base.get('cpu_per_unit') is None or not base.get('time_cores'):
         return False
+    if row['busy'] or base.get('time_busy'):
+        return True
     return abs(row['cores'] - base['time_cores']) > CORES_MATCH * base['time_cores']
+
+
+def cpu_tolerance(row, base):
+    """The share CPU per unit may grow over its baseline: TIME_TOLERANCE when this run was on a quiet host (a busy
+    baseline included: a quiet host never makes a unit costlier), BUSY_TOLERANCE when both runs were on a busy host,
+    BUSY_ON_QUIET_TOLERANCE when only this run was."""
+    if not row['busy']:
+        return TIME_TOLERANCE
+    return BUSY_TOLERANCE if base.get('time_busy') else BUSY_ON_QUIET_TOLERANCE
 
 
 def judge(profile, records, policy=None, today=None, fixed=None):
@@ -309,21 +351,30 @@ def judge(profile, records, policy=None, today=None, fixed=None):
                       and row['cores'] < base['cores']):
                     reasons.append('cores dropped: %.0f %% of usable, was %.0f %% (%s, %s)' % (
                         100 * share, 100 * base['share'], base['tier'], base['run']))
+            timed = False
             if base['wall'] is not None:
-                if row['busy'] or base['time_busy']:
-                    reasons.append('time not compared: busy host in %s' % ('this run' if row['busy'] else 'the baseline'))
-                elif cpu_basis(row, base):
-                    # the section ran on other cores than its baseline (a share of the machine beside other stages):
-                    # its wall time says how many cores it got, not how fast the code is; CPU seconds per unit do
+                if cpu_basis(row, base):
+                    # the section ran on other cores than its baseline (a share of the machine beside other stages),
+                    # or on a busy host: its wall time says how many cores it got, not how fast the code is; CPU
+                    # seconds per unit do (with room for what a busy host adds to them)
+                    timed = True
                     per_unit = row['cores'] * row['wall'] / row['units']
                     delta = per_unit - base['cpu_per_unit']
-                    reasons.append('basis: CPU per unit (%.2f cores, the baseline %.2f): %.1fs, was %.1fs'
-                                   % (row['cores'], base['time_cores'], per_unit, base['cpu_per_unit']))
-                    if delta * row['units'] > TIME_SECONDS and delta > TIME_TOLERANCE * base['cpu_per_unit']:
+                    tolerance = cpu_tolerance(row, base)
+                    load = ('busy host in this run and the baseline' if row['busy'] and base['time_busy'] else
+                            'busy host in this run' if row['busy'] else
+                            'busy host in the baseline' if base['time_busy'] else 'other cores')
+                    reasons.append('basis: CPU per unit (%s, %s, +%.0f %% allowed; %.2f cores, the baseline %.2f): '
+                                   '%.1fs, was %.1fs' % (load, base['time_run'], 100 * tolerance, row['cores'],
+                                                          base['time_cores'], per_unit, base['cpu_per_unit']))
+                    if delta * row['units'] > TIME_SECONDS and delta > tolerance * base['cpu_per_unit']:
                         reasons.append('slower in CPU per unit with the same %s units: %.1fs, was %.1fs (+%.0f %%)'
                                        % (row['units'], per_unit, base['cpu_per_unit'],
                                           100 * delta / base['cpu_per_unit']))
+                elif row['busy'] or base['time_busy']:
+                    reasons.append('time not compared: busy host in %s' % ('this run' if row['busy'] else 'the baseline'))
                 else:
+                    timed = True
                     delta = row['wall'] - base['wall']
                     reasons.append('basis: wall time (%.2f cores, the baseline %.2f)'
                                    % (row['cores'], base['time_cores']))
@@ -333,7 +384,7 @@ def judge(profile, records, policy=None, today=None, fixed=None):
             failing = [text for text in reasons if text.startswith(('parallel ->', 'cores dropped', 'slower'))]
             if failing:
                 verdict = FAIL
-            elif row['busy']:
+            elif row['busy'] and not timed:
                 verdict = BUSY
         if (row['independent'] and row['wall'] >= FIX_SECONDS and share < FIX_SHARE
                 and row['usable'] >= 2):
@@ -366,6 +417,8 @@ def judge(profile, records, policy=None, today=None, fixed=None):
             'busy': counts.get(BUSY, 0), 'baselines': len(records), 'today': today,
             'thresholds': {'min_wall': MIN_WALL, 'serial_cores': SERIAL_CORES, 'parallel_cores': PARALLEL_CORES,
                            'core_drop': CORE_DROP, 'min_usable': MIN_USABLE, 'time_tolerance': TIME_TOLERANCE, 'time_seconds': TIME_SECONDS,
+                           'recent_runs': RECENT_RUNS, 'busy_tolerance': BUSY_TOLERANCE,
+                           'busy_on_quiet_tolerance': BUSY_ON_QUIET_TOLERANCE,
                            'fix_seconds': FIX_SECONDS, 'fix_share': FIX_SHARE},
             'rows': rows, 'totals': totals}
 

@@ -994,9 +994,21 @@ def _open(data):
     return _assets[key]
 
 
+def effects(N, assets, palette, rig, report, hum, model):
+    """The effect parts the skin leaves out (facts['effects_left_out']), baked on the table's frames for the engine's
+    effect route (tools/actor_effects.py, HEART-OF-LORKHAN-LOOK-62): actor_effects.bake's result, or None when the
+    model has none it draws. A model on the shared humanoid table is refused: its rows would index its own frames,
+    not the table's."""
+    import actor_effects
+    if hum is not None:
+        raise ValueError('%s: effect parts on the shared humanoid table are not drawn' % rig.model)
+    return actor_effects.bake(N, assets, palette, rig.raw, report['times'], model)
+
+
 def unit(task):
     """Worker (module level for the process pool): one mesh -> (mesh, result or None, error or None). result:
-    {'table': bytes, 'model': bytes or None, 'layout': str, 'report': {...}}; census_only: no model."""
+    {'table': bytes, 'model': bytes or None, 'layout': str, 'report': {...}, 'effects': actor_effects.bake's result
+    when the bake left effect parts out}; census_only: no model."""
     import time
     mesh, data, palette, biped, census_only = task
     t0 = time.time()
@@ -1063,6 +1075,8 @@ def unit(task):
                     rep[k] = facts[k]
             if facts.get('effects_left_out'):
                 rep['effects_left_out'] = facts['effects_left_out']
+                if hum is None:   # on the shared humanoid table they stay left out, as before (DREMORA-SKELETAL-LOST-76)
+                    out['effects'] = effects(N, assets, palette, rig, report, hum, model_path(mesh))
         rep['seconds'] = round(time.time() - t0, 2)
         return mesh, out, None
     except Exception as error:  # noqa: BLE001 (each mesh left out with its reason; the census lists it)
@@ -1144,6 +1158,8 @@ def library_unit(task):
                     rep[k] = facts[k]
             if facts.get('effects_left_out'):
                 rep['effects_left_out'] = facts['effects_left_out']
+                if hum is None:   # on the shared humanoid table they stay left out, as before (DREMORA-SKELETAL-LOST-76)
+                    out['effects'] = effects(N, assets, palette, rig, report, hum, model_path(mesh))
         rep['seconds'] = round(time.time() - t0, 2)
         return mesh, out, None
     except Exception as error:  # noqa: BLE001 (each mesh left out with its reason; the census lists it)

@@ -452,14 +452,25 @@ The rest of the path:
     open: the Dwemer entrance `ex_dwrv_enter00` round the Heart's sphere and round Akulakhan's Chamber's revolving
     drum closed both ways out of the end of the main quest (FIRST-KILL-SPHERES-STILL-BLOCK-72). Each row records what was
     measured; the room roof rule, the standing-room and underside rules and finer split tolerances were measured on it
-    and still closed the passage. Since v0.0.76 the Dwemer bridge `ex_dwrv_bridge10` too: the hull of its deck and the
-    raised curbs on either side filled the channel between them up to 29.5 units over the deck, so the ramp up onto the
-    bridge in Arkngthand's Hall of Centrifuge met a wall instead of the deck and the walk to the door beyond it found no
-    way; the room roof rule left a piece 16 units over the deck there. Also since v0.0.76, from the room roof survey
+    and still closed the passage. The Dwemer bridge `ex_dwrv_bridge10` was listed here first in v0.0.76: the hull of
+    its deck and the raised curbs on either side filled the channel between them up to 29.5 units over the deck, so
+    the ramp up onto the bridge in Arkngthand's Hall of Centrifuge met a wall instead of the deck and the walk to the
+    door beyond it found no way; it is now on the room roof table instead (below), whose rule finds the same way with a
+    third of the room model. Also since v0.0.76, from the room roof survey
     (ROOM-X-MESH-ROOF-SURVEY-48), the Dwemer ruin `ex_dwrv_ruin00`, whose pieces left most of its floor without a
     piece under it, so the standing box fell through it (at 480, 1,054 and 897 floor points 4 units apart in
     Arkngthand's Hall of Centrifuge and Deep Ore Passage and in Mudan Grotto), and the rope bridge `ex_ropebridge_01`,
-    whose pieces covered its deck, so the box met a wall on about two thirds of it in Zainsipilu and Sargon. Applied
+    whose pieces covered its deck, so the box met a wall on about two thirds of it in Zainsipilu and Sargon. And the
+    Dwemer wall section `ex_dwrv_wall40`, placed turned as the ramp up onto the Dwemer bridge in the Hall of
+    Centrifuge (ROOM-WALL40-CONVEX-SINKS-RAMP-TOP-76): its four pieces held the standing box 1.2 to 2.3 units under its
+    authored top where the ramp meets the bridge, 6.5 to 8.5 under it further east, and 3.5 to 3.8 over it lower down,
+    so the step onto the deck was 8.52 to 10.89 units, past the step move's 8.5, and none of the twelve walks of
+    `tests/test_local_route_walk.py` (six places on the ramp's top, at a walk and a run) reached the deck; with its
+    plates the box stands 0.4 to 0.9 units over the authored top, the step is 7.6 to 8.35 at x -256 to -248 local
+    (further east it is 9.0 to 10.7 on the authored top as well, so the way onto the deck is at the ramp's west side),
+    and all twelve reach the door beyond the bridge. Its room model is 136,004 bytes against 27,028; it is placed in that room only. Changing
+    the convex conversion for every mesh so that no walkable top sinks under its authored triangles would change every
+    converted model whose top sinks and every room that places one, so it was not taken. Applied
     in the CHIM rooms stage, keyed per
     mesh: only a listed mesh's model and the rooms that place it change;
   - CHIM rooms, the room roof rule (since v0.0.48, for the meshes of `config/collision-room-roof.json`;
@@ -470,15 +481,26 @@ The rest of the path:
     standing room the authored triangles leave over a floor of the mesh, from a step over the floor up to the standing
     box's height, more than 2 units (8 original units, the converter's split tolerance) deep. The rule judged by a
     piece's own faces misses a piece made of other faces: measured on the Dwemer bridge `ex_dwrv_bridge10` with the
-    rule's profile and its plates row taken out, two pieces of its underside, a side and a curb's end face, with no
-    walkable face of their own, stood 14.9 and 24.4 units over the deck at the bridge's end, and in Arkngthand's Hall of
-    Centrifuge the standing box coming up the ramp stood 16 units over the deck on them. Judged against the whole mesh,
-    7 of its 22 pieces become plates instead of 5, the box stands on the deck within 0.21 units of where the authored
-    plates hold it, and the walk from the ramp to the door beyond the bridge is found as with the plates; its room
-    model is 58,552 bytes against 55,764 with the rule before and 187,584 as plates. The rule runs in its own unit
+    rule's profile, two pieces of its underside, a side and a curb's end face, with no walkable face of their own,
+    stood 14.9 and 24.4 units over the deck at the bridge's end, and in Arkngthand's Hall of Centrifuge the standing
+    box coming up the ramp stood 16 units over the deck on them. Judged against the whole mesh, 7 of its 22 pieces
+    become plates instead of 5, the box stands on the deck within 0.21 units of where the authored plates hold it, and
+    the walk from the ramp to the door beyond the bridge is found as with the plates; its room model is 58,552 bytes
+    against 55,764 with the rule before and 187,584 as plates, so the bridge is on this table since v0.0.76 and off
+    the room plates table. The rule runs in its own unit
     kind (`mesh-roof`), so only the listed meshes' units and the rooms that place them are built again. The `rule`
     text of `config/collision-room-roof.json` describes the own-face test only; the test against the mesh's floors
-    lives in `tools/room_roof.py`;
+    lives in `tools/room_roof.py`. Since v0.0.76 the table lists nine more meshes of the room roof survey
+    (ROOM-X-MESH-ROOF-SURVEY-48), measured in the rooms as the engine traces them: the stronghold ruin
+    `ex_strongruin_fort05`, the Dwemer bridge `ex_dwrv_bridge00`, the Daedric statues `ex_dae_molagbal`,
+    `ex_dae_mehrunesdagon` and `ex_dae_azura`, the Daedric pillar `ex_dae_pillar_03`, the tomb wall `ex_redwall_b_01`,
+    the volcano `terrain_volcano` and the Vivec canton part `ex_vivec_h_15`. Over their 61 placements in 36 rooms the
+    rule takes the floor points where the standing box could not stand at all from 18,169 to 439 (the plates: none),
+    and their 45 room models (one per mesh and scale in a room) grow by 2,924,776 bytes in all; two rooms then need
+    more than the 16 MB zone (Norenen-dur, Basilica of Divine Whispers and Berandas, Underground), none comes within
+    11 MB of the 32 MB limit. Each mesh's numbers are its row of the table (`listed_v0_0_76`). A change of the table's
+    meshes re-keys every room of the rooms stage (the rooms' shell holds the table whole); only the rooms that place
+    a listed mesh change;
   - plates when the convex fill closes more than a step (`surface_collision_beyond`,
     exterior `x/` models of converted towns);
   - CHIM models (since v0.0.54, DOOR-USE-COLLISION-FILLED-53): a convex piece may not fill the room a player stands

@@ -177,6 +177,12 @@ int AW_GlutFind(const aw_glut_t *g,const char *id) {
 int AW_GlutHelloDistance(const aw_glut_t *g,int npc) {return npc<0 || npc>=g->npcs?0:(int)rd16(g->npc+AW_GLUT_NPC_ROW*npc+4);}
 int AW_GlutResetDistance(const aw_glut_t *g) {return g->data?(int)rd16(g->data+60):0;}
 int AW_GlutDuration(const aw_glut_t *g) {return g->data?(int)rd16(g->data+62):0;}
+int AW_GlutGreetMultiplier(const aw_glut_t *g) {return g->data?(int)rd16(g->data+66):0;}
+float AW_GlutHelloUnits(const aw_glut_t *g,int hello) {
+    int m=AW_GlutGreetMultiplier(g);
+    /* original units to Quake units: the builder's SCALE (tools/greeting_lut.py, tools/prepare_quake.py) */
+    return m>0 && hello>=0?(float)hello*(float)m*0.25f:-1.0f;
+}
 
 static int compare_int(long x,int c,long v) {
     switch(c&7){
@@ -715,8 +721,15 @@ static void set_float(edict_t *e,char *field,float value) {
     eval_t *v=GetEdictFieldValue(e,field);
     if(v)v->_float=value;
 }
+int (*aw_glut_live_hello)(edict_t *e);
+int AW_GlutHelloSet(edict_t *e,int hello) {
+    float units;
+    if(!e || AW_GlutNpcOf(e)<0 || (units=AW_GlutHelloUnits(&table,hello))<0)return 0;
+    set_float(e,"aw_hello_distance",units);
+    return 1;
+}
 int AW_GlutPrep(edict_t *e) {
-    int row=AW_GlutNpcOf(e);eval_t *voice,*hello;
+    int row=AW_GlutNpcOf(e),live;eval_t *voice,*hello;
     if(row<0)return 0;
     voice=GetEdictFieldValue(e,"aw_voice");hello=GetEdictFieldValue(e,"aw_hello_distance");
     if((!voice || !voice->string || !pr_strings[voice->string]) && (!hello || hello->_float<=0)){
@@ -724,6 +737,9 @@ int AW_GlutPrep(edict_t *e) {
         set_float(e,"aw_hello_reset",(float)AW_GlutResetDistance(&table));
         set_float(e,"aw_greet_duration",(float)AW_GlutDuration(&table));
     }
+    /* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: an actor whose record a script changed greets from its Hello as it is now
+     * (one look at the record pool per spawn, nothing per frame) */
+    if(aw_glut_live_hello && (live=aw_glut_live_hello(e))>=0)AW_GlutHelloSet(e,live);
     return 1;
 }
 static void state_of(edict_t *e,int talked,aw_glut_state_t *s) {

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 20 December 2026, in v0.0.75-dev8 |
 | Last checked | 20 December 2026, in v0.0.75-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev8. |
+| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 20 December 2026 at 07:01 UTC, in v0.0.75-dev8 |
 | Closed | Not closed |
 | Where | The road from Seyda Neen east to the signpost crossroads (Bitter Coast Region, cell -1,-9); reproduced by the automated run of the macro quests/main/opening_seyda_to_caius (tests/macros/quests/main/opening_seyda_to_caius.awdbg, the step at line 74; page docs/macros/quest-main.md); macro routes/walk_seyda_to_balmora (tests/macros/routes/walk_seyda_to_balmora.awdbg, the step at line 71; page docs/MACROS.md) |
@@ -25,6 +25,34 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.76-dev3 (a1b5a46b30) | 2026-12-23 | the native rock case of tests/aga_localroute_test.c (seyda_rock, on tests/aga_localroute_seyda.h) and tests/test_local_route_world.py FirstRungLegTwo on the v0.0.76-dev2 build's collision: both fail on the base d282597ed4 and pass on a1b5a46b30; tests.test_local_route 16 OK; the macro quests/main/opening_seyda_to_caius (tests/macros/quests/main/opening_seyda_to_caius.awdbg leg 2, lines 172-190) is the one to run on the image | The local route of the automated walk now treats the top of a rock or other object off the path grid as a costly place to end a plan, so the walk from the Seyda Neen signpost to the crossroads goes round the rock west of the road instead of climbing it; it adds no memory and no traces. Not yet seen in play. |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit a1b5a46b3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-20: reported in v0.0.75-dev8
+- 2026-12-23: fixed in source: a gated commit, v0.0.76-dev3 (a1b5a46b30); the native rock case of tests/aga_localroute_test.c (seyda_rock, on tests/aga_localroute_seyda.h) and tests/test_local_route_world.py FirstRungLegTwo on the v0.0.76-dev2 build's collision: both fail on the base d282597ed4 and pass on a1b5a46b30; tests.test_local_route 16 OK; the macro quests/main/opening_seyda_to_caius (tests/macros/quests/main/opening_seyda_to_caius.awdbg leg 2, lines 172-190) is the one to run on the image: The local route of the automated walk now treats the top of a rock or other object off the path grid as a costly place to end a plan, so the walk from the Seyda Neen signpost to the crossroads goes round the rock west of the road instead ...
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit a1b5a46b3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -65,6 +93,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
+- [DBG-FIGHT-FISTS-WEAPON-CARRIED-76](DBG-FIGHT-FISTS-WEAPON-CARRIED-76.md): The automated fight swings bare fists while the character carries a weapon, so a rat on the road from Seyda Neen wins
 - [DBG-GOTO-AVOIDS-DISABLED-ACTOR-75](DBG-GOTO-AVOIDS-DISABLED-ACTOR-75.md): dbg goto steps aside round a creature that a console Disable took out of the world
 - [DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75](DBG-GOTO-CENSUS-PIER-DOOR-UNREACHED-75.md): dbg goto walk path from the centre of Seyda Neen to the Census and Excise Office's pier-side door ends on the town's path grid short of it, and the straight walk from there stops against the building
 - [DBG-GOTO-HINGED-DOOR-NAMED-MAP-74](DBG-GOTO-HINGED-DOOR-NAMED-MAP-74.md): dbg goto and dbg interact report a hinged door in a room that stops their walk as the map (a wall or a fixed shape), and their walk on the path grid stops at a shut or part-open door on its route
@@ -74,6 +103,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-INTERACT-NOTICE-READS-NOTHING-74](DBG-INTERACT-NOTICE-READS-NOTHING-74.md): The debug interact command reports nothing happened when a use shows only a notice
 - [DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75](DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75.md): The automated player's check for new magic effects misses a second effect of the same kind: a second identical potion reads as having done nothing
 - [DBG-NOCLIP-USE-PROMPT-HIDDEN-75](DBG-NOCLIP-USE-PROMPT-HIDDEN-75.md): With noclip on, the name and the use line of the aimed object are not shown, although the use key still opens it
+- [DBG-NPCLOOT-BODY-NOT-OPENED-76](DBG-NPCLOOT-BODY-NOT-OPENED-76.md): The automated loot stops after a minute beside a body it never opens, without saying why
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
 - [DBG-SCREEN-NO-DEATH-BOX-74](DBG-SCREEN-NO-DEATH-BOX-74.md): The debug screen report does not list the death box: while it asks whether to load the most recent save, the report says the game is in play
@@ -149,6 +179,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75](INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75.md): dbg interact reports a load door into its own room as nothing happened after the load
 - [INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75](INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75.md): The automated walk stops within reach of a barrel or a door with a wall in the line and never presses the use key from there
 - [INTERACT-WALK-BLOCKED-BY-WANDERER-75](INTERACT-WALK-BLOCKED-BY-WANDERER-75.md): The walk to a door stops for good behind a person who wanders on the path grid's link, both sides shut
+- [MACRO-DEATH-CHECK-BEFORE-BOX-76](MACRO-DEATH-CHECK-BEFORE-BOX-76.md): The main quest run's death check reads the screen one second after the death, before the load-the-last-save box appears
 - [MACRO-PLACE-EXTERIOR-LOCAL-Z-75](MACRO-PLACE-EXTERIOR-LOCAL-Z-75.md): Some outdoor place rows of the test macros give a wrong town-map position, its height left at the world value
 - [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
@@ -179,5 +210,9 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
 - [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 - [WALK-ROUTE-LONG-PLAN-NO-ANSWER-75](WALK-ROUTE-LONG-PLAN-NO-ANSWER-75.md): The offline walk planner, asked for one 47,600-unit stretch over Red Mountain from Ghostgate to Citadel Vemynal, was still searching after 22 minutes with nothing printed, and was stopped
+
+Related bugs in other categories:
+
+- [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
 
 <!-- END GENERATED CATEGORY -->

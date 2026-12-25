@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.76 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -338,6 +338,26 @@ fit the cache in all, each frame still found no room in one piece, evicted the m
 all from disk again (Arrille's Tradehouse by its back door ran at about 2 frames a second, with 135 to 150 file
 lookups a frame, FIGHT-FRAMES-REOPEN-MODELS-74). At the top end they leave the rest of the cache in one piece, and a
 room's models are read once and stay while they are drawn, as in the original. Nothing drawn changes.
+
+Since v0.0.76 a fight no longer keeps reading its fallen fighters' models. Every frame of a fight poses each
+fighter's weapon and shield, the fallen ones' too until the fight ends, and each pose asked the fighter's model for
+its animation table: a model nobody saw was made the most recent in the cache, and read from disk again when the
+cache had let it go. With the view's own models that was more than the cache held, and the cache then read every one
+of them again in every frame (at 32 MB, the Black Shalk Cornerclub in Vivec after the attackers fell: about a hundred
+file lookups a frame). Two changes, both part of the Model cache setting (`aw_cache_peek`, Options > Video > Model
+cache, `dbg cache peek`; Drawn first, the default):
+
+- the held items take the animation table of a model that is in memory without making it the most recent, and
+  otherwise the table they were posed on last, which the table store keeps apart from the cache; nothing is read from
+  disk for them. A set taken out now (a weapon drawn, a torch lit) is posed from its model as before.
+- the cache keeps each frame's models apart from the previous frame's. When a frame needs more models than the cache
+  holds, the model given up first is one neither of the last two frames used, then the previous frame's newest, and
+  only then this frame's oldest, so only what does not fit is read again, not every model.
+
+Classic (`aw_cache_peek 0`) gives the previous way, unchanged. Tests: `tests/test_fight_frames_cache.py`,
+`tests/aga_fight_frames_cache_test.c` (the real cache: no file lookup in a frame after the deaths; seventeen models
+in room for sixteen read two models a frame instead of seventeen; Classic the same cache byte for byte). Not yet
+measured in the game.
 
 Measured on 3 November 2026 (v0.0.59-dev6 image, FS-UAE, JIT, 68040, 32 MB Fast RAM, Seyda Neen):
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""CellChanged after a load, a door, a new game (MWSCRIPT-CELLCHANGED-ON-LOAD-75) and a walk outdoors from one cell into
-the next (MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68).
+"""CellChanged after a load, a door, a new game (MWSCRIPT-CELLCHANGED-ON-LOAD-75), a walk outdoors from one cell into
+the next (MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68), and on the first run of a global script StartScript starts, in a script
+or a dialogue answer (MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: CellChangedStartScriptTests).
 
 After a saved game was loaded every script read CellChanged 1 on its first run: the save's import set the flag on every
 instance (aw_mwvm.c AW_MwvmLocalsReset), the load's spawn attached the map again and set it once more on every
@@ -82,16 +83,53 @@ if ( CellChanged == 0 )
     endif
 endif
 end''',
+    # MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: a global script no start list names, started later by StartScript
+    'LateWatch': 'Begin LateWatch\n' + WATCH + 'End',
+    # a running global script that starts it when the harness sets StartLate
+    'StarterTest': '''Begin StarterTest
+if ( StartLate == 1 )
+    set StartLate to 0
+    StartScript LateWatch
+endif
+End''',
+    # the shape of the masters' cell checks a dialogue answer starts (Tribunal's TherdonCellCheck): at the player's next
+    # cell change the person's local is set and the check stops
+    'CheckTest': '''Begin CheckTest
+if ( CellChanged == 1 )
+    set talker_obj.change to 1
+    StopScript CheckTest
+endif
+End''',
+    # the person's own script (Therdon's shape): it disables itself once it reads change 1
+    'TalkerScript': '''Begin TalkerScript
+short change
+short doonce
+if ( doonce == 0 )
+    if ( change == 1 )
+        Disable
+        set doonce to 1
+    endif
+endif
+End''',
 }
 RING_A, DRIP_A, AZURA_A, RING_B, FAR_B, GRID_B, DRIP_B = 601, 602, 603, 701, 702, 703, 704
+TALKER_C = 801
+# the talker's answer whose result starts the cell check (tests/aga_mwvm_cellchanged_load_test.c answer_text)
+ANSWER = 'StartScript CheckTest'
 
 
 def compiled():
     tmp = Path(tempfile.mkdtemp(prefix='aw-mwvm-cellchanged-'))
     try:
-        out = [record('TES3', sub('HEDR', b'\0' * 300)), glob('Seen', 's', 0), soun('Drip', 'Fx\\drip.wav')]
+        out = [record('TES3', sub('HEDR', b'\0' * 300)), glob('Seen', 's', 0), glob('StartLate', 's', 0),
+               soun('Drip', 'Fx\\drip.wav')]
         out += [scpt(name, text) for name, text in SCRIPTS.items()]
-        out += [acti('watch_obj', 'CellWatch'), acti('drip_obj', 'MarkerZero'), acti('azura_obj', 'RingAzuraTest')]
+        out += [acti('watch_obj', 'CellWatch'), acti('drip_obj', 'MarkerZero'), acti('azura_obj', 'RingAzuraTest'),
+                acti('talker_obj', 'TalkerScript')]
+        # the talker's answer (an INFO of a topic, spoken by the talker) whose result starts the cell check
+        out += [record('DIAL', sub('NAME', 'Talk Test'), sub('DATA', b'\0')),
+                record('INFO', sub('INAM', '1'), sub('ONAM', 'talker_obj'), sub('NAME', 'I will wait.'),
+                       sub('BNAM', ANSWER))]
         # map A: a room (the Facility Cavern's stand-in); map B: outdoors, one placement far beyond the activation
         # range (12,288 game units by default) in a cell of its own, and a watcher with a sound marker by the corner of
         # cells (0,0), (1,0), (0,1) and (1,1), in range of the whole outdoor walk
@@ -100,6 +138,8 @@ def compiled():
         out.append(cell_exterior(0, 0, [(RING_B, 'watch_obj', (100, 100, 0)), (GRID_B, 'watch_obj', (8000, 8000, 0)),
                                         (DRIP_B, 'drip_obj', (8100, 8000, 0))]))
         out.append(cell_exterior(12, 0, [(FAR_B, 'watch_obj', (100000, 100, 0))]))
+        # map C: the talker's room
+        out.append(cell_interior('Talker Test', [(TALKER_C, 'talker_obj', (0, 0, 0))]))
         (tmp / 'Morrowind.esm').write_bytes(b''.join(out))
         data = GameData().load(tmp)
         prog, comp = compile_program(data, None, handwritten=(), rooms={})
@@ -117,9 +157,11 @@ class WatcherSlotTests(unittest.TestCase):
     def test_the_slots_the_harness_reads_and_every_script_runs(self):
         # the harness prints slots 0, 1 and 2 of the watchers as runs, cc and reads
         prog, comp, _ = compiled()
-        for script in ('cellwatch', 'globalwatch'):
+        for script in ('cellwatch', 'globalwatch', 'latewatch'):
             self.assertEqual([slot(prog, script, n) for n in ('runs', 'cc', 'reads')], [0, 1, 2])
-        for script in ('cellwatch', 'globalwatch', 'ringazuratest', 'markerzero'):
+        self.assertEqual(slot(prog, 'talkerscript', 'change'), 0)     # the talker's line reads slot 0
+        for script in ('cellwatch', 'globalwatch', 'ringazuratest', 'markerzero', 'latewatch', 'startertest',
+                       'checktest', 'talkerscript'):
             c = comp[prog.scripts.index[script]]
             self.assertIsNone(c.error, script)
             self.assertFalse(c.flags & SCRIPT_INERT, script)       # attached and run
@@ -139,8 +181,10 @@ def harness():
                                 str(ROOT / 'tests/aga_mwvm_cellchanged_load_test.c'), str(src / 'aw_mwvm.c'),
                                 '-o', str(tmp / 'cellchanged')], capture_output=True, text=True)
         assert built.returncode == 0, built.stdout + built.stderr
-        run = subprocess.run([str(tmp / 'cellchanged'), str(tmp / 'test.awm'),
-                              str(prog.scripts.index['globalwatch'])], capture_output=True, text=True)
+        index = prog.scripts.index
+        run = subprocess.run([str(tmp / 'cellchanged'), str(tmp / 'test.awm')] +
+                             [str(index[s]) for s in ('globalwatch', 'latewatch', 'checktest', 'startertest')] +
+                             [str(prog.globals.index['startlate'])], capture_output=True, text=True)
         assert run.returncode == 0, run.stdout + run.stderr
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -150,6 +194,10 @@ def harness():
         f = line.split()
         if len(f) == 9 and f[3] == 'runs':
             values[(f[0], f[1], f[2])] = {'runs': int(f[4]), 'cc': int(f[6]), 'reads': int(f[8])}
+        elif len(f) == 7 and f[2:4] == ['talker', 'change'] and f[5] == 'check':
+            values[(f[0], f[1], 'talker')] = {'change': int(f[4]), 'check': int(f[6])}
+        elif len(f) == 6 and f[2] == 'talk':
+            events.setdefault((f[0], 'talk', f[3]), []).append(int(f[5]))
         elif len(f) == 4 and f[2] in ('loop', 'disable', 'step'):
             events.setdefault((f[0], f[2], f[3]), []).append(int(f[1]))
     return out, values, events
@@ -337,10 +385,95 @@ class CellChangedOutdoorStepTests(HarnessReads, unittest.TestCase):
         self.assertEqual(self.ticks('grid_door_out', 'loop', 'drip_b'), [2])
 
     def test_every_step_the_host_saw_is_counted(self):
-        # grid_past, grid_back, grid_north, grid_west (2), grid_away, grid_load_then_step, and the walk to the far
-        # placement at the start (a step of 12 cells)
+        # grid_past, grid_back, grid_north, grid_west (2), grid_away, grid_load_then_step, the walk to the far
+        # placement at the start (a step of 12 cells), and start_step's (CellChangedStartScriptTests)
         self.assertEqual(self.steps('walk_far_b'), [1])
-        self.assertIn(' steps 8 ', self.out[-1])
+        self.assertEqual(self.steps('start_step'), [1])
+        self.assertIn(' steps 9 ', self.out[-1])
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
+class CellChangedStartScriptTests(HarnessReads, unittest.TestCase):
+    """MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: a global script started by StartScript, in a script or in a
+    dialogue answer, reads CellChanged 1 on its first run only when the player's cell changed in the frame of its start,
+    as the original's one flag for the frame reads (OpenMW 0.51 mwscript/cellextensions.cpp:30-37 hasCellChanged,
+    mwscript/miscextensions.cpp:144-162 and globalscripts.cpp:128-185: StartScript only sets the script running, and it
+    runs in that frame's global scripts; engine.cpp:280-289 clears the flag after them). Here every start read 1: the
+    instance was made with the flag, a stopped one got it at every map change and kept it, and the tick raised it on a
+    global script's first running frame. The masters start twelve scripts this way that wait for the player's next cell
+    change to move, disable or kill the person who started them (TherdonCellCheck, MoveMehra, JeleenScript ...): they
+    did it at once, in front of the player. LateWatch records its reads; CheckTest has the shape of TherdonCellCheck."""
+
+    def first_started(self, phase, name='late'):
+        """What CellChanged read on the first run of NAME in PHASE (the tick on which its runs first grew, by one)."""
+        before = self.values[(phase, 't0', name)]['runs'] if (phase, 't0', name) in self.values else 0
+        tick = 1
+        while (phase, str(tick), name) in self.values:
+            now = self.values[(phase, str(tick), name)]
+            if now['runs'] != before:
+                self.assertEqual(now['runs'], before + 1, (phase, tick))
+                return now['cc']
+            tick += 1
+        self.fail('%s did not run in %s' % (name, phase))
+
+    def talker(self, phase, when):
+        return self.values[(phase, when, 'talker')]
+
+    def test_a_start_in_a_frame_without_a_change_reads_0(self):
+        # made by StartScript outdoors at (0,0)'s middle, nothing changing: it reads 0 on its first run and after
+        self.assertIn('start_quiet t0 late none', self.out)     # never made before
+        self.assertEqual(self.first_started('start_quiet'), 0)
+        self.assertGreaterEqual(self.values[('start_quiet', 'end', 'late')]['runs'], 3)
+        self.assertEqual(self.values[('start_quiet', 'end', 'late')]['reads'], 0)
+        self.assertEqual(self.steps('start_quiet'), [])
+
+    def test_a_restart_after_a_door_it_missed_while_stopped_reads_0(self):
+        # stopped through the door into the talker's room (talk_room: it does not run), then started again in a frame
+        # without a change: the door's frame is over
+        self.assertEqual(self.ones('talk_room', 'late'), 0)
+        self.assertEqual(self.values[('talk_room', 'end', 'late')]['runs'],
+                         self.values[('talk_room', 't0', 'late')]['runs'])
+        self.assertEqual(self.first_started('restart_quiet'), 0)
+        self.assertEqual(self.ones('restart_quiet', 'late'), 0)
+
+    def test_a_start_in_a_frame_with_a_change_reads_1_once(self):
+        # started by a script in the frame of an outdoor step and in a door's frame: 1 on the first run, then 0
+        for phase in ('start_step', 'start_door'):
+            self.assertEqual(self.first_started(phase), 1, phase)
+            self.assertEqual(self.ones(phase, 'late'), 1, phase)
+            self.assertEqual(self.values[(phase, 'end', 'late')]['cc'], 0, phase)
+        self.assertEqual(self.steps('start_step'), [1])
+
+    def test_a_start_in_a_loads_first_frame_reads_0(self):
+        # MWSCRIPT-CELLCHANGED-ON-LOAD-75 kept: the save loaded in the room, the script started in the load's first frame
+        self.assertEqual(self.first_started('start_load'), 0)
+        self.assertEqual(self.ones('start_load', 'late'), 0)
+
+    def test_a_cell_check_an_answer_starts_waits_for_the_players_next_cell_change(self):
+        # the answer's result ran on the talker and started CheckTest in a frame without a change: it keeps running and
+        # the talker keeps its place (no change, not disabled) while the player stays in the room
+        self.assertEqual(self.ticks('answer_quiet', 'talk', 'check'), [1])
+        self.assertEqual(self.talker('answer_quiet', 't0'), {'change': 0, 'check': 1})
+        for tick in ('1', '2', '3', '4', 'end'):
+            self.assertEqual(self.talker('answer_quiet', tick), {'change': 0, 'check': 1}, tick)
+        self.assertEqual(self.ticks('answer_quiet', 'disable', 'talker'), [])
+        # the player leaves through a door: the check reads 1 there, sets the parked talker's change and stops
+        self.assertEqual(self.talker('answer_leave', '1'), {'change': 1, 'check': 0})
+        self.assertEqual(self.talker('answer_leave', 'end'), {'change': 1, 'check': 0})
+        # back in the room: the talker's own script disables it on its first run (Therdon gone when the player returns)
+        self.assertEqual(self.ticks('answer_back', 'disable', 'talker'), [1])
+
+    def test_a_cell_check_started_again_after_a_door_it_missed_waits_again(self):
+        # stopped by itself, it was not running through answer_back's door; the answer again in a frame without a
+        # change (HolmarCellCheck is started twice in its quest): it runs and waits
+        self.assertEqual(self.ticks('answer_again', 'talk', 'check'), [1])
+        for tick in ('1', '2', '3', '4', 'end'):
+            self.assertEqual(self.talker('answer_again', tick)['check'], 1, tick)
+
+    def test_the_harness_ran_its_starts_clean(self):
+        self.assertFalse([l for l in self.out if l.startswith(('warn', 'import dropped', 'attach failed', 'save full'))])
+        self.assertTrue(self.out[-1].endswith('aborted 0'), self.out[-1])
 
 
 def code(path):
@@ -417,6 +550,43 @@ class OutdoorStepWiringTests(unittest.TestCase):
         self.assertIn('vm.stats.cell_steps++;', step)
         # a global script that is not running reads nothing (it runs in no frame); a dialogue's scratch run neither
         self.assertIn('((in->flags&AWI_GLOBAL) && !(in->flags&AWI_RUNNING))', step)
+
+
+class StartScriptWiringTests(unittest.TestCase):
+    """MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76: the frame's mark of a cell change, raised by a map's attach, an
+    outdoor step and a new game, cleared after the frame's scripts and in a load's first frame; every start of a global
+    script takes its flag from it; the tick raises the flag on an object coming into range only."""
+
+    def test_the_frames_mark_is_raised_by_a_change_and_cleared_after_the_scripts(self):
+        vm = code('engine/aga/src/aw_mwvm.c')
+        for head in ('void AW_MwvmBeginMap(void){', 'int AW_MwvmCellStep(void){', 'int AW_MwvmNewGame(void){'):
+            self.assertIn('vm.cell_frame=1;', function(vm, head), head)
+        self.assertIn('vm.cell_frame=0;', function(vm, 'void AW_MwvmLocalsReset(void){'))
+        tick = function(vm, 'void AW_MwvmTick(float dt,const float player[3]){')
+        load = tick[tick.index('if(vm.load_unchanged){'):tick.index('for(i=0;i<n;i++){\n        int k')]
+        self.assertIn('vm.cell_frame=0;', load)
+        # after the round of scripts, as OpenMW's markCellAsUnchanged after the local and global scripts
+        self.assertLess(tick.index('used+=run(k);'), tick.rindex('vm.cell_frame=0;'))
+
+    def test_every_start_takes_the_flag_from_the_frame_and_the_tick_raises_objects_only(self):
+        vm = code('engine/aga/src/aw_mwvm.c')
+        start = function(vm, 'static void global_start(aw_mwvm_instance_t *in){')
+        self.assertIn('in->flags&=~(AWI_QUIET|AWI_CELLCHANGED);', start)
+        self.assertIn('if(vm.cell_frame)in->flags|=AWI_CELLCHANGED;', start)
+        made = function(vm, 'static int global_instance(int script,int create){')
+        self.assertIn('vm.inst[k].flags=AWI_USED|AWI_GLOBAL;', made)
+        self.assertNotIn('AWI_GLOBAL|AWI_CELLCHANGED', made)
+        self.assertIn('global_start(&vm.inst[k]);', function(vm, 'void AW_MwvmStartScript(int script){'))
+        self.assertIn('global_start(&vm.inst[k]);', function(vm, 'int AW_MwvmGlobalScriptSet(int script,int running){'))
+        run = function(vm, 'static int run(int k){')
+        opcode = run[run.index('case AWM_STARTSCRIPT:'):run.index('case AWM_STOPSCRIPT:')]
+        self.assertIn('global_start(&vm.inst[gk]);', opcode)
+        tick = function(vm, 'void AW_MwvmTick(float dt,const float player[3]){')
+        self.assertIn('if(!(in->flags&AWI_GLOBAL))in->flags|=AWI_CELLCHANGED;', tick)
+        self.assertNotIn('AWI_ACTIVE|AWI_CELLCHANGED', tick)
+        # a carried item's run keeps its own rule (not a StartScript; MWSCRIPT-UNPLACED-ATTACH-62)
+        pcadd = function(vm, 'int AW_MwvmPcAdd(uint32_t reference,int script,int slot){')
+        self.assertIn('(none || !(vm.inst[k].flags&AWI_ACTIVE))?AWI_CELLCHANGED:0', pcadd)
 
 
 if __name__ == '__main__':

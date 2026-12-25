@@ -58,4 +58,10 @@ call quests/main/seg_walked_door_leg camp 2 3 124311 ridb50846d67 "the Ashkhan's
 call quests/main/seg_fought_walk_leg camp 3 3 146607 "Sul-Matuul in the Ashkhan's yurt, reference 146607" r48-camp-leg3
 call quests/main/seg_urshilaku_nerevarine
 call quests/main/seg_kept_urshilaku_nerevarine
+# the hand-over (MSQ-HANDOVER-KEEPS-UNKEPT-76): what rung 49's start reads of the save, read here in the
+# kept stage after the keep above, whose call is one part of 64 steps already (aw_script.c fill_part)
+assert journal B2_AhemmusaSafe = 0
+assert journal B2b_Dutadalk = 0
+assert item bonebiter_bow_unique = 1
+assert item sc_vitality = 2
 call quests/main/seg_end

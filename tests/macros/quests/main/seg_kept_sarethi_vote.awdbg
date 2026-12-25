@@ -30,6 +30,9 @@ assert journal A2_4_Milo_hola_go = 1
 assert journal A2_6_Incarnate = 66
 assert journal HR_RescueSarethi = 100
 assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 0
+assert journal B5_LlethriHort = 0
+assert journal B5_MorvaynHort = 0
 assert item caius_ring = 1
 assert item bk_notetoamaya = 1
 assert item key_ministry_ext = 1
@@ -43,6 +46,7 @@ assert item shadow_shield = 1
 assert item malipu_ataman's_belt = 1
 assert item moon_and_star = 1
 assert item key_venimmanor = 1
+assert bounty = 0
 dbg quest B5_SarethiHort
 waitfor line "stage 50 now, active" timeout 10
 assert health > 0

@@ -7,6 +7,7 @@
 #include "aw_save.h"
 #include "aw_maps.h"
 #include "aw_tryalloc.h"	/* a load's rows and sections in buffers of their own sizes (SAVE-ACTOR-ROWS-256-66) */
+#include "aw_debuguse.h"	/* the debug-use mark's bits (SAVE-ANCESTRY-75); its names only, nothing linked */
 int aw_save_rows_form;
 int (*aw_save_explored_encode)(unsigned char *out,int capacity);
 void (*aw_save_explored_import)(const unsigned char *p,int bytes);
@@ -837,6 +838,18 @@ int AW_SaveEncode(unsigned char *out,int capacity,const aw_save_t *state)
 {
     return AW_SaveEncodeChanges(out,capacity,state,NULL);
 }
+/* SAVE-ANCESTRY-75: the debug-use mark in the label's two last bytes (aw_save.h, aw_debuguse.h). They are written and
+ * read with the label's 32 bytes, and no reader of any build looks past the label's end (string: its end within its
+ * bytes, no control character before it), so an older build reads a clean save of this build as ever; a kind in the
+ * mark adds feature bit AW_SAVE_FEATURE_DEBUG_USE, which an older build refuses by name (its range is 0..65535). */
+unsigned AW_SaveDebugMarks(const aw_save_t *s)
+{
+    return (unsigned)(unsigned char)s->label[30]|((unsigned)(unsigned char)s->label[31]<<8);
+}
+void AW_SaveSetDebugMarks(aw_save_t *s,unsigned marks)
+{
+    s->label[30]=(char)(marks&255U);s->label[31]=(char)((marks>>8)&255U);
+}
 int AW_SaveEncodeChanges(unsigned char *out,int capacity,const aw_save_t *state,const aw_changes_t *changes)
 {
     aw_save_t copy=*state;uint32_t size=0,crc;int listed=changes && changes->count>0;
@@ -847,17 +860,22 @@ int AW_SaveEncodeChanges(unsigned char *out,int capacity,const aw_save_t *state,
     int explored=changes && changes->explored && aw_save_explored_encode && aw_save_explored_encode(NULL,0)>0;
     int packed=!aw_save_rows_form && AW_SaveActorRowsBytes(state)>0;
     int instanced=instances_used(&state->state);
+    /* SAVE-ANCESTRY-75: a kept mark with a kind sets feature 65536; the mark needs the label's two last bytes free */
+    unsigned debug=AW_SaveDebugMarks(state);int debugged=(debug&AW_DEBUG_USE_KEPT) && (debug&AW_DEBUG_USE_KINDS);
     encode_short=0;why[0]=0;
     if(capacity<12 || capacity>AW_SAVE_MAX_BYTES){
         snprintf(why,sizeof(why),"the save's buffer of %d bytes is out of its range 12..%d",capacity,AW_SAVE_MAX_BYTES);return 0;}
     writing=out;reading=NULL;at=12;end=capacity;error=0;
-    memset(out,0,capacity);fields(&copy);if(!error)journal_fields(&copy.state);
+    memset(out,0,capacity);
+    if((debug&AW_DEBUG_USE_KEPT) && !memchr(copy.label,0,30))
+        refuse("the save's label",-1,NULL,"is longer than 29 characters, with the debug-use mark after it");
+    fields(&copy);if(!error)journal_fields(&copy.state);
     mark_words=copy.state.items.count>32?(copy.state.items.count+31)/32:1;
     {uint32_t features=(copy.state.harvest.slots?1U:0U)|(inventory_used(&copy.state)?2U:0U)|
         (magic_used(&copy.state)?4U:0U)|(listed?8U:0U)|(actors?16U:0U)|(ledgered?32U:0U)|
         (levelling_used(&copy.character)?64U:0U)|(dated?128U:0U)|(copy.state.items.count>32?512U:0U)|
         (books_words(&copy.character)?1024U:0U)|(marked?2048U:0U)|(explored?4096U:0U)|(packed?8192U:0U)|
-        (instanced?16384U:0U)|(parts_used(&copy.character)?32768U:0U);
+        (instanced?16384U:0U)|(parts_used(&copy.character)?32768U:0U)|(debugged?AW_SAVE_FEATURE_DEBUG_USE:0U);
      word(&features);}
     if(!error && copy.state.harvest.slots)harvest_fields(&copy.state.harvest);
     if(!copy.state.harvest.slots){
@@ -997,7 +1015,17 @@ static int decode(const unsigned char *data,int size,aw_save_t *out,aw_changes_t
     /* Older saves have quest indices but no chronological evidence. Do not
      * fabricate earlier entries or dates when decoding them. */
     if(!error && data[3]!='1')journal_fields(&candidate.state);
-    if(!error && data[3]=='4'){word(&features);if(!error && features>0xffff)refuse_int("the save's feature bits",-1,NULL,(long)features,0,0xffff);}   /* bits 1..32768 */
+    if(!error && data[3]=='4'){word(&features);if(!error && features>0x1ffff)refuse_int("the save's feature bits",-1,NULL,(long)features,0,0x1ffff);}   /* bits 1..65536 */
+    /* SAVE-ANCESTRY-75: the debug-use mark (the label's two last bytes) and feature 65536 say the same: a kept mark
+     * with a kind has the feature, and the feature has a kind (a mark without its kept bit is a save of an older
+     * build: unknown, read as it is) */
+    if(!error){
+        unsigned debug=AW_SaveDebugMarks(&candidate);int kinds=(debug&AW_DEBUG_USE_KEPT) && (debug&AW_DEBUG_USE_KINDS);
+        if((features&AW_SAVE_FEATURE_DEBUG_USE) && !kinds)
+            refuse("the save's feature bits",-1,NULL,"hold the debug-use mark (65536) with no kind in the mark");
+        else if(kinds && !(features&AW_SAVE_FEATURE_DEBUG_USE))
+            refuse("the debug-use mark",-1,NULL,"holds a kind without its feature bit (65536)");
+    }
     /* more than 32 kinds of item: feature 256 (4 mark words, up to 128 kinds; the v0.0.61 line's 128-kind table) or
      * feature 512 (ceil(kinds / 32) words), never both; 32 or fewer: neither (none before AWS4) */
     if(!error && (features&256) && (features&512))refuse("the save's feature bits",-1,NULL,"hold both item mark forms (256 and 512)");

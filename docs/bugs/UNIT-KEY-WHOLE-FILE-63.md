@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.64-dev3 at 2026-11-10 16:37 +0200: Seen again on the v0.0.64-dev3 full build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa): after a change to tools/mesh_tables.py the world-flora stage took 0 of 1931 units from the cache and baked all 1931 again, the keys of the resident and room stages changed with the same edit, and chim-interiors rebuilt after changes to the room converter files. The unit keys still cover whole tool files, so an edit that does not change a unit's output re-keys it.
 - Reported with v0.0.67-dev2 at 2026-11-18 23:31 +0200: Seen again on the build check of the per-race first-person hands (f1a962c2, reuse from the v0.0.67-dev3 line test build of a411ea0): area, balmora-interiors, chim-room-batches and chim-rooms-vivec_city would have baked again all 2,323 stored residents, the guard torches all 6 verdicts and the player view all 100 bodies. Read unit by unit: the bake-reach digests went f8a636c6 -> 49e44fae (resident-bake), 82456386 -> 2d4c12b3 (guard-torch-skip) and 8f0e5928 -> 6bedf786 (player-view) by one unit alone, the import-time code of tools/prepare_hands.py, which these bakes import for its stance tables: f1a962c2 wrote the first-person own-mesh rule (its switch and two name patterns, and the module they need) at the top of that module. No reached unit names them, so no output changes: a unit key still counts a whole module's import-time code.
 - Reported with v0.0.72-dev7 at 2026-12-07 05:03 +0200: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area stages) and every player-view unit (587 first-person parts, 100 bodies). The line head's check against the same earlier run reused those stages, so the profile file counts whole in those keys. Not yet confirmed unit by unit.
 - Reported with v0.0.76-dev2 at 2026-12-23 03:55 +0200: Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a whole source module into their key again, so an unrelated change re-makes all of them.
+- Reported with v0.0.76-dev4 at 2026-12-24 20:27 +0200: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: a room collision rule file and an actor effects module, read as whole files, re-keyed all 197 interior rooms and all 1,120 room batch units, and a memo change with the same output re-keyed the 587 first-person parts.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,7 +17,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev2 |
-| Last checked | 23 December 2026 01:55 UTC, in v0.0.76-dev2, a report |
+| Last checked | 24 December 2026 18:27 UTC, in v0.0.76-dev4, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.72-dev8 and v0.0.76-dev2). |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
 | Closed | Not closed |
@@ -57,6 +58,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07T03:03Z | v0.0.72-dev7 | came back | not recorded | - | - | - | the developer | Came back between v0.0.64-dev4 (3c6f31a) and v0.0.72-dev7 (commit not recorded). |
 | 2026-12-23 03:55 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | - | Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a whole source module into their key again, so an unrelated change re-makes all of them. |
 | 2026-12-23T01:55Z | v0.0.76-dev2 | came back | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | - | - | - | a worker | Came back between v0.0.72-dev8 (2c417ed) and v0.0.76-dev2 (84e7854). |
+| 2026-12-24 20:27 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on 24 December 2026 with the v0.0.76-dev4 build check: a room collision rule file and an actor effects module, read as whole files, re-keyed all 197 interior rooms and all 1,120 room batch units, and a memo change with the same ... |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -83,6 +85,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-23 03:55 +0200: seen again in v0.0.76-dev2: Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a whole source module into their key again, so an unrelated change re-makes all of them.
 - 2026-12-23 03:55 +0200: v0.0.76-dev2: Came back in v0.0.76-dev2 after its fix (v0.0.72-dev8, closed internally) did not hold: Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a ...
 - 2026-12-23T01:55Z: came back in v0.0.76-dev2 (closed internally in v0.0.72-dev8 before): Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a whole source module into their key again, so an unrelated change re-makes all of them.
+- 2026-12-24 20:27 +0200: seen again in v0.0.76-dev4: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: a room collision rule file and an actor effects module, read as whole files, re-keyed all 197 interior rooms and all 1,120 room batch units, and a memo change with the same ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -91,7 +94,7 @@ _Last updated with AmiWind v0.0.67-dev2 (19 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 November 2026](#status-19-november-2026)
 - [Symptom](#symptom)
@@ -102,6 +105,7 @@ _Last updated with AmiWind v0.0.67-dev2 (19 November 2026)._
 - [Repair](#repair)
 - [Verification](#verification)
 - [Prevention](#prevention)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
@@ -177,6 +181,12 @@ player view reach the own-mesh rule, or if tools/prepare_hands.py's import-time 
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md) (open): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again. Why: a room-only data file re-keys every resident: the whole-file key family again
+
 ## Bugs in the same category
 
 Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-stage time and CPU in the build profile. See [families](README.md#families).
@@ -214,6 +224,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -305,6 +316,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

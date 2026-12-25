@@ -1,0 +1,13 @@
+{
+ "schema": "amiwind-sound-parity-1",
+ "measured": {
+  "events": 856,
+  "in_game": 779,
+  "plays": 409,
+  "partly": 253,
+  "missing": 117,
+  "outside": 30,
+  "unused": 47,
+  "relays": 20
+ }
+}

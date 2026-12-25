@@ -21,6 +21,7 @@ dbg logtofile r71-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map vhi000
 assert journal B5_RedoranHort >= 50
 assert journal B6_HlaaluHort = 50

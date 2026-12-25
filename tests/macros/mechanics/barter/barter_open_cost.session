@@ -1,0 +1,103 @@
+#% macro 1
+#% what: The first Barter page of a place against a second one at Arrille: the area tables' narrow loads and the actor table's disk reads before and after each page, the first under the load trace
+#% feature: barter
+#% register: BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75
+#% todo: TRANSACTIONS-AS-ORIGINAL-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: the v0.0.75-dev11 runs held one frame of 1.3 to 3.4 seconds at the first
+# Barter page of a place (barter_haggle_offer: "Long frame 2213 ms ... disk 2034.2 ms ... levelup/settings.txt x1"), and
+# no long frame at the second and third page of the same conversation, which read the same settings file. The frame's
+# file list names only the files looked up in it; reads on a file the engine keeps open (id1/areas.awa, the narrow
+# loads of the area tables; id1/mwscript.awm, the actor table) are disk wait it does not list. This run tells them
+# apart: the area tables' counters (aw_placed areas: narrow loads, records in memory, the fallbacks) and the actor
+# table's disk reads (aw_mwscript_status: "actor record: ... disk reads N") before and after each page, and the first
+# page under the load trace (every open, read and seek with its bytes and time; dbg loadtrace dump).
+# THE READING: the narrow loads and the disk reads added by the first page and by the second; the frame time of each
+# (the "Long frame" lines, none under the long-frame mark) and the load trace's reads during the first one; the page's
+# own cost line ("Barter: page open in N ms ...": each phase's ms and disk ms, the actor reads and their ms, the narrow
+# loads and their ms, the searches on disk) and the offer's ("Barter: offer in N ms ..."), which split the frame
+# between the stock read and the rest; the actor reads of five seconds at rest in the conversation and in play.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 200
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+# before the first page
+mark
+cmd aw_placed areas
+saw 10 Fallback searches in play:
+mark
+cmd aw_mwscript_status
+saw 20 actor record:
+mark
+cmd dbg loadtrace on
+saw 5 Load trace on:
+# 1. the first page of the place, under the load trace
+mark
+cmd dbg barter buy ingred_scrib_jerky_01 1 offer 4
+saw 30 barter: buy:
+saw 30 Barter: page open in
+saw 30 Barter: offer in
+shot open-cost-first-page
+mark
+cmd dbg loadtrace dump
+saw 10 Load trace (
+mark
+cmd dbg loadtrace off
+saw 5 Load trace off
+mark
+cmd aw_placed areas
+saw 10 Fallback searches in play:
+mark
+cmd aw_mwscript_status
+saw 20 actor record:
+# 2. the second page of the same conversation
+mark
+cmd dbg barter buy ingred_scrib_jerky_01 1 offer 1
+saw 30 barter: buy:
+saw 30 Barter: page open in
+saw 30 Barter: offer in
+shot open-cost-second-page
+mark
+cmd aw_placed areas
+saw 10 Fallback searches in play:
+mark
+cmd aw_mwscript_status
+saw 20 actor record:
+# 3. five seconds of the conversation at rest, then five seconds of play after it: the actor reads that go on without
+# a page (the v0.0.76-dev2 load trace ended on the player's own actor row and spell list read again and again)
+wait 5
+mark
+cmd aw_mwscript_status
+saw 20 actor record:
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+mark
+cmd aw_mwscript_status
+saw 20 actor record:
+wait 5
+mark
+cmd aw_mwscript_status
+saw 20 actor record:

@@ -2,7 +2,7 @@
 
 # CHIM Cell Tracker
 
-_Generated from `cell-progress.json` with AmiWind v0.0.67._
+_Generated from `cell-progress.json` with AmiWind v0.0.76._
 
 Live status of the open world on CHIM, Vvardenfell (island 1). Generated page: do not edit by hand. Per-cell detail is in the Toolkit and its CSV export. What each number counts: [what we count](#what-we-count).
 
@@ -10,19 +10,19 @@ Live status of the open world on CHIM, Vvardenfell (island 1). Generated page: d
 
 These audit totals count the cells with a LAND record (land and seabed), not cells included in a playable build; see Included in builds below.
 
-**Every cell of the tracker, in three groups** (the Toolkit legend shows the same; newest ingested build: v0_0_67_dev3_full_dev3_a375b13):
+**Every cell of the tracker, in three groups** (the Toolkit legend shows the same; newest ingested build: v0_0_76_dev4_full_v0_0_76_dev4_4c818dd):
 
-- **In the game: 1,409** (Cell complete, awaiting lighting 13, Terrain complete, awaiting lighting 804, Passed (something still deferred) 376, Sea, in the game 216)
-- **Not in the game yet: 164** (Solstheim (Bloodmoon) 153, Converted, not in the newest build 11)
-- **Beyond the world's edge: settled: 749** (Settled 749)
+- **In the game: 2,555** (Cell complete, awaiting lighting 15, Terrain complete, awaiting lighting 931, Passed (something still deferred) 377, Sea, in the game 1,232)
+- **Not in the game yet: 0**
+- **Beyond the world's edge: settled: 140** (Settled 140)
 
-Accounted for: 2,158 of 2,322 cells (in the game + settled). Settled squares count toward "accounted for", never toward the cells in the game. Settled: No cell exists here in the original game data. AmiWind's edge current turns the player back before this point, so there is nothing to build.
+Accounted for: 2,695 of 2,695 cells (in the game + settled). Settled squares count toward "accounted for", never toward the cells in the game. Settled: No cell exists here in the original game data. AmiWind's edge current turns the player back before this point, so there is nothing to build.
 
-**On CHIM in the newest ingested build (v0.0.67-dev3 (a375b13f)): 1,292 of 1,292 Vvardenfell land cells (100.0 %), plus 116 sea cells.**
+**On CHIM in the newest ingested build (v0.0.76-dev4 (c74145cd)): 1,292 of 1,292 Vvardenfell land cells (100.0 %), plus 1,029 sea cells.**
 
 A cell is on CHIM in a build when a frame of the CHIM world of that build owns it. The tracker records per cell the newest build that carries it. Land cells have terrain heights; the sea cells are seabed and open ocean ([what we count](#what-we-count)).
 
-Map cells 2,156: cells with a LAND record 1,390 (done 1,390, 100.0 %) and open-sea cells 766 (no LAND record, not counted as done; the groups above say which are in the game and which are settled).
+Map cells 2,158: cells with a LAND record 1,390 (done 1,390, 100.0 %) and open-sea cells 768 (no LAND record, not counted as done; the groups above say which are in the game and which are settled).
 
 - Cell complete: 0
 - Terrain complete: 0
@@ -30,7 +30,7 @@ Map cells 2,156: cells with a LAND record 1,390 (done 1,390, 100.0 %) and open-s
 - Terrain complete, awaiting lighting: 804
 - Passed (something still deferred): 376
 - Empty sea: 197
-- Open sea, no LAND record (not counted as done): 766
+- Open sea, no LAND record (not counted as done): 768
 
 **Conversion-eligible: 1,390 of 1,390** (every audit-done cell, lighting done or not; this is not a release assignment).
 
@@ -38,41 +38,41 @@ Lighting: lit 0, partial 137, unlit 1,056, not measured 99 (cells; lit is requir
 
 Original light sources placed in these cells (numbers of lights, not of cells): lamp / lantern 545 (0 without a mesh), candle 6 (0 without a mesh), torch 69 (0 without a mesh), fire 74 (4 without a mesh), glowing plant 332 (332 without a mesh), darkener (negative light) 12 (12 without a mesh), plain light 1,936 (1,936 without a mesh). In converted cells: 0 lights baked, 694 night lamps only, 2,280 not represented.
 
-Generated 2026-11-19 10:46 +0200. Tracker data generated 2026-11-19T08:45:14+00:00.
+Generated 2026-12-25 02:14 +0200. Tracker data generated 2026-12-25T00:09:16+00:00.
 
 ## What we count
 
 Every cell count on this page, and the counts other pages quote, from the same tracker data. Vvardenfell only (base game, Morrowind.esm) unless a row says otherwise. Light sources are not cells: the light line above counts light placements.
 
-In short: Vvardenfell has 1,390 cells with a LAND record (1,292 land cells with terrain heights and 98 flat seabed cells). The newest ingested build has 1,390 of them on CHIM, plus 18 open-ocean cells: 1,408 cells on CHIM in all.
+In short: Vvardenfell has 1,390 cells with a LAND record (1,292 land cells with terrain heights and 98 flat seabed cells). The newest ingested build has 1,390 of them on CHIM, plus 628 open-ocean cells: 2,018 cells on CHIM in all.
 
 | Number | What it counts | From |
 | :-- | :-- | :-- |
-| 2,156 | Map cells: every cell of Vvardenfell's rectangle on the tracker map, land and sea. | tracker map |
+| 2,158 | Map cells: every cell of Vvardenfell's rectangle on the tracker map, land and sea. | tracker map |
 | 1,390 | Cells with a LAND record (terrain data) in the game data: land cells and seabed cells. The audit total ("Conversion/audit progress"). | LAND records of the masters (asset census) |
 | 1,292 | Land cells: a LAND record with terrain heights. "Vvardenfell land cells" means these. | LAND records with heights |
 | 1,193 | Land cells with something placed (statics, flora, actors...). | tracker status |
 | 99 | Land cells with nothing placed (terrain under the water): status empty sea. | tracker status |
 | 98 | Seabed cells: a LAND record without heights (flat sea floor), nothing placed: status empty sea. | LAND records without heights |
 | 197 | Empty sea (status): empty land cells and seabed cells. The builder calls these "seabed". | tracker status |
-| 766 | Open-ocean cells: no LAND record; water over the default sea floor (one shared ocean chunk). | ocean conversion |
+| 768 | Open-ocean cells: no LAND record; water over the default sea floor (one shared ocean chunk). | ocean conversion |
 | 1,447 | Land cells of every island: Vvardenfell 1,292 and Solstheim 144, Mournhold 11. Not a Vvardenfell figure; Solstheim (Bloodmoon) is not converted yet. | LAND records with heights, all masters |
-| 1,408 | Cells on CHIM in the newest ingested build (v0.0.67-dev3 (a375b13f)): every cell a frame of that build's world owns: 1,292 land, 98 seabed and 18 open ocean. | the build's CHIM world |
-| 1,351 | Frames in that build's CHIM world: 1,348 region frames (one cell each) and 3 town frames. | the build's CHIM world |
+| 2,018 | Cells on CHIM in the newest ingested build (v0.0.76-dev4 (c74145cd)): every cell a frame of that build's world owns: 1,292 land, 98 seabed and 628 open ocean. | the build's CHIM world |
+| 2,497 | Frames in that build's CHIM world: 2,494 region frames (one cell each) and 3 town frames. | the build's CHIM world |
 | 61 | Cells owned by the town frames: balmora 9, seyda 16, vivec_city 36. | the build's CHIM world |
-| 1,132 | The builder's "land" in its log line "N cells on CHIM (S seabed, L land, O ocean)": land cells with something placed, in region frames only (town frames not included). That line's seabed is 197 and its ocean 18. | builder log |
+| 1,132 | The builder's "land" in its log line "N cells on CHIM (S seabed, L land, O ocean)": land cells with something placed, in region frames only (town frames not included). That line's seabed is 197 and its ocean 628. | builder log |
 
 How they add up:
 
 - land cells + seabed cells = cells with a LAND record: 1,292 + 98 = 1,390
 - land cells with something placed + land cells with nothing placed = land cells: 1,193 + 99 = 1,292
 - empty land cells + seabed cells = empty sea: 99 + 98 = 197
-- cells with a LAND record + open-ocean cells = map cells: 1,390 + 766 = 2,156
+- cells with a LAND record + open-ocean cells = map cells: 1,390 + 768 = 2,158
 - Vvardenfell land cells + Solstheim + Mournhold land cells = land cells of every island: 1,292 + 144 + 11 = 1,447
-- land + seabed + open ocean on CHIM = cells on CHIM: 1,292 + 98 + 18 = 1,408
-- region frames + town frames = frames: 1,348 + 3 = 1,351
-- cells in region frames + cells in town frames = cells on CHIM: 1,347 + 61 = 1,408
-- builder land + builder seabed + builder ocean = cells in region frames (one cell per region frame): 1,132 + 197 + 18 = 1,348 (DOES NOT ADD UP)
+- land + seabed + open ocean on CHIM = cells on CHIM: 1,292 + 98 + 628 = 2,018
+- region frames + town frames = frames: 2,494 + 3 = 2,497
+- cells in region frames + cells in town frames = cells on CHIM: 1,957 + 61 = 2,018
+- builder land + builder seabed + builder ocean = cells in region frames (one cell per region frame): 1,132 + 197 + 628 = 2,494 (DOES NOT ADD UP)
 
 Older notes use other totals. 1,436 (the tracker headline before v0.0.44) is the land cells of both islands. "46 more inside the town frames" (v0.0.43 notes) is the listed cells the builder dropped; the town frames own more cells than that (see above). 1,395 (v0.0.42 notes) is the cells with a LAND record plus the 5 open-sea cells then selected; 14 more open-sea cells joined in v0.0.43. 1,404 (world survey) is the exterior CELL records of Morrowind.esm: the 1,390 cells with a LAND record and those 14 open-sea cells. The figures in this table are the ones to use.
 
@@ -86,7 +86,7 @@ Older notes use other totals. 1,436 (the tracker headline before v0.0.44) is the
 | Terrain complete, awaiting lighting | 804 | 57.8 % |
 | Passed (something still deferred) | 376 | 27.1 % |
 | Empty sea | 197 | 14.2 % |
-| Open sea | 766 | 55.1 % |
+| Open sea | 768 | 55.3 % |
 | Hull policy pending | 0 | 0.0 % |
 | Failed | 0 | 0.0 % |
 | Not converted | 0 | 0.0 % |
@@ -100,6 +100,15 @@ Included means verified in a packaged image. Packaged does not mean published or
 
 | Version | Evidence state | Included |
 | :-- | --: | --: |
+| v0.0.75 | released | 1,390 (100.0 %) |
+| v0.0.74 | released | 1,390 (100.0 %) |
+| v0.0.73 | released | 1,390 (100.0 %) |
+| v0.0.72 | released | 1,390 (100.0 %) |
+| v0.0.71 | released | 1,390 (100.0 %) |
+| v0.0.70 | released | 1,390 (100.0 %) |
+| v0.0.69 | released | 1,390 (100.0 %) |
+| v0.0.68 | released | 1,390 (100.0 %) |
+| v0.0.67 | released | 1,390 (100.0 %) |
 | v0.0.66 | released | 1,390 (100.0 %) |
 | v0.0.65 | released | 1,390 (100.0 %) |
 | v0.0.64 | released | 1,390 (100.0 %) |
@@ -142,7 +151,7 @@ Which cells are approved for which release (set by the maintainer with `cell_pro
 | Release | State | Cells | Complete | Awaiting lighting | Lit | Empty sea | Failing | Hull policy pending |
 | :-- | --: | --: | --: | --: | --: | --: | --: | --: |
 | v0.0.41-dev4 | shipped | 639 | 0 | 187 | 0 | 99 | 0 | 0 |
-| unassigned | - | 1,675 | 0 | 640 | 0 | 98 | 0 | 0 |
+| unassigned | - | 1,683 | 0 | 759 | 0 | 129 | 0 | 0 |
 
 ## Per ring (ring 1 touches the sea)
 
@@ -192,23 +201,22 @@ Counts are every placed reference in converted cells, from the conversion job. D
 
 ## Interiors
 
-Every interior cell of the game has a room on the tracker, keyed by its cell ID: none is left out. A room is in the game, not in the game yet, or set aside with its reason (a set-aside room keeps its state and is converted in a later batch). Rooms are counted by the island their entrance is on; rooms with no entrance area are counted on their own.
+Every interior cell of the game has a room on the tracker, keyed by its cell ID: none is left out, and none is set aside: a room no door leads to is a room to build, with what leads there. A room is in the game when it is built and its way in is found (a door, or the script or dialogue line that names it); a district built as open terrain is in the game. Rooms are counted by the island their entrance is on; rooms with no entrance area are counted on their own.
 
-**1,328 rooms: in the game 1,319; not in the game yet 5; set aside, with a reason 4.**
+**1,328 rooms: in the game 1,328; not in the game yet 0; set aside, with a reason 0.**
 
 | Group | State | Vvardenfell | Solstheim | Mournhold | No entrance area | All |
 | :-- | :-- | --: | --: | --: | --: | --: |
-| In the game | In the game on CHIM rooms | 1,121 | 96 | 87 | 13 | 1,317 |
+| In the game | In the game on CHIM rooms | 1,121 | 96 | 86 | 18 | 1,321 |
 | In the game | In the game as a room map | 2 | 0 | 0 | 0 | 2 |
+| In the game | In the game as open terrain (a district) | 0 | 0 | 5 | 0 | 5 |
 | Not in the game yet | Converted, not in the game yet | 0 | 0 | 0 | 0 | 0 |
-| Not in the game yet | Not started | 0 | 0 | 5 | 0 | 5 |
-| Set aside, with a reason | Set aside: hard case | 0 | 0 | 0 | 0 | 0 |
-| Set aside, with a reason | Set aside: test cell | 0 | 0 | 0 | 0 | 0 |
-| Set aside, with a reason | Set aside: teleport only | 0 | 0 | 1 | 0 | 1 |
-| Set aside, with a reason | Set aside: no entrance, no script | 0 | 0 | 0 | 3 | 3 |
-| Total |  | 1,123 | 96 | 93 | 16 | 1,328 |
-
-Reasons of the set-aside rooms (a room can have two): teleport only 1, unreachable 3.
+| Not in the game yet | Not started | 0 | 0 | 0 | 0 | 0 |
+| Not in the game yet | Not built yet: a test cell, no door leads there | 0 | 0 | 0 | 0 | 0 |
+| Not in the game yet | Not built yet: no door, a script or a dialogue line sends the player there | 0 | 0 | 0 | 0 | 0 |
+| Not in the game yet | Not built yet: no door, and no script or dialogue line names it | 0 | 0 | 0 | 0 | 0 |
+| Set aside, with a reason | Set aside: a reason this tracker does not know | 0 | 0 | 0 | 0 | 0 |
+| Total |  | 1,123 | 96 | 91 | 18 | 1,328 |
 
 - later: Mournhold (Tribunal.esm): Mournhold is reached by script (Tribunal's teleport): its rooms are batched with plan --layers (the Tribunal layer, CHIM-SOL-FLORA-PATH-65).
 - later: Solstheim (Bloodmoon.esm): Solstheim's rooms (Bloodmoon) are batched with plan --layers (the Bloodmoon layer, beside its exterior cells, CHIM-SOL-FLORA-PATH-65).

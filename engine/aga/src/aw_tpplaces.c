@@ -57,6 +57,7 @@
  * room's hinged doors join the use key's focus only after the room's arrival, aw_scene.c AW_SceneSpawn).
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_listbox.h"
 #include "aw_tryalloc.h"
@@ -432,6 +433,7 @@ void AW_TpBeingGo(const aw_tp_place_t *row){
     memcpy(want.name,row->name,sizeof(want.name));
     point[0]=(float)r.x;point[1]=(float)r.y;point[2]=(float)r.z;VectorCopy(point,want.point);
     Con_Printf("Teleport: %s\n",row->name);
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
     /* loaded already: where it stands now (a walker), no load */
     if(r.map[0] && !strcmp(r.map,sv.name) && (being=live_being(r.id,point))!=NULL){place_beside(p,being);return;}
     if(!r.map[0] && AW_WorldToSource(sv.name,p->v.origin,here)){
@@ -1062,6 +1064,7 @@ static void tp_id_command(void){
     }
     /* an object: to its place as a being's, then in reach of it (tpid_object, on the arrival) */
     tpid.object=1;
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
     Con_Printf("Teleport: %s\n",tpid.label);
     memset(&want,0,sizeof(want));
     Q_snprintf(want.name,sizeof(want.name),"%s",tpid.label);

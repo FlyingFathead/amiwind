@@ -4,30 +4,49 @@
  "rule": "prepare_area.interior_visual_profile: a listed exterior mesh placed in a room gets roof_collision_beyond (the step height, 8.5): a convex piece whose hull stands more than that over a walkable face of its own source triangles (mesh_geometry.piece_roof) becomes the authored plates of its triangles with exact standing bevels (mesh_geometry.roof_plates); every other piece and every unlisted mesh is converted as before",
  "measured": "23 October 2026, every meshes/x/ model placed in an interior cell of the base master (209; 3 editor-marker models not converted), collision source as the room converter reads it (RootCollisionNode, else the visible mesh), mesh_geometry.collision_pieces with the rule on: 58 meshes have such a piece",
  "meshes": [
-  "meshes/x/ex_stronghold_pylon01.nif"
+  "meshes/x/ex_stronghold_pylon01.nif",
+  "meshes/x/ex_strongruin_fort05.nif", "meshes/x/ex_dwrv_bridge00.nif", "meshes/x/ex_dae_molagbal.nif",
+  "meshes/x/ex_dae_mehrunesdagon.nif", "meshes/x/ex_dae_pillar_03.nif", "meshes/x/ex_dae_azura.nif",
+  "meshes/x/ex_redwall_b_01.nif", "meshes/x/terrain_volcano.nif", "meshes/x/ex_vivec_h_15.nif",
+  "meshes/x/ex_dwrv_bridge10.nif"
  ],
+ "listed_v0_0_76": {
+  "survey": "ROOM-X-MESH-ROOF-SURVEY-48, measured on the v0.0.76-dev2 build's rooms as the engine traces them (every placement by its piece table, the standing box world-aligned): for every placement of a surveyed mesh in a room, floor points 4 units apart on its walkable authored triangles where its plates let the box stand; closed: the box cannot stand there at all (a wall or a hole), float: it stands more than a step (8.5 + 0.2) over the authored floor; the room roof rule judged against every floor of the mesh (tools/room_roof.py). A mesh is listed when the rule takes its closed points to about a tenth or less of those as built, leaves none of its placements more closed than as built and its standing box no higher than as built or as the plates",
+  "rows": {
+   "meshes/x/ex_strongruin_fort05.nif": "4 placements in 2 rooms (Indoranyon; Mount Kand, Cavern): closed 10,483 of 62,440 floor points as built, 222 with the rule, 0 as plates; float 12,096, 11,554, 11,565; room model 329,696 bytes as built, 494,256 with the rule, 755,848 as plates",
+   "meshes/x/ex_dwrv_bridge00.nif": "9 placements in 5 rooms (Arkngthand, Hall of Centrifuge and Deep Ore Passage, Nchuleft, Arkngthand, Heaven's Gallery, Mzuleft): closed 3,527 of 49,635, 92, 0; float 18,191, 4,412, 4,278; 125,960, 159,788, 467,572 bytes",
+   "meshes/x/ex_dae_molagbal.nif": "10 placements in 10 rooms (Daedric shrines): closed 1,714 of 21,678, 19, 0; float 4,927, 2,941, 2,679; 532,108, 602,500, 679,364 bytes",
+   "meshes/x/ex_dae_mehrunesdagon.nif": "10 placements in 10 rooms (Daedric shrines): closed 1,060 of 8,120, 97, 0; float 1,380, 1,112, 1,079; 556,168, 655,292, 777,908 bytes",
+   "meshes/x/ex_dae_pillar_03.nif": "11 placements in 6 rooms (Mortrag Glacier, Norenen-dur, Maelkashishi): closed 743 of 2,749, 4, 0; float 632, 183, 166; 64,080, 87,516, 114,448 bytes",
+   "meshes/x/ex_dae_azura.nif": "3 placements in 3 rooms (Ald Daedroth, Norenen-dur, Shrine of Azura): closed 190 of 761, 0, 0; float 323, 319, 319; 467,032, 489,920, 616,196 bytes",
+   "meshes/x/ex_redwall_b_01.nif": "9 placements in 1 room (Beran Ancestral Tomb): closed 170 of 1,040, 0, 0; float 598, 103, 103; 15,236, 41,748, 33,972 bytes",
+   "meshes/x/terrain_volcano.nif": "4 placements in 2 rooms (Berandas, Underground; Mausur Caverns): closed 163 of 17,577, 5, 0; float 5,504, 1,773, 1,447; 82,448, 200,112, 237,584 bytes",
+   "meshes/x/ex_vivec_h_15.nif": "1 placement (Vivec, Telvanni Plaza): closed 119 of 25,945, 0, 0; float 4,577, 1,382, 320; 70,316, 116,580, 136,192 bytes",
+   "meshes/x/ex_dwrv_bridge10.nif": "moved here from the room plates table (config/collision-room-plates.json, where it was listed first in v0.0.76), measured on the v0.0.76-dev2 build's Hall of Centrifuge export: 4 placements in Arkngthand, Hall of Centrifuge (ri0affe0bf72, references 468488, 468492, 468493 and 468519), 3 in Heaven's Gallery (ri2d25b87a5a, 468579 to 468581), 3 in Deep Ore Passage (ri5f636a860d, 468362, 468364 and 468426). The mesh at scale 1: of its 3,814 floor points with standing room under its authored triangles, a convex piece more than 2 units inside the standing box (from a step over the floor up to its height) at 1,181 as built (22 pieces), none with the rule (33 pieces), none as plates. The engine's local route planner from where the walk stopped on the ramp (ex_dwrv_wall40, reference 468521; local x -219, y 656, z 356) to the load door beyond the bridge (door_dwrv_load00, reference 369589): no way as built and by the rule judged on the pieces' own faces, found with the rule as with the plates (by x -251 y 656, x -219 y 736, x -219 y 928). The room model of the Hall of Centrifuge's and the Deep Ore Passage's variant: 48,000 bytes as built, 58,552 with the rule, 187,584 as plates; Heaven's Gallery places a second variant, not measured with the rule"
+  }
+ },
  "measured_not_listed": {
-  "reason": "Measured with the rule but not listed in the v0.0.48 dev2 fix: each listed mesh adds authored plates with exact bevels to every room that places it, and the rooms' clip-node budget was not measured for these yet (ROOM-X-MESH-ROOF-SURVEY-48)",
+  "reason": "Measured with the rule but not listed in the v0.0.48 dev2 fix: each listed mesh adds authored plates with exact bevels to every room that places it, and the rooms' clip-node budget was not measured for these yet (ROOM-X-MESH-ROOF-SURVEY-48). The v0.0.76 survey (listed_v0_0_76) left the rest here: the rule does not take their closed points near zero (ex_strongruin_fort05_half 3,457 to 1,645, ex_dae_ruin_01 1,130 to 173, ex_t_slavemarket 1,804 to 885, ex_dwrv_ruin00 2,431 to 2,893), leaves them as they are (ex_dwrv_wall40, ex_dwrv_alcove10), or they close nothing on their floors",
   "meshes": [
-   "meshes/x/ex_dae_azura.nif", "meshes/x/ex_dae_malacath_attack.nif", "meshes/x/ex_dae_mehrunesdagon.nif",
-   "meshes/x/ex_dae_molagbal.nif", "meshes/x/ex_dae_pillar_03.nif", "meshes/x/ex_dae_ruin_01.nif",
+   "meshes/x/ex_dae_malacath_attack.nif",
+   "meshes/x/ex_dae_ruin_01.nif",
    "meshes/x/ex_dae_ruin_04.nif", "meshes/x/ex_dae_ruin_entry.max.nif", "meshes/x/ex_dae_sheogorath.nif",
-   "meshes/x/ex_dwrv_alcove00.nif", "meshes/x/ex_dwrv_alcove10.nif", "meshes/x/ex_dwrv_bridge00.nif",
-   "meshes/x/ex_dwrv_bridge10.nif", "meshes/x/ex_dwrv_enter00.nif", "meshes/x/ex_dwrv_observ00.nif",
+   "meshes/x/ex_dwrv_alcove00.nif", "meshes/x/ex_dwrv_alcove10.nif",
+   "meshes/x/ex_dwrv_enter00.nif", "meshes/x/ex_dwrv_observ00.nif",
    "meshes/x/ex_dwrv_ruin00.nif", "meshes/x/ex_dwrv_ruin60.nif", "meshes/x/ex_dwrv_ruin70.nif",
    "meshes/x/ex_dwrv_wall40.nif", "meshes/x/ex_longboat02.nif", "meshes/x/ex_redoran_steps_01.nif",
-   "meshes/x/ex_redoran_steps_02.nif", "meshes/x/ex_redwall_b_01.nif", "meshes/x/ex_redwall_b_02.nif",
+   "meshes/x/ex_redoran_steps_02.nif", "meshes/x/ex_redwall_b_02.nif",
    "meshes/x/ex_redwall_b_06.nif", "meshes/x/ex_redwall_corner_01.nif", "meshes/x/ex_ropebridge_01.nif",
-   "meshes/x/ex_ropebridge_512_01.nif", "meshes/x/ex_skiff.nif", "meshes/x/ex_strongruin_fort05.nif",
+   "meshes/x/ex_ropebridge_512_01.nif", "meshes/x/ex_skiff.nif",
    "meshes/x/ex_strongruin_fort05_half.nif", "meshes/x/ex_t_doorway_01.nif", "meshes/x/ex_t_slavemarket.nif",
    "meshes/x/ex_t_slavepod_01.nif", "meshes/x/ex_velothi_entrance_02.nif", "meshes/x/ex_vivec_g_01.nif",
    "meshes/x/ex_vivec_g_02.nif", "meshes/x/ex_vivec_h_01.nif", "meshes/x/ex_vivec_h_02.nif",
    "meshes/x/ex_vivec_h_03.nif", "meshes/x/ex_vivec_h_04.nif", "meshes/x/ex_vivec_h_05.nif",
    "meshes/x/ex_vivec_h_06.nif", "meshes/x/ex_vivec_h_07.nif", "meshes/x/ex_vivec_h_08.nif",
    "meshes/x/ex_vivec_h_10.nif", "meshes/x/ex_vivec_h_11.nif", "meshes/x/ex_vivec_h_12.nif",
-   "meshes/x/ex_vivec_h_13.nif", "meshes/x/ex_vivec_h_14.nif", "meshes/x/ex_vivec_h_15.nif",
+   "meshes/x/ex_vivec_h_13.nif", "meshes/x/ex_vivec_h_14.nif",
    "meshes/x/ex_vivec_h_16.nif", "meshes/x/ex_vivec_w_c_01.nif", "meshes/x/ex_vivec_waterspout_02.nif",
-   "meshes/x/ex_vivec_waterspout_03.nif", "meshes/x/terrain_lava_ventlg01.nif", "meshes/x/terrain_volcano.nif"
+   "meshes/x/ex_vivec_waterspout_03.nif", "meshes/x/terrain_lava_ventlg01.nif"
   ]
  }
 }

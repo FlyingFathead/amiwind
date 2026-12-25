@@ -1,6 +1,6 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -553,7 +553,15 @@ their code implies and at several memory alignments, in a child process with the
 OpenBLAS kernel, one thread); a crash there stops the build in its first two seconds instead of a stage hours in. It
 also runs the sizes known to crash the pinned kernel on some processors and records the result in the build log and
 report without stopping
-([a stage ends with a segmentation fault](#the-build-stopped-or-ran-out-of-memory-what-now)). A new check is a module
+([a stage ends with a segmentation fault](#the-build-stopped-or-ran-out-of-memory-what-now)). The check
+`image-checkout-files` (`tools/image_checkout_checks.py`) stages the files the image step takes from the checkout
+alone (the script browser's library, the game settings, the debug catalogues) into a scratch folder with the image
+step's own code, and runs the image step's payload checks that read only staged files on them (Amiga file names of at
+most 30 bytes, formats the palette overlay declares, no build path in a text file once the run is named), with the same
+refusal text, in about two seconds; up to v0.0.76-dev3 a library file with a longer name stopped the build in the
+image step, after every world stage. The check `image-soundtrack` runs the image step's soundtrack check before the first stage
+on the music stage's output when that stage is taken from an earlier build.
+A new check is a module
 of its own whose function takes the build's context and returns its problems (it never exits), plus one line in
 `EARLY_CHECKS`.
 

@@ -107,4 +107,7 @@ call quests/main/seg_logged_run_leg camp 8 9 123910 "north-east over the map bor
 call quests/main/seg_walked_door_leg camp 9 9 123910 rifc8a9ce4a6 "the Wise Woman's yurt's door used, reference 123910" r57-camp-leg9
 call quests/main/seg_manirai_task
 call quests/main/seg_kept_erabenimsun_task
+# the hand-over (MSQ-HANDOVER-KEEPS-UNKEPT-76): what rung 58's start reads of the save, read here in the
+# kept stage after the keep above, whose call is one part of 64 steps already (aw_script.c fill_part)
+assert journal B4_KillWarLovers = 5
 call quests/main/seg_end

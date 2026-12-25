@@ -1,0 +1,55 @@
+#% macro 1
+#% what: The save's debug-use mark: a played new game saved clean outside the census office, then god mode switched on by its debug command and saved again, marked, and kept over its load
+#% title: Debug-use mark in a save
+#% feature: saves
+#% register: none
+#% todo: SAVE-ANCESTRY-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: god
+#% start: save seyda_released from quests/main/opening_restart_to_seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% expect: map seyda; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% saves: dbgmark_clean, dbgmark_marked
+#% end
+# SAVE-ANCESTRY-75, the second witness: the engine keeps a debug-use mark in every save (engine/aga/src/aw_debuguse.h;
+# docs/SAVEGAME_PLAN.md "The debug-use mark"), one bit per kind of debug command that stands in for play, set where the
+# command takes effect, carried by every later save; New Game starts it clean, a load keeps the loaded save's.
+# The start is the opening rung's waypoint save seyda_released (quests/main/opening_restart_to_seyda: a new game played
+# from its very start, nothing given, set or teleported), just outside the census office's exit door. Here: its mark
+# read (dbg save status: "Debug-use mark: 0x8000 clean"), the place on the HUD (dbg hud on, a still and dbg pos), the
+# named save dbgmark_clean written and loaded back; then one debug command that stands in for play, dbg god on (the
+# god mode kind, bit 3: the place stays), its mark read (0x8008 god mode), the named save dbgmark_marked written and
+# loaded back, and the mark read again after that load: still 0x8008 (the game never clears it; god mode itself is not
+# saved). The two files are then read by the inspector on the host (tests/macros/README.md "Save ancestry"):
+#   python3 tools/save_ancestry.py inspect RUN/saves/files/dbgmark_clean.aws RUN/saves/files/dbgmark_marked.aws
+# prints "debug-use mark CLEAN 0x8000" for the first and "debug-use mark MARKED 0x8008: god mode" for the second, and
+# exits 1 (a witness found). A start save written by an image that keeps no mark reads unknown here (0xc000) and the
+# first wait fails: this entry runs on v0.0.76-dev4 on, from a start save of the same image. Not yet run in play.
+dbg save status
+waitfor line "Debug-use mark: 0x8000 clean (the next save carries it)" timeout 10
+dbg hud on
+sleep 1
+dbg screenshot dbgmark-clean
+dbg pos
+call mechanics/saves/console_named_save dbgmark_clean
+waitfor loaded timeout 300
+assert map seyda
+dbg save status
+waitfor line "Debug-use mark: 0x8000 clean (the next save carries it)" timeout 10
+dbg god on
+waitfor line "godmode ON" timeout 10
+dbg save status
+waitfor line "Debug-use mark: 0x8008 god mode (the next save carries it)" timeout 10
+dbg screenshot dbgmark-marked
+dbg pos
+call mechanics/saves/console_named_save dbgmark_marked
+waitfor loaded timeout 300
+assert map seyda
+dbg save status
+waitfor line "Debug-use mark: 0x8008 god mode (the next save carries it)" timeout 10
+dbg god off
+dbg hud off
+assert health > 0

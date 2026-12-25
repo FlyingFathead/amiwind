@@ -101,6 +101,9 @@ typedef struct {
 
 /* 1 parsed (a name found), 0 not a line of the original's form */
 int AW_MwConsoleParse(const char *text,aw_mwcon_line_t *out);
+/* SAVE-ANCESTRY-75: the debug-use kind (aw_debuguse.h AW_DEBUG_USE_*) COMMAND (AW_MWCON_*) sets on the player
+ * (PLAYER 1) or on another target; -1 none (a read, a sound) */
+int AW_MwConsoleDebugKind(int command,int player);
 /* 1 the line was the original's command and was run (or answered), 0 not one (the caller says Unknown command) */
 int AW_MwConsoleRun(const char *text,const aw_mwcon_host_t *host);
 /* the engine's console: the host above with the engine's own calls */

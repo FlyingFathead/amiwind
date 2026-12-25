@@ -210,6 +210,8 @@ OPTIONAL = ('tags', 'chim', 'build', 'reports', 'platform', 'platform_reason', '
             'clicked_on', 'guard',
             # TRACKER-FEATURE-LINKING-72 (5 December 2026): the row of docs/complete-game.json the entry belongs to
             'feature',
+            # STALEMATE-HUNTER: the stale review's marks, copied from docs/bugs/stalemate.json by the hunted command
+            'hunted',
             # the old regressions list: kept by every write (never dropped), refused by the check until backfill-since
             # has turned it into reopenings
             'regressions')
@@ -384,7 +386,20 @@ REASON_KINDS = {'seen-in-newest': ('open', 'seen in a recent build'),
                 'stale': ('unknown' if STALE_IS_UNKNOWN else 'open',
                           'not seen or checked in the last %d releases' % STALE_RELEASES),
                 'cannot-reproduce': ('unknown', 'cannot be reproduced'),
-                'not-enough-information': ('unknown', 'not enough information to check it')}
+                'not-enough-information': ('unknown', 'not enough information to check it'),
+                'hunted': ('open', 'looked at by the stale review; not checked in play since')}
+# THE STALE REVIEW'S MARK (docs/bugs/stalemate.json, tools/stale_hunter.py): an entry the review judged carries, in its
+# typed field "hunted", one record per review run, copied by `bug_register.py hunted --from docs/bugs/stalemate.json`
+# and never typed. A mark counts as a look for the stale rule only (the entry is not stale again until releases pass
+# after it); the Last checked row keeps the looks at the fault itself. It records that the entry was looked at and what
+# was proposed, nothing more: the page shows it as "Stalemate-hunted" beside the entry's own status.
+HUNTED_LABEL = 'Stalemate-hunted'
+HUNT_KEYS = {'at', 'version', 'run', 'verdict', 'proposal', 'decision'}
+HUNT_VERDICTS = ('outdated', 'likely-fixed', 'part-of-bigger', 'still-live', 'needs-a-look')
+HUNT_PROPOSALS = {'recheck': 'check again', 'close-fixed-after-check': 'check, then close as fixed',
+                  'merge-with': 'merge into %s', 'park': 'park', 'keep-stale': 'keep as it is',
+                  'close-outdated': 'close as outdated', 'link': 'link to %s', 'rehome': 'move to another work item'}
+HUNT_DECISIONS = ('agreed', 'disagreed', 'changed')
 CLOSED_KINDS = tuple(k for k, (g, _) in REASON_KINDS.items() if g == 'closed')
 # THE STATUS WORD OF AN UNKNOWN ENTRY NAMES ITS KIND (decided for the project, 5 December 2026); the register's counts
 # and tables keep the stale ones apart from the judged ones (status_group)
@@ -1596,7 +1611,34 @@ def validate_status(b, ids, where):
                                and isinstance(lc['seen'], bool) and ('note' not in lc or _line_ok(lc['note'], 600))):
         errors.append('%s: last_checked is {"at": YYYY-MM-DD[ HH:MM +ZZZZ], "version", "how": %s, "seen": true or '
                       'false, optional one-line "note"}' % (where, ' | '.join(CHECK_HOWS)))
+    errors += validate_hunted(b, ids, where)
     return errors
+
+
+def validate_hunted(b, ids, where):
+    """The stale review's marks: a list, oldest first, one per run, each {at (UTC), version, run (UTC), verdict,
+    proposal {kind, optional target}, decision (null or one of HUNT_DECISIONS)}."""
+    hs = b.get('hunted')
+    if hs is None:
+        return []
+    shape = ('%s: hunted is a list of {"at": YYYY-MM-DDTHH:MMZ, "version", "run": YYYY-MM-DDTHH:MMZ, "verdict": %s, '
+             '"proposal": {"kind": %s, optional "target": a register entry}, "decision": null | %s}, oldest first, one '
+             'per run (written by bug_register.py hunted)' % (where, ' | '.join(HUNT_VERDICTS),
+                                                              ' | '.join(HUNT_PROPOSALS), ' | '.join(HUNT_DECISIONS)))
+    if not isinstance(hs, list) or not hs:
+        return [shape]
+    for h in hs:
+        p = h.get('proposal') if isinstance(h, dict) else None
+        if not (isinstance(h, dict) and set(h) == HUNT_KEYS and isinstance(h['at'], str) and UTC_AT_RE.match(h['at'])
+                and isinstance(h['run'], str) and UTC_AT_RE.match(h['run'])
+                and REPORT_VERSION_RE.match(str(h['version'])) and h['verdict'] in HUNT_VERDICTS
+                and isinstance(p, dict) and not set(p) - {'kind', 'target'} and p.get('kind') in HUNT_PROPOSALS
+                and (p.get('target') is None or p['target'] in ids) and h['decision'] in (None,) + HUNT_DECISIONS):
+            return [shape]
+    runs = [h['run'] for h in hs]
+    if runs != sorted(runs) or len(set(runs)) != len(runs):
+        return [shape]
+    return []
 
 
 # ---------------------------------------------------------------------------------------------------------- the place
@@ -2724,10 +2766,17 @@ def _later_releases(look, rel):
     return list(rel['finals'])
 
 
-def releases_without_look(b, rel=None):
-    """The final releases since the entry's newest look at its fault (all of them when it has none)."""
+def hunts(b):
+    """The stale review's marks as looks for the stale rule: [{at, version, how, seen: None, kind: 'hunted'}]."""
+    return [{'at': h.get('at'), 'version': h.get('version'), 'how': 'the stale review', 'seen': None, 'kind': 'hunted'}
+            for h in b.get('hunted') or [] if isinstance(h, dict)]
+
+
+def releases_without_look(b, rel=None, hunted=True):
+    """The final releases since the entry's newest look at its fault (all of them when it has none). A mark of the stale
+    review counts as a look here (HUNTED_LABEL); hunted=False counts the looks at the fault alone."""
     rel = rel or releases(finals_only=True)
-    ls = looks(b)
+    ls = looks(b) + (hunts(b) if hunted else [])
     return min((_later_releases(x, rel) for x in ls), key=len) if ls else list(rel['finals'])
 
 
@@ -2792,6 +2841,9 @@ def reason_kind(b, rel=None):
     if b.get('reopenings'):
         return 'came-back'
     ls = looks(b)
+    hs = hunts(b)
+    if hs and (not ls or _utc(hs[-1]['at']) > _utc(ls[-1]['at'])):
+        return 'hunted'
     if ls and ls[-1]['seen'] is False:
         return 'reported-not-reproduced'
     return 'seen-in-newest'
@@ -2883,6 +2935,76 @@ def last_checked_text(b):
     return look_text(ls[-1]) if ls else 'Not checked since it was reported'
 
 
+def copy_hunts(bugs, by_id, doc, only=frozenset()):
+    """The hunted command: each mark of the stale review's file (entries.ID.hunted) onto its entry, as one record per
+    run. A run already recorded is kept; only its decision may go from none to one (the maintainer decided later). An
+    entry no longer open is left alone (the register moved on since the review). Returns the counts as one line."""
+    if doc.get('schema') != 'aw-stalemate-public-1':
+        raise SystemExit('hunted: %r is not the stale review\'s file' % doc.get('schema'))
+    n = collections.Counter()
+    for i, r in sorted((doc.get('entries') or {}).items()):
+        m = r.get('hunted')
+        if not m or (only and i not in only):
+            continue
+        b = by_id.get(i)
+        if b is None:
+            raise SystemExit('hunted: %s is no register entry' % i)
+        if b.get('state') != 'open':
+            n['not open now'] += 1
+            continue
+        p = {k: v for k, v in (m.get('proposal') or {}).items() if k in ('kind', 'target') and v}
+        rec = {'at': m['at'], 'version': (m.get('line') or {}).get('version'), 'run': m['run'],
+               'verdict': m['verdict'], 'proposal': p, 'decision': (m.get('decision') or {}).get('status')}
+        hs = b.setdefault('hunted', [])
+        same = [h for h in hs if h.get('run') == rec['run']]
+        if same:
+            if same[0].get('decision') is None and rec['decision']:
+                same[0]['decision'] = rec['decision']
+                n['decision added'] += 1
+            else:
+                n['kept'] += 1
+            continue
+        if hs and hs[-1].get('run', '') > rec['run']:
+            raise SystemExit('hunted: %s has a newer run recorded (%s): marks are kept in order' % (i, hs[-1]['run']))
+        hs.append(rec)
+        n['marked'] += 1
+    return 'hunted: %d marked, %d decisions added, %d already recorded, %d not open now' % (
+        n['marked'], n['decision added'], n['kept'], n['not open now'])
+
+
+def hunt_proposal(h, by_id=None):
+    """A mark's proposal in words: 'check again', 'merge into <entry>'."""
+    p = h.get('proposal') or {}
+    word = HUNT_PROPOSALS.get(p.get('kind'), p.get('kind') or 'none recorded')
+    if '%s' in word:
+        word = word % (_id_ref(p['target'], by_id) if by_id is not None else '`%s`' % p['target']) \
+            if p.get('target') else word.replace(' %s', '')
+    return word
+
+
+HUNT_DECISION_WORDS = {'agreed': 'agreed by the maintainer', 'disagreed': 'not agreed by the maintainer',
+                       'changed': 'changed by the maintainer'}
+
+
+def hunted_text(b, by_id=None, rel=None):
+    """The Stalemate-hunted row: one line per review run, oldest first, with the entry's own status beside the newest:
+    'Stalemate-hunted 24 December 2026 03:20 UTC, in v0.0.76-dev3: proposal check again; agreed by the maintainer;
+    still open'. It says the entry was looked at and what was proposed, never that it was solved."""
+    out = []
+    hs = [h for h in b.get('hunted') or [] if isinstance(h, dict)]
+    for n, h in enumerate(hs):
+        at = str(h.get('at') or '')
+        text = '%s %s UTC, in %s: proposal %s' % (human_date(at[:10]), at[11:16], h.get('version'),
+                                                   hunt_proposal(h, by_id))
+        if h.get('decision'):
+            text += '; ' + HUNT_DECISION_WORDS.get(h['decision'], h['decision'])
+        if n == len(hs) - 1:
+            word = status_text(b, rel)
+            text += '; still open' if b.get('state') == 'open' else '; now %s%s' % (word[:1].lower(), word[1:])
+        out.append(text)
+    return '<br>'.join(out)
+
+
 def _id_ref(i, by_id):
     x = (by_id or {}).get(i)
     return page_link(x) if x else '`%s`' % i
@@ -2955,6 +3077,13 @@ def reason_text(b, by_id=None, rel=None):
         if fix:
             line += ' Its last fix step: %s, %s, %s.' % (fix[-1]['stage'], fix[-1]['where'],
                                                           human_date(str(fix[-1]['when'])[:10]))
+    elif kind == 'hunted':
+        h = (b.get('hunted') or [{}])[-1]
+        line = 'Stalemate-hunted %s, in %s: proposal %s; still open, not checked in play since. The last look at the ' \
+               'fault before it: %s.' % (human_date(str(h.get('at') or '')[:10]), h.get('version'),
+                                         hunt_proposal(h), '%s, %s' % (look_word(last), human_date(_utc(last['at'])[:10])
+                                                                       if _known(last.get('at')) else
+                                                                       'date not recorded') if last else 'none recorded')
     elif kind == 'cannot-reproduce':
         line = 'Cannot be reproduced (judged %s).' % when_in(sr.get('at'), sr.get('version'))
     else:
@@ -3059,6 +3188,8 @@ def facts_table(b, by_id, families, rel=None):
     rows = status_rows(b, by_id, rel)
     if b.get('reopenings'):
         rows.append((REOPENED_LABEL, reopened_text(b)))
+    if b.get('hunted'):
+        rows.append((HUNTED_LABEL, hunted_text(b, by_id, rel)))
     if has_facts(b):
         fam = families.get(b.get('family'))
         dup = b.get('duplicate_of')
@@ -4355,6 +4486,11 @@ def main(argv=None):
     ck.add_argument('--version', required=True); ck.add_argument('--how', required=True, choices=CHECK_HOWS)
     ck.add_argument('--seen', required=True, choices=('yes', 'no'), help='was the fault seen at this check')
     ck.add_argument('--note')
+    ht = sub.add_parser('hunted', help='copy the stale review\'s marks from docs/bugs/stalemate.json onto the entries '
+                                       '(the Stalemate-hunted row; append-only, one record per review run)')
+    ht.add_argument('--from', dest='source', default=str(ROOT / 'docs' / 'bugs' / 'stalemate.json'),
+                    help='the stale review\'s public file (default docs/bugs/stalemate.json)')
+    ht.add_argument('--only', nargs='+', default=[], help='these entries only')
     rg = sub.add_parser('regressions', help='every entry that came back: each reopening with its regression window, '
                                             'and the entry\'s regression guard (or no guard)')
     rg.add_argument('--json', action='store_true', help='print JSON instead of text')
@@ -4853,6 +4989,8 @@ def _run_command(args):
             raise SystemExit('%s was last checked later (%s): last_checked keeps the newest look' % (
                 b['id'], before.get('at')))
         b['last_checked'] = look
+    elif args.cmd == 'hunted':
+        print(copy_hunts(bugs, by_id, json.loads(Path(args.source).read_text(encoding='utf-8')), set(args.only)))
     elif args.cmd == 'backfill-since':
         import shlex
         git = shlex.split(args.git) if args.git else ['git', '-C', str(ROOT)]
@@ -4991,7 +5129,7 @@ def _run_command(args):
                 len(scope), ', '.join(sorted(scope)), len(new))))
         return 0
     if args.cmd in ('add', 'set', 'backfill', 'report', 'reopen', 'render', 'step', 'note', 'link', 'checked',
-                    'backfill-since', 'feature'):
+                    'backfill-since', 'feature', 'hunted'):
         save(bugs, expect=expect)
     changed = 0
     for path, text in new.items():

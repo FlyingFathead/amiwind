@@ -1,0 +1,152 @@
+#% macro 1
+#% what: Two Seyda Neen guards after the player for one crime, one fighting him and one pursuing him, never turn on each other: each guard's fight, pursuit and blows logged for 30 s
+#% title: Guards on one side
+#% feature: crime
+#% register: GUARDS-FIGHT-EACH-OTHER-65
+#% todo: GUARDS-FIGHT-EACH-OTHER-65
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, waypoint, god, give-items, console-equip, set-stats, calm
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -11369.3 -70013.5 257.4 ref 128965 object "imperial guard"
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -11212.6 -71256.5 226.5 ref 128967 object "imperial guard"
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# GUARDS-FIGHT-EACH-OTHER-65: two guards of Seyda Neen who came after the player for a crime struck each other. A
+# guard's pursuit to arrest runs as a follow of the player (aw_ambient.c pursue), and before v0.0.76 the fights' sides
+# read every follow of the player as his follower: once a second the allies' joins (aw_mwhost.c join_fights) made the
+# pursuing guard an enemy of the guard fighting the player. In the original a pursuit sides with no one (OpenMW 0.53
+# aipackage.hpp 41; only a follow and an escort side with their target, aifollow.hpp 61, aiescort.hpp 41).
+# The two guards are the Imperial Guards of cell -2,-9 (Morrowind.esm, Seyda Neen's exterior): reference 128965 at
+# global -11369.3 -70013.5 257.4 (z rotation 225), and reference 128967 at global -11212.6 -71256.5 226.5 (z rotation
+# 180), about 1,250 original units apart, inside the alarm radius (fAlarmRadius 2000) of a crime at the first.
+# 1. The player is put in reach of 128965 (dbg goto ref 128965 tp) and strikes him for 5 s (dbg npcattack, an iron
+#    dagger given and equipped, god mode on so the fight cannot end the run): an assault, so 128965 fights the player
+#    and the guards who saw it pursue to arrest (aw_crime.c: a reported crime's guard witnesses pursue).
+# 2. The crime's report is read (aw_placed crime: each NPC row with ", pursues"). When no guard pursues (128967 did not
+#    see the assault), a bounty of 1000 (iCrimeThreshold) makes the guards who see the player pursue on sight
+#    (aw_crime.c guards_on_sight; 128965 fights and is left out).
+# 3. For 30 s, every 5 s: both guards' fight sheets and AI packages (dbg actorstate REF), the fighters (dbg actorstate
+#    fights), the crime rows (aw_placed crime); with the combat readout on, each blow's line names who strikes whom.
+#    The run FAILS when a guard joins the fight against the other guard (the join's line: "started by it joins a fight
+#    (an ally's, or a guard's against a fighting creature); target Imperial Guard") or a guard's blow lands on the other
+#    ("Combat: Imperial Guard -> Imperial Guard:"), as a line seen during a round's wait: before v0.0.76 the pursuing
+#    guard joined against the fighting one within the first second it saw him.
+# 4. The script host's counts (dbg mwscript status: "Fights joined: N by an ally's side, ..."; 0 by an ally's side
+#    here), then the fights calmed (dbg combat calm) and the bounty cleared (no save is made).
+# A pursuing guard that reaches the player opens the arrest talk, as the original's AiPursue does (aipursue.cpp); the
+# handler logs the screen and the fighters and leaves the talk with its Goodbye, and the log goes on.
+# WHAT A SESSION MUST SHOW: no join line and no blow line between the two guards; 128965 fighting the player (slot
+# line with a sheet), 128967 pursuing (crime row ", pursues", or an arrest talk) or fighting the player, never 128965;
+# "Fights joined: 0 by an ally's side". The place rows are the guards' own; the camera's facing and tilt are the
+# session's position lines at the strike (npcattack aims at 128965).
+on arrest call mechanics/crime/guards_arrest_logged arrest
+echo guards on one side: Seyda Neen, the guards 128965 and 128967, the player strikes 128965, then 30 s of log
+waitfor loaded timeout 300
+assert map seyda
+dbg god on
+dbg combat readout on
+dbg goto ref 128965 tp
+waitfor line "goto: done" timeout 120
+dbg actorstate 128965
+dbg actorstate 128967
+player->additem "iron dagger" 1
+player->equip "iron dagger"
+echo guards on one side step 1: the player strikes the guard 128965 for 5 s: he fights the player
+dbg npcattack 128965 noloot limit 5
+waitfor line "dbg npcattack: at map" timeout 120
+aw_placed crime
+if line ", pursues"
+echo guards on one side step 2: a guard pursues the player from the crime's report
+else
+echo guards on one side step 2: no guard pursues from the report: a bounty of 1000, the guards who see the player pursue
+player->setpccrimelevel 1000
+end
+echo guards on one side step 3: 30 s, every 5 s each guard's fight, package and blows
+sleep 5
+if line "against a fighting creature); target Imperial Guard"
+echo guards on one side: FAILED: a guard joined the fight against the other guard
+assert map a-guard-joined-against-the-other-guard
+end
+if line "Combat: Imperial Guard -> Imperial Guard:"
+echo guards on one side: FAILED: a guard struck the other guard
+assert map a-guard-struck-the-other-guard
+end
+dbg actorstate 128965
+dbg actorstate 128967
+dbg actorstate fights
+aw_placed crime
+sleep 5
+if line "against a fighting creature); target Imperial Guard"
+echo guards on one side: FAILED: a guard joined the fight against the other guard
+assert map a-guard-joined-against-the-other-guard
+end
+if line "Combat: Imperial Guard -> Imperial Guard:"
+echo guards on one side: FAILED: a guard struck the other guard
+assert map a-guard-struck-the-other-guard
+end
+dbg actorstate 128965
+dbg actorstate 128967
+dbg actorstate fights
+aw_placed crime
+sleep 5
+if line "against a fighting creature); target Imperial Guard"
+echo guards on one side: FAILED: a guard joined the fight against the other guard
+assert map a-guard-joined-against-the-other-guard
+end
+if line "Combat: Imperial Guard -> Imperial Guard:"
+echo guards on one side: FAILED: a guard struck the other guard
+assert map a-guard-struck-the-other-guard
+end
+dbg actorstate 128965
+dbg actorstate 128967
+dbg actorstate fights
+aw_placed crime
+sleep 5
+if line "against a fighting creature); target Imperial Guard"
+echo guards on one side: FAILED: a guard joined the fight against the other guard
+assert map a-guard-joined-against-the-other-guard
+end
+if line "Combat: Imperial Guard -> Imperial Guard:"
+echo guards on one side: FAILED: a guard struck the other guard
+assert map a-guard-struck-the-other-guard
+end
+dbg actorstate 128965
+dbg actorstate 128967
+dbg actorstate fights
+aw_placed crime
+sleep 5
+if line "against a fighting creature); target Imperial Guard"
+echo guards on one side: FAILED: a guard joined the fight against the other guard
+assert map a-guard-joined-against-the-other-guard
+end
+if line "Combat: Imperial Guard -> Imperial Guard:"
+echo guards on one side: FAILED: a guard struck the other guard
+assert map a-guard-struck-the-other-guard
+end
+dbg actorstate 128965
+dbg actorstate 128967
+dbg actorstate fights
+aw_placed crime
+sleep 5
+if line "against a fighting creature); target Imperial Guard"
+echo guards on one side: FAILED: a guard joined the fight against the other guard
+assert map a-guard-joined-against-the-other-guard
+end
+if line "Combat: Imperial Guard -> Imperial Guard:"
+echo guards on one side: FAILED: a guard struck the other guard
+assert map a-guard-struck-the-other-guard
+end
+dbg actorstate 128965
+dbg actorstate 128967
+dbg actorstate fights
+aw_placed crime
+echo guards on one side step 4: the script host's counts, then the fights calmed and the bounty cleared
+dbg mwscript status
+dbg combat calm
+player->setpccrimelevel 0
+sleep 2
+dbg combat readout off
+assert health > 0

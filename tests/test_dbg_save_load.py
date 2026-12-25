@@ -70,7 +70,8 @@ class NamedFile(unittest.TestCase):
                  '-Wno-format-truncation', '-Wno-stringop-truncation',
                  '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-I' + str(SRC),
                  str(ROOT / 'tests/aga_save_file_test.c'),
-                 *(str(SRC / n) for n in ('aw_character.c', 'aw_state.c', 'aw_save_codec.c', 'aw_ledger.c', 'aw_jhist.c',
+                 *(str(SRC / n) for n in ('aw_character.c', 'aw_state.c', 'aw_save_codec.c',
+                                          'aw_debuguse.c', 'aw_ledger.c', 'aw_jhist.c',
                                           'aw_region.c', 'aw_format.c', 'aw_world.c', 'aw_mappath.c')),
                  '-lm', '-o', str(binary)], capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stdout + build.stderr)

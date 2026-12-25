@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "aw_combat.h"     /* before aw_fight.h: the weapon rating takes the combat layer's sheets (AW_FightArmRating) */
 #include "aw_fight.h"
 #include "aw_aimpoint.h"   /* the one aim point (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 
@@ -314,6 +315,71 @@ int AW_FightArcStep(aw_fight_line_t *l,const float *fighter,const float *target,
     }
     return l->way;
 }
+/* DBG-NPCLOOT-BODY-NOT-OPENED-76: the body's search (aw_fight.h) */
+static const char *const focus_words[AW_FIGHT_FOCUSES]={"nothing within its reach","the body",
+    "another person or creature","an item, plant or object","a door"};
+const char *AW_FightBodyFocusWord(int focus){return focus>=0 && focus<AW_FIGHT_FOCUSES?focus_words[focus]:"unknown";}
+static const char *const body_words[AW_FIGHT_BODY_PHASES]={"turning to it","walking to it","walking round it",
+    "settling the view on it","the use key","not reached","the use key's focus not on it"};
+const char *AW_FightBodyWord(int phase){return phase>=0 && phase<AW_FIGHT_BODY_PHASES?body_words[phase]:"unknown";}
+/* the walk round the body begins: its way first away from what is in the way */
+static int body_round_begin(aw_fight_body_t *b,const aw_fight_body_view_t *v){
+    memset(&b->round,0,sizeof(b->round));
+    b->round.on=1;b->round.way=v->away<0?-1:1;b->rounds++;
+    return AW_FightArcStep(&b->round,v->fighter,v->body,0,0);   /* its first step: the bearing taken, the way given */
+}
+static int body_round(aw_fight_body_t *b,const aw_fight_body_view_t *v,aw_fight_move_t *m,int way){
+    if(!way){
+        m->forward=m->side=0;
+        return m->phase=v->dist>v->reach?AW_FIGHT_BODY_UNREACHED:AW_FIGHT_BODY_UNAIMED;
+    }
+    m->side=(signed char)way;
+    if(v->dist>v->reach*AW_FIGHT_BODY_ROUND_FAR)m->forward=1;
+    return m->phase=AW_FIGHT_BODY_ROUND;
+}
+int AW_FightBodyStep(aw_fight_body_t *b,const aw_fight_body_view_t *v,aw_fight_move_t *m){
+    float yaw=v->yaw_error<0?-v->yaw_error:v->yaw_error,pitch=v->pitch_error<0?-v->pitch_error:v->pitch_error;
+    float dt=v->dt>0?v->dt:0;int settled=yaw<=AW_FIGHT_BODY_FACE && pitch<=AW_FIGHT_BODY_FACE;
+    memset(m,0,sizeof(*m));
+    if(!b->on){b->on=1;b->best=v->flat;b->stalled=b->aimed=0;}
+    /* the focus on the body: the player stands, the view settles, then the use key (the player's "Search") */
+    if(v->focus==AW_FIGHT_FOCUS_BODY){
+        b->aimed=0;
+        return m->phase=settled?AW_FIGHT_BODY_USE:AW_FIGHT_BODY_SETTLE;
+    }
+    /* the walk round, once begun, until the focus holds the body or its tries are used (a frame turning is not
+     * judged) */
+    if(b->round.on){
+        if(yaw>=AW_FIGHT_FACE_MOVE)return m->phase=AW_FIGHT_BODY_TURN;
+        return body_round(b,v,m,AW_FightArcStep(&b->round,v->fighter,v->body,dt,v->walked));
+    }
+    /* standing over it, the focus elsewhere: a moment for the view to settle and the focus to come, then the walk
+     * round (a view that cannot settle, a body right under the eye, is walked away from the same way) */
+    if(v->flat<=AW_FIGHT_BODY_OVER){
+        b->aimed+=dt;
+        if(b->aimed<AW_FIGHT_BODY_AIM_WAIT)return m->phase=AW_FIGHT_BODY_SETTLE;
+        return body_round(b,v,m,body_round_begin(b,v));
+    }
+    if(yaw>=AW_FIGHT_FACE_MOVE)return m->phase=AW_FIGHT_BODY_TURN;
+    /* the walk in: one that does not close in begins the walk round */
+    if(v->flat<b->best-AW_FIGHT_BODY_GAIN){b->best=v->flat;b->stalled=0;}
+    else if(v->walked)b->stalled+=dt;
+    if(b->stalled<AW_FIGHT_STALL){m->forward=1;return m->phase=AW_FIGHT_BODY_WALK;}
+    return body_round(b,v,m,body_round_begin(b,v));
+}
+int AW_FightRoundWords(char *out,int size,const aw_fight_line_t *l){
+    if(l && l->round)return snprintf(out,(size_t)size,"the walk round it went %s last, turned back %d time%s, %.1f s of play",
+                                     l->way<0?"left":"right",l->turns,l->turns==1?"":"s",l->played);
+    return snprintf(out,(size_t)size,"the walk round it had not started");
+}
+int AW_FightBodyWhyLine(char *out,int size,const aw_fight_body_why_t *w){
+    char round[96];
+    AW_FightRoundWords(round,sizeof(round),w->round);
+    return snprintf(out,(size_t)size,"dbg %s: %s (reference %lu): %s; the player at %s; the aim point (the middle of the "
+                    "body's use box) %ld %ld %ld, %.0f units from the eye (%.0f flat), the use key's reach %.0f; %s",
+                    w->command,w->who,w->reference,w->reason,w->place?w->place:"no place",(long)w->aim[0],
+                    (long)w->aim[1],(long)w->aim[2],w->dist,w->flat,w->reach,round);
+}
 /* the one aim rule (aw_aimpoint_rules.c, AIM-LEVEL-WALK-CENTRE-MASS-74) with what a box tells */
 float AW_FightAimHeight(int creature,float feet,float top,int body_known,float body_middle){
     aw_aimpoint_in_t in;aw_aimpoint_t a;
@@ -390,8 +456,16 @@ int AW_StanceStep(const aw_stance_view_t *v,char *why,int size){
     int now=AW_StanceOf(v->state,v->goal,v->magic,v->weapon),done;
     say(why,size,"");
     if(v->want<AW_STANCE_NONE || v->want>AW_STANCE_MAGIC){say(why,size,"no such stance");return AW_STANCE_FAILED;}
+    /* DBG-FIGHT-FISTS-WEAPON-CARRIED-76: the inventory window's equip refused the weapon to put on: failed at once, with
+     * its reason (never the hands raised as the fists instead) */
+    if(v->refused){
+        if(why && size>0)snprintf(why,(size_t)size,v->chosen?"the best carried weapon, %s, could not be equipped: %s":
+                                  "the weapon taken off before (%s) could not be put back on: %s",
+                                  v->put_on?v->put_on:"?",v->refused);
+        return AW_STANCE_FAILED;
+    }
     /* reached: the hands still in it; the weapon stance with no weapon equipped is the fists (said so), unless the
-     * weapon a fists request took off is carried: it goes back on first */
+     * weapon a fists request took off, or the one a fight chose, is carried: it goes on first */
     done=now==v->want || (v->want==AW_STANCE_WEAPON && now==AW_STANCE_FISTS);
     if(v->want==AW_STANCE_WEAPON && !v->weapon && v->kept)done=0;
     if(done)return AW_STANCE_DONE;
@@ -441,6 +515,47 @@ int AW_StanceArgs(int command,int argc,char **argv,int *want,char *why,int size)
     return -1;
 }
 
+/* ---- the weapon a fight readies (DBG-FIGHT-FISTS-WEAPON-CARRIED-76; aw_fight.h) ---- */
+/* aw_combat_rules.c: the original's rating of a carried weapon (weaponpriority.cpp rateWeapon); declared where it is
+ * used, as aw_combat.c does */
+float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
+                          const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
+                          int beyond,int wet,float condition,float resist);
+float AW_FightArmRating(const aw_combat_settings_t *s,const aw_fighter_t *player,const aw_fight_arm_t *w){
+    aw_item_t it;aw_fighter_t none;int i,d;
+    if(!s || !player || !w || w->weapon<1 || w->weapon>9)return 0;       /* melee weapons only */
+    memset(&it,0,sizeof(it));memset(&none,0,sizeof(none));           /* NONE: no evasion, no resistance */
+    it.kind=AWK_WEAPON;it.type=(unsigned char)(w->weapon-1);it.speed=w->speed;
+    for(i=0;i<6;i++){d=w->damage[i];it.damage[i]=(unsigned char)(d<0?0:d>255?255:d);}
+    return AW_CombatRateWeapon(s,player,&none,&it,-1,0,0,1,1,0,0,w->condition,0);
+}
+int AW_FightArmPick(aw_fight_pick_t *k,float rating){
+    k->carried++;
+    if(!(rating>0))return 0;
+    k->rated++;
+    if(rating>k->best){k->next=k->best;k->best=rating;return 1;}   /* strictly higher: the first of a tie stays */
+    if(rating>k->next){k->next=rating;return 2;}
+    return 0;
+}
+int AW_FightArmLine(char *out,int size,const char *command,const aw_fight_pick_t *k,const char *best,const char *skill,
+                    int value,const char *next){
+    char then[96];
+    if(k->best>0){
+        if(k->next>0)snprintf(then,sizeof(then),"; the next %s at %.1f",next && next[0]?next:"?",k->next);
+        else then[0]=0;
+        snprintf(out,(size_t)size,"dbg %s: weapon: nothing in the right hand; %s, the best of %d weapon%s carried by the "
+                 "original's rating (%.1f, %s %d%s): equipped from the inventory, then readied",command,
+                 best && best[0]?best:"?",k->carried,k->carried==1?"":"s",k->best,skill?skill:"?",value,then);
+        return 1;
+    }
+    if(!k->carried)snprintf(out,(size_t)size,"dbg %s: weapon: nothing in the right hand and no weapon carried: the fists "
+                            "(hand to hand)",command);
+    else snprintf(out,(size_t)size,"dbg %s: weapon: nothing in the right hand; %d weapon%s carried, none rated above 0 "
+                  "by the original's rule (broken, no skill in it, or not for melee): the fists (hand to hand)",command,
+                  k->carried,k->carried==1?"":"s");
+    return 0;
+}
+
 static const char *const end_words[AW_FIGHT_ENDS]={"going","killed","looted","done","not found here","not dead",
     "not reached","fled","player died","stopped at the limit","stopped (off)","left behind: the place changed",
     "the game never got the keys (the console or a window stayed open)","its body did not open",
@@ -448,7 +563,10 @@ static const char *const end_words[AW_FIGHT_ENDS]={"going","killed","looted","do
     "the attack button gave no swing (the reason line above)","the weapon stance did not come (the reason line above)",
     "the crosshair never came onto it (something stays in the way)",
     "the player stayed knocked down or paralysed (the reason line above)",
-    "looted and its body disposed of","its body must stay (Dispose of Corpse refused: the line above)"};
+    "looted and its body disposed of","its body must stay (Dispose of Corpse refused: the line above)",
+    "its body was not reached (the reason line above)",
+    "the use key's focus never came onto its body (the reason line above)",
+    "its best carried weapon could not be equipped (the weapon line above)"};
 const char *AW_FightEndWords(int end){return end>=0 && end<AW_FIGHT_ENDS?end_words[end]:"unknown";}
 int AW_FightEndOk(int end){
     return end==AW_FIGHT_KILLED || end==AW_FIGHT_LOOTED || end==AW_FIGHT_DONE || end==AW_FIGHT_DISPOSED;

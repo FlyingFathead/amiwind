@@ -40,6 +40,7 @@ assert item bk_kagrenac'stools = 1
 assert item misc_goblet_dagoth = 1
 assert item ingred_corprus_weepings_01 = 1
 assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 0
 waitfor dead "dagoth ulen" timeout 30
 dbg quest A2_6_Incarnate
 waitfor line "stage 10 now, active" timeout 10

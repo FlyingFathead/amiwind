@@ -19,6 +19,7 @@
 echo ladder start: from the waypoint save vivec_informants in Caius's house, his orders for the three Vivec informants carried
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 20

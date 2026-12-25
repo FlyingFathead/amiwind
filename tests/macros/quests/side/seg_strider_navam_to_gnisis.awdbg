@@ -1,0 +1,48 @@
+#% macro 1
+#% what: Ald-ruhn's silt strider to Gnisis: the caravaner Navam Veran's Travel row, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-legion
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-TRAVEL-SERVICE-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map vf0133 exterior base cell "-11,10" region "West Gash Region" local -191.6 859.6 281.1 global -86782.4 89454.4 1124.3 object "the ride's arrival at Gnisis"
+#% expect: map vf0133; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74, the way west to Aidanat Camp as the player takes it: the silt striders, never a
+# teleport. The walk to the caravaner Navam Veran (reference 8161, class Caravaner, at -17654.6 54770.1 2774.7 of cell
+# -3,6, map vf0801) is the calling entry's own leg. Stage stridergnisis, a service step: the gold read
+# (player->getitemcount gold_001), his Travel row clicked in the conversation (dbg autodialogue guided service:travel),
+# the menu's own row to Gnisis ridden by its keys (dbg travel ride gnisis: his travel record DODT -86782.4 89454.4
+# 1124.3, Gnisis, cell -11,10, on the open world's map vf0133, the first of that cell's four rows in the v0.0.76-dev2
+# image's world directory: 19 gold from his own place before the barter, 4 hours), the fare taken, the clock moved by
+# the hours, the fade and the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75). The
+# arrival's local place and the player's facing and tilt are the run's own lines (dbg screenshot, the done lines).
+echo ladder stridergnisis: Navam Veran's silt strider to Gnisis by his Travel service, the gold read before and after the ride
+waitfor alive "navam veran" timeout 30
+assert map vf0801
+player->getitemcount gold_001
+dbg interact ref 8161 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride gnisis
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf0133 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

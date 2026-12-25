@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Acrobatics trained at the Manor District's arrival by the player's own jump key, a try at a time, its attackers fought as they come, until dbg levelup reads a level-up due (WORD names the stage)
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 53.6 22.5 253.1 facing 90 tilt 0 object "the arrival by the Bazaar Sewers' door"
+#% expect: in-play
+#% budget: 8500
+#% last-pass: unrecorded
+#% args: WORD
+#% end
+# STORYLINE-SMOKE-STACK-73 (v0.0.76): the played levelling block's jump loop, quests/main/seg_jump_level's loop at
+# the save db_hideout's spot in Old Mournhold: Manor District (Tribunal.esm, its CELL flags 0x3: sleeping is legal
+# there). A level comes from ten raises of major or minor skills (iLevelupTotal 10); Acrobatics is a minor skill of
+# a Nord Barbarian (Morrowind.esm CLAS barbarian, not of its combat specialization) and each jump is one use, 0.15
+# (SKIL Acrobatics), so a point at V takes (V + 1) / 0.15 jumps: from 15 to 95, the eight levels of this block, about
+# 29600 jumps, some eight hours at a jump a second; the last level, 85 to 95, about 6000. A try holds the key eighty
+# seconds, so the cap of 99 tries is about 2.3 hours a level. The district holds eleven Dark Brotherhood assassins of the levelled list
+# db_assassins (references 24553 to 24562 and 24792; a level-1 one at level 1, stronger from level 5): before each
+# try one in sight is fought with the player's own attacks (dbg fightallhostiles once), a real fight whose Axe and
+# armour raises count toward the level as the game counts them. Nothing is given, spawned, set or teleported.
+echo ladder jump$1: Acrobatics trained by the player's own jump key held in place at the Manor District's arrival, its attackers fought as they come, until dbg levelup reads a level-up due
+dbg levelup
+waitfor line "level progress " timeout 10
+dbg jump
+waitfor line "Jump rules: " timeout 10
+until line "(level-up due: rest)" tries 99
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
++jump
+sleep 80
+-jump
+sleep 2
+dbg levelup
+end
+dbg jump
+waitfor line "Jump rules: " timeout 10
+assert health > 0

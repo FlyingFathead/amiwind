@@ -7,6 +7,7 @@
  * inventory's Equip), it lights the carried torch (aw_torch.c), as a torch does in Morrowind.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_inventory.h"
 #include "aw_msgbox.h"
 #include "aw_textdef.h"
@@ -77,6 +78,7 @@ void AW_DebugTorchGive(void)
     if(!AW_InventoryRead(AW_DEBUG_TORCH_ID,&item) || !(item.flags&AW_INV_LIGHT)){
         Con_Printf("Debug torch (test only) unavailable in this image's item catalogue.\n");return;
     }
+    AW_DebugUse(AW_DEBUG_USE_ITEMS);   /* SAVE-ANCESTRY-75: the debug-use mark */
     AW_TX_CAUSE(("dbg torch: the debug torch (test only)"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
     if(!AW_ItemAdd(&aw_state,AW_DEBUG_TORCH_ID,1)){AW_TX_CAUSE_END();Con_Printf("No room for the debug torch.\n");return;}
     AW_TX_CAUSE_END();

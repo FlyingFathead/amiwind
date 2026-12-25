@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.44-dev1 at 2026-10-19 15:12 +0300: maintainer: cannot move forward up Red Mountain, cell 2,7 (global 20773 60884 11506), terrain likely too steep for the walk limit
 - Reported with v0.0.44-dev1 at 2026-10-19 15:13 +0300: maintainer: second spot nearby, cell 2,7 (global 21067 60839 11315), facing north up a slope the original lets you walk; no target within 2048 units, so terrain itself
 - Reported with v0.0.75 at 2026-12-22 21:19 +0200: Seen again on v0.0.75 at Ghostgate (Ashlands, map vf1184, cell 2,4): the player is held in the ground; global 23034 37761 2075, local 638 224 518, facing S 192, pitch 74; the pick names the map's world model, no object.
+- Reported with v0.0.76-dev4 at 2026-12-24 11:34 +0200: Seen in today's source (v0.0.76-dev4 line), read from the collision at the 22 December spot below Ghostgate (map vf1184, exterior cell 2,4, global 23034 37761 2075, facing south 192, tilt 74): the player's box rests between two placed rocks on three surfaces too steep to stand on, so it can neither stand, slide nor jump, and its lower half lies inside the drawn shape of the larger rock, whose collision there lies inside its drawn surface. The older Red Mountain and Ashlands spots match the original's own steep slopes; the Vivec dock spots are not reproduced by today's collision.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 12 October 2026, in v0.0.38-dev2 |
-| Last checked | 22 December 2026 19:19 UTC, in v0.0.75, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Last checked | 24 December 2026 09:34 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Ashlands cell 7,14; global 61461,120073,2158; HUD heading 187, pitch 50; dev2 screenshot. |
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-19 15:12 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: cannot move forward up Red Mountain, cell 2,7 (global 20773 60884 11506), terrain likely too steep for the walk limit |
 | 2026-10-19 15:13 +0300 | v0.0.44-dev1 | seen again | - | - | - | - | - | maintainer: second spot nearby, cell 2,7 (global 21067 60839 11315), facing north up a slope the original lets you walk; no target within 2048 units, so terrain itself |
 | 2026-12-22 21:19 +0200 | v0.0.75 | seen again | v0.0.75 | `vf1184` (exterior, the base game; map file `maps/vf1184.chim`) | global 23034 37761 2075; local 638 224 518; facing S 192, tilt P:74; cell 2,4; Ashlands Region (Ghostgate); from a picture's debug HUD | worldspawn (unnamed); entity entity 0 (collision pick, class worldspawn); model `maps/vf1184.chim` | maintainer | Seen again on v0.0.75 at Ghostgate (Ashlands, map vf1184, cell 2,4): the player is held in the ground; global 23034 37761 2075, local 638 224 518, facing S 192, pitch 74; the pick names the map's world model, no object. |
+| 2026-12-24 11:34 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen in today's source (v0.0.76-dev4 line), read from the collision at the 22 December spot below Ghostgate (map vf1184, exterior cell 2,4, global 23034 37761 2075, facing south 192, tilt 74): the player's box rests between two placed ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -60,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-19 15:12 +0300: seen again in v0.0.44-dev1: maintainer: cannot move forward up Red Mountain, cell 2,7 (global 20773 60884 11506), terrain likely too steep for the walk limit
 - 2026-10-19 15:13 +0300: seen again in v0.0.44-dev1: maintainer: second spot nearby, cell 2,7 (global 21067 60839 11315), facing north up a slope the original lets you walk; no target within 2048 units, so terrain itself
 - 2026-12-22 21:19 +0200: seen again in v0.0.75: Seen again on v0.0.75 at Ghostgate (Ashlands, map vf1184, cell 2,4): the player is held in the ground; global 23034 37761 2075, local 638 224 518, facing S 192, pitch 74; the pick names the map's world model, no object.
+- 2026-12-24 11:34 +0200: seen again in v0.0.76-dev4: Seen in today's source (v0.0.76-dev4 line), read from the collision at the 22 December spot below Ghostgate (map vf1184, exterior cell 2,4, global 23034 37761 2075, facing south 192, tilt 74): the player's box rests between two placed ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -68,7 +71,7 @@ _Last updated with AmiWind v0.0.45 (19 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
@@ -218,6 +221,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water

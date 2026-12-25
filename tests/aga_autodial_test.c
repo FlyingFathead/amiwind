@@ -12,7 +12,16 @@
  * (DBG-TRAVEL-SERVICE-75: Travel chosen and the conversation closed, a Service Refusal, another service or none chosen,
  * a service the speaker does not offer, a service row scrolled to); a persuasion (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the
  * Persuasion entry, the action's row try after try with a fixed seed's rolls, the goal, the try limit, a greyed bribe, a
- * speaker who attacks, Back, two in a row, a wrong row or none, the window's own words). Runs in milliseconds. */
+ * speaker who attacks, Back, two in a row, a wrong row or none, the window's own words); a row of the Training, Spells
+ * or Repair page (AUTODIAL-NO-SERVICE-ROW-STEP-76: picked by its name, the window's own hover naming it before the
+ * press, trained, bought or mended with the gold, skill and hours before and after, the page's Back, the page reached
+ * from the topics, a row scrolled to, a refusal, a greyed row, a row not offered, no such page, a hover naming another
+ * row or none, another row picked or none, a price not the row's; a training whose skill does not go one up, whose hours
+ * are not the original's two, or whose clock was not running, each a WRONG OUTCOME; a spell bought whose price the
+ * speaker's trading gold did not get, that the player knew before or does not know after, and a piece mended whose
+ * price the speaker did not get, that was at its maximum before, is short of it or past it after, or is gone, each a
+ * WRONG OUTCOME with the numbers and the id, and either one the window did not read not measured). Runs in
+ * milliseconds. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,6 +42,18 @@ static struct {
     /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a person's Persuasion page (persuader below) */
     int person,page,disposition,hostile_at,their_known;long gold,their;unsigned seed;unsigned long persuaded;
     aw_ad_persuasion_t last;const char *labels[AW_AD_PERSUADE_ROWS];
+    /* AUTODIAL-NO-SERVICE-ROW-STEP-76: a Training, Spells or Repair page (trainer below) */
+    int rowpage,rowfrom,rows_n,rows_top,rows_drawn,skill,hover_lie,refuse_row,overcharge;float hours;
+    /* a window whose training goes wrong (lie 1): the skill RAISE and the hours RESTED in place of the original's 1 and
+     * 2; no_clock: the game's clock not running before it (AW_LedgerGameHours 0, then started at 9:00 by the rest) */
+    int lie,raise,no_clock;float rested;
+    unsigned long picked;aw_ad_pick_t pick;const char *row_name[8];int row_price[8];char row_label[9][40];
+    /* the spell's and the piece's verdict: the speaker's trading gold (pool; pool_short: a window that keeps that much
+     * of the price from it); a spell the player knew before (known_already) or does not know after (spell_lost); a piece
+     * at its maximum before (full_before), mended short of it by mend_short, or gone after (piece_gone); unread: no run
+     * on, so the window read none of it (-1 and "", aw_dialwin.c pick_begin) */
+    long pool;int pool_short,known_already,spell_lost,full_before,mend_short,piece_gone,unread;
+    const char *row_thing[8];int row_cond[8],row_max[8],row_slot[8];
     int n;fake_t t[16];
     int acts[64],nacts;
 } w;
@@ -147,6 +168,103 @@ static void fake_persuade(int k){
     w.persuaded++;w.asked++;w.mark++;   /* its answer ("Admire Success") is asked as the window's answer_of does */
     if(m->hostile)w.open=0;else persuasion_list();
 }
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76: a trainer's or a merchant's page as aw_dialwin.c draws it (mode 2 Training, 3
+ * Spells, 6 Repair): its rows "NAME - PRICEgp" (kind "row"; a row whose price is more than the player's gold greyed),
+ * then Back; a long page draws four rows from rows_top, with the list's bar. A click on a row picks it as train,
+ * buy_spell and mend do (AW_DialPicked): the price paid, a trained skill one up and two hours passed and the
+ * conversation ended, a spell bought or a piece mended gone from the page; Back to the topics. The topics page offers
+ * Training (rowfrom: the page it opens). */
+static void page_rows(void){
+    int i,shown=0;fake_t *t;
+    w.n=0;
+    if(w.rowpage){
+        if(w.rows_drawn && w.rows_top>w.rows_n+1-w.rows_drawn)w.rows_top=w.rows_n+1-w.rows_drawn;
+        if(w.rows_top<0)w.rows_top=0;
+        for(i=0;i<w.rows_n;i++)sprintf(w.row_label[i],"%s - %dgp",w.row_name[i],w.row_price[i]);
+        if(w.rows_drawn && w.rows_n+1>w.rows_drawn){
+            t=&w.t[w.n++];t->idk="bar";t->name="list";t->label="";t->rect[0]=302;t->rect[1]=53;t->rect[2]=5;
+            t->rect[3]=8*w.rows_drawn;t->on=1;t->entry=-1;
+        }
+        for(i=w.rows_top;i<=w.rows_n && (!w.rows_drawn || shown<w.rows_drawn);i++,shown++){
+            t=&w.t[w.n++];t->idk="row";t->entry=-1;
+            if(i<w.rows_n){t->name=t->label=w.row_label[i];t->on=w.gold>=w.row_price[i];}
+            else{t->name=t->label="Back";t->on=1;}
+            t->rect[0]=202;t->rect[1]=53+8*shown;t->rect[2]=w.rows_drawn?96:104;t->rect[3]=8;
+        }
+    }else{service("Training",0);topic("Background",2,20001);}
+    t=&w.t[w.n++];t->idk="button";t->name="goodbye";t->label="Goodbye";t->rect[0]=202;t->rect[1]=179;
+    t->rect[2]=104;t->rect[3]=8;t->on=1;t->entry=-1;
+}
+static void trainer(int page,long gold,int long_list){
+    static const char *const training[3]={"Axe","Blunt Weapon","Long Blade"},
+                      *const spells[6]={"Bound Dagger","Fireball","Frostbite","Heal Companion","Hearth Heal","Shield"},
+                      *const repairs[2]={"Iron War Axe","Chitin Cuirass"},
+                      *const spell_ids[6]={"bound dagger","fireball","frostbite","heal companion","hearth heal","shield"},
+                      *const repair_ids[2]={"iron war axe","chitin cuirass"};
+    static const int training_gp[3]={300,450,200},spells_gp[6]={20,80,35,45,25,30},repairs_gp[2]={12,40},few[3]={1,3,5},
+                     repairs_now[2]={450,120},repairs_max[2]={900,300},repairs_slot[2]={16,-1};
+    int i;
+    memset(&w,0,sizeof(w));
+    w.open=w.input=1;w.px=160;w.py=100;w.mark=7;w.asked_entry=-1;w.served_entry=-1;
+    w.rowpage=page;w.gold=gold;w.skill=30;w.hours=100.0f;w.pool=1000;
+    for(i=0;i<3 && page==AW_AD_PAGE_TRAINING;i++){w.row_name[i]=training[i];w.row_price[i]=training_gp[i];w.rows_n++;}
+    for(i=0;i<(long_list?6:3) && page==AW_AD_PAGE_SPELLS;i++){   /* three, or six of which four are drawn */
+        int k=long_list?i:few[i];
+        w.row_name[i]=spells[k];w.row_price[i]=spells_gp[k];w.row_thing[i]=spell_ids[k];w.rows_n++;
+    }
+    if(long_list)w.rows_drawn=4;
+    for(i=0;i<2 && page==AW_AD_PAGE_REPAIR;i++){   /* the axe worn in the right hand's slot, the cuirass carried */
+        w.row_name[i]=repairs[i];w.row_price[i]=repairs_gp[i];w.row_thing[i]=repair_ids[i];w.row_cond[i]=repairs_now[i];
+        w.row_max[i]=repairs_max[i];w.row_slot[i]=repairs_slot[i];w.rows_n++;
+    }
+    page_rows();
+}
+static void fake_pick(int k){   /* aw_dialwin.c train, buy_spell, mend, and the page's Back (AW_DialPicked) */
+    aw_ad_pick_t *p=&w.pick;int j,page=w.rowpage,thing=0;
+    memset(p,0,sizeof(*p));w.picked++;
+    p->page=page;p->skill_before=p->skill_after=-1;p->gold_before=w.gold;p->hours_before=w.hours;
+    /* pick_begin: the verdict's fields not read (-1, ""), then read while a run is on */
+    p->pool_before=p->pool_after=-1;p->known_before=p->known_after=p->slot=-1;
+    p->condition_before=p->condition_after=p->condition_max=-1;
+    if(!w.unread)p->pool_before=w.pool;
+    if(k>=w.rows_n){strcpy(p->label,"Back");p->back=p->done=1;w.rowpage=0;}
+    else{
+        strcpy(p->label,w.row_label[k]);p->price=w.row_price[k];
+        if(page==AW_AD_PAGE_TRAINING)p->skill_before=p->skill_after=w.skill;
+        thing=!w.unread && (page==AW_AD_PAGE_SPELLS || page==AW_AD_PAGE_REPAIR);
+        if(thing){   /* pick_spell, pick_piece: before the sale or the mend */
+            strcpy(p->thing,w.row_thing[k]);
+            if(page==AW_AD_PAGE_SPELLS)p->known_before=(signed char)(w.known_already!=0);
+            else{
+                p->slot=(signed char)w.row_slot[k];p->condition_max=w.row_max[k];
+                p->condition_before=w.full_before?w.row_max[k]:w.row_cond[k];
+            }
+        }
+        if(w.refuse_row)strcpy(p->why,"the trainer knows it no better than the player");
+        else{
+            p->done=1;w.gold-=w.row_price[k]+w.overcharge;w.pool+=w.row_price[k]-w.pool_short;
+            if(thing && page==AW_AD_PAGE_SPELLS)p->known_after=(signed char)!w.spell_lost;
+            if(thing && page==AW_AD_PAGE_REPAIR)p->condition_after=w.piece_gone?-1:w.row_max[k]-w.mend_short;
+            if(page==AW_AD_PAGE_TRAINING){
+                if(w.no_clock){w.hours=0.0f;p->hours_before=0.0f;}
+                w.skill+=w.lie?w.raise:1;p->skill_after=w.skill;
+                w.hours=(w.no_clock?9.0f:w.hours)+(w.lie?w.rested:2.0f);
+            }
+            else{
+                for(j=k;j+1<w.rows_n;j++){
+                    w.row_name[j]=w.row_name[j+1];w.row_price[j]=w.row_price[j+1];w.row_thing[j]=w.row_thing[j+1];
+                    w.row_cond[j]=w.row_cond[j+1];w.row_max[j]=w.row_max[j+1];w.row_slot[j]=w.row_slot[j+1];
+                }
+                w.rows_n--;
+            }
+        }
+    }
+    p->gold_after=w.gold;p->hours_after=w.hours;
+    if(!w.unread)p->pool_after=w.pool;   /* pick_end */
+    w.mark++;
+    if(p->done && !p->back && page==AW_AD_PAGE_TRAINING)w.open=0;   /* a training ends the conversation (leave_after) */
+    else page_rows();
+}
 static int inside(const fake_t *t,int x,int y){return x>=t->rect[0] && x<t->rect[0]+t->rect[2] && y>=t->rect[1] && y<t->rect[1]+t->rect[3];}
 static void draw(void){   /* the window's part of the report, as AW_DialScreen gives it */
     int i;
@@ -167,6 +285,15 @@ static void press(void){
     if(w.swap && i+1<w.n)i++;            /* a hit-test that picks the row below */
     t=&w.t[i];
     if(!t->on)return;
+    if(!strcmp(t->idk,"bar") && w.rowpage){   /* AUTODIAL-NO-SERVICE-ROW-STEP-76: a long page's bar, a line a click */
+        int y=w.py-t->rect[1],top=w.rows_top;
+        if(y<4)top--;
+        else if(y>=t->rect[3]-4)top++;
+        if(top>w.rows_n+1-w.rows_drawn)top=w.rows_n+1-w.rows_drawn;
+        if(top<0)top=0;
+        if(top!=w.rows_top){w.rows_top=top;w.mark++;page_rows();}
+        return;
+    }
     if(!strcmp(t->idk,"bar")){   /* an arrow end scrolls a line, clamped at the list's ends (aw_dial_links.c AW_DialBarClick) */
         int y=w.py-t->rect[1],top=w.list_top;
         if(y<4)top--;
@@ -178,6 +305,12 @@ static void press(void){
         return;
     }
     if(!strcmp(t->idk,"button")){w.open=0;return;}
+    if(!strcmp(t->idk,"row") && w.rowpage){   /* AUTODIAL-NO-SERVICE-ROW-STEP-76: a row picked, or Back */
+        int k;
+        for(k=0;k<w.rows_n && strcmp(t->label,w.row_label[k]);k++){}
+        fake_pick(k);
+        return;
+    }
     if(!strcmp(t->idk,"row")){   /* the Persuasion page: an action, or Back to the topics */
         int k;
         for(k=0;k<=AW_AD_PERSUADE_BACK && strcmp(t->name,plabel(k));k++){}
@@ -187,6 +320,7 @@ static void press(void){
     }
     if(!strcmp(t->idk,"service")){   /* aw_dialwin.c ask: the service chosen (AW_DialServed); Travel closes the window */
         w.served++;strcpy(w.served_name,t->label);w.served_refused=w.refuse;w.served_entry=w.refuse?60001:-1;
+        if(w.rowfrom && !w.refuse && !strcmp(t->name,"Training")){w.rowpage=w.rowfrom;w.mark++;page_rows();return;}
         if(w.person && !strcmp(t->name,plabel(AW_AD_PERSUADE_ENTRY))){w.page=1;w.mark++;persuasion_list();return;}
         if(w.refuse || strcmp(t->name,"Travel"))w.mark++;   /* the refusal's answer, or the service's page */
         else w.open=0;
@@ -203,6 +337,24 @@ static void press(void){
         w.choices_after=0;
     }
 }
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76: the list row lit under the pointer as the window's hover_find finds it
+ * (AW_DialHoverRow): its index in the list (a long page's from rows_top) and its label; -1 none. hover_lie 1: a window
+ * whose hover names the row below the pointer; 2: one whose hover names none */
+static void hover_row(aw_ad_seen_t *s){
+    int i,lr=w.rowpage?w.rows_top:0;
+    s->hover_row=-1;s->hover_label[0]=0;
+    if(!w.open || w.no_hover || w.hover_lie==2)return;
+    for(i=0;i<w.n;i++){
+        const fake_t *t=&w.t[i];
+        if(strcmp(t->idk,"topic") && strcmp(t->idk,"service") && strcmp(t->idk,"row"))continue;
+        if(inside(t,w.px,w.py)){
+            if(w.hover_lie==1 && i+1<w.n){t=&w.t[i+1];lr++;}
+            s->hover_row=lr;strcpy(s->hover_label,t->label);
+            return;
+        }
+        lr++;
+    }
+}
 /* one frame: the report, the run's frame, then what it asked for */
 static int frame(aw_ad_run_t *r){
     aw_ad_seen_t s;aw_ad_act_t a;char out[AW_AD_OUT];int on;
@@ -214,6 +366,8 @@ static int frame(aw_ad_run_t *r){
     s.served=w.served;s.served_refused=w.served_refused;s.served_entry=w.served_entry;strcpy(s.served_name,w.served_name);
     s.disposition=w.open && w.person?w.disposition:-1;s.gold=w.gold;s.persuaded=w.persuaded;s.persuasion=w.last;
     {int i;for(i=0;i<AW_AD_PERSUADE_ROWS;i++)s.persuade_label[i]=w.labels[i];}
+    s.page=!w.open?AW_AD_PAGE_OTHER:w.rowpage?w.rowpage:w.page?AW_AD_PAGE_PERSUASION:AW_AD_PAGE_TOPICS;
+    hover_row(&s);s.picked=w.picked;s.pick=w.pick;
     on=AW_AdFrame(r,&s,&a,out,sizeof(out));
     assert(strlen(log_text)+strlen(out)<sizeof(log_text));
     strcat(log_text,out);
@@ -276,7 +430,8 @@ static void words(void){
     assert(AW_AdStep("service:Travel",&s,why,sizeof(why)) && !strcmp(s.id,"service:travel") && s.entry==-1);
     assert(AW_AdStep("service:Companion_Share",&s,why,sizeof(why)) && !strcmp(s.id,"service:companion share"));
     assert(refused("guided service:travel=5","a service has no answer to check"));
-    assert(refused("guided service:","expected topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION or goodbye"));
+    assert(refused("guided service:","expected topic:NAME, link:NAME, choice:N, service:NAME, row:NAME, persuade:ACTION or "
+                   "goodbye"));
     assert(refused("guided choice:x","a Choice row is a number"));
     assert(refused("guided choice:0","a Choice row is a number"));
     assert(refused("guided ring=abc","must be a number"));
@@ -654,6 +809,218 @@ static void persuasion(aw_ad_run_t *r){
     assert(has("try 1/1: Bewundern: failure, disposition 40 to 39\n") && has("persuade:admire (row:zurueck): release\n"));
 }
 
+static void rows(aw_ad_run_t *r){
+    /* AUTODIAL-NO-SERVICE-ROW-STEP-76: a row of the Training, Spells or Repair page by its name (up to v0.0.76-dev3
+     * refused: "expected topic:NAME, ...") */
+    aw_ad_step_t s;char why[160],out[AW_AD_OUT];
+    assert(AW_AdStep("row:Long_Blade",&s,why,sizeof(why)) && !strcmp(s.id,"row:long blade") && s.row==1 && s.entry==-1);
+    assert(AW_AdStep("row:Axe",&s,why,sizeof(why)) && !strcmp(s.id,"row:axe") && s.row==1 && !s.persuade);
+    assert(AW_AdStep("service:Training",&s,why,sizeof(why)) && !s.row);
+    assert(refused("guided row:axe=5","row:axe=5: a row has no answer to check"));
+    assert(refused("guided row:","expected topic:NAME, link:NAME, choice:N, service:NAME, row:NAME, persuade:ACTION or goodbye"));
+
+    /* a training: the row found by its name, the window's own hover naming it before the press, the window's training
+     * (the price paid, the skill one up, two hours) checked; the conversation ends after it, as the original's */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);
+    assert(run_words(r,"guided row:axe")==AW_AD_OK);
+    assert(w.nacts==3 && w.picked==1 && w.gold==700 && w.skill==31 && !w.open);
+    assert(has("Autodialogue: guided, 1 step: row:axe\n"));
+    assert(has("Autodialogue step 1/1 row:axe: \"Axe - 300gp\" at 202 53 104 8, generation 1: pointer 160 100 to 254 57\n"));
+    assert(has("Autodialogue step 1/1 row:axe: lit under the pointer at 254 57 (Dial hover: list row 0 Axe - 300gp), "
+               "generation 1: press\n"));
+    assert(has("Autodialogue step 1/1 row:axe: release\n"));
+    assert(has("Autodialogue step 1/1 row:axe: OK: trained \"Axe - 300gp\": skill 30 to 31, gold 1000 to 700 (300 paid), "
+               "2.0 hours passed, the conversation closed, generation 2\n"));
+    assert(has("Autodialogue: done: OK (1 step, Fargoth)\n"));
+    AW_AdReport(r,out,sizeof(out));
+    assert(strstr(out,"Autodialogue report 1 row:axe: OK at 254 57: row \"Axe - 300gp\"\n"));
+    /* from the topics: the Training row, then the skill's row on the page it opens */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.rowfrom=w.rowpage;w.rowpage=0;page_rows();
+    assert(run_words(r,"guided service:training row:long_blade")==AW_AD_OK && w.served==1 && w.gold==800 && !w.open);
+    assert(has("Autodialogue step 1/2 service:training: OK: service \"Training\" chosen, the conversation still open, "
+               "generation 2\n"));
+    assert(has("Autodialogue step 2/2 row:long blade: \"Long Blade - 200gp\" at 202 69 104 8, generation 2: pointer 254 57 to "
+               "254 73\n"));
+    assert(has("(Dial hover: list row 2 Long Blade - 200gp), generation 2: press\n"));
+    assert(has("Autodialogue step 2/2 row:long blade: OK: trained \"Long Blade - 200gp\": skill 30 to 31, gold 1000 to 800 "
+               "(200 paid), 2.0 hours passed, the conversation closed, generation 3\n"));
+    /* a spell bought, the page left by its Back: the conversation goes on */
+    trainer(AW_AD_PAGE_SPELLS,500,0);
+    assert(run_words(r,"guided row:shield row:back")==AW_AD_OK && w.gold==470 && w.pool==1030 && w.open && !w.rowpage &&
+           w.picked==2);
+    assert(has("Autodialogue step 1/2 row:shield: OK: bought \"Shield - 30gp\": the spell shield, the player's after it, gold "
+               "500 to 470 (30 paid), the speaker's gold 1000 to 1030, the conversation still open, generation 2\n"));
+    assert(has("Autodialogue step 2/2 row:back: OK: \"Back\": the Spells page left, the conversation still open, "
+               "generation 3\n"));
+    /* a repair: the worn axe (its own slot) and the carried cuirass (the kind's plain copies), each to its maximum */
+    trainer(AW_AD_PAGE_REPAIR,100,0);
+    assert(run_words(r,"guided row:Iron_War_Axe")==AW_AD_OK && w.gold==88 && w.pool==1012 && w.open && w.rows_n==1);
+    assert(has("Autodialogue step 1/1 row:iron war axe: OK: mended \"Iron War Axe - 12gp\": iron war axe (worn in slot 16), "
+               "condition 450 to 900 of 900, gold 100 to 88 (12 paid), the speaker's gold 1000 to 1012, the conversation still "
+               "open, generation 2\n"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);
+    assert(run_words(r,"guided row:chitin_cuirass")==AW_AD_OK && w.gold==60 && w.pool==1040);
+    assert(has("OK: mended \"Chitin Cuirass - 40gp\": chitin cuirass (the kind's plain copies), condition 120 to 300 of 300, "
+               "gold 100 to 60 (40 paid), the speaker's gold 1000 to 1040"));
+    /* a row below the rows drawn: the page's bar clicked, a line a click, as for a topic row */
+    trainer(AW_AD_PAGE_SPELLS,500,1);
+    assert(run_words(r,"guided row:shield")==AW_AD_OK && w.gold==470 && w.rows_top==2);
+    assert(has("Autodialogue step 1/1 row:shield: not among the page's rows drawn: the list scrolled down by bar:list, a line "
+               "a click\n"));
+    assert(has("Autodialogue step 1/1 row:shield: drawn after 2 clicks on bar:list\n"));
+    assert(has("Autodialogue step 1/1 row:shield: \"Shield - 30gp\" at 202 77 96 8, generation 3: pointer 304 83 to 250 81\n"));
+    assert(has("Autodialogue step 1/1 row:shield: lit under the pointer at 250 81 (Dial hover: list row 5 Shield - 30gp), "
+               "generation 3: press\n"));
+
+    /* the window refuses it: WRONG OUTCOME with its reason, nothing paid */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.refuse_row=1;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME && w.gold==1000 && w.skill==30 && w.open);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe refused by the Training page: the trainer "
+               "knows it no better than the player, gold 1000 to 1000 (generation 2, pointer 254 57)\n"));
+    /* a price paid that is not the row's: WRONG OUTCOME */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.overcharge=5;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME && w.gold==695);
+    assert(has("WRONG OUTCOME: row:axe: 305 gold paid, the row's price is 300 (gold 1000 to 695)"));
+    /* a training the window records as done must be the original's (trainingwindow.cpp 194, 222-223): the base skill
+     * exactly one up and two hours passed (up to v0.0.76-dev4 the lines printed both and the step passed whatever they
+     * were); each other outcome is WRONG OUTCOME with its numbers */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=0;w.rested=2.0f;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME && w.gold==700 && w.skill==30 && !w.open);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe trained, the skill 30 to 30: the original "
+               "raises it by one (gold 1000 to 700) (generation 2, pointer 254 57)\n"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=2;w.rested=2.0f;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME && w.skill==32);
+    assert(has("WRONG OUTCOME: row:axe trained, the skill 30 to 32: the original raises it by one (gold 1000 to 700)"));
+    /* the hours: none passed (TRAINING-TRAVEL-HOURS-NO-REST-75 as it was before v0.0.75-dev3: only the clock, or not
+     * even that), one, and either side of the 0.01 allowed around two */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=1;w.rested=0.0f;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME && w.skill==31 && w.gold==700);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe trained, 0.00 hours passed: the original "
+               "passes 2 (hours 100.00 to 100.00) (generation 2, pointer 254 57)\n"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=1;w.rested=1.0f;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME);
+    assert(has("WRONG OUTCOME: row:axe trained, 1.00 hours passed: the original passes 2 (hours 100.00 to 101.00)"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=1;w.rested=2.02f;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME);
+    assert(has("WRONG OUTCOME: row:axe trained, 2.02 hours passed: the original passes 2 (hours 100.00 to 102.02)"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=1;w.rested=1.98f;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME);
+    assert(has("WRONG OUTCOME: row:axe trained, 1.98 hours passed: the original passes 2 (hours 100.00 to 101.98)"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=1;w.rested=2.005f;
+    assert(run_words(r,"guided row:axe")==AW_AD_OK);
+    assert(has("OK: trained \"Axe - 300gp\": skill 30 to 31, gold 1000 to 700 (300 paid), 2.0 hours passed"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.lie=1;w.raise=1;w.rested=1.995f;
+    assert(run_words(r,"guided row:axe")==AW_AD_OK);
+    /* the game's clock not running before the training: its hours are not measured, never a pass */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.no_clock=1;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_OUTCOME && w.skill==31 && w.gold==700);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:axe: WRONG OUTCOME: row:axe trained, its hours not measured: the "
+               "game's clock was not running before it (hours 0.0 to 11.0) (generation 2, pointer 254 57)\n"));
+    /* a spell bought and a piece mended pass no skill or hours check (the window records neither) */
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.lie=1;w.raise=0;w.rested=0.0f;
+    assert(run_words(r,"guided row:shield")==AW_AD_OK && w.gold==470);
+    /* a spell bought as the original's (spellbuyingwindow.cpp 129, 188, 191-193): the price into the speaker's trading
+     * gold, the spell not the player's before and his after (the row step's first form judged it by the player's gold
+     * only, so each case below passed); every other outcome is WRONG OUTCOME with the numbers and the spell's id */
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.pool_short=30;
+    assert(run_words(r,"guided row:shield")==AW_AD_WRONG_OUTCOME && w.gold==470 && w.pool==1000);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:shield: WRONG OUTCOME: row:shield bought shield: the speaker's gold "
+               "1000 to 1000 (0): the original gives it the row's price 30 (gold 500 to 470) (generation 2, pointer 254 73)\n"));
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.pool_short=1;   /* one short of the price, and one over it */
+    assert(run_words(r,"guided row:shield")==AW_AD_WRONG_OUTCOME);
+    assert(has("WRONG OUTCOME: row:shield bought shield: the speaker's gold 1000 to 1029 (29): the original gives it the row's "
+               "price 30 (gold 500 to 470)"));
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.pool_short=-1;
+    assert(run_words(r,"guided row:shield")==AW_AD_WRONG_OUTCOME);
+    assert(has("the speaker's gold 1000 to 1031 (31): the original gives it the row's price 30"));
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.known_already=1;
+    assert(run_words(r,"guided row:shield")==AW_AD_WRONG_OUTCOME && w.gold==470);
+    assert(has("WRONG OUTCOME: row:shield: the spell shield was the player's before it: the original's page lists none he "
+               "knows (gold 500 to 470)"));
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.spell_lost=1;
+    assert(run_words(r,"guided row:shield")==AW_AD_WRONG_OUTCOME && w.gold==470);
+    assert(has("WRONG OUTCOME: row:shield: the spell shield is not among the player's spells after it: the original adds it "
+               "(gold 500 to 470)"));
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.overcharge=5;   /* a price not the row's, on the Spells page */
+    assert(run_words(r,"guided row:shield")==AW_AD_WRONG_OUTCOME && w.gold==465);
+    assert(has("WRONG OUTCOME: row:shield: 35 gold paid, the row's price is 30 (gold 500 to 465)"));
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.unread=1;      /* the window read none of it: not measured, never a pass */
+    assert(run_words(r,"guided row:shield")==AW_AD_WRONG_OUTCOME && w.gold==470);
+    assert(has("WRONG OUTCOME: row:shield bought, not measured: the window read no spell or whether the player knew it "
+               "(spell \"\", the speaker's gold -1 to -1)"));
+    /* a piece mended as the original's (merchantrepair.cpp 60-67, 156-157, 165-167): the price into the speaker's
+     * trading gold, the same piece below its maximum before and at it after; else WRONG OUTCOME with the condition before,
+     * after and the maximum */
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.pool_short=12;
+    assert(run_words(r,"guided row:iron_war_axe")==AW_AD_WRONG_OUTCOME && w.gold==88 && w.pool==1000);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:iron war axe: WRONG OUTCOME: row:iron war axe mended iron war axe: the "
+               "speaker's gold 1000 to 1000 (0): the original gives it the row's price 12 (gold 100 to 88) (generation 2, pointer "
+               "254 57)\n"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.mend_short=1;  /* one point short of the maximum, one over it */
+    assert(run_words(r,"guided row:iron_war_axe")==AW_AD_WRONG_OUTCOME && w.gold==88);
+    assert(has("WRONG OUTCOME: row:iron war axe: the piece iron war axe (worn in slot 16) condition 450 to 899: the original "
+               "sets it to its maximum 900"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.mend_short=-1;
+    assert(run_words(r,"guided row:iron_war_axe")==AW_AD_WRONG_OUTCOME);
+    assert(has("the piece iron war axe (worn in slot 16) condition 450 to 901: the original sets it to its maximum 900"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.mend_short=180;
+    assert(run_words(r,"guided row:chitin_cuirass")==AW_AD_WRONG_OUTCOME && w.gold==60);
+    assert(has("WRONG OUTCOME: row:chitin cuirass: the piece chitin cuirass (the kind's plain copies) condition 120 to 120: the "
+               "original sets it to its maximum 300"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.full_before=1;
+    assert(run_words(r,"guided row:iron_war_axe")==AW_AD_WRONG_OUTCOME && w.gold==88);
+    assert(has("WRONG OUTCOME: row:iron war axe: the piece iron war axe (worn in slot 16) at its maximum before it, condition "
+               "900 of 900: the original lists only a piece below it"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.piece_gone=1;
+    assert(run_words(r,"guided row:iron_war_axe")==AW_AD_WRONG_OUTCOME && w.gold==88);
+    assert(has("WRONG OUTCOME: row:iron war axe: the piece iron war axe (worn in slot 16) gone after it, condition 450 of 900 "
+               "before"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.overcharge=5;
+    assert(run_words(r,"guided row:iron_war_axe")==AW_AD_WRONG_OUTCOME && w.gold==83);
+    assert(has("WRONG OUTCOME: row:iron war axe: 17 gold paid, the row's price is 12 (gold 100 to 83)"));
+    trainer(AW_AD_PAGE_REPAIR,100,0);w.unread=1;
+    assert(run_words(r,"guided row:iron_war_axe")==AW_AD_WRONG_OUTCOME && w.gold==88);
+    assert(has("WRONG OUTCOME: row:iron war axe mended, not measured: the window read no piece or its condition (piece \"\", "
+               "the speaker's gold -1 to -1)"));
+    /* the page's Back and a training are judged as before when the window read none of it */
+    trainer(AW_AD_PAGE_SPELLS,500,0);w.unread=1;
+    assert(run_words(r,"guided row:back")==AW_AD_OK && !w.rowpage);
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.unread=1;
+    assert(run_words(r,"guided row:axe")==AW_AD_OK && w.skill==31);
+    /* a row the player cannot pay for is greyed: TARGET NOT FOUND, nothing clicked */
+    trainer(AW_AD_PAGE_TRAINING,250,0);
+    assert(run_words(r,"guided row:blunt_weapon")==AW_AD_NOT_FOUND && w.nacts==0 && w.picked==0);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:blunt weapon: TARGET NOT FOUND: expected row:blunt weapon, shown but "
+               "greyed: \"Blunt Weapon - 450gp\" costs more than the player's gold (generation 1, pointer 160 100)\n"));
+    /* a row the page does not offer; no such page open (the topics, or the Persuasion page, whose rows persuade: steps
+     * click) */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);
+    assert(run_words(r,"guided row:alchemy")==AW_AD_NOT_FOUND && w.nacts==0);
+    assert(has("TARGET NOT FOUND: expected row:alchemy, not among the Training page's rows (lit: nothing)"));
+    fargoth();
+    assert(run_words(r,"guided row:axe")==AW_AD_NOT_FOUND && w.nacts==0);
+    assert(has("TARGET NOT FOUND: expected row:axe, the conversation shows no Training, Spells or Repair page (it shows "
+               "topics)"));
+    persuader(40,0,0);w.page=1;persuasion_list();
+    assert(run_words(r,"guided row:admire")==AW_AD_NOT_FOUND && w.persuaded==0);
+    assert(has("the conversation shows no Training, Spells or Repair page (it shows Persuasion)"));
+    /* the window's hover names another row, or none: HOVER FAILED, nothing pressed */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.hover_lie=1;
+    assert(run_words(r,"guided row:axe")==AW_AD_HOVER_FAILED && w.picked==0 && w.nacts==1);
+    assert(has("Autodialogue: done: FAILED step 1/1 row:axe: HOVER FAILED: expected row:axe, the window's hover: list row 1 "
+               "Blunt Weapon - 450gp (generation 1, pointer 254 57)\n"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.hover_lie=2;
+    assert(run_words(r,"guided row:axe")==AW_AD_HOVER_FAILED && w.picked==0);
+    assert(has("HOVER FAILED: expected row:axe, the window's hover names no list row"));
+    /* the click picks another row, or none: WRONG SELECTION */
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.swap=1;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_SELECTION && w.picked==1 && w.gold==550);
+    assert(has("WRONG SELECTION: expected row:axe, the row \"Blunt Weapon - 450gp\" was picked"));
+    trainer(AW_AD_PAGE_TRAINING,1000,0);w.dead_click=1;
+    assert(run_words(r,"guided row:axe")==AW_AD_WRONG_SELECTION && w.picked==0 && w.gold==1000);
+    assert(has("WRONG SELECTION: expected row:axe, the click picked no row (lit: row:axe - 300gp)"));
+}
+
 static void console_stop_report(aw_ad_run_t *r){
     aw_ad_args_t a;char *v[3],why[96],out[AW_AD_OUT];int i;
     /* the console over the window: the run waits, said once, and goes on when it closes */
@@ -698,6 +1065,7 @@ int main(void){
     talk(&r);
     services(&r);
     persuasion(&r);
+    rows(&r);
     console_stop_report(&r);
     printf("autodialogue rules: ok\n");
     return 0;

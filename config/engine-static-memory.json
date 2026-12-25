@@ -64,8 +64,8 @@
    "unit": "src/aw_animkit.c",
    "symbol": "pickers",
    "section": ".bss",
-   "bytes": 32448,
-   "reason": "the frame pickers per actor kind, read every animated frame; v0.0.76-dev3: per picker the table slot it reads and whether that table was let go, so an actor moving after the player keeps its animation (9b314eb577), then 16 bytes per picker for the stance's standing group played on the torso over a legs-only gait (its group, its first and last frame and its time: the spell stance's idlespell, the crossbow's idle; b93885e, ACTOR-ANIM-GROUPS-NEVER-PLAYED-76)"
+   "bytes": 32832,
+   "reason": "the frame pickers per actor kind, read every animated frame; v0.0.76-dev3: per picker the table slot it reads and whether that table was let go, so an actor moving after the player keeps its animation (9b314eb577), then 16 bytes per picker for the stance's standing group played on the torso over a legs-only gait (its group, its first and last frame and its time: the spell stance's idlespell, the crossbow's idle; b93885e, ACTOR-ANIM-GROUPS-NEVER-PLAYED-76); v0.0.76-dev4: 4 bytes per picker (96 pickers, 384 bytes): the one-send yaw rate becomes the turn read over a window of sends, its sum and its span, so a standing actor's yaw set to and fro by a fraction of a degree is no turn (6d1dbfaeec, STANDING-NPC-RAPID-SHAKE-73)"
   },
   {
    "unit": "src/aw_arealoop.c",
@@ -99,8 +99,8 @@
    "unit": "src/aw_combat.c",
    "symbol": "slots",
    "section": ".bss",
-   "bytes": 43872,
-   "reason": "the fights' state slots, run every frame; v0.0.76: for the battle music's hold, why, when and how far each last fled from the player (43616), then two bytes per fight for the chase beyond the collision (CREATURE-HOSTILE-FLEES-67); v0.0.76-dev3: per fight whether the fighter came armed and its load's signature, effect and strength, so it weighs its weapons and load by its own stats (8c1abc5f43, a757cba751, ACTOR-MECHANICS-USE-STATS-66)"
+   "bytes": 43904,
+   "reason": "the fights' state slots, run every frame; v0.0.76: for the battle music's hold, why, when and how far each last fled from the player (43616), then two bytes per fight for the chase beyond the collision (CREATURE-HOSTILE-FLEES-67); v0.0.76-dev3: per fight whether the fighter came armed and its load's signature, effect and strength, so it weighs its weapons and load by its own stats (8c1abc5f43, a757cba751, ACTOR-MECHANICS-USE-STATS-66); v0.0.76-dev4: 2 bytes more per fight (16 fights) for the weapon that broke in the fighter's hand, weighed at 0 from then on (ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69)"
   },
   {
    "unit": "src/aw_curtain.c",
@@ -309,8 +309,8 @@
    "unit": "src/aw_interact.c",
    "symbol": "ix",
    "section": ".bss",
-   "bytes": 6532,
-   "reason": "the one goto or interact run's state between frames: its route, door, flight, local route and words; since v0.0.75-dev13 also the find ladder's: the jump, the side steps, the own magic's states and words, and why the target was not reached (DBG-INTERACT-FIND-LADDER-75); since v0.0.76-dev2 one int more, maprow: the target is a placement of the map in play's own (a static, a tree, a rock), reached by dbg goto ref and dbg tp id ref (DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76); since v0.0.76-dev3 the local route's drops to a floor below, where from and to, the fall and why a plan took none (68a550e24e, GOTO-NO-DROP-TO-LOWER-FLOOR-76), and the usable word's asks and where it stopped (5bc06a5ae1)"
+   "bytes": 6628,
+   "reason": "the one goto or interact run's state between frames: its route, door, flight, local route and words; since v0.0.75-dev13 also the find ladder's: the jump, the side steps, the own magic's states and words, and why the target was not reached (DBG-INTERACT-FIND-LADDER-75); since v0.0.76-dev2 one int more, maprow: the target is a placement of the map in play's own (a static, a tree, a rock), reached by dbg goto ref and dbg tp id ref (DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76); since v0.0.76-dev3 the local route's drops to a floor below, where from and to, the fall and why a plan took none (68a550e24e, GOTO-NO-DROP-TO-LOWER-FLOOR-76), and the usable word's asks and where it stopped (5bc06a5ae1); since v0.0.76 after dev3 96 bytes more for the one not fighting who still held a link the walk could not pass, named in its blocked end: its edict, the waits for it, creature or person, its reference, place and name (INTERACT-WALK-BLOCKED-BY-WANDERER-75)"
   },
   {
    "unit": "src/aw_inventory.c",
@@ -337,8 +337,8 @@
    "unit": "src/aw_items.c",
    "symbol": "table",
    "section": ".bss",
-   "bytes": 5376,
-   "reason": "the item model table (TABLE)"
+   "bytes": 5632,
+   "reason": "the item model table (TABLE); v0.0.76-dev4: 4 bytes more per entry (64 entries) for the skeleton table its sets were posed on last, so a fight frame poses them without reading the model again (FIGHT-FRAMES-REOPEN-MODELS-74)"
   },
   {
    "unit": "src/aw_lamps.c",

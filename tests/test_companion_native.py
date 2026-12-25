@@ -47,6 +47,32 @@ class CompanionNativeTests(unittest.TestCase):
 
 
 class CompanionSourceContractTests(unittest.TestCase):
+    def test_the_follow_measures_feet_to_feet_and_runs_as_openmw(self):
+        # FOLLOWER-FALLS-BEHIND-ON-WALK-74: OpenMW's positions are at the feet (aifollow.cpp 120-122); the player's origin
+        # is its box's middle, so the follow's gap takes the two boxes' bottoms; the follow's run flag is OpenMW
+        # AiFollow's (aifollow.cpp 217-228: run beyond 450 original units, walk under 325, kept between), at our speeds
+        ambient = code('aw_ambient.c')
+        follow = ambient[ambient.index('static void follow_think(slot_t *s,float dt) {'):]
+        follow = follow[:follow.index('\n}\n')]
+        self.assertIn('VectorSubtract(t->v.origin,e->v.origin,d);d[2]+=t->v.mins[2]-e->v.mins[2];dist2=DotProduct(d,d);',
+                      follow)
+        rules = 'r.distance=(int)fd;r.kind=AW_ACTOR_FOLLOWER;r.mimic=AW_FOLLOW_SPEED_AIFOLLOW;r.place=0;r.name="Follower";'
+        self.assertIn(rules, follow)
+        # the walk fixture mirrors follow_think's rules and its measure
+        fixture = (ROOT / 'tests' / 'aga_follow_walk_test.c').read_text(encoding='utf-8')
+        self.assertEqual(fixture.count(rules), 2)
+        self.assertIn('dz=a->v.origin[2]+a->v.mins[2]-b->v.origin[2]-b->v.mins[2];', fixture)
+        self.assertNotIn('dist3(', fixture)
+        companion = code('aw_companion.c')
+        think = companion[companion.index('int AW_FollowThink(aw_follow_t *f,'):]
+        self.assertIn('if(r->mimic==AW_FOLLOW_SPEED_AIFOLLOW){', think)
+        self.assertIn('f->run=(unsigned char)AW_PathFollowRun(f->run,dx,dy,dz);', think)
+        self.assertIn('speed=AW_PathSpeedRun(f->run,gap,near);', think)
+        header = text('aw_npcpath.h')
+        self.assertIn('#define AW_PATH_FOLLOW_RUN 450', header)
+        self.assertIn('#define AW_PATH_FOLLOW_WALK 325', header)
+        self.assertIn('#define AW_FOLLOW_SPEED_AIFOLLOW 2', text('aw_follow.h'))
+
     def test_the_walk_fixture_judges_by_the_doors_reach(self):
         # the walk's check is the door's reach of followers (aw_ambient.h; OpenMW's 800 of the original's)
         self.assertRegex(text('aw_ambient.h'), r'#define AW_FOLLOWER_RANGE\s+200\.0f')

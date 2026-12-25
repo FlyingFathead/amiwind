@@ -157,7 +157,8 @@ class SlotsWiring(unittest.TestCase):
     FORGOTTEN = {
         'r_alias.c': ('R_AliasPoseTableForget', ['posed_table']),
         'aw_animkit.c': ('AW_AnimkitTableForget', ['cache[i].t', 'pickers[i].table', 'forced[i].table']),
-        'aw_items.c': ('AW_ItemsTableForget', ['storm_memo_table', 'rows_memo_table']),
+        # FIGHT-FRAMES-REOPEN-MODELS-74: the table each entry's held sets were posed on last (bones_table)
+        'aw_items.c': ('AW_ItemsTableForget', ['storm_memo_table', 'rows_memo_table', 'table[i].bones']),
         'aw_view.c': ('AW_ViewTableForget', ['tag_posed_table', 'storm_keyed_table', 'light_seen_table',
                                              'parts_posed_table', 'hparts_left_table', 'stance.body.table',
                                              'stance.legs.table',

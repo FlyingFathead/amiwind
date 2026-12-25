@@ -214,7 +214,7 @@ int AW_AmbientRouteStart (const aw_ambient_pkg_t *p, int x, int y, int z, int go
 int AW_AmbientSameSpot (float before, float after, float step);
 /* Whether a follower of the player goes through a door, a travel or a region map's load with the player (OpenMW
  * actionteleport.cpp: executeImp collects the followers with includeHostiles set; getFollowers keeps one within 800
- * original units in 3D, exactly 800 kept; teleport leaves one in combat WITH THE PLAYER behind and stops its combat;
+ * original units in 3D, feet to feet (v0.0.76), exactly 800 kept; teleport leaves one in combat WITH THE PLAYER behind and stops its combat;
  * one fighting anyone else goes along). RUNNING: 1 its follow runs, 2 it escorts, 3 it pursues the player (a guard's
  * pursuit to arrest), 0 no follow running; COMBAT: aw_combat.c AW_CombatSlotState (0 none, 1 in a fight, 2 dead);
  * FIGHTS_PLAYER: its fight is against the player; STAY_OUTSIDE: its script's local stayoutside (0 when it has none);

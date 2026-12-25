@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev8 |
 | Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev8. |
+| Status reason | Fixed in source in v0.0.76-followwalk (b97f5ea910), 24 December 2026; not in a release yet. |
 | Filed | By a worker, on 16 December 2026 at 16:12 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | engine: the script packages' follow (AIFollow), any follower of the player |
@@ -25,6 +25,23 @@
 | Unknown because | found by reading the source, not in a build |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker branch commit | v0.0.76-followwalk (b97f5ea910) | 2026-12-24 | tests.test_followers_door test_the_distance_is_feet_to_feet_as_openmw fails on the base 69d5d8925f and passes on b97f5ea910; the walk fixture ends 40 to 44 units behind at the door; engine precheck PASS | A follower stops at its follow distance measured feet to feet, no longer from the middle of the player's body. Not yet seen in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-16: reported in v0.0.74-dev8
+- 2026-12-24: fixed in source: a worker branch commit, v0.0.76-followwalk (b97f5ea910); tests.test_followers_door test_the_distance_is_feet_to_feet_as_openmw fails on the base 69d5d8925f and passes on b97f5ea910; the walk fixture ends 40 to 44 units behind at the door; engine precheck PASS: A follower stops at its follow distance measured feet to feet, no longer from the middle of the player's body.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -173,6 +190,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

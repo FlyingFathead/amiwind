@@ -19,6 +19,7 @@
 echo ladder start: from the waypoint save addhiranirr in the St. Olms Underworks, the three informants heard
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map voi016
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 20

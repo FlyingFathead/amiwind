@@ -1,0 +1,58 @@
+#% macro 1
+#% what: A shot is resisted only when bow and arrow are both ordinary: on the gym's shooting line iron arrows from a long bow take none of an ancestor ghost's health, silver arrows from it do
+#% title: Silver arrow, plain bow
+#% feature: melee-ranged
+#% register: PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74
+#% todo: NPC-WEAPON-USE-PARITY-69
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, console-equip, set-stats
+#% start: map seyda
+#% place: map gym interior base local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74 in play (docs/COMBAT.md "Resistance to normal weapons"; OpenMW combat.cpp
+# projectileHit: a shot is an ordinary weapon only when the launcher and the round both are). The ancestor ghost
+# (Morrowind.esm CREA ancestor_ghost) has Immune to Normal Weapons. The long bow (Morrowind.esm) and the iron arrow are
+# ordinary; the silver arrow (Bloodmoon.esm, marked silver: the build needs Bloodmoon) is not. Up to v0.0.76-dev3 the
+# player's shot was judged by the bow alone, so a silver arrow from a plain bow took none of a ghost's health. On the
+# gym's shooting line (the gym, Interior of the base game, map gym, local -60 80 17, facing east 090, tilt 0; the
+# partner 30 map units ahead, the view kept on its centre of mass), with Marksman, Agility and Luck at 100 (dbg
+# maxstats) so the shots hit, and the ghost's health at 3000 so none kills it.
+# 1. ten iron arrows: the ghost's health still reads 3000 (the same on the old code). 2. ten silver arrows from the
+# same bow: it reads below 3000 (on the old code: 3000).
+call smoke/hors_new_game
+call gym/gym_enter silverarrow 76
+dbg maxstats
+player->additem "long bow" 1
+player->additem "iron arrow" 10
+player->additem "silver arrow" 10
+player->equip "long bow"
+player->equip "iron arrow"
+call gym/ring_partner ancestor_ghost
+"ancestor_ghost"->sethealth 3000
+"ancestor_ghost"->gethealth
+waitfor line "gethealth -> 3000" timeout 5
+echo silver arrow step 1: ten iron arrows from the long bow
+dbg gym shoot 10
+waitfor line "Gym: the ring, shoot 10, partner " timeout 10
+waitfor line "Gym: shoot, " timeout 600
+"ancestor_ghost"->gethealth
+waitfor line "gethealth -> 3000" timeout 5
+dbg screenshot silver_arrow_iron_done
+echo silver arrow step 2: ten silver arrows from the same bow
+player->equip "silver arrow"
+dbg gym shoot 10
+waitfor line "Gym: the ring, shoot 10, partner " timeout 10
+waitfor line "Gym: shoot, " timeout 600
+"ancestor_ghost"->gethealth
+waitfor line "gethealth -> " timeout 5
+if line "gethealth -> 3000"
+echo silver arrow: the ghost's health is whole after ten silver arrows from a plain bow
+assert map silver_arrow_took_no_health
+end
+dbg screenshot silver_arrow_silver_done
+call gym/gym_close silverarrow
+assert health > 0

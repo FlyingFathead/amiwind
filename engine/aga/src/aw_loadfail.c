@@ -18,6 +18,7 @@
 #include "aw_ledger.h"
 #include "aw_character.h"
 #include "aw_reset.h"
+#include "aw_debuguse.h"
 #include "aw_move.h"
 #include "aw_loaderr.h"
 #include "aw_maps.h"
@@ -357,6 +358,10 @@ void AW_StaticFlamesClear(void);
 unsigned long AW_StaticFlamesDigest(void);
 static void reset_flames(int new_game){(void)new_game;AW_StaticFlamesClear();}
 static unsigned long digest_flames(void){return AW_StaticFlamesDigest();}
+/* SAVE-ANCESTRY-75: the debug-use mark (aw_debuguse.c) is empty after New Game, as at boot */
+static void reset_debug_use(int new_game){(void)new_game;AW_DebugUseReset();}
+static unsigned long digest_debug_use(void){
+    unsigned w=AW_DebugUseWord();return AW_ResetHash(AW_RESET_SEED,&w,sizeof(w));}
 static void register_resets(void){
     AW_ResetRegister("story and globals",reset_story,digest_story);
     AW_ResetRegister("character",reset_character,NULL);
@@ -371,6 +376,7 @@ static void register_resets(void){
     AW_ResetRegister("the toggled sneak",reset_sneak,digest_sneak);
     AW_ResetRegister("the player's air inertia",reset_air,digest_air);
     AW_ResetRegister("placed flames read from the map",reset_flames,digest_flames);
+    AW_ResetRegister("the debug-use mark",reset_debug_use,digest_debug_use);
 }
 /* New Game (aw_intro.c aw_game_reset): every registered reset, then the check that every state with a digest is what
  * a New Game from a fresh boot has (AW_ResetMarkBoot at the end of the start-up, host.c). */

@@ -21,6 +21,7 @@
  * small record below (model, kind) and the arrival spot.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_links.h"
 #include "aw_npcpath.h"
@@ -418,7 +419,12 @@ int AW_FollowThink(aw_follow_t *f,edict_t *e,edict_t *p,const float goal_at[3],c
     }
     f->near=0;
     /* The target's horizontal speed, read once per think (no square root). */
-    speed=AW_PathSpeed(r->mimic && p,p?AW_PathLength((int)p->v.velocity[0],(int)p->v.velocity[1]):0,gap,near);
+    if(r->mimic==AW_FOLLOW_SPEED_AIFOLLOW){
+        /* OpenMW AiFollow's run flag (aifollow.cpp 217-228; FOLLOWER-FALLS-BEHIND-ON-WALK-74): feet to feet in 3D, kept
+         * in the dead zone, at our walk and run speeds */
+        f->run=(unsigned char)AW_PathFollowRun(f->run,dx,dy,dz);
+        speed=AW_PathSpeedRun(f->run,gap,near);
+    }else speed=AW_PathSpeed(r->mimic && p,p?AW_PathLength((int)p->v.velocity[0],(int)p->v.velocity[1]):0,gap,near);
     step=(int)(speed*dt);
     if(step>gap-near)step=gap-near;     /* stop at the distance: no overshoot */
     if(step<1)step=1;
@@ -564,6 +570,7 @@ static void pick_npc(edict_t *e) {
     c.home_frame=e->v.frame;c.home_flags=e->v.flags;
     e->v.solid=SOLID_NOT;e->v.nextthink=0;SV_LinkEdict(e,false);   /* its QuakeC idle stops */
     c.kind=2;follow(e);reset_stats();stats.picks++;
+    AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
     Con_Printf("Companion: %s follows you (dbg companion off sends it home).\n",pr_strings+e->v.netname);
 }
 
@@ -620,6 +627,7 @@ static void pick_act(edict_t *e) {
     /* dbg despawn (DBG-SPAWN-MENU-67): the aimed one goes (aw_mwhost.c: a spawned one for good, a game actor until its
      * place loads again) */
     if(pick.despawn){
+        AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
         if(aw_companion_despawn)aw_companion_despawn(e);
         pick.target=NULL;pick.frame=-1;
         return;
@@ -629,6 +637,7 @@ static void pick_act(edict_t *e) {
     if(pick.crime)can=AW_CrimeCanCommit(e);
     if(AW_CombatTestEngage(e,1)){
         eval_t *r=GetEdictFieldValue(e,"aw_ref");
+        AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark: dbg kill */
         Con_Printf("dbg kill: %s (ref %.0f) is dead\n",e->v.netname?pr_strings+e->v.netname:"?",r?r->_float:0.0f);
         if(pick.crime)Con_Printf("dbg kill crime: %s\n",AW_CrimeKilled(e,can)?"a murder (aw_placed crime shows it)":
                                  "no crime (not an NPC, or it was fair to kill)");
@@ -709,7 +718,8 @@ static int start_test(void) {
     edict_t *p=player();
     if(!p || cls.state!=ca_connected){Con_Printf("AmiWind: start the local scene first.\n");return 0;}
     if(alive() && c.kind==1){Con_Printf("Test companion already on.\n");return 0;}
-    release(0);reset_stats();c.wanted=1;return spawn_test(p);
+    /* SAVE-ANCESTRY-75: the debug-use mark */
+    release(0);reset_stats();c.wanted=1;AW_DebugUse(AW_DEBUG_USE_WORLD);return spawn_test(p);
 }
 static void stop(void) {
     c.wanted=0;pick.on=0;

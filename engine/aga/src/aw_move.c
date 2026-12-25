@@ -16,6 +16,7 @@
  * sv_maxspeed alone, and no movement fatigue cost.
  */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_move.h"
 #include "aw_vanish.h"
 #include "aw_character.h"
@@ -638,6 +639,7 @@ static void superspeed_command(void) {
         Con_Printf("Usage: superspeed [on/off, true/false or 1/0]; no argument turns it the other way (not saved).\n");return;}
     Cvar_SetValue(superspeed.name,Cmd_Argc()==2?on:!AW_MoveSuperspeed());
     if(AW_MoveSuperspeed()){
+        AW_DebugUse(AW_DEBUG_USE_STATS);   /* SAVE-ANCESTRY-75: the debug-use mark */
         Con_Printf("superspeed ON: the old fixed fast speeds, walk %ld, run %ld units/s; endless stamina; Speed, Athletics and Acrobatics read as 100\n",
                    (long)cl_forwardspeed.value,(long)(cl_forwardspeed.value*cl_movespeedkey.value));return;}
     AW_MovePlayerInputs(&in);
@@ -752,6 +754,7 @@ static void levitate_command(void) {
     if(!p || !AW_MwscriptPlayerRecord()){Con_Printf("dbg levitate: no game running\n");return;}
     if(dbg_lev.on)debug_levitate_off(NULL);   /* a new magnitude: the old entry goes first */
     dbg_lev.magnitude=m;dbg_lev.on=1;
+    AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark: a forced effect */
     if(!debug_levitate_land()){dbg_lev.on=0;Con_Printf("dbg levitate: the player's effects are full (%d)\n",AW_EFFECTS_PLAYER);return;}
     levitate_status(p);
 }

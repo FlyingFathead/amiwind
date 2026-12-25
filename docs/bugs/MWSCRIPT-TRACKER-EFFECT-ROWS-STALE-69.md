@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
-| Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev5 (6 releases); the last look: first noticed, 26 November 2026. Its last fix step: shipped, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7), 27 November 2026. |
+| Status | Open, since 24 December 2026, in v0.0.76-dev4 |
+| Last checked | 24 December 2026 08:18 UTC, in v0.0.76-dev4, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.69-dev7 and v0.0.76-dev4). |
 | Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
+| Reopened | &bull; 24 December 2026, 08:18 UTC, version v0.0.76-dev4 |
 | Where | docs/MWSCRIPT_FEATURES.md, the Effect in play table (tools/mwscript_features.py, tools/mwscript/functions.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.69-dev5 (last seen) |
-| Severity | low: the public page tells players and contributors that a fixed behaviour is still missing |
+| Persists in | v0.0.76-dev4 (last seen) |
+| Severity | medium: Regressed in v0.0.76-dev4 (was low): the public page tells players and contributors that a fixed behaviour is still missing |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | MWScript functions (`mwscript-functions`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.69-dev7 (ac8b0c4) and v0.0.76-dev4 (ea09ba1) |
 | Playtest version | v0.0.69-dev5 |
 | From commit | source 6bbf562, engine 6bbf562, CHIM world 6bbf562 |
 | CHIM engine version | CHIM 0.2.2, engine 6bbf562, world format unknown |
@@ -30,18 +33,29 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
-| Stage | Who | Where | When | How | Why |
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | v0.0.69-dev6 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | maintainer | - |
+| 2026-12-24 10:18 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on the v0.0.76-dev4 line: the script tracker's effect row for the cell-change function does not name the confirmed fix of the function, and the row check catches it once the register is brought into the line. |
+| 2026-12-24T08:18Z | v0.0.76-dev4 | came back | ea09ba170 | - | - | - | the developer | Came back between v0.0.69-dev7 (ac8b0c4) and v0.0.76-dev4 (ea09ba1). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.69-dev7 (ac8b0c46) | 2026-11-27 | gate 13483 | The script feature page's effect rows were measured again against the source and name their register entries; a gate test refuses a row read against an older fix step than its entry has. |
-| shipped | the v0.0.69-dev7 build | v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7) | 2026-11-27 | the fix commit ac8b0c462 is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7, as checked on 2026-12-05 for the sibling entry the same commit fixed | The delivered v0.0.69-dev7 build holds the fix; it stays open until it is confirmed. |
+| 1 | 24 December 2026, 08:18 UTC | v0.0.76-dev4 | Came back between v0.0.69-dev7 (ac8b0c4) and v0.0.76-dev4 (ea09ba1) | not recorded | Seen again on the v0.0.76-dev4 line: the script tracker's effect row for the cell-change function does not name the confirmed fix of the function, and the row check catches it once the register is brought into the line. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
-- 2026-11-27: fixed in source: a gated commit, v0.0.69-dev7 (ac8b0c46); gate 13483: The script feature page's effect rows were measured again against the source and name their register entries; a gate test refuses a row read against an older fix step than its entry has.
-- 2026-11-27: shipped: the v0.0.69-dev7 build, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7); the fix commit ac8b0c462 is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7, as checked on 2026-12-05 for the sibling entry the same commit fixed: The delivered v0.0.69-dev7 build holds the fix; it stays open until it is confirmed.
+- 2026-11-27: Before the regression: fixed in source, v0.0.69-dev7 (ac8b0c46) (a gated commit; gate 13483: The script feature page's effect rows were measured again against the source and name their register entries; a gate test refuses a row read ...
+- 2026-11-27: Before the regression: shipped, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7) (the v0.0.69-dev7 build; the fix commit ac8b0c462 is an ancestor of the delivered v0.0.69-dev7 build head e7a15c7, as checked ...
+- 2026-12-24 10:18 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the script tracker's effect row for the cell-change function does not name the confirmed fix of the function, and the row check catches it once the register is brought into the line.
+- 2026-12-24 10:18 +0200: v0.0.76-dev4: Came back in v0.0.76-dev4 after its fix (v0.0.69-dev7, closed internally) did not hold: Seen again on the v0.0.76-dev4 line: the script tracker's effect row for the cell-change function does not name the confirmed fix of the function, and ...
+- 2026-12-24T08:18Z: came back in v0.0.76-dev4 (closed internally in v0.0.69-dev7 before): Seen again on the v0.0.76-dev4 line: the script tracker's effect row for the cell-change function does not name the confirmed fix of the function, and the row check catches it once the register is brought into the line.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -91,6 +105,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -115,6 +130,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
+- [HANDBACK-MERGED-STEPS-UNFILED-76](HANDBACK-MERGED-STEPS-UNFILED-76.md): A worker's fix can be merged into a development line while its register entries keep showing no fix
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
 - [HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70](HOOKS-SIDE-SESSION-GETS-OTHERS-ALARMS-70.md): A second session working in the project folder was given another session's alarms, and its receipts listed tracker entries that other sessions had filed
@@ -165,6 +181,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 - [RELEASE-CHECKS-DROP-SPEC-POINTS-72](RELEASE-CHECKS-DROP-SPEC-POINTS-72.md): The v0.0.72-dev5 in-game check for dbg vanish leaves out its no-damage and fly-through-walls parts and asks for a lock to be picked, although vanish opens locks without a pick
+- [RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76](RELEASE-PREFLIGHT-STOPPED-DEVRUN-INGEST-76.md): The release check's world map step disagrees with its tracker step when the reused build stopped before its image
 - [RELEASE-ROUTE-NO-LOOKBOOK-69](RELEASE-ROUTE-NO-LOOKBOOK-69.md): The release route did not run the look book of confirmed behaviour on the release image, though every development snapshot's delivery does
 - [RELEASE-ROUTE-REGISTER-COPY-STALE-70](RELEASE-ROUTE-REGISTER-COPY-STALE-70.md): A finding filed while the release route runs makes the route's second check stop: the release tree's copy of the bug register is older than the work list
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments

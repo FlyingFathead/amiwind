@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -34,6 +34,8 @@ _Last updated with AmiWind v0.0.76 (22 December 2026)._
 - [A load gives back the creatures its save had (v0.0.75)](#a-load-gives-back-the-creatures-its-save-had-v0075)
 - [Headroom: every count a save holds against the most the game reaches (v0.0.75)](#headroom-every-count-a-save-holds-against-the-most-the-game-reaches-v0075)
 - [The same play with and without a save and its load (v0.0.76)](#the-same-play-with-and-without-a-save-and-its-load-v0076)
+- [The debug-use mark (v0.0.76)](#the-debug-use-mark-v0076)
+- [Saves of another actor table (v0.0.76)](#saves-of-another-actor-table-v0076)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -553,9 +555,11 @@ v0.0.59.
   (with the focus table). A save whose game data or build differs now loads: a change whose reference no longer
   exists, whose content file is gone, or whose reference now names another record is dropped and counted, never
   applied to another object (OpenMW 0.51's rule: a saved state is applied only to the reference with the same number
-  and the same record id). Levelled rolls are rolled again; the changed actor records and dead counts, which name rows
-  of the other build's actor table, are left out. The load says how many changes were left out, by kind, in the console
-  and on screen. Without the table (an older image) such a save is refused as before.
+  and the same record id). Up to v0.0.76-dev4, levelled rolls were rolled again and the changed actor records and dead
+  counts, which name rows of the other build's actor table, were left out. Since v0.0.76 they are matched by reference
+  and record id ([Saves of another actor table](#saves-of-another-actor-table-v0076)). The load says how many changes
+  were left out, by kind, in the console and on screen. Without the table (an older image) such a save is refused as
+  before.
 - **Saved form.** The list's seventh form is written only when it holds a refill time, a time of death, or the record
   hashes and content files of a list that is saved anyway; every earlier save loads.
 - **Checks on the console.** `aw_placed pass HOURS` moves the game clock on as waiting does (nothing else of a rest),
@@ -991,6 +995,136 @@ save and its load at a point between two of its stages, and the two runs are com
 - **Where it runs.** Main quest rungs mark the point (tests/macros/README.md, "Save and load equivalence"): the release
   from the census office in Seyda Neen, the arrival in Caius Cosades' house in Balmora and Azura's ring in the
   Facility Cavern at the end of the main quest.
+
+## The debug-use mark (v0.0.76)
+
+A save is often the end of a chain of runs, each started from the save the one before kept. The record of each run
+(tests/macros/README.md, "Save ancestry") is the primary witness of how the save was reached. Since v0.0.76 the save
+also carries a witness of its own, kept by the engine (SAVE-ANCESTRY-75):
+
+- **What it marks.** One bit for each kind of debug command that stands in for play:
+  - bit 0, a gym visit;
+  - bit 1, a teleport;
+  - bit 2, items given;
+  - bit 3, god mode;
+  - bit 4, no-clip;
+  - bit 5, stats or skills set;
+  - bit 6, a quest stage or the journal set;
+  - bit 7, the world changed by a command (an actor placed, killed, unlocked, sent on an AI package, a script started);
+  - bit 8, the clock set;
+  - bit 9, vanish.
+
+  Bits 10 to 13 are kept free for later kinds. The commands of each kind are listed in
+  `engine/aga/src/aw_debuguse.c` and in the [console commands](AMIWIND_CONSOLE_COMMANDS.md#the-debug-use-mark).
+  These set nothing:
+  - a command that only reads or shows something;
+  - `dbg mark`, which only records, and the console's saves and loads (a load brings in the loaded save's own mark);
+  - the player's own ways: the Recall spell, a script's own PositionCell, a rest, the level-up read.
+- **Where it is set.** In the command, where it takes effect. `AW_DebugUse` ORs one bit into a word; the game does no
+  work for it each frame. The original console commands mark by what they do:
+  - AddItem and Equip mark items given;
+  - SetStrength on the player marks stats set;
+  - the same on another actor, or Disable, marks the world changed;
+  - Position on the player marks a teleport;
+  - a Get marks nothing.
+- **How long it lasts.** The word belongs to the session. New Game clears it (its entry in the reset registry is "the
+  debug-use mark"), a load replaces it with the loaded save's mark, and every save writes it. Nothing in the game clears
+  a bit.
+- **Where it is in the file.** The mark is the last two bytes of the save's 32-byte label (file bytes 98 and 99,
+  little-endian):
+  - A label holds at most 29 letters and its reader stops at the first zero byte. Those two bytes were always zero, so
+    no field moves and the file keeps its size.
+  - Bit 15 says the mark is kept: the save was written by a build that keeps it.
+  - Bit 14 says the history before it is unknown: the game was loaded from a save without the mark.
+  - A save with any kind set also sets AWS4 feature bit 65536 (`AW_SAVE_FEATURE_DEBUG_USE`). A build without the mark
+    refuses that save through its own range check ("the save's feature bits N is out of its range 0..65535") instead of
+    loading it as if nothing had been used.
+  - A clean save sets no feature bit, so every build of the AWS4 form loads it.
+- **Why there.** The features word comes after the place, character and journal fields, so where it lies in the file
+  depends on them. The label always lies at the same place: after the 12-byte header, the sequence, the profile, the
+  32-byte content fingerprint and the 16-byte place. A reader outside the game finds the mark there without decoding
+  the save. A new optional block would make every save longer, and it would still need a feature bit for the refusal.
+- **Unknown, never clean.** A save without bit 15 reads as unknown: an older build's save, or one of the AWS1 to AWS3
+  forms. The decoder refuses a save whose feature bit and kinds disagree, or whose features word is above 0x1ffff.
+- **Reading it.**
+  - In the game, `dbg save status` ends with the mark the next save carries ("Debug-use mark: 0x8008 god mode (the next
+    save carries it)").
+  - Outside the game, `tools/save_ancestry.py inspect SAVE.aws` prints each set bit by name, with the commands that set
+    it.
+  - `write` keeps each kept save's mark in the run's record.
+  - `check` counts a kept save with a kind set as a rung that was not played, even when the run's own lines show no
+    shortcut.
+  - The macro `mechanics/saves/debug_use_mark` shows the mark in play: a clean save, god mode switched on, and a marked
+    save that is still marked after its load.
+- **Cost.** No byte in the save, 4 bytes of static memory and nothing allocated. The code grows by 5,256 bytes, 2,600
+  of them in the new unit with its names and command lists. Measured unit by unit with `m68k-amigaos-size`, built by
+  the 68040 compiler of the gate's c variant at -O1.
+
+## Saves of another actor table (v0.0.76)
+
+A save keeps each changed person's and creature's record (its health, death, disposition, inventory and spell
+changes), the dead count of each kind of actor, and the world change list's levelled rolls. Each of these names rows of
+the build's actor table: an actor's base, an item, a spell. Another build numbers those rows anew whenever an actor,
+an item or a spell is added or removed before it. Up to v0.0.76-dev4, a save of another build therefore dropped every
+changed record and every dead count at its load: a body killed in an older build stood up again, and a hurt one was
+whole (SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76). OpenMW keeps an actor's state across such changes by its reference
+number and its record id, and drops a state whose reference is gone or now holds another record.
+
+- **What the save holds.** Since v0.0.76 the actor block ends with the record ids of the rows the save names
+  (`AWID`):
+  - the base, the item and spell changes and the worn items of every kept record;
+  - every row with a dead count;
+  - the player's own spell changes;
+  - the actor rows of the levelled rolls.
+
+  Never the gold row, which is the same in every table. Each entry is the row (2 bytes), the id's length (1 byte)
+  and the id itself, so 3 bytes more than the id. With the masters' ids that is about 16 bytes an actor, 21 an item
+  and 19 a spell. The block adds 26 bytes of its own: the table's counts and size, then its length and its tag. The
+  host test's save of 4 actors, 3 items and 3 spells takes 150 bytes. A save names only what play changed: no save
+  has been measured yet. The bound is every row of the three kinds (3,437 actors, 3,931 items, 1,065 spells), about
+  158 KB; the actors alone are at most about 55 KB. The block grows as before (64 KB by default, doubled as needed up
+  to 256 KB). At 256 KB the ids leave themselves out, and the console says so: such a save loads in another build as
+  a save written before v0.0.76 does.
+- **The load.** A load reads the ids when the save is of other game data, or of the same game data with a different
+  actor table. Each saved row is matched to the row of the same id in this build's table. Then OpenMW's rule applies:
+  a record is kept only when its reference is in this game and still holds the same record. The builder's identity
+  table gives each reference's record (a levelled list's reference holds whatever it rolled). Anything else is left
+  out and named, never applied to another record:
+  - a record whose id is no longer in the game data;
+  - an id two saved rows share, or that one saved row has twice;
+  - a reference that is gone or holds another record;
+  - two records of one reference;
+  - a row the save does not name.
+
+  A kept record's item or spell change whose id is gone is left out by itself; the rest of the record is kept. A worn
+  item that is gone leaves its slot empty. The dead counts, the levelled rolls and the player's spell changes are
+  matched by id the same way. The load prints one console line: the records, dead counts and levelled rolls kept and
+  left out, the item and spell changes left out, and the first several names left out with their reference and
+  reason. The load's own lines give the place.
+- **What is still left out.** These name rows that the ids do not carry yet, so a save of another actor table still
+  leaves them out, each with its own console line:
+  - the charges of enchanted items that other actors hold;
+  - the Corprus stages.
+
+  A save of other game data also leaves out the merchants' gold and the known topics, as before.
+- **The same table.** A save whose table counts and size are this build's loads exactly as before. So does one whose
+  rows all match themselves: the same game data, a build whose scripts changed but whose actor table did not.
+- **Older saves and older builds.** A save written before v0.0.76 holds no ids. In another build its changed records
+  and dead counts are dropped as before, and the console says why. The block's own version did not change: the ids
+  are read from its end, so a save without them reads as it always did. An older build that loads a v0.0.76 save
+  holding AI packages reads the ids as part of those packages, which it then cannot read: it keeps none of that
+  save's packages and says "Saved actor packages unreadable: none kept." Everything else of the save loads.
+- **Memory.** Nothing more stays resident: the ids are written into the actor block while a game is saved. The match
+  is held from the load until the scene spawns, then freed: a copy of the ids and a pair of rows for each entry.
+  The code grows by 8,140 bytes in four units (the actor record 6,240, the host 1,540, the world change list 224, the
+  save 136), and the static data by 16 bytes. Measured unit by unit with `m68k-amigaos-size`, built by the 68040
+  compiler of the gate's c variant at -O1.
+- **Tests.** `tests/test_actorstate_remap.py` builds two actor tables whose rows differ in every kind and runs the
+  engine's actor record natively on both. It covers a dead mark, a wound, item, spell and worn changes, the dead counts,
+  the levelled rolls and the player's spells, a reference gone, a reference that holds another record, two records of
+  one reference, an ambiguous id, a save without ids and the same table. The macros `mechanics/saves/other_build_kill_part1`
+  and `_part2` keep a death in play from one build's image to a later one's ([tests/macros/README.md](../tests/macros/README.md),
+  "Saves from the console").
 
 ## References inspected
 

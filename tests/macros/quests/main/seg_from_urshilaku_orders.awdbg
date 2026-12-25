@@ -20,6 +20,7 @@
 echo ladder start: from the waypoint save urshilaku_orders in Caius's house, the decoded package carried
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map bmcaius
 assert journal A1_11_ZainsubaniInformant = 50
 assert journal A2_1_MeetSulMatuul = 1

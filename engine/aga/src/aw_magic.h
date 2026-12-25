@@ -184,6 +184,10 @@ struct model_s;
 int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,
                    int r,int g,int b,int gravity);
 int AW_FxSprite(struct model_s *model,const float at[3],float world_size,int frame);
+/* AW_FxEmit starts N particles of emitter E at CENTRE on the magic effects' rule (aw_magic.c particle: its start box,
+ * direction, speed, life and colours), its axis and box in the world's own axes; returns how many started. The
+ * skeletal actors' bursts draw this way (aw_actorfx.c). */
+int AW_FxEmit(const aw_magic_emitter_t *e,const float centre[3],int n);
 void AW_MagicInit(void);
 void AW_MagicUpdate(void);   /* cl_main.c, after CL_UpdateTEnts: effects, sprites and lights of this frame */
 

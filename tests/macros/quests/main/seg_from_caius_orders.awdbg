@@ -22,6 +22,7 @@
 echo ladder start: from the waypoint save caius_orders in the house of Caius Cosades, his first orders taken
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 1

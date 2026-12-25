@@ -172,6 +172,15 @@ pictures; a cell whose picture is not read yet shows an empty frame until its tu
 shows 24 new things spreads its reads over six frames. Drawing a frame fills the screen and copies at most 24 pictures:
 not measured on the target machine yet.
 
+The first page of a place still holds one long frame (4.5 seconds, most of it disk wait, in a v0.0.76-dev2 run at
+Arrille), the second page of the same conversation none: being measured. Each open prints its cost on the console,
+`Barter: page open in N ms (disk D ms, actor reads R in A ms, narrow loads L in M ms, searches S)`, followed by its
+phases (the window's words, the two persons, each side's stock read, then its kinds and prices, and the window drawn),
+each as milliseconds, disk milliseconds, actor table reads and their disk milliseconds, area table narrow loads and
+their milliseconds, and searches on disk for what no loaded area holds. An offer and a close print `Barter: offer in
+...` and `Barter: close in ...` in the same form, a thing put in or taken back only when it took 20 ms or more. The
+actor record line and the area cache line of the status commands carry the same times since the start.
+
 ## dbg barter
 
 `dbg barter buy ITEM [COUNT] [offer N]`, `dbg barter sell ITEM [COUNT] [offer N | max]`, `dbg barter close` and `dbg
@@ -196,3 +205,14 @@ his grid by `dbg barter sell`, is refused with sBarterDialog4 before any count; 
 to the topics, and a second Escape ends the conversation. Its stills are named by those steps (`barter-window-opened`,
 `barter-hover-merchant`, `barter-hover-player`, `barter-tab-weapons`, `barter-dagger-info-box`, `barter-offer-refused`,
 `barter-gold-refused`, `barter-escape-topics` and the others).
+
+`mechanics/barter/barter_sell_worn_spares` sells a worn thing that has spare copies, at Arrille: the test character
+wears its shirt and is given two more; a sale of three is refused with a first cell of one, the worn copy; the arrows
+cross into the player's grid to the worn shirt, the status lists its two cells (one worn, two spare), Enter puts the
+worn copy into the offer and marks it taken off, O sells it at the merchant's offer, and a second sale of three is
+refused with the two spares in one cell, none worn. Its stills: `barter-worn-and-spares`, `barter-worn-taken-off`,
+`barter-spares-left`.
+
+`mechanics/barter/barter_open_cost` opens Arrille's Barter page twice in one conversation and prints the area tables'
+narrow loads and the actor table's disk reads before and after each page, the first page under the load trace, to tell
+apart what the first page of a place costs (BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75).

@@ -1,0 +1,63 @@
+#% macro 1
+#% what: A person's silver weapon hurts a creature immune to ordinary weapons: a Redoran guard with her silver longsword set on an ancestor ghost in the gym, and the ghost's health falls
+#% title: Silver blade hurts a ghost
+#% feature: melee-ranged
+#% register: ACTOR-WEAPON-ALWAYS-ORDINARY-69
+#% todo: NPC-WEAPON-USE-PARITY-69
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, god, set-stats, state-set
+#% start: map seyda
+#% place: map gym interior base local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# ACTOR-WEAPON-ALWAYS-ORDINARY-69 in play (docs/COMBAT.md "Resistance to normal weapons"; OpenMW combat.cpp
+# isNormalWeapon and resistNormalWeapon, npc.cpp hit). The ancestor ghost (Morrowind.esm CREA ancestor_ghost) has the
+# ability Immune to Normal Weapons (Resist Normal Weapons 100), so an ordinary weapon takes none of its health. The
+# Redoran guard (Morrowind.esm NPC_ redoran guard female) carries one weapon, a silver longsword, whose record is marked
+# as no ordinary weapon (magical in the base game, silver in Bloodmoon). Up to v0.0.76-dev3 every weapon of a person or
+# creature counted as ordinary (aw_combat.c npc_strike_actor passed no weapon flags), so her blows took none of the
+# ghost's health and the ghost won every such fight. Both are spawned at the gym's ring (the gym, Interior of the base
+# game, map gym, local -60 80 17, facing east 090, tilt 0), their scripts off; the ghost's Fight is set to 0 so it
+# turns on the player only if she is gone, its health to 3000 so no blow kills it in the run. The guard's StartCombat
+# on the ghost makes them fight each other (COMBAT-ACTOR-VS-ACTOR-62); the player stands by in god mode.
+# 1. the ghost's health reads 3000. 2. after 40 s of the fight it reads below 3000 (on the old code: 3000).
+# 3. dbg combat's "Ordinary weapons" line counts the weapons looked up, one or more of them silver or magical.
+call smoke/hors_new_game
+call gym/gym_enter silverghost 76
+dbg god on
+dbg combat readout on
+dbg gym spawn ancestor_ghost
+waitfor line "(ancestor_ghost, ref " timeout 30
+"ancestor_ghost"->setfight 0
+"ancestor_ghost"->sethealth 3000
+"ancestor_ghost"->gethealth
+waitfor line "gethealth -> 3000" timeout 5
+dbg spawn "redoran guard female"
+waitfor line "(redoran guard female, ref " timeout 30
+dbg screenshot silver_ghost_start
+echo silver blade step 2: the guard's StartCombat on the ghost, 40 s of their fight
+"redoran guard female"->startcombat "ancestor_ghost"
+sleep 40
+dbg screenshot silver_ghost_fight
+"ancestor_ghost"->gethealth
+waitfor line "gethealth -> " timeout 5
+if line "gethealth -> 3000"
+echo silver blade: the ghost's health is whole after 40 s of the guard's silver blade
+assert map silver_blade_took_no_health
+end
+"redoran guard female"->stopcombat
+"ancestor_ghost"->stopcombat
+sleep 2
+dbg combat
+waitfor line "Ordinary weapons: " timeout 5
+if line ", 0 of them silver, magical or enchanted"
+echo silver blade: no weapon looked up was silver, magical or enchanted
+assert map no_silver_weapon_looked_up
+end
+dbg combat readout off
+dbg god off
+call gym/gym_close silverghost
+assert health > 0

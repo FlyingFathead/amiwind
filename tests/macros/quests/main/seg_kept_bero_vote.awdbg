@@ -41,6 +41,7 @@ assert journal B5_VenimHort = 50
 assert journal B5_RedoranHort = 70
 assert journal B8_MeetVivec = 1
 assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 0
 assert item caius_ring = 1
 assert item bk_notetoamaya = 1
 assert item key_ministry_ext = 1

@@ -1,0 +1,59 @@
+#% macro 1
+#% what: Arrille's blue words clicked one after another (a link in his greeting, then a link in that answer), and the first topic drawn exhausted once its answer is heard and every topic it names is known
+#% title: Link chain then exhausted
+#% feature: dialogue
+#% register: DIALOGUE-LINKS-62, DIALOGUE-TEXT-LINKS-57, DIALOGUE-EXHAUSTED-TOPICS-NOT-SEEN-67
+#% todo: DIALOGUE-COMPLETE-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: in-play
+#% budget: 420
+#% last-pass: unrecorded
+#% end
+# DIALOGUE-LINKS-62 and DIALOGUE-TEXT-LINKS-57: a blue word in the conversation's text is clicked as a player clicks it
+# (dbg autodialogue link:NAME), and a second blue word in the answer that click brought is clicked too (the clicks
+# after the first, 1a5dba4791). Arrille (Morrowind.esm, reference 331473): his greeting names the topic little advice,
+# whose answer names practice your skills (which he answers) and two topics he does not answer. Each click prints its
+# Dialogue topic event (dbg events on dialogue).
+# DIALOGUE-EXHAUSTED-TOPICS-NOT-SEEN-67: a topic is drawn exhausted (OpenMW DialogueWindow::updateTopicFormat) when the
+# answer the speaker gives now is heard already and none of the topics it names is unknown, counting only the topics
+# this speaker answers (aw_dialwin.c topic_spent). After the two clicks little advice is such a topic; it is asked once
+# more from the list (so its row is in view and selected) and dbg dialrows ends its row with the state it is drawn in.
+# What is assisted: the new game (dbg aw hors), the teleport to Arrille and the walk to him (dbg interact). Each
+# screenshot's line names the place the run stood at, with facing and tilt.
+echo link chain then exhausted: Arrille, two blue words, then little advice drawn exhausted
+call smoke/hors_new_game
+dbg events on dialogue
+dbg tp id "arrille"
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 331473
+waitfor line "speaker: arrille, reference 331473; greeting: INFO entry " timeout 60
+waitfor line "interact: done: dialogue opened" timeout 30
+echo link chain step 1: the blue word in his greeting
+dbg autodialogue guided link:little_advice
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "reference 331473; topic: little advice; answer: INFO entry " timeout 10
+echo link chain step 2: the blue word in that answer
+dbg autodialogue guided link:practice_your_skills
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "reference 331473; topic: practice your skills; answer: INFO entry " timeout 10
+dbg screenshot link_chain_second_click
+echo link chain step 3: little advice from the list, drawn exhausted
+dbg autodialogue guided topic:little_advice
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg dialrows
+waitfor line " little advice (exhausted)" timeout 10
+dbg screenshot link_chain_exhausted
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20
+dbg events off
+assert health > 0

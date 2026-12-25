@@ -38,3 +38,24 @@ int AW_SummonFriendlyHit(int summon_fights,unsigned char *hits){
     if(*hits<255)(*hits)++;
     return *hits<AW_SUMMON_FRIENDLY_HITS;                         /* 797-799 */
 }
+/* GUARDS-FIGHT-EACH-OTHER-65 (aw_summon.h): the followers' rows */
+int AW_SummonFollowerHit(aw_summon_follower_t *kept,int n,unsigned long ref,int num,int fights,int *count){
+    aw_summon_follower_t *row=0;int i,friendly;
+    if(count)*count=0;
+    if(fights)return 1;                                           /* combat.cpp 795-796: friendly, not counted */
+    if(!kept || n<=0 || !ref)return 0;
+    for(i=0;i<n && !row;i++)if(kept[i].ref==ref)row=&kept[i];
+    for(i=0;i<n && !row;i++)if(!kept[i].ref)row=&kept[i];
+    if(!row){row=&kept[0];for(i=1;i<n;i++)if(kept[i].hits<row->hits)row=&kept[i];}
+    if(row->ref!=ref){row->ref=ref;row->hits=0;row->fought=0;}
+    row->num=(short)num;
+    friendly=AW_SummonFriendlyHit(0,&row->hits);                  /* creaturestats.cpp 287-290, combat.cpp 797-799 */
+    if(count)*count=row->hits;
+    return friendly;
+}
+void AW_SummonFollowerLook(aw_summon_follower_t *row,int fights){
+    if(!row || !row->ref)return;
+    if(!fights && row->fought)row->hits=0;                        /* aisequence.cpp 86-89, 258-262 */
+    row->fought=(unsigned char)(fights!=0);
+    if(!row->hits && !row->fought){row->ref=0;row->num=0;}
+}

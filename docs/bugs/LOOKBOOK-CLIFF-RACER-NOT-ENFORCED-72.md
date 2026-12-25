@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 7 December 2026, in v0.0.72-dev7, a build, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: a confirmation (confirmed by a build), 7 December 2026. |
+| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
 | Filed | By the maintainer, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
 | Closed | Not closed |
 | Where | the builder, the creature library bake and the look-book checks |
@@ -37,11 +37,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a build | the v0.0.72-dev7 build and a test build | v0.0.72-dev7 (6d65849f9; test build bcb4af54a) | 2026-12-07 | build log: the whole-model check after the actor library stage | In a test build, the racer was deliberately baked reduced: 474 of 965 triangles, 60 open edges, two pieces. The whole-model check stopped that build. The same version with the intact racer passed. Part widths and depths in animation poses are not measured by this check yet. |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest -v tests.test_whole_model_check | Ran 31 tests in 70.1 s, OK, with Measures.test_the_build_stops_after_the_actor_library ok and Measures.test_no_option_or_setting_turns_the_stop_into_a_warning ok. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev5
 - 2026-12-07: confirmed by a build: the v0.0.72-dev7 build and a test build, v0.0.72-dev7 (6d65849f9; test build bcb4af54a); build log: the whole-model check after the actor library stage: In a test build, the racer was deliberately baked reduced: 474 of 965 triangles, 60 open edges, two pieces.
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest -v tests.test_whole_model_check: Ran 31 tests in 70.1 s, OK, with Measures.test_the_build_stops_after_the_actor_library ok and Measures.test_no_option_or_setting_turns_the_stop_into_a_warning ok.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -192,6 +194,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

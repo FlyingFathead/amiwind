@@ -59,7 +59,7 @@ ROWS = {
     'gym menu': 'gym-workout', 'gym ring': 'gym-workout', 'gym run': 'gym-workout', 'gym shoot': 'gym-workout',
     'gym spar': 'gym-workout', 'gym spawn': 'gym-workout', 'gym stop': 'gym-workout', 'halloween': 'display',
     'halloweenbench': 'record', 'halloweentest': 'display', 'hosterror': 'fault-inject', 'interact': 'waypoint',
-    'inventory equip': 'played', 'inventory grant': 'give-items', 'inventory repair': 'played',
+    'inventory equip': 'played', 'inventory grant': 'give-items', 'inventory keys': 'read', 'inventory repair': 'played',
     'inventory use': 'played', 'kill': 'kill', 'landing': 'read', 'lane': 'setting', 'levelup': 'set-stats',
     'lightgallery': 'display', 'lighttest': 'teleport', 'loadfail': 'fault-inject', 'loadgame': 'checkpoint',
     'loadtrace': 'record', 'magic select': 'played', 'maxstat': 'set-stats', 'maxstats': 'set-stats',
@@ -130,9 +130,11 @@ ROWS = {
     # UI / CONSOLE
     'console bg color': 'display', 'console font': 'display', 'effects': 'read', 'effects bound': 'setting',
     'font': 'display', 'help': 'read', 'help find': 'read', 'help here': 'read', 'help index': 'read',
-    'help type': 'setting', 'help win': 'read', 'help window': 'read', 'hudeffects': 'display', 'mw help': 'read',
+    'help type': 'setting', 'help win': 'read', 'help window': 'read', 'hudeffects': 'display',
+    'journal': 'played',   # the journal book as its key opens it; topic NAME reads a page only
+    'mw help': 'read',
     'mw target': 'setting', 'ui dialogue': 'display', 'ui font': 'display', 'ui ink': 'display',
-    'ui journalbuttons': 'display', 'ui labels': 'display', 'ui layout': 'display', 'ui loadingbar': 'display',
+    'ui invstyle': 'display', 'ui journalbuttons': 'display', 'ui labels': 'display', 'ui layout': 'display', 'ui loadingbar': 'display',
     'ui namelabels': 'display', 'ui palette': 'read', 'ui paused': 'display', 'ui preview': 'display',
     'ui readingfont': 'display', 'ui targetnames': 'display', 'ui targetplace': 'display', 'ui textbox': 'display',
     'ui topiccolours': 'display',

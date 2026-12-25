@@ -38,11 +38,12 @@ int AW_JHistJournal(aw_jhist_t *h,uint32_t quest,int32_t current,int32_t index,i
          * rises, nothing is dated and no notice is owed */
         if(!exists)return AW_JH_RAISE;
         dated=AW_JHistAdd(h,quest,index,days,milliseconds);(void)dated;
-        return AW_JH_RAISE|AW_JH_NOTICE;
+        /* JOURNAL-NOTICE-EMPTY-ENTRY-67: an empty entry is dated for its mark, without the notice */
+        return AW_JH_RAISE|(exists==2?AW_JH_SILENT:AW_JH_NOTICE);
     }
     if(!exists || index<=0)return 0;
     dated=AW_JHistAdd(h,quest,index,days,milliseconds);
-    return dated==2?AW_JH_NOTICE:0;
+    return dated==2?(exists==2?AW_JH_SILENT:AW_JH_NOTICE):0;
 }
 int AW_JHistHasQuest(const aw_jhist_t *h,uint32_t quest){
     int i;

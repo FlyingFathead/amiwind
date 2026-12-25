@@ -1,0 +1,41 @@
+#% macro 1
+#% what: A creature that talks: the scamp Creeper in Caldera's Ghorak Manor opens a conversation with a greeting from the dialogue table, as a person does
+#% title: Creature speaker Creeper
+#% feature: dialogue
+#% register: DIALOGUE-CREATURE-SPEAKERS-66
+#% todo: DIALOGUE-COMPLETE-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map ri1ebda33a37 interior base cell "Caldera, Ghorak Manor" local -247.7 -136.2 97.4 ref 175909 object scamp_creeper
+#% expect: in-play
+#% budget: 480
+#% last-pass: unrecorded
+#% end
+# DIALOGUE-CREATURE-SPEAKERS-66 (fixed in source at 67ef1c9fd9, v0.0.68-dev11): a creature with dialogue of its own has
+# a row in the dialogue table like a person (tools/greeting_lut.py creature_speakers; 46 such creatures in the three
+# masters, 35 in Morrowind.esm, every one with a row). The Creeper (scamp_creeper, reference 175909) is one of them, and
+# a merchant. The talk is opened by the use key (dbg interact) and the greeting comes from the table (Event: Dialogue
+# opened ... greeting: INFO entry N), never the voice line alone (greeting: none, the voice line).
+# What is assisted: the new game (dbg aw hors), the teleport to the Creeper and the walk to it (dbg interact). The
+# screenshot's line names the place the run stood at, with facing and tilt.
+echo creature speaker: the Creeper in Ghorak Manor greets from the dialogue table
+call smoke/hors_new_game
+dbg events on dialogue
+dbg tp id scamp_creeper
+waitfor line "dbg tp id: facing" timeout 300
+waitfor loaded timeout 300
+assert map ri1ebda33a37
+dbg interact ref 175909
+waitfor line "speaker: scamp_creeper, reference 175909; greeting: INFO entry " timeout 60
+waitfor line "interact: done: dialogue opened" timeout 30
+dbg dialrows
+waitfor line "Dial rows: generation " timeout 10
+dbg screenshot creeper_talk
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20
+dbg events off
+assert health > 0

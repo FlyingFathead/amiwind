@@ -1,0 +1,64 @@
+#% macro 1
+#% what: From the save hasphat_notes: a Hand-to-hand lesson paid on Hasphat Antabolis's Training page by the row step, the skill one up, two hours passed, the row's price paid; purse, skill and clock read too
+#% title: Hasphat's Hand-to-hand lesson
+#% feature: training
+#% register: none
+#% todo: AUTODIAL-NO-SERVICE-ROW-STEP-76, TRAINING-TRAVEL-HOURS-NO-REST-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save hasphat_notes from quests/main/from_puzzle_box_to_hasphat_notes
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 facing 0 tilt 0 ref 67614 object "hasphat antabolis"
+#% expect: loaded; map bmfighters; journal A1_2_AntabolisInformant = 15; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# AUTODIAL-NO-SERVICE-ROW-STEP-76: a real trainer on the main quest's way paid by the row step, from a known save. The
+# waypoint save hasphat_notes (quests/main/from_puzzle_box_to_hasphat_notes: its quicksave in the Balmora Fighters
+# Guild, after Hasphat Antabolis gave his notes for Caius) is loaded by the harness before the script runs
+# (tests/macros/README.md, "Running one"); the player stands in the guild with him.
+# THE TRAINER (Morrowind.esm): Hasphat Antabolis, reference 67614, an Imperial Drillmaster of the Fighters Guild,
+# level 9, disposition 50, Personality 55, Luck 40, Mercantile 16, services Training; placed in "Balmora, Guild of
+# Fighters" at 560.6 512.1 -367.3 with the rotation 0 0 0 (the place row: the room's recentre 0, divided by 4; his own
+# facing and tilt in the master, not a camera's). His three best skills, the ones his page offers (OpenMW 0.53
+# trainingwindow.cpp): Block 47, Athletics 47 and Hand-to-hand 43 (Long Blade 42 is the next).
+# THE ROW: the waypoint saves are the preset character's (a Nord Barbarian, engine/aga/src/aw_character.c
+# AW_CharacterHors): Block 35 and Athletics 35 at the start (the class's majors), Hand-to-hand 5 (a stealth skill,
+# outside the class's combat specialization, so miscellaneous). The price is the original's iTrainingMod 10 times the
+# player's base, through his barter offer: at his derived disposition 40 toward the preset (50, the Personality term
+# -10, no faction term) that is 57 gold for Hand-to-hand at 5 and 404 for Block at 35 (tests/quest_ladder_data.py's
+# terms: the model's figures; in play the game's own base and disposition decide). The model's gold at this save is
+# 191, so the Hand-to-hand row is the one the player can pay for; a miscellaneous skill also counts no level progress,
+# so no level-up comes in between.
+# THE READING: the step's own verdict (dbg autodialogue guided service:training row:hand-to-hand): the Training row,
+# then the Hand-to-hand row of the page picked by its name, pressed only when the window's hover names it; its OK line
+# passes only with the row's price paid, the skill's base exactly one up and two of the game's hours passed (within
+# 0.01), the conversation closed after it, as the original's lesson ends it; a skill not one up, other hours or a clock
+# that was not running are WRONG OUTCOME with the numbers. Around it, read apart from the window's record: the purse
+# (player->getitemcount gold_001, down by the row's price), the skill (player->gethandtohand, one up), the clock (dbg
+# time, two hours on) and the place (dbg pos: the map, the room, the XYZ, the facing and the tilt), and the game's
+# screen back after the conversation closed.
+echo training: a lesson of Hand-to-hand on Hasphat Antabolis's Training page, reference 67614, Balmora Fighters Guild
+dbg events on dialogue item
+waitfor loaded timeout 300
+assert map bmfighters
+assert journal A1_2_AntabolisInformant = 15
+assert health > 0
+waitfor alive "hasphat antabolis" timeout 30
+dbg interact ref 67614 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg pos
+player->getitemcount gold_001
+player->gethandtohand
+dbg time
+dbg autodialogue guided service:training row:hand-to-hand
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+player->getitemcount gold_001
+player->gethandtohand
+dbg time
+waitfor screen game timeout 30
+dbg pos
+assert map bmfighters
+assert health > 0

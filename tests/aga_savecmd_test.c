@@ -509,7 +509,7 @@ static void savecheck_list(void){
     aw_jhist.entry=dated;
     memset(records,0,sizeof(records));
     records[0].reference=129176;records[0].flags=AWL_USED|AWL_CHANGED|AWL_DEAD;records[0].level=5;
-    records[0].dyn_base[0]=40;records[0].ai[1]=30;records[0].disposition=55;
+    records[0].dyn_base[0]=40;records[0].fight=30;records[0].disposition=55;
     records[0].nitems=1;records[0].items=record_items;records[0].nspells=1;records[0].spells=record_spells;
     record_items[0].item=7;record_items[0].change=-1;record_spells[0].spell=3;record_spells[0].change=1;
     records[1].reference=129180;records[1].flags=AWL_USED;   /* unchanged: no save keeps it, not listed */

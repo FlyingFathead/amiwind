@@ -27,7 +27,11 @@ OPAQUE={'.cfg','.dat','.json','.lip','.rc','.tsv','.txt','.wav','.awc','.awj','.
         '.hld',
         # the werewolf's overlay (tools/werewolf_view.py, WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69): light-table rows 0..63
         # and an RGB colour, no palette indices
-        '.awo'}
+        '.awo',
+        # a skeletal actor's effect parts (tools/actor_effects.py, engine aw_actorfx.h, HEART-OF-LORKHAN-LOOK-62):
+        # integers, names and RGB colours (the engine finds their palette indices when it reads them), no pixels;
+        # their pictures are a Quake sprite (.spr), overlaid as every sprite
+        '.afx'}
 # Every extension spans() parses as indexed pixels or metadata (besides OPAQUE and the named files below).
 # .awk: a shared actor skin (tools/payload_share.py): indexed pixels only; a model that points to one carries no
 # pixels of its own (skin type AWSK, IMAGE-ACTOR-SKIN-REPEATS-46).

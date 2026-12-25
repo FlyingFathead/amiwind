@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The start of a rung of the played levelling block from the save db_gear_sold: the events on, the save's place, journal and bounty read after its load, level 9 and the purse read, the healing set
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save db_gear_sold from quests/tribunal/from_hideout_jumps_to_db_gear_sold
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local 19.8 355.3 -25.3 facing 188 tilt 0 ref 25691 object "bols indalen"
+#% expect: map rie222d11124; journal TR_DBHunt = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage start of quests/tribunal/from_db_gear_sold_to_light_armor_trained. The save
+# db_gear_sold holds Godsreach's Craftsmen's Hall by the smith Bols Indalen, TR_DBHunt 1, level 9, no bounty, and the
+# gold of the assassins' armour; the healing reflex is set again here, as a save does not keep it.
+echo ladder start: from the waypoint save db_gear_sold by Bols Indalen in the Craftsmen's Hall, TR_DBHunt 1, at level 9
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map rie222d11124
+assert journal TR_DBHunt = 1
+assert bounty = 0
+assert health > 0
+dbg levelup
+waitfor line "Level 9, level progress " timeout 10
+player->getitemcount gold_001
+dbg autoheal 50 any

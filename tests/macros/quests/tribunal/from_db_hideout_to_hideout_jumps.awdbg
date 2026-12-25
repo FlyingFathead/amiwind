@@ -1,0 +1,53 @@
+#% macro 1
+#% what: From the waypoint save db_hideout: Acrobatics trained by the player's own jumps at the Manor District's arrival, its attackers fought, each level-up rested there and its box played, levels 2 to 9
+#% title: Jumps to level 9, Mournhold
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save db_hideout from quests/tribunal/from_mournhold_arrived_to_db_hideout
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 53.6 22.5 253.1 facing 90 tilt 0 object "the arrival by the Bazaar Sewers' door"
+#% expect: journal TR_DBHunt = 1; health > 0
+#% budget: 72000
+#% last-pass: unrecorded
+#% saves: hideout_jumps
+#% end
+# STORYLINE-SMOKE-STACK-73 (v0.0.76): the played levelling block's first rung, between rung 3 (the save
+# db_hideout, level 1) and the played rung 4 (Dandras Vules, whom the duel model puts at level 25 with the Dark
+# Brotherhood armour worn; the warchiefs of TR_KillGoblins at 35 with the silver war axe). Levels by real means
+# only, as the played ladder's rule says: no gym, no console sets, nothing given. Here the jump loop and the
+# district's own assassins fought as they come; levels 2 to 9 (Acrobatics 15 to about 95, the jumps' minor
+# skill, each level-up rested on the spot and its box played with the pointer). The block's next rungs, paid
+# training with gold earned in play and the real fights by the Khuul boat, start from its save hideout_jumps.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+call quests/tribunal/seg_from_db_hideout
+call quests/tribunal/seg_tr_jump_level two
+call quests/tribunal/seg_tr_rest_here two 2
+call quests/main/seg_levelup_coins 2
+call quests/tribunal/seg_tr_jump_level three
+call quests/tribunal/seg_tr_rest_here three 3
+call quests/main/seg_levelup_coins 3
+call quests/tribunal/seg_tr_jump_level four
+call quests/tribunal/seg_tr_rest_here four 4
+call quests/main/seg_levelup_coins 4
+call quests/tribunal/seg_tr_jump_level five
+call quests/tribunal/seg_tr_rest_here five 5
+call quests/main/seg_levelup_coins 5
+call quests/tribunal/seg_tr_jump_level six
+call quests/tribunal/seg_tr_rest_here six 6
+call quests/main/seg_levelup_coins 6
+call quests/tribunal/seg_tr_jump_level seven
+call quests/tribunal/seg_tr_rest_here seven 7
+call quests/main/seg_levelup_coins 7
+call quests/tribunal/seg_tr_jump_level eight
+call quests/tribunal/seg_tr_rest_here eight 8
+call quests/main/seg_levelup_coins 8
+call quests/tribunal/seg_tr_jump_level nine
+call quests/tribunal/seg_tr_rest_here nine 9
+call quests/main/seg_levelup_coins 9
+call quests/tribunal/seg_kept_hideout_jumps
+call quests/main/seg_end

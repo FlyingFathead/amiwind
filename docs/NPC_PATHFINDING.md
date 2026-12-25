@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -351,7 +351,7 @@ on. Load doors (to and from interiors) follow the
 [traversal rules](NPC_CELL_TRAVERSAL.md): hostiles normally stop at the exit;
 followers and escorts may pass. How companions are taken through a load door
 (OpenMW's rules: a follow package aimed at the player, within 800 Morrowind
-units, arriving at the door's destination) and how a follower survives an
+units feet to feet, arriving at the door's destination) and how a follower survives an
 AmiWind map change: [followers across doors and cells](chim/CHIM_NPC_PATHFINDING.md#followers-across-doors-and-cells).
 
 ## Recommendation and staged plan
@@ -434,7 +434,8 @@ Balmora's 40 KB. The stage takes about 5 s on one core.
 idle walk to a random other destination), walk the route at the original walk speed, arrive within 64 original
 units, choose again. Decisions every 0.25 s (OpenMW's reaction time), steps every think (0.1 s; `chim actors ambient think S`), one
 step trace set per walking actor per think, nothing for idle or far actors. A greeting pauses the walk; combat
-owns a fighting actor and the package resumes after; ten failed steps in a row end a walk; an idle actor far from
+owns a fighting actor and the package resumes after; ten failed steps in a row end a walk on the routes (a walk to a
+spot near the start has its own rule, below); an idle actor far from
 all its destinations walks back. `chim actors ambient` prints the counters and cost (with how the script packages ended: each travel, follow and escort by its reason, as the trace names it below), `chim actors ambient list` the actors
 (a travelling one with a second line: its target, the distance in the plane and less its half height, its obstacle
 check's state and side-steps, straight or on routes, the ground here and at the target, and how its next step moves), `chim actors ambient steplog on` one line per failed step (where, which way,
@@ -634,8 +635,32 @@ distance, duration, repeat flag and idle chances (the `AWPK` block, version 4; O
 saved package), and starts again there after a load. A repeating script Wander runs its own duration again (before, the
 record's). Kept by `tests/test_wander_centre.py`.
 
-Not done yet (said so, not invented): occupied destinations (flyers and swimmers move since v0.0.57, below); the
-time of day is kept but unused (OpenMW reads it nowhere either); the walk speed is the actor record's Speed attribute
+**Spots near the start (v0.0.76).** An actor with no grid point in reach (1,167 placed actors of the base master; 413
+of them with a wander distance of 64 or less, 750 with 128 or more, 229 of those flyers or swimmers) now walks to its
+spots by OpenMW 0.53's rule (`apps/openmw/mwmechanics/aiwander.cpp` reactionTimeActions and wanderNearStart, read, not
+copied). Every 0.25 s a walker rolls: 96 or more is a walk to a spot near its start, anything else is a fresh idle
+choice, so an actor that drew no idle waits for that roll instead of drawing again at every think. A flyer or a
+swimmer rolls 92 or more for its walk (twice as often) and otherwise keeps still until it does. Each walk tries up to
+ten spots: a walker's anywhere within 0.2 to 1 times the wander distance of its centre (the original's navigation mesh
+gives a random point within that circle; here it is uniform over the disc), a flyer's or a swimmer's on that circle. A
+spot is skipped when the sight line from the actor's feet to it, carried on past it by the actor's largest half extent,
+meets the world, a door or another actor (isDestinationHidden), or when another person, creature or the player stands
+within twice that half extent of it (isAreaOccupiedByOtherActor); a swimmer's spot must lie in water. The walk goes
+straight, with the same obstacle check as a travel (side-steps after 1.5 s at the same spot) and no give-up of its
+own: it ends at the roll after the check starts to side-step, when the spot has become hidden or taken, or after ten
+thinks of side-stepping. It arrives within 64 original units by the true distance (the walk's own length estimate
+had ended such walks up to four original units short), and on arrival the actor turns toward the spot by one frame
+of the original's turn rate (15 degrees at 60 frames a second, more for an actor faster than 200 units a second). An
+actor with a wander distance of 64 or less therefore never leaves its spot: every spot is within the arrival
+distance, as in OpenMW; it only turns now and then. Each walk costs one sight trace and one pass over the solid
+bodies per spot tried (up to ten), and one of each per roll while it walks; nothing at a think without a roll, and no
+memory per actor (the state byte and the obstacle check it uses were already in its slot). `chim actors ambient`
+prints a line of these counts, `chim actors ambient trace REF` a line for every spot tried. Kept by
+`tests/test_wander_near_start.py`. Not modelled: a walker's spot over water is not skipped, an idle walker away from
+an allowed spot is not sent on every 1.5 s (it has none), a flyer with a grid in reach walks the grid (OpenMW's never
+does), and a walk is not turned aside at a door while it side-steps.
+
+Not done yet (said so, not invented): the time of day is kept but unused (OpenMW reads it nowhere either); the walk speed is the actor record's Speed attribute
 (50 only for an actor without a record); baked models without an Idle2..Idle9 group only walk; packages other than
 Wander; the record's own package is not saved (it starts again from its row).
 
@@ -661,7 +686,8 @@ modelled yet. `chim actors ambient aggro off` turns it off (not saved); `chim ac
 
 **Flying creatures (v0.0.57).** Cliff racers and other creatures whose record says they fly (and not walk) wander
 too. As in OpenMW 0.51 (`apps/openmw/mwmechanics/aiwander.cpp`: a pure flying creature takes a straight path, its
-random spot near the start lies at the start's height, and one failed step ends the walk), they fly straight to
+random spot near the start lies at the start's height, and one failed step ends a walk on the routes; a walk to a spot
+near the start ends by the obstacle rule above since v0.0.76), they fly straight to
 each destination with no floor test and no gravity: the standing hull is swept toward the target in three
 dimensions. They are never put on the ground: the creature library gives a flyer `aw_ground_mode` 1 from its record's
 flags, so the spawn keeps the placed height. On the routes of a cell's path grid a flyer heads for the grid points

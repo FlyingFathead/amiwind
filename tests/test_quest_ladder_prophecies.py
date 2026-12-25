@@ -245,27 +245,46 @@ class MinistryKeyTests(unittest.TestCase):
         self.assertLess(texts.index('dbg reader take'), texts.index('waitfor journal A2_4_MiloGone = 10 timeout 10'))
         self.assertLess(texts.index('dbg inventory use p_levitation_q'),
                         texts.index('dbg goto ref %d fly' % ALVELA_REF))
-        # the way out into the canton ends by its scene: the south door used once, then, while the player is still in
-        # the Hall (someone holds its corridor), the north door in a loop that ends by the canton's map and the walk
-        # round the Hall to the south canton door (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75)
+        # INTERACT-WALK-BLOCKED-BY-WANDERER-75: the Hall's ground-floor corridor, which Delmene Helas holds for good (in
+        # the original too), is never walked. The way to her door: up the west ramp to the Canon Offices' door 482715,
+        # else the east one 482714, across the offices to their door beside her quarters (217045) in a loop that ends
+        # by the Hall's map, and her door walked to; only when no side door is used, out by the south door, in by the
+        # north canton door 117172, and her door walked to from the north end
         out = [i for i, t in enumerate(texts) if t == 'dbg interact ref %d walk path' % CANTON_DOOR]
-        self.assertEqual(len(out), 2)   # the way in round a held corridor, and the way out
-        i = out[1]
+        self.assertEqual(len(out), 2)   # the way in when no side door is used, and the way out
+        west, east = (texts.index('dbg interact ref %d walk path' % r) for r in (482715, 482714))
+        inner = texts.index('dbg interact ref 217045 walk path')
+        walk = texts.index('dbg goto ref %d walk path' % MILO_DOOR)
+        self.assertTrue(west < east < inner < out[0] < texts.index('dbg interact ref 117172 walk path') < walk)
+        self.assertEqual(texts[west + 1:west + 5], ['waitfor line "interact: done" timeout 600', 'sleep 1',
+                                                    'waitfor loaded timeout 300', 'if map vpi008'])
+        self.assertEqual(texts[inner - 1], 'until map vpi008 tries 3')
+        self.assertEqual(texts[walk - 1], 'until line "goto: done: reached" tries 4')
+        self.assertEqual(sum(1 for t in texts if t == 'dbg goto ref %d walk path' % MILO_DOOR), 1)
+        # the corridor try and its trace are gone: no trace on the way to her door. The one trace left is the 30 s
+        # readout of Delmene Helas at her place (quests/main/seg_wisdom_delmene_readout, AMBIENT-WANDER-NEAR-START-NEVER-
+        # WALKS-75: a readout, not a gate), after her quarters and right before the walk out by the Canon Offices (482713)
+        traces = [i for i, t in enumerate(texts) if t.startswith('chim actors ambient trace')]
+        readout = texts.index('chim actors ambient trace 482631 300')
+        self.assertEqual(traces, [readout, texts.index('chim actors ambient trace off', readout)])
+        self.assertTrue(walk < readout < texts.index('dbg interact ref 482713 walk path', readout), (walk, readout))
+        # the way out into the canton: into the Canon Offices by the gallery's door beside her quarters (482713), back
+        # into the Hall by their west door (217047), else their east door (217046), each to a side gallery whose ramp
+        # joins the ground floor south of her, and down to the south door in a loop that ends by the canton's map; when
+        # neither is used, back by the door beside her quarters (217045) and out by the north door in a loop that ends
+        # by the canton's map, and the walk round the Hall to the south canton door
+        i = texts.index('dbg interact ref 482713 walk path')
         self.assertEqual(texts[i + 1:i + 5], ['waitfor line "interact: done" timeout 600', 'sleep 1',
-                                              'waitfor loaded timeout 300', 'if map vpi008'])
-        j = texts.index('until map %s tries 3' % CANTON_MAP, i)
+                                              'waitfor loaded timeout 300', 'if map vpi003'])
+        west, east, back = (texts.index('dbg interact ref %d walk path' % r, i) for r in (217047, 217046, 217045))
+        self.assertTrue(walk < i < west < east < back < out[1])
+        self.assertEqual(texts[back - 1], 'until map vpi008 tries 3')
+        self.assertEqual(texts[out[1] - 1], 'until map %s tries 3' % CANTON_MAP)
+        j = texts.index('until map %s tries 3' % CANTON_MAP, out[1] + 1)
         self.assertEqual(texts[j + 1], 'dbg interact ref 482647 walk path')
         self.assertEqual(texts[texts.index('until line "goto: done: reached" tries 4', j) + 1],
                          'dbg goto ref %d walk path' % HALL_DOOR)
         self.assertIn('waitfor map %s timeout 300' % CANTON_MAP, texts[j:])
-        # the way to her door: the corridor tried once, then, unless the walk says reached, out by the south door,
-        # in by the north canton door 117172, and her door walked to from the north end
-        walk = texts.index('dbg goto ref %d walk path' % MILO_DOOR)
-        self.assertEqual(texts[walk + 1:walk + 3], ['waitfor line "goto: done" timeout 600',
-                                                    'if line "goto: done: reached"'])
-        self.assertTrue(walk < out[0] < texts.index('dbg interact ref 117172 walk path') <
-                        texts.index('dbg goto ref %d walk path' % MILO_DOOR, walk + 1) < out[1])
-        self.assertLess(texts.index('chim actors ambient trace 482631 300'), walk)
 
     def test_the_potion_is_drunk_out_from_under_the_canton_entrance(self):
         """GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75: on the v0.0.75-dev11 image the flight up to Alvela Saram started where
@@ -361,32 +380,81 @@ class MinistryKeyTests(unittest.TestCase):
                          'interact: done: failed: not reached: reference 482765')
 
     def test_the_canton_spelled_otherwise_fails_its_leg(self):
-        # the south door used, the player out of the Hall (so not the other way), the canton's map waited for
+        # the south door used from a side gallery, the player out of the Hall (so not the other way), the loop over it
+        # ended by the canton's map
         self.assertFails(self.run_ministry(canton='vivec'), 2, 'hallout',
-                         'waitfor map %s timeout 300 (not true after 300 s (timeout 300 s): map vivec' % CANTON_MAP)
+                         'until map %s tries 3: not true after 3 tries: map vivec' % CANTON_MAP)
 
-    def test_a_held_corridor_is_gone_round_by_the_north_door_both_ways(self):
-        # LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: on the v0.0.75-dev3 image Delmene Helas (reference 482631) stood in
-        # the Hall of Wisdom's corridor between its points 3 and 4 (map vpi008, Interior, local 1324 747 3184, facing N
-        # 357, P:0) and the walk to Mehra Milo's door ended blocked four times; a player goes round the Hall instead:
-        # out by its south door, along the canton's walkway, in by its north canton door, and out the same way back
+    @staticmethod
+    def doors_used(lines, refs):
+        """The references of REFS whose use the run's interact done lines say, in order."""
+        used = [int(m.group(1)) for m in (re.match(r'^interact: done: door used: .*\(reference (\d+)\)', t)
+                                          for t in lines) if m]
+        return [r for r in used if r in refs]
+
+    WAY = (HALL_DOOR, CANTON_DOOR, 117172, 482647, MILO_DOOR, 470787) + tuple(OFFICE_DOORS)
+
+    def assertNoTeleport(self, lines):
+        self.assertFalse([t for t in lines if re.match(r'^(goto|interact): done: .*; teleport-assisted', t)
+                          and 'reference %d' % ALVELA_REF not in t])
+
+    def test_a_held_corridor_is_gone_round_through_the_canon_offices_both_ways(self):
+        # INTERACT-WALK-BLOCKED-BY-WANDERER-75: on the v0.0.75-dev3 and dev8 images Delmene Helas (reference 482631)
+        # stood in the Hall of Wisdom's corridor between its points 3 and 4 (map vpi008, Interior, local 1324 747 3184,
+        # facing N 357, P:0; local 1297 782 3184, facing S 162) and the walks to Mehra Milo's door and back to the south
+        # door ended blocked; she does not leave her spot in the original either, where a player goes round her through
+        # the Canon Offices (map vpi003): up the west ramp, in by the side gallery's door 482715, out by their door
+        # beside her quarters 217045; back in by 482713, out by their west door 217047 to the west side gallery, and
+        # down its ramp to the south door. The corridor is never walked, so no walk ends blocked.
         lines = self.run_ministry(held=True)
         v, line = judge(lines)
         self.assertEqual(line, MINISTRY_PASS, '\n'.join(v.lines()))
-        blocked = [t for t in lines if t.startswith(('goto: done: failed: blocked', 'interact: done: failed: blocked'))]
+        self.assertFalse([t for t in lines if t.startswith(('goto: done: failed:', 'interact: done: failed:'))])
+        self.assertEqual(self.doors_used(lines, self.WAY),
+                         [HALL_DOOR, 482715, 217045, MILO_DOOR, 470787, 482713, 217047, CANTON_DOOR])
+        # the second legs of wisdomroad and hallout: her door reached, the south door used into the canton
+        self.assertEqual([lg['outcome'] for lg in v.legs if lg['leg'] == 2 and 'Hall of Wisdom' in lg['what']],
+                         ['reached', 'door used'])
+        self.assertNoTeleport(lines)
+
+    def test_the_canon_offices_west_way_held_takes_the_east_one(self):
+        # someone holding the west ramp's door into the Canon Offices and their west door back: the east ones instead
+        # (482714 in, 217046 out to the east side gallery, its ramp down to the south door)
+        lines = self.run_ministry(held=True, office_held=(482715, 217047))
+        v, line = judge(lines)
+        self.assertEqual(line, MINISTRY_PASS, '\n'.join(v.lines()))
+        blocked = [t for t in lines if t.startswith('interact: done: failed: blocked')]
         self.assertEqual(len(blocked), 2)
-        self.assertTrue(all('delmene helas (reference 482631)' in t for t in blocked))
-        used = [int(m.group(1)) for m in (re.match(r'^interact: done: door used: .*\(reference (\d+)\)', t)
-                                          for t in lines) if m]
-        self.assertEqual([r for r in used if r in (HALL_DOOR, CANTON_DOOR, 117172, 482647)],
-                         [HALL_DOOR, CANTON_DOOR, 117172, 482647])
-        self.assertIn('ladder wisdomroad: the corridor north is held (the done line names who stands in it): out by '
-                      'the south door, round the Hall over the canton\'s walkway, in by its north door', lines)
-        legs = {(lg['leg'], lg['outcome']) for lg in v.legs}
-        self.assertIn((2, 'reached'), legs)
-        # no teleport anywhere on the way round
-        self.assertFalse([t for t in lines if re.match(r'^(goto|interact): done: .*; teleport-assisted', t)
-                          and 'reference %d' % ALVELA_REF not in t])
+        self.assertEqual(self.doors_used(lines, self.WAY),
+                         [HALL_DOOR, 482714, 217045, MILO_DOOR, 470787, 482713, 217046, CANTON_DOOR])
+        self.assertIn('ladder hallout: the west door not used (the done line names why): the east door, reference '
+                      '217046, to the east side gallery', lines)
+        self.assertNoTeleport(lines)
+
+    def test_the_canon_offices_shut_goes_round_the_hall_outside_both_ways(self):
+        # no side door into the Canon Offices used, and neither of their side doors back: the Hall's other way, round it
+        # outside, in by its north canton door 117172; out of the offices by the door beside her quarters (217045),
+        # the north door 482647 and the walk round to the south canton door. The held corridor is never walked.
+        lines = self.run_ministry(held=True, office_held=(482715, 482714, 217047, 217046))
+        v, line = judge(lines)
+        self.assertEqual(line, MINISTRY_PASS, '\n'.join(v.lines()))
+        blocked = [t for t in lines if t.startswith('interact: done: failed: blocked')]
+        self.assertEqual(len(blocked), 4)
+        self.assertFalse([t for t in blocked if 'delmene helas' in t])
+        self.assertEqual(self.doors_used(lines, self.WAY),
+                         [HALL_DOOR, CANTON_DOOR, 117172, MILO_DOOR, 470787, 482713, 217045, 482647])
+        self.assertIn('ladder wisdomroad: neither side door used: out by the south door, round the Hall over the '
+                      'canton\'s walkway, in by its north door', lines)
+        self.assertNoTeleport(lines)
+
+    def test_the_canon_offices_inner_door_held_fails_the_road_by_name(self):
+        # the door beside her quarters held inside the Canon Offices on all three tries: the leg fails there, by the
+        # loop's end and the done line naming who stands in the way; never a teleport, never the corridor
+        lines = self.run_ministry(held=True, office_held=(217045,))
+        self.assertFails(lines, 2, 'wisdomroad', 'until map vpi008 tries 3: not true after 3 tries',
+                         'in the way: adrusu rothrano (reference 217032)')
+        self.assertEqual(sum(1 for t in lines if t.startswith('interact: done: failed: blocked')), 3)
+        self.assertNoTeleport(lines)
 
     def test_the_visit_without_its_key_fails_rung_6(self):
         talks = MINISTRY_TALKS[:1] + (('visit anyone', 26889233861670824623,
@@ -793,12 +861,26 @@ class HolamayanTests(unittest.TestCase):
     TOWN_ROW = 'travel: row 1: "Azura\'s Coast Region" (silt strider)'
     TOWN_RIDE = 'travel: ride: done: "Azura\'s Coast Region" (silt strider): the arrival loads'
 
+    def test_the_fare_is_the_gold_that_left_the_purse(self):
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the purse read before the ride and after the arrival (spec gold): the
+        # fare the menu printed is the gold the player lost, never the row's price alone
+        before = self.SAVED['items']['gold_001']
+        v, line = judge(self.run_hola())
+        detail = next(d for s, r, ok, d in v.report if s == 'boat')
+        self.assertIn('the gold %d before the ride, %d after the arrival' % (before, before - BOAT_FARE), detail)
+        gone = before - BOAT_FARE - 10
+        v, line = judge(self.run_hola(change={('dbg travel ride 1', 1): {'game': {'items': {'gold_001': gone}}}}))
+        self.assertIn('the gold read %d before the ride and %d after the arrival: %d less, not the %d gold paid' % (
+            before, gone, BOAT_FARE + 10, BOAT_FARE), line)
+
     def test_a_row_priced_at_nothing_is_a_teleport(self):
         free_row = BOAT_ROW.replace('%d gold' % BOAT_FARE, '0 gold')
         status = ['travel: open: Travel: Blatta Hateria, 1 destination, gold 300, row 1 selected', free_row,
                   'travel: row 2: Cancel']
         free = BOAT_RIDE.replace('%d gold paid' % BOAT_FARE, '0 gold paid')
-        lines = self.run_hola(change={('dbg travel status', 1): {'out': status}, ('dbg travel ride 1', 1): {'out': [free]}})
+        # a free row takes nothing: the purse read after the arrival (spec gold) is the one before the ride
+        lines = self.run_hola(change={('dbg travel status', 1): {'out': status}, ('dbg travel ride 1', 1): {
+            'out': [free], 'game': {'items': {'gold_001': self.SAVED['items']['gold_001']}}}})
         self.assertIn(free_row, lines)
         v, line = judge(lines)
         self.assertEqual(line, held_by([bypass('boat', 'teleport', None, 'a ride with its fare')],
@@ -896,11 +978,13 @@ class ProphecyTests(unittest.TestCase):
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_holamayan.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
-        # everything the holamayan save kept is kept again, with the stage moved to 50 and the copies carried
+        # everything the holamayan save kept is kept again, with the stage moved to 50 and the copies carried, and the
+        # purse rung 32's start takes (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_prophecies.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
         self.assertEqual(again - kept, {'assert journal A2_4_MiloGone = 50', 'assert item bk_thelostprophecy = 1',
-                                        'assert item bk_thesevencurses = 1', "assert item bk_kagrenac'stools = 1"})
+                                        'assert item bk_thesevencurses = 1', "assert item bk_kagrenac'stools = 1",
+                                        'assert item gold_001 >= 1219'})
         self.assertEqual(kept - again, {'assert journal A2_4_MiloGone = 22'})
         texts = [t for _, t in steps]
         asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
@@ -972,11 +1056,13 @@ class BackTests(unittest.TestCase):
         kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_prophecies.awdbg')
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_prophecies.awdbg')
-                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'gold_001' not in t]
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ebonheart_back.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
-        self.assertEqual(again ^ kept, {'assert map vivec_city', 'assert map ri2b39324e8f'})
+        # each keep reads the purse its successor's start takes (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
+        self.assertEqual(again ^ kept, {'assert map vivec_city', 'assert map ri2b39324e8f',
+                                        'assert item gold_001 >= 1219', 'assert item gold_001 >= 1178'})
         texts = [t for _, t in steps]
         asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
         self.assertEqual(asked, ['link:return_to_vivec', 'choice:1', 'service:travel'])
@@ -1091,12 +1177,13 @@ class ToldTests(unittest.TestCase):
         kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ebonheart_back.awdbg')
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_ebonheart_back.awdbg')
-                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'gold_001' not in t]
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_prophecies_told.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the back rung's keep reads the purse this rung's start takes (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map vivec_city', 'assert map rieaf921f000',
-                                        'assert journal A2_6_Incarnate = 1'})
+                                        'assert journal A2_6_Incarnate = 1', 'assert item gold_001 >= 1178'})
         texts = [t for _, t in steps]
         asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
         self.assertEqual(asked, ['service:travel', 'service:travel', 'link:lost_prophecies', 'goodbye'])
@@ -1370,10 +1457,11 @@ class TokensTests(unittest.TestCase):
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_kogoruhn_cup.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # and the key the next rung's start reads untaken (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map ridb50846d67', 'assert map %s' % POLLOCK,
                                         'assert item misc_goblet_dagoth = 1',
                                         'assert item ingred_corprus_weepings_01 = 1',
-                                        'assert item p_restore_health_s >= 1'})
+                                        'assert item p_restore_health_s >= 1', 'assert item key_kogoruhn_sewer = 0'})
         texts = [t for _, t in steps]
         # no conversation but Nibani Maesa's goodbye, no item given or journal set: the potions bought on her page, the
         # tokens taken where they lie, after Dagoth Girer is read dead, each with the use key
@@ -1486,6 +1574,31 @@ class TokensTests(unittest.TestCase):
 
     def test_dagoth_girer_alive_after_the_fight_fails_it(self):
         self.assertFailsOutside(self.run_tokens(dies=False), 'girer', 'step failed: waitfor dead "dagoth girer"')
+
+    def test_dagoth_girer_dead_by_another_hand_fails_the_fight(self):
+        """QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: read dead is not enough; the fight passes only on the engine's line of
+        the player's own kill of him (dbg events death: Event: Killed by the player), by his reference. Recorded as a
+        console log and judged by the ladder's own command line: FAIL (exit 1), where up to v0.0.76-dev4 it passed."""
+        lines = self.run_tokens(killer='other')
+        self.assertIn('Event: Death (id: dagoth girer, reference %d)' % GIRER_REF, lines)
+        self.assertFalse([x for x in lines if x.startswith('Event: Killed by the player')])
+        self.assertFailsOutside(lines, 'girer', 'dead, but not by the player\'s own blow, shot or spell',
+                                'for dagoth girer 381676')
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'console.log'
+            log.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ql.main([str(log)]), 1)
+        # the player's kill of another reference is not his
+        other = [x.replace('reference %d)' % GIRER_REF, 'reference 381677)') if x.startswith('Event: Killed by') else x
+                 for x in self.run_tokens()]
+        self.assertIn('Event: Killed by the player (id: dagoth girer, reference 381677)', other)
+        self.assertFailsOutside(other, 'girer', 'for dagoth girer 381676')
+        # the player's own kill named: the fight passes and says so
+        v, line = judge(self.run_tokens())
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        said = [t for s, r, ok, t in v.report if s == 'girer' and ok]
+        self.assertIn('each killed by the player\'s own blow, shot or spell (Event: Killed by the player)', said[0])
 
     def test_the_cup_not_carried_fails_rung_6(self):
         lines = self.run_tokens(change={('dbg interact ref %d walk path' % CUP_REF, 1): {'out': [
@@ -1638,13 +1751,16 @@ class KeyTests(unittest.TestCase):
         kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_kogoruhn_cup.awdbg')
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_kogoruhn_cup.awdbg')
-                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'kogoruhn_sewer' not in t]
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_kogoruhn_key.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
-        # the potions are not read back over kogoruhn_key: Dagoth Ulen's fight may drink them all
+        # the potions are not read back over kogoruhn_key: Dagoth Ulen's fight may drink them all; the key read untaken
+        # at the cup's keep, taken at this one, and the shield the next rung's start reads untaken (the hand-over,
+        # MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map %s' % POLLOCK, 'assert map %s' % AERODE,
-                                        'assert item key_kogoruhn_sewer = 1', 'assert item p_restore_health_s >= 1'})
+                                        'assert item key_kogoruhn_sewer = 0', 'assert item key_kogoruhn_sewer = 1',
+                                        'assert item p_restore_health_s >= 1', 'assert item shadow_shield = 0'})
         # the potions bought in rung 35 read as carried in the start, after the load, as the kept save read them back
         check = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_ulen_kit.awdbg')
                  if t.startswith('assert item')]
@@ -1695,6 +1811,14 @@ class KeyTests(unittest.TestCase):
     def test_dagoth_ulen_alive_after_the_fight_fails_it(self):
         self.assertFailsOutside(self.run_key(dies=False), 'ulen', 'step failed: waitfor dead "dagoth ulen"')
 
+    def test_dagoth_ulen_dead_by_another_hand_fails_the_fight(self):
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: his death needs the engine's line of the player's own kill of him (dbg
+        # events death), by his reference; up to v0.0.76-dev4 the dead read alone passed it
+        lines = self.run_key(ulen_killer='other')
+        self.assertIn('Event: Death (id: dagoth ulen, reference %d)' % ULEN_REF, lines)
+        self.assertFailsOutside(lines, 'ulen', 'dead, but not by the player\'s own blow, shot or spell',
+                                'for dagoth ulen %d' % ULEN_REF)
+
     def test_his_body_not_opened_fails_the_fight(self):
         self.assertFailsOutside(self.run_key(loots=False), 'ulen', 'step failed: waitfor line "dbg npcloot: OK"')
 
@@ -1742,12 +1866,13 @@ class ShieldTests(unittest.TestCase):
         kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_kogoruhn_key.awdbg')
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_kogoruhn_key.awdbg')
-                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'shadow_shield' not in t]
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_kogoruhn_shield.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the shield read untaken at the key's keep (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76), taken at this one
         self.assertEqual(again ^ kept, {'assert map %s' % AERODE, 'assert map %s' % BLEEDING,
-                                        'assert item shadow_shield = 1'})
+                                        'assert item shadow_shield = 0', 'assert item shadow_shield = 1'})
         # no item given, no conversation, journal set or teleport by the console; the shield is taken after Dagoth
         # Elam is read dead, with the use key
         texts = [t for _, t in steps]
@@ -1825,6 +1950,21 @@ class ShieldTests(unittest.TestCase):
 
     def test_dagoth_elam_alive_after_the_fight_fails_it(self):
         self.assertFailsOutside(self.run_shield(elam_dies=False), 'elam', 'step failed: waitfor dead "dagoth elam"')
+
+    def test_dagoth_elam_dead_by_another_hand_fails_the_fight(self):
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: his death with no line of the player's kill of him fails his fight
+        # (up to v0.0.76-dev4 the dead read alone passed it); the kill line of his reference passes it
+        lines = self.run_shield(elam_killer='other')
+        self.assertIn('Event: Death (id: dagoth elam, reference %d)' % ELAM_REF, lines)
+        self.assertFailsOutside(lines, 'elam', 'dead, but not by the player\'s own blow, shot or spell',
+                                'for dagoth elam 381218')
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'console.log'
+            log.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ql.main([str(log)]), 1)
+        v, line = judge(self.run_shield())
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
 
     def test_the_shield_not_taken_fails_its_stage(self):
         lines = self.run_shield(change={('dbg interact ref %d walk path' % SHIELD_REF, 1): {'out': [

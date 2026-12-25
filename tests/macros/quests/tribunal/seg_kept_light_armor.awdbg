@@ -1,0 +1,25 @@
+#% macro 1
+#% what: The lessons kept in The Winged Guar: a quicksave and its load, TR_DBHunt 1, the purse and the level's progress read back, the waypoint save light_armor_trained
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria425e8ab52 interior tribunal cell "Mournhold, The Winged Guar" local -120.0 -43.5 -89.3 facing 0 tilt 0 ref 18048 object "bakh gro-sham"
+#% expect: map ria425e8ab52; journal TR_DBHunt = 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+echo ladder trainkept: the lessons kept over a quicksave and its load, TR_DBHunt 1, the purse and the level's progress read back
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map ria425e8ab52
+assert journal TR_DBHunt = 1
+dbg quest TR_DBHunt
+player->getitemcount gold_001
+dbg levelup
+waitfor line "Level 9, level progress " timeout 10
+assert health > 0

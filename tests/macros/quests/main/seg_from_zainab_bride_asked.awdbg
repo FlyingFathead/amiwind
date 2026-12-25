@@ -24,6 +24,7 @@ dbg logtofile r55-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map rid89c31069c
 assert journal B3_ZainabBride = 25
 assert item exquisite_shirt_01 = 1

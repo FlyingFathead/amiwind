@@ -837,6 +837,12 @@ class NativeDialogue(unittest.TestCase):
         lines.append('reactreset')
         # the journal's topic pages: an answer once, ClearInfoActor takes the speaker's last, a save, the bound
         lines.append('heard\t1 1 1 1 1 5:1:Fargoth 9:1:Hrisskar 7:2:Fargoth full 2 12000 first 1')
+        # JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67: an entry with a define keeps its text as said (OpenMW journalentry.cpp
+        # Entry), so a name changed since still reads as it was on its page and an entry without a copy reads the new
+        # one; the copies through a save, a save without them (the values of now), a newer part skipped whole, a cut part
+        # refused, a copy gone with its entry (ClearInfoActor), and the 64 KB bound where the oldest gives way
+        lines.append('said\tkeep 1 0 -1 read 1:Hors, a word. 0:Other, again. save 1 Hors, a word. older 1 Other, a word. '
+                     'newer 1 0 cut -1 gone 0 0 bound 1 at 65 last 2 oldest 0 newest 1 within 1')
         for faction, names in zip(t['factions'], t['rank_names']):
             for rank, name in enumerate(names):
                 lines.append('rank\t%s\t%d\t%s' % (faction.upper() if rank == 1 else faction, rank, name or '-'))

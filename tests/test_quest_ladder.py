@@ -42,20 +42,43 @@ class LadderTests(unittest.TestCase):
         return v
 
     def test_the_macros_stages_are_the_verdicts(self):
-        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in script_lines(MACRO)
+        # the calls expanded: the stage armdagger is the segment quests/main/seg_arm_dagger
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in chain_lines(MACRO)
                  if t.startswith('echo ladder ')]
         order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
         self.assertEqual(order, [s['id'] for s in ql.QUESTS[QUEST]['stages']])
         legs = [t for _, t in script_lines(MACRO) if t.startswith('echo ladder road: leg ')]
-        self.assertEqual(len(legs), ql.QUESTS[QUEST]['stages'][1]['legs'])
+        self.assertEqual(len(legs), next(s for s in ql.QUESTS[QUEST]['stages'] if s['id'] == 'road')['legs'])
+
+    def test_the_census_dagger_is_put_on_before_the_road(self):
+        # DBG-FIGHT-FISTS-WEAPON-CARRIED-76: the dagger rung 0 takes in the census office is carried, never worn (the
+        # original leaves it to the player); every entry that walks rung 1's road from the census office puts it on
+        # with the inventory window's own keys and readies it before its first leg
+        for quest in (QUEST, CHAIN, BOX):
+            with self.subTest(quest=quest):
+                texts = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (quest + '.awdbg'))]
+                arm = texts.index('dbg inventory equip "chargen dagger"')
+                road = next(i for i, t in enumerate(texts) if t.startswith('echo ladder road: leg 1 of '))
+                self.assertLess(arm, road)
+                self.assertEqual(texts[arm + 1:arm + 4], ['waitfor line "inventory: equip: done: 1 chargen dagger " '
+                                                         'timeout 10', 'dbg ready weapon',
+                                                         'waitfor line "weapon: OK" timeout 30'])
+                self.assertIn('armdagger', [s['id'] for s in ql.QUESTS[quest]['stages']])
+        # a save without it fails the stage by name, before the road
+        items = {k: n for k, n in SEYDA_RELEASED['items'].items() if k != 'chargen dagger'}
+        v, line = judge(MadeRun(saved=dict(SEYDA_RELEASED, items=items)).log())
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage armdagger, outside the ladder): step failed: '
+                                        'assert item "chargen dagger" >= 1'), line)
+        self.assertEqual(v.legs, [])
 
     def test_a_good_run_passes(self):
         lines = MadeRun().log()
         v, line = judge(lines)
         # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: every road leg walked, four of them over a map border, from rung 0's save
-        # (up to v0.0.74 the character preset at the start held it as INTERVENED): a played pass
-        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 9 legs, 9 without a teleport',
-                         '\n'.join(v.lines()))
+        # (up to v0.0.74 the character preset at the start held it as INTERVENED): a played pass; the census office's
+        # dagger put on before the road (DBG-FIGHT-FISTS-WEAPON-CARRIED-76)
+        self.assertEqual(line, 'QUEST RESULT PASS: evidence steps 0 to 9 held; the road 9 legs, 9 without a teleport'
+                         '; items used played: armdagger (equip 1 chargen dagger)', '\n'.join(v.lines()))
         self.assertEqual([lg['outcome'] for lg in v.legs], ['reached'] * 8 + ['door used'])
         self.assertEqual([lg['kind'] for lg in v.legs], ['waypoint-assisted'] * 9)
         self.assertEqual([lg['route'].split(', 2 plans, ')[-1] for lg in v.legs if ' map border' in lg['route']], [
@@ -199,7 +222,8 @@ class LadderTests(unittest.TestCase):
         # (DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74)
         self.assertFails(MadeRun(cut=3).log(), 0, 'start', 'no completed check after the load of the journal '
                          'A1_1_FindSpymaster at 1, the package bk_a1_1_caiuspackage carried')
-        self.assertFails(MadeRun(cut=5).log(), 0, 'start', 'no completed check after the load of the package '
+        # (6: the screen read after the load, MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76, comes before the state's checks)
+        self.assertFails(MadeRun(cut=6).log(), 0, 'start', 'no completed check after the load of the package '
                          'bk_a1_1_caiuspackage carried')
 
     def test_rung_1_the_npc_present_in_its_cell(self):
@@ -372,8 +396,9 @@ class LadderTests(unittest.TestCase):
         v, line = judge(MadeRun(quest=CHAIN, total=CHAIN_STEPS).log())
         # the guild's road walked too (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the door out of Caius's house, the guild's
         # door and Hasphat, none teleported
-        self.assertEqual(line, held_by(OPENING_HELD,
-                                       'the road 12 legs, 12 without a teleport'), '\n'.join(v.lines()))
+        self.assertEqual(line, held_by(OPENING_HELD, 'the road 12 legs, 12 without a teleport; items used played: '
+                                                     'armdagger (equip 1 chargen dagger)'),
+                         '\n'.join(v.lines()))
         self.assertEqual([(lg['what'][:30], lg['outcome'], lg['kind']) for lg in v.legs[9:]], [
             ('leg 1 of 3, the door out of th', 'door used', 'waypoint-assisted'),
             ('leg 2 of 3, the door of the Ba', 'door used', 'waypoint-assisted'),
@@ -449,8 +474,9 @@ class PuzzleBoxTests(unittest.TestCase):
 
     def test_the_box_rung_passes(self):
         v, line = judge(self.run_box(hostile=[369136]))
-        self.assertEqual(line, held_by(self.HELD, 'the road 21 legs, 21 without a teleport; %s; items used played: arm '
-                                                  '(equip 1 iron battle axe)' % BOX_PURCHASES), '\n'.join(v.lines()))
+        self.assertEqual(line, held_by(self.HELD, 'the road 21 legs, 21 without a teleport; %s; items used played: '
+                                                  'armdagger (equip 1 chargen dagger), arm (equip 1 iron battle axe)'
+                                       % BOX_PURCHASES), '\n'.join(v.lines()))
         self.assertIn(('arm', None, True), [(s, r, ok) for s, r, ok, _ in v.report])
         self.assertEqual(v.legs[-1]['fights'], 1)
         # the ark road walked (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): out of the guild, the run to Arkngthand's door over
@@ -520,10 +546,13 @@ class PuzzleBoxTests(unittest.TestCase):
             self.assertLess(max(math.dist(p[:2], q[:2]) for p, q in zip(way, way[1:])), 2600, entry)
 
     def test_the_arm_failing_fails_the_run_outside_the_ladder(self):
-        v, line = judge(self.run_box(change={('dbg ready weapon', 1): {'out': [
-            'dbg ready: weapon: FAILED: the game never had the keys (the console or a window stayed open)']}}))
-        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage arm, outside the ladder): step failed: waitfor line '
-                                        '"weapon: OK"'), '\n'.join(v.lines()))
+        # the run's first ready is the census office's dagger's (stage armdagger), its second the axe's (stage arm):
+        # each failing fails its own stage by its wait
+        for k, stage in ((1, 'armdagger'), (2, 'arm')):
+            v, line = judge(self.run_box(change={('dbg ready weapon', k): {'out': [
+                'dbg ready: weapon: FAILED: the game never had the keys (the console or a window stayed open)']}}))
+            self.assertTrue(line.startswith('QUEST RESULT FAIL (stage %s, outside the ladder): step failed: waitfor '
+                                            'line "weapon: OK"' % stage), '\n'.join(v.lines()))
         # the window's equip refused (the console had the keys): the arm stage fails by its wait, nothing put on
         v, line = judge(self.run_box(change={('dbg inventory equip "iron battle axe"', 1): {'out': [
             'inventory: equip: FAILED: the console has the keys (shut it first)']}}))
@@ -584,8 +613,9 @@ class PuzzleBoxTests(unittest.TestCase):
         self.assertEqual(v.as_json()['result'], 'FAIL')
         # shut on the first try only: the second turns the crank again and goes through
         v, line = judge(self.run_box(hostile=[369136], change={('dbg interact ref 83130 walk path', 1): shut}))
-        self.assertEqual(line, held_by(self.HELD, 'the road 21 legs, 21 without a teleport; %s; items used played: arm '
-                                                  '(equip 1 iron battle axe)' % BOX_PURCHASES), '\n'.join(v.lines()))
+        self.assertEqual(line, held_by(self.HELD, 'the road 21 legs, 21 without a teleport; %s; items used played: '
+                                                  'armdagger (equip 1 chargen dagger), arm (equip 1 iron battle axe)'
+                                       % BOX_PURCHASES), '\n'.join(v.lines()))
         self.assertEqual([(lg['what'][:11], lg['outcome'], lg['tries']) for lg in v.legs[-3:-2]],
                          [('leg 3 of 5,', 'door used', 10)])
         # a leg of the ark road that came by teleport fails the road: it is walked from its first leg
@@ -2030,6 +2060,18 @@ class HuleeyaTests(unittest.TestCase):
         self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugs, outside the ladder): step failed: waitfor '
                                         'dead "ethys savil" timeout 30'), '\n'.join(v.lines()))
 
+    def test_a_thug_dead_by_another_hand_fails_the_fight_stage(self):
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: each thug's death needs the engine's line of the player's own kill of
+        # him (dbg events death), by his reference; Huleeya follows the player from her answer on, and a thug her
+        # blow (or anyone's but the player's) killed is no fight of his; up to v0.0.76-dev4 the dead read alone passed
+        lines = self.run_huleeya(others=(217853,))
+        self.assertIn('Event: Death (id: ethys savil, reference 217853)', lines)
+        self.assertEqual(len([x for x in lines if x.startswith('Event: Killed by the player (id: ')]), 2)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugs, outside the ladder): dead, but not by the '
+                                        'player\'s own blow, shot or spell'), '\n'.join(v.lines()))
+        self.assertIn('for ethys savil 217853', line)
+
     def test_the_thugs_bodies_are_looted_where_the_fight_left_them(self):
         # slice 4 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): after the three are read dead, dbg npcloot takes their named
         # gear off each body (at most four names a call, aw_fight.c AW_FIGHT_ITEMS), each call waiting for its OK, the
@@ -2249,9 +2291,12 @@ class HuleeyaTests(unittest.TestCase):
                                  path.name)
                 self.assertEqual(steps[end + 1:end + 3], ['waitfor loaded timeout 300',
                                                           'waitfor map %s timeout 300' % x.split()[2]], path.name)
-        # 51 since the whole main quest's bridge (from_caius_orders_to_puzzle_box, DBG-SCRIPT-MENU-PLAYTHROUGH-76)
-        # plays chain_to_puzzle_box's ark road from Caius's orders: its guild door out, written out once more
-        self.assertEqual(legs, 51)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        # 54 since the Canon Offices' way round the Hall of Wisdom's held corridor (INTERACT-WALK-BLOCKED-BY-WANDERER-75):
+        # the Canon Offices' door beside Mehra Milo's quarters in seg_wisdom_milo_door and seg_wisdom_out_south, and
+        # seg_wisdom_out_south's south door from a side gallery; 51 since the whole main quest's bridge
+        # (from_caius_orders_to_puzzle_box, DBG-SCRIPT-MENU-PLAYTHROUGH-76) plays chain_to_puzzle_box's ark road from
+        # Caius's orders: its guild door out, written out once more
+        self.assertEqual(legs, 54)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
         #                             seg_run_door_leg (rung 51: the same leg with the run key),
         #                             seg_escort_door_leg and seg_escort_door_in (rung 52: the same leg with
         #                             Sinnammu Mirpal following, her reads before or after the use),
@@ -3197,6 +3242,28 @@ class BowTests(unittest.TestCase):
         v, line = judge(self.run_bow(fought=False))
         self.assertTrue(line.startswith('QUEST RESULT FAIL (stage wraith, outside the ladder): none of the 1 foes '
                                         'fought'), line)
+
+    def test_the_wraith_dead_by_another_hand_fails_the_fight(self):
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: its death needs the engine's line of the player's own kill of it (dbg
+        # events death), by its reference; up to v0.0.76-dev4 the dead read alone passed it
+        lines = self.run_bow(killer='other')
+        self.assertIn('Event: Death (id: wraith_sul_senipul, reference 372238)', lines)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage wraith, outside the ladder): dead, but not by the '
+                                        'player\'s own blow, shot or spell'), line)
+        self.assertIn('for wraith_sul_senipul 372238', line)
+
+    def test_every_fight_stage_reads_the_players_kill_or_names_the_masters_other_hand(self):
+        """QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: every fight stage of every ladder quest passes only on the player's own
+        kill of each foe (spec 'by_player'), unless the master itself gives the death to another hand (spec
+        'by_design', its reason naming the record or script); never both, never neither."""
+        fights = [(q, s) for q, spec in ql.QUESTS.items() for s in spec['stages'] if s.get('kind') == 'fight']
+        self.assertGreaterEqual(len(fights), 15)
+        for q, s in fights:
+            self.assertNotEqual(bool(s.get('by_player')), bool(s.get('by_design')), (q, s['id']))
+            if s.get('by_design'):
+                self.assertRegex(s['by_design'], r'INFO \d+|[Ss]cript', (q, s['id']))
+        self.assertEqual(sorted(s['id'] for _, s in fights if s.get('by_design')), ['dandras'])
 
     def test_the_body_not_searched_fails_the_fight(self):
         v, line = judge(self.run_bow(loots=False))
@@ -4332,6 +4399,22 @@ class CorprusCuredTests(unittest.TestCase):
         lines = self.run_cured(change={('dbg quest A2_3_CorprusCure', 1): {'out': [
             'Corprus Cure (A2_3_CorprusCure): stage 50 now, active; 16 stages']}})
         self.assertFails(lines, 9, 'curedkept', 'waitfor line "stage 50 now, finished"')
+
+    def test_caiuss_potions_still_carried_fail_the_kept_save(self):
+        # LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76: the played route drinks Caius's three Quality Levitation potions at
+        # rungs 24, 25 and 26; a yagrum_boots save that still carries all three (a chain whose flights at rungs 24 and
+        # 25 were the teleport fallback) leaves two after this rung's flight, and the save corprus_cured is refused
+        # where it is written, not at rung 28's start
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], p_levitation_q=3))
+        lines = CuredRun(quest=CURED, total=CURED_STEPS, saved=saved, talks=CURED_TALKS).log()
+        self.assertIn('Event: Item removed (id: p_levitation_q, count 1, now 2)', lines)
+        self.assertFails(lines, 9, 'curedkept', 'step failed: assert item p_levitation_q = 0')
+
+    def test_the_kept_save_counts_caiuss_potions(self):
+        # LADDER-START-SAVE-FROM-SHORTCUT-CHAIN-76: the kept save of rung 26 reads the count rung 28's start reads
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_corprus_cured.awdbg')]
+        self.assertIn('assert item p_levitation_q = 0', kept)
+        self.assertLess(kept.index('call mechanics/saves/console_quickload'), kept.index('assert item p_levitation_q = 0'))
 
 
 class CaiusRecalledTests(unittest.TestCase):

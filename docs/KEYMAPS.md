@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -164,8 +164,10 @@ P and O when those keys are free. Since v0.0.61 R readies and lowers the magic (
 selected spell, [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)), and after `dbg recorder` Ctrl+R starts and stops a recording
 ([GAME_RECORDER.md](GAME_RECORDER.md)). Inside the inventory window its own keys are console settings
 (`aw_key_inv_use`, default E and Enter: the selected item's action; `aw_key_inv_drop`, D: drop one; since v0.0.67
-`aw_key_inv_info`, P: the item information box; [INVENTORY.md](INVENTORY.md)); P there opens the box, not the Stats
-window. In the dialogue window Up and Down move the highlighted topic or answer, Enter
+`aw_key_inv_info`, P: the item information box; since v0.0.76 `aw_key_inv_close`, Q: back to the game, in the
+window's style 2, the default, where I on an item opens its information box and Esc closes too;
+[INVENTORY.md](INVENTORY.md)); P there opens the box, not the Stats window. `dbg ui invstyle 1` keeps the window of
+before (I or Esc closes it). In the dialogue window Up and Down move the highlighted topic or answer, Enter
 picks it and Tab switches to the conversation text, where Up and Down scroll it. Weapon sway has two styles, the
 AmiWind groove and a stiff one with still hands. Sneak key: Toggle (the default: one press sneaks, the next stands
 up) or Hold (sneak while the key is held), the console's `aw_sneak_toggle` 1 or 0. Melee hits: Exact (the default:

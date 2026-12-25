@@ -1,6 +1,6 @@
 # Building and playing
 
-_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 How to build AmiWind from your own Morrowind copy and run it in an emulator. The short version is in the [README](../README.md#build-it-from-your-own-morrowind).
 
@@ -107,7 +107,10 @@ every build and gate can be kept in one database for comparisons across runs:
 **Building again after an update:** after `git pull`, run the same build command in the
 same build folder. When the folder holds earlier builds, the builder reuses every stage
 they hold unchanged, by default, and makes again only what changed; every reused file is
-checked by its SHA-256. In its first minute it lists each stage with the earlier build it
+checked by its SHA-256. A stage after one whose outputs changed is still reused when it read
+none of the changed files (when that holds and when it does not:
+[build cache](BUILD_CACHE.md#an-earlier-stage-with-other-outputs-what-the-stage-read-v0076-dev4)).
+In its first minute it lists each stage with the earlier build it
 comes from (its version and date), or why it is made again, and in a terminal it asks once:
 
 ```text

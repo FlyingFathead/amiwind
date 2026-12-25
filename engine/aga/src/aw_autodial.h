@@ -7,8 +7,8 @@
  *   dbg autodialogue status / stop / report
  * id WORDS: the speaker is reached and talked to first with dbg interact's words (aw_goto_use: a record id [N] or
  * ref REFERENCE, then walk / run / tp / auto); without id a conversation must be open. A STEP is a target's id as
- * the screen report writes it (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): topic:NAME, link:NAME, choice:N, service:NAME
- * or goodbye (a bare word: a topic); a '_' in NAME stands for a space; "=ENTRY" after it: the INFO entry its answer
+ * the screen report writes it (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): topic:NAME, link:NAME, choice:N,
+ * service:NAME, row:NAME or goodbye (a bare word: a topic); a '_' in NAME stands for a space; "=ENTRY" after it: the INFO entry its answer
  * must be. service:NAME (DBG-TRAVEL-SERVICE-75) is a row above the topics (Barter, Travel, ...): its outcome is the
  * service chosen and not refused by the speaker's Service Refusal (AW_DialServed); Travel ends the conversation and
  * its menu opens (dbg travel, aw_scene.c).
@@ -22,6 +22,24 @@
  * when a bribe is more than the player's gold (its row greyed), or when the speaker attacks or the conversation ends,
  * and says which. With a goal only reaching it is OK (else WRONG OUTCOME); without one every such stop is. Then the
  * page's Back is clicked, unless the next step persuades too or the conversation is over.
+ * row:NAME (AUTODIAL-NO-SERVICE-ROW-STEP-76): a row of the Training, Spells or Repair page, by its name as the page
+ * shows it, the price left off ("Axe" for the row "Axe - 450gp", "Back" for its Back). It is found by that name among
+ * the page's rows (the list's bar scrolled as for a topic row), clicked as any target, and before the press the
+ * window's own hover (AW_DialHoverRow, the "Dial hover: list row N LABEL" line's) must name that row. The window's own
+ * training, spell sale or repair decides it (aw_dialwin.c train, buy_spell, mend: the gold, the trainer's skill, the
+ * governing attribute); its outcome is the pick the window recorded (AW_DialPicked): that row, done, and the gold
+ * fallen by the row's price; a training also the skill's base exactly one up and AW_AD_TRAIN_HOURS of the game's hours
+ * passed, as the original's (OpenMW 0.53 trainingwindow.cpp 194 skillLevelUp, 222-223 rest(2) and advanceTime(2)),
+ * both on its line, and a clock that was not running before it (no hours read) is not measured, never a pass. A spell
+ * bought or a piece mended also needs the row's price in the speaker's trading gold (OpenMW 0.53 spellbuyingwindow.cpp
+ * 191-193, merchantrepair.cpp 165-167: the gold pool plus the price); a spell bought the spell itself among the
+ * player's spells after it and not before (spellbuyingwindow.cpp 129, 188); a piece mended the same piece (its record
+ * id and the slot of its worn copy, or the kind's plain copies) below its maximum before and at it after
+ * (merchantrepair.cpp 60-67, 156-157), the condition in the whole points the page lists. A refusal, a price not the
+ * row's, a skill not one up, other hours, the speaker's gold not up by the price, a spell known before or not after, or
+ * a piece not mended to its maximum are WRONG OUTCOME with the numbers and the spell's or the piece's id; a field the
+ * window did not read is not measured, never a pass. A row it greys (more than the player's gold) is TARGET NOT FOUND,
+ * shown but taking no click. Back: the page left, the conversation still open.
  *
  * One step, a frame each: the target read by its id from the window's own report (AW_DialScreen: the rectangles a
  * click tests); the pointer moved to its centre through the mouse's own path (IN_AWMouseEvent); on the next frame the
@@ -71,6 +89,13 @@
 #define AW_AD_PERSUADE_ROWS 8
 #define AW_AD_PERSUADE_TRIES 25   /* the tries of a step with a goal and no max */
 #define AW_AD_PERSUADE_MAX 99     /* the most tries a step takes */
+/* a row step's training (AUTODIAL-NO-SERVICE-ROW-STEP-76): the game's hours it passes (OpenMW 0.53
+ * trainingwindow.cpp 222-223, aw_dialwin.c train AW_RestPass(2,0)) and how far the hours read may be off them: 0.01,
+ * 36 seconds of game time. The pick's hours are floats of the whole game time (AW_LedgerGameHours, single precision),
+ * whose rounding stays under half of that up to 32768 hours, the first three years and nine months of game time;
+ * later the float itself is coarser than this test */
+#define AW_AD_TRAIN_HOURS 2
+#define AW_AD_HOURS_OFF 0.01
 
 /* the forms */
 enum {AW_AD_NONE,AW_AD_GUIDED,AW_AD_EXPLORE,AW_AD_BRANCH,AW_AD_STATUS,AW_AD_STOP,AW_AD_REPORT};
@@ -78,8 +103,8 @@ enum {AW_AD_NONE,AW_AD_GUIDED,AW_AD_EXPLORE,AW_AD_BRANCH,AW_AD_STATUS,AW_AD_STOP
 enum {AW_AD_OK,AW_AD_NOT_FOUND,AW_AD_HOVER_FAILED,AW_AD_WRONG_SELECTION,AW_AD_WRONG_OUTCOME,AW_AD_NOT_OPENED,
       AW_AD_STOPPED,AW_AD_RESULTS};
 /* entry -1: any answer. A persuasion step: PERSUADE its action + 1 (0: another step), UNTIL its goal (-1 none), TRIES
- * its try limit */
-typedef struct {char id[AW_SCREEN_ID];long entry;int persuade,until,tries;} aw_ad_step_t;
+ * its try limit. ROW 1: a row step (AUTODIAL-NO-SERVICE-ROW-STEP-76), its id "row:" and the name */
+typedef struct {char id[AW_SCREEN_ID];long entry;int persuade,until,tries,row;} aw_ad_step_t;
 typedef struct {
     int mode;                                  /* AW_AD_GUIDED ... AW_AD_REPORT */
     char words[AW_AD_WORDS];                   /* id's words, "" none */
@@ -88,7 +113,8 @@ typedef struct {
 } aw_ad_args_t;
 /* the command's words (the words after "dbg autodialogue"): 1, or 0 with the reason in WHY */
 int AW_AdArgs(int argc,char **argv,aw_ad_args_t *a,char *why,int capacity);
-/* one step's word as a target id (topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION, button:goodbye) and
+/* one step's word as a target id (topic:NAME, link:NAME, choice:N, service:NAME, row:NAME, persuade:ACTION,
+ * button:goodbye) and
  * its INFO entry (-1 any): 1, or 0 with the reason in WHY. A persuasion step's until and max are the words after it
  * (AW_AdArgs); here it has neither (one try). */
 int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity);
@@ -106,6 +132,27 @@ typedef struct {
     long gold_before,gold_after;               /* the player's gold */
     long their_before,their_after;             /* the speaker's own gold, -1 unknown */
 } aw_ad_persuasion_t;
+/* the window's pages a step tells apart (AW_DialPage; AUTODIAL-NO-SERVICE-ROW-STEP-76) */
+enum {AW_AD_PAGE_OTHER,AW_AD_PAGE_TOPICS,AW_AD_PAGE_PERSUASION,AW_AD_PAGE_TRAINING,AW_AD_PAGE_SPELLS,AW_AD_PAGE_REPAIR};
+/* One row picked on the Training, Spells or Repair page as the window made it (aw_dialwin.c train, buy_spell, mend,
+ * and the page's Back): its page, its label as drawn, DONE (trained, bought, mended, the page left) or WHY not, the
+ * row's PRICE, the player's gold, a trained skill's base (-1 none) and the game's hours, before and after.
+ * AUTODIAL-NO-SERVICE-ROW-STEP-76, read only while a run is on (aw_autodial_frame set; -1 and "" else): the speaker's
+ * trading gold (AW_MwscriptMerchantGold) before and after; THING the spell's or the piece's record id; a spell's
+ * KNOWN by the player (1, 0) before and after; a piece's SLOT (its worn copy's, -1 the kind's plain copies) and its
+ * CONDITION in whole points before and after, and its maximum (the record's health). 64 bytes on the 68k. */
+#define AW_AD_THING 40            /* a record id (aw_dial.h aw_dial_ware_t id) */
+typedef struct {
+    int page,done,back,price;
+    char label[AW_AD_NAME],why[AW_AD_NAME];
+    long gold_before,gold_after;
+    int skill_before,skill_after;
+    float hours_before,hours_after;
+    long pool_before,pool_after;
+    int condition_before,condition_after,condition_max;
+    char thing[AW_AD_THING];
+    signed char known_before,known_after,slot;
+} aw_ad_pick_t;
 /* What the engine sees in one frame. */
 typedef struct {
     int open;                                  /* a conversation's window is open */
@@ -129,6 +176,12 @@ typedef struct {
     aw_ad_persuasion_t persuasion;             /* the last one */
     const char *persuade_label[AW_AD_PERSUADE_ROWS];   /* the persuasion rows' labels as the window draws them
                                                           (AW_DialPersuasionLabel; NULL: the game's English word) */
+    /* AUTODIAL-NO-SERVICE-ROW-STEP-76 */
+    int page;                                  /* AW_DialPage: the page the window shows (AW_AD_PAGE_*) */
+    int hover_row;                             /* AW_DialHoverRow: the list row lit under the pointer, -1 none */
+    char hover_label[AW_SCREEN_TEXT];          /* its label */
+    unsigned long picked;                      /* AW_DialPicked: the rows picked so far */
+    aw_ad_pick_t pick;                         /* the last one */
     double now;                                /* seconds */
 } aw_ad_seen_t;
 /* what the engine does for the run in that frame */
@@ -158,6 +211,7 @@ typedef struct {
                                                   and the last one seen */
     char pwhy[AW_AD_NAME];                     /* why it stopped */
     unsigned long persuaded_before;
+    unsigned long picked_before;               /* a row step: the window's picks at the press */
     aw_screen_target_t want;                   /* the target as read before the move */
     char speaker[AW_AD_NAME];
     aw_ad_record_t rec[AW_AD_STEPS];
@@ -191,5 +245,12 @@ unsigned long AW_DialPersuaded(aw_ad_persuasion_t *p,int *disposition,long *gold
 /* aw_dialwin.c: the label the window draws for the persuasion row ROW (0..5 the actions, AW_AD_PERSUADE_BACK the
  * page's Back, AW_AD_PERSUADE_ENTRY the list's Persuasion entry), from the game's words */
 const char *AW_DialPersuasionLabel(int row);
+/* aw_dialwin.c (AUTODIAL-NO-SERVICE-ROW-STEP-76): the rows picked on the Training, Spells and Repair pages so far and
+ * the last one into P; the page shown now (AW_AD_PAGE_*); the list row lit under the pointer now as hover_find finds
+ * it (its index, its label into LABEL; -1 none), the one the "Dial hover: list row" line names. Nothing is picked
+ * through them. */
+unsigned long AW_DialPicked(aw_ad_pick_t *p);
+int AW_DialPage(void);
+int AW_DialHoverRow(char *label,int capacity);
 
 #endif

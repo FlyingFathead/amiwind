@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75 |
 | Last checked | 22 December 2026 16:31 UTC, in v0.0.75, a report |
-| Status reason | Fixed in source in v0.0.76 (d094496dc on v0.0.76-corpse, from 105b5b280), 22 December 2026; not in a release yet. Came back 1 time; last between v0.0.71-dev3 and v0.0.75. |
+| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.71-dev3 and v0.0.75. |
 | Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 22 December 2026, 16:31 UTC, version v0.0.75 |
@@ -49,6 +49,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit (not yet gated) | v0.0.76 (d094496dc on v0.0.76-corpse, from 105b5b280) | 2026-12-22 | tests/test_corpse_rest.py (43 tests: the lie rules natively on the reported slopes at several facings, flat, steep, rock, strip, step, the angle steps, the fall's progress; fails on 105b5b280: the harness does not build there, 3 failures and 4 errors), tests/aga_combat_test.c's share of the fall, the engine precheck (6 units x 4 variants), an offline measure on the v0.0.76-dev1 models over the original terrain | a dead body on a slope is turned onto a plane fitted to the ground under its drawn pose (pitch and roll as far as its death has played), its floor through the plane's height under the root: on the reported places its deepest drawn point goes from 6.4 to 8.5 units under the ground to at most 1.8; not yet seen in play |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commits d094496dc, 105b5b280 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -80,6 +81,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 18:31 +0200: seen again in v0.0.75: Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
 - 2026-12-22 18:31 +0200: v0.0.75: Came back in v0.0.75 after its fix (v0.0.71-dev2, v0.0.71-dev3, closed internally) did not hold: Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
 - 2026-12-22T16:31Z: came back in v0.0.75 (closed internally in v0.0.71-dev3 before): Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commits d094496dc, 105b5b280 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -238,6 +240,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

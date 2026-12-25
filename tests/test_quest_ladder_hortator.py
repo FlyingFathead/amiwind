@@ -59,8 +59,9 @@ class SarethiTests(unittest.TestCase):
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sarethi_orders.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map rieaf921f000', 'assert map ria304099872',
-                                        'assert journal HR_RescueSarethi = 10'})
+                                        'assert journal HR_RescueSarethi = 10', 'assert item key_venimmanor = 0'})
         texts = [t for _, t in steps]
         # the journal from Sarethi's own answer, asked by his topic row and his choice: no item given, journal set or
         # teleport by the console
@@ -174,12 +175,15 @@ class VenimTests(unittest.TestCase):
         kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sarethi_orders.awdbg')
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_sarethi_orders.awdbg')
-                 if t.startswith(('assert map', 'assert journal', 'assert item')) and t != 'assert item key_venimmanor = 0']
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sarethi_vote.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert journal HR_RescueSarethi = 10', 'assert journal HR_RescueSarethi = 100',
-                                        'assert journal B5_SarethiHort = 50', 'assert item key_venimmanor = 1'})
+                                        'assert journal B5_SarethiHort = 50', 'assert item key_venimmanor = 1',
+                                        'assert item key_venimmanor = 0', 'assert journal B5_LlethriHort = 0',
+                                        'assert journal B5_MorvaynHort = 0', 'assert journal B5_RamoranHort = 0'})
         texts = [t for _, t in steps]
         # the journal from the people's own answers and Varvur's own script: no item given, journal set, lock opened or
         # teleport by the console; the key taken where it lies, by the use key
@@ -396,14 +400,16 @@ class CouncilTests(unittest.TestCase):
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         unasked = {'assert journal %s = 0' % q for _, q in self.VOTES}
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_sarethi_vote.awdbg')
-                 if t.startswith(('assert map', 'assert journal', 'assert item')) and t not in unasked]
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         self.assertTrue(unasked <= {t for _, t in script_lines(
             ROOT / 'tests/macros/quests/main/seg_from_sarethi_vote.awdbg')})
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_councilor_votes.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map ria304099872', 'assert map %s' % MORVAYN_QUARTERS} |
-                         {'assert journal %s = 50' % q for _, q in self.VOTES})
+                         {'assert journal %s = 50' % q for _, q in self.VOTES} | unasked |
+                         {'assert journal B5_ArobarHort = 0', 'assert journal B5_VenimHort = 0'})
         texts = [t for _, t in steps]
         # each journal from the councilor's own answer to the topic row: no choice row, no persuasion, no item given,
         # journal set or teleport by the console
@@ -533,12 +539,14 @@ class ChallengeTests(unittest.TestCase):
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         unasked = {'assert journal B5_ArobarHort = 0', 'assert journal B5_VenimHort = 0'}
         start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_councilor_votes.awdbg')
-                 if t.startswith(('assert map', 'assert journal', 'assert item')) and t not in unasked]
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(unasked <= set(start))
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_venim_challenge.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map %s' % MORVAYN_QUARTERS, 'assert map %s' % VENIM_QUARTERS,
-                                        'assert journal B5_ArobarHort = 50', 'assert journal B5_VenimHort = 30'})
+                                        'assert journal B5_ArobarHort = 50', 'assert journal B5_VenimHort = 30'} | unasked)
         texts = [t for _, t in steps]
         # each journal from the speaker's own answer to the topic row: no choice row, no persuasion, no item given,
         # journal set, lock opened or teleport by the console; the hinged door opened with the use key
@@ -681,8 +689,10 @@ class DuelTests(unittest.TestCase):
         self.assertTrue(start and set(start) <= kept, set(start) - kept)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_venim_duel.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map %s' % VENIM_QUARTERS, 'assert map %s' % PIT,
-                                        'assert journal B5_VenimHort = 30', 'assert journal B5_VenimHort = 50'})
+                                        'assert journal B5_VenimHort = 30', 'assert journal B5_VenimHort = 50',
+                                        'assert journal B5_RedoranHort = 0'})
         texts = [t for _, t in steps]
         # the two rides by the caravaners' Travel rows; no conversation else, no item given, journal set, lock opened,
         # kill or teleport by the console
@@ -817,14 +827,16 @@ class HortatorTests(unittest.TestCase):
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_venim_duel.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
-        # the start reads the duel's kept state, and the Hortator not yet named
-        self.assertEqual(start - kept, {'assert journal B5_RedoranHort = 0'})
+        # the start reads the duel's kept state, the Hortator not yet named read there too (the hand-over)
+        self.assertEqual(start - kept, set())
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_redoran_hortator.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map %s' % PIT, 'assert map ria304099872',
                                         'assert journal B5_RedoranHort = 70', 'assert journal B8_MeetVivec = 1',
                                         'assert item hortatorring = 1', 'assert item bk_saryoni_note = 1',
-                                        'assert item bk_nerevarinenotice = 1'})
+                                        'assert item bk_nerevarinenotice = 1', 'assert journal B5_RedoranHort = 0',
+                                        'assert journal B6_BeroHort = 0', 'assert item sc_ondusisunhinging = 0'})
         texts = [t for _, t in steps]
         # the two rides by the caravaners' Travel rows and Athyn Sarethi's topic row and its one choice; no item given,
         # journal set, lock opened, kill or teleport by the console
@@ -960,12 +972,15 @@ class BeroTests(unittest.TestCase):
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_redoran_hortator.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
-        # the start reads the Hortator's kept state, Dram Bero not yet asked and no Open scroll left from rung 29
-        self.assertEqual(start - kept, {'assert journal B6_BeroHort = 0', 'assert item sc_ondusisunhinging = 0'})
+        # the start reads the Hortator's kept state, Dram Bero not yet asked and no Open scroll left from rung 29, both
+        # read there too (the hand-over)
+        self.assertEqual(start - kept, set())
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_bero_vote.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept, {'assert map ria304099872', 'assert map %s' % HAUNTED,
-                                        'assert journal B6_BeroHort = 50'})
+                                        'assert journal B6_BeroHort = 50', 'assert journal B6_BeroHort = 0',
+                                        'assert item sc_ondusisunhinging = 0', 'assert journal B1_UnifyUrshilaku = 0'})
         texts = [t for _, t in steps]
         # the Barter page's goodbye, the two rides by the caravaners' Travel rows and Dram Bero's topic row and its
         # second choice; no item given, journal set, lock opened, kill or teleport by the console
@@ -1146,12 +1161,13 @@ class NamingTests(unittest.TestCase):
                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_bero_vote.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
-        # the start reads Dram Bero's kept state, and Sul-Matuul's naming not begun
-        self.assertEqual(start - kept, {'assert journal B1_UnifyUrshilaku = 0'})
+        # the start reads Dram Bero's kept state, Sul-Matuul's naming not begun read there too (the hand-over)
+        self.assertEqual(start - kept, set())
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_urshilaku_nerevarine.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
         self.assertEqual(again ^ kept, {'assert map %s' % HAUNTED, 'assert map ridb50846d67',
-                                        'assert journal B1_UnifyUrshilaku = 50', 'assert item teeth = 1'})
+                                        'assert journal B1_UnifyUrshilaku = 50', 'assert item teeth = 1',
+                                        'assert journal B1_UnifyUrshilaku = 0'})
         texts = [t for _, t in steps]
         # the three rides by the caravaners' Travel rows and Sul-Matuul's rows in the order his answers name them; no
         # item given, journal set, lock opened, kill or teleport by the console
@@ -1331,11 +1347,18 @@ class SinnammuTests(unittest.TestCase):
         # the start reads Sul-Matuul's kept naming, the Ahemmusa not yet asked and the two things to sell carried
         self.assertEqual(start - kept, {'assert journal B2_AhemmusaSafe = 0', 'assert journal B2b_Dutadalk = 0',
                                         'assert item bonebiter_bow_unique = 1', 'assert item sc_vitality = 2'})
+        # those four read by rung 48's entry right after its keep segment, whose call is one part of 64 steps already
+        # (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
+        bero = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/from_bero_vote_to_urshilaku_nerevarine.awdbg')]
+        after = bero[bero.index('call quests/main/seg_kept_urshilaku_nerevarine') + 1:bero.index('call quests/main/seg_end')]
+        self.assertLessEqual(start - kept, set(after))
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sinnammu_asked.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
         self.assertEqual(again ^ kept, {'assert map ridb50846d67', 'assert map %s' % AHEMMUSA_WISE,
                                         'assert journal B2b_Dutadalk = 1',
-                                        'assert item bonebiter_bow_unique = 0', 'assert item sc_vitality = 0'})
+                                        'assert item bonebiter_bow_unique = 0', 'assert item sc_vitality = 0',
+                                        'assert journal B2_AhemmusaSafe = 5', 'assert item p_restore_agility_s = 4',
+                                        'assert item p_invisibility_s = 0'})
         # the House Dagoth cup kept (Sul-Matuul's third trial names it): never sold, read again after the load
         self.assertIn('assert item misc_goblet_dagoth = 1', again)
         texts = [t for _, t in steps]
@@ -1566,16 +1589,15 @@ class PotionTests(unittest.TestCase):
         start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_sinnammu_asked.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
         # the start reads the place, the courtesy and the things rung 49 keeps, its price (read there by dbg quest),
-        # the four potions to sell carried and no Invisibility potion yet
-        self.assertEqual(start - kept49, {'assert journal B2_AhemmusaSafe = 5', 'assert item p_restore_agility_s = 4',
-                                          'assert item p_invisibility_s = 0'})
+        # the four potions to sell carried and no Invisibility potion yet, each read there too (the hand-over)
+        self.assertEqual(start - kept49, set())
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_potion_bought.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
         self.assertEqual(again ^ kept49, {
             'assert map %s' % AHEMMUSA_WISE, 'assert map vf2052', 'assert item ingred_corprus_weepings_01 = 1',
             'assert item ingred_corprus_weepings_01 = 0', 'assert item bonebiter_bow_unique = 0',
             'assert item sc_vitality = 0', 'assert item p_levitation_q = 1', 'assert item p_invisibility_s = 1',
-            'assert item p_restore_agility_s = 0'})
+            'assert item p_restore_agility_s = 0', 'assert item p_invisibility_s = 0', 'assert item p_restore_agility_s = 4'})
         # what Ald Daedroth needs kept: the Shadow Shield, the House Dagoth cup, the Levitation potion
         for item in ('shadow_shield', 'misc_goblet_dagoth', 'p_levitation_q'):
             self.assertIn('assert item %s = 1' % item, again)
@@ -1756,11 +1778,13 @@ class SafeTests(unittest.TestCase):
         start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_potion_bought.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
         # the start reads what rung 50 keeps: the place, the price, the potion, the shield, the Levitation potion
-        self.assertLessEqual(start - {'assert journal B2_AhemmusaSafe = 5'}, kept50)
+        self.assertLessEqual(start, kept50)
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ald_daedroth_safe.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the keep reads what the next rung's start reads (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
         self.assertEqual(again ^ kept50, {'assert map vf2052', 'assert map vf1997', 'assert item p_invisibility_s = 1',
-                                          'assert item p_invisibility_s = 0'})
+                                          'assert item p_invisibility_s = 0', 'assert journal B2_AhemmusaSafe = 5',
+                                          'assert journal B2_AhemmusaSafe = 35', 'assert journal B2_AhemmusaWalk = 0'})
         texts = [t for _, t in steps]
         # Hlireni Indavel's rows: the bribe on the Persuasion window, the Player of the Game and her first choice; Drores
         # Arvel's: who he is by the greeting's link and his second choice; no item given, journal set, lock opened,
@@ -1789,10 +1813,12 @@ class SafeTests(unittest.TestCase):
         casts = [i for i, t in enumerate(texts) if t == '+attack']
         self.assertEqual(len(casts), 4)
         for i in casts:
-            self.assertEqual(texts[i - 3:i], ['sleep 1', 'dbg ready magic', 'waitfor line "dbg ready: magic: OK" '
-                                                                              'timeout 30'])
-            self.assertEqual(texts[i + 1:i + 9], [
-                'waitfor line "Used Shadow Shield (when used): " timeout 30', '-attack', 'dbg screenshot cast',
+            # the player's active effects read before and after the use (QUEST-VERDICT-CAST-EFFECT-UNREAD-76)
+            self.assertEqual(texts[i - 4:i], ['sleep 1', 'dbg ready magic', 'waitfor line "dbg ready: magic: OK" '
+                                                                              'timeout 30', 'aw_magicfx spell list'])
+            self.assertEqual(texts[i + 1:i + 10], [
+                'waitfor line "Used Shadow Shield (when used): " timeout 30', '-attack', 'aw_magicfx spell list',
+                'dbg screenshot cast',
                 'dbg inventory equip "silver war axe"', 'waitfor line "inventory: equip: " timeout 30',
                 'dbg ready weapon', 'waitfor line "(silver war axe)" timeout 30', 'assert health > 0'])
         # on foot, running and swimming; the shrine's doors used by the player's own use; no boat, no ride
@@ -1873,6 +1899,37 @@ class SafeTests(unittest.TestCase):
         v, line = judge(lines)
         self.assertTrue(line.startswith('QUEST RESULT FAIL (stage antecast, outside the ladder): '), '\n'.join(v.lines()))
         self.assertIn('no equip line for silver war axe', line)
+
+    def test_each_shield_cast_reads_its_effects_on_the_player(self):
+        # QUEST-VERDICT-CAST-EFFECT-UNREAD-76: the stage names the shield's two effects as the Magic list's read-out
+        # printed them after the use (ENCH shadow_shield_en: Invisibility 20 s, Restore Fatigue 5 for 20 s), the item's
+        v, line = judge(self.run_safe())
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        said = {s: d for s, r, ok, d in v.report if s.endswith('cast')}
+        self.assertEqual(sorted(said), ['antecast', 'anteoutcast', 'innerbackcast', 'innercast'])
+        for s, d in said.items():
+            self.assertIn('on the player after the use (dbg cast spell list): Invisibility (effect 39) magnitude 1, ', d)
+            self.assertIn('Restore Fatigue (effect 77) magnitude 5, ', d)
+
+    def test_a_shield_use_that_lands_nothing_fails_its_cast(self):
+        # the use line printed, no effect of the shield on the player after it: the cast never counts, whatever the line
+        lines = self.run_safe(inert={'antecast'})
+        self.assertTrue(any(x.startswith('Used Shadow Shield (when used): ') for x in lines))
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage antecast, outside the ladder): after the use, no '
+                                        'Invisibility (effect 39) of the item on the player at magnitude 1 with 1 to 20 '
+                                        's left'), '\n'.join(v.lines()))
+
+    def test_a_shield_cast_without_the_read_after_it_fails(self):
+        # the read-out after the use left out of the log: unread is never a pass
+        lines = self.run_safe()
+        at = [i for i, x in enumerate(lines) if x.startswith('Used Shadow Shield (when used): ')][0]
+        cut = next(i for i in range(at, len(lines)) if ': aw_magicfx spell list at ' in lines[i])
+        lines[cut] = lines[cut].replace(': aw_magicfx spell list at ', ': dbg pos at ')
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage innercast, outside the ladder): after "Used Shadow '
+                                        'Shield (when used): 2 effects, 1 left.", no read of the player\'s active '
+                                        'effects'), '\n'.join(v.lines()))
 
     def test_a_shield_below_full_charge_fails_the_start(self):
         lines = self.run_safe(charge=99.0)
@@ -1962,11 +2019,13 @@ class EscortTests(unittest.TestCase):
                   if t.startswith(('assert map', 'assert journal', 'assert item'))}
         start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_ald_daedroth_safe.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
-        # the start reads what rung 51 keeps (its 35 read there by dbg quest), and the walk not yet asked
-        self.assertEqual(start - kept51, {'assert journal B2_AhemmusaSafe = 35', 'assert journal B2_AhemmusaWalk = 0'})
+        # the start reads what rung 51 keeps (its 35 read there by dbg quest), and the walk not yet asked, both read
+        # there too (the hand-over)
+        self.assertEqual(start - kept51, set())
         again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ahemmusa_nerevarine.awdbg')
                  if t.startswith(('assert map', 'assert journal', 'assert item'))}
         self.assertEqual(again ^ kept51, {'assert journal B2_AhemmusaWalk = 10', 'assert journal B2_AhemmusaKill = 0',
+                                          'assert journal B2_AhemmusaSafe = 35', 'assert journal B2_AhemmusaWalk = 0',
                                           'assert item madstone = 1', 'assert item p_restore_agility_s = 0',
                                           'assert item ingred_corprus_weepings_01 = 0'})
         texts = [t for _, t in steps]
@@ -2124,6 +2183,14 @@ class EscortTests(unittest.TestCase):
         self.assertEqual(line, 'QUEST RESULT FAIL (stage yurtwait, outside the ladder): the charge of Shadow Shield '
                                'read 48.0 after the waits, under the 52 the rung\'s casts need: Selected item: Shadow '
                                'Shield, charge 48.0 of 125', '\n'.join(v.lines()))
+
+    def test_a_shield_use_that_lands_nothing_fails_the_cast_by_the_statue(self):
+        # QUEST-VERDICT-CAST-EFFECT-UNREAD-76: the use line after the naming, no Invisibility of the shield read on the
+        # player after it: the cast never counts
+        lines = self.run_escort(inert={'innerbackcast'})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage innerbackcast, outside the ladder): after the use, no '
+                                        'Invisibility (effect 39) of the item on the player '), '\n'.join(v.lines()))
 
     def test_no_journal_40_at_the_statue_fails_rung_6(self):
         lines = self.run_escort(greets=False)
@@ -2873,8 +2940,11 @@ class GoldLedgerTests(unittest.TestCase):
                     stage = m.group(1)
                 m = GOLD_CHECK.match(t)
                 if m:
-                    # a rung of GOLD_FLOORS checks the floor its next purchases need, every other the ledger's purse
-                    want = gold_floor(name, stage) if name in GOLD_FLOORS else points[(name, stage)]
+                    # a rung of GOLD_FLOORS checks the floor its next purchases need, every other the ledger's purse;
+                    # at a rung's keep, what its successor's start asks (keep_gold, the hand-over)
+                    want = keep_gold(name) if stage == kept_stage(name) else None
+                    if want is None:
+                        want = gold_floor(name, stage) if name in GOLD_FLOORS else points[(name, stage)]
                     key = (Path(path).relative_to(ROOT).as_posix(), no)
                     found.setdefault(key, (int(m.group(1)), []))[1].append((name.split('/')[-1], stage, want))
 

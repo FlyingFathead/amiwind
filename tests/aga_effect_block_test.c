@@ -31,8 +31,28 @@ static unsigned long blocks(int n){   /* N Shield effects of a minute on the pla
     memcpy(p+6+ENTRY*n,"AWSL\0\0",6);
     return 6UL+ENTRY*(unsigned long)n;
 }
+/* SAVE-EFFECTS-BLOCK-SIZE-61: a block of VERSION (1: v0.0.57's 10 bytes an effect, the player's; 2: 16; 3: 17, the
+ * kind byte; 4: 21, the kind byte and a caster) with N effects that load, then the sold things' block */
+static unsigned long versioned(int version,int n){
+    static const int size[5]={0,10,16,17,21};
+    int i;unsigned char *e;
+    memset(p,0,sizeof(p));
+    memcpy(p,"AWEF",4);p[4]=(unsigned char)version;p[5]=(unsigned char)n;
+    for(i=0;i<n;i++){
+        e=p+6+size[version]*i;
+        if(version==1){e[0]=3;e[1]=0;e[2]=0x41;e[3]=0x20;e[6]=0x42;e[7]=0x70;continue;}   /* Fortify Strength 10, 60 s */
+        e[0]=(unsigned char)(AW_ACTOR_PLAYER_REF>>24);e[1]=(unsigned char)(AW_ACTOR_PLAYER_REF>>16);
+        e[2]=(unsigned char)(AW_ACTOR_PLAYER_REF>>8);e[3]=(unsigned char)AW_ACTOR_PLAYER_REF;
+        e[4]=AW_EFFECT_SHIELD;e[5]=AW_EFFECT_NO_ARG;
+        e[8]=0x3F;e[9]=0x80;      /* magnitude 1 */
+        e[12]=0x42;e[13]=0x70;    /* 60 seconds; a version 3 or 4 kind byte 0, a version 4 caster 0 */
+    }
+    memcpy(p+6+size[version]*n,"AWSL\0\0",6);
+    return 6UL+(unsigned long)size[version]*(unsigned long)n;
+}
 int main(void){
     unsigned long n=blocks(2);
+    int version;
     assert(load(p,n+6)==n && AW_EffectsCount()==2 && !said);          /* taken */
     n=blocks(65);
     assert(load(p,n+6)==n && AW_EffectsCount()==0 && said==1);        /* one more than the player's share: none active */
@@ -40,5 +60,10 @@ int main(void){
     assert(load(p,n+6)==n && AW_EffectsCount()==0 && said==2);        /* one more than the pool */
     n=blocks(2);
     assert(load(p,n-1)==0 && AW_EffectsCount()==0 && said==3);        /* cut short: where it ends is not known */
+    /* every version's size: its effects taken, and the block after it found where it starts */
+    for(version=1;version<=4;version++){
+        n=versioned(version,3);
+        assert(load(p,n+6)==n && AW_EffectsCount()==3 && said==3);
+    }
     return 0;
 }

@@ -521,6 +521,8 @@ void AW_AreaStatus(void);
 unsigned long AW_AreaFallbacks(void);
 /* loads, areas kept on leaving, taken back from the cache, narrow loads, bytes read, areas of the place now */
 void AW_AreaStats(unsigned long out[6]);
+/* the narrow loads' time in seconds since the start (BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75) */
+double AW_AreaNarrowSeconds(void);
 /* CHIM-CROSSING-SLUGGISH-43: outdoors the cells a crossing joins are read before it (aw_placed areas ahead 0|1, 1 by
  * default, not saved); the counts: areas, placed cells and pictures read ahead, carried passes a crossing left out,
  * placed cells a load had to read */

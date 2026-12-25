@@ -148,7 +148,7 @@ def run(with_cells=True, rooms=None):
         cmd = [COMPILER, '-std=gnu89', '-O1', '-g', '-Wall', '-Wno-unused-function', '-Wno-unused-variable',
                '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-include', str(ROOT / 'tests/aga_test_files.h'),
                '-I' + str(tmp), '-I' + str(SRC), str(ROOT / 'tests/aga_room_frame_test.c'), str(SRC / 'aw_mwconsole.c'),
-               '-lm', '-o', str(exe)]
+               str(SRC / 'aw_debuguse.c'), '-lm', '-o', str(exe)]
         built = subprocess.run(cmd, capture_output=True, text=True)
         if built.returncode:
             raise AssertionError('the room attach does not build:\n' + built.stdout + built.stderr)

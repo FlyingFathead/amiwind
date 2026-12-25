@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.31 (date not recorded) |
 | Last checked | 3 October 2026, in v0.0.28-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.28-dev (47 releases); the last look: first noticed, 3 October 2026. |
+| Status reason | Not seen or checked since v0.0.28-dev (48 releases); the last look: first noticed, 3 October 2026. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | dense flora region vf2098 (per-map entity reserve) |
@@ -34,6 +34,12 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [FLORA-FAUNA-PARITY-SWEEP-76](FLORA-FAUNA-PARITY-SWEEP-76.md) (open): Plants and creatures of the original are missing in places, Solstheim at least: a census per region of what the build places against the masters. Why: The vegetation count against the engine's entity reserve is re-checked by the flora and fauna parity sweep, against the original game's placed plants per cell.
 
 ## Bugs in the same category
 

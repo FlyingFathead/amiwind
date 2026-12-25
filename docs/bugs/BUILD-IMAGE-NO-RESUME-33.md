@@ -1,12 +1,21 @@
 # BUILD-IMAGE-NO-RESUME-33: A late failure in the image step reruns the whole image step, and the failing check could have run in its first seconds
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.48-rc1 at 2026-10-24 04:12 +0300: PERSISTING: rc1-try6 failed only on the size guard after the image was complete; try7 (only the reason added) reassembles the whole image step again
+- Reported with v0.0.76-dev3 at 2026-12-24 08:25 +0200: Seen again in a full build: after every world stage had finished, the image step stopped on the file names and formats of the script library it ships; both checks read only those files and could have stopped the build at its start.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
-| Last checked | 24 October 2026 01:12 UTC, in v0.0.48-rc1, a report |
-| Status reason | Not seen or checked since v0.0.48-rc1 (27 releases); the last look: a sighting, 24 October 2026. |
+| Status | Open, since 9 October 2026, in v0.0.33-rc1 |
+| Last checked | 24 December 2026 06:25 UTC, in v0.0.76-dev3, a report |
+| Status reason | Fixed in source in v0.0.76-imgearly (b3a1a0148b), 24 December 2026; not in a release yet. |
 | Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | Image step (tools/build_aga.py image/finalize_image) and stages without unit caches |
@@ -29,6 +38,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker branch commit | v0.0.76-imgearly (b3a1a0148b) | 2026-12-24 | tests/test_image_checkout_checks.py: the builder's --check stops before its prerequisites on the script library staged as the v0.0.76-dev3 image staged it, and on a 31-byte name or an unknown format in the script folder, with the payload preflight's own words | The image step's checks of the files it stages from the checkout alone (the script browser's library, the game settings and the debug catalogues: file names of at most 30 bytes, declared formats, no build path) run before the first stage with the same refusal text, and its soundtrack check runs before the first stage on a music stage taken from an earlier build. On the v0.0.76-dev3 source tree a library name over 30 bytes now stops the build's preflight before any stage instead of the image step after every world stage. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -36,12 +51,15 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-09 | v0.0.33-rc1 | noticed | v0.0.33-rc1 builds rc1b and rc1c | - | - | - | maintainer | - |
 | 2026-10-10 | v0.0.35 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-24 04:12 +0300 | v0.0.48-rc1 | seen again | - | - | - | - | - | PERSISTING: rc1-try6 failed only on the size guard after the image was complete; try7 (only the reason added) reassembles the whole image step again |
+| 2026-12-24 08:25 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | build | Seen again in a full build: after every world stage had finished, the image step stopped on the file names and formats of the script library it ships; both checks read only those files and could have stopped the build at its start. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-09: reported in v0.0.33-rc1
 - 2026-10-09: BUILD-IMAGE-NO-RESUME-33: BUILD-IMAGE-NO-RESUME-33: the rc1c image step failed 3,082 s in on a check the payload preflight now runs in its first minute (7 s on the real payload); release builds with `--allow-release-reuse` resume the ...
 - 2026-10-24 04:12 +0300: seen again in v0.0.48-rc1: PERSISTING: rc1-try6 failed only on the size guard after the image was complete; try7 (only the reason added) reassembles the whole image step again
+- 2026-12-24: fixed in source: a worker branch commit, v0.0.76-imgearly (b3a1a0148b); tests/test_image_checkout_checks.py: the builder's --check stops before its prerequisites on the script library staged as the v0.0.76-dev3 image staged it, and on a 31-byte name or an unknown format in the script folder, with the payload preflight's own words: The image step's checks of the files it stages from the checkout alone (the script browser's library, the game settings and the debug catalogues: file names of at most 30 bytes, declared formats, no build path) run before the first stage ...
+- 2026-12-24 08:25 +0200: seen again in v0.0.76-dev3: Seen again in a full build: after every world stage had finished, the image step stopped on the file names and formats of the script library it ships; both checks read only those files and could have stopped the build at its start.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -50,6 +68,7 @@ _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 9 October 2026](#status-9-october-2026)
 - [Symptom](#symptom)
@@ -255,6 +274,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [MESH-TABLE-SECOND-LAYER-REKEY-67](MESH-TABLE-SECOND-LAYER-REKEY-67.md): A row of a second expansion in a measured mesh table would re-key every unit recorded with the first expansion's rows
 - [MWAD-WALK-ORDER-35](MWAD-WALK-ORDER-35.md): Input check results depend on directory listing order
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
+- [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit

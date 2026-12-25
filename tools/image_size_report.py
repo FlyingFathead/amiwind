@@ -32,7 +32,7 @@ from map_files import FRAME_EXT  # the frame-map extension from its one helper (
 
 MDL_HEADER = 84
 KINDS = {
-    'models': ('.mdl', '.aws1', '.spr', '.anm', '.awsk', '.aws', '.awh', '.awb', '.tag', '.hld'),
+    'models': ('.mdl', '.aws1', '.spr', '.anm', '.awsk', '.afx', '.aws', '.awh', '.awb', '.tag', '.hld'),
     'skins': ('.awk', '.awp'),
     'maps': ('.bsp', FRAME_EXT, '.far', '.cut', '.crm', '.ccs', '.ccf', '.cwi', '.awnb'),
     'sounds': ('.wav', '.mws', '.lip'),

@@ -1294,7 +1294,10 @@ LIVE_FUNCTIONS = ('Health_Percent', 'PcHealthPercent', 'PcHealth', 'TalkedToPc',
                   'Alarmed',   # v0.0.62 (CRIME-59): the speaker's mark from the crime rules (an alarmed guard)
                   # v0.0.67-dev3 (DIALOGUE-CONDITIONS-PARTIAL-67): the player's diseases, the value worn, Corprus and
                   # vampirism (aw_mwhost.c player_disease, player_worn_value, player_has_effect), the speaker attacked
-                  'PcCommonDisease', 'PcBlightDisease', 'PcClothingModifier', 'PcCorprus', 'PcVampire', 'Attacked')
+                  'PcCommonDisease', 'PcBlightDisease', 'PcClothingModifier', 'PcCorprus', 'PcVampire', 'Attacked',
+                  # v0.0.76 (DIALOGUE-CONDITIONS-PARTIAL-67): whether the speaker notices the player, the awareness
+                  # check alone without a sight test (aw_mwhost.c live_function, combat_noticed; OpenMW filter.cpp)
+                  'Detected')
 
 
 def coverage(table):

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 12 December 2026, in v0.0.73-dev6 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 12 December 2026, in v0.0.73-dev6, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.73-dev6 (3 releases); the last look: first noticed, 12 December 2026. Its last fix step: shipped, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By a build check, on 12 December 2026 at 20:39 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the engine build's 68060 instruction check (tools/check_fpu_unimplemented.py) |

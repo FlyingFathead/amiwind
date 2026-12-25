@@ -21,7 +21,9 @@ CHECKED = ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
 HOOKS = ('aw_event_journal', 'aw_event_journal_notice', 'aw_event_topic', 'aw_item_count_changed', 'aw_standing_changed',
          'aw_actor_spell_changed', 'aw_actor_died', 'aw_mwvm_global_changed',
          # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: box, dialogue, attack
-         'aw_event_box', 'aw_event_box_pressed', 'aw_event_dialogue', 'aw_event_attack', 'aw_event_placed')
+         'aw_event_box', 'aw_event_box_pressed', 'aw_event_dialogue', 'aw_event_attack', 'aw_event_placed',
+         # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: the player's kill, the death kind
+         'aw_event_player_kill')
 
 
 def code(name):
@@ -66,12 +68,16 @@ class OnePlaceEach(unittest.TestCase):
         self.assertIn('if(aw_event_journal && was!=index)aw_event_journal(name,index,was,1);', body)
         # JOURNAL-NO-ROW-NOTICE-76: a Journal to a stage the table has no row for raises the index alone, with no
         # notice; its line is the set index's ("Journal index set"), before the notice's place
-        alone = body.index('if((r&AW_JH_RAISE) && !(r&AW_JH_NOTICE)){')
+        alone = body.index('if((r&AW_JH_RAISE) && !(r&(AW_JH_NOTICE|AW_JH_SILENT))){')
         line = body.index('if(aw_event_journal)aw_event_journal(name,index,current,1);')
         self.assertLess(alone, line)
         self.assertLess(line, notice)
-        self.assertEqual(body.count('aw_event_journal('), 3)
-        self.assertEqual(uncommented(code('aw_mwhost.c')).count('aw_event_journal('), 3)
+        # JOURNAL-NOTICE-EMPTY-ENTRY-67: an entry with empty text is dated without the notice; its line is the set
+        # index's too, after the notice's place (the entry has no page to show)
+        silent = body.index('if((r&AW_JH_SILENT) && aw_event_journal)aw_event_journal(name,index,current,1);')
+        self.assertGreater(silent, notice)
+        self.assertEqual(body.count('aw_event_journal('), 4)
+        self.assertEqual(uncommented(code('aw_mwhost.c')).count('aw_event_journal('), 4)
 
     def test_journal_chain_notice_entry_and_quest_row(self):
         # DBG-AUTODIALOGUE-73: the notice's line goes out where the notice is put on the screen, after it, once
@@ -245,11 +251,28 @@ class OnePlaceEach(unittest.TestCase):
                       function(host, 'static void rest_creature(const char *sleep_list){'))
         self.assertEqual(host.count('aw_event_placed('), 2)
 
+    def test_the_players_kill_where_the_combat_tells_it(self):
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: one call, in the hook the combat calls at each of the player's own kills
+        # (aw_combat.c: his blow, his shot, his harmful spell), behind a test of its pointer; the combat itself unchanged
+        # (aw_combat.h keys the CHIM world)
+        host = uncommented(code('aw_mwhost.c'))
+        were = function(host, 'static void were_kill_hook(edict_t *e){')
+        self.assertIn('if(aw_event_player_kill)aw_event_player_kill(e);', were)
+        self.assertEqual(host.count('aw_event_player_kill('), 1)
+        self.assertIn('aw_combat_player_kill=were_kill_hook;', host)
+        combat = uncommented(code('aw_combat.c'))
+        self.assertIn('if(killed && aw_combat_player_kill)aw_combat_player_kill(killed);', combat)   # the blow
+        self.assertIn('if(aw_combat_player_kill)aw_combat_player_kill(t);', combat)                   # the shot
+        self.assertIn('if(harmful && aw_combat_player_kill)aw_combat_player_kill(s->e);', combat)     # the spell
+        self.assertEqual(combat.count('aw_combat_player_kill('), 3)
+        self.assertNotIn('aw_event_player_kill', combat)
+
     def test_every_new_call_tests_its_pointer(self):
         # a kind off: one test of its pointer at each call, nothing read or formatted
         for name in ('aw_msgbox.c', 'aw_wait.c', 'aw_levelup.c', 'aw_dialwin.c', 'aw_combat.c', 'aw_mwhost.c'):
             text = uncommented(code(name))
-            for hook in ('aw_event_box', 'aw_event_box_pressed', 'aw_event_dialogue', 'aw_event_attack', 'aw_event_placed'):
+            for hook in ('aw_event_box', 'aw_event_box_pressed', 'aw_event_dialogue', 'aw_event_attack', 'aw_event_placed',
+                         'aw_event_player_kill'):
                 for m in re.finditer(r'\b%s\(' % hook, text):
                     before = text[max(0, m.start() - 400):m.start()]
                     guard = max(before.rfind('if(%s' % hook), before.rfind('if(%s)' % hook))
@@ -294,7 +317,9 @@ class SwitchOnly(unittest.TestCase):
                      'Message box (by ', 'Message box notice (by ', 'Message box button (by ', 'Dialogue opened (by ',
                      'Dialogue topic (speaker: ', 'Dialogue choice (speaker: ', 'Attack (attacker: ',
                      # TRANSACTIONS-AS-ORIGINAL-75
-                     'Barter offer (speaker: '):
+                     'Barter offer (speaker: ',
+                     # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76
+                     'Killed by the player (id: '):
             self.assertIn('Event: ' + text, header, text)
             self.assertIn(text, events, text)
         self.assertIn('Con_Printf("Event: %s\\n",text);', events)

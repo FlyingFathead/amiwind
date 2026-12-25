@@ -125,11 +125,16 @@
 # global -1362 -53376 869 and stopped blocked at a roped fence post at global -4017 -52474 995, cell -1,-7);
 # each stretch now is shorter than its way to a far grid, so the engine walks it straight. Leg 4 ends east of
 # its signpost: the post stands among the other signs and the fence of its own post.
+# DBG-FIGHT-FISTS-WEAPON-CARRIED-76 (since v0.0.76): the census office's dagger put on and readied before the road
+# (stage armdagger, quests/main/seg_arm_dagger), as the game's own box in the back room asks; up to then it was
+# carried, not worn, and on v0.0.76-dev3 a Rat (reference 374310) on leg 6 (map vf0930, Exterior, cell -1,-6, local
+# -402 2727 102, facing NW 298, tilt 35) was fought bare-handed until the player died.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_start
+call quests/main/seg_arm_dagger
 call quests/main/seg_road_leg 1 363698 "the Balmora signpost of Seyda Neen, reference 363698, cell -2,-9"
 # GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75 (since v0.0.75): legs 2, 6 and 7 written out, the opening's own lines: the points
 # tools/walk_route.py planned offline round the rocks and hillsides of the cells without a path grid

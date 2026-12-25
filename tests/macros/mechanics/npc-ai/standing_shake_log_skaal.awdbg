@@ -1,0 +1,65 @@
+#% macro 1
+#% what: Skaal Village's guards fighting the player in werewolf form, logged for 20 s: a guard's yaw and height every second frame, its picked animation group and the fight's chase steps
+#% title: Standing shake log, Skaal
+#% feature: npc-ai
+#% register: STANDING-NPC-RAPID-SHAKE-73
+#% todo: STANDING-NPC-RAPID-SHAKE-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, state-set, force-target, time-set
+#% start: map seyda
+#% place: exterior bloodmoon cell "Skaal Village" global -158478 211641 2963
+#% place: exterior bloodmoon cell "Skaal Village" global -159017.8 211670.8 3054.6 object skaal_guard_A3
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# STANDING-NPC-RAPID-SHAKE-73, seen again: the guards that fight a werewolf player in Skaal Village jitter. Read in the
+# code (v0.0.76, the fix's branch), nothing found to set a fighter's yaw or height to and fro: the fight turns it at
+# its own rate each frame (aw_combat.c turn_frame) and steps it once a think; two things are open and this log decides
+# them: the chase's step of at least one unit when the gap is within the range it keeps (think: step < 1 -> 1), with
+# its group picked run and idle by turns as the step moves it or not; and the storm pose of a blizzard (Skaal
+# Village's weather) put on and taken off.
+# The guard is skaal_guard_A3 of Bloodmoon.esm (cell -20,25; the second place row is its placement in the master),
+# the one nearest the village's place row; its id is its own, so GetAngle and GetPos name it alone.
+# What it logs for 20 s of the game's clock (two blocks of 10 game minutes at the game's timescale, 30 by default;
+# dbg time sets the hour first), once a guard fights:
+# - GetAngle z and GetPos z in turn, one console call a frame: the yaw and the height every second frame;
+# - dbg animkit pick on the guard (dbg aim follow keeps it under the crosshair): the group picked for it now, its
+#   storm pose, and the count of group changes since the start;
+# - aw_combat_readout 2: the fight's line for every chase think (mode, step, moved, where it stands).
+# A steady fighter shows a yaw that follows the player and a height that keeps to its ground; the jitter shows a yaw
+# or a height that steps to and fro from one read to the next, chase lines with "moved 1" and "moved 0" by turns,
+# or the group count growing by several a second.
+echo shake log, Skaal: a new character in werewolf form, the village's guards
+call smoke/hors_new_game
+dbg god on
+dbg tp skaal
+waitfor loaded timeout 300
+dbg werewolf on
+waitfor line "becomewerewolf: the player is a werewolf" timeout 30
+waitfor hostile timeout 120
+aw_combat_readout 2
+dbg aim follow skaal_guard_A3
+sleep 1
+dbg ent
+dbg screenshot shake-log-skaal
+dbg time 1200
+until clock 12:05 tries 99
+"skaal_guard_A3"->getangle z
+"skaal_guard_A3"->getpos z
+"skaal_guard_A3"->getangle z
+"skaal_guard_A3"->getpos z
+dbg animkit pick
+end
+until clock 12:10 tries 99
+"skaal_guard_A3"->getangle z
+"skaal_guard_A3"->getpos z
+"skaal_guard_A3"->getangle z
+"skaal_guard_A3"->getpos z
+dbg animkit pick
+end
+aw_combat_readout 0
+dbg ent
+dbg aim follow off
+dbg screenshot shake-log-skaal-end

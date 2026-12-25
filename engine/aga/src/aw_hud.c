@@ -407,6 +407,7 @@ void AW_FpsDraw(void) {
     if(AW_PhotoModeActive() && !AW_DebugOverlaysEnabled())return;
     AW_FpsCorner();
 }
+int AW_TravelBoxUp(void);   /* aw_scene.c: the travel box is drawn (TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73) */
 void Sbar_Draw(void) {
     char title[128];const char *region;int limit,width=hud_type.value==1?8:4,slots,lift;
     if(key_dest==key_console)return;
@@ -416,7 +417,9 @@ void Sbar_Draw(void) {
     if(!(aw_ui_dialogue_backdrop && aw_ui_dialogue_backdrop())){
         AW_UIHud();
         compass();
-        AW_NpcLodDrawLabels();
+        /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: no names behind the travel box either (AW_UIHud paints only the strip there;
+         * the compass is off in the menu) */
+        if(!AW_TravelBoxUp())AW_NpcLodDrawLabels();
     }
     /* Its strip replaces the bottom HUD. Photo mode hides it like everything
      * else over the view; Ctrl+H (dbg hud) brings it back with the debug HUD.

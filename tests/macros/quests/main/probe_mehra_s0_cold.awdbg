@@ -24,6 +24,7 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 waitfor loaded timeout 300
+assert screen game
 assert map vpi011
 assert journal A1_10_MehraMilo = 0
 waitfor alive "mehra milo" timeout 30

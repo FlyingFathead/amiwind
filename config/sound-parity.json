@@ -1,6 +1,6 @@
 {
- "format": "aw-sound-parity-1",
- "note": "The routes of docs/SOUND_PARITY.md: each is one event of the game, the census uses it covers (match: kind, optional id and a regular expression on the use's place), its state in AmiWind, the code that asks for the sound (plays_at: a file and a piece of its text, checked to be there) and the open register entries of what is missing. The first route that matches a use takes it. A missing route may name the code that will play it (expect): once that text is in the code, the check says the table is stale. tools/sound_parity.py check runs at every gate (tests/test_sound_parity.py).",
+ "format": "aw-sound-parity-2",
+ "note": "The routes of docs/SOUND_PARITY.md: each is one event of the game, the census uses it covers (match: kind, optional id and a regular expression on the use's place), its state in AmiWind, the code that asks for the sound (plays_at: a file and a piece of its text, checked to be there) and the open register entries of what is missing. The first route that matches a use takes it. The events: one entry per kind of OpenMW call site (sites: a regular expression on its file and on its function (in), on what it plays (what), its call, its line), its state and code as a route's, the register entries of what is missing, or, while a fault waits for its entry, the row of the list it was handed on with (to_file); the first event that matches a site takes it. A missing route may name the code that will play it (expect): once that text is in the code, the check says the table is stale. tools/sound_parity.py check runs at every gate (tests/test_sound_parity.py).",
  "routes": [
   {
    "key": "footsteps",
@@ -86,12 +86,23 @@
   },
   {
    "key": "werewolf",
-   "event": "The werewolf's own sounds: its run, its swing, its hit, putting on and the refusals of what a werewolf cannot use",
-   "match": [{"kind": "OPENMW", "where": "mwclass/\\w+\\.hpp:\\d+$"},
-             {"kind": "OPENMW", "where": "mwmechanics/character\\.cpp:(62|1486|3080)$"},
+   "event": "The werewolf's own sounds: its run, its swing, its hit, putting on",
+   "match": [{"kind": "OPENMW", "where": "mwmechanics/character\\.cpp:(62|1486|3080)$"},
              {"kind": "OPENMW", "where": "mwmechanics/combat\\.cpp:520$"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "static int wolf_sound(const char *prefix){wolf_sounds_asked++;return wolf_play(wolf_row(prefix),0,NULL);}"],
+                ["engine/aga/src/aw_mwhost.c", "wolf_run_until=realtime+(wolf_play(wolf_row(\"WolfRun\"),CHAN_WOLF_RUN,&seconds)?seconds:1.0);"],
+                ["engine/aga/src/aw_combat.c", "if(wolf&AW_WOLF_HIT)aw_combat_wolf_sound(\"WolfHit\");"],
+                ["engine/aga/src/aw_combat.c", "if((wolf&AW_WOLF_SWING) && !aw_combat_wolf_sound(\"WolfSwing\"))wolf&=~AW_WOLF_SWING;"]],
+   "register": ["WEREWOLF-FIGHT-RULES-LEFT-68"],
+   "note": "since v0.0.74 (tests/test_werewolf_sounds.py); its register entry, still open, holds the silver weapons and the people's readiness to attack"
+  },
+  {
+   "key": "werewolf-refusals",
+   "event": "A werewolf refused what it cannot do: take an item, open a container, read, use, talk",
+   "match": [{"kind": "OPENMW", "where": "mwclass/\\w+\\.hpp:\\d+$"}],
    "state": "missing",
-   "register": ["WEREWOLF-FIGHT-RULES-LEFT-68"]
+   "register": ["WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69"]
   },
   {
    "key": "fight",
@@ -216,21 +227,33 @@
   {
    "key": "item-up-down",
    "event": "An item taken, put on, taken off or dropped: the item kind's up and down sounds, the gold's",
-   "match": [{"kind": "OPENMW", "where": "mwclass/\\w+\\.cpp:\\d+$"}, {"kind": "OPENMW", "where": "mwworld/store\\.cpp:\\d+$"}],
+   "match": [{"kind": "OPENMW", "where": "mwclass/\\w+\\.cpp:\\d+$"},
+             {"kind": "OPENMW", "where": "mwworld/store\\.cpp:\\d+$"}],
    "state": "partial",
    "plays_at": [["engine/aga/src/aw_worldui.c", "if(ok){AW_CombatEquipmentChanged();inventory_sound(sound);inventory_did(worn?\"Unequipped\":\"Equipped\",1,name);}"],
                 ["engine/aga/src/aw_worldui.c", "if(ok){inventory_sound(up);inventory_sound(down);}"],
-                ["engine/aga/src/aw_mwhost.c", "Con_DPrintf(\"Hands: %s %s\\n\",id,ui_sound(id)"]],
+                ["engine/aga/src/aw_mwhost.c", "Con_DPrintf(\"Hands: %s %s\\n\",id,ui_sound(id)"],
+                ["engine/aga/src/aw_inventory.c", "taken_sound(item.id);"],
+                ["engine/aga/src/aw_cstrip.c", "if(moved)strip_sound(e->id,0);"],
+                ["engine/aga/src/aw_cstrip.c", "if(moved)strip_sound(first,1);"]],
    "register": ["ITEM-UP-DOWN-SOUNDS-SILENT-73", "INVENTORY-ACTIONS-NO-SOUND-73"],
-   "note": "the inventory window's equip, unequip and drop (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); a weapon, lockpick or probe readied and put away (PICKPROBE-HELD-MODEL-70, v0.0.73); a pick-up in the world, the containers, barter and the gold not yet"
+   "note": "the inventory window's equip, unequip and drop (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); a weapon, lockpick or probe readied and put away (PICKPROBE-HELD-MODEL-70, v0.0.73); an item taken in the world, the container window's takes, puts and Take All (v0.0.76); a script's Drop, the Quick Keys, the window slots and the arrow put to the bow not yet"
+  },
+  {
+   "key": "book-take",
+   "event": "A book or a scroll taken from its window",
+   "match": [{"kind": "OPENMW", "id": "Item Book Up", "where": "(bookwindow|scrollwindow)\\.cpp|scripts/omw/ui\\.lua"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_reader.c", "return was_book && take?AW_PlacedTake(reference):1;"],
+                ["engine/aga/src/aw_inventory.c", "taken_sound(item.id);"]],
+   "note": "through the world pick-up, its up sound (v0.0.76)"
   },
   {
    "key": "books-journal",
-   "event": "A book, a scroll or the journal opened, its pages turned, closed; a book or scroll taken from its window",
+   "event": "A book, a scroll or the journal opened, its pages turned, closed",
    "match": [{"kind": "OPENMW", "id": "book open"}, {"kind": "OPENMW", "id": "book close"},
              {"kind": "OPENMW", "id": "book page"}, {"kind": "OPENMW", "id": "book page2"},
-             {"kind": "OPENMW", "id": "scroll", "where": "scripts/omw/ui\\.lua"},
-             {"kind": "OPENMW", "id": "Item Book Up", "where": "(bookwindow|scrollwindow)\\.cpp|scripts/omw/ui\\.lua"}],
+             {"kind": "OPENMW", "id": "scroll", "where": "scripts/omw/ui\\.lua"}],
    "state": "missing",
    "register": ["BOOK-OPEN-SOUND-SILENT-73", "BOOK-JOURNAL-SOUNDS-SILENT-73"]
   },
@@ -249,10 +272,16 @@
    "plays_at": [["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound)(void)aw_worldui_sound(\"Repair\");"]]
   },
   {
+   "key": "spell-bought",
+   "event": "A spell bought from a merchant",
+   "match": [{"kind": "OPENMW", "id": "Item Gold Up", "where": "spellbuyingwindow\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound!=NULL)(void)aw_worldui_sound(\"Item Gold Up\");"]]
+  },
+  {
    "key": "dialogue-services",
-   "event": "A service of the dialogue: a spell bought, a spell made, the guild guide's travel",
-   "match": [{"kind": "OPENMW", "id": "Item Gold Up", "where": "spellbuyingwindow\\.cpp"},
-             {"kind": "OPENMW", "id": "Mysticism Hit", "where": "spellcreationdialog\\.cpp"},
+   "event": "A service of the dialogue: a spell made, the guild guide's travel",
+   "match": [{"kind": "OPENMW", "id": "Mysticism Hit", "where": "spellcreationdialog\\.cpp"},
              {"kind": "OPENMW", "id": "mysticism cast", "where": "travelwindow\\.cpp"}],
    "state": "missing",
    "register": ["DIALOGUE-SERVICE-SOUNDS-SILENT-73"]
@@ -262,8 +291,14 @@
    "event": "An item enchanted, recharged with a soul gem, a soul trapped",
    "match": [{"kind": "OPENMW", "id": "enchant success"}, {"kind": "OPENMW", "id": "enchant fail"},
              {"kind": "OPENMW", "id": "conjuration hit", "where": "mwmechanics/actors\\.cpp"}],
-   "state": "missing",
-   "register": ["ENCHANT-SOUNDS-SILENT-73"]
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_soulgem.c", "sound_at(S_SOUL_TRAP,origin);"],
+                ["engine/aga/src/aw_soulgem.c", "recharged++;ui_sound(S_SUCCESS);}"],
+                ["engine/aga/src/aw_soulgem.c", "else ui_sound(S_FAIL);"],
+                ["engine/aga/src/aw_dialwin.c", "AW_SoulGemPlay(AW_SOULGEM_SOUND_SUCCESS);   /* \"enchant success\" (OpenMW onBuyButtonClicked; ENCHANTING-61) */"],
+                ["engine/aga/src/aw_dialwin.c", "AW_SoulGemPlay(AW_SOULGEM_SOUND_FAIL);"]],
+   "register": ["ENCHANT-SOUNDS-SILENT-73"],
+   "note": "its register entry, still open, holds the item and the soul gem chosen for the window's slots (their down sounds)"
   },
   {
    "key": "spell-school",
@@ -300,19 +335,24 @@
   {
    "key": "menu-click",
    "event": "A button of a window pressed with the mouse, a dialogue topic, answer or Goodbye chosen, a main menu choice",
-   "match": [{"kind": "OPENMW", "id": "Menu Click", "where": "mwinput/mousemanager\\.cpp|mwgui/mainmenu\\.cpp|mwgui/dialogue\\.cpp:(297|303|309)$"}],
+   "match": [
+             {"kind": "OPENMW", "id": "Menu Click", "where": "mwinput/mousemanager\\.cpp|mwgui/mainmenu\\.cpp|mwgui/dialogue\\.cpp:(297|303|309)$"}],
    "state": "partial",
    "plays_at": [["engine/aga/src/aw_worldui.c", "inventory_sound(\"Menu Click\");inventory_action(what[row]);return;}"],
-                ["engine/aga/src/aw_worldui.c", "inventory_sound(\"Menu Click\");count_box_ok();return;}"]],
+                ["engine/aga/src/aw_worldui.c", "inventory_sound(\"Menu Click\");count_box_ok();return;}"],
+                ["engine/aga/src/aw_dialwin.c", "static void dial_click(void){if(aw_worldui_sound && AW_UIClickSound())(void)aw_worldui_sound(\"Menu Click\");}"],
+                ["engine/aga/src/aw_dialwin.c", "if(a.click)AW_SoulGemPlay(AW_SOULGEM_SOUND_CLICK);   /* \"Menu Click\": a tab, a button (mousemanager.cpp 178-185) */"],
+                ["engine/aga/src/aw_helpwin.c", "if(aw_worldui_sound && AW_UIClickSound())aw_worldui_sound(\"Menu Click\");"]],
    "register": ["MENU-CLICK-SOUND-MISSING-73", "INVENTORY-ACTIONS-NO-SOUND-73"],
-   "note": "the inventory window's buttons, its count box (since v0.0.74 also over the alchemy window) and Tab (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); the other windows, dialogue and the main menu not yet"
+   "note": "the inventory window's buttons, its count box (since v0.0.74 also over the alchemy window) and Tab (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); the Barter and Enchanting windows' buttons, the help window; the dialogue's topics, answers and Goodbye (v0.0.76); the main menu, the rest window and the message boxes not yet"
   },
   {
    "key": "menu-size",
    "event": "The menus opened (more than one window at once)",
    "match": [{"kind": "OPENMW", "id": "Menu Size"}],
    "state": "missing",
-   "register": ["MENU-SIZE-SOUND-SILENT-73"]
+   "register": ["MENU-SIZE-SOUND-SILENT-73"],
+   "note": "OpenMW plays it only when a game pad moves the focus from window to window, with its controller menus on (mwgui/windowmanagerimp.cpp setActiveControllerWindow), never for the mouse; no record field, script, dialogue result or Morrowind.ini value names it; when the original's own program plays it is not read yet, so it stays missing until it is"
   },
   {
    "key": "controller",
@@ -413,6 +453,584 @@
    "match": [{"kind": "OPENMW", "where": "(scripts/omw/esmfallbacks\\.lua:(205|207|208|318)|scripts/omw/weather\\.lua:8|contentbindings\\.cpp:490|magicbindings\\.cpp:216|scrollwindow\\.hpp:26|uibindings\\.cpp:5[47]|mwgui/repair\\.hpp:26|servicesoffered\\.hpp:13|mwlua/types/types\\.cpp:36)$"}],
    "state": "not-a-sound",
    "note": "nothing is played there"
+  }
+ ],
+ "events": [
+  {
+   "key": "relays",
+   "event": "A call that only passes on the sound its caller names: the window manager's own playSound, an action's sound, the dialogue's voice line, the script interface's sound bindings and its sound events",
+   "sites": [{"file": "mwgui/windowmanagerimp\\.cpp", "in": "^WindowManager::playSound$"},
+             {"file": "mwworld/action\\.cpp"}, {"file": "mwlua/soundbindings\\.cpp"},
+             {"file": "mwdialogue/dialoguemanagerimp\\.cpp", "in": "^DialogueManager::say$"},
+             {"file": "scripts/omw/mechanics/(actor|global)controller\\.lua"}],
+   "state": "not-a-sound",
+   "note": "its callers are the rows: each of them is listed with the event it plays"
+  },
+  {
+   "key": "menu-size",
+   "event": "The window sound (Menu Size): OpenMW plays it when a game pad moves the focus from window to window",
+   "sites": [{"file": "mwgui/windowmanagerimp\\.cpp", "in": "^WindowManager::setActiveControllerWindow$"}],
+   "state": "missing",
+   "register": ["MENU-SIZE-SOUND-SILENT-73"],
+   "note": "OpenMW plays it only when a game pad moves the focus from window to window, with its controller menus on (mwgui/windowmanagerimp.cpp setActiveControllerWindow), never for the mouse; no record field, script, dialogue result or Morrowind.ini value names it; when the original's own program plays it is not read yet, so it stays missing until it is"
+  },
+  {
+   "key": "controller",
+   "event": "A game pad's buttons in the windows, and the window focus a game pad moves",
+   "sites": [{"in": "::onController|::setActiveControllerWindow$|^ControllerManager::"},
+             {"file": "mwgui/alchemywindow\\.cpp", "in": "filterListButtonHandler$"}],
+   "state": "outside",
+   "note": "OpenMW's game controller support, not the original game's"
+  },
+  {
+   "key": "lua-buttons",
+   "event": "A button of OpenMW's own script interface",
+   "sites": [{"file": "scripts/omw/input/button\\.lua"}],
+   "state": "outside",
+   "note": "OpenMW's own script interface (its settings pages), not the original game's"
+  },
+  {
+   "key": "esm4-door",
+   "event": "A door of a later game's data files opened",
+   "sites": [{"file": "scripts/omw/activationhandlers\\.lua"}],
+   "state": "outside",
+   "note": "OpenMW's handler for the doors of later games' data files (ESM4), not Morrowind's"
+  },
+  {
+   "key": "npc-load-door",
+   "event": "A person, not the player, uses a door that leads to another place",
+   "sites": [{"file": "mwclass/door\\.cpp", "line": 121}],
+   "state": "outside",
+   "note": "OpenMW's own: it makes such a use a no-op, as the original does, and gives it the locked sound (mwclass/door.cpp 116-123)"
+  },
+  {
+   "key": "equip-use",
+   "event": "An item put on or readied from the inventory: its up sound",
+   "sites": [{"file": "mwclass/", "in": "::use$", "call": "setSound", "what": "up sound"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_worldui.c", "if(ok){AW_CombatEquipmentChanged();inventory_sound(sound);inventory_did(worn?\"Unequipped\":\"Equipped\",1,name);}"],
+                ["engine/aga/src/aw_fight.c", "if(sound && aw_worldui_sound)aw_worldui_sound(sound);"]]
+  },
+  {
+   "key": "drink-eat",
+   "event": "Drinking a potion, eating an ingredient",
+   "sites": [{"file": "mwclass/(potion|ingredient)\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_alchemy.c", "d=data_load();sound(d,S_DRINK);free(d);"],
+                ["engine/aga/src/aw_alchemy.c", "sound(d,S_SWALLOW);free(d);"]]
+  },
+  {
+   "key": "world-pickup",
+   "event": "An item taken in the world: its up sound",
+   "sites": [{"file": "mwworld/class\\.cpp", "line": 357}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_inventory.c", "taken_sound(item.id);"]],
+   "note": "the use key on an item in the world, its take from a book's or scroll's window too (since v0.0.76)"
+  },
+  {
+   "key": "werewolf-refusals",
+   "event": "A werewolf refused what it cannot do: take an item, open a container, read, use",
+   "sites": [{"file": "mwworld/class\\.cpp", "line": 374}],
+   "state": "missing",
+   "register": ["WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69"]
+  },
+  {
+   "key": "container-window",
+   "event": "The container window: a thing taken or put in one step (its down sound), Take All (the first thing's up sound)",
+   "sites": [{"file": "mwgui/itemtransfer\\.hpp"}, {"file": "mwgui/container\\.cpp", "in": "onTakeAllButtonClicked"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_cstrip.c", "if(moved)strip_sound(e->id,0);"],
+                ["engine/aga/src/aw_cstrip.c", "if(moved)strip_sound(first,1);"]],
+   "note": "since v0.0.76"
+  },
+  {
+   "key": "drag-drop",
+   "event": "An item picked up in a window and laid down in another one or in the world",
+   "sites": [{"file": "mwgui/draganddrop\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_worldui.c", "if(ok){inventory_sound(up);inventory_sound(down);}"],
+                ["engine/aga/src/aw_cstrip.c", "if(moved)strip_sound(e->id,0);"]],
+   "note": "the windows move things by keys and buttons, with no dragging: the inventory's Drop plays both sounds, the container window its move's"
+  },
+  {
+   "key": "barter",
+   "event": "The Barter window: a thing put into the offer or taken out of it, refused, the trade closed",
+   "sites": [{"file": "mwgui/inventorywindow\\.cpp", "in": "onItemSelectedFromSourceModel|sellItem"},
+             {"file": "mwgui/tradewindow\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_dialwin.c", "static void bw_item_sound(const char *id){"],
+                ["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound && AW_InventoryRead(it->id,&x) && (s=AW_InventoryItemSound(&x,0))!=NULL)(void)aw_worldui_sound(s);"],
+                ["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound)(void)aw_worldui_sound(\"Item Gold Up\");"]]
+  },
+  {
+   "key": "inventory-pickup",
+   "event": "An item taken from the world while the inventory is open",
+   "sites": [{"file": "mwgui/inventorywindow\\.cpp", "in": "pickUpObject"}],
+   "state": "missing",
+   "register": ["ITEM-UP-DOWN-SOUNDS-SILENT-73"],
+   "note": "the inventory window takes no item from the world"
+  },
+  {
+   "key": "script-drop",
+   "event": "A script drops an item from an actor (Drop): its down sound",
+   "sites": [{"file": "mwscript/miscextensions\\.cpp", "in": "^OpDrop::"}],
+   "state": "missing",
+   "register": ["ITEM-UP-DOWN-SOUNDS-SILENT-73"]
+  },
+  {
+   "key": "ready-weapon",
+   "event": "A weapon, a lockpick or a probe readied and put away: its up and down sounds",
+   "sites": [{"file": "mwmechanics/character\\.cpp", "line": 1416},
+             {"file": "mwmechanics/character\\.cpp", "line": 1478}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "Con_DPrintf(\"Hands: %s %s\\n\",id,ui_sound(id)"]]
+  },
+  {
+   "key": "thrown-drawn",
+   "event": "A thrown weapon (a dart, a star, a throwing knife) drawn into the hand for the next throw: its up sound",
+   "sites": [{"file": "mwrender/weaponanimation\\.cpp"}],
+   "state": "missing",
+   "to_file": "thrown-drawn"
+  },
+  {
+   "key": "quick-keys",
+   "event": "An item or spell set on a Quick Key: its down sound",
+   "sites": [{"file": "mwgui/quickkeysmenu\\.cpp"}],
+   "state": "missing",
+   "to_file": "quick-keys",
+   "note": "there is no Quick Keys menu"
+  },
+  {
+   "key": "window-slot",
+   "event": "A thing chosen for a window's slot: another repair tool in the repair window, an apparatus in the alchemy window: its down sound",
+   "sites": [{"file": "mwgui/repair\\.cpp", "in": "onItemSelected"},
+             {"file": "mwgui/alchemywindow\\.cpp", "in": "onItemSelected$"}],
+   "state": "missing",
+   "to_file": "window-slot",
+   "note": "the repair window keeps the tool it was opened with; the alchemy window takes the best apparatus of each kind by itself"
+  },
+  {
+   "key": "lights",
+   "event": "A placed light that names a sound loops it at its place",
+   "sites": [{"file": "mwclass/light\\.cpp", "line": 57}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "AW_AreaLoopStart(AW_AREALOOP_LIGHT(r)"]]
+  },
+  {
+   "key": "carried-light",
+   "event": "A carried light that names a sound (a torch) loops it in the hand of the player or a person, and stops when it is put away",
+   "sites": [{"file": "mwrender/npcanimation\\.cpp"}],
+   "state": "missing",
+   "to_file": "carried-light"
+  },
+  {
+   "key": "torch-out",
+   "event": "The water puts out the player's held light",
+   "sites": [{"file": "mwmechanics/actors\\.cpp", "what": "Torch Out"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "light_out_row=console_sound_row(\"torch out\");"],
+                ["engine/aga/src/aw_inventory.c", "if(aw_inventory_light_out_sound)aw_inventory_light_out_sound();"]]
+  },
+  {
+   "key": "locks-traps",
+   "event": "A lock picked or opened by a spell or a key, a trap disarmed or sprung, a locked door or chest tried",
+   "sites": [{"file": "mwclass/(container|door)\\.cpp", "what": "Trap|Locked"},
+             {"file": "mwmechanics/spelleffects\\.cpp", "what": "Open Lock"},
+             {"file": "scripts/omw/spellcasting/lockable\\.lua"},
+             {"file": "mwmechanics/character\\.cpp", "what": "result sound"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_security.c", "sound_at(r==AW_SEC_SUCCESS?S_OPEN:S_OPEN_FAIL,t->origin);"],
+                ["engine/aga/src/aw_security.c", "sound_at(r==AW_SEC_SUCCESS?S_DISARM:S_DISARM_FAIL,t->origin);"],
+                ["engine/aga/src/aw_security.c", "t->level=0;opened++;sound_at(S_OPEN,t->origin);"],
+                ["engine/aga/src/aw_security.c", "locked_chest++;sound_at(S_LOCKED_CHEST,origin);"],
+                ["engine/aga/src/aw_hinged_door.c", "sounds[locked_sound].volume"],
+                ["engine/aga/src/aw_security.c", "trap_sounds++;sound_at(sprung?S_DISARM_FAIL:S_DISARM,at);"]],
+   "note": "a trapped chest opened by its key not checked apart"
+  },
+  {
+   "key": "doors-load",
+   "event": "A door to another place opened: its opening sound",
+   "sites": [{"file": "mwclass/door\\.cpp", "line": 197}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_door_audio.c", "S_StartSound(cl.viewentity,4,s,cl_entities[cl.viewentity].origin,p->volume[closing],0);"]]
+  },
+  {
+   "key": "doors-swing",
+   "event": "A door that turns opens or closes, or turns back while it moves",
+   "sites": [{"file": "mwclass/door\\.cpp", "in": "^Door::activate$"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_hinged_door.c", "S_StartSound(sound_entity(d),HD_CHANNEL,s,d->origin,sounds[sample].volume,1);"]],
+   "register": ["DOOR-MOVERS-NOT-IN-55"],
+   "note": "doors on a vertical hinge; a sound that turns back is cut, not faded; gates, trapdoors and counter flaps do not move"
+  },
+  {
+   "key": "door-blocked",
+   "event": "A turning door stopped by something in its way: its sound stops",
+   "sites": [{"file": "mwworld/worldimp\\.cpp", "in": "rotateDoor"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_hinged_door.c", "if(d->sounding){S_StopSound(sound_entity(d),HD_CHANNEL);d->sounding=0;}"],
+                ["engine/aga/src/aw_hinged_door.c", "S_StopSound(sound_entity(d),HD_CHANNEL);d->sounding=0;"]]
+  },
+  {
+   "key": "werewolf",
+   "event": "The werewolf's own sounds: putting on, its run, its swing, its hit",
+   "sites": [{"what": "^Wolf"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "static int wolf_sound(const char *prefix){wolf_sounds_asked++;return wolf_play(wolf_row(prefix),0,NULL);}"],
+                ["engine/aga/src/aw_mwhost.c", "wolf_run_until=realtime+(wolf_play(wolf_row(\"WolfRun\"),CHAN_WOLF_RUN,&seconds)?seconds:1.0);"],
+                ["engine/aga/src/aw_combat.c", "if(wolf&AW_WOLF_HIT)aw_combat_wolf_sound(\"WolfHit\");"],
+                ["engine/aga/src/aw_combat.c", "if((wolf&AW_WOLF_SWING) && !aw_combat_wolf_sound(\"WolfSwing\"))wolf&=~AW_WOLF_SWING;"]],
+   "note": "tests/test_werewolf_sounds.py"
+  },
+  {
+   "key": "fight",
+   "event": "A fight: the swing's swish, a miss, the armour struck, Health Damage, a critical hit, a punch",
+   "sites": [{"file": "mwclass/npc\\.cpp", "what": "critical"},
+             {"file": "mwmechanics/combat\\.cpp", "call": "playSound3D"}, {"file": "scripts/omw/combat/local\\.lua"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_combat.c", "static void sound(int which) {if(which>=0 && which<AW_SND_COUNT && sound_path[which][0])S_LocalSoundBeside(sound_path[which]);}"],
+                ["engine/aga/src/aw_combat.c", "sound(out.critical?SND_CRITICAL:out.outcome==AW_HIT_HEALTH?SND_HEALTH:SND_PUNCH);"],
+                ["engine/aga/src/aw_combat.c", "if(you_valid && !you.dead)sound(SND_HEALTH);"]],
+   "note": "a critical hit by a shot not checked apart"
+  },
+  {
+   "key": "voices",
+   "event": "A person's voice lines: the greeting, idle lines, attack, hit, flee and death lines, the crime lines",
+   "sites": [
+             {"call": "say", "what": "topic '(hello|idle|attack|hit|flee|thief|intruder)'", "in": "^(Npc::onHit|Actors::|AiCombat|MechanicsManager::)"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_anim.c", "case AW_VOICE_START:AW_VoiceSay(e,AW_VOICE_ATTACK_LINE,10000);break;"],
+                ["engine/aga/src/aw_anim.c", "case AW_VOICE_HIT:AW_VoiceSay(e,AW_VOICE_HIT_LINE,3000);break;"],
+                ["engine/aga/src/aw_anim.c", "case AW_VOICE_FLEE:AW_VoiceSay(e,AW_VOICE_FLEE_LINE,10000);break;"],
+                ["engine/aga/qc/world.qc", "if (distance < 750) aw_bark(self,3,0.15);"],
+                ["engine/aga/qc/world.qc", "if (self.aw_hello_done || self.aw_hello_distance <= 0 ||"],
+                ["engine/aga/src/aw_crime.c", "AW_GlutSay(e,AW_GLUT_INTRUDER,0)"],
+                ["engine/aga/src/aw_crime.c", "AW_GlutSay(e,AW_GLUT_THIEF,0)"]],
+   "register": ["NPC-VOICE-BARKS-33", "COMBAT-VOICES-SILENT-33", "NPC-VOICE-INTRUDER-THIEF-NO-EVENT-58"],
+   "note": "its register entries, still open, read as done in the code and are not checked in play"
+  },
+  {
+   "key": "voice-friendly-hit",
+   "event": "A companion or a friendly person hit by the player: the hit line",
+   "sites": [{"file": "mwmechanics/combat\\.cpp", "in": "^friendlyHit$"}],
+   "state": "missing",
+   "register": ["NPC-VOICE-BARKS-33"]
+  },
+  {
+   "key": "chargen-voice",
+   "event": "Character creation: the class questions read aloud",
+   "sites": [{"file": "mwgui/charactercreation\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_intro.c", "static int class_question_voice(const char *stem) {"]]
+  },
+  {
+   "key": "script-say",
+   "event": "A script makes an actor speak a voice file (Say)",
+   "sites": [{"in": "^OpSay::"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "speaker=say_speaker(instance,entity);"]],
+   "register": ["SAY-NO-ENTITY-SILENT-70"]
+  },
+  {
+   "key": "script-sound",
+   "event": "A script plays a sound to the player (PlaySound)",
+   "sites": [{"in": "^OpPlaySound::"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "if(how==AW_MWSND_2D){entity=cl.viewentity;VectorCopy(r_origin,at);}"]]
+  },
+  {
+   "key": "script-sound-vp",
+   "event": "A script plays a sound to the player at a volume and pitch (PlaySoundVP)",
+   "sites": [{"in": "^OpPlaySoundVP::"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "if(how==AW_MWSND_2D){entity=cl.viewentity;VectorCopy(r_origin,at);}"]],
+   "register": ["MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68"],
+   "note": "the pitch is not applied"
+  },
+  {
+   "key": "script-sound-3d",
+   "event": "A script plays a sound at an object (PlaySound3D, PlaySound3DVP)",
+   "sites": [{"in": "^OpPlaySound(3D|VP3D)::"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "S_StartSound(loops[slot].entity,CHAN_SCRIPT,s,at,gain,attenuation);"]],
+   "register": ["SCRIPT-SOUND3D-FALLOFF-LINEAR-70", "MWSCRIPT-SOUND-NO-ENTITY-72"]
+  },
+  {
+   "key": "script-stop",
+   "event": "A script stops a sound (StopSound)",
+   "sites": [{"in": "^OpStopSound::"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "if(how==AW_MWSND_STOP){"],
+                ["engine/aga/src/aw_mwhost.c", "static int host_sound_playing(int instance,int target,int sound){"]],
+   "register": ["MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68"]
+  },
+  {
+   "key": "potion-made",
+   "event": "A potion made or failed at the alchemy apparatus",
+   "sites": [{"file": "mwgui/alchemywindow\\.cpp", "in": "createPotions"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_alchemy.c", "sound(win->d,S_SUCCESS);"],
+                ["engine/aga/src/aw_alchemy.c", "sound(win->d,S_FAIL);"]]
+  },
+  {
+   "key": "alchemy-ingredient",
+   "event": "An ingredient put into a slot of the alchemy window: its up sound",
+   "sites": [{"file": "mwgui/alchemywindow\\.cpp", "in": "onSelectedItem"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_alchemy.c", "if(aw_worldui_sound)(void)aw_worldui_sound(\"Item Ingredient Up\");"]],
+   "note": "since v0.0.76"
+  },
+  {
+   "key": "book-take",
+   "event": "A book or a scroll taken from its window",
+   "sites": [{"what": "Item Book Up"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_reader.c", "return was_book && take?AW_PlacedTake(reference):1;"],
+                ["engine/aga/src/aw_inventory.c", "taken_sound(item.id);"]],
+   "note": "the take goes through the world pick-up, its up sound (since v0.0.76)"
+  },
+  {
+   "key": "book-pages",
+   "event": "A book's pages turned",
+   "sites": [{"file": "mwgui/bookwindow\\.cpp"}],
+   "state": "missing",
+   "register": ["BOOK-JOURNAL-SOUNDS-SILENT-73"]
+  },
+  {
+   "key": "book-open-close",
+   "event": "A book or a scroll opened and closed",
+   "sites": [{"file": "scripts/omw/ui\\.lua"}],
+   "state": "missing",
+   "register": ["BOOK-OPEN-SOUND-SILENT-73", "BOOK-JOURNAL-SOUNDS-SILENT-73"]
+  },
+  {
+   "key": "journal",
+   "event": "The journal's pages turned, its topics and quests opened, the journal closed",
+   "sites": [{"file": "mwgui/journalwindow\\.cpp"}],
+   "state": "missing",
+   "register": ["BOOK-JOURNAL-SOUNDS-SILENT-73"]
+  },
+  {
+   "key": "merchant-repair",
+   "event": "A merchant's Repair service: an item repaired for gold",
+   "sites": [{"file": "mwgui/merchantrepair\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound)(void)aw_worldui_sound(\"Repair\");"]]
+  },
+  {
+   "key": "spell-bought",
+   "event": "A spell bought from a merchant: Item Gold Up",
+   "sites": [{"file": "mwgui/spellbuyingwindow\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound!=NULL)(void)aw_worldui_sound(\"Item Gold Up\");"]],
+   "note": "since v0.0.76"
+  },
+  {
+   "key": "dialogue-services",
+   "event": "A service of the dialogue: a spell made, the guild guide's travel",
+   "sites": [{"file": "mwgui/(spellcreationdialog|travelwindow)\\.cpp"}],
+   "state": "missing",
+   "register": ["DIALOGUE-SERVICE-SOUNDS-SILENT-73"]
+  },
+  {
+   "key": "enchanting",
+   "event": "An item enchanted, recharged with a soul gem, a soul trapped",
+   "sites": [{"what": "enchant (success|fail)"}, {"file": "mwmechanics/actors\\.cpp", "in": "^soulTrap$"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_soulgem.c", "sound_at(S_SOUL_TRAP,origin);"],
+                ["engine/aga/src/aw_soulgem.c", "recharged++;ui_sound(S_SUCCESS);}"],
+                ["engine/aga/src/aw_soulgem.c", "else ui_sound(S_FAIL);"],
+                ["engine/aga/src/aw_dialwin.c", "AW_SoulGemPlay(AW_SOULGEM_SOUND_SUCCESS);   /* \"enchant success\" (OpenMW onBuyButtonClicked; ENCHANTING-61) */"],
+                ["engine/aga/src/aw_dialwin.c", "AW_SoulGemPlay(AW_SOULGEM_SOUND_FAIL);"]],
+   "register": ["ENCHANT-SOUNDS-SILENT-73"],
+   "note": "its register entry, still open, holds the item and the soul gem chosen for the window's slots"
+  },
+  {
+   "key": "enchant-slot",
+   "event": "An item or a soul gem chosen for the Enchanting or Recharge window: its down sound",
+   "sites": [{"file": "mwgui/(enchantingdialog|recharge)\\.cpp", "in": "onItemSelected|onSoulSelected"}],
+   "state": "missing",
+   "register": ["ENCHANT-SOUNDS-SILENT-73"]
+  },
+  {
+   "key": "repair-self",
+   "event": "Repairing an item with a repair tool: the tool taken up, success and failure",
+   "sites": [{"file": "mwmechanics/repair\\.cpp"}, {"file": "mwgui/repair\\.cpp", "in": "setPtr"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_security.c", "repaired++;ui_sound(S_REPAIR);"],
+                ["engine/aga/src/aw_security.c", "}else{ui_sound(S_REPAIR_FAIL);"],
+                ["engine/aga/src/aw_security.c", "ui_sound(S_REPAIR_UP);return 1;"],
+                ["engine/aga/src/aw_security.c", "AW_InventorySetCondition(tool.id,1);ui_sound(S_REPAIR_UP);"]]
+  },
+  {
+   "key": "dialogue-clicks",
+   "event": "A dialogue topic, answer or Goodbye chosen: Menu Click",
+   "sites": [{"file": "mwgui/dialogue\\.cpp", "in": "^(Choice|Topic|Goodbye)::activated$"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_dialwin.c", "static void dial_click(void){if(aw_worldui_sound && AW_UIClickSound())(void)aw_worldui_sound(\"Menu Click\");}"]],
+   "note": "since v0.0.76; with the menus' click sound on"
+  },
+  {
+   "key": "menu-click",
+   "event": "A button of a window pressed with the mouse",
+   "sites": [{"file": "mwinput/mousemanager\\.cpp"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_worldui.c", "inventory_sound(\"Menu Click\");inventory_action(what[row]);return;}"],
+                ["engine/aga/src/aw_dialwin.c", "if(a.click)AW_SoulGemPlay(AW_SOULGEM_SOUND_CLICK);   /* \"Menu Click\": a tab, a button (mousemanager.cpp 178-185) */"],
+                ["engine/aga/src/aw_dialwin.c", "if(a.click)AW_SoulGemPlay(AW_SOULGEM_SOUND_CLICK);   /* \"Menu Click\", as the game's windows */"],
+                ["engine/aga/src/aw_helpwin.c", "if(aw_worldui_sound && AW_UIClickSound())aw_worldui_sound(\"Menu Click\");"]],
+   "register": ["MENU-CLICK-SOUND-MISSING-73"],
+   "note": "the inventory, Barter, Enchanting and help windows; the rest window, the message boxes and the other windows not yet"
+  },
+  {
+   "key": "main-menu-click",
+   "event": "A main menu choice: Menu Click",
+   "sites": [{"file": "mwgui/mainmenu\\.cpp"}],
+   "state": "missing",
+   "register": ["MENU-CLICK-SOUND-MISSING-73"]
+  },
+  {
+   "key": "skill-raise",
+   "event": "A skill raised",
+   "sites": [{"file": "scripts/omw/playerskillhandlers\\.lua"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_levelup.c", "if(raise_sound[0])S_LocalSoundBeside(raise_sound);"]]
+  },
+  {
+   "key": "drown",
+   "event": "Drowning: the drown sound while the breath is gone",
+   "sites": [{"what": "^drown$"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_breath.c", "S_LocalSoundBeside(sound_path);sound_next=realtime+sound_seconds;"],
+                ["engine/aga/src/aw_drown.c", "S_StartSound(NUM_FOR_EDICT(e),4,s,e->v.origin,1,1);"]]
+  },
+  {
+   "key": "underwater",
+   "event": "The camera under water: the underwater loop",
+   "sites": [{"what": "^Underwater$"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_breath.c", "if(under_sfx)AW_AreaLoopFlat(UNDER_SLOT,under_sfx,AW_AreaLoopRecordVolume(under_volume));"],
+                ["tools/prepare_combat.py", "UNDERWATER_SOUND = ('underwater', 'Underwater')"]]
+  },
+  {
+   "key": "near-water",
+   "event": "The water's lapping near the sea, a lake or a room's water",
+   "sites": [{"in": "updateWaterSound"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_breath.c", "if(near_sfx)AW_AreaLoopFlat(NEAR_SLOT,near_sfx,level*AW_AreaLoopRecordVolume(near_volume[which]));"],
+                ["tools/prepare_combat.py", "lines.append(f'breath nearwater {place} combat/{key}.wav {first(fields, \"DATA\")[0]}')"]],
+   "register": ["NEAR-WATER-SOUND-SILENT-70"]
+  },
+  {
+   "key": "regions",
+   "event": "A region's random ambient sounds outdoors",
+   "sites": [{"in": "updateRegionSound"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_regionsnd.c", "if((token=AW_AreaLoopOnce(next_sfx,next_level))!=0)played++;"]],
+   "register": ["REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70"]
+  },
+  {
+   "key": "weather-loops",
+   "event": "A weather's loop: rain, a heavy rain, an ash storm, a blight storm, a blizzard; the old one stopped as the weather changes",
+   "sites": [{"file": "mwworld/weather\\.cpp", "in": "^WeatherManager::update$"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_weathersnd.c", "AW_AreaLoopFlat(0,loops[0].sfx,(float)level*loops[0].record);"]]
+  },
+  {
+   "key": "thunder",
+   "event": "A thunderstorm's strikes",
+   "sites": [{"file": "mwworld/weather\\.cpp", "in": "lightningAndThunder"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_weathersnd.c", "if(sounds && (!thunder.sfx || !AW_AreaLoopOnce(thunder.sfx,thunder.record)))strikes_unheard++;"]]
+  },
+  {
+   "key": "weather-stop",
+   "event": "The weather's sounds stopped (inside, a change of place)",
+   "sites": [{"file": "mwworld/weather\\.cpp", "in": "stopSounds"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_weathersnd.c", "AW_AreaLoopFlat(0,NULL,0);AW_AreaLoopFlat(1,NULL,0);"]]
+  },
+  {
+   "key": "scene-unload",
+   "event": "The sounds of a place stopped as it is left",
+   "sites": [{"file": "mwworld/scene\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_mwhost.c", "AW_AreaLoopReset();   /* SOUND-MARKERS-58: no area source of the last map plays while the new one loads */"]]
+  },
+  {
+   "key": "world-hurt",
+   "event": "Lava, or an object that hurts whoever stands on or touches it: Health Damage",
+   "sites": [{"file": "mwworld/worldimp\\.cpp", "in": "hurt"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_lava.c", "if(p->v.health<before)hurt_sound(p);"],
+                ["engine/aga/src/aw_lava.c", "if(aw_lava_script_hurt!=script_hurt_seen){script_hurt_seen=aw_lava_script_hurt;hurt_sound(p);}"]],
+   "register": ["LAVA-HURT-SOUND-SILENT-73"]
+  },
+  {
+   "key": "harvest",
+   "event": "A plant picked",
+   "sites": [{"file": "mwworld/actionharvest\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_harvest_runtime.c", "if(pickup_available>0)S_LocalSound(PICKUP_SOUND);"],
+                ["engine/aga/src/aw_cstrip.c", "if(available>0)S_LocalSound(PLANT_PICK_SOUND);"]]
+  },
+  {
+   "key": "fall-damage",
+   "event": "A landing that costs health: Health Damage",
+   "sites": [{"file": "mwmechanics/character\\.cpp", "line": 2261}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_move.c", "AW_CombatSoundPlay(AW_SND_HEALTH);   /* character.cpp: Health Damage on the fall damage */"],
+                ["engine/aga/src/aw_fall.c", "play(e,AW_SND_HEALTH,1);"]]
+  },
+  {
+   "key": "landing",
+   "event": "A person or the player lands after a jump or a fall",
+   "sites": [{"file": "mwmechanics/character\\.cpp", "line": 2290}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_move.c", "if(land_air && !in_jump && !levitate && p->v.health>0)AW_GlutLand(p,water);"],
+                ["engine/aga/src/aw_fall.c", "\"aw_npc\"))AW_GlutLand(e,water);"],
+                ["engine/aga/src/aw_glut.c", "water?AW_SLOT_DEFAULT_LAND_WATER:AW_SLOT_DEFAULT_LAND"]]
+  },
+  {
+   "key": "creature-generators",
+   "event": "A creature's sound generator at its animation's soundgen keys",
+   "sites": [{"file": "mwmechanics/character\\.cpp", "what": "sound generator"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_anim.c", "aw_creature_sound(emitting.e,m,gen,sizeof(gen))"]],
+   "register": ["CREATURE-ANIM-SOUND-54"]
+  },
+  {
+   "key": "anim-keys",
+   "event": "An animation's own sound keys: a creature's, an object's, a shot's",
+   "sites": [{"file": "mwmechanics/character\\.cpp", "what": "sound key"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_animkit.c", "if(j)AW_MwscriptKeySound(e,id);"],
+                ["engine/aga/src/aw_combat.c", "if(weapon==10)ev=release?AW_SE_BOW_SHOOT:AW_SE_BOW_DRAW;"]],
+   "register": ["CREATURE-SOUND-KEYS-SILENT-73", "OBJECT-GROUP-SOUND-KEYS-SILENT-70", "PLACED-ANIMATED-OBJECT-SOUND-SILENT-70"],
+   "note": "the record rows of the animation keys say which play"
+  },
+  {
+   "key": "spell-bolt-stop",
+   "event": "A spell's bolt ends: its loop stops",
+   "sites": [{"file": "mwworld/projectilemanager\\.cpp", "call": "stopSound"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_magic.c", "static void bolt_sound_stop(int slot) {S_StopSound(SOUND_ENT,slot+1);}"]]
+  },
+  {
+   "key": "spells",
+   "event": "A spell cast, its bolt, its hit, its area and a failed cast",
+   "sites": [{"file": "mwmechanics/spellcasting\\.cpp"}, {"file": "mwworld/projectilemanager\\.cpp"}],
+   "state": "partial",
+   "plays_at": [["engine/aga/src/aw_magic.c", "if(sounds[fx][phase])S_StartSound(SOUND_ENT,channel,sounds[fx][phase],at,1,1);"]],
+   "register": ["CAST-LOOK-AFTER-RELEASE-66", "SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72"],
+   "note": "with the spell look (on by default); a bolt in flight is not kept in a saved game"
+  },
+  {
+   "key": "sound-effect",
+   "event": "The Sound spell effect on its target",
+   "sites": [{"what": "^magic sound$"}],
+   "state": "missing",
+   "register": ["MAGIC-SOUND-EFFECT-SILENT-73"]
   }
  ]
 }

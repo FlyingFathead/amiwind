@@ -20,6 +20,7 @@
 echo ladder start: from the waypoint save hasphat_notes in the Balmora Fighters Guild, Hasphat's notes carried
 dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
+assert screen game
 assert map bmfighters
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 15

@@ -188,6 +188,12 @@ void AW_ActorRecordToSheet(const aw_actor_t *a,aw_fighter_t *f){
      * with no stats of its own (none read: every attribute 0) leaves the sheet's. A copy at an event, never per frame. */
     for(i=0;i<8 && !based;i++)based=a->attr_base[i]!=0;
     if(!based)return;
+    /* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68 (v0.0.76): the record's Flee, a script's SetFlee or ModFlee or a persuasion's
+     * change in it, is the one the fight weighs (OpenMW 0.53 aicombataction.cpp vanillaRateFlee 463: the actor's Flee
+     * now, getModified; the Demoralize and Rally on it are added at the decision, aw_combat.c flee_weighs). Before, the
+     * sheet kept the game data's Flee (combat/actors.txt, the creature's base) for the whole fight. Its Fight stays the
+     * caller's: every Fight decision reads the record itself (aw_ambient.c aggro, aw_mwhost.c ambient_fight_now). */
+    f->flee=a->flee;
     for(i=0;i<8;i++){float v=AW_ActorStat(a,AWA_ATTRIBUTE+i);f->attributes[i]=(unsigned char)(v>255?255:v);}
     if(a->kind==0 && !f->creature)
         for(i=0;i<27;i++){float v=AW_ActorStat(a,AWA_SKILL+i);f->skills[i]=(unsigned char)(v>255?255:v);}
@@ -246,4 +252,14 @@ int AW_ActorSheetStore(edict_t *e,const aw_fighter_t *sheet){
 int AW_ActorSheetSync(edict_t *e){
     const aw_fighter_t *f=e && !e->free?AW_CombatFighter(e):NULL;
     return f?AW_ActorSheetStore(e,f):0;
+}
+/* MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76 (aw_actorhealth.h): before the body's dead sheet is stored (aw_combat.c
+ * actor_died, whose store finds the record dead and kills nothing). Cost: one record read per body laid down. */
+int AW_ActorSavedDeath(edict_t *e){
+    aw_actor_t *a;unsigned long was=made;
+    if(!e || e->free || is_player(e) || !is_actor(e) || !(a=AW_ActorHealthRecord(e,1)))return 0;
+    if(made!=was)made_sheets++;   /* the store after it would have made it */
+    if(!AW_ActorKillSaved(a))return 0;
+    AW_MwvmStateChanged();
+    return 1;
 }

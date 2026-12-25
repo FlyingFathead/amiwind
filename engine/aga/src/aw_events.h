@@ -33,6 +33,12 @@
  *                                                           globals the engine moves itself are not script sets)
  *   Event: Death (id: ACTOR, reference R)                  an actor's record died (every path: a blow, a spell, a
  *                                                           fall, a script's health, a debug kill)
+ *   Event: Killed by the player (id: ACTOR, reference R)   the death kind too (QUEST-VERDICT-FIGHT-KILLER-UNREAD-76):
+ *                                                           the player's own blow, shot or harmful spell killed it
+ *                                                           (aw_combat.c's three player-kill places, through
+ *                                                           aw_combat_player_kill: aw_mwhost.c were_kill_hook), after
+ *                                                           its Death line; OpenMW 0.53 npc.cpp onHit 785-795 and
+ *                                                           actors.cpp 812-858 name the same killer (actorKilled)
  *   (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: box, dialogue and attack; each with the player's place, AT: the debug HUD's
  *   words, aw_interact.h AW_InteractPlaceWords; WHO: "global script ID", "script ID on reference R", or "the engine"
  *   and what of it, as aw_mwhost.c names a script instance)
@@ -58,8 +64,8 @@
  *                                                           StartCombat, on sight, a crime, an ally's fight); an
  *                                                           attacker a script placed this session names its placer
  * Each line is written at the one place where the game makes that change (aw_mwhost.c host_journal_set and the known
- * topics, aw_dialwin.c journal_updated for the notice, aw_state.c item_set, aw_pcstanding.c, aw_actorstate.c AW_ActorKill and its spell changes, aw_mwvm.c's global
- * set), through a hook pointer that is set only while the feed is on: off (the default, not saved, kept across New
+ * topics, aw_dialwin.c journal_updated for the notice, aw_state.c item_set, aw_pcstanding.c, aw_actorstate.c AW_ActorKill and its spell changes, aw_mwhost.c
+ * were_kill_hook for the player's kill, aw_mwvm.c's global set), through a hook pointer that is set only while the feed is on: off (the default, not saved, kept across New
  * Game and loads like the other debug switches) leaves every pointer NULL, so the game runs exactly as without it. The
  * lines only read: they never change the game. A load of a saved game, the New Game reset and the save import change
  * the state without these places, so they print nothing; ids are the ones the engine keeps (items folded to lower
@@ -120,6 +126,8 @@ extern void (*aw_event_barter)(const char *speaker,unsigned long reference,const
 struct edict_s;
 extern void (*aw_event_attack)(struct edict_s *e,const char *cause);
 extern void (*aw_event_placed)(unsigned long reference,const char *id,const char *who,const char *verb);
+/* the death kind: aw_mwhost.c's (were_kill_hook, the player's kill of E: QUEST-VERDICT-FIGHT-KILLER-UNREAD-76) */
+extern void (*aw_event_player_kill)(struct edict_s *e);
 /* the kind bit of WORD ("journal", "quest", "topic", "item", "bounty", "faction", "spell", "global", "death", "box",
  * "dialogue", "attack"; any case), 0 none; the name of kind bit K (0..AW_EV_KINDS-1), NULL past the end */
 unsigned AW_EventsKind(const char *word);

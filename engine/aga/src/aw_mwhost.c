@@ -12,6 +12,7 @@
  * Sounds play through Quake's mixer from the media catalogue's converted files (sound/pool/a<hash>.wav), voices
  * the same way on the speaker, music through the soundtrack player's own track numbers. */
 #include "quakedef.h"
+#include "aw_debuguse.h"
 #include "aw_mwvm.h"
 #include "aw_mwcode.h"
 #include "aw_state.h"
@@ -552,8 +553,9 @@ static void host_journal_set(int topic,int32_t index,int advance){
          * (the native tests): a rising index has its row */
         r=AW_JHistJournal(&aw_jhist,AW_LedgerNameHash(name),current,index,
                           aw_journal_entry_exists?aw_journal_entry_exists(name,index):index<=current?0:1,days,ms);
-        if((r&AW_JH_RAISE) && !(r&AW_JH_NOTICE)){
-            /* a stage with no row: the index alone, as SetJournalIndex sets it (no dated entry, no notice) */
+        if((r&AW_JH_RAISE) && !(r&(AW_JH_NOTICE|AW_JH_SILENT))){
+            /* a stage with no row: the index alone, as SetJournalIndex sets it (no dated entry, no notice); a row with
+             * an empty text (AW_JH_SILENT, JOURNAL-NOTICE-EMPTY-ENTRY-67) is dated and raised below, without the notice */
             topic_values[topic]=index;AW_StateSet(&aw_state,AW_JOURNAL,name,index);
             if(aw_event_journal)aw_event_journal(name,index,current,1);   /* dbg events: "Journal index set" */
             return;
@@ -561,6 +563,7 @@ static void host_journal_set(int topic,int32_t index,int advance){
         if(r&AW_JH_RAISE){topic_values[topic]=index;AW_JournalAdd(&aw_state,name,index);}   /* the 32-slot copy, for older readers */
         if((r&AW_JH_NOTICE) && aw_journal_updated)aw_journal_updated();   /* "Your journal has been updated." */
         if((r&AW_JH_NOTICE) && aw_event_journal)aw_event_journal(name,index,current,0);   /* dbg events, beside it */
+        if((r&AW_JH_SILENT) && aw_event_journal)aw_event_journal(name,index,current,1);   /* an empty entry: no page */
     }else{
         int32_t was=aw_event_journal?host_journal_get(topic):0;
         topic_values[topic]=index;AW_StateSet(&aw_state,AW_JOURNAL,name,index);
@@ -1270,11 +1273,23 @@ static unsigned long travels,travels_refused,follows,follows_refused,positions,p
 static FILE *actor_file;static long actor_base;static int actors_failed,dagoth_ur_1=-2;
 static unsigned long actor_calls,actor_misses,combat_starts,combat_stops,wanders;
 static unsigned long combat_between,combat_refused;   /* COMBAT-ACTOR-VS-ACTOR-62: fights between two actors started, refused */
+/* BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: the disk wait of the actor table's reads (aw_spike.h counts every file call;
+ * the table is a file kept open, which the long-frame line does not name), seconds since the start; 0 in a host build
+ * (no wait counter there, as aw_combat.c disk_wait) */
+#ifdef AMIGA
+#define actor_disk_wait() (aw_wait_time[AW_WAIT_DISK])
+#else
+#define actor_disk_wait() 0.0
+#endif
+static double actor_wait;
 static int actor_read(void *context,uint32_t offset,void *out,uint32_t bytes){
+    double w=actor_disk_wait();int bad;
     (void)context;
-    if(!actor_file || fseek(actor_file,actor_base+(long)offset,SEEK_SET))return 1;
-    return fread(out,1,bytes,actor_file)!=bytes;
+    bad=!actor_file || fseek(actor_file,actor_base+(long)offset,SEEK_SET) || fread(out,1,bytes,actor_file)!=bytes;
+    actor_wait+=actor_disk_wait()-w;
+    return bad;
 }
+double AW_MwscriptActorWait(void){return actor_wait;}
 static int area_stats_source(uint32_t reference,struct aw_stat_block_s *out){
     return AW_AreaActorStats((unsigned)reference,0,out);
 }
@@ -1360,6 +1375,10 @@ static int applied_race=-2,applied_birth=-2,applied_class=-2,applied_n;static in
 static int start_spells(const int *race,int nrace,int *out,int max){
     aw_start_spell_t *s;aw_start_settings_t set;aw_character_t c=aw_character;
     int rows[START_SPELLS],count,i,k,type,n;float skills[27],attributes[8];char name[8];
+    /* PLAYER-START-SPELLS-NOT-KNOWN-61 (v0.0.76): the base skills, as buildPlayer's (npcStats.getSkills(), their base):
+     * the rebuild adds an active effect's share (aw_character.h skill_mod) on top, so a load during a Fortify Skill
+     * chose the set from the fortified skill */
+    memset(c.skill_mod,0,sizeof(c.skill_mod));
     if(!(count=AW_ActorStartSpells(&set,rows,START_SPELLS)) || !AW_CharacterRebuild(&c))return 0;
     /* about 0.5 KB a spell, only while they are chosen (the masters flag 12) */
     if(!(s=(aw_start_spell_t *)AW_TryMalloc(sizeof(aw_start_spell_t)*(unsigned long)count)))return 0;
@@ -2530,7 +2549,7 @@ static void player_damage_set(const aw_actor_t *a,int stat){
 static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcell_t value){
     aw_mwcell_t out;edict_t *e;unsigned long generation=AW_ActorStateGeneration();
     aw_actor_t *a=actor_of(instance,target,&e);aw_fighter_t *f;
-    int whole=stat>=AWA_LEVEL && verb!=AWV_RATIO,was_dead;float v,before;
+    int whole=stat>=AWA_LEVEL && verb!=AWV_RATIO,was_dead;float v,before;unsigned hello_was;
     out.i=0;actor_calls++;
     if(!a){actor_misses++;return out;}
     f=fighter_of(e);
@@ -2565,10 +2584,14 @@ static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcel
     if(target>=0 && !e && verb==AWV_MOD && stat>=AWA_HEALTH && stat<=AWA_FATIGUE && a->base==(uint16_t)dagoth_ur_1)
         return out;
     v=whole?(float)value.i:value.f;
-    was_dead=(a->flags&AWL_DEAD)!=0;before=a->dyn_cur[0];
+    was_dead=(a->flags&AWL_DEAD)!=0;before=a->dyn_cur[0];hello_was=a->hello;
     if(verb==AWV_SET)AW_ActorSetStat(a,stat,v);
     else if(verb==AWV_MOD)AW_ActorModStat(a,stat,v);
     else AW_ActorModCurrent(a,stat,v);
+    /* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: a SetHello or ModHello that changed the value reaches the loaded actor's
+     * greeting distance at once (aw_glut.h THE LIVE HELLO; OpenMW 0.53 actors.cpp updateGreetingState 527-528 reads
+     * the Hello each time). Only on a change: CharGenClassNPC's SetHello 30 runs every frame and writes once. */
+    if(stat==AWA_HELLO && e && e!=sv_player && a->hello!=hello_was)AW_GlutHelloSet(e,a->hello);
     if(a->reference==AW_ACTOR_PLAYER_REF && (verb==AWV_SET || verb==AWV_MOD))player_damage_set(a,stat);
     if(stat==AWA_DISPOSITION)disposition_keep(a);   /* slice 4: on the world change list */
     if(stat==AWA_HEALTH && a->reference!=AW_ACTOR_PLAYER_REF)script_death(a,e,was_dead,before);
@@ -2990,6 +3013,18 @@ static void died_armed(struct edict_s *e,int armed){
     if(!a)return;
     if(armed){a->flags|=AWL_DIED_ARMED;AW_ActorMarkChanged(a);}
     else a->flags&=~AWL_DIED_ARMED;
+}
+/* MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76 (aw_combat.c aw_combat_saved_death): the body of a saved death takes the death
+ * on its record as the save had it (aw_actorhealth.c AW_ActorSavedDeath: no OnDeath, no death report); a record that
+ * had lost it (a save of other game data) says so on the console, one line per body at that load */
+static unsigned long saved_deaths_restored;
+static int saved_death(struct edict_s *e){
+    if(AW_ActorSavedDeath(e)!=1)return 0;
+    saved_deaths_restored++;
+    Con_Printf("actors: %s (ref %lu): its record had lost its death (a save of other game data): dead as saved, no "
+               "OnDeath (%lu so far)\n",e->v.netname?pr_strings+e->v.netname:"?",(unsigned long)ref_of_edict(e),
+               saved_deaths_restored);
+    return 1;
 }
 static int lay_armed(struct edict_s *e){
     int row;uint32_t ref;aw_actor_t *a;
@@ -4128,8 +4163,46 @@ static void summons_fight(double dt){
 /* aw_combat.c aw_combat_friendly_blow (not in aw_combat.h): the player's melee blow or harmful spell on VICTIM, an actor in
  * no fight: when it is one of his own summons, a friendly hit (OpenMW 0.53 combat.cpp friendlyHit 783-804,
  * AW_SummonFriendlyHit): 1 (no fight, no assault) until the fourth; REACHED 0, a swing that did not reach it: 1, not
- * counted (no onHit). 0 for anyone else, and at the fourth: the blow is an attack as on anyone */
+ * counted (no onHit). One of his own followers or escorts: the same, by its own count (follower_friendly_blow). 0 for
+ * anyone else, and at the fourth: the blow is an attack as on anyone */
 extern int (*aw_combat_friendly_blow)(struct edict_s *victim,int reached);
+/* GUARDS-FIGHT-EACH-OTHER-65: the player's friendly hits on his own followers and escorts (OpenMW 0.53 combat.cpp
+ * friendlyHit 783-804: anyone who sides with the player, 789-792, actors.cpp 2175; a guard's pursuit to arrest is no
+ * side, aipackage.hpp 41, and aw_ambient.c AW_AmbientLeaderOf gives NULL for it). Called, as for the summons, from
+ * aw_combat.c for a victim in no fight (npc.cpp onHit 688: only one not in a fight with the player), a melee blow
+ * (player_strike) or a harmful spell (AW_CombatSpellHit), never a shot (npc.cpp 692: no friendly fire at range).
+ * Each follower's count is its own (aw_summon.h AW_SummonFollowerHit), looked at once a second (follower_hits_look,
+ * from join_fights: back to 0 once its fight has ended, aisequence.cpp 86-89, 258-262) and emptied at a load and New
+ * Game (actors_import; creaturestats.cpp 524: not saved). Before v0.0.76 the first blow on a follower was an assault
+ * and started its fight with the player. Not yet: the Hit line it says at a friendly hit (combat.cpp 801-802: the Hit
+ * topic with FriendHit 1 to 3), whose lines the voice table leaves out (src/mwad/npc.py STATIC_CONDITIONS, FriendHit
+ * 0); the blow's damage, which a friendly hit still does in the original (here the blow meets no one, as on a summon) */
+static aw_summon_follower_t follower_hits[AW_SUMMON_FOLLOWERS_KEPT];
+static unsigned long follower_friendly_hits,follower_friendly_turns;
+static int follower_friendly_blow(edict_t *victim,int reached){
+    int friendly,count=0;uint32_t ref;
+    if(!sv_player || AW_AmbientLeaderOf(victim)!=sv_player || !(ref=ref_of_edict(victim)))return 0;
+    if(!reached)return 1;     /* a swing that did not reach it: no onHit, nothing counted (as on a summon) */
+    friendly=AW_SummonFollowerHit(follower_hits,AW_SUMMON_FOLLOWERS_KEPT,ref,NUM_FOR_EDICT(victim),0,&count);
+    if(friendly)follower_friendly_hits++;else follower_friendly_turns++;
+    if(Cvar_VariableValue("aw_combat_readout"))
+        Con_Printf(friendly?"Follower: your hit on %s, who follows you, is a friendly hit (%d of %d)\n":
+                   "Follower: your hit on %s, who follows you, is an attack (friendly hit %d of %d): it fights you\n",
+                   victim->v.netname?pr_strings+victim->v.netname:"a follower",count,AW_SUMMON_FRIENDLY_HITS-1);
+    return friendly;
+}
+/* once a second (join_fights): each kept follower's count as its fights are now; one not on this map stays as it is */
+static void follower_hits_look(void){
+    int i;
+    for(i=0;i<AW_SUMMON_FOLLOWERS_KEPT;i++){
+        aw_summon_follower_t *k=&follower_hits[i];edict_t *e;const aw_fighter_t *f;
+        if(!k->ref || k->num<=0 || k->num>=sv.num_edicts)continue;
+        e=EDICT_NUM(k->num);
+        if(e->free || ref_of_edict(e)!=(uint32_t)k->ref)continue;
+        f=AW_CombatFighter(e);
+        AW_SummonFollowerLook(k,f && !f->dead);
+    }
+}
 static int summon_friendly_blow(edict_t *victim,int reached){
     int i,friendly;uint32_t ref;
     if(!victim || victim->free || !(ref=ref_of_edict(victim)))return 0;
@@ -4146,7 +4219,7 @@ static int summon_friendly_blow(edict_t *victim,int reached){
                        AW_SUMMON_FRIENDLY_HITS-1);
         return friendly;
     }
-    return 0;
+    return follower_friendly_blow(victim,reached);   /* GUARDS-FIGHT-EACH-OTHER-65: his followers and escorts */
 }
 /* one copy of row R (number ROW) at LOCAL on this map facing YAW: 1 made; an actor's new reference in placed_last */
 static uint32_t placed_last;
@@ -4300,6 +4373,7 @@ int AW_MwscriptSpawn(const char *id,int full){
     }
     summon_flash(e->v.origin);
     spawns_made++;
+    AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark: dbg spawn placed one */
     Con_Printf("dbg spawn: %s (%s, ref %lu)%s.\n",e->v.netname?pr_strings+e->v.netname:id,id,(unsigned long)key,how);
     return 1;
 }
@@ -4913,9 +4987,14 @@ int AW_MwscriptForcedRun(struct edict_s *e){return forced_run_find(ref_of_edict(
  * its walk is the sneak's. Before, only the detection read the flag (detect_thief), so the actor walked upright. */
 int AW_MwscriptForcedSneak(struct edict_s *e);
 int AW_MwscriptForcedSneak(struct edict_s *e){return forced_sneak_n>0 && forced_find(ref_of_edict(e))>=0;}
+/* QUEST-VERDICT-FIGHT-KILLER-UNREAD-76 (aw_events.h): dbg events death binds it while on; NULL: off */
+void (*aw_event_player_kill)(struct edict_s *e);
 static void were_kill_hook(edict_t *e){
     /* OpenMW actors.cpp: the player kills an NPC while he is a werewolf: one more werewolf kill */
     if(were.player && e && !strcmp(pr_strings+e->v.classname,"aw_npc") && were.kills<0xFFFF){were.kills++;AW_MwvmStateChanged();}
+    /* every kill of the player's own (aw_combat.c: his blow, shot or harmful spell) named while dbg events death
+     * is on (QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: a quest fight's verdict reads who killed the foe) */
+    if(aw_event_player_kill)aw_event_player_kill(e);
 }
 static int were_export(unsigned char *out,int capacity){
     /* NPC-WEREWOLF-NO-MODEL-66: the list is packed (no copy on the stack: 255 references) */
@@ -6943,9 +7022,19 @@ static void disease_contact(edict_t *victim,edict_t *carrier){
     }
 }
 static float player_attribute(int i);   /* the player's modified attribute (below, DISPOSITION-PRICES-BASE-PERSONALITY-75) */
+static int combat_noticed(edict_t *victim);   /* the awareness check of the player by VICTIM (below) */
 /* SCVR function numbers (mwad.dialogue FUNCTIONS): the player's standing and the character's stats */
 static int live_function(const aw_glut_cond_t *c,unsigned fn,long *out){
     if(fn==44 || fn==45 || fn==71)return speaker_pair(c,fn,out);        /* SameSex, SameRace, ShouldAttack */
+    if(fn==48){                                                           /* Detected: the speaker notices the player */
+        /* DIALOGUE-CONDITIONS-PARTIAL-67: OpenMW mwdialogue/filter.cpp 661-663 asks awarenessCheck(player, speaker)
+         * (mechanicsmanagerimp.cpp 1603-1674; read, not copied): the awareness check alone, no sight test, the
+         * speaker the observer, its Sneak, Agility, Luck, Blind and fatigue from its live record against the
+         * player's sneaking, Chameleon, Invisibility and fatigue, with the observer's kept roll (combat_noticed,
+         * aw_crime.c AW_CrimeNotices). Before, the start value (noticed), so a sneaking player the speaker does not
+         * notice was never asked "Who's there?" (Greeting 1, Detected == 0, Morrowind.esm). No speaker: noticed. */
+        edict_t *e=c->speaker>0 && c->speaker<sv.num_edicts?EDICT_NUM(c->speaker):NULL;
+        *out=e && !e->free?combat_noticed(e):1;return 1;}
     if(fn==40 || fn==41){*out=player_disease(fn==40?3:2);return 1;}      /* PcCommonDisease, PcBlightDisease */
     if(fn==42){*out=player_worn_value();return 1;}                        /* PcClothingModifier */
     if(fn==58 || fn==60){*out=player_has_effect(fn==58?132:133);return 1;} /* PcCorprus, PcVampire */
@@ -7569,7 +7658,10 @@ static int ambience_playing(void){
  * engageCombat, written independently). Once a second, every live NPC or creature within the actors' processing range
  * (7168 original units) of the player that does not fight yet is checked against each fighter:
  *   allies: the actor it follows or escorts and the actors following or escorting it (AiPackage sideWithTarget,
- *     one level each way); an ally fighting X makes it aggressive to X, the player included;
+ *     one level each way); an ally fighting X makes it aggressive to X, the player included; a guard's pursuit to
+ *     arrest is no side (aw_ambient.c AW_AmbientLeaderOf: NULL for it; OpenMW aipackage.hpp 41, AiPursue keeps
+ *     mSideWithTarget false; GUARDS-FIGHT-EACH-OTHER-65: read as a follow of the player, a pursuing guard joined
+ *     against every actor fighting him, the other guard of the same crime too);
  *   guards (class Guard): a creature in a fight within fAlarmRadius makes a guard aggressive to it, unless the
  *     creature follows or escorts someone;
  * an aggressive actor joins only when it sees X and notices it (World::getLOS, MechanicsManager::awarenessCheck: the
@@ -7591,6 +7683,9 @@ extern int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss);
 extern int (*aw_combat_sheet_load)(struct edict_s *e,aw_fighter_t *sheet);
 extern int (*aw_combat_sheet_store)(struct edict_s *e,const aw_fighter_t *sheet);
 extern void (*aw_combat_sheet_why)(const char *why);
+/* MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76 (aw_combat.c AW_CombatLayCorpse): a saved death laid down again is the save's
+ * death on its record, never a new one (saved_death below) */
+extern int (*aw_combat_saved_death)(struct edict_s *e);
 /* PLAYER-SHOT-ROUND-NOT-KEPT-70: the player's round a struck actor keeps (keep_round, below with the id lookups) */
 extern int (*aw_combat_keep_round)(struct edict_s *e,const char *id);
 static int keep_round(edict_t *e,const char *id);
@@ -7636,6 +7731,20 @@ static float armour_value_of(int item,const unsigned char *skills,int *klass){
     if(klass)*klass=it.shield_class;
     return it.weight>0?(float)it.armor*skills[class_skill[it.shield_class]]/(float)it.armor_skill_base:(float)it.armor;
 }
+/* ACTOR-WEAPON-ALWAYS-ORDINARY-69 (aw_combat.c item_normal): the silver and magical flags of the weapon of AITM row ITEM
+ * as the item catalogue holds them (the actor table's rows carry none; memory first, aw_inventory.c AW_InventoryRead);
+ * -1 when the catalogue has no such weapon (the hook is aw_combat.c's, not in aw_combat.h: the CHIM world's key) */
+extern int (*aw_combat_weapon_flags)(int item);
+static int weapon_flags_of(int item){
+    aw_inventory_item_t it;char id[64];
+    if(!AW_ActorItemId(item,id,(int)sizeof(id)) || !AW_InventoryRead(id,&it) || it.category!=AW_INV_WEAPON)return -1;
+    return it.weapon_flags&(AW_WEAPON_MAGICAL|AW_WEAPON_SILVER);
+}
+/* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69 (aw_combat.c shield_broke): the shield that broke on actor E's arm in a fight leaves
+ * every set that shows it, as a shield taken from it (aw_items.c AW_ItemsRecordChanged with none left); its record keeps
+ * the item (the hook is aw_combat.c's, not in aw_combat.h) */
+extern void (*aw_combat_item_broke)(struct edict_s *actor,int item);
+static void item_broke(struct edict_s *e,int item){AW_ItemsRecordChanged(e,item,0);}
 static void join_against(edict_t *e,edict_t *x){
     aw_fighter_t sheet;aw_actor_t *a=record_of_edict(e);
     if(!fight_sheet(e,&sheet))return;
@@ -7652,6 +7761,7 @@ static void join_fights(float dt){
     int i,j,nf=0;float range=7168*AW_MOVE_UNIT_SCALE,alarm;
     join_clock+=dt;if(join_clock<1)return;join_clock=0;
     if(!sv_player || sv_player->v.health<=0 || !AW_MwscriptActors())return;
+    follower_hits_look();   /* GUARDS-FIGHT-EACH-OTHER-65: the followers' friendly hit counts, once a second */
     for(j=1;j<sv.num_edicts && nf<32;j++){
         edict_t *f=EDICT_NUM(j),*t;const aw_fighter_t *ff;int pl=0;
         if(f->free || f==sv_player || !(ff=AW_CombatFighter(f)) || ff->dead)continue;
@@ -7677,7 +7787,8 @@ static void join_fights(float dt){
             edict_t *f=fights[j].f,*t=fights[j].t;const aw_fighter_t *ff=fights[j].ff;
             if(f==e || t==e)continue;
             /* the player's own follower or escort: the player is its ally, so an actor fighting the player (it attacked
-             * the player, or the player attacked it) becomes its enemy (OpenMW: the ally's hit attempt actor) */
+             * the player, or the player attacked it) becomes its enemy (OpenMW: the ally's hit attempt actor); a guard
+             * pursuing the player is none (LEADER NULL: AiPursue sides with no one, aipackage.hpp 41) */
             if(leader==sv_player && t==sv_player){x=f;why=1;break;}
             /* an ally fights T: aggressive to T */
             if(f==leader || fights[j].leader==e){x=t;why=1;break;}
@@ -8065,6 +8176,7 @@ static void dbattack_command(void){
     }
     dbattack.script=s;dbattack.frames=dbattack.asleep=0;dbattack.wakes=wakeups;dbattack.places=places;
     dbattack.rolls=AW_MwvmStats()->forced_rolls;
+    AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
     AW_MwvmForceRandom(s);
     if(!AW_RestStart(8)){
         AW_MwvmForceRandom(-1);AW_RestWake();Con_Printf("dbg dbattack: FAILED: the rest did not start.\n");return;}
@@ -8314,9 +8426,10 @@ static void status_counts(void){
     AW_MwscriptLedgerStatus();
     {const aw_actorstate_stats_t *a=AW_ActorStateStats();
      Con_Printf("actor record: %d actors, %lu bytes kept; calls %lu (%lu with no actor), records made %lu, changed %lu, "
-                "dropped %lu, full %lu, disk reads %lu; combat started %lu stopped %lu (%lu by a Disable); wanders %lu; "
-                "killed by a script's health %lu\n",AW_ActorCount(),
+                "dropped %lu, full %lu, disk reads %lu (%d ms of disk wait in all); combat started %lu stopped %lu (%lu by "
+                "a Disable); wanders %lu; killed by a script's health %lu\n",AW_ActorCount(),
                 AW_ActorStateResident(),actor_calls,actor_misses,a->created,a->changed,a->evicted,a->full,a->reads,
+                (int)(actor_wait*1000),
                 combat_starts,combat_stops,disabled_fights_ended,wanders,script_deaths);
      /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the orders on the records (the waiting ones: no fight slot holds them) */
      Con_Printf("fight orders: %d on the actors' records; this session %lu kept without a fight starting, %lu taken up "
@@ -8361,6 +8474,11 @@ static void status_counts(void){
                 "fights); called up by NPCs %lu; your friendly hits %lu, turned on you %lu; your hit attempt record %s\n",
                 summon_foes_at_once,summon_foes_on_sight,summons_npc,summon_friendly_hits,summon_friendly_turns,
                 summon_player_hit?"set":"empty");}
+    /* GUARDS-FIGHT-EACH-OTHER-65 */
+    {int fk,kept=0;for(fk=0;fk<AW_SUMMON_FOLLOWERS_KEPT;fk++)kept+=follower_hits[fk].ref!=0;
+     Con_Printf("Fights joined: %lu by an ally's side, %lu by a guard against a fighting creature or werewolf; your "
+                "friendly hits on your followers %lu, turned on you %lu (%d counts kept of %d)\n",joins_allies,
+                joins_guards,follower_friendly_hits,follower_friendly_turns,kept,AW_SUMMON_FOLLOWERS_KEPT);}
     Con_Printf("AIFollowCell %lu (%lu not possible), AIEscort and AIEscortCell %lu (%lu not possible); followers through "
                "a door with the player %lu (%lu could not come: no entity, no row or no spawn)\n",cell_follows,
                cell_follows_refused,escorts,escorts_refused,crossed,crossed_lost);
@@ -8530,7 +8648,7 @@ static void werewolf_command(void){
         Con_Printf("dbg werewolf [on / off]: on and off run the script's BecomeWerewolf and UndoWerewolf; alone: the status.\n");
         return;
     }
-    if(answer[0])Con_Printf("%s",answer);
+    if(answer[0]){AW_DebugUse(AW_DEBUG_USE_STATS);Con_Printf("%s",answer);}   /* SAVE-ANCESTRY-75: the debug-use mark */
     werewolf_status();
 }
 /* DBG-QUEST-STAGES-69 (aw_questdbg.c, dbg quest): the quests the compiled scripts keep a stage for (the JRNL topics:
@@ -8612,6 +8730,7 @@ static void status(void){
             return;
         }
         if(!load()){Con_Printf("dbg mwscript result: the scripts are not loaded\n");return;}
+        AW_DebugUse(AW_DEBUG_USE_QUEST);   /* SAVE-ANCESTRY-75: the debug-use mark */
         AW_DialWindowRunResult(Cmd_Argv(2),Cmd_Argv(3),nth);
         return;
     }
@@ -8621,6 +8740,7 @@ static void status(void){
         aw_actor_t *p;int effect=Cmd_Argc()>2?Q_atoi(Cmd_Argv(2)):0;float seconds=Cmd_Argc()>3?(float)Q_atoi(Cmd_Argv(3)):30;
         if(!AW_EffectSummon(effect) || !(seconds>0 && seconds<=3600) || !(p=player_record())){
             Con_Printf("Usage: aw_mwscript_status summon EFFECT SECONDS (EFFECT 102-116, 134; SECONDS 1-3600)\n");return;}
+        AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
         Con_Printf("Summon: effect %d on you for %.0f s: %s (creature %s)\n",effect,seconds,
                    AW_EffectsLand(p,effect,AW_EFFECT_NO_ARG,1,seconds,AW_EFFECT_NO_SOURCE)?"landed":"refused",
                    summon_creature(effect)?summon_creature(effect):"none named");
@@ -8650,6 +8770,7 @@ static void status(void){
                     if(!x->free && (v=field_source(x))!=NULL && v->string && !Q_strcasecmp(pr_strings+v->string,id))e=x;
                 }
             }
+            AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
             Con_Printf("dbg mwscript call aifollow: %s (%s)\n",
                        e && aw_mwscript_follow && aw_mwscript_follow(e,sv_player,0,NULL)?"following the player":"not possible",
                        e?pr_strings+e->v.netname:"no actor under the crosshair");
@@ -8665,7 +8786,7 @@ static void status(void){
             int t,quests=load()?AW_MwvmTopicCount():0,found=-1;
             for(t=0;Cmd_Argc()>3 && t<quests && found<0;t++)if(topic_names && same_id(topic_names+topic_offsets[t],Cmd_Argv(3)))found=t;
             if(found<0){Con_Printf("dbg mwscript call journal QUEST [INDEX]: no such quest (the file must be loaded)\n");return;}
-            if(Cmd_Argc()>4){host_journal_set(found,atoi(Cmd_Argv(4)),advance);AW_MwvmStateChanged();}   /* no INDEX: read it */
+            if(Cmd_Argc()>4){AW_DebugUse(AW_DEBUG_USE_QUEST);host_journal_set(found,atoi(Cmd_Argv(4)),advance);AW_MwvmStateChanged();}   /* no INDEX: read it */
             Con_Printf("dbg mwscript call journal: %s %ld\n",topic_names+topic_offsets[found],(long)host_journal_get(found));
             return;
         }
@@ -8675,7 +8796,8 @@ static void status(void){
             if(e && AW_MwscriptActors() && (v=field_ref(e))!=NULL && v->_float>0 &&
                (row=row_of_edict(e))!=AW_ACTOR_NONE)npc=AW_ActorGet((uint32_t)v->_float,row,1);
             now=npc_rank_change(npc,!Q_strcasecmp(f,"raiserank"));
-            if(now>=0)AW_MwvmStateChanged();
+            /* SAVE-ANCESTRY-75: the debug-use mark */
+            if(now>=0){AW_MwvmStateChanged();AW_DebugUse(AW_DEBUG_USE_QUEST);}
             Con_Printf("dbg mwscript call %s: %s, rank %s%d\n",f,e?pr_strings+e->v.netname:"no actor under the crosshair",
                        now>=0?"now ":"unchanged ",now>=0?now:AW_MwscriptNpcRank(e));
             return;
@@ -8698,6 +8820,7 @@ static void status(void){
                 if(!Q_strcasecmp(f,"setdisposition"))AW_ActorSetStat(npc,AWA_DISPOSITION,(float)atoi(Cmd_Argv(3)));
                 else AW_ActorModStat(npc,AWA_DISPOSITION,(float)atoi(Cmd_Argv(3)));
                 disposition_keep(npc);AW_MwvmStateChanged();
+                AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
             }
             Con_Printf("dbg mwscript call %s: %s (ref %lu), disposition %d\n",f,e?pr_strings+e->v.netname:"no actor under the crosshair",
                        npc?(unsigned long)npc->reference:0ul,npc?(int)AW_ActorStat(npc,AWA_DISPOSITION):-1);
@@ -8717,6 +8840,7 @@ static void status(void){
                 aw_mwcell_t c;
                 if(type==2)c.f=(float)Q_atof(Cmd_Argv(4));else c.i=atoi(Cmd_Argv(4));
                 AW_MwvmGlobalSetBits(found,(uint32_t)c.i);
+                AW_DebugUse(AW_DEBUG_USE_QUEST);   /* SAVE-ANCESTRY-75: the debug-use mark */
             }
             Con_Printf("dbg mwscript call %s: %s = %g (data start %s)\n",f,global_names+global_offsets[found],
                        type==2?(double)AW_MwvmGlobalFloat(found):(double)AW_MwvmGlobalInt(found),
@@ -8740,7 +8864,7 @@ static void status(void){
             if(!ref || !AW_MwvmLocalGet(ref,0,&script,&v)){
                 Con_Printf("dbg mwscript call %s: no script local on reference %lu\n",f,(unsigned long)ref);return;}
             last_ref=ref;
-            if(argi==4 && Cmd_Argc()>3){AW_MwvmLocalSet(ref,script,0,(uint32_t)atoi(Cmd_Argv(3)));AW_MwvmLocalGet(ref,0,&script,&v);}
+            if(argi==4 && Cmd_Argc()>3){AW_DebugUse(AW_DEBUG_USE_WORLD);AW_MwvmLocalSet(ref,script,0,(uint32_t)atoi(Cmd_Argv(3)));AW_MwvmLocalGet(ref,0,&script,&v);}
             read_string(AW_MwvmScriptName(script),name,sizeof(name));
             Con_Printf("dbg mwscript call %s: ref %lu script %s (row %d, %d locals), local 0 = %ld (%g)\n",f,
                        (unsigned long)ref,name,script,AW_MwvmLocalCount(script),(long)v.i,(double)v.f);
@@ -8753,8 +8877,9 @@ static void status(void){
             int s=Cmd_Argc()>3?atoi(Cmd_Argv(3)):-1;char name[64];
             if(!load() || s<0 || s>=AW_MwvmScriptCount()){Con_Printf("dbg mwscript call %s ROW: no such script row\n",f);return;}
             if(!Q_strcasecmp(f,"startscript") || !Q_strcasecmp(f,"stopscript")){
-                AW_MwvmGlobalScriptSet(s,!Q_strcasecmp(f,"startscript"));AW_MwvmStateChanged();}
-            if(!Q_strcasecmp(f,"globallocal") && Cmd_Argc()>4)AW_MwvmGlobalScriptLocal(s,0,(uint32_t)atoi(Cmd_Argv(4)));
+                AW_DebugUse(AW_DEBUG_USE_WORLD);AW_MwvmGlobalScriptSet(s,!Q_strcasecmp(f,"startscript"));AW_MwvmStateChanged();}
+            if(!Q_strcasecmp(f,"globallocal") && Cmd_Argc()>4){
+                AW_DebugUse(AW_DEBUG_USE_WORLD);AW_MwvmGlobalScriptLocal(s,0,(uint32_t)atoi(Cmd_Argv(4)));}
             read_string(AW_MwvmScriptName(s),name,sizeof(name));
             {int j,local=0;
              for(j=0;j<AW_MwvmInstanceCount();j++){aw_mwvm_instance_t *in=AW_MwvmInstance(j);
@@ -8779,6 +8904,7 @@ static void status(void){
             c[0].i=Cmd_Argc()>4?atoi(Cmd_Argv(4)):1;c[1].f=Cmd_Argc()>5?(float)Q_atof(Cmd_Argv(5)):128.0f;
             c[2].i=Cmd_Argc()>6?atoi(Cmd_Argv(6)):0;c[3].i=found;
             {unsigned long before=places,spawned=placed_spawned;
+             AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
              place_call(-1,AW_MWVM_PLAYER,AWF_PLACEATPC,c,4);
              Con_Printf("dbg mwscript call placeatpc: %s (row %d): %lu made, %lu actors spawned (%s)\n",Cmd_Argv(3),found,
                         places-before,placed_spawned-spawned,places>before?"placed":"not possible: see aw_mwscript_status");}
@@ -8802,6 +8928,8 @@ static void status(void){
                 if(fns[v][b]<0)continue;
                 Q_snprintf(name,sizeof(name),"%s%s%s",pre[v],AW_ControlName(1<<b),v==2?"disabled":"");
                 if(Q_strcasecmp(f,name))continue;
+                /* SAVE-ANCESTRY-75: the debug-use mark: a switch set, not read */
+                if(v<2)AW_DebugUse(AW_DEBUG_USE_WORLD);
                 r.i=0;done=host_call(-1,AW_MWVM_PLAYER,fns[v][b],NULL,0,NULL,0,&r);
                 Con_Printf("dbg mwscript call %s: %s%s; switches off now: mask %d\n",name,done?"done":"not kept",
                            v==2?(r.i?", reads 1 (off)":", reads 0 (on)"):"",AW_ControlsDisabled());
@@ -8810,6 +8938,7 @@ static void status(void){
         }
         if(!Q_strcasecmp(f,"forcegreeting")){   /* the actor under the crosshair greets, as a script's ForceGreeting */
             edict_t *e=sv_player?AW_NPCTarget(sv_player,sv_player->v.v_angle):NULL;
+            AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
             Con_Printf("dbg mwscript call forcegreeting: %s (%s)\n",script_greeting(e)?"greeting played":"not possible",
                        e?pr_strings+e->v.netname:"no actor under the crosshair");
             return;
@@ -8831,6 +8960,9 @@ static void status(void){
                 else{Con_Printf("dbg mwscript call: no string %s in the file\n",s);return;}
             }
         }
+        if(fn!=AWF_GETPCCRIMELEVEL && fn!=AWF_GETPCRANK && fn!=AWF_PCEXPELLED && fn!=AWF_GETPCFACREP)
+            /* SAVE-ANCESTRY-75: the debug-use mark: the standing, the factions, the topics set */
+            AW_DebugUse(AW_DEBUG_USE_QUEST);
         r.i=0;done=host_call(-1,AW_MWVM_PLAYER,fn,num,n,str,ns,&r);
         Con_Printf("dbg mwscript call %s: %s, answer %d (%.1f); crime level %d, reputation %d, topics known %d\n",f,
                    done?"carried out":"not carried out",(int)r.i,r.f,AW_StandingCrime(),AW_StandingReputation(),topics_known());
@@ -8838,6 +8970,7 @@ static void status(void){
     }
     if(on<0 && Q_strcasecmp(a,"about")){status_counts();return;}
     if(on>=0)Cvar_SetValue(mwscript.name,(float)on);
+    if(on==0)AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark: the game's scripts stopped */
     if(!mwscript.value)   /* off: the scripts' sounds stop with it (the tick no longer runs them) */
         for(k=0;k<LOOPS;k++)if(loops[k].used)loop_stop(k);
     Con_Printf("MWScript %s (aw_mwscript %d, default 1, saved): %s\n",mwscript.value?"ON":"OFF",(int)mwscript.value,
@@ -9641,6 +9774,19 @@ static void explored_import(const unsigned char *p,int bytes){
  * itself (aw_save.h AW_SaveRefusePart), so the refused save's one line says which part, never "the actor block"; the
  * block's writer retries a short block with a bigger one first (aw_save.c), and clears the name when that succeeds */
 #define ACTOR_PART(call,name) do{int part_=(call);if(part_<0){AW_SaveRefusePart(name);return -1;}t+=part_;}while(0)
+/* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (v0.0.76): the ids of the actor table rows the save names (aw_actorstate.h
+ * IDS): the changed records' (their bases, items, spells and worn items), the dead counts', the player's spell changes'
+ * and the world change list's levelled picks'; the bytes, 0 none, -1 too small, -2 no memory */
+static int actor_ids_export(unsigned char *out,int capacity){
+    int i,n=0,*extra=NULL,bytes;
+    if(!AW_ActorStateReady())return 0;
+    for(i=0;i<aw_ledger.actor_count;i++)if(aw_ledger.actor[i].pick>1)n++;
+    if(n && !(extra=(int *)AW_TryMalloc(sizeof(int)*(unsigned long)n)))return -2;
+    for(i=n=0;i<aw_ledger.actor_count;i++)if(aw_ledger.actor[i].pick>1)extra[n++]=aw_ledger.actor[i].pick-2;
+    bytes=AW_ActorStateIdsExport(out,capacity,extra,n);
+    free(extra);
+    return bytes;
+}
 static int actors_export(unsigned char *out,int capacity){
     /* slice 6: the dead counts only; the changed records are in the world change list (actor_records_export) */
     int n=AW_ActorStateReady()?AW_ActorStateExportCounts(out,capacity):0,s,t;
@@ -9679,8 +9825,25 @@ static int actors_export(unsigned char *out,int capacity){
     ACTOR_PART(AW_ChargesExport(out+n+s+t,capacity-n-s-t-8),"the charges of other actors' items");
     /* TRANSACTIONS-AS-ORIGINAL-75 (v0.0.75): the merchants' gold and their restock minutes (AWGP; none: no block) */
     ACTOR_PART(AW_GoldPoolExport(out+n+s+t,capacity-n-s-t-8),"the merchants' gold");
+    /* JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67 (v0.0.76): the topic pages' entries as said (AWTF, its own version byte and
+     * length; none kept: no part), read after the pages (AWTP); a reader older than it stops here and loses the
+     * packages alone */
+    ACTOR_PART(AW_DialHeardExportSaid(out+n+s+t,capacity-n-s-t-8),"the journal's topic pages as said");
     if(aw_mwscript_packages_export)   /* the actors' travel and follow packages (aw_ambient.c, SAVEGAME-COMPLETE-57) */
         ACTOR_PART(aw_mwscript_packages_export(out+n+s+t,capacity-n-s-t-8),"the actors' travel and follow packages");
+    /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (v0.0.76): last in the tail, closed by its own length and "AWID", the ids of
+     * the rows the save names, so a later build reads the records, dead counts and picks by record id. A reader older
+     * than it gives the packages (AWPK takes the rest of the tail) the ids' bytes too and leaves the packages out. A
+     * block at the most a save holds without room for them, or no memory for them: the save goes without, said. */
+    {   int ids=actor_ids_export(out+n+s+t,capacity-n-s-t-8);
+        if(ids==-1 && capacity<AW_SAVE_ACTOR_MAX_BYTES){AW_SaveRefusePart("the actor table's ids");return -1;}
+        if(ids<0){
+            Con_Printf("Saved actor table ids left out (%s): a later build drops this save's changed actors.\n",
+                       ids==-1?"the actor block is full":"no memory");
+            ids=0;
+        }
+        t+=ids;
+    }
     put_u32(out+n+s+t,(unsigned long)(s+t));memcpy(out+n+s+t+4,"AWTR",4);
     return n+s+t+8;
 }
@@ -9717,6 +9880,7 @@ static void player_parts_loaded(void){
 static void actors_import(const unsigned char *data,int bytes){
     int actors=bytes,player_spells_bytes=0,corprus_bytes=0;const unsigned char *player_spells=NULL,*corprus_saved=NULL;
     forced_reset();V_ScreenFade(0,0);   /* MWSCRIPT-GAP-FUNCTIONS-62: an older save has no AWFS block: none, unfaded */
+    memset(follower_hits,0,sizeof(follower_hits));   /* GUARDS-FIGHT-EACH-OTHER-65: never saved (creaturestats.cpp 524) */
     AW_SpellStoreReset();               /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: no Corprus of the last game (New Game too) */
     AW_MoverReset();                    /* WORLD-BUTTONS-62: every scripted mover at its start until the AWMV block */
     AW_CombatLastHitReset();            /* MWSCRIPT-INVENTORY-HITONME-62: no blow of the last game is remembered */
@@ -9731,8 +9895,11 @@ static void actors_import(const unsigned char *data,int bytes){
         unsigned long tail=((unsigned long)data[bytes-8]<<24)|((unsigned long)data[bytes-7]<<16)|
                            ((unsigned long)data[bytes-6]<<8)|data[bytes-5];
         if(tail<=(unsigned long)(bytes-8)){
-            const unsigned char *p=data+bytes-8-tail;int s;
+            const unsigned char *p=data+bytes-8-tail;int s,ids=AW_ActorStateIdsBytes(data,bytes-8);
             actors=(int)(bytes-8-tail);
+            /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: the ids last in the tail (read by save_actor_ids): the parts end
+             * before them, so the packages keep their own length */
+            if(ids>0 && (unsigned long)ids<=tail)tail-=(unsigned long)ids;
             s=p[0]=='A' && tail>=12?12+38*p[5]:0;
             if(s>0 && p[4]==2)s+=8;   /* AWPS2 (v0.0.62, CRIME-59): the crimes' numbers after the factions */
             if(s<=0 || (unsigned long)s>tail || !AW_StandingImport(p,s))Con_Printf("Saved standing unreadable: it starts empty.\n");
@@ -9838,8 +10005,10 @@ static void actors_import(const unsigned char *data,int bytes){
                     if(k<0)Con_Printf("Saved charges of other actors' items unreadable: their items are full.\n");
                     else{
                         rest+=(unsigned long)k;
-                        /* by reference and item row: a save of other game data keeps none (its rows are not these) */
+                        /* by reference and item row: a save of other game data keeps none (its rows are not these),
+                         * nor one of another actor table (SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: not yet mapped) */
                         if(aw_save_migrating){AW_ChargesReset();Con_Printf("Saved charges of other actors' items left out: the save is of other game data.\n");}
+                        else if(AW_ActorStateRemapOpen()){AW_ChargesReset();Con_Printf("Saved charges of other actors' items left out: the save is of another actor table.\n");}
                     }
                 }
                 if(rest+6<=tail && !memcmp(p+rest,"AWGP",4)){   /* the merchants' gold (v0.0.75, TRANSACTIONS-AS-ORIGINAL-75) */
@@ -9850,6 +10019,11 @@ static void actors_import(const unsigned char *data,int bytes){
                         /* by reference: a save of other game data keeps none (its references are not these) */
                         if(aw_save_migrating){AW_GoldPoolReset();Con_Printf("Saved merchants' gold left out: the save is of other game data.\n");}
                     }
+                }
+                if(rest+9<=tail && !memcmp(p+rest,"AWTF",4)){   /* the topic pages' entries as said (v0.0.76) */
+                    int k=AW_DialHeardImportSaid(p+rest,(int)(tail-rest));
+                    if(k<0)Con_Printf("Saved journal topic pages as said unreadable: they read with the values of now.\n");
+                    else rest+=(unsigned long)k;
                 }
                 if(rest+6<=tail && !memcmp(p+rest,"AWPK",4) && aw_mwscript_packages_import &&
                    !aw_mwscript_packages_import(p+rest,(int)(tail-rest)))Con_Printf("Saved actor packages unreadable: none kept.\n");
@@ -9862,12 +10036,18 @@ static void actors_import(const unsigned char *data,int bytes){
     if(!AW_MwscriptActors())return;
     if(!AW_ActorStateImport(data,actors))Con_Printf("Saved actor records unreadable: actors start from the game data.\n");
     /* PLAYER-SPELLS-NOT-SAVED-70: the emptied pool's player record takes the saved spell changes (rows of the game
-     * data the save was made with: a save of other game data keeps only what character creation gives) */
-    if(player_spells && !aw_save_migrating && !AW_ActorPlayerSpellsImport(player_spells,player_spells_bytes))
+     * data the save was made with: a save of other game data keeps only what character creation gives, unless its ids
+     * name the rows: then each as this table's row of the same spell id, SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76) */
+    if(player_spells && (!aw_save_migrating || AW_ActorStateRemapOpen()) &&
+       !AW_ActorPlayerSpellsImport(player_spells,player_spells_bytes))
         Con_Printf("Saved player spells unreadable: only character creation's are known.\n");
-    /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the Corprus stages, by reference and spell row (the same game data's) */
-    if(corprus_saved && !aw_save_migrating && !AW_SpellStoreCorprusImport(corprus_saved,corprus_bytes))
+    /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: the Corprus stages, by reference and spell row (the same game data's and
+     * actor table's: another table's rows are not mapped yet) */
+    if(corprus_saved && !aw_save_migrating && !AW_ActorStateRemapOpen() &&
+       !AW_SpellStoreCorprusImport(corprus_saved,corprus_bytes))
         Con_Printf("Saved Corprus stages unreadable: a Corprus starts again from its first stage.\n");
+    else if(corprus_saved && !aw_save_migrating && AW_ActorStateRemapOpen())
+        Con_Printf("Saved Corprus stages left out: the save is of another actor table.\n");
     /* OWN-LIST-REGEN-NOT-ACTING-70: the loaded records were not made from their bases, so their own lists' regenerations
      * are read again here (the table was emptied above; nothing of them is saved: they are the game data's) */
     (void)AW_SpellStoreRegenRebuild();
@@ -9925,7 +10105,60 @@ unsigned long AW_MwscriptDigest(void){
 static int save_other_ok(void){return AW_PlacedRefs()!=NULL;}
 static int save_ident_refresh(aw_ledger_t *l){return AW_PlacedIdentRefresh(l);}   /* 0: refused (aw_save.c) */
 static long save_migrate(aw_ledger_t *l,void *dropped){return AW_PlacedMigrate(l,dropped);}
-static int save_drop_actor_records(void){return AW_ActorStateReady()?AW_ActorStateDropAll():0;}
+/* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (v0.0.76, aw_save.h aw_save_actor_ids): a loaded save's actor records, dead
+ * counts and levelled picks of another actor table, read by record id (aw_actorstate.h the remap); 1 open, 2 its ids
+ * could not be read (no memory), 0 none */
+static int console_spell_row(const char *id);
+static int actor_ids_state;
+static int remap_item_row(void *context,const char *id){(void)context;return console_item_row(id);}
+static int remap_spell_row(void *context,const char *id){(void)context;return console_spell_row(id);}
+/* OpenMW keeps a saved reference's state only for the reference of the same RefNum AND the same RefId, else drops it
+ * (mwworld/cellstore.cpp readReferenceCollection): here a placed reference of this game by its stable key (below the
+ * builder's own ranges, tools/ref_identity.py) whose record is the saved base's id; a levelled list's reference holds
+ * what its list rolled, so any of its actors */
+static int remap_reference_ok(void *context,uint32_t reference,const char *base_id){
+    aw_refs_t *r=AW_PlacedRefs();uint32_t record,flags;
+    (void)context;
+    if(!r || !reference || reference>=0x800000u || !AW_RefsFind(r,reference,&record,&flags))return 0;
+    return (flags&AW_REFS_LEVELLED) || record==AW_LedgerNameHash(base_id);
+}
+static int save_actor_ids(const unsigned char *data,int bytes,int other){
+    aw_actor_remap_io_t io;
+    aw_ledger_pick_map=NULL;actor_ids_state=0;
+    (void)AW_ActorStateRemapEnd(NULL,0);   /* none open from before: a load's remap ends at its spawn */
+    if(!AW_MwscriptActors() || !data || bytes<8 || memcmp(data+bytes-4,"AWTR",4) ||
+       AW_ActorStateIdsBytes(data,bytes-8)<0)return 0;   /* no ids: as before (a save of other data: dropped) */
+    /* the same game data and this table's rows: read as they are */
+    if(!other && AW_ActorStateIdsSame(data,bytes-8)!=0)return 0;
+    io.item_row=remap_item_row;io.spell_row=remap_spell_row;io.context=NULL;
+    /* the same game data has the same references (the same content files): only another's are looked up */
+    io.reference_ok=other?remap_reference_ok:NULL;
+    if(!AW_ActorStateRemapBegin(data,bytes-8,&io)){actor_ids_state=2;return 1;}
+    /* the same game data, and every row the save names the same here (a build whose scripts changed and whose actor
+     * table did not): read as they are, the other parts by row (charges, Corprus) kept as before */
+    if(!other && AW_ActorStateRemapIdentity()){(void)AW_ActorStateRemapEnd(NULL,0);return 0;}
+    actor_ids_state=1;
+    if(other)aw_ledger_pick_map=AW_ActorStateRemapPick;   /* the migration maps the list's picks */
+    else (void)AW_LedgerPicksMap(&aw_ledger,AW_ActorStateRemapPick);   /* no migration: mapped here */
+    return 1;
+}
+/* at the spawn's end (aw_save.c): the remap closed, its one line; or, without it, every record and dead count dropped */
+static int save_drop_actor_records(void){
+    unsigned long left;int was=actor_ids_state;
+    aw_ledger_pick_map=NULL;actor_ids_state=0;
+    if(!AW_ActorStateReady())return 0;
+    if(AW_ActorStateRemapOpen()){
+        /* the line on the heap for this call (the 68k stack is small; nothing of it stays resident) */
+        char *line=(char *)AW_TryMalloc(720);
+        left=AW_ActorStateRemapEnd(line,line?720:0);
+        if(line){Con_Printf("%s\n",line);free(line);}
+        else Con_Printf("Actor records matched by reference and record id: %lu left out.\n",left);
+        return (int)left;
+    }
+    Con_Printf("Saved actor records of another actor table dropped: %s.\n",
+               was==2?"no memory to read the ids of its rows":"the save holds no ids of its rows (one made before v0.0.76)");
+    return AW_ActorStateDropAll();
+}
 /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: a respawned actor's record goes, and its active effects with it (its
  * always-active spells' too: the respawned actor starts from the game data) */
 static int actor_forget(uint32_t reference){
@@ -9996,6 +10229,18 @@ static int ambient_fight_now(edict_t *e){
     if(ai_effects_of(a,mod)&AW_AI_FX_CALM)return 0;
     return AW_CombatAiSetting((int)AW_ActorStat(a,AWA_FIGHT),mod[0],1);
 }
+/* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68 (aw_glut.h THE LIVE HELLO): the Hello of E's changed record (a SetHello or
+ * ModHello lands there, a loaded save's records are changed ones), -1 when it has none: its placement's distance is
+ * the game data's. Never a search of the actor table on disk, nothing made. */
+static int record_hello(edict_t *e){
+    eval_t *r=e && e!=sv_player?field_ref(e):NULL;aw_actor_t *a;
+    a=r && r->_float>0?AW_ActorGet((uint32_t)r->_float,AW_ACTOR_NONE,0):NULL;
+    return a && (a->flags&AWL_CHANGED)?(int)a->hello:-1;
+}
+/* at spawn (aw_glut.c AW_GlutPrep): while a save is loading, the pool still holds the records of the game before it,
+ * and the save's come after the place's spawn: then loaded_hello, for each actor, once they are in (aw_save.c) */
+static int spawn_hello(edict_t *e){return AW_SaveLoadPending()?-1:record_hello(e);}
+static void loaded_hello(edict_t *e){int h=record_hello(e);if(h>=0)AW_GlutHelloSet(e,h);}
 static int trap_cast(const char *spell);
 /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (host_combat's combat_cause): the script whose StartCombat orders the fight of A,
  * the reference it runs on (0: a global script) and A's own, for the combat layer's console line of the move into
@@ -10036,7 +10281,7 @@ void AW_MwscriptInit(void){
     aw_actor_dead_record=actor_dead_record;
     aw_mwvm_clock=Sys_FloatTime;   /* MWSCRIPT-TICK-SHARE-66 */
     aw_save_other_ok=save_other_ok;aw_save_ident_refresh=save_ident_refresh;aw_save_migrate=save_migrate;
-    aw_save_drop_actor_records=save_drop_actor_records;
+    aw_save_drop_actor_records=save_drop_actor_records;aw_save_actor_ids=save_actor_ids;
     aw_save_new_game=new_game_hook;   /* the original's run-once new-game scripts (NPC-STORY-DISABLED-AT-START-42) */
     AW_FallInit();                    /* held and falling actors (SCRIPTED-EVENT-FALLING-MAGE-61) */
     AW_WaterInit();                   /* the rooms' water planes (MWSCRIPT-WATER-LEVEL-STATIC-67) */
@@ -10122,13 +10367,18 @@ void AW_MwscriptInit(void){
     aw_combat_bystander_sheet=fight_sheet;aw_combat_bystander_hurt=actor_world_hurt;   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
     aw_combat_sheet_load=AW_ActorSheetLoad;aw_combat_sheet_store=AW_ActorSheetStore;   /* ACTOR-HEALTH-STATES-74 */
     aw_combat_sheet_why=AW_ActorSheetWhy;   /* the stores' reasons, for dbg actorstate trace */
+    aw_combat_saved_death=saved_death;      /* MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76 */
     aw_combat_keep_round=keep_round;          /* the player's round a struck actor keeps (PLAYER-SHOT-ROUND-NOT-KEPT-70) */
     aw_combat_armour_class=armour_class_of;   /* a creature's shield's class (CREATURE-SHIELD-NEVER-BLOCKS-69) */
     aw_combat_armour_value=armour_value_of;   /* the bound armour on a fighter's sheet (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
-    aw_combat_noticed=combat_noticed;         /* the opening blow's awareness (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69) */
+    aw_combat_weapon_flags=weapon_flags_of;   /* an actor's silver or magical weapon (ACTOR-WEAPON-ALWAYS-ORDINARY-69) */
+    aw_combat_item_broke=item_broke;          /* a shield broken on its arm (ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69) */
+    aw_combat_noticed=combat_noticed;        /* the opening blow's awareness (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69) */
     aw_combat_player_kill=were_kill_hook;   /* GetWerewolfKills (MWSCRIPT-GAPS-63) */
     aw_combat_weapon_hit=weapon_hit;   /* HitOnMe: the last weapon per victim (MWSCRIPT-INVENTORY-HITONME-62) */
     aw_ambient_fight_now=ambient_fight_now;   /* DIALOGUE-AGGRO-62: a bystander's raised Fight counts */
+    /* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: an actor greets from its Hello as a script left it, at spawn and after a load */
+    aw_glut_live_hello=spawn_hello;aw_save_actor_loaded=loaded_hello;
     aw_ambient_script_local=ambient_script_local;   /* a follower's stayoutside at a door (read only) */
     aw_combat_ai_effects=ai_effects_edict;    /* Calm, Frenzy, Demoralize, Rally, Turn Undead (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72) */
     aw_combat_disease_contact=disease_contact;   /* a blow passes its diseases on (COMBAT-BLOW-PASSES-NO-DISEASE-69) */
@@ -10342,6 +10592,13 @@ int AW_MwscriptSpellsForSale(const char *record,unsigned long reference,int *out
 int AW_MwscriptBuySpell(int spell){
     aw_actor_t *p=player_record();
     return p && AW_ActorAddSpell(p,spell);
+}
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76 (aw_dial.h): whether the player knows SPELL, as the Spells page leaves out the spells
+ * he knows (OpenMW 0.53 spellbuyingwindow.cpp 129 playerHasSpell) and a sale adds it (188); read only, for dbg
+ * autodialogue's verdict on a spell bought */
+int AW_MwscriptPlayerKnowsSpell(int spell){
+    aw_actor_t *p=player_record();
+    return p?AW_ActorHasSpell(p,spell)!=0:-1;
 }
 static int ware_of(const char *id,aw_dial_ware_t *w){
     aw_inventory_item_t it;
@@ -10606,6 +10863,27 @@ int AW_MwscriptMendCopy(const char *id,int row,float share){
     else ok=AW_InventorySetCondition(id,share);
     if(ok)AW_CombatEquipmentChanged();
     return ok;
+}
+/* AUTODIAL-NO-SERVICE-ROW-STEP-76 (aw_dial.h): a listed copy's condition in whole points as AW_MwscriptRepairables lists
+ * it (ROW -1 the kind's plain copies, else the worn copy of that slot) and *MAXIMUM the record's health; -1 when the
+ * slot holds another kind, the kind has no plain copy carried, or ID is no weapon or armour with health. Read only, for
+ * dbg autodialogue's verdict on a piece mended (OpenMW 0.53 merchantrepair.cpp 156-157 sets it to its maximum). A worn
+ * copy mended to full may be a plain copy again (AW_InventorySlotSetCondition merges it): the slot reads the kind's then,
+ * as the page does. */
+int AW_MwscriptCopyCondition(const char *id,int row,int *maximum){
+    aw_inventory_item_t it;int i;
+    if(maximum)*maximum=-1;
+    if(!id || !id[0] || !AW_InventoryRead(id,&it) || (it.category!=AW_INV_WEAPON && it.category!=AW_INV_ARMOUR) ||
+       !((int)it.health>0))
+        return -1;
+    if(maximum)*maximum=(int)it.health;
+    if(row>=0 && row<AW_INVENTORY_SLOTS)
+        return strcmp(aw_state.inventory.equipped[row],id)?-1:
+            AW_InventoryConditionPoints(AW_InventorySlotCondition(&aw_state,row),it.health);
+    for(i=0;i<AW_ItemCount(&aw_state);i++)
+        if(!strcmp(AW_ITEM_ID(&aw_state,i),id))
+            return AW_ItemPlain(&aw_state,i)>0?AW_InventoryConditionPoints(AW_InventoryCondition(id),it.health):-1;
+    return -1;
 }
 /* Spellmaking (OpenMW SpellCreationDialog / EffectEditorBase::startEditing): the effects the player may use, those of
  * the plain spells he knows and of the spells he made, each effect with its skill or attribute once */
@@ -11765,11 +12043,17 @@ static int console_table(const char *target,const aw_mwcon_line_t *l,char *answe
             if(whole)v.i=(int32_t)console_number(l->arg[0]);else v.f=console_number(l->arg[0]);
         }
         result=host_actor(k,who,a,b,v);
+        /* SAVE-ANCESTRY-75: the debug-use mark */
+        if(a!=AWV_GET && a!=AWV_RATIO && who==AW_MWVM_PLAYER)AW_DebugUse(AW_DEBUG_USE_STATS);
+        else if(a!=AWV_GET && a!=AWV_RATIO)AW_DebugUse(AW_DEBUG_USE_WORLD);   /* SAVE-ANCESTRY-75: the debug-use mark */
         if(a==AWV_GET || a==AWV_RATIO)Q_snprintf(answer,capacity,"%s -> %g\n",l->name,whole?(double)result.i:(double)result.f);
         AW_MwvmScratchEnd(k);return 1;
     }
     if(!strcmp(kind,"special")){
         got=console_special(name,k,who,e,l,answer,capacity);
+        if(got && (!strcmp(name,"lock") || !strcmp(name,"unlock") || !strcmp(name,"activate") ||
+                   /* SAVE-ANCESTRY-75: the debug-use mark */
+                   !strcmp(name,"startcombat") || !strcmp(name,"stopcombat")))AW_DebugUse(AW_DEBUG_USE_WORLD);
         AW_MwvmScratchEnd(k);return got?1:-1;
     }
     for(i=0,j=0,p=args;*p && *p!='\n' && j<l->args;p++){
@@ -11785,6 +12069,10 @@ static int console_table(const char *target,const aw_mwcon_line_t *l,char *answe
         i++;
     }
     got=host_call(k,who,a,numbers,nn,strings,ns,&result);
+    /* SAVE-ANCESTRY-75: the debug-use mark */
+    if(got && ret[0]=='-' && strstr(name,"soulgem"))AW_DebugUse(AW_DEBUG_USE_ITEMS);
+    /* SAVE-ANCESTRY-75: the debug-use mark */
+    if(got && ret[0]=='-' && !strstr(name,"soulgem"))AW_DebugUse(AW_DEBUG_USE_WORLD);
     for(i=0;i<4;i++)console_texts[i]=NULL;
     AW_MwvmScratchEnd(k);
     if(!got)Q_snprintf(answer,capacity,"%s: not carried out here with these arguments.\n",l->name);

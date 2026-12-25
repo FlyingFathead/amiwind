@@ -24,6 +24,7 @@ dbg logtofile r56-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map vf2251
 assert journal B3_ZainabBride = 45
 assert item key_savilecagekey = 1

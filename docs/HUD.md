@@ -1,6 +1,6 @@
 # HUD: weapon and magic boxes
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -197,7 +197,8 @@ is added to the pipeline once.
   text in `config/tutorial-texts.json` (rendered into the engine by `tools/tutorial_texts.py render`), where
   `{key:COMMAND}` is the key bound now and `(not bound)` shows when none is. The inventory window's own keys are
   bindable too (`aw_key_inv_use`, default `E ENTER`; `aw_key_inv_drop`, default `D`; since v0.0.67
-  `aw_key_inv_info`, default `P`, the item information box). A test fails on any new
+  `aw_key_inv_info`, default `P`, the item information box; since v0.0.76 `aw_key_inv_close`, default `Q`, back to
+  the game in the window's style 2). A test fails on any new
   player-facing text in the engine that names a fixed key letter; `tests/key-hint-allowlist.json` lists the ones
   left to convert.
 - **A box never repeats the one before it.** The original shows some boxes in pairs: a window announced, then a hint

@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The weapon named and the Dark Brotherhood armour from rung 0 put on with the inventory window's own keys, the weapon readied
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 120
+#% last-pass: unrecorded
+#% args: WEAPON
+#% end
+# STORYLINE-SMOKE-STACK-73: the weapon named ($1) and the Dark Brotherhood armour rung 0 took from the assassin's body
+# put on with the inventory window's own keys (dbg inventory equip), each piece read as carried first, then the weapon
+# readied. The spars measure the character with the armour worn (the duel model's lower line).
+assert item "$1" >= 1
+dbg inventory equip "$1"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood helm" >= 1
+dbg inventory equip "darkbrotherhood helm"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood cuirass" >= 1
+dbg inventory equip "darkbrotherhood cuirass"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood pauldron_l" >= 1
+dbg inventory equip "darkbrotherhood pauldron_l"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood pauldron_r" >= 1
+dbg inventory equip "darkbrotherhood pauldron_r"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood gauntlet_l" >= 1
+dbg inventory equip "darkbrotherhood gauntlet_l"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood gauntlet_r" >= 1
+dbg inventory equip "darkbrotherhood gauntlet_r"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood greaves" >= 1
+dbg inventory equip "darkbrotherhood greaves"
+waitfor line "inventory: equip: done: " timeout 10
+assert item "darkbrotherhood boots" >= 1
+dbg inventory equip "darkbrotherhood boots"
+waitfor line "inventory: equip: done: " timeout 10
+dbg ready weapon
+waitfor line "weapon: OK" timeout 30
+assert health > 0

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "aw_mwconsole.h"
+#include "aw_debuguse.h"
 
 static char fold(char c){return c>='A' && c<='Z'?(char)(c+32):c;}
 static int is_space(char c){return c==' ' || c=='\t' || c==',' || c=='\r' || c=='\n';}
@@ -174,10 +175,36 @@ const char *AW_MwConsoleCommandName(int command,int *least){
     for(k=0;k<NCOMMAND;k++)if(commands[k].command==command){if(least)*least=commands[k].least;return commands[k].name;}
     return NULL;
 }
+/* SAVE-ANCESTRY-75: the debug-use kind (aw_debuguse.h AW_DEBUG_USE_*) a command of the table above sets when it runs on
+ * the player (PLAYER 1) or on another target (0); -1 for a read (the Get... commands, HasItemEquipped, ScriptRunning,
+ * SayDone) and for the sounds and the music, which change nothing a save keeps */
+int AW_MwConsoleDebugKind(int command,int player){
+    switch(command){
+    case AW_MWCON_ADDITEM:case AW_MWCON_REMOVEITEM:case AW_MWCON_EQUIP:case AW_MWCON_ADDSPELL:case AW_MWCON_REMOVESPELL:
+    case AW_MWCON_DROP:
+        return AW_DEBUG_USE_ITEMS;
+    case AW_MWCON_POSITION:case AW_MWCON_POSITIONCELL:case AW_MWCON_SETPOS:
+        return player?AW_DEBUG_USE_TELEPORT:AW_DEBUG_USE_WORLD;
+    case AW_MWCON_SETANGLE:
+        return player?-1:AW_DEBUG_USE_WORLD;   /* the player turned: nothing moved */
+    case AW_MWCON_BECOMEWEREWOLF:case AW_MWCON_SETWEREWOLFACROBATICS:
+        return player?AW_DEBUG_USE_STATS:AW_DEBUG_USE_WORLD;
+    case AW_MWCON_ADDTOPIC:
+        return AW_DEBUG_USE_QUEST;
+    case AW_MWCON_ENABLE:case AW_MWCON_DISABLE:case AW_MWCON_AIWANDER:case AW_MWCON_AITRAVEL:case AW_MWCON_AIFOLLOW:
+    case AW_MWCON_AIESCORT:case AW_MWCON_CHANGEWEATHER:case AW_MWCON_MODREGION:case AW_MWCON_STARTSCRIPT:
+    case AW_MWCON_STOPSCRIPT:case AW_MWCON_PLACEATPC:case AW_MWCON_PLACEATME:case AW_MWCON_PLACEITEM:
+    case AW_MWCON_REMOVESPELLEFFECTS:case AW_MWCON_EXPLODESPELL:case AW_MWCON_CAST:case AW_MWCON_PLACEITEMCELL:
+    case AW_MWCON_AIFOLLOWCELL:case AW_MWCON_AIESCORTCELL:
+        return AW_DEBUG_USE_WORLD;
+    default:
+        return -1;
+    }
+}
 int AW_MwConsoleRun(const char *text,const aw_mwcon_host_t *host){
     /* static: the 68k stack is small (the line is 964 bytes with its 13 arguments since v0.0.68); a line runs whole
      * before the next one is read (an AmiWind line it becomes is queued, never run inside this call) */
-    static aw_mwcon_line_t l;static char line[512];int k,verb,stat;float value;
+    static aw_mwcon_line_t l;static char line[512];int k,verb,stat,kind;float value;
     if(!host || !AW_MwConsoleParse(text,&l))return 0;
     for(k=0;k<NCOMMAND;k++){
         if(strcmp(l.name,commands[k].name))continue;
@@ -190,6 +217,8 @@ int AW_MwConsoleRun(const char *text,const aw_mwcon_host_t *host){
             snprintf(line,sizeof(line),"%s: no such reference here: %s\n",l.name,l.target[0]?l.target:"(the target)");
             host->print(line);return 1;
         }
+        /* the target was found and the command ran: the save keeps that a console command did it */
+        if((kind=AW_MwConsoleDebugKind(commands[k].command,is_player(l.target)))>=0)AW_DebugUse(kind);
         if(line[0])host->print(line);
         return 1;
     }
@@ -218,6 +247,8 @@ int AW_MwConsoleRun(const char *text,const aw_mwcon_host_t *host){
             snprintf(line,sizeof(line),"%s: no such actor here: %s\n",l.name,l.target[0]?l.target:"(the target)");
             host->print(line);return 1;
         }
+        /* SAVE-ANCESTRY-75: the debug-use mark */
+        if(verb!=AW_MWCON_GET)AW_DebugUse(is_player(l.target)?AW_DEBUG_USE_STATS:AW_DEBUG_USE_WORLD);
         if(verb==AW_MWCON_GET){snprintf(line,sizeof(line),"%s -> %g\n",l.name,(double)value);host->print(line);}
         return 1;
     }

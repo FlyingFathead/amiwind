@@ -1,6 +1,6 @@
 # Scripted actors: Dagoth Ur, the Heart of Lorkhan and Vivec
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -97,6 +97,46 @@ shell while it rests, then the others with the strikes. Death1 runs 4.27 seconds
 `vfx_blulite02`, `vfx_restore_glow` and others, additive, fading in from about 2.3 seconds after the start and turning)
 play around it. In the chamber a light named `akul_glow_1024` (no model, radius 1,024, red, slowly pulsing) is placed
 twice near the Heart (0x7497C and 0x75F74); it lights the room and draws nothing.
+
+### The Heart's effects
+
+Read from the model (`r\heart_Akulakhan.NIF` and `r\xheart_akulakhan.kf`); every time is the animation's own clock,
+which the original gives the model's controllers while a group plays (OpenMW drives an actor's visibility, texture,
+alpha and particle controllers with the time of its animation):
+
+| Part | Kind | Texture | Shown |
+| --- | --- | --- | --- |
+| `fire` | shell, radius 20.8 map units, alpha 0.6, additive, texture scrolled | `vfx_firealpha01` | Idle (0 to 4.27 s) |
+| `frost` | shell, radius 19.2 | `vfx_frost_shield` | Idle2 (4.33 to 8.6 s) |
+| `shock` | shell, radius 17.6 | `vfx_lightning_shield` | Idle3 (8.67 to 12.93 s) |
+| `magica` | shell, radius 16.0 | `vfx_purplehaze` | Idle4 (13.0 to 17.27 s) |
+| `large rays`, `small rays` | camera-facing cards, alpha keyed from 0 | `vfx_blulite02` | Death1, 24.13 to 25.73 s |
+| `Mesh01`, `Mesh03`, `Mesh04`, `Mesh05` | camera-facing glows, alpha keyed from 0 | `vfx_restore_glow` | Death1, 23.93 to 25.93 s |
+| `idle1` and `idle07` to `idle10`, `idle2` to `idle5`, `idle06` | ten particle bursts, every direction, life 1.33 s | the Heart's own, cloud, mist, spark, bubble | two at the start of each strike group (0.33 s) and of Death1 (21.67 to 22.0 s) |
+
+The model holds no light. No shell shows in Idle5 or Death1; the heart itself is hidden from 24.0 s, while its rays
+and glows burn out around where it was: the flash of its death.
+
+AmiWind draws them beside the opaque skeletal model (since v0.0.76, read from the code and tested at the source level,
+not yet seen in a played run): the builder (`tools/actor_effects.py`) works out for every frame of the Heart's
+animation table which part shows and how, from each part's own keys, and writes a record (`progs/<model>.afx`, named
+by the model's layout) and one sprite of their pictures. The engine (`aw_actorfx.c`, setting `aw_actorfx`, on by
+default) reads the Heart's table frame each frame and draws:
+
+- each shell as a sprite that faces the view, placed toward the viewer by most of the shell's radius and drawn at the
+  width that covers the angle the shell's ball covers from the view (so near or far it shows no larger than the
+  original's shell): the shell's own triangles and texture seen from the front at one of six steps a turn of its scroll
+  each way, its texels dithered at its alpha so the Heart's own texture shows through between them (21 pictures for
+  `fire`, 6 for each other shell);
+- each ray and glow as a sprite at one of the magic effects' four fade strengths, the one nearest its alpha at that
+  moment, and not at all below half the faintest;
+- each burst as Quake particles on the magic effects' rule (thrown every way at its speed, living its life, in the
+  colours of its texture), as many as its count says it has out by that frame.
+
+The record is 13,688 bytes and the sprite 205,836 bytes (50 pictures of 64 by 64 pixels); the engine reads them the
+first time the Heart is seen, into about 220 KB of its own, and gives them back when the next place is loaded. Where no
+model names a record nothing is read and the frame's call returns at once. Not like the original: the sprites are flat
+(a shell's two layers seen as one picture), the particles are dots, and a card's own turn about the view is not drawn.
 
 ## The end of the quest
 
@@ -199,4 +239,9 @@ group), which the builder keeps as his initial state (levitating, no floor snap)
     liquid or the fall's limit; before, a body never moved again once its death had played. Dagoth Ur's second form,
     killed by the end script on the collapsing bridge, falls once the bridge's collision is taken away by the collapse
     ([DEAD-BODY-FALLS-72](BUGS.md)).
+- **The Heart's shells, rays, glows and bursts** (v0.0.76, read from the code and tested at the source level, not yet
+  seen in a played run): drawn from the model's own controllers on its animation table
+  ([the Heart's effects](#the-hearts-effects)); before, the skeletal model left them out and the Heart showed without
+  its orb, its strike bursts and the light of its death ([HEART-EFFECT-SHELLS-OPAQUE-64](BUGS.md),
+  [HEART-DEATH-LIGHT-BURST-MISSING-72](BUGS.md)).
 - **Vivec** keeps a reduced model for now; his whole model is to be checked against the 1,999-vertex limit.

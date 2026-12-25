@@ -2,7 +2,8 @@
 """The player's followers through a door, a travel or a region map's load, chosen as OpenMW chooses them.
 
 OpenMW (apps/openmw/mwworld/actionteleport.cpp) collects the followers with includeHostiles set (executeImp), keeps
-one within 800 original units in 3D, exactly 800 kept (getFollowers), and in teleport leaves one that is in combat with
+one within 800 original units in 3D, feet to feet, exactly 800 kept (getFollowers), and in teleport leaves one that is
+in combat with
 the player behind and stops its combat; a follower that fights anyone else goes along. The ambient module
 (aw_ambient.c AW_AmbientFollowersOf) left every follower with a fight slot behind, whoever it fought, and nothing said
 which follower went or why: a quest follower that had fought beside the player just before a door could stay behind
@@ -130,6 +131,18 @@ class FollowersThroughADoorTests(unittest.TestCase):
         self.assertIn('Followers: outside (ref 1004), 200 units away: left behind, farther than 200', c['lines'])
         self.assertIn('Followers: above (ref 1005), 201 units away: left behind, farther than 200', c['lines'])
 
+    def test_the_distance_is_feet_to_feet_as_openmw(self):
+        # FOLLOWER-FALLS-BEHIND-ON-WALK-74: OpenMW's positions are at the feet (actionteleport.cpp getFollowers 102-104);
+        # the player's origin is its box's middle. Before v0.0.76 the distance was taken from there: a follower on the
+        # player's floor 799 or 800 original units away was left behind, one 30 units higher up taken from beyond 800
+        c = self.case('feet')
+        self.assertEqual(c['taken'], ['near', 'rim'])
+        self.assertEqual(c['lines'], [
+            'Followers: near (ref 1002), 200 units away: comes along',
+            'Followers: rim (ref 1003), 200 units away: comes along',
+            'Followers: past (ref 1004), 200 units away: left behind, farther than 200',
+            'Followers: higher (ref 1005), 200 units away: left behind, farther than 200'])
+
     def test_no_follow_running_means_no_crossing(self):
         c = self.case('no-follow')
         self.assertEqual(c['taken'], [])
@@ -243,6 +256,11 @@ class FollowersWiringTests(unittest.TestCase):
         self.assertIn('else copy_name(load_via,sizeof(load_via),region_crossing?"region crossing":', scene)
         self.assertIn('const char *AW_SceneLoadVia(void){return load_via;}', scene)
         self.assertNotIn('if(AW_CombatSlotState(s->e,NULL))continue;', followers)
+        # the distance feet to feet (OpenMW's positions), at the door and in the read-only list
+        self.assertIn('VectorSubtract(s->e->v.origin,p->v.origin,d);d[2]+=s->e->v.mins[2]-p->v.mins[2];dist2=DotProduct(d,d);',
+                      followers)
+        self.assertIn('VectorSubtract(s->e->v.origin,p->v.origin,d);d[2]+=s->e->v.mins[2]-p->v.mins[2];n++;',
+                      function(code('aw_ambient.c'), 'int AW_AmbientFollowersRead(edict_t *p,const char *left_by) {'))
         # the fight with the player ends and the actor's row is taken again (the leave took it before)
         self.assertIn('AW_CombatActorEnd(s->e);AW_ActorsCapture(s->e);', followers)
         # the destination: the map the scene is loading, set before the followers are asked for (aw_scene.c)

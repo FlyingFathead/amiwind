@@ -18,8 +18,9 @@ static int heading_rows,marker_x=-1,marker_y=-1,char_width=4,region_calls;
 static char footer[80];static int footer_left,footer_right;
 static const char *region_override;
 /* Model the registered values used by the real panel; do not bypass mode logic. */
-static cvar_t *map_vars[20];static int map_var_count,debug_overlays=1;   /* 20: aw_map_version too (MAP-VERSION-2-DEFAULT-68) */
-void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<20);v->value=atof(v->string);map_vars[map_var_count++]=v;}
+/* 20: aw_map_version too (MAP-VERSION-2-DEFAULT-68); 24: the inventory's style and close key (INVENTORY-ITEM-INFO-STYLE2-66) */
+static cvar_t *map_vars[24];static int map_var_count,debug_overlays=1;
+void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<24);v->value=atof(v->string);map_vars[map_var_count++]=v;}
 void Cvar_SetValue(char *name,float value){int i;for(i=0;i<map_var_count;i++)if(!strcmp(name,map_vars[i]->name)){map_vars[i]->value=value;return;}assert(0);}
 int AW_DebugOverlaysEnabled(void){return debug_overlays;}
 int Cmd_Argc(void){return 1;}

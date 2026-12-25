@@ -1,5 +1,5 @@
 #% macro 1
-#% what: An escort's follower read where the player stands (its record id): alive in the scene, its health, its distance from the player and its AI package (3 while it follows)
+#% what: An escort's follower read where the player stands (its record id): alive in the scene, its health, its distance from the player and its package (3 while it follows)
 #% feature: followers
 #% register: none
 #% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75

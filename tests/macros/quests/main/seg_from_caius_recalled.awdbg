@@ -25,6 +25,7 @@ dbg logtofile r28-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map bmcaius
 assert journal A2_4_MiloGone = 1
 assert journal A2_4_MiloCaiusGone = 5

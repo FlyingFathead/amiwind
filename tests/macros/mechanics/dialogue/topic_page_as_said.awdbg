@@ -1,0 +1,58 @@
+#% macro 1
+#% what: A journal topic page keeps an answer as it was said: Imare's South Wall answer names the player's race, and after the race is changed the page still reads the race she spoke to
+#% title: Topic page as said
+#% feature: dialogue
+#% register: JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67
+#% todo: DIALOGUE-COMPLETE-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map ric91162ddef interior base cell "Balmora, Hlaalu Council Manor" local 12.6 -41.5 2.4 ref 67640 object imare
+#% expect: in-play
+#% budget: 480
+#% last-pass: unrecorded
+#% end
+# JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67 (v0.0.76): an answer heard joins its topic's journal page, and an answer whose
+# text has a define keeps its text filled as it was said (aw_dialwin.c keep_said, the pool in aw_dial.c, saved as
+# AWTF; OpenMW journalentry.cpp fills an entry with the speaker's context when it is made and keeps that text). Before
+# v0.0.76 the page filled the defines when it was read, so a rank, a name, a race or a cell changed since showed its
+# new value. Imare (reference 67640, Balmora's Hlaalu Council Manor) answers South Wall, a topic a new game knows,
+# with a text that names the player's race (%PCRace) and has no condition of its own. So:
+# 1. asked, her answer joins the South Wall page; dbg journal topic reads the page through its own reader: one entry,
+#    hers, as said and the same as the values of now would read;
+# 2. the player's race changed in place (Nord to Breton), the page reads the same entry as said, unlike the values of
+#    now (the race she spoke to, not the race now).
+# What is assisted: the new game (dbg aw hors), the teleport to her, the walk to her (dbg interact) and the race
+# change (dbg set playerrace). The place row is her reference where the master places her; the screenshot's line
+# names the place the run stood at, with facing and tilt.
+echo topic page as said: Imare's South Wall answer on its page as she said it, read again after the race changed
+call smoke/hors_new_game
+dbg events on dialogue
+dbg tp id imare
+waitfor line "dbg tp id: facing" timeout 300
+waitfor loaded timeout 300
+assert map ric91162ddef
+echo topic page step 1: her answer on the South Wall page, as said
+dbg interact ref 67640
+waitfor line "interact: done: dialogue opened" timeout 60
+dbg autodialogue guided topic:south_wall
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "reference 67640; topic: " timeout 10
+dbg screenshot topicpage_imare
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done: OK" timeout 60
+waitfor screen game timeout 20
+dbg journal topic south wall
+waitfor line "Journal topic south wall, entry 1: imare, INFO entry " timeout 10
+waitfor line ", as said, as the values of now read: " timeout 5
+echo topic page step 2: the race changed, the page still as she said it
+dbg set playerrace breton
+waitfor line ": Breton. Gender, class, birthsign, name" timeout 30
+dbg journal topic south wall
+waitfor line ", as said, unlike the values of now: " timeout 10
+waitfor line "Journal topic south wall: 1 entries" timeout 5
+dbg screenshot topicpage_race_changed
+dbg events off
+assert health > 0

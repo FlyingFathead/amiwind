@@ -119,21 +119,21 @@
   {
    "id": "INVENTORY-HINT-PER-KIND",
    "title": "The inventory's key line names the right action for every kind of item",
-   "what": "The key line under the inventory says equip (or unequip when worn) for weapons, armour, clothing and lights, use for potions and scrolls, read for books, eat for ingredients, and never offers equip on an item that cannot be equipped.",
+   "what": "The key line under the inventory says equip (or unequip when worn) for weapons, armour, clothing and lights, drink for potions (the window's word for a potion's use since v0.0.74), use for scrolls, read for books, eat for ingredients, and never offers equip on an item that cannot be equipped.",
    "confirmed": [
     {"date": "2026-11-18", "version": "v0.0.67-dev2", "how": "the maintainer's report of the regression: the equip hint had been fixed before and is missing again on items that can be equipped (EQUIP-ACTION-REGRESSION-62)"}
    ],
    "register": ["EQUIP-ACTION-REGRESSION-62", "INVENTORY-EQUIPPED-LABEL-67"],
    "docs": ["docs/AMIWIND_CONSOLE_COMMANDS.md"],
    "code": [
-    {"file": "engine/aga/src/aw_worldui.c", "functions": ["inventory_equippable", "inventory_usable", "inventory_readable"], "what": "the inventory window and its key line"},
+    {"file": "engine/aga/src/aw_worldui.c", "functions": ["inventory_equippable", "inventory_usable", "inventory_readable", "inventory_keyline_row", "inventory_keys_report"], "what": "the inventory window, its key line and its readout (aw_inventory keys)"},
     {"file": "engine/aga/src/aw_inventory.c", "functions": ["AW_InventoryCanEquip"], "what": "what can be equipped"}
    ],
    "kind": "session",
    "status": "draft",
    "steps": "inventory_hint_per_kind.txt",
    "checks": [
-    "the key line read back from the open inventory per item kind (a readout the inventory's key-hint repair adds)"
+    "the key line read back from the open inventory per item kind (aw_inventory keys, v0.0.76): the first row of Weapons names equip (unequip when worn), a worn piece of Clothing unequip, a potion drink, an ingredient eat, a book read; the potion's, the ingredient's and the book's lines never name equip"
    ],
    "stills": [
     {"name": "inv-weapon", "what": "the inventory on a weapon", "regions": [], "reference": false},

@@ -21,6 +21,7 @@ dbg logtofile r39-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map ridb50846d67
 assert journal A2_6_Incarnate = 15
 assert item malipu_ataman's_belt = 1

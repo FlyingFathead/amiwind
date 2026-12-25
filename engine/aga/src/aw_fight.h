@@ -249,6 +249,86 @@ int AW_FightLineAway(const float *from,const float *to,const float *in_way);
 #define AW_FIGHT_ROUND_TIME 15.0f
 int AW_FightArcStep(aw_fight_line_t *l,const float *fighter,const float *target,float dt,int walking);
 
+/* ---- the body's search (DBG-NPCLOOT-BODY-NOT-OPENED-76) ----
+ * dbg npcloot, and dbg npcattack after its kill, search a body as the player does: the view turned and tilted to the
+ * middle of the body's use box (the box the use key's ray meets a lying body in: its drawn frame's box with the top
+ * lowered to AW_BODY_TOP over its floor, aw_scene.c AW_SceneActorAimMiddle), the walk toward it, and the use key
+ * pressed only when the frame's one focus (the use key's own, the one the "Search" prompt shows: aw_scene.c focus_kind)
+ * is that body, with the view settled on it. The use key's reach for a person or creature is 72 units from the eye
+ * (aw_scene.c USE_ACTOR_REACH), so a body is searched from wherever the focus holds it, as a player searches it.
+ * On the v0.0.76-dev3 image (Vivec, Black Shalk Cornerclub, map vqi005, the player at local 81 -79 0, facing E 105,
+ * tilt 23; Ethys Savil's body, reference 217853, at 133 -92 -15) the walk held forward for 58 s into what stood in its
+ * straight line (between the counter and a pillar), never read the use key's focus (the walk stopped only within 41
+ * units of the eye), had no stall check and no walk round, would have pressed the use key "anyway" after 4 s whatever
+ * the focus held, and ended at the limit with no reason.
+ * AW_FightBodyStep: one frame, V what this frame shows (FOCUS what the frame's one focus holds, AW_FIGHT_FOCUS_*). The
+ * walk in: forward while the player stands farther than AW_FIGHT_BODY_OVER from the aim point (flat); a walk that has
+ * not come AW_FIGHT_BODY_GAIN nearer in AW_FIGHT_STALL seconds of play begins the walk round the body (AW_FightArcStep:
+ * the view held on it, a step to one side, first away from what is in the way; turned back when a way gets no further
+ * round or goes too far round), walking in while the eye is farther than AW_FIGHT_BODY_ROUND_FAR of the reach. Standing
+ * over it with the focus elsewhere (an item lying on it, someone over it) for AW_FIGHT_BODY_AIM_WAIT seconds of play:
+ * the walk round too. Its tries used, the run ends: AW_FIGHT_BODY_UNREACHED with the eye still out of the reach, else
+ * AW_FIGHT_BODY_UNAIMED (in reach, the focus never on the body). The use key is never pressed while the focus holds
+ * anything else. */
+enum {AW_FIGHT_FOCUS_NONE,          /* nothing within its reach: the world, a ray that misses the box */
+      AW_FIGHT_FOCUS_BODY,          /* this body: the use key searches it */
+      AW_FIGHT_FOCUS_ACTOR,         /* another person or creature (alive, or another body) */
+      AW_FIGHT_FOCUS_THING,         /* an item, plant, container or named activator */
+      AW_FIGHT_FOCUS_DOOR,          /* a load door or a hinged door */
+      AW_FIGHT_FOCUSES};
+const char *AW_FightBodyFocusWord(int focus);   /* "nothing within its reach", "the body", ...; "unknown" */
+typedef struct {
+    float dist;                     /* the eye to the aim point, map units */
+    float flat;                     /* the player's origin to the aim point, flat */
+    float reach;                    /* the use key's reach for a person or creature, from the eye */
+    float yaw_error,pitch_error;    /* degrees left to turn to the aim point (after this frame's turn) */
+    int focus;                      /* AW_FIGHT_FOCUS_* */
+    float dt;                       /* the frame's time of play (the movement's own: a long frame moves no further) */
+    int walked;                     /* a walk (forward or to a side) was held through the frame */
+    float fighter[2],body[2];       /* the player's and the aim point's x, y (the walk round's bearing) */
+    int away;                       /* the way that steps away from what is in the way (AW_FightLineAway), 0 not known */
+} aw_fight_body_view_t;
+typedef struct {
+    int on;                         /* 0 before the first frame of this walk */
+    float best;                     /* the nearest flat distance of the walk in */
+    float stalled;                  /* seconds of play walking without coming AW_FIGHT_BODY_GAIN nearer */
+    float aimed;                    /* seconds of play standing over it with the focus elsewhere */
+    aw_fight_line_t round;          /* the walk round the body (round.on: going) */
+    int rounds;                     /* walk rounds begun (one a body: its tries used, the run ends) */
+} aw_fight_body_t;
+enum {AW_FIGHT_BODY_TURN,           /* turning to it (nothing held) */
+      AW_FIGHT_BODY_WALK,           /* walking in */
+      AW_FIGHT_BODY_ROUND,          /* walking round it */
+      AW_FIGHT_BODY_SETTLE,         /* standing, the view settling (on the body, or over it with the focus elsewhere) */
+      AW_FIGHT_BODY_USE,            /* the focus on it, the view settled: the use key */
+      AW_FIGHT_BODY_UNREACHED,      /* ended: the walk round's tries used with the eye out of the use key's reach */
+      AW_FIGHT_BODY_UNAIMED,        /* ended: the walk round's tries used in reach, the focus never on the body */
+      AW_FIGHT_BODY_PHASES};
+const char *AW_FightBodyWord(int phase);        /* "turning to it", "walking to it", ...; "unknown" */
+#define AW_FIGHT_BODY_FACE 4.0f      /* degrees: the use key only this near the aim point, yaw and pitch */
+#define AW_FIGHT_BODY_OVER 16.0f     /* flat map units: standing over the body, the walk in goes no further */
+#define AW_FIGHT_BODY_GAIN 4.0f      /* map units nearer that count as closing in */
+#define AW_FIGHT_BODY_AIM_WAIT 2.0f  /* seconds of play over it with the focus elsewhere: then the walk round */
+#define AW_FIGHT_BODY_ROUND_FAR .7f  /* the walk round walks in while the eye is farther than this share of the reach */
+#define AW_FIGHT_BODY_REACH 72.0f    /* aw_scene.c USE_ACTOR_REACH: the use key's reach for a person or creature */
+/* Returns the phase (AW_FIGHT_BODY_*); M the controls to hold (forward, side; never the attack or Block). */
+int AW_FightBodyStep(aw_fight_body_t *b,const aw_fight_body_view_t *v,aw_fight_move_t *m);
+/* The body step's reason for its end, said before the result line: WHO the body (name, reference), the reason in
+ * words (the caller's: what held the focus, what stood in the way), and the place: "dbg npcloot: WHO (reference N):
+ * REASON; the player at PLACE; the aim point (the middle of the body's use box) X Y Z, D units from the eye (F flat),
+ * the use key's reach R; ROUND". PLACE is the walk's own place words (aw_interact.c AW_InteractPlaceWords: "map M,
+ * Interior, cell \"C\", local x y z, facing ..."), ROUND AW_FightRoundWords. */
+typedef struct {
+    const char *command,*who,*reason,*place;
+    unsigned long reference;
+    float aim[3],dist,flat,reach;
+    const aw_fight_line_t *round;   /* the walk round (NULL or round.round 0: not started) */
+} aw_fight_body_why_t;
+int AW_FightBodyWhyLine(char *out,int size,const aw_fight_body_why_t *w);
+/* A walk round in words, for the fight's blocked line and the body's reason line alike: "the walk round it went left
+ * last, turned back N times, S s of play", or "the walk round it had not started" (L NULL or not going). */
+int AW_FightRoundWords(char *out,int size,const aw_fight_line_t *l);
+
 /* One trace line a second while a fight runs (DBG-NPCATTACK-NO-SWINGS-73), on the console while the combat readout is
  * on (aw_combat_readout, on by default): the phase, the gap and the reach, the target's live position and the aim
  * point, the view's yaw and pitch errors, what the crosshair holds, the hands, the held controls and the swings. */
@@ -282,10 +362,15 @@ int AW_StanceOf(int state,int goal,int magic,int weapon);
 typedef struct {
     int want;                       /* AW_STANCE_NONE, WEAPON, FISTS or MAGIC */
     int state,goal,magic,weapon;    /* the hands now (as AW_StanceOf) */
-    int kept;                       /* the weapon a FISTS request took off is carried (WEAPON puts it back on) */
+    int kept;                       /* the weapon a FISTS request took off is carried (WEAPON puts it back on); or the
+                                     * weapon a fight chose (AW_FightArmLine) */
     int presses;                    /* presses and equips made for this request */
     float since_press;              /* seconds since the last of them (large before the first) */
     float waited;                   /* seconds of play since the request */
+    /* DBG-FIGHT-FISTS-WEAPON-CARRIED-76: the weapon to put on is a fight's choice (CHOSEN), its words (PUT_ON), and why
+     * the inventory window's equip refused it (REFUSED; NULL: not refused): a refusal fails the request at once */
+    int chosen;
+    const char *put_on,*refused;
 } aw_stance_view_t;
 enum {AW_STANCE_WAIT,AW_STANCE_PRESS_F,AW_STANCE_PRESS_R,AW_STANCE_TAKE_OFF,AW_STANCE_PUT_ON,AW_STANCE_DONE,
       AW_STANCE_FAILED};
@@ -302,11 +387,55 @@ enum {AW_STANCE_CMD_READY,AW_STANCE_CMD_COMBAT,AW_STANCE_CMD_MAGIC};
 enum {AW_STANCE_ARG_ASK,AW_STANCE_ARG_STATUS,AW_STANCE_ARG_LOG_ON,AW_STANCE_ARG_LOG_OFF};
 int AW_StanceArgs(int command,int argc,char **argv,int *want,char *why,int size);
 
+/* ---- the weapon a fight readies (DBG-FIGHT-FISTS-WEAPON-CARRIED-76) ----
+ * dbg npcattack and dbg fightallhostiles with nothing in the right hand ready the best melee weapon the player carries,
+ * as a player does: it is equipped with the inventory window's own equip (the stance function's put on: E, its sound and
+ * its script around it), then readied with Hands (F). A weapon in the right hand is kept. Up to v0.0.76-dev4 the weapon
+ * stance with nothing in hand was the fists whatever was carried: on the v0.0.76-dev3 image (map vf0930, Exterior, cell
+ * -1,-6, Ascadian Isles Region, road leg 6 of the opening_seyda_to_caius chain) the player carried the character
+ * creation's dagger, fought the Rat (reference 374310) bare-handed (25 swings, 3 hits, no health dealt) and died after
+ * 63.5 s.
+ * "Best" is the rule by which OpenMW 0.53 rates an actor's weapons for a fight (apps/openmw/mwmechanics/weaponpriority.cpp
+ * rateWeapon 22-144, the choice aicombataction.cpp 210-228: the highest rating above 0, the first of a tie; read, not
+ * copied), in the combat layer's own form (aw_combat_rules.c AW_CombatRateWeapon), on the player's skills, attributes
+ * and fatigue: the weapon's mean damages, the condition of the copy an equip takes, his hit chance with its skill, its
+ * speed. Weighed against no enemy in particular (no evasion, no resistance), as the actors' opening choice is
+ * (aw_combat.c), and without rateWeapon's constant fAIMeleeWeaponMult (the same for every melee weapon). Melee weapons
+ * only: the fight strikes in melee reach (a ranged weapon readied ends it, AW_FIGHT_RANGED). No weapon carried, or none
+ * rated above 0 (broken, no skill in it): the fists, the original's hand to hand. The weapons are rated in one pass
+ * when the run begins; nothing of them is kept. */
+typedef struct {
+    int weapon;             /* 1 + the original's type: 1..9 melee, 10..14 bow, crossbow, thrown, ammunition */
+    int damage[6];          /* chop, slash, thrust: min, max */
+    float speed;            /* the record's */
+    float condition;        /* the copy an equip would take: its condition over its maximum (1 when nothing tells) */
+} aw_fight_arm_t;
+#ifdef AW_COMBAT_H
+/* W's rating for a fight (0: not taken): S the game settings, PLAYER his combat sheet. Declared for the units that
+ * include aw_combat.h first (the sheets are its types). */
+float AW_FightArmRating(const aw_combat_settings_t *s,const aw_fighter_t *player,const aw_fight_arm_t *w);
+#endif
+typedef struct {
+    int carried;            /* weapons carried (kinds), melee or not */
+    int rated;              /* of them, rated above 0 */
+    float best,next;        /* the best rating and the next one (0: none) */
+} aw_fight_pick_t;
+/* One carried weapon's RATING into K (zeroed before the first): 1 when it is the best so far (the earlier best is now
+ * the next), 2 the next, 0 neither. */
+int AW_FightArmPick(aw_fight_pick_t *k,float rating);
+/* The weapon line, said before the hands are readied: "dbg COMMAND: weapon: nothing in the right hand; BEST, the best of
+ * N weapons carried by the original's rating (R, SKILL VALUE; the next NEXT at R): equipped from the inventory, then
+ * readied"; or the fists, with no weapon carried or none rated above 0. 1 when BEST is to be equipped. */
+int AW_FightArmLine(char *out,int size,const char *command,const aw_fight_pick_t *k,const char *best,const char *skill,
+                    int value,const char *next);
+
 /* How a run ended */
 enum {AW_FIGHT_GOING,AW_FIGHT_KILLED,AW_FIGHT_LOOTED,AW_FIGHT_DONE,AW_FIGHT_NOT_HERE,AW_FIGHT_NOT_DEAD,
       AW_FIGHT_NOT_REACHED,AW_FIGHT_FLED,AW_FIGHT_PLAYER_DIED,AW_FIGHT_LIMIT,AW_FIGHT_STOPPED,AW_FIGHT_PLACE_CHANGED,
       AW_FIGHT_NO_KEYS,AW_FIGHT_NOT_OPENED,AW_FIGHT_ITEM_NOT_ON,AW_FIGHT_GONE,AW_FIGHT_RANGED,AW_FIGHT_NO_SWING,
       AW_FIGHT_NO_STANCE,AW_FIGHT_OFF_TARGET_END,AW_FIGHT_HELD_DOWN,AW_FIGHT_DISPOSED,AW_FIGHT_DISPOSE_REFUSED,
+      AW_FIGHT_BODY_NOT_REACHED,AW_FIGHT_BODY_NO_AIM,    /* DBG-NPCLOOT-BODY-NOT-OPENED-76: the body step's ends */
+      AW_FIGHT_NOT_ARMED,       /* DBG-FIGHT-FISTS-WEAPON-CARRIED-76: the best carried weapon could not be equipped */
       AW_FIGHT_ENDS};
 const char *AW_FightEndWords(int end);
 int AW_FightEndOk(int end);        /* 1 for KILLED, LOOTED, DONE and DISPOSED */

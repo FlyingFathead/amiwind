@@ -521,6 +521,44 @@ int main(void){
         AW_ItemInfoClose(b);
         printf("item information box: the caption, the picture's square on the right, the effects beside their icons, the lines by kind, sized and centred, scroll bar, buttons on the helper ok\n");
     }
+    /* INVENTORY-HOVER-NO-ITEM-INFO-73: the inventory's tip (aw_iteminfo.c AW_ItemTipOpen, AW_ItemTipPlace), the original's
+     * item tooltip (OpenMW 0.53 mwgui/tooltips.cpp): the box's lines and caption without its buttons, picture or written
+     * text, as wide as its widest line (at most AW_ITEMINFO_TIP_W), every line the screen's height holds (the rest
+     * counted in cut, no scroll bar); placed 16 rows under the pointer, moved left by the pointer's share of the screen's
+     * width, kept on the screen, above the pointer when it does not fit under it */
+    {
+        aw_inventory_item_t it;aw_iteminfo_extra_t x;aw_iteminfo_t *b;static char magic[2000];
+        static unsigned char pic32[32*32];int k,n;
+        for(k=0;k<32*32;k++)pic32[k]=(unsigned char)(1+k%250);
+        memset(&it,0,sizeof(it));strcpy(it.id,"steel longsword");strcpy(it.name,"Steel Longsword");
+        it.category=AW_INV_WEAPON;it.weapon=2;it.damage[0]=2;it.damage[1]=15;it.damage[2]=1;it.damage[3]=12;
+        it.damage[4]=1;it.damage[5]=10;it.health=600;it.weight=24;it.value=96;it.flags=AW_INV_EQUIP;
+        memset(&x,0,sizeof(x));x.condition_known=1;x.condition=.5f;x.count=1;
+        x.picture=pic32;x.picture_w=x.picture_h=32;x.body="A written text the tip never shows.";
+        b=AW_ItemTipOpen(&it,&x);
+        assert(b && b->tip && !b->square && !b->scroll && !b->cut && !b->action[0] && !strcmp(b->title,"Steel Longsword"));
+        assert(!strcmp(b->text,"Type: Long Blade, One Handed\nChop: 2 - 15\nSlash: 1 - 12\nThrust: 1 - 10\n"
+                               "Condition: 300/600\nWeight: 24\nValue: 96") && b->lines==7);
+        assert(b->box[2]<=AW_ITEMINFO_TIP_W && b->box[3]<AW_ITEMINFO_SCREEN_H);
+        AW_ItemTipPlace(b,0,0);assert(b->box[0]==0 && b->box[1]==AW_ITEMINFO_CURSOR);
+        AW_ItemTipPlace(b,160,60);assert(b->box[0]==160-160*b->box[2]/320 && b->box[1]==60+AW_ITEMINFO_CURSOR);
+        AW_ItemTipPlace(b,319,190);
+        assert(b->box[0]+b->box[2]<=320 && b->box[1]==190-b->box[3]-AW_ITEMINFO_TIP_ABOVE);
+        begin();AW_ItemInfoDraw(b,-1,-1);assert(faults("item tip: a sword at the bottom right")==0);
+        AW_ItemInfoClose(b);
+        /* a potion with 30 effect lines: those the screen's height holds, the rest counted, on the screen */
+        memset(&it,0,sizeof(it));strcpy(it.id,"p_restore_health_s");strcpy(it.name,"Standard Restore Health");
+        it.category=AW_INV_POTION;it.flags=AW_INV_ALCHEMY;it.alchemy_kind=AW_ALCHEMY_POTION;
+        for(k=n=0;k<30;k++)n+=snprintf(magic+n,sizeof(magic)-(size_t)n,"%sRestore Health %d pts for 5 secs",k?"\n":"",k+1);
+        memset(&x,0,sizeof(x));x.magic=magic;
+        b=AW_ItemTipOpen(&it,&x);assert(b && b->cut>0 && b->lines+b->cut==31 && !b->scroll);
+        assert(b->box[3]<=AW_ITEMINFO_SCREEN_H);
+        AW_ItemTipPlace(b,100,100);assert(b->box[1]>=0 && b->box[1]+b->box[3]<=AW_ITEMINFO_SCREEN_H);
+        begin();AW_ItemInfoDraw(b,-1,-1);assert(faults("item tip: 30 effect lines, cut to the screen")==0);
+        AW_ItemInfoClose(b);
+        assert(!AW_ItemTipOpen(NULL,NULL));AW_ItemTipPlace(NULL,10,10);
+        printf("item tip: the box's lines without buttons, picture or written text, sized to its widest line, cut to the screen, placed under the pointer or above it, on the screen ok\n");
+    }
     /* ENCHANT-WINDOW-73: the Enchanting window (aw_enchwin.c), every screen as the game draws it, with the longest texts
      * it shows: the main screen empty and full (eight effects and the scroll bar, an item name and a soul gem that need
      * two lines, more used than the item holds), at an enchanter, a refusal in its box; the item, soul gem and effect

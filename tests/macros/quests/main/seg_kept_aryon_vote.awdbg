@@ -37,6 +37,9 @@ assert journal B4_KillWarLovers = 55
 assert journal B7_DrathaHort = 60
 assert journal B7_AryonHort = 55
 assert journal B7_TelvanniBook = 1
+assert journal B7_GothrenHort = 0
+assert journal B7_NelothHort = 0
+assert journal B7_TheranaHort = 0
 assert item caius_ring = 1
 assert item moon_and_star = 1
 assert item war_axe_airan_ammu = 1
@@ -44,6 +47,10 @@ assert item sc_summongoldensaint = 1
 assert item bk_brownbook426 = 1
 assert item p_levitation_q = 0
 assert item p_levitation_e = 0
+assert item shadow_shield = 1
+assert item p_levitation_s = 0
+assert item sc_nerusislockjaw = 0
+assert item gold_001 >= 78
 assert bounty = 0
 dbg quest B7_AryonHort
 waitfor line "(B7_AryonHort): stage 55 now, active" timeout 10

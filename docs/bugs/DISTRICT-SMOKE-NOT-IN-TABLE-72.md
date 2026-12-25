@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: first noticed, 7 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: first noticed, 7 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 18:19 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Mournhold, Great Bazaar: the chimney smoke active_chimney_smoke02_ovis1 (reference 1056516) and one more; the smoke table of the image (world/smoke.aws) |

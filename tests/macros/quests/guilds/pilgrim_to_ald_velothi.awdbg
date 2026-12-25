@@ -1,0 +1,264 @@
+#% macro 1
+#% what: From the waypoint save zainsubani: the silt strider to Gnisis, on foot to Aidanat Camp, Madura Seran asked and walked with her to Ald Velothi, her script setting IL_RescuePilgrim 70 there
+#% title: Madura Seran to Ald Velothi
+#% feature: quest-legion
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save zainsubani from quests/main/from_caius_report_to_zainsubani
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 96.0 -60.0 -24.0 ref 40383 object in_redoran_hut_door_01
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map vf0133 exterior base cell "-11,10" region "West Gash Region" local -191.6 859.6 281.1 global -86782.4 89454.4 1124.3 object "the ride's arrival at Gnisis"
+#% place: map vf0141 exterior base cell "-11,12" region "West Gash Region" local -492.0 884.0 251.8 global -87984.0 105936.0 1007.0 object "the road's point at the end of its first leg"
+#% place: map vf0146 exterior base cell "-11,14" region "West Gash Region" local -430.1 26.9 419.3 global -87736.5 118891.7 1677.3 ref 268213 object ex_ashl_door_02
+#% place: map ri591f15a1fa interior base cell "Aidanat Camp, Abassel's Yurt" local -1.0 40.6 -25.5 ref 276697 object "madura seran"
+#% place: map ri591f15a1fa interior base cell "Aidanat Camp, Abassel's Yurt" local 25.2 -1.6 -22.1 ref 276698 object "abassel asserbassalit"
+#% place: map ri591f15a1fa interior base cell "Aidanat Camp, Abassel's Yurt" local 0.0 0.0 0.0 ref 276699 object in_ashl_door_02
+#% place: map vf0146 exterior base cell "-11,14" region "West Gash Region" local -507.2 100.8 398.7 global -88045.0 119187.2 1594.7 ref 268210 object "rawia ashirbibi"
+#% place: map vf0146 exterior base cell "-11,14" region "West Gash Region" local -483.5 -51.2 404.2 global -87950.0 118579.1 1616.8 ref 268211 object "kund assarnibani"
+#% place: map vf0147 exterior base cell "-11,15" region "West Gash Region" local 489.1 -686.8 365.9 global -84059.7 124228.8 1463.7 ref 59955 object ex_redoran_hut_01_a
+#% place: map rie4371edf61 interior base cell "Ald Velothi, Outpost" local 192.7 -134.8 -2.5
+#% expect: map rie4371edf61; journal IL_RescuePilgrim = 70; health > 0
+#% budget: 4800
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74 (the coordinator's brief of 2026-12-23: the side, guild and Bloodmoon escort and
+# follow rows of config/escort-table.json, played with real travel and walking, no debug shortcut on the way): the
+# Imperial Legion's IL_RescuePilgrim (Morrowind.esm, "Rescue Madura Seran"), the escort rows
+# info:478057122101314892:1 and info:91475302620620366:1; played from the main quest's waypoint save zainsubani (the
+# Ald Skar Inn in Ald-ruhn, Hassour Zainsubani's notes carried; the harness loads it first). The quest is not asked of
+# the Legion first: Madura Seran's own answers carry no journal condition below 40, so a player who finds her plays the
+# rescue the same way, and her topic travel together is known from the main quest's Huleeya on.
+# THE MASTER'S ROWS (ids and numbers):
+# - Madura Seran (reference 276697, class Pilgrim, faction Temple, Fight 0, in "Aidanat Camp, Abassel's Yurt" at -4.1
+#   162.5 -102.0) greets with DIAL "Greeting 5" INFO 2902315991963727127 (no condition), whose words name her topic
+#   travel together; DIAL "travel together": INFO 329142301511915266 (70 or more: done), 8358278053261011575 (her local
+#   followNow 1), 18988219601446514284 (Abassel dead), 5140669844524802 (40 or more) and 18759323652624525743 (no
+#   condition), each the Choice; its first, with the journal below 40, INFO 478057122101314892 (Choice 1): Journal
+#   IL_RescuePilgrim 50, AiFollowCell Player "Ald Velothi, Outpost" 0 775 -539 -99 0, and SetFight 100 with StartCombat
+#   Player on her three captors, Abassel Asserbassalit (reference 276698, in the yurt), Rawia Ashirbibi (268210) and Kund
+#   Assarnibani (268211, both outside by the yurt, cell -11,14); the second, INFO 31048145453256523695 (Choice 2):
+#   AiWander, she stays;
+# - her script MaduraFollow, while her follow runs (GetCurrentAIPackage 3), with the player in "Ald Velothi, Outpost"
+#   (GetPCCell): MaduraRescued 1, AiWander, Journal IL_RescuePilgrim 70, the reputation and the Legion's rank points, her
+#   disposition up 30, Say, ForceGreeting (a window opens). The journal's rows: 0 (its name), 10, 30, 40, 50, 70, 100 and
+#   200 (both finished);
+# - the yurt's door in, 268213 (ex_ashl_door_02, cell -11,14 at -87736.5 118891.7 1677.3, the open world's map vf0146),
+#   puts the player at -10.4 -79.3 0 of the yurt; its door out, 276699 (in_ashl_door_02 at the yurt's origin), at
+#   -88101.1 118886.7 1695.0 of the cell; the outpost's door in, 59955 (ex_redoran_hut_01_a, cell -11,15 at -84059.7
+#   124228.8 1463.7, the open world's map vf0147, the first of that cell's four rows), at 770.8 -539.0 -10.1 of the room
+#   rie4371edf61, beside her follow's point 775 -539 -99.
+# THE ROAD: out of the Ald Skar Inn and over the map border to Ald-ruhn's caravaner Navam Veran
+# (quests/main/seg_aldruhn_portway), his silt strider to Gnisis (quests/side/seg_strider_navam_to_gnisis), then on foot
+# north by the points tools/walk_route.py planned on the v0.0.76-dev2 world with --levels and --descend 300 (64 points,
+# 31685 units, over the open world's maps vf0133, vf0137, vf0141, vf0142 and vf0146; four one-way descents, the first
+# the strider platform's ledge, 124 units, the others slides of 74, 116 and 19 units on ground too steep to stand on,
+# each under the 400 units a fall starts to hurt at), run by the run key (no follower yet), to the yurt's door; back
+# with her at the walking pace by the points walk_route.py planned from the yurt's door out to the outpost's door in (5
+# points, 6606 units, over the map border into cell -11,15). Every point and the leg's end walked with her
+# (quests/side/seg_follower_road_point, seg_follower_leg_end): a follower keeps the walking pace and runs only to catch
+# up, and a door or a map border takes it along only within 800 of the original's units.
+# The stages: start (seg_from_zainsubani: the save's place, its journals and notes, the level read, the automatic
+# healing set; IL_RescuePilgrim not begun); portway (seg_aldruhn_portway: the inn's door out, the run to Navam Veran);
+# stridergnisis (the ride, the gold read before and after); yurtroad (three legs: to the end of cell -11,12, on to the
+# yurt, its door used); madura (her travel together and its first answer: 50, goodbye, her follow read, package 3);
+# abassel (the captor in the yurt, who attacks at once, fought and read dead: the fight path, a declared stage);
+# yurtout (the yurt's door out with her, her read after it); captors (the two outside, fought and read dead); escort
+# (one leg with her to the outpost's door, over the map border, judged at its end: her health, distance and package
+# read); outpost (the door used with her near; her script, run in the outpost, sets 70 and greets the player; the map
+# rie4371edf61 read); pilgrimkept (the journal over a quicksave and its load). NOT CHECKED in play: the ride's row,
+# the run from Gnisis over the platform's ledge and the slides, the captors' attack (the explicit references outside the
+# yurt, in a cell the player is not in), the fights by the preset character with her beside him, Madura keeping the
+# walking pace through the yurt's door and over the map border, her script's run in the outpost. tools/quest_ladder.py
+# has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_zainsubani
+dbg logtofile side-pilgrim-start
+dbg hud on
+dbg screenshot start
+assert journal IL_RescuePilgrim = 0
+call quests/main/seg_aldruhn_portway
+dbg logtofile side-pilgrim-ride
+call quests/side/seg_strider_navam_to_gnisis
+echo ladder yurtroad: leg 1 of 3, from the silt strider at Gnisis north over the hills, off the platform's ledge, to the end of cell -11,12
+dbg logtofile side-pilgrim-road-leg1
+call quests/main/seg_road_point -86800 89776 1030
+call quests/main/seg_road_point -86800 89808 905
+call quests/main/seg_road_point -86768 89904 947
+call quests/main/seg_road_point -87056 91184 1015
+call quests/main/seg_road_point -87184 91440 999
+call quests/main/seg_road_point -87280 93872 1016
+call quests/main/seg_road_point -86864 95120 1112
+call quests/main/seg_road_point -87024 97040 1804
+call quests/main/seg_road_point -87056 97200 1910
+call quests/main/seg_road_point -87024 97296 1975
+call quests/main/seg_road_point -86928 97360 2031
+call quests/main/seg_road_point -86928 97392 2065
+call quests/main/seg_road_point -86832 97392 2095
+call quests/main/seg_road_point -86768 97456 2165
+call quests/main/seg_road_point -86800 97488 2197
+call quests/main/seg_road_point -86576 98032 2346
+call quests/main/seg_road_point -86480 98576 2228
+call quests/main/seg_road_point -86480 100400 1376
+call quests/main/seg_road_point -86256 100912 1169
+call quests/main/seg_road_point -86320 101008 1171
+call quests/main/seg_road_point -86256 101072 1096
+call quests/main/seg_road_point -86576 101392 1010
+call quests/main/seg_road_point -87280 102544 733
+call quests/main/seg_road_point -87568 102832 473
+call quests/main/seg_road_point -87536 102864 442
+call quests/main/seg_road_point -87600 103056 382
+call quests/main/seg_road_point -87568 103408 401
+call quests/main/seg_road_point -87600 103440 413
+call quests/main/seg_road_point -87568 103472 446
+call quests/main/seg_road_point -87632 103536 494
+call quests/main/seg_road_point -87600 103568 529
+call quests/main/seg_road_point -87632 103600 552
+call quests/main/seg_road_point -87568 103664 620
+call quests/main/seg_road_point -87696 103824 727
+call quests/main/seg_road_point -87824 105264 988
+call quests/main/seg_road_point -87984 105936 1007
+dbg pos
+dbg screenshot road-leg1
+assert map vf0141
+assert health > 0
+echo ladder yurtroad: leg 2 of 3, on north over cell -11,13 and its slides to Aidanat Camp beside Abassel's yurt, cell -11,14
+dbg logtofile side-pilgrim-road-leg2
+call quests/main/seg_road_point -88368 107184 1252
+call quests/main/seg_road_point -88336 109744 1001
+call quests/main/seg_road_point -88304 109776 1023
+call quests/main/seg_road_point -88272 109808 1044
+call quests/main/seg_road_point -87856 112496 1797
+call quests/main/seg_road_point -87728 112752 1759
+call quests/main/seg_road_point -88080 113232 1525
+call quests/main/seg_road_point -88240 113456 1355
+call quests/main/seg_road_point -88432 113648 1152
+call quests/main/seg_road_point -88464 113680 1115
+call quests/main/seg_road_point -88496 113680 1106
+call quests/main/seg_road_point -88560 113744 990
+call quests/main/seg_road_point -88656 113808 990
+call quests/main/seg_road_point -88784 113808 990
+call quests/main/seg_road_point -88816 113840 979
+call quests/main/seg_road_point -88976 113840 990
+call quests/main/seg_road_point -89072 113936 971
+call quests/main/seg_road_point -89136 114000 913
+call quests/main/seg_road_point -89104 114032 887
+call quests/main/seg_road_point -89136 114064 857
+call quests/main/seg_road_point -89104 114096 831
+call quests/main/seg_road_point -89136 114192 762
+call quests/main/seg_road_point -88624 114928 708
+call quests/main/seg_road_point -88560 115024 716
+call quests/main/seg_road_point -88336 115856 810
+call quests/main/seg_road_point -88336 117424 1471
+call quests/main/seg_road_point -88176 118800 1607
+call quests/main/seg_road_point -88112 118864 1599
+dbg pos
+dbg screenshot road-leg2
+assert map vf0146
+assert health > 0
+call quests/main/seg_walked_door_leg yurtroad 3 3 268213 ri591f15a1fa "the door of Abassel's yurt used, reference 268213" side-pilgrim-road-leg3
+echo ladder madura: Madura Seran asked to travel together, the first answer chosen: she follows the player to Ald Velothi and her captors attack
+dbg logtofile side-pilgrim-talk
+waitfor alive "madura seran" timeout 30
+assert map ri591f15a1fa
+assert journal IL_RescuePilgrim = 0
+dbg pos
+dbg interact ref 276697 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot madura-talk
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal IL_RescuePilgrim = 50 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+"madura seran"->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 3" timeout 5
+dbg screenshot madura-follows
+assert health > 0
+echo ladder abassel: Abassel Asserbassalit, the captor in the yurt, who attacks as Madura follows the player, fought (the fight path, a declared stage)
+dbg logtofile side-pilgrim-abassel
+waitfor hostile timeout 30
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+dbg pos
+end
+waitfor dead "abassel asserbassalit" timeout 30
+dbg screenshot abassel-fought
+assert health > 0
+call quests/main/seg_walked_door_leg yurtout 1 1 276699 vf0146 "with Madura Seran out of the yurt by its door, reference 276699" side-pilgrim-yurtout
+sleep 4
+call quests/side/seg_follower_read "madura seran"
+echo ladder captors: Rawia Ashirbibi and Kund Assarnibani, the captors outside the yurt, who attack as the player comes out with Madura, fought (the fight path, a declared stage)
+dbg logtofile side-pilgrim-captors
+waitfor hostile timeout 30
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+dbg pos
+end
+waitfor dead "rawia ashirbibi" timeout 30
+waitfor dead "kund assarnibani" timeout 30
+dbg screenshot captors-fought
+assert health > 0
+echo ladder escort: leg 1 of 1, with Madura Seran north over the map border to Ald Velothi and the outpost's door, reference 59955, cell -11,15 (walked to, not used)
+dbg logtofile side-pilgrim-escort
+call quests/side/seg_follower_read "madura seran"
+call quests/side/seg_follower_road_point -88016 119152 1579 "madura seran"
+call quests/side/seg_follower_road_point -87088 120848 1062 "madura seran"
+call quests/side/seg_follower_road_point -86384 121872 747 "madura seran"
+call quests/side/seg_follower_road_point -85712 122928 1040 "madura seran"
+call quests/side/seg_follower_road_point -84144 124080 1326 "madura seran"
+call quests/side/seg_follower_leg_end 59955 vf0147 "madura seran"
+echo ladder outpost: the outpost's door used with Madura near, her script run in the outpost sets 70 and greets the player
+dbg logtofile side-pilgrim-outpost
+assert map vf0147
+dbg interact ref 59955 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor journal IL_RescuePilgrim = 70 timeout 300
+dbg screenshot journal-pilgrim-70
+waitfor screen dialogue timeout 30
+dbg screenshot madura-greeting
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+waitfor map rie4371edf61 timeout 30
+dbg pos
+dbg screenshot madura-outpost
+assert health > 0
+echo ladder pilgrimkept: the journal over a quicksave and its load in the outpost
+dbg logtofile side-pilgrim-kept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rie4371edf61
+assert journal IL_RescuePilgrim = 70
+assert journal A1_11_ZainsubaniInformant = 50
+dbg quest IL_RescuePilgrim
+waitfor line "stage 70 now, active" timeout 10
+assert health > 0
+call quests/main/seg_end

@@ -60,4 +60,13 @@ call quests/main/seg_cast_shadow_shield innerbackcast ria71ff976f3 "the Shadow S
 call quests/main/seg_run_door_leg innerback 1 1 298976 ri5ec1615488 "back across the Inner Shrine to its door to the Outer Shrine, used, reference 298976" r52-innerback-leg1
 call quests/main/seg_run_door_leg outerback 1 1 298738 vf1997 "back up the Outer Shrine to its door out to the island, used, reference 298738" r52-outerback-leg1
 call quests/main/seg_kept_ahemmusa_nerevarine
+# the hand-over (MSQ-HANDOVER-KEEPS-UNKEPT-76): what rung 53's start reads of the save, read here in the
+# kept stage after the keep above, whose call is one part of 64 steps already (aw_script.c fill_part)
+assert journal B2_AhemmusaSafe = 50
+assert journal B3_ZainabBride = 0
+assert item sc_ondusisunhinging = 4
+assert item bk_progressoftruth = 1
+assert item exquisite_shoes_01 = 0
+assert item exquisite_shirt_01 = 0
+assert item exquisite_skirt_01 = 0
 call quests/main/seg_end

@@ -2,13 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.64-dev2 at 2026-11-10 11:48 +0200: MiniWind akulakhan-chamber (2026_11_10_v0.0.64-dev2_miniwind-akulakhan-chamber-try3_8b67157), FS-UAE 32 MB Fast: dbg tp heartchamber from Balmora fails: the room's models need about 18,130 KiB, the zone and banks give 14,787 KiB after growing, a store model cannot be loaded, the load returns to Balmora (twice). The heart and Dagoth Ur are therefore not seen.
 - Reported with v0.0.64-dev2 at 2026-11-10 12:13 +0200: Byte measurement of the room's 148 store models (18,579,456 bytes): planes 42.4 %, visibility 17.9 %, clipnodes 13.8 %, surfaces 9.3 %, texinfo 7.4 %, vertices and edges 3.2 %; textures 210,688 bytes. Cutting triangles moves little; the shortfall in the sandbox is the town cache held across the map change (ROOM-LOAD-KEEPS-EXTERIOR-CACHE-64).
 - Reported with v0.0.66-dev10 at 2026-11-16 09:47 +0200: Checked in play (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): the default room type loads at 32 MB Fast from Seyda Neen, 41 s, 1,943 KiB free inside (largest block 1,402 KiB).
 - Reported with v0.0.67-dev1 at 2026-11-17 16:38 +0200: the chamber's room record (type 3) draws 45,562 faces; about 5,700 of them come from models converted heavier than their source (in_dagoth_scaffold00 three times at 1,599 faces from 360 triangles, the three in_dagoth_plate pieces at 661-796 faces from 52): CONVERT-HEAVIER-THAN-ORIGINAL-67
 - Reported with v0.0.74 at 2026-12-18 02:31 +0200: At 32 MB of Fast RAM, Akulakhan's Chamber entered from the Facility Cavern leaves 2,091,072 bytes of the game heap free after its load, 6,080 bytes under the engine's 2 MiB safety line, and the free space falls to 1,875,840 bytes during the end fight; the engine prints its memory warning nine times over two entries in one run. The room loads in 12 to 16 seconds and the ending plays through; the automated run fails on the warning.
+- Reported with v0.0.76-dev2 at 2026-12-24 09:25 +0200: Measured on the v0.0.76-dev2 build: the chamber's room models need 11,414,688 bytes against 19,700,096 available at 32 MB of Fast RAM. A run with the play share keeps 2,353,216 bytes of the game heap free after the load, above the 2 MiB line, with no memory warning. The end fight's lowest point is computed at about 2,137,984 bytes (the largest file the fight reads is a 215 KB voice line) and is to be confirmed in play.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -17,8 +18,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 27 October 2026, in v0.0.53 |
-| Last checked | 18 December 2026 00:31 UTC, in v0.0.74, a report |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.74. |
+| Last checked | 24 December 2026 07:25 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev2. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | Akulakhan's Chamber (the Heart Chamber), entered at 32 MB of Fast RAM |
@@ -53,6 +54,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Checked in play (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): the default room type loads at 32 MB Fast from Seyda Neen, 41 s, 1,943 KiB free inside (largest block 1,402 KiB). |
 | 2026-11-17 16:38 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | the chamber's room record (type 3) draws 45,562 faces; about 5,700 of them come from models converted heavier than their source (in_dagoth_scaffold00 three times at 1,599 faces from 360 triangles, the three in_dagoth_plate pieces at ... |
 | 2026-12-18 02:31 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `rifa4ef181ed` (interior, the base game; map file `Morrowind.esm`) | local -24 320 449; facing N 002, tilt P:-12; cell Akulakhan's Chamber, the arrival ledge (Interior spawn -24 320 449 on entry 1, -16 320 449 on entry 2; the HUD of still c1-ledge-far; global XYZ N/A, interior); Red Mountain; from a session report | - | journey | At 32 MB of Fast RAM, Akulakhan's Chamber entered from the Facility Cavern leaves 2,091,072 bytes of the game heap free after its load, 6,080 bytes under the engine's 2 MiB safety line, and the free space falls to 1,875,840 bytes during ... |
+| 2026-12-24 09:25 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | test | Measured on the v0.0.76-dev2 build: the chamber's room models need 11,414,688 bytes against 19,700,096 available at 32 MB of Fast RAM. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -62,6 +64,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16 09:47 +0200: seen again in v0.0.66-dev10: Checked in play (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): the default room type loads at 32 MB Fast from Seyda Neen, 41 s, 1,943 KiB free inside (largest block 1,402 KiB).
 - 2026-11-17 16:38 +0200: seen again in v0.0.67-dev1: the chamber's room record (type 3) draws 45,562 faces; about 5,700 of them come from models converted heavier than their source (in_dagoth_scaffold00 three times at 1,599 faces from 360 triangles, the three in_dagoth_plate pieces at ...
 - 2026-12-18 02:31 +0200: seen again in v0.0.74: At 32 MB of Fast RAM, Akulakhan's Chamber entered from the Facility Cavern leaves 2,091,072 bytes of the game heap free after its load, 6,080 bytes under the engine's 2 MiB safety line, and the free space falls to 1,875,840 bytes during ...
+- 2026-12-24 09:25 +0200: seen again in v0.0.76-dev2: Measured on the v0.0.76-dev2 build: the chamber's room models need 11,414,688 bytes against 19,700,096 available at 32 MB of Fast RAM.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -70,7 +73,7 @@ _Last updated with AmiWind v0.0.64-dev2 (10 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 10 November 2026](#status-10-november-2026)
 - [Symptom](#symptom)

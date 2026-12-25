@@ -1,0 +1,39 @@
+#% macro 1
+#% what: In the stats gym, a level-30 Nord Barbarian's sheet for a spar: Axe, Block, Athletics and Light Armor raised, the attributes and the level set, a measure only
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: set-stats
+#% start: in-play
+#% place: map gym interior local 0 0 17 object "the stats gym"
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: in the stats gym (gym/gym_enter first), the sheet of a level-30 Nord Barbarian by the
+# original's autocalculation (tools/prepare_combat.py autocalc: Str 100, Int 53, Wil 63, Agi 94, Spe 100, End 91, Per 47, Luc 40; health 240 there), the four skills a melee
+# fight with the armour worn uses raised one at a time (Axe 88, Block 78, Athletics 78, Light Armor 44), then the attributes, the level and the stats filled,
+# as seg_gym_levels does. A measure for the spars, never the played ladder's levelling.
+dbg levelup
+until line "Axe: 88," tries 99
+dbg levelup raise axe 1
+end
+until line "Block: 78," tries 99
+dbg levelup raise block 1
+end
+until line "Athletics: 78," tries 99
+dbg levelup raise athletics 1
+end
+until line "Light Armor: 44," tries 99
+dbg levelup raise light_armor 1
+end
+dbg setattr Strength 100 Intelligence 53 Willpower 63 Agility 94 Speed 100 Endurance 91 Personality 47 Luck 40
+waitfor line "dbg setattr: OK" timeout 10
+dbg setlvl 30
+waitfor line "After: level 30, " timeout 10
+dbg restorestats
+dbg levelup
+waitfor line "Level 30, level progress " timeout 10
+assert health > 0

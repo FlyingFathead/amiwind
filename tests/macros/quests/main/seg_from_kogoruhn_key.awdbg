@@ -22,6 +22,7 @@ dbg logtofile r37-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map ri601a4458a7
 assert journal A2_6_Incarnate = 10
 assert item misc_goblet_dagoth = 1

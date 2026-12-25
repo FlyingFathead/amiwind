@@ -1,0 +1,33 @@
+#% macro 1
+#% what: Out of the census office: the chargen dagger taken in its back room put on with the inventory window's own keys and readied, so Hors fights the road's first creatures with a blade
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% expect: item "chargen dagger" = 1; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-FIGHT-FISTS-WEAPON-CARRIED-76: the road from Seyda Neen to Balmora (rung 1, and the chains of segments that walk
+# it from the preset character) meets creatures that fight on sight. The census office's back room gives the dagger
+# (rung 0, stage dagger: WEAP "chargen dagger", reference 119577, script CharGenDagger, whose box asks the player to
+# equip it); the game leaves it carried, not worn, and so did the macros. On v0.0.76-dev3 both chains that walk that
+# road from the census office died on its leg 6: a Rat (reference 374310) at map vf0930, Exterior, cell -1,-6
+# (Ascadian Isles Region), local -402 2727 102, global -5707 -42338 408, facing NW 298, tilt 35, fought bare-handed by
+# dbg fightallhostiles ("fists: no weapon equipped"; 195 swings, 16 hits, 0 health dealt and 53 taken in 300 s). The
+# player puts the dagger on as the game asks: dbg inventory equip (the window opened by its key, the All tab, the
+# dagger's row, the use key, Esc; DBG-WINDOW-KEYS-75), then dbg ready weapon readies it with the player's own key, as
+# quests/main/seg_arm_axe does for rung 2's axe. tools/quest_ladder.py reads the stage as a use stage (how equip),
+# played, outside the ladder.
+echo ladder armdagger: the census office's dagger put on with the inventory window's own keys and readied
+dbg logtofile r1-armdagger
+assert item "chargen dagger" >= 1
+dbg inventory equip "chargen dagger"
+waitfor line "inventory: equip: done: 1 chargen dagger " timeout 10
+dbg ready weapon
+waitfor line "weapon: OK" timeout 30
+assert health > 0

@@ -161,7 +161,9 @@ static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_
  * aw_cache_peek and dbg cache peek (zone.c Cache_Resident): Drawn first (1, the default: the animation and detail-level
  * passes over every actor only look whether a model is in memory, so what is drawn stays and an unseen actor's model
  * goes first when room is needed) or Classic (0: those passes also keep every actor's model fresh, as before); any key
- * switches. */
+ * switches. Since v0.0.76 (FIGHT-FRAMES-REOPEN-MODELS-74) Drawn first also covers the held items' poses (aw_items.c
+ * bones_table: a fallen fighter's set reads no model) and keeps each frame's models apart from the previous frame's
+ * (zone.c Cache_FrameBegin): a frame that needs more than the cache holds reads only the overflow again. */
 static const unsigned char video_rows[]={ROW_FOG,ROW_FOG_AUTO,ROW_FOG_INDOORS,ROW_ROOMFOG,ROW_FAR,ROW_FOG_ROWS,ROW_CACHE_PEEK,ROW_PHOTO,ROW_AREA,ROW_METHOD,
     ROW_BUFFER,ROW_MEMORY,ROW_TREES
 #if defined(AMIWIND_DEBUG_LUMA) && AMIWIND_DEBUG_LUMA
@@ -630,6 +632,13 @@ static int mouse_row(void){
     for(i=0;i<6;i++)if(inside(44,ROW_Y+i*ROW_H,232,ROW_H))return i;
     return -1;
 }
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c) has the menus' pointer, this one, never one of its own:
+ * where it is (1 when shown since its last move), and where the box's opening puts it (the conversation's pointer) */
+int AW_TravelBoxUp(void);   /* aw_scene.c: the travel box is drawn */
+int AW_MenuPointer(int *x,int *y);
+int AW_MenuPointer(int *x,int *y){*x=mouse_x;*y=mouse_y;return mouse_visible;}
+void AW_MenuPointerPlace(int x,int y);
+void AW_MenuPointerPlace(int x,int y){mouse_x=x<0?0:x>319?319:x;mouse_y=y<0?0:y>199?199:y;}
 void AW_MenuMouse(int dx,int dy){
     int row,index=0;if(key_dest!=key_menu || (!dx && !dy))return;
     mouse_visible=1;mouse_x+=dx;mouse_y+=dy;
@@ -637,6 +646,9 @@ void AW_MenuMouse(int dx,int dy){
     if(mouse_x>319)mouse_x=319;
     if(mouse_y<0)mouse_y=0;
     if(mouse_y>199)mouse_y=199;
+    /* over the travel box the move is the box's pointer alone (its rows light up under it, aw_scene.c travel_hover):
+     * the menu under the box, not drawn, keeps its row */
+    if(AW_TravelBoxUp())return;
     if(!keydown[K_MOUSE1])scroll_drag=audio_drag=sens_drag=fog_drag=0;
     if(fog_slider){if(fog_drag)fog_pointer();return;}
 #if defined(AMIWIND_DEBUG_LUMA) && AMIWIND_DEBUG_LUMA
@@ -762,10 +774,12 @@ static void header(void){
     AW_UIFill(4,2,312,n*(h+4)+6,AW_UIColor(0,0,0));
     for(i=0;i<n;i++)AW_UITextBox(10,5+i*(h+4),300,h+4,lines[i],colours[1]);
 }
-static void cursor(void){
-    if(!mouse_visible || AW_UICursor(mouse_x,mouse_y))return;   /* Morrowind's own pointer (CURSOR-MW-58) */
+/* the pointer itself: Morrowind's own when the image has it (CURSOR-MW-58), else AmiWind's strokes */
+static void cursor_here(void){
+    if(AW_UICursor(mouse_x,mouse_y))return;
     AW_UIFill(mouse_x,mouse_y,2,6,colours[1]);AW_UIFill(mouse_x,mouse_y,6,2,colours[1]);
 }
+static void cursor(void){if(mouse_visible)cursor_here();}
 static void rail(int x,int y,int w,int filled){
     AW_UIFill(x,y,w+1,3,colours[2]);AW_UIFill(x,y,filled,3,colours[1]);
     AW_UIFill(x+filled-3,y-5,7,13,colours[1]);AW_UIFill(x+filled-1,y-3,3,9,colours[0]);
@@ -886,9 +900,11 @@ void M_Draw(void){
     if(AW_WorldUIDraw())return;
     if(key_dest!=key_menu)return;
     scr_copyeverything=1;
-    if(AW_TravelDraw())return;
-    if(AW_WaitDraw())return;
     if(!ready){colours[0]=AW_UIColor(22,20,18);colours[1]=AW_UIColor(210,184,121);colours[2]=AW_UIColor(114,114,114);colours[3]=AW_UIColor(62,53,36);ready=1;}
+    /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: over the travel box, the menus' pointer, from the box's first frame (as a world
+     * window shows its own; not on the refused room's screen, which takes no click) */
+    if(AW_TravelDraw()){if(AW_TravelBoxUp())cursor_here();return;}
+    if(AW_WaitDraw())return;
     if(AW_SaveMenuActive()){AW_SaveMenuDraw();return;}
     if(AW_MenuFrontEnd()){
         if(!AW_UIBackground())AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));

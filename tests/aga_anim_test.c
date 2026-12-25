@@ -38,6 +38,9 @@ static void long_groups(void) {
     assert(AW_ANIM_GROUP_FRAMES==255);
     assert(AW_AnimParse(&a,"idle:0:102:0.125 death:102:103:0.125",205));
     assert(a.g[AW_ANIM_IDLE].count==102 && a.g[AW_ANIM_DEATH].base==102 && a.g[AW_ANIM_DEATH].count==103);
+    /* HEART-OF-LORKHAN-LOOK-62: the word naming the model's effects record (aw_actorfx.c) is skipped, the groups kept */
+    assert(AW_AnimParse(&a,"idle:0:102:0.0418 death:515:103:0.0418 *progs/c_a30106d862b5_k.afx\n",618));
+    assert(a.from_layout && a.g[AW_ANIM_IDLE].count==102 && a.g[AW_ANIM_DEATH].base==515 && !a.mover[0]);
     assert(AW_AnimParse(&a,"idle:0:255:0.125",255) && a.g[AW_ANIM_IDLE].count==255);
     assert(!AW_AnimParse(&a,"idle:0:256:0.125",256) && !a.from_layout && a.g[AW_ANIM_IDLE].count==8);
     assert(!AW_AnimParse(&a,"idle:0:8:0.125 death:8:256:0.125",264) && !a.from_layout);

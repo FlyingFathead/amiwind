@@ -14,7 +14,9 @@ things went with that:
 
 Now the tables of what a crossing takes along (the followers aw_mwhost.c followers() carries and the player's summons)
 are kept through the map change; in a stay, the tables of every actor following, escorting or pursuing the player
-(aw_ambient.c AW_AmbientLeaderOf) or fighting him (aw_combat.c AW_CombatTargetOf); and a cast or a script's group plays
+(aw_ambient.c AW_AmbientChaseOf; not AW_AmbientLeaderOf, the fights' sides, on which a guard's pursuit is not since
+GUARDS-FIGHT-EACH-OTHER-65: the native stay pins that the pursuer keeps its table by the chase) or fighting him
+(aw_combat.c AW_CombatTargetOf); and a cast or a script's group plays
 on when the table comes back. Who goes through a door is unchanged (an escort, a pursuer and anyone fighting the player
 stay, as in OpenMW and the original), and nothing here changes whether an actor walks or runs: the tests check that a
 pursuer, a fighter and a companion keeping up still run.
@@ -195,7 +197,9 @@ class KeepWiring(unittest.TestCase):
         self.assertLess(room.index('skel_with_player_scan ();'), room.index('AW_SkelTablesUnused (AW_SkelUsed)'))
         # the stay's set: the engine's own reads of the follow packages and the fights, nothing listed apart
         scan = body(release, 'static void skel_with_player_scan (void)')
-        self.assertIn('AW_AmbientLeaderOf (e) == p', scan)
+        # a pursuit moves after the player but sides with no one (GUARDS-FIGHT-EACH-OTHER-65): the chase, not the side
+        self.assertIn('AW_AmbientChaseOf (e) == p', scan)
+        self.assertNotIn('AW_AmbientLeaderOf', scan)
         self.assertIn('AW_CombatTargetOf (e, &fights)', scan)
         # an actor whose model left the cache: the table its picks were last made on
         self.assertIn('AW_AnimkitTableOf (e)', body(release, 'static const aw_skel_table_t *actor_table (edict_t *e)'))

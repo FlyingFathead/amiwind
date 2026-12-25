@@ -572,11 +572,13 @@ def actor_rows(awm_raw):
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from mwscript import awms
+    from mwscript.actors import actb_row_bytes
     f = awms.read(awm_raw)
     if 'ACTB' not in f:
         return {}
     names = awms.strings(f)
-    return {name_hash(names[struct.unpack_from('>H', f['ACTB'], 96 * i)[0]]): i for i in range(f['ACTB_rows'])}
+    size = actb_row_bytes(f['ACTB'], f['ACTB_rows'])   # 98 bytes, 96 in a table before v0.0.76
+    return {name_hash(names[struct.unpack_from('>H', f['ACTB'], size * i)[0]]): i for i in range(f['ACTB_rows'])}
 
 
 def row_offset(row):

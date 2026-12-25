@@ -94,6 +94,18 @@ static void test_attacked(struct edict_s *e){(void)e;attacked++;}
  * heavy here; every ask counted */
 static int armour_asks;
 static int test_armour_class(const char *id){armour_asks++;return !strcmp(id,"iron_shield")?2:-1;}
+/* ACTOR-WEAPON-ALWAYS-ORDINARY-69: the item catalogue's silver and magical flags of an actor's weapon (aw_mwhost.c
+ * weapon_flags_of): the silver longsword (61) and the silver arrow (63) are silver, 60 to 66 known, every ask counted;
+ * and PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74: the player's round (aw_inventory.c inv_round_normal) silver while
+ * ROUND_SILVER is set, his bow (inv_weapon_normal) magical while BOW_MAGIC is set. The hooks are aw_combat.c's (weak:
+ * this file also builds on the engine before them and fails there by its checks). */
+extern int (*aw_combat_weapon_flags)(int item) __attribute__((weak));
+extern int (*aw_combat_player_round_normal)(void) __attribute__((weak));
+static int weapon_flag_asks,round_silver,bow_magic;
+static int test_weapon_flags(int item){
+    weapon_flag_asks++;return item==61 || item==63?AW_WEAPON_SILVER:item>=60 && item<=66?0:-1;}
+static int test_round_normal(void){return !round_silver;}
+static int test_bow_normal(void){return !bow_magic;}
 #include "aw_glut.h"   /* AW_SE_* */
 /* aw_combat.c's hooks, declared there, not in aw_combat.h (a build stage keys it) */
 extern int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
@@ -129,6 +141,13 @@ static void test_shot_enchant(struct edict_s *shooter,struct edict_s *victim,con
     charm_state=AW_CombatSlotState(victim,&charm_health);
     if(charm_kill)(void)AW_CombatSpellHit(victim,0,1);
 }
+/* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: a round's Cast When Strikes where it stopped on no actor (aw_cast.c
+ * shot_enchant_at): every call counted with what it names and the point */
+static int walls,wall_item;static float wall_at[3];static edict_t *wall_shooter;static char wall_id[40];
+static void test_shot_enchant_at(struct edict_s *shooter,const float at[3],const char *id,int item){
+    walls++;wall_shooter=shooter;wall_item=item;wall_at[0]=at[0];wall_at[1]=at[1];wall_at[2]=at[2];
+    strncpy(wall_id,id?id:"",sizeof(wall_id)-1);wall_id[sizeof(wall_id)-1]=0;
+}
 static int test_sound_event(int event,edict_t *e,int arg,char *what){
     (void)arg;(void)what;assert(e);
     if(event==AW_SE_BOW_DRAW)bow_draws++;
@@ -147,11 +166,18 @@ static struct {int item,count,equipped;} inv[6];static int inv_n,playground,wiel
 /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): the row the fighter's sheet holds in its right hand (-1: none known, the
  * worn marks stand); AITM rows 49 a black dart and 50 a steel dart, both thrown (44-48 are the potion tests') */
 static int sheet_right=-1;
+/* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: and the row in its left hand (its shield; -1 none) */
+static int sheet_left=-1;
 int AW_ActorSheetSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]){
     int k;(void)a;for(k=0;k<AW_ACTOR_SLOTS;k++)slots[k]=-1;
-    if(sheet_right<0)return 0;
-    slots[AW_ACTOR_SLOT_RIGHT]=sheet_right;return 1;
+    if(sheet_right<0 && sheet_left<0)return 0;
+    slots[AW_ACTOR_SLOT_RIGHT]=sheet_right;slots[AW_ACTOR_SLOT_LEFT]=sheet_left;return 1;
 }
+/* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: a broken shield told to the item layer (aw_combat.c's hook, weak: this file also
+ * builds on the engine before it and fails there by its checks) */
+extern void (*aw_combat_item_broke)(struct edict_s *actor,int item) __attribute__((weak));
+static int broke_calls,broke_row=-9;static struct edict_s *broke_actor;
+static void test_item_broke(struct edict_s *actor,int item){broke_calls++;broke_row=item;broke_actor=actor;}
 /* the action loop (v0.0.74, slice g): KINDS_ACTOR has the creature record KINDS_RECORD (its kind and flags: how it moves) */
 static aw_actor_t kinds_record;static edict_t *kinds_actor;
 aw_actor_t *AW_MwscriptActorOf(struct edict_s *e,int *row){
@@ -176,12 +202,16 @@ int AW_ActorRemoveItem(aw_actor_t *a,int item,int count){
     }
     assert(item==40 && count==1 && arrows>0);arrows--;removed++;return 1;
 }
-int AW_ItemsWield(edict_t *a,edict_t *items[AW_ITEMS_KINDS],int item){(void)a;wields++;wield_last=item;items[0]=NULL;return item!=-1;}
+static int wield_empties;   /* ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69: the hand emptied (-1) */
+int AW_ItemsWield(edict_t *a,edict_t *items[AW_ITEMS_KINDS],int item){
+    (void)a;wields++;wield_last=item;wield_empties+=item==-1;items[0]=NULL;return item!=-1;}
 int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);   /* aw_items.c */
 int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){(void)item;out[0]=0;return 0;}
 int AW_ActorItemId(int item,char *out,int capacity){
     const char *id=item==40?"iron arrow":item==41?"short bow":item==42?"longsword":item==43?"iron_shield":
-                   item==49?"black dart":item==50?"steel dart":"";
+                   item==49?"black dart":item==50?"steel dart":item==60?"iron longsword":item==61?"silver longsword":
+                   item==62?"chitin arrow":item==63?"silver arrow":item==64?"chitin short bow":
+                   item==65?"flame longsword":item==66?"flame arrow":"";
     if(capacity>0){strncpy(out,id,(size_t)capacity-1);out[capacity-1]=0;}
     return id[0]!=0;
 }
@@ -491,6 +521,15 @@ int AW_ActorItem(int item,aw_item_t *out){
         memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;out->type=11;out->damage[0]=out->damage[2]=out->damage[4]=1;
         out->damage[1]=out->damage[3]=out->damage[5]=(unsigned char)(item==49?12:6);out->speed=1;out->reach=1;
         out->weight=0.1f;return 1;}
+    /* ACTOR-WEAPON-ALWAYS-ORDINARY-69: 60 an iron longsword, 61 a silver one (its silver flag the catalogue's,
+     * test_weapon_flags), 65 an enchanted one; 62 a chitin arrow, 63 a silver arrow, 66 an enchanted arrow; 64 a chitin
+     * short bow; none of them enchanted but 65 and 66 (AENC row 5) */
+    if(item>=60 && item<=66){
+        memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;out->enchant=(uint16_t)(item>=65?5:AW_ACTOR_NONE);
+        if(item==62 || item==63 || item==66){out->type=12;out->damage[0]=2;out->damage[1]=6;return 1;}
+        if(item==64){out->type=9;memcpy(out->damage,bow,6);out->speed=1;out->reach=1;out->health=500;out->weight=2;return 1;}
+        out->type=1;memcpy(out->damage,sword,6);out->speed=1.35f;out->reach=1;out->health=800;out->weight=20;return 1;
+    }
     if(item<40 || item>42)return 0;
     memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;
     if(item==40){out->type=12;out->damage[0]=2;out->damage[1]=6;return 1;}   /* an arrow: no condition, no speed */
@@ -524,7 +563,13 @@ static void write_file(const char *name,const char *text){
 static void write_actors(void){
     static const char *rows[]={
         "a guard\tA Guard\t5\t40 30 30 40 40 40 30 40\t10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10\t50 20 150\t30 30\t0 26 0 0 0 0 0 0 0 0 0\t1.000 0\tf",
+        /* COMBAT-NO-CONDITION-33, ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74: rows of 12 fields, as the builder writes every
+         * row since v0.0.54 (field 11 the weapon's and the shield's condition and the shield's class, 12 the hit slots'
+         * armour classes): Mevil with darts (a thrown weapon: the record's condition 10 in field 11) and Mevil worn (a
+         * mace at 650, a heavy shield at 300) */
+        "mevil darts\tMevil Darts\t9\t62 56 36 63 78 47 35 40\t47 15 15 15 32 37 32 32 52 6 16 6 6 6 11 6 6 38 6 6 38 11 33 11 19 6 38\t94 112 208\t30 30\t12 23 2 5 0 0 0 0 1.0 1.0 0.1\t8.814 0\tf\t10 0 0\tmmmmmmmm-",
         "mevil molor\tMevil Molor\t9\t62 56 36 63 78 47 35 40\t47 15 15 15 32 37 32 32 52 6 16 6 6 6 11 6 6 38 6 6 38 11 33 11 19 6 38\t94 112 208\t30 30\t4 4 3 14 3 14 1 2 1.0 1.3 15.0\t8.814 1\tf",
+        "mevil worn\tMevil Worn\t9\t62 56 36 63 78 47 35 40\t47 15 15 15 32 37 32 32 52 6 16 6 6 6 11 6 6 38 6 6 38 11 33 11 19 6 38\t94 112 208\t30 30\t4 4 3 14 3 14 1 2 1.0 1.3 15.0\t8.814 1\tf\t650 300 2\tmmmmmmmmh",
         "mevil zz\tOther\t1\t1 1 1 1 1 1 1 1\t1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\t5 5 5\t0 0\t0 26 0 0 0 0 0 0 0 0 0\t0 0\ta",
         "weakling\tWeakling\t1\t10 10 10 10 10 10 10 10\t5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5\t3 5 10\t30 30\t0 26 0 0 0 0 0 0 0 0 0\t0.1 0\ta"};
     char text[4096],index[300];long offset[27];int i,b,at=0,n=sizeof(rows)/sizeof(*rows);
@@ -622,6 +667,15 @@ int AW_CombatPlayerParalyzed(void);
 static float paralyze_magnitude;static edict_t *paralyzed_edict;static int paralyze_asks;
 static float test_paralyze(struct edict_s *actor,int effect){
     paralyze_asks++;return effect==45 && actor==paralyzed_edict?paralyze_magnitude:0;}
+/* COMBAT-PARALYSED-PUNCH-66 (v0.0.76): the blows on the player as the fight layer resolved them (aw_combat.c's STATS-GYM-73
+ * observer, not in aw_combat.h): how many, and whether his sheet was paralysed on the last one */
+extern void (*aw_combat_blow_seen)(struct edict_s *attacker,struct edict_s *victim,int attack,const aw_swing_t *out,
+                                   const aw_fighter_t *a,const aw_fighter_t *v);
+static int seen_blows,seen_paralyzed;
+static void see_blow(struct edict_s *attacker,struct edict_s *victim,int attack,const aw_swing_t *out,
+                     const aw_fighter_t *a,const aw_fighter_t *v){
+    (void)attacker;(void)attack;(void)out;(void)a;
+    if(victim==paralyzed_edict){seen_blows++;seen_paralyzed=v->paralyzed;}}
 /* NPC-DRINK-POTIONS-74: the item catalogue's side of a fighter's potions (aw_alchemy.c in the game): AITM row 44 a
  * potion of Restore Health 20 points for 1 s (base cost 1), any other row no potion; every ask counted. The drink (the
  * landing on the fighter and the Drink sound) is counted with its fighter, its time and its effects; it heals nothing
@@ -2245,6 +2299,29 @@ int main(void){
      paralyze_magnitude=0;tick(30);assert(npc->v.frame!=frame);           /* (3) the swing goes on */
      AW_CombatClear();aw_combat_effect_magnitude=NULL;paralyzed_edict=NULL;paralyze_magnitude=0;stationary=0;
      p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=was_z;p->v.mins[2]=was_mins;}
+    /* COMBAT-PARALYSED-PUNCH-66 (v0.0.76): a Paralyze on the player in god mode leaves his sheet unparalysed for the blows
+     * on him (OpenMW 0.53 creaturestats.cpp isParalyzed: never the player in god mode), so he keeps his evasion and his
+     * block; out of god mode the same Paralyze holds on the blow. Fails on the code before: the blow's sheet read him
+     * paralysed in god mode too (aw_combat.c hit_effects). */
+    {int k,god,was_flags=(int)p->v.flags;float reach,was_z=p->v.origin[2],was_mins=p->v.mins[2];
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;
+     npc->v.solid=SOLID_BBOX;npc->v.health=0;npc->v.maxs[0]=0;npc->v.origin[2]=0;npc->v.mins[2]=0;
+     p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=0;p->v.mins[2]=0;
+     assert(AW_CombatActorLoad("mevil molor",&f) && f.weapon);
+     reach=AW_CombatReach(&aw_combat_settings,&f)*.25f;
+     npc->v.origin[0]=p->v.origin[0]-.9f*reach-2*7.32f;npc->v.origin[1]=p->v.origin[1];stationary=1;
+     aw_combat_effect_magnitude=test_paralyze;paralyzed_edict=p;paralyze_magnitude=10;aw_combat_blow_seen=see_blow;
+     for(god=1;god>=0;god--){
+         p->v.flags=(float)(god?(was_flags|FL_GODMODE):(was_flags&~FL_GODMODE));
+         AW_CombatClear();assert(AW_CombatEngage(npc,&f,NULL));seen_blows=0;seen_paralyzed=-1;
+         for(k=0;k<600 && !seen_blows;k++)tick(1);
+         printf("paralyze ok: the player paralysed %s god mode: %d blow seen, his sheet paralysed on it %d\n",
+                god?"in":"out of",seen_blows,seen_paralyzed);
+         fflush(stdout);assert(seen_blows>0 && seen_paralyzed==!god);
+     }
+     AW_CombatClear();aw_combat_blow_seen=NULL;aw_combat_effect_magnitude=NULL;paralyzed_edict=NULL;paralyze_magnitude=0;
+     stationary=0;p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=was_z;
+     p->v.mins[2]=was_mins;}
     /* ACTOR-BLOCK-RULES-DIFFER-69: Mevil Molor (a mace and a shield) faces the player's blows, every one he can block
      * blocked (iBlockMinChance 100). (1) Standing, held from swinging (the kit's draw): the block plays from its clip's
      * first frame, "block start" (the code before: from its hit key, frame 32), and once the draw is over his next swing
@@ -2717,6 +2794,195 @@ int main(void){
      aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
      p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
      p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* ACTOR-WEAPON-ALWAYS-ORDINARY-69 and PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74 (OpenMW 0.53 combat.cpp isNormalWeapon
+     * 180-191, resistNormalWeapon 193-207, projectileHit 268-272; npc.cpp hit 603-625; weaponpriority.cpp rateWeapon
+     * 82-86), dice off so every blow and shot in reach lands, on a target with Resist Normal Weapons 100:
+     * a. an actor's blow with an iron longsword does nothing; with an enchanted or a silver one it hurts;
+     * b. an actor's shot from a chitin bow with an enchanted or a silver arrow hurts;
+     * c. an archer with only chitin arrows weighs its bow at 0 against it (its rounds would do nothing) and puts it away;
+     * d. the player's shot from a plain bow with a plain arrow does nothing, with a silver arrow it hurts; from a magical
+     *    bow with a plain arrow it hurts (the launcher is not ordinary).
+     * Before, an actor's weapon and round always counted as ordinary (a. and b. did nothing), its weighing read the
+     * resistance the last blow had left on its enemy's sheet (c. kept shooting), and the player's shot was judged by his
+     * bow alone (d.'s silver arrow did nothing). */
+    {int (*was_normal)(void)=aw_combat_player_weapon_normal;
+     aw_fighter_t a,b;const aw_fighter_t *f;int k,run_no,was_flags=(int)p->v.flags,was_marksman=aw_character.skills[AW_SK_MARKSMAN];
+     float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2],was_dice=1,lost[3];edict_t *was_target=target;unsigned long hits0;
+     static const int blade[3]={60,65,61};static const char *const blade_name[3]={"an iron","an enchanted","a silver"};
+     static const int round_row[3]={66,63,62};static const char *const round_name[3]={"enchanted","silver","chitin"};
+     static const struct {int silver,magic,hurts;const char *what;} shot_runs[3]={{0,0,0,"a plain bow, a plain arrow"},
+         {1,0,1,"a plain bow, a silver arrow"},{0,1,1,"a magical bow, a plain arrow"}};
+     if(!&aw_combat_weapon_flags || !&aw_combat_player_round_normal)
+         printf("FAIL: no catalogue flags for an actor's weapon or the player's round (every one counts as ordinary)\n");
+     for(k=0;k<cvar_count;k++)if(!strcmp(cvars[k]->name,"aw_combat_dice"))was_dice=cvars[k]->value;
+     Cvar_SetValue("aw_combat_dice",0);weapon_flag_asks=0;
+     if(&aw_combat_weapon_flags)aw_combat_weapon_flags=test_weapon_flags;
+     aw_combat_effect_magnitude=test_fx;fx_effect=AW_EFFECT_RESIST_NORMAL_WEAPONS;fx_size=100;
+     /* a. an actor's blows on the player */
+     for(run_no=0;run_no<3;run_no++){
+         AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+         npc->v.origin[0]=330;npc->v.origin[1]=0;p->v.origin[0]=300;fx_on=p;
+         assert(AW_CombatActorLoad("mevil molor",&a));
+         memset(&spell_record,0,sizeof(spell_record));ranged_actor=1;arrows=0;inv_n=0;sheet_right=blade[run_no];
+         hits0=AW_CombatStats()->npc_hits;
+         assert(AW_CombatEngage(npc,&a,NULL));
+         for(k=0;k<3000 && AW_CombatStats()->npc_hits<hits0+3;k++)tick(1);
+         lost[run_no]=1000-p->v.health;
+         printf("ordinary weapons: %s longsword's %lu blows on the player resisting ordinary weapons, health lost %.1f\n",
+                blade_name[run_no],AW_CombatStats()->npc_hits-hits0,(double)lost[run_no]);
+         fflush(stdout);
+         assert(AW_CombatStats()->npc_hits>=hits0+3);
+     }
+     assert(lost[0]==0 && lost[1]>0 && lost[2]>0);
+     /* b. and c. an actor's shots on the player from a chitin bow */
+     for(run_no=0;run_no<3;run_no++){
+         AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+         npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;fx_on=p;
+         assert(AW_CombatActorLoad("mevil molor",&a));
+         a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+         a.damage[0][0]=1;a.damage[0][1]=10;a.reach=1;a.speed=1;
+         memset(&spell_record,0,sizeof(spell_record));
+         ranged_actor=1;inv_n=2;inv[0].item=64;inv[0].count=1;inv[0].equipped=1;
+         inv[1].item=round_row[run_no];inv[1].count=3;inv[1].equipped=0;sheet_right=64;
+         removed=0;wields=0;wield_last=-99;shot_player=p;stationary=1;
+         assert(AW_CombatEngage(npc,&a,NULL));
+         for(k=0;k<3000 && removed<3 && (f=AW_CombatFighter(npc))!=NULL && f->weapon==10;k++)tick(1);
+         tick(300);
+         f=AW_CombatFighter(npc);
+         printf("ordinary weapons: a chitin bow with %s arrows: %d shot, the archer holds weapon %d, the player's health "
+                "%.1f of 1000\n",round_name[run_no],removed,f?f->weapon:-1,(double)p->v.health);
+         fflush(stdout);
+         if(run_no<2)assert(removed==3 && p->v.health<1000);                /* b. the rounds hurt */
+         else assert(removed==0 && f && f->weapon==0 && p->v.health==1000);   /* c. the bow put away unshot */
+     }
+     /* d. the player's shots at an actor resisting ordinary weapons */
+     for(run_no=0;run_no<3;run_no++){
+         float v0;
+         AW_CombatClear();p->v.health=1000;p->v.button0=0;target=NULL;p->v.flags=(float)(was_flags|FL_GODMODE);
+         aw_character.skills[AW_SK_MARKSMAN]=200;
+         p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+         p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+         resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+         assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=100000;
+         stationary=1;shot_body=resident;shot_player=NULL;player_rounds=10;rounds_spent=0;round_enchanted=0;fx_on=resident;
+         round_silver=shot_runs[run_no].silver;bow_magic=shot_runs[run_no].magic;
+         aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+         aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+         aw_combat_player_weapon_normal=test_bow_normal;
+         if(&aw_combat_player_round_normal)aw_combat_player_round_normal=test_round_normal;
+         assert(AW_CombatEngage(resident,&b,NULL) && (f=AW_CombatFighter(resident))!=NULL);
+         v0=f->health;
+         for(k=0;k<3;k++){
+             p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+             fields[1][0]._float=2;tick(100);
+         }
+         f=AW_CombatFighter(resident);
+         printf("ordinary weapons: the player's shots, %s: %d spent, the actor's health %.1f -> %.1f\n",shot_runs[run_no].what,
+                rounds_spent,(double)v0,f?(double)f->health:-1.0);
+         fflush(stdout);
+         assert(rounds_spent==3 && f && (shot_runs[run_no].hurts?f->health<v0:f->health==v0));
+     }
+     AW_CombatClear();Cvar_SetValue("aw_combat_dice",was_dice);
+     if(&aw_combat_weapon_flags)aw_combat_weapon_flags=NULL;
+     if(&aw_combat_player_round_normal)aw_combat_player_round_normal=NULL;
+     aw_combat_effect_magnitude=NULL;fx_on=NULL;fx_size=0;fx_effect=0;round_silver=bow_magic=0;
+     ranged_actor=0;inv_n=0;sheet_right=-1;shot_player=NULL;shot_body=NULL;stationary=0;
+     memset(&spell_record,0,sizeof(spell_record));
+     aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;
+     aw_combat_player_weapon_normal=was_normal;aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;
+     assert(&aw_combat_weapon_flags && &aw_combat_player_round_normal && weapon_flag_asks>0);
+     printf("ordinary weapons ok: an actor's special blade and round hurt a target that resists ordinary weapons, its plain "
+            "rounds are weighed at 0, the player's silver arrow hurts (%d catalogue asks)\n",weapon_flag_asks);}
+    /* COMBAT-NO-CONDITION-33 (seen again), ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74 and ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69:
+     * a. a sheet row of 12 fields (the builder's since v0.0.54) gives its fighter field 11: the mace at 650, the heavy
+     *    shield at 300 and its class (the block's sound); a thrown weapon has no condition whatever the row says (OpenMW
+     *    0.53 store.cpp 919-920). Before, only a row of 11 fields was read: every person fought with no condition.
+     * b. Mevil's longsword at 1 point of its condition breaks on his first blow on the player (wear: at least 1 point a
+     *    blow, combat.cpp reduceWeaponCondition 440-448): out of his hand at once (no put-away), his fists and their
+     *    stance, never taken up again (rateWeapon 28: 0 health rates 0); with a second one of the same kind he takes
+     *    that up, whole. Before, the broken one stayed in his hand and was weighed as whole again.
+     * c. his heavy shield at 1 point breaks on the player's blow he blocks (blockMeleeAttack 150-156): off his arm (the
+     *    item layer told its row), he blocks no more. Before, it stayed on the arm. */
+    {aw_fighter_t a;const aw_fighter_t *f;int k,run_no,broke_at,was_wields,blocks,was_dice=1,stance;edict_t *was_target=target;
+     unsigned long hits0,hits2;
+     if(!&aw_combat_item_broke)printf("FAIL: no broken item told to the item layer\n");
+     for(k=0;k<cvar_count;k++)if(!strcmp(cvars[k]->name,"aw_combat_dice"))was_dice=cvars[k]->value;
+     /* a. */
+     assert(AW_CombatActorLoad("mevil worn",&a));
+     printf("condition from the sheet: weapon %.0f of %.0f, shield %.0f of %.0f, class %d, hit classes %08x\n",
+            (double)a.weapon_health,(double)a.weapon_health_max,(double)a.shield_health,(double)a.shield_health_max,
+            a.shield_class,a.hit_classes);
+     fflush(stdout);
+     assert(a.weapon_health==650 && a.weapon_health_max==650 && a.shield_health==300 && a.shield_health_max==300 &&
+            a.shield_class==2 && a.hit_classes);
+     assert(AW_CombatActorLoad("mevil darts",&a) && a.weapon==12 && a.weapon_health==0 && a.weapon_health_max==0);
+     /* b. */
+     Cvar_SetValue("aw_combat_dice",0);
+     for(run_no=0;run_no<2;run_no++){
+         AW_CombatClear();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+         npc->v.origin[0]=330;npc->v.origin[1]=0;p->v.origin[0]=300;
+         assert(AW_CombatActorLoad("mevil worn",&a));a.shield=0;a.weapon_health=1;
+         memset(&spell_record,0,sizeof(spell_record));ranged_actor=1;arrows=0;
+         inv_n=1;inv[0].item=60;inv[0].count=run_no?2:1;inv[0].equipped=1;sheet_right=60;wields=0;wield_last=-99;
+         broke_at=-1;
+         assert(AW_CombatEngage(npc,&a,NULL));hits0=AW_CombatStats()->npc_hits;   /* after the start: it counts anew */
+         /* the frame its hand is emptied: its swing at 1 point of condition wears it to 0, hit or miss */
+         for(k=0;k<3000 && broke_at<0;k++){
+             int empties=wield_empties;
+             tick(1);
+             if(wield_empties>empties)broke_at=k;
+         }
+         f=AW_CombatFighter(npc);stance=AW_CombatWieldType(npc);
+         printf("broken weapon, %d carried: the hand emptied in frame %d (blows %ld), in that frame weapon %d, the hand %d, "
+                "stance %d\n",inv[0].count,broke_at,(long)(AW_CombatStats()->npc_hits-hits0),f?f->weapon:-1,wield_last,stance);
+         fflush(stdout);
+         assert(broke_at>=0 && f && f->weapon==0 && f->weapon_health==0 &&  /* out of the hand at once: its fists */
+                wield_last==-1 && stance==-3);
+         was_wields=wields;
+         for(k=0;k<600;k++)tick(1);
+         f=AW_CombatFighter(npc);stance=AW_CombatWieldType(npc);
+         printf("broken weapon, %d carried: 600 frames on: weapon %d (condition %.0f), the hand %d, stance %d, %d changes, "
+                "%lu blows\n",inv[0].count,f?f->weapon:-1,f?(double)f->weapon_health:-1.0,wield_last,stance,
+                wields-was_wields,AW_CombatStats()->npc_hits-hits0);
+         fflush(stdout);
+         if(!run_no)assert(f && f->weapon==0 && wield_last==-1 && stance==-3 &&      /* never again: its fists */
+                           wields==was_wields && AW_CombatStats()->npc_hits>hits0+1);
+         else assert(f && f->weapon==2 && wield_last==60 && f->weapon_health>1);        /* the whole one */
+     }
+     /* c. (the dice back on: the block is a roll, aw_combat_rules.c blocks; at a chance of 100 it always blocks) */
+     Cvar_SetValue("aw_combat_dice",was_dice);
+     aw_combat_settings.iBlockMinChance=100;aw_combat_settings.iBlockMaxChance=100;broke_calls=0;broke_row=-9;
+     if(&aw_combat_item_broke)aw_combat_item_broke=test_item_broke;
+     model.numframes=48;kit_drawing=1;   /* the block group of the layout below, as the creature shield's */
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];p->v.v_angle[1]=180;target=npc;
+     npc->v.angles[1]=0;   /* he faces the player (part b left him facing the other way) */
+     assert(AW_CombatActorLoad("mevil worn",&a) && a.shield);a.shield_health=1;
+     inv_n=0;sheet_right=-1;sheet_left=43;
+     assert(AW_CombatEngage(npc,&a,"idle:0:4:0.6667 run:4:6:0.1556 attack:10:8:0.1500:0.667 hit:18:3:0.3333 "
+                                   "knock:21:4:0.6667 death:25:6:0.3333 block:31:4:0.3333"));tick(20);
+     blocks=AW_CombatStats()->npc_blocks;hits2=AW_CombatStats()->player_hits;
+     for(run_no=0;run_no<3;run_no++){   /* three swings: the first blocked breaks the shield, the others land */
+         unsigned long hits1=AW_CombatStats()->player_hits,blocks1=AW_CombatStats()->npc_blocks;
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;
+         for(k=0;k<60 && AW_CombatStats()->npc_blocks==blocks1 && AW_CombatStats()->player_hits==hits1;k++)tick(1);
+         fields[1][0]._float=2;tick(60);
+     }
+     f=AW_CombatFighter(npc);
+     printf("broken shield: blocks %lu, the player's hits %lu, the item layer told %d times (row %d), the shield %s\n",
+            AW_CombatStats()->npc_blocks-blocks,AW_CombatStats()->player_hits-hits2,broke_calls,broke_row,
+            f && f->shield?"on":"off");
+     fflush(stdout);
+     assert(AW_CombatStats()->npc_blocks==blocks+1 && broke_calls==1 && broke_row==43 && broke_actor==npc && f && !f->shield);
+     AW_CombatClear();Cvar_SetValue("aw_combat_dice",was_dice);model.numframes=31;kit_drawing=0;
+     aw_combat_settings.iBlockMinChance=10;aw_combat_settings.iBlockMaxChance=50;
+     if(&aw_combat_item_broke)aw_combat_item_broke=NULL;
+     ranged_actor=0;inv_n=0;sheet_right=-1;sheet_left=-1;memset(&spell_record,0,sizeof(spell_record));
+     p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     assert(&aw_combat_item_broke);
+     printf("broken weapons ok: field 11 read, a thrown weapon without condition, the broken weapon and shield gone\n");}
     /* ENCHANTING-61: an enchanted round's Cast When Strikes at its shot's hit (OpenMW 0.53 combat.cpp projectileHit 244-251
      * and 292-293). (1) The player (god mode, his shots free, Marksman 50: some miss) shoots 20 enchanted rounds at an
      * actor that fights him 150 units ahead: every hit casts once, never a miss (as many casts as hits), named with the
@@ -2794,6 +3060,73 @@ int main(void){
      aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;
      if(&aw_combat_player_round_id)aw_combat_player_round_id=NULL;
      round_enchanted=0;aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* MAGIC-STRIKE-TOUCH-AREA-NO-BURST-76: an enchanted round that meets no actor casts its Cast When Strikes where it
+     * stopped, for its area effects (OpenMW 0.53 projectilemanager.cpp 624-630 and combat.cpp projectileHit 293: every
+     * round that stops comes there, its victim empty on the world; read, not copied). (1) The player (god mode) shoots 5
+     * enchanted rounds while he fights an actor off their line: no body on their path, each falls to the floor ahead of
+     * him and casts once where it stopped (on the floor, z 0, ahead of him), with the round's id, never as a hit on anyone.
+     * (2) Rounds not enchanted cast nothing. (3) The archer's enchanted rounds (AITM 40) with no body at the player's place
+     * here: each passes him and casts on the floor beyond, with its row. The engine before cast nothing there and had no
+     * such hook (weak: NULL), so this fails on it by its first check. */
+    {extern int (*aw_combat_player_round_id)(char *id,int capacity) __attribute__((weak));
+     extern void (*aw_combat_shot_enchant)(struct edict_s *shooter,struct edict_s *victim,const char *id,int item);
+     extern void (*aw_combat_shot_enchant_at)(struct edict_s *shooter,const float at[3],const char *id,int item)
+         __attribute__((weak));
+     aw_fighter_t b,a;int k,run_no,was_flags=(int)p->v.flags,was_marksman=aw_character.skills[AW_SK_MARKSMAN];
+     float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];edict_t *was_target=target,was_resident=*resident;
+     printf("enchanted rounds on no actor: the cast where they stop is %s\n",&aw_combat_shot_enchant_at?"bound":"missing");
+     fflush(stdout);
+     assert(&aw_combat_shot_enchant_at);
+     for(run_no=0;run_no<2;run_no++){
+         AW_CombatClear();*resident=was_resident;p->v.health=1000;p->v.button0=0;target=NULL;
+         p->v.flags=(float)(was_flags|FL_GODMODE);aw_character.skills[AW_SK_MARKSMAN]=200;
+         p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+         p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+         resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=300;
+         assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=100000;
+         stationary=1;shot_body=NULL;player_rounds=60;rounds_spent=0;round_enchanted=run_no==0;round_id_asks=0;
+         charms=0;walls=0;wall_item=-2;wall_id[0]=0;wall_shooter=NULL;wall_at[0]=wall_at[1]=wall_at[2]=-1;
+         aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+         aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+         if(&aw_combat_player_round_id)aw_combat_player_round_id=test_player_round_id;
+         aw_combat_shot_enchant=test_shot_enchant;aw_combat_shot_enchant_at=test_shot_enchant_at;
+         assert(AW_CombatEngage(resident,&b,NULL));
+         for(k=0;k<5;k++){
+             p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+             fields[1][0]._float=2;tick(100);
+         }
+         printf("enchanted rounds on no actor, run %d: %d spent, %d cast where they stopped (%s, the last at %.0f %.0f %.0f),"
+                " %d cast as a hit\n",run_no,rounds_spent,walls,wall_id,(double)wall_at[0],(double)wall_at[1],
+                (double)wall_at[2],charms);
+         fflush(stdout);
+         assert(rounds_spent==5 && charms==0);
+         if(run_no==1){assert(walls==0);continue;}   /* (2) not enchanted: nothing */
+         assert(walls==5 && wall_shooter==p && wall_item==-1 && !strcmp(wall_id,"iron arrow"));
+         assert(wall_at[2]==0 && wall_at[0]<600 && wall_at[1]>-1 && wall_at[1]<1);   /* on the floor, ahead of him */
+     }
+     /* (3) the archer's rounds: no body at the player's place, each falls to the floor beyond him */
+     AW_CombatClear();*resident=was_resident;p->v.health=1000;p->v.flags=(float)was_flags;p->v.origin[0]=300;p->v.origin[1]=0;
+     p->v.origin[2]=was_z;p->v.view_ofs[2]=was_eye;p->v.v_angle[1]=0;
+     npc->v.solid=SOLID_BBOX;npc->v.health=0;npc->v.origin[0]=500;npc->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=5;a.damage[0][1]=20;a.reach=1;a.speed=1;
+     ranged_actor=1;arrows=3;removed=0;shot_player=NULL;shot_body=NULL;stationary=1;charms=0;walls=0;wall_item=-2;
+     wall_shooter=NULL;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && removed<3;k++)tick(1);
+     tick(600);
+     printf("enchanted rounds on no actor, an archer's: %d of %d spent cast where they stopped (row %d, the last at %.0f %.0f"
+            " %.0f), %d cast as a hit\n",walls,removed,wall_item,(double)wall_at[0],(double)wall_at[1],(double)wall_at[2],charms);
+     fflush(stdout);
+     assert(removed==3 && walls==3 && charms==0 && wall_shooter==npc && wall_item==40);
+     assert(wall_at[2]==0 && wall_at[0]<300);                   /* past the player, on the floor */
+     AW_CombatClear();ranged_actor=0;shot_player=NULL;stationary=0;aw_combat_shot_enchant=NULL;aw_combat_shot_enchant_at=NULL;
+     aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;
+     if(&aw_combat_player_round_id)aw_combat_player_round_id=NULL;
+     round_enchanted=0;aw_character.skills[AW_SK_MARKSMAN]=was_marksman;*resident=was_resident;
      p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
      p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
     /* GYM-MARKSMAN-STATION-74 (STATS-GYM-73): the stats gym's shot observer (aw_combat_shot_seen, declared in aw_combat.c,

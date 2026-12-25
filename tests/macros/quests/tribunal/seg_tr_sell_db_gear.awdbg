@@ -1,0 +1,55 @@
+#% macro 1
+#% what: The assassins' Dark Brotherhood armour, eight kinds of three, sold on the smith Bols Indalen's Barter page, the purse read by getitemcount before the first sale and after the last
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rie222d11124 interior tribunal cell "Mournhold, Craftsmen's Hall" local 19.8 355.3 -25.3 facing 188 tilt 0 ref 25691 object "bols indalen"
+#% expect: map rie222d11124; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage gearsale of quests/tribunal/from_hideout_jumps_to_db_gear_sold (a sell stage with
+# its purse read, tools/quest_ladder.py stage_sell, spec purse). What the master says (Tribunal.esm): Bols Indalen
+# (reference 25691, the game's 4219995; a Dark Elf of no faction, Mercantile 6, Personality 38, disposition 50) buys
+# weapons, armour and repair tools and mends them, and holds 8000 gold. The player carries the three bodies' pieces
+# beside the set he wears since rung 0; the Barter page lists a kind's copies not worn as a cell before its worn ones
+# (engine/aga/src/aw_mwhost.c AW_MwscriptPlayerWares), so each sale of three takes the carried copies and leaves the
+# worn set on. Sold the cheapest first, since each accepted trade raises his disposition by one for the rest of the
+# conversation (iBarterSuccessDisposition), so the dear pieces go at the best offer. The purse is read by
+# player->getitemcount before the first sale and after the last, apart from the page's own lines, and the stage holds
+# its rise to the sum the done lines paid. dbg barter sell chooses the Barter row, the Sell row and the thing's row with
+# the window's own keys, and the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75). Not checked in play.
+echo ladder gearsale: the assassins' Dark Brotherhood armour sold on the smith Bols Indalen's Barter page, reference 25691, the purse read before and after
+waitfor alive "bols indalen" timeout 30
+assert map rie222d11124
+dbg interact ref 4219995 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot dbgear-talk
+player->getitemcount gold_001
+dbg barter status
+dbg barter sell "darkbrotherhood greaves" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood greaves " timeout 30
+dbg barter sell "darkbrotherhood helm" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood helm " timeout 30
+dbg barter sell "darkbrotherhood gauntlet_l" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood gauntlet_l " timeout 30
+dbg barter sell "darkbrotherhood gauntlet_r" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood gauntlet_r " timeout 30
+dbg barter sell "darkbrotherhood boots" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood boots " timeout 30
+dbg barter sell "darkbrotherhood pauldron_l" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood pauldron_l " timeout 30
+dbg barter sell "darkbrotherhood pauldron_r" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood pauldron_r " timeout 30
+dbg barter sell "darkbrotherhood cuirass" 3
+waitfor line "barter: sell: done: 3 darkbrotherhood cuirass " timeout 30
+player->getitemcount gold_001
+dbg screenshot dbgear-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

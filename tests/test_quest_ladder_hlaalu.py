@@ -20,14 +20,14 @@ from test_quest_ladder import (BEHIND, BRIBES_PAID, BRIBES_WORST, CURIO, DREN, F
                                KIT, MERCHANT_GOLD,
                                OLMS_DOOR, OLMS_PLAZA, OMANI, PLACES, PLAZA_WEST, POINT, REACTIONS, ROOMS, ROOT,
                                SEDYNI_REF, SOLD, STATED, TITLES, TRADE, YNGLING, a2_4, chain_lines, gold_floor, held_by,
-                               judge, ladder_chain, ledger, ql, ranks_at, saved_gold, script_lines, stage_fare,
-                               stage_sales)  # noqa: E402
+                               judge, keep_gold, ladder_chain, ledger, ql, ranks_at, saved_gold, script_lines,
+                               stage_fare, stage_sales)  # noqa: E402
 from test_quest_ladder_telvanni import TelvanniKitRun  # noqa: E402
 from test_quest_ladder_zainab import (FQ_WEST_OUT, GIDREN_DOOR, INIEL_REF, KIT_LOAD, SHRINE, SHRINE_DOOR,
                                       SHRINE_HALL_DOOR, VMAGES_OUT, WH_GUILD_DOOR)  # noqa: E402
 
 
-YNGLING_STEPS = 467   # tools/macro_library.py expands it to that many steps (each until's body once)
+YNGLING_STEPS = 469   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 67's places (Morrowind.esm; the maps the dev8 build's room table gives, by the index of config/vivec_foreign.json
 # and config/vivec_olms.json): in the Foreign Quarter Plaza the door into the Guild of Fighters (to -62.1 46.7 -41.1 in
 # the guild), the smith Lorbumol gro-Aglakh and the guild's door out (to 291.3 91.8 77.5 in the Plaza); St. Olms
@@ -277,7 +277,9 @@ class YnglingVoteTests(unittest.TestCase):
         texts = self.steps()
         self.assertIn(YNGLING, GOLD_FLOORS)
         checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
-        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(YNGLING, 'start')])
+        # and one at the keep: the floor rung 68's start asks, read over the save (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76, keep_gold)
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(YNGLING, 'start'),
+                                  'assert item gold_001 >= %d' % keep_gold(YNGLING)])
         self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
         for seg, sid in (('seg_from_telvanni_hortator', 'start'), ('seg_sell_lorbumol_airan_axe', 'axesale'),
                          ('seg_kept_yngling_vote', None)):
@@ -411,7 +413,7 @@ class YnglingVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/yngling_vote.aws', 'Game restored: Hors.'])
 
 
-DREN_STEPS = 411   # tools/macro_library.py expands it to that many steps (each until's body once)
+DREN_STEPS = 412   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 68's places (Morrowind.esm; the room map the dev9 build's room table gives): Yngling Manor's door to St. Olms
 # Plaza (to -385.4 -79.3 -451.2 in the Plaza), Dren's Villa's front door in cell 2,-7 (the open world's map vf1164, its
 # origin 5120 -13312: the local its global over 4 less the origin; to 897.3 880.0 3941.8 in the villa, by its own front
@@ -755,7 +757,7 @@ class DrenVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/dren_vote.aws', 'Game restored: Hors.'])
 
 
-OMANI_STEPS = 797   # tools/macro_library.py expands it to that many steps (each until's body once)
+OMANI_STEPS = 799   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 69's places (Morrowind.esm; the room maps the builder's room table gives; an exterior local its global over 4
 # less its map's origin): Dren's Villa's front door out (to 22852.0 -55642.6 1068.1, cell 2,-7, facing NW), Ules Manor's
 # door in cell 5,-7 (to -247.9 690.3 -545.8 in the manor, facing N) and its door out (to 45837.7 -49287.0 1040.9, facing
@@ -828,8 +830,10 @@ FISH = ('dbg fightallhostiles: enemy 1: %s (reference %d, creature), 300 units a
 
 def shortcuts(texts):
     """The steps of TEXTS that stand in for the player: an item given, a journal set, a lock opened, a kill, a cast, a
-    teleport, a potion, a persuasion or disposition forced, a barter or ride by the debug words."""
-    return [t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or '->removeitem' in t.lower()
+    teleport, a potion, a persuasion or disposition forced, a barter or ride by the debug words. The Magic list's
+    read-out (ql.SPELL_LIST: it casts nothing) is none, as tools/macro_library.py's force-cast rule leaves it out."""
+    return [t for t in texts if t not in ql.SPELL_LIST and (
+            '->additem' in t or '->unlock' in t or '->lock' in t or '->removeitem' in t.lower()
             or 'kill' in t.lower() and not t.startswith(('waitfor line "killed, ', 'assert journal '))
             or t.startswith(('player->set', 'dbg give', 'aw_inventory', 'dbg persuade', 'dbg disposition',
                              'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic', 'dbg inventory use',
@@ -838,7 +842,7 @@ def shortcuts(texts):
                              'dbg god', 'dbg vanish', 'aw_placed aim', 'dbg aim', 'positioncell', 'dbg fly',
                              'dbg consume', 'dbg levitate on'))
             or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower() or '->moddisposition' in t.lower()
-            or '->setdisposition' in t.lower() or re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)]
+            or '->setdisposition' in t.lower() or re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t))]
 
 
 class OmaniVoteRun(DrenVoteRun):
@@ -909,7 +913,11 @@ class OmaniVoteTests(unittest.TestCase):
         asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
         self.assertEqual(asked, ['topic:hlaalu_hortator', 'goodbye'] * 2)
         self.assertEqual(shortcuts(texts), [])
-        self.assertFalse([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)])
+        # one gold check, at the keep: the floor rung 70's start asks (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76, keep_gold), never the ledger's
+        # figure (the purse in play is what the bribes' rolls of rung 68 left)
+        self.assertEqual([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)],
+                         ['assert item gold_001 >= %d' % keep_gold(OMANI)])
+        self.assertEqual(keep_gold(OMANI), gold_floor(CURIO, 'start'))
         # on foot, by the run key and swimming: the doors, the points, the load and the Strength read and the combat
         # answer before each swim; the purse read at the start, before and after each conversation and before the save
         way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg goto point ',
@@ -1034,7 +1042,7 @@ class OmaniVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/omani_vote.aws', 'Game restored: Hors.'])
 
 
-CURIO_STEPS = 607   # tools/macro_library.py expands it to that many steps (each until's body once)
+CURIO_STEPS = 618   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 70's places (Morrowind.esm; the room maps the builder's room table gives; Vivec's exterior local its global over
 # 4 less its map's origin 8192 -23040): Omani Manor's lower door out (to 58689.3 -92574.8 742.1 in cell 7,-12, facing
 # NW), the Hlaalu canton's north door in cell 2,-11 (to -32.2 1896.1 123.9 in the Hlaalu Plaza, facing S), the Plaza's
@@ -1075,12 +1083,21 @@ HLAALU_50 = ('Crassius Curio gave me the Belt of the Hortator, a token that show
              'Hlaalu by Hlaalu\'s councilors. When I have been declared Hortator of all three Houses, Redoran, Hlaalu, '
              'and Telvanni, I will have fulfilled the Fourth Trial of the Seven Visions of Seven Trials of the '
              'Incarnate.')
+# the two global scripts' journals (SCPT All_Hortator, All_Nerevarine: no message box, no other line), set once the
+# three Hortators and the four Nerevarines are named
+ALL_HORTATOR_50 = ('I have been named Hortator of all three Great Houses, Redoran, Hlaalu, and Telvanni. Of the Seven '
+                   'Visions of Seven Trials of the Incarnate, I have now fulfilled the Fourth Trial.')
+ALL_NEREVARINE_50 = ('I have been named Nerevarine by all four tribes of the Vvardenfell Ashlanders -- Urshilaku, '
+                     'Ahemmusa, Zainab, and Erabenimsun. Of the Seven Visions of Seven Trials of the Incarnate, I have '
+                     'now fulfilled the Fifth Trial.')
+# his story's row, his 1000's row with the belt, and after it the global script All_Hortator's journal: the third
+# Hortator named (rung 70's keep reads it over the save rung 71 starts from, the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
 CURIO_TALKS = (
     ('Hlaalu Hortator', 7001, []),
     ('Hlaalu Hortator', 7002, []),
     ('Hlaalu Hortator', 7003, a2_4('B6_CurioHort', 65, CURIO_65) +
      ['Event: Item removed (id: gold_001, count 1000, now 0)'] + a2_4('B6_HlaaluHort', 50, HLAALU_50) +
-     ['Event: Item added (id: hortatorbelt, count 1, now 1)']),
+     ['Event: Item added (id: hortatorbelt, count 1, now 1)'] + a2_4('B8_All_Hortator', 50, ALL_HORTATOR_50)),
     (None, -1, []),
 )
 TITLES.setdefault('B6_CurioHort', 'Hlaalu Hortator')
@@ -1126,8 +1143,10 @@ class CurioVoteTests(unittest.TestCase):
     hlaalu_hortator."""
 
     # rung 69's save as the model holds it: Nevena Ules's and Velanda Omani's votes, the ledger's purse
+    # B8_All_Nerevarine 50 stated: the global script All_Nerevarine's, once rung 59 names the fourth Nerevarine (the
+    # model plays no global script; the saves carry it, and this rung's keep reads it for rung 71, the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76)
     SAVED = {'map': OMANI_MANOR,
-             'journal': dict(OmaniVoteTests.SAVED['journal'], B6_UlesHort=50, B6_OmaniHort=50),
+             'journal': dict(OmaniVoteTests.SAVED['journal'], B6_UlesHort=50, B6_OmaniHort=50, B8_All_Nerevarine=50),
              'items': dict(OmaniVoteTests.SAVED['items'], gold_001=saved_gold(CURIO))}
 
     def run_curio(self, **kw):
@@ -1161,9 +1180,11 @@ class CurioVoteTests(unittest.TestCase):
         asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
         self.assertEqual(asked, ['topic:hlaalu_hortator', 'choice:2', 'choice:1', 'goodbye'])
         self.assertEqual(shortcuts(texts), [])
-        # the purse's one check: at the start, the 1000 his row takes (the ledger's floor)
+        # the purse's checks: at the start, the 1000 his row takes (the ledger's floor), and at the keep the floor rung
+        # 71's start asks (the hand-over, MSQ-HANDOVER-KEEPS-UNKEPT-76, keep_gold)
         self.assertEqual([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)],
-                         ['waitfor item gold_001 >= %d timeout 10' % gold_floor(CURIO, 'start')])
+                         ['waitfor item gold_001 >= %d timeout 10' % gold_floor(CURIO, 'start'),
+                          'assert item gold_001 >= %d' % keep_gold(CURIO)])
         self.assertEqual(gold_floor(CURIO, 'start'), 1000)
         # on foot, by the run key and swimming: the doors, the points, the load and the Strength read and the combat
         # answer before the swim, the run over the walkways; the purse read at the start, before and after his window
@@ -1261,7 +1282,10 @@ class CurioVoteTests(unittest.TestCase):
         self.assertIn('(stage curio', line)
 
     def test_the_belt_not_given_fails_the_vote(self):
-        talks = CURIO_TALKS[:2] + ((CURIO_TALKS[2][0], CURIO_TALKS[2][1], CURIO_TALKS[2][2][:-1]),) + CURIO_TALKS[3:]
+        belt = 'Event: Item added (id: hortatorbelt, count 1, now 1)'
+        self.assertIn(belt, CURIO_TALKS[2][2])
+        talks = CURIO_TALKS[:2] + ((CURIO_TALKS[2][0], CURIO_TALKS[2][1],
+                                    [x for x in CURIO_TALKS[2][2] if x != belt]),) + CURIO_TALKS[3:]
         v, line = judge(self.run_curio(talks=talks))
         self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
         self.assertIn('(stage curio', line)

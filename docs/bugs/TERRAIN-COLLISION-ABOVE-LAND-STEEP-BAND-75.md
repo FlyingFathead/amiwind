@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev11 |
 | Last checked | 23 December 2026 11:00 UTC, in v0.0.76-dev2, a report |
-| Status reason | Fixed in source in v0.0.76 (31a39a10d), 23 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 21 December 2026 at 06:34 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | Vvardenfell exterior, map vf0967, cell -1,9: global y 74416 from x -2850 to -3100 (land 6731 to 6569, converted ground 6931 to 6616), and global -3220 74620 to -3380 74780 (land 6453 to 6290, ground 6606 to 6381); no camera tilt (read from the collision, not a picture) |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker commit, not yet gated | v0.0.76 (31a39a10d) | 2026-12-23 | tests.test_terrain_land_fit (synthetic grounds that fail on the base and pass on the branch) and an offline census of every land region frame laid from the v0.0.76-dev1 build's own terrain inputs | Every terrain tile whose coarse ground stood more than one step off walkable original land now takes original LAND samples, and the build refuses a frame whose ground still does: 244,707 frame tiles off before, none after; at both reported places the ground lies within a step of the land on walkable slopes. Not yet seen in play: it needs a build from the branch and a walk of both places. |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit 31a39a10d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -61,8 +62,19 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 02:03 +0200: seen again in v0.0.75: Seen again on the v0.0.75 release build, map vf1188 (exterior, cell 2,8), in the crater of Dagoth Ur's citadel: between global 22651 69083 12959 and 21913 70220 12582, where the original path grid runs, the built collision lies about 100 ...
 - 2026-12-23: fixed in source: a worker commit, not yet gated, v0.0.76 (31a39a10d); tests.test_terrain_land_fit (synthetic grounds that fail on the base and pass on the branch) and an offline census of every land region frame laid from the v0.0.76-dev1 build's own terrain inputs: Every terrain tile whose coarse ground stood more than one step off walkable original land now takes original LAND samples, and the build refuses a frame whose ground still does: 244,707 frame tiles off before, none after; at both reported ...
 - 2026-12-23 13:00 +0200: seen again in v0.0.76-dev2: Measured against the original land heights at every road point of the automated runs where the ground is the land (1260 points): the converted ground stands a median of 25 units over the original, more the steeper the slope (about 0 on ...
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit 31a39a10d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -70,6 +82,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
+- Possibly related: [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md) (open): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach. Why: the same land fit, the opposite direction: collision above the land in steep bands
 - Possibly related: [WORLD-SLOPE-STUCK-38](WORLD-SLOPE-STUCK-38.md) (open): Player reports being stuck beside Ashlands terrain. Why: Both are slopes the original lets the player walk up that the converted collision does not; this one is measured (the converted ground 46 to 200 units over the land, 48 to 55 degrees where the land is 28 to 39). Whether it is one of the causes of the other is not yet shown.
 
 ## Bugs in the same category
@@ -133,6 +146,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STAIRS-VIVEC-ROOMS-JOINT-36](STAIRS-VIVEC-ROOMS-JOINT-36.md): Six flight steps in three Vivec rooms are blocked where one stair piece meets the next
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
+- [TERRAIN-WALKABLE-BELOW-LAND-76](TERRAIN-WALKABLE-BELOW-LAND-76.md): The converted ground can sink more than a step below the original terrain under mounds, so a walkway placed at the original height starts above the player's reach
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water
@@ -143,6 +157,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 
 Related bugs in other categories:
 
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [CHIM-DOOR-TERRAIN-COARSE-54](CHIM-DOOR-TERRAIN-COARSE-54.md): The 128-unit terrain tiles bridge the dip a door sits in: two Dwemer doors have ground 170 to 190 units above the threshold
 - [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
 

@@ -1,0 +1,63 @@
+#% macro 1
+#% what: A topic learned in a talk is kept by a save and listed again after the load: Arrille's practice your skills, asked from the list after a quicksave and a quickload
+#% title: Known topics after a load
+#% feature: dialogue
+#% register: DIALOGUE-KNOWN-TOPICS-NOT-CHECKED-67
+#% todo: DIALOGUE-COMPLETE-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: in-play
+#% budget: 720
+#% last-pass: unrecorded
+#% end
+# DIALOGUE-KNOWN-TOPICS-NOT-CHECKED-67: the topics a talk teaches are learned, saved, loaded and listed again. Arrille
+# (Morrowind.esm, reference 331473): his answer on little advice names practice your skills, which he answers, so the
+# answer makes it known (aw_dialwin.c show_answer: know() for each named topic the speaker answers, as OpenMW
+# DialogueManager::parseText adds a keyword only for the actor's own topics). It is not one of the topics the game
+# starts with. The known topics are saved with the game (aw_dialwin.c topics_sync, the AWKT part of the save) and read
+# back at the next conversation after a load. After the quickload the topic is asked from the list (dbg autodialogue
+# topic:NAME finds the row in the list or fails with TARGET NOT FOUND).
+# What is assisted: the new game (dbg aw hors), the teleport to Arrille and the walks to him (dbg interact); the save and
+# the load are the console's (mechanics/saves/console_quicksave and console_quickload).
+echo known topics after a load: Arrille teaches practice your skills, kept over a quicksave and a quickload
+call smoke/hors_new_game
+dbg events on dialogue
+dbg tp id "arrille"
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 331473
+waitfor line "speaker: arrille, reference 331473; greeting: INFO entry " timeout 60
+waitfor line "interact: done: dialogue opened" timeout 30
+echo known topics step 1: little advice, whose answer names practice your skills
+dbg autodialogue guided topic:little_advice
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "reference 331473; topic: little advice; answer: INFO entry " timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20
+echo known topics step 2: a quicksave and a quickload
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map tradehouse
+echo known topics step 3: practice your skills asked from the list after the load
+dbg events on dialogue
+dbg interact ref 331473
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:practice_your_skills
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "reference 331473; topic: practice your skills; answer: INFO entry " timeout 10
+dbg screenshot known_topic_after_load
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20
+dbg events off
+assert health > 0

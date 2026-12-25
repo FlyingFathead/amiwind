@@ -1,0 +1,197 @@
+#% macro 1
+#% what: From the waypoint save neloth_vote: Tenyeminwe asked in Dirty Muriel's Cornerclub (stage 30 with no journal notice) and walked with her back to Gals Arethi on the dock, her script setting 70
+#% title: Tenyeminwe to Sadrith's dock
+#% feature: quest-mages
+#% register: none
+#% todo: ESCORT-FOLLOW-QUESTS-IN-PLAY-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file neloth_vote from quests/main/from_gothren_dead_to_neloth_vote
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -876.0 -988.0 109.5 global 148048.0 32912.0 438.0 object "the road's point past the town's first map border"
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local 180.0 300.0 134.0 global 152272.0 29872.0 536.0 object "the road's end before Dirty Muriel's Cornerclub"
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local 211.7 279.7 166.4 global 152398.8 29790.6 665.5 ref 48001 object ex_common_door_01
+#% place: map ri364ab30d00 interior base cell "Sadrith Mora, Dirty Muriel's Cornerclub" local -64.1 -69.1 34.8 ref 377941 object tenyeminwe
+#% place: map ri364ab30d00 interior base cell "Sadrith Mora, Dirty Muriel's Cornerclub" local -78.0 28.4 32.0 ref 270626 object in_c_door_wood_square
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local 183.0 300.1 163.7 global 152284.1 29872.5 654.7 object "the set-down outside the Cornerclub's door"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local 652.0 -644.0 148.8 global 145968.0 34288.0 595.0 object "the escort's second leg's end past both map borders"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -303.8 151.5 51.3 global 142145.0 37470.0 205.0 object "the follow's point on the dock's road"
+#% expect: map vf2332; journal MG_EscortScholar1 = 70; health > 0
+#% budget: 4800
+#% last-pass: unrecorded
+#% end
+# ESCORT-FOLLOW-QUESTS-IN-PLAY-74 (the coordinator's brief of 2026-12-23: the side, guild and Bloodmoon escort and
+# follow rows of config/escort-table.json, played with real travel and walking, no debug shortcut on the way): the
+# Mages Guild's MG_EscortScholar1 (Morrowind.esm, "Escort Tenyeminwe"), the escort row info:74518841203442282:1; played
+# from the main quest's named save neloth_vote (Sadrith Mora's dock beside the shipmaster Gals Arethi, Master Neloth's
+# vote given; the harness loads it first). The quest is not asked of the Guild first: Tenyeminwe's own answers carry no
+# journal condition below 70, so a player who finds her plays the escort the same way; her script runs from stage 10 on
+# and her answer sets 30.
+# THE MASTER'S ROWS (ids and numbers):
+# - Tenyeminwe (reference 377941, in "Sadrith Mora, Dirty Muriel's Cornerclub" at -256.5 -276.2 139.2) greets with DIAL
+#   "Greeting 5" INFO 19464161002082015326 (no condition), whose words name her topic travel together, known since the
+#   main quest's Huleeya: the topic first, read known with dbg savecheck list before it is asked (its entry's key
+#   topic:travel together waited for; a step holds no bar, the steps' separator, and the verdict reads the whole
+#   entry with known=1); DIAL "travel
+#   together": INFO 9107208102074010578 (her local followNow 1: the Choice again while she follows), INFO
+#   1651129701143646435 (no condition: the Choice); its first, INFO 74518841203442282 (Choice 1): AiFollow Player 0
+#   142145 37470 205 and Journal MG_EscortScholar1 30, no Goodbye; the second, INFO 25012416194811829 (Choice 2):
+#   AiWander, she stays;
+# - the journal's rows: 0 (its name), 10, 50, 70, 80 and 100 (finished): none for 30. JOURNAL-NO-ROW-NOTICE-76: as
+#   the original does (OpenMW's OpJournal), the engine sets the index alone, with no journal notice and no dated entry;
+#   the verdict reads "Event: Journal index set" for it and fails the stage on a notice line;
+# - her script tenyeminweFollow, while MG_EscortScholar1 is 10 to 69 and her follow runs (GetCurrentAIPackage 3): at
+#   the follow's end (GetAIPackageDone, near its point 142145 37470 205 on the dock's road) or, every two seconds,
+#   within 600 of Gals Arethi (GetDistance, reference 262172 at 142120.3 39365.6 278.5): AiWander 256, Journal
+#   MG_EscortScholar1 70, Say, SetHello 30; no ForceGreeting (no window opens);
+# - the Cornerclub's door in, 48001 (ex_common_door_01, cell 18,3 at 152398.8 29790.6 665.5, the open world's map
+#   vf2380), puts the player at -256.0 -32.0 211.0 of the room; its door out, 270626 (in_c_door_wood_square at -312.0
+#   113.4 128.0), at 152284.1 29872.5 654.7 of the cell.
+# THE ROAD: from the dock east over the town by the points tools/walk_route.py planned on the v0.0.76-dev2 world with
+# --levels and --descend 300 (25 points, 15782 units, over the open world's maps vf2332, vf2384 and vf2380, no
+# descent), run by the run key (no follower yet), to the Cornerclub's door; back with her at the walking pace by the
+# same points the other way, over both map borders, to Gals Arethi. Every point and the leg's end walked with her up,
+# and a door or a map border takes her along only within 800 of the original's units.
+# The stages: start (seg_from_neloth_vote: the save's place, its journals, the gold read, the automatic healing set;
+# MG_EscortScholar1 not begun); scholarroad (two legs: the road to the Cornerclub, its door used); tenyeminwe (her
+# greeting, the topic read known, travel together and its first answer: 30 set alone with no notice, goodbye, her
+# follow read, package 3); escort (two legs: the Cornerclub's door out with her, her read after it; back over both map
+# borders to the town's west, judged at its end: her health, distance and package read); docks (her read before the
+# walk, then the walk with her to Gals Arethi, where her script sets 70, at her follow's end or near him); scholarkept
+# (the journal over a quicksave and its load). NOT CHECKED in play: the run over the town's root bridges, Tenyeminwe
+# keeping the walking pace through the door and over the map borders, her follow's end at its point, her script's run
+# on the dock. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_neloth_vote
+dbg logtofile side-scholar-start
+dbg hud on
+dbg screenshot start
+assert journal MG_EscortScholar1 = 0
+echo ladder scholarroad: leg 1 of 2, from Sadrith Mora's dock east over the town and its two map borders to the road's end before Dirty Muriel's Cornerclub, cell 18,3
+dbg logtofile side-scholar-road-leg1
+call quests/main/seg_road_point 141648 39472 237
+call quests/main/seg_road_point 141616 39440 229
+call quests/main/seg_road_point 141584 39344 216
+call quests/main/seg_road_point 141616 39088 165
+call quests/main/seg_road_point 141808 38736 194
+call quests/main/seg_road_point 141904 38320 217
+call quests/main/seg_road_point 141936 37776 210
+call quests/main/seg_road_point 142224 37392 160
+call quests/main/seg_road_point 143600 35312 570
+call quests/main/seg_road_point 144016 35056 721
+call quests/main/seg_road_point 145040 34320 710
+call quests/main/seg_road_point 145968 34288 595
+call quests/main/seg_road_point 146864 34224 637
+call quests/main/seg_road_point 148048 32912 438
+call quests/main/seg_road_point 148144 32816 458
+call quests/main/seg_road_point 148208 32688 462
+call quests/main/seg_road_point 148336 32464 506
+call quests/main/seg_road_point 148400 32336 523
+call quests/main/seg_road_point 148432 32304 532
+call quests/main/seg_road_point 148624 32272 558
+call quests/main/seg_road_point 149424 31984 568
+call quests/main/seg_road_point 151280 31056 602
+call quests/main/seg_road_point 151568 30768 548
+call quests/main/seg_road_point 152272 29872 536
+dbg pos
+dbg screenshot road-leg1
+assert map vf2380
+assert health > 0
+call quests/main/seg_walked_door_leg scholarroad 2 2 48001 ri364ab30d00 "the door of Dirty Muriel's Cornerclub used, reference 48001" side-scholar-road-leg2
+echo ladder tenyeminwe: Tenyeminwe asked to travel together, the topic read known first, the first answer chosen: stage 30 set alone with no journal notice, and she follows the player
+dbg logtofile side-scholar-talk
+waitfor alive tenyeminwe timeout 30
+assert map ri364ab30d00
+assert journal MG_EscortScholar1 = 0
+dbg pos
+dbg interact ref 377941 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot tenyeminwe-talk
+dbg savecheck list scholar-topic globals
+waitfor line "topic:travel together" timeout 60
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal MG_EscortScholar1 = 30 timeout 10
+dbg screenshot stage-30-no-notice
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+tenyeminwe->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 3" timeout 5
+dbg screenshot tenyeminwe-follows
+assert health > 0
+call quests/main/seg_walked_door_leg escort 1 2 270626 vf2380 "with Tenyeminwe out of Dirty Muriel's Cornerclub by its door, reference 270626" side-scholar-escort-leg1
+sleep 4
+call quests/side/seg_follower_read tenyeminwe
+echo ladder escort: leg 2 of 2, with Tenyeminwe back west over the town's two map borders to cell 17,4
+dbg logtofile side-scholar-escort-leg2
+call quests/side/seg_follower_road_point 151568 30768 548 tenyeminwe
+call quests/side/seg_follower_road_point 151280 31056 602 tenyeminwe
+call quests/side/seg_follower_road_point 149424 31984 568 tenyeminwe
+call quests/side/seg_follower_road_point 148624 32272 558 tenyeminwe
+call quests/side/seg_follower_road_point 148432 32304 532 tenyeminwe
+call quests/side/seg_follower_road_point 148400 32336 523 tenyeminwe
+call quests/side/seg_follower_road_point 148336 32464 506 tenyeminwe
+call quests/side/seg_follower_road_point 148208 32688 462 tenyeminwe
+call quests/side/seg_follower_road_point 148144 32816 458 tenyeminwe
+call quests/side/seg_follower_road_point 148048 32912 438 tenyeminwe
+call quests/side/seg_follower_road_point 146864 34224 637 tenyeminwe
+call quests/side/seg_follower_road_point 145968 34288 595 tenyeminwe
+sleep 6
+assert map vf2332
+call quests/side/seg_follower_read tenyeminwe
+dbg pos
+dbg screenshot escort-leg2
+assert health > 0
+echo ladder docks: with Tenyeminwe on west by the dock's road to the shipmaster Gals Arethi, her script there sets 70
+dbg logtofile side-scholar-docks
+assert map vf2332
+call quests/side/seg_follower_read tenyeminwe
+call quests/side/seg_follower_road_point 145040 34320 710 tenyeminwe
+call quests/side/seg_follower_road_point 144016 35056 721 tenyeminwe
+call quests/side/seg_follower_road_point 143600 35312 570 tenyeminwe
+call quests/side/seg_follower_road_point 142224 37392 160 tenyeminwe
+call quests/side/seg_follower_road_point 141936 37776 210 tenyeminwe
+call quests/side/seg_follower_road_point 141904 38320 217 tenyeminwe
+call quests/side/seg_follower_road_point 141808 38736 194 tenyeminwe
+call quests/side/seg_follower_road_point 141616 39088 165 tenyeminwe
+call quests/side/seg_follower_road_point 141584 39344 216 tenyeminwe
+call quests/side/seg_follower_road_point 141616 39440 229 tenyeminwe
+call quests/side/seg_follower_road_point 141648 39472 237 tenyeminwe
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 262172 walk path
+waitfor line "goto: done" timeout 900
+end
+waitfor journal MG_EscortScholar1 = 70 timeout 300
+dbg pos
+dbg screenshot docks
+assert map vf2332
+assert health > 0
+echo ladder scholarkept: the journal over a quicksave and its load on the dock
+dbg logtofile side-scholar-kept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2332
+assert journal MG_EscortScholar1 = 70
+assert journal B7_NelothHort = 50
+dbg quest MG_EscortScholar1
+waitfor line "stage 70 now, active" timeout 10
+assert health > 0
+call quests/main/seg_end

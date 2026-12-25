@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.76 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -199,6 +199,8 @@ The rules the aggro mode runs, with the game settings read from your master file
   A rating under 100 counts as 0. The actor runs when its rating beats the rating of its best action. Hand to hand
   rates 0. A melee weapon rates armour rating x fAIMeleeArmorMult + the weapon's best maximum damage x skill / 100
   x fAIMeleeWeaponMult. The original settings (7, 0.3) mean that only actors with a very high Flee ever run.
+  The Flee weighed is the actor's own as it is now (since v0.0.76): a script's SetFlee or ModFlee counts from the
+  fight's start, and at once when it runs during the fight.
   A fleeing actor runs for one second, then stands and watches. It runs again whenever you come within its reach.
   It decides again after three seconds (ActionFlee).
 - The Flee rule is the switch `dbg combat flee on/off`. It is on by default since v0.0.66, as the original plays it
@@ -278,7 +280,20 @@ your own master file when the image is built.
   fDamageStrengthMult x 0.1. Every swing in reach wears the weapon by
   fWeaponDamageMult x damage (at least 1, a miss 1); at 0 it breaks and the
   fighter continues with fists. Reference: `npc.cpp` Npc::hit, `combat.cpp`
-  adjustWeaponDamage and reduceWeaponCondition.
+  adjustWeaponDamage and reduceWeaponCondition. A person's weapon and shield
+  start a fight at the condition its sheet holds (the record's full health;
+  from v0.0.54 to v0.0.76 the sheet's condition was not read, so they never
+  wore). A thrown weapon has no condition: its shots never wear it and its
+  damage never falls (OpenMW `store.cpp`: the thrown type has no health). Since
+  v0.0.76 a person's or creature's weapon that breaks leaves its hand at once,
+  with no put-away, and it fights with its fists (a creature with its own
+  attacks) until its next think, when it takes up its best weapon left; the
+  broken one rates 0 for the rest of the fight (`weaponpriority.cpp`
+  rateWeapon: an item at 0 health), another of the same kind it carries is
+  whole. A shield that breaks on a block leaves its arm and it blocks no more
+  (`combat.cpp` blockMeleeAttack). The condition lost is not kept on the
+  record after the fight yet. `dbg combat` counts the weapons and shields broken
+  ("Broken in a fight").
 - Attack type: your movement when the swing starts picks it (forward or back:
   thrust; sideways: slash; standing or diagonal: chop), or the weapon's best
   attack (highest minimum + maximum), the original "Always use best attack"
@@ -679,8 +694,19 @@ original (OpenMW 0.51 `combat.cpp` `resistNormalWeapon` and `isNormalWeapon`):
   the original, since v0.0.74-dev2) and the player is shown the
   game's own message box, the setting `sMagicTargetResistsWeapons` ("Your weapon has no effect." in the original
   data), also on a miss, as OpenMW does.
-- The same rule applies to the player when an NPC strikes with a weapon (an NPC's weapon counts as ordinary: the NPC
-  sheets carry no weapon flags yet).
+- The same rule applies to the player and to any actor when a person or creature strikes with a weapon. Since
+  v0.0.76 its weapon is judged by its own flags and enchantment, as the player's is: a silver, magical or enchanted
+  weapon meets no resistance (before v0.0.76 every weapon of an NPC or creature counted as ordinary). The flags come
+  from the item catalogue (the actor table's rows carry none), read only for a target that resists or is weak to
+  ordinary weapons and kept for the last 32 weapons looked up; without the catalogue the enchantment alone decides.
+- A shot is resisted only when the bow or crossbow and the round are both ordinary (OpenMW `combat.cpp`
+  projectileHit), and a thrown weapon by itself. Since v0.0.76 that holds for the player too: a silver arrow or an
+  enchanted one from a plain bow hurts a ghost, and a plain arrow from a magical bow too; before, the player's shot was
+  judged by his bow alone, and an actor's shot always counted as ordinary.
+- A fighter weighs its weapons by its enemy's resistance now (`weaponpriority.cpp` rateWeapon): an ordinary weapon or
+  round against a target immune to them rates 0, so an archer with only plain arrows against a ghost puts its bow
+  away and takes up another weapon or its fists. Before v0.0.76 it weighed them by the resistance the last blow on its
+  enemy had met. `dbg combat` counts the weapons looked up ("Ordinary weapons").
 
 The resistance comes from the target's active effects (cast spells, worn items: the script host's effect list) and,
 since v0.0.62, from the spells of its own list that act always: abilities, blights, diseases and curses (OpenMW 0.51
@@ -1165,7 +1191,8 @@ loses says so. Added in v0.0.73 and checked by the engine's own tests; not yet s
   count box (Enter, N typed, Enter; a line says the box's number before the OK), and `dispose` ends with the body's
   Dispose of Corpse key (X) in place of Esc: what is left on the body is taken as Take All takes it and the body goes,
   ending `looted and its body disposed of`, or `its body must stay` for a body the game keeps
-  ([the container strip](INVENTORY.md#the-container-strip)).
+  ([the container strip](INVENTORY.md#the-container-strip)). The body is searched as the player searches it (**The
+  body's search** below).
 - `dbg fightallhostiles [once / on] [RADIUS] [LIMIT]` fights every actor that is in combat with the player by the
   combat layer's own state (alive, its target the player, not passive), nearest first, within RADIUS map units (2048
   by default, 64 to 16384). `once` (the default) ends when none is left or after LIMIT seconds (300 by default);
@@ -1190,7 +1217,29 @@ switches autoheal off.
 **The player's controls.** The controller presses and releases the commands the keys are bound to: forward, back,
 the two strafes, attack, Block, the Hands key (the weapon stance), the magic stance and the use key. The weapon stance
 is reached through the stance function below and confirmed (the hands up and ready, the magic down) before any
-strike. Every frame the aim point is worked out again from where the target stands at that moment, by the one aim
+strike.
+
+**The weapon it readies (v0.0.76).** With a weapon in the right hand the fight readies that one. With nothing in the
+right hand it rates the melee weapons the player carries as the original rates an actor's weapons for a fight
+(OpenMW's `weaponpriority.cpp` rateWeapon, through the combat layer's own port of it, `AW_CombatRateWeapon`): the
+weapon's mean damage, the condition of the copy an equip would take, the player's hit chance with its skill (his
+skill, Agility, Luck and fatigue), his Strength and the weapon's speed, against no enemy in particular. A weapon with
+no skill in it or broken rates nothing, and a bow, crossbow, thrown weapon or ammunition is left out: the fight
+strikes in melee reach. The best one is equipped with the inventory window's own equip (its script and sound around
+it), then the Hands key readies it. One line says the choice before the hands move:
+
+```
+dbg fightallhostiles: weapon: nothing in the right hand; Dagger (chargen dagger), the best of 2 weapons carried by the original's rating (4.8, Short Blade 30; the next spiked club at 1.6): equipped from the inventory, then readied
+```
+
+With no weapon carried, or none that rates above nothing, it fights with the fists (hand to hand, as the original
+does) and the line says so. If the equip is refused (the inventory's rules, or the item's script takes the equipping or
+takes the weapon off again), the line before the result says why and the run ends at once as `its best carried weapon
+could not be equipped`, with the place. Up to v0.0.76-dev4 the weapon stance with nothing in hand was the fists
+whatever was carried: on the opening's road (Ascadian Isles, cell -1,-6) a player carrying the character creation's
+dagger fought a rat bare-handed, dealt no health in 25 swings and died after 63.5 seconds.
+
+Every frame the aim point is worked out again from where the target stands at that moment, by the one aim
 rule every automated aim uses (`dbg interact`, `dbg aim actor` and `dbg aim follow`, and through it the stats gym's
 ring; `engine/aga/src/aw_aimpoint.h`): a person at three quarters of its drawn height above its feet, a creature at
 the middle of its drawn body. A person's drawn height is 33.25 units (the original's 133) times its race and sex's
@@ -1276,6 +1325,20 @@ not close in sidesteps, left and right in turn; after 10 seconds without getting
 reached. A fleeing target is followed for up to 15 seconds without getting nearer. A readied bow or thrown weapon ends
 the run (the controller plays melee only).
 
+**The body's search.** npcattack after its kill and npcloot search a lying body as the player does. The view is turned
+and tilted onto the middle of the box the use key meets the body in (its drawn frame, lowered to its lying height), the
+player walks in until the use key's own focus (the one the "Search" hint shows) holds the body, and the use key is
+pressed only then, with the view settled on it. Nothing moves the body or the player to it, and nothing picks it for the
+use key. The use key reaches a person or creature 72 units from the eye, so a body is often searched from where the
+player stands. A walk that gets no nearer for two seconds (someone in the straight line, such as a companion, or a
+counter's corner) walks round with the view held on the body: first away from what stands in the way, the other way when
+that way gets no further, three turns at most. Standing over the body with the focus on something else (an item lying
+on it) waits two seconds, then walks round the same way. Up to v0.0.76-dev4 the walk held forward until the eye was 41
+units from the body, so a body in the use key's reach that the player could not walk nearer to (the companion in the
+line) was walked into until the limit, and after four seconds near a body the use key was pressed whatever the focus
+held. While the combat readout is on (`aw_combat_readout`), a trace line a second says the step, what the focus holds
+and how far the view is off. Checked by the engine's own tests; not yet seen in a running game.
+
 **What it prints.** A line when it starts (the target, its reference, the distance and the limit), one when the target
 dies, one when the body opens (the items on it), and the result:
 
@@ -1286,11 +1349,12 @@ dbg npcattack: at map ..., Exterior, cell -2,-9 (Bitter Coast Region), local ...
 
 A run that does not succeed says `FAILED` and why: not found here, not dead (npcloot), not reached, fled, player died,
 stopped at the limit, stopped (off), the place changed, the game never got the keys (the console or a window stayed
-open for a minute), its body did not open (three tries with the use key), an item is not on the body, its body must
-stay (npcloot's dispose refused), gone from the place, a ranged weapon readied, the attack button gave no swing (three presses over two seconds without the hands
+open for a minute), its body was not reached, the use key's focus never came onto its body, its body did not open
+(three tries with the use key, or the use key found something else: a dialogue, another's strip, another window), an
+item is not on the body, its body must stay (npcloot's dispose refused), gone from the place, a ranged weapon readied, the attack button gave no swing (three presses over two seconds without the hands
 going into the punch; a line before it says what held the button back: fighting switched off by the story or a
 script, or the inspect HUD), the weapon stance did not come (the stance function's line says
-why), or the crosshair never came onto it. While the player is knocked down or paralysed the fight holds nothing and
+why), its best carried weapon could not be equipped (the line before it says why), or the crosshair never came onto it. While the player is knocked down or paralysed the fight holds nothing and
 waits for him to get up (the trace says `knocked down (waiting to get up)`), and its count of presses without a swing
 starts again from nothing; up to v0.0.75-dev2 it pressed on while he lay down and gave the target up after two
 seconds as "the attack button gave no swing", three times in a row in a fight with three foes who knocked him down
@@ -1300,6 +1364,19 @@ dealt and taken), added up across its encounters, and the heals are the ones aut
 word is the run mode: `normal play`, or `assisted:` with each aid that was on (vanish, god mode, notarget, noclip).
 fightallhostiles writes one such line per enemy (`dbg fightallhostiles: enemy 2: OK: ...`) and a summary line with
 the enemies, kills and failures.
+
+Every failure of the body's search, and a limit reached during it, writes a line before the result that starts with
+the body's name and reference and says why, then where, in the same words as the walk's own place lines (`dbg goto`
+and `dbg events`): the map, Interior or Exterior, the cell (and region outdoors), the local position (and the global
+one outdoors) and the facing; then the aim point (the middle of the body's use box), its distance from the eye and
+along the floor, the use key's reach, and the walk round in the same words as the fight's blocked line (its last way,
+its turns, its seconds). What stood in the way and what the focus held are named by entity, reference and record id,
+marked when it is the player's companion or one who follows him, or named as the world (a wall, a counter, a post)
+with the point it was met at. At a limit the line says what the step was doing; what the focus held is in the trace line of each second before it, and what stood in the way in the walk round's line:
+
+```
+dbg npcloot: Ethys Savil (reference 217853): no aim on the body: in the use key's reach the walk round used its tries and the use key's focus stayed on another person or creature: ...; the player at map vqi005, Interior, cell "Vivec, Black Shalk Cornerclub", local ..., facing ...; the aim point (the middle of the body's use box) ..., 58 units from the eye (54 flat), the use key's reach 72; the walk round it went left last, turned back 3 times, ... s of play
+```
 
 Autoheal writes each heal with the health before it, the line, the potion or spell, the count carried before and
 after, the effect's magnitude and seconds, and the health after; a cast names its cost and the magicka before and
@@ -1343,7 +1420,8 @@ swing or lower, gives each press half a second to show, and confirms the stance 
 knocked down, magic in werewolf form, the hands still moving).
 
 - `dbg ready weapon` draws the equipped weapon; with none equipped it raises the fists and says so. A weapon that
-  `dbg ready fists` took off goes back on first.
+  `dbg ready fists` took off goes back on first, and so does the weapon a fight chose (above); an equip that is
+  refused fails the request at once with its reason.
 - `dbg ready fists` raises the empty hands even with a weapon equipped: the weapon is taken off first (and remembered
   for `dbg ready weapon`).
 - `dbg ready magic` readies the selected spell or enchanted item; with nothing selected the stance still comes up and

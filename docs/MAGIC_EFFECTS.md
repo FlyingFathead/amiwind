@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.76 (23 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -324,8 +324,11 @@ person and creature on the water too, with its own magnitude (an ability include
 [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md#water-walking)); since v0.0.72 Swift Swim raises his swim speed by
 its magnitude in percent, and a Paralyze holds him: while its magnitude is above 0 (never in god mode) he does not walk,
 swim, jump or fly (levitating, he falls), attack, cast, use a scroll from the inventory or activate anything, as in the
-original. Not yet: his view still turns, a paralysed swimmer does not float up, and another person or creature under a
-Paralyze still moves and fights; only its blows' rules change (`MAGIC-PARALYZE-DOES-NOT-HOLD-72`).
+original. Every other person or creature under a Paralyze is held where it stands too: in a fight since v0.0.74 (no
+swing, cast or step; `MAGIC-PARALYZE-DOES-NOT-HOLD-72`), and out of one since v0.0.76: no step of its wander, travel,
+follow or escort and its standing pose held, until the effect ends; then it goes on from where it stood
+(`ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76`). Not yet: his view still turns, a paralysed swimmer does not float up, and
+out of a fight only a Paralyze that landed on the actor holds it, not an always-active spell's.
 Since v0.0.72 a Shield effect softens the blows that land on its bearer, the player and every other person or creature:
 its magnitude is added to the armour rating a blow is lowered by, read at each blow (before, only the inventory window
 added it; `COMBAT-SHIELD-EFFECT-NO-ARMOR-61`), and a fighter's own Shield counts in the weapon rating it weighs against
@@ -477,6 +480,13 @@ pay, whose chance (twice the weakest school's skill, less the cost, plus a fifth
 at least fAutoPCSpellChance, and whose named attribute or skill is at least iAutoSpellAttSkillMin (OpenMW 0.51
 autocalcspell.cpp). They are chosen from the character as character creation builds it, so they change with the
 race, class and birthsign there and never later. `dbg cast start` lists them.
+
+Which effect names a skill or an attribute, and which has no magnitude or no duration, comes from the effects' fixed
+list, as in the original: the effect records carry none of these marks (OpenMW 0.51 loadmgef.cpp, its fixed flags).
+Since v0.0.76 the rule reads them there, and from the character's base skills and attributes (an active Fortify does
+not count). Before, no starting spell was ever refused for its attribute or skill: a Breton mage, healer or
+spellsword also started with Feet of Notorgo (Fortify Speed), which the original refuses under a base Speed of 70.
+A Breton mage of the Mage sign starts with 9 of them.
 
 | Command | What it does |
 |---|---|
@@ -763,10 +773,14 @@ How it lands:
 - It never lands on its caster, and never again on the one already struck.
 - Someone in the reach of several effects gets them together, as one landing.
 - A bolt bursts where it lands, as before.
+- An enchanted arrow, bolt or thrown weapon that strikes a wall, the ground or an object, and no one, casts its
+  enchantment where it stopped: its area effects land on everyone within their area of that point but the one who
+  shot it, and the player's own round counts toward his Enchant skill, as a hit does.
 
-Before v0.0.76, such effects landed on the one struck alone. That covered a dozen weapons and rounds, the Tribunal
-artifacts among them, and over forty Touch spells, traps and mines. Not yet covered: a Touch on a door or a
-container, and a round that strikes a wall. `dbg cast spell list` counts the bursts and the others they reached.
+Before v0.0.76, such effects landed on the one struck alone, and a round that met no one cast nothing. That covered a
+dozen weapons and rounds, the Tribunal artifacts among them, and over forty Touch spells, traps and mines. Not yet
+covered: a Touch on a door, a container or another object. `dbg cast spell list` counts the bursts and the others
+they reached.
 
 ### Vampirism (v0.0.76)
 
@@ -864,7 +878,7 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 42 | Sanctuary (`Sanctuary`) | Illusion, 1 | a resistance (aw_cast_rules.c `AW_CastResistEffects`); aw_combat.c `hit_effects` | creaturestats.cpp `getEvasion`; statsextensions.cpp `installOpcodes` | spell 7, power 1, used 6, ability 2 | none | no | partial: 1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Baleful Glower (baleful glower), batch spells-self-9 try 49 in v0.0.74-dev6 (2026-12-15): up by 1-8 expected while it ran |
 | 43 | Night Eye (`NightEye`) | Illusion, 0.2 | aw_cast.c `AW_CastFrame` | spelleffects.cpp `removeMagicEffect`; spellpriority.cpp `rateEffect`; statsextensions.cpp `execute`; 1 more | spell 2, scroll 1, used 1, constant 4, potion 6, ingredient 12, ability 1 | test_magic_parity.py | no | partial: the console's GetPCVisionBonus, SetPCVisionBonus and ModPCVisionBonus are not carried out (no game script calls them) |
 | 44 | Charm (`Charm`) | Illusion, 5 | aw_mwhost.c `disposition_charm` | dialoguemanagerimp.cpp `goodbyeSelected`; mechanicsmanagerimp.cpp `getDerivedDisposition`; spelleffects.cpp `applyActorMagicEffect`; 1 more | spell 2, power 1, scroll 2, used 2 | aga_dial_rules_test.c, test_magic_parity.py | no | in the engine, not checked in play |
-| 45 | Paralyze (`Paralyze`) | Illusion, 40 | aw_cast.c `inventory_cast`; aw_combat.c `AW_CombatPlayerParalyzed`, `fight_warm`, `hit_effects`, `paralysis_holds`; aw_move.c `paralyzed`; aw_mwhost.c `AW_MwscriptLandFrom` | character.cpp `update`; creaturestats.cpp `isParalyzed`; spelleffects.cpp `applyActorMagicEffect`; 4 more | spell 10, power 1, scroll 5, used 5, strike 16, potion 5, ingredient 12, disease 1 | aga_combat_test.c, aga_interact_test.c, aga_jump_test.c, test_combat_thinkcap.py, test_magic_parity.py | no | partial: another person or creature under it still moves, turns and fights, a paralysed swimmer does not float up and the player's view still turns (MAGIC-PARALYZE-DOES-NOT-HOLD-72); the player's movement, attack, casting and use are held; 4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Hunter's Venom (BM_paralyze_hirc), batch spells-partner-5 try 6 in v0.0.74-dev6 (2026-12-16): a paralysed partner swung: it should be held (OpenMW apps/openmw/mwmechanics/aicombat.cpp:146, creaturestats.cpp:207-214) |
+| 45 | Paralyze (`Paralyze`) | Illusion, 40 | aw_ambient.c `paralysis_holds`; aw_cast.c `inventory_cast`; aw_combat.c `AW_CombatPlayerParalyzed`, `fight_warm`, `hit_effects`, `paralysis_holds`; aw_move.c `paralyzed`; aw_mwhost.c `AW_MwscriptLandFrom` | character.cpp `update`; creaturestats.cpp `isParalyzed`; spelleffects.cpp `applyActorMagicEffect`; 4 more | spell 10, power 1, scroll 5, used 5, strike 16, potion 5, ingredient 12, disease 1 | aga_combat_test.c, aga_interact_test.c, aga_jump_test.c, test_ambient_paralysis.py, test_combat_thinkcap.py, test_magic_parity.py | no | partial: a paralysed swimmer does not float up, the player's view still turns, and out of a fight a person or creature is held only by a Paralyze that landed on it, not by an always-active spell's; the player's movement, attack, casting and use are held, and a person or creature is held in a fight (MAGIC-PARALYZE-DOES-NOT-HOLD-72) and, since v0.0.76, out of one (ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76); 4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Hunter's Venom (BM_paralyze_hirc), batch spells-partner-5 try 6 in v0.0.74-dev6 (2026-12-16): a paralysed partner swung: it should be held (OpenMW apps/openmw/mwmechanics/aicombat.cpp:146, creaturestats.cpp:207-214) |
 | 46 | Silence (`Silence`) | Illusion, 40 | aw_cast.c `AW_CastChanceNow`; aw_combat.c `choose_spell` | spellpriority.cpp `rateEffect`; spellutil.cpp `getSpellSuccessChance`; statsextensions.cpp `installOpcodes` | spell 3, scroll 1, used 5, strike 1, potion 5 | none | no | in the engine, not checked in play |
 | 47 | Blind (`Blind`) | Illusion, 1 | aw_combat.c `hit_effects`; aw_mwhost.c `combat_noticed`, `crime_witness` | combat.cpp `getHitChance`; mechanicsmanagerimp.cpp `awarenessCheck`; spellpriority.cpp `rateEffect`; 2 more | spell 6, scroll 2, used 7, strike 8, constant 2, ingredient 2 | none | no | partial: 1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Blind (blindself), batch spells-self-8 try 35 in v0.0.74-dev6 (2026-12-15): up by 10 expected while it ran |
 | 48 | Sound (`Sound`) | Illusion, 3 | aw_cast.c `AW_CastChanceNow`; aw_combat.c `choose_spell` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; spelleffects.cpp `restoreMagicSound`; 3 more | spell 7, used 1, strike 1 | none | no | in the engine, not checked in play |

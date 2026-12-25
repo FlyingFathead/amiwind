@@ -20,6 +20,8 @@
 | Severity | medium: On entering the final chamber the player does not see the giant at its centre, nor the bridge below, until close by; raising the indoor fog distance in the options shows more, at a frame cost not yet measured. |
 | Family | Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`) |
 | Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
+| Fix commit | `aed9950d5` |
+| Planning item | `CHAMBER-FOG-HIDES-AKULAKHAN-72` |
 | Playtest version | v0.0.72-dev6 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -176,6 +176,73 @@ LEGACY_SOURCES = {
         ('f24152746e0a101aa8821cc1b336c3aefe4f56b6dba9309feb5c4ca78d6ba01b',),
     ('creature-model', '9eb82f7a721ff22f41b0a9fb92938fe57b0978f295383ba2bd462b39b864bff6'):
         ('6c180be74ecc84f0fe550afcdd877e2c2dae864fc910169f8bee02af82d111b8',),
+    # The v0.0.76-dev3 line (RESIDENT-BAKE-VIVEC-COST-59): npc_seams.simplify_body keeps each body reduction for the
+    # rest of the process, as the NPC bake's rounds made the same reductions again and again, and that is the only
+    # change in the reaches below. Of tools/npc_seams.py (build_cache.SourceIndex.unit_hashes, stage top format):
+    # simplify_body 71f1c4ae -> fa0b9e71, the import-time code 3b5ed126 -> 0bac2131 (the hashlib and os imports and the
+    # constants REDUCTIONS_KEPT, _REDUCED and _SETTING_PREFIX), and three new units, _REDUCED 334a11fa, _own_reducer
+    # a3578065 and reduction_key 78c84a13 (tests/test_npc_seams.py pins this text); every other unit each reach covers
+    # is the same on 39af4b348 (v0.0.76-dev3) and here (pass_cache.covered_lines of each reach in both trees differ by
+    # those three units only). A kept reduction is mold_shell.quadric_simplify's own output for the same points, faces,
+    # quota, locked vertices, module constants and AMIWIND_* settings, handed out as a copy and only while mold_shell's
+    # own reducer runs. Compared unit by unit with the same inputs and the v0.0.76-dev2 build's settings, 39af4b348
+    # against this line, every file and record was byte for byte the same (the counts beside each row; the table, unit
+    # by unit with a SHA-256 over its outputs, is the message of the commit that added these rows: git log -S <a key
+    # below> tools/unit_store.py). Each row's older keys are 39af4b348's own key and the older key forms it looks its
+    # units up under (pass_cache.previous_digests there, the v0.0.76-dev2 build's keys among them), so this line finds
+    # every unit 39af4b348 finds.
+    # creature-model: 9 units compared (three guars, the whole cliff racer, two bipedal creatures, a corpse and two
+    #   more), 9 byte for byte the same, 0 different; no unit calls simplify_body
+    ('creature-model', '94989108828f0a22b7561947c36408806f627f6177146c69704245506a36c439'):
+        ('3cee1882f0cfb684d048297cd64a2c0adef51921ef138a98bbb516459b9c14fe',
+         '5ee18c2e0cb7f489688f6b729bca2312bd5074084b5670a7af9173aaa44c1509',
+         'e015e720e46b6dfe2d344c71c684bd9495627f6e60a5a6ddabf5e17a4b8ee88d',
+         'bbd6d809abeabacd530672f454be84cec0869069675815b5a2e2ac6ebaa23a03',
+         '6fd2732ca29b2c494cb4d5530f87217c5f804e1e71b2fd817b857a2431a3d60d'),
+    # npc-appearance: 12 units compared (one takes the dev1 body rules), 12 byte for byte the same, 0 different
+    #   (reached: dev1 rules 1, seam fallback 6, previous head reducer 2)
+    ('npc-appearance', 'd50e7d948957f8f61da404e6c0ef5dc7df7ac7ccf0c10f18e9665df5e08cf2c8'):
+        ('0373c0f6c19a679a0b585bc67396f9546e3010d470eb90ff76b481bc2c08d88d',
+         '0c7aa8108c4b54fbbc921d220ac6e2f04914f0f1ab90e2c5ef6900b405dc94ea',
+         '03291373eb87c1a19f2e8d9e68bf134adffe4c8d6da4c63c1c3cf87562e66624',
+         'f16201a9337e8348ac87cae596f2bec404f2b8f4be7e37cc0cd9f81473ff63e9',
+         '78d37de85fbe5f25a2fbab30f31f5fb382c2069d61d9d1ae98580455602aa68e'),
+    # npc-scene-actor: 10 units compared (the scene's two actors among them; no unit of the v0.0.76-dev2 build takes the
+    #   dev1 body rules in this cache), 10 byte for byte the same, 0 different (reached: seam fallback 9, previous head
+    #   reducer 1)
+    ('npc-scene-actor', '6d6782a69429e659ab33ec2630d751559197394a8ea3481759f65baba627988e'):
+        ('f270af47400cf1f200890f8991435b1c5a7ace25b108ebbceadaa8ff1cbf5856',
+         '66596129a3635b1e233277cbd689ba4bee460bd7f10480b73cd19acb7648a445',
+         'aca7236471bc545900abb1aa180a1af1a569c45e446b2f78aa76e75def6a6c16',
+         '535e59fc24375c920849d338b2495f9f6262a60e56c1bdf809281b855da52190',
+         'd62acd31efc7b37c2ba54f3b9a33fbce73fcd0e1590689f1240961bb6c842407'),
+    # resident-bake: 54 units compared (every resident of the Vivec and Balmora towns; the fallbacks counted in their
+    #   bake logs), 54 byte for byte the same, 0 different (reached: dev1 rules 9, seam fallback 31, plain shares 5,
+    #   previous head reducer 10)
+    ('resident-bake', 'b9dfc21985b72ba40303e77e463a6c1036b3c97c3911bdf479dfce2d55e3b558'):
+        ('20e0249463c764ba258c33a0e209f09cc31dd0763e98da5ab73acae72ecb1927',
+         'd88277a2127ea4658bae2dc05f2e0a8a7f33f8925573d73c22788f7c3ca80881',
+         '699c4bd697405b013d4b0cf6f47fc9471a0f45bf85d64fe9bdc21c8fc1d8c1d5',
+         'bd0d3e0d8869fc65e111dda284578e91cde37a8c0aa355a754413d0dff90e4f3',
+         'f03dbaa9f39c08d1937ac73afde15c9f457c834baed0ef34b6c32dd1416e1e43',
+         'b31fe106d276657ac8a6e5ba924b4861c832d43246bbf5168bda068fc67050d3',
+         '89f543042a35820b59748206e0c2c71bfe4c32faa3ae6a76e3014757b1652538'),
+    # arena-fighter: 10 units compared (the four Arena fighters among them; no unit of the v0.0.76-dev2 build takes the
+    #   dev1 body rules in this cache), 10 byte for byte the same, 0 different (reached: seam fallback 7)
+    ('arena-fighter', 'c8ca8abc04e939243ed3e4762ec32ef3f69fc8bfa1abb9444599ce74de32cf79'):
+        ('22818b6ca8fdf64a23226118d31d33bdd24f82c6c61813a38dcdcfe41aa106f3',
+         '3ebbdf99cd0476b04dd33d93e24b80b5f4a58ee0eb01de6447dd9c630ace031a',
+         '4d9ef7b269cd3ad26de7cd415e79eb8dfb97bf218ccee8eb81aef0b586386606',
+         '74f8a540598ef7f2d98fa5005347375edbce83fc812e311f7010011e6bb35e95',
+         '7e5c386090ccb674ca667a90ba1dc7ee59d2791bc7982e8070dfd208c93797de'),
+    # guard-torch-skip: 66 units compared (the 60 tries of the six guards and the six guards' results), 66 byte for byte
+    #   the same, 0 different (reached: dev1 rules 38, seam fallback 18, plain shares 38, previous head reducer 1)
+    ('guard-torch-skip', 'd6e28388b1e8103d5ccfb834f8fffa28a444d75c2d7bd3c3e1a6e54b40013bf2'):
+        ('3a805d00e3d96563e0aa3f4e628862b11b8a9403f60bbff1b77929d2fc5f5ff2',
+         '8149b172e335fe85b2d313bf371964fedc587bd5611fb27d79d1b3b1cb54460d',
+         '7c908a018f61e8b414355aa5694cd853d83a39cf885cc5422a380d6a1cda57e9',
+         '14bbdbcf1fc49779e3b5ffd14a31b2489786bf5a9c3e5eb7ac48facd5281f446',
+         'b1ec2f71518c41d4a22f5b35c7059450b2eb152f959b9d9fb422cddb98127ac6'),
 }
 
 # AMIWIND_* settings that say where a stage does its work, never what a unit is made of: left out of a unit key

@@ -8,8 +8,8 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "aw_combat.h"   /* before aw_fight.h: its weapon rating takes the combat sheets (AW_FightArmRating) */
 #include "aw_fight.h"
-#include "aw_combat.h"
 
 static int near(float a,float b){return fabsf(a-b)<.001f;}
 static int starts(const char *s,const char *prefix){return !strncmp(s,prefix,strlen(prefix));}
@@ -835,6 +835,205 @@ static void ally_steps_in(void){
                                              now.target>=old.target-1 && !now.turned);
     }
 }
+/* DBG-NPCLOOT-BODY-NOT-OPENED-76: the body's search as the player searches it (aw_fight.h AW_FightBodyStep). On the
+ * v0.0.76-dev3 image (Vivec, Black Shalk Cornerclub, map vqi005) dbg npcloot stood 58 s at local 81 -79 0, facing E 105,
+ * tilt 23, holding forward into what stood in the straight line to Ethys Savil's body (reference 217853, at 133 -92
+ * -15), and ended at the limit. The body's aim point here: the middle of its lying use box, about 4 over its floor, the
+ * eye some 27 over that. Each frame is 0.1 s of play. */
+static aw_fight_body_view_t body_view(float fx,float fy,float bx,float by,float eye_over,int focus){
+    aw_fight_body_view_t v;float dx=bx-fx,dy=by-fy;
+    memset(&v,0,sizeof(v));
+    v.fighter[0]=fx;v.fighter[1]=fy;v.body[0]=bx;v.body[1]=by;
+    v.flat=sqrtf(dx*dx+dy*dy);v.dist=sqrtf(v.flat*v.flat+eye_over*eye_over);
+    v.reach=AW_FIGHT_BODY_REACH;v.focus=focus;v.dt=.1f;
+    return v;
+}
+/* A small world for the body's search at the dev3 spot: the body's aim point B (27 under the eye), the player P, and one
+ * standing actor C (the companion) whom the player cannot walk into (his half width and hers, 7.32 each: he slides round
+ * her, as the engine's movement slides along a box). The focus as the use key finds it: she when she stands in the flat
+ * line to B (within her half width) inside the reach, else the body when the eye is within the use key's reach of it,
+ * else nothing. Moves are along the view to B and to its right, 40 units a second. */
+typedef struct {float p[2],b[2],c[2];} body_world_t;
+#define BW_HALF 7.32f
+#define BW_SPEED 40.0f
+static float bw_flat(const body_world_t *w){float dx=w->b[0]-w->p[0],dy=w->b[1]-w->p[1];return sqrtf(dx*dx+dy*dy);}
+static int bw_focus(const body_world_t *w){
+    float dx=w->b[0]-w->p[0],dy=w->b[1]-w->p[1],flat=bw_flat(w),cx=w->c[0]-w->p[0],cy=w->c[1]-w->p[1],along,off;
+    along=(cx*dx+cy*dy)/flat;off=fabsf(cx*dy-cy*dx)/flat;
+    if(along>0 && along<flat && along<AW_FIGHT_BODY_REACH && off<BW_HALF)return AW_FIGHT_FOCUS_ACTOR;
+    return sqrtf(flat*flat+27*27)<=AW_FIGHT_BODY_REACH?AW_FIGHT_FOCUS_BODY:AW_FIGHT_FOCUS_NONE;
+}
+static void bw_move(body_world_t *w,int forward,int side,float dt){
+    float flat=bw_flat(w),fx=(w->b[0]-w->p[0])/flat,fy=(w->b[1]-w->p[1])/flat,n[2],ex,ey,d;
+    n[0]=w->p[0]+(fx*forward+fy*side)*BW_SPEED*dt;n[1]=w->p[1]+(fy*forward-fx*side)*BW_SPEED*dt;   /* right: (fy,-fx) */
+    ex=n[0]-w->c[0];ey=n[1]-w->c[1];d=sqrtf(ex*ex+ey*ey);
+    if(d<2*BW_HALF){n[0]=w->c[0]+ex/d*2*BW_HALF;n[1]=w->c[1]+ey/d*2*BW_HALF;}   /* against her: slid round her */
+    w->p[0]=n[0];w->p[1]=n[1];
+}
+/* the dev3 spot: the player at 81 -79 pressed against her, she in the straight line to the body */
+static void bw_start(body_world_t *w){
+    float dx=133-81,dy=-92+79,len=sqrtf(dx*dx+dy*dy);
+    w->p[0]=81;w->p[1]=-79;w->b[0]=133;w->b[1]=-92;
+    w->c[0]=81+dx/len*2*BW_HALF;w->c[1]=-79+dy/len*2*BW_HALF;
+}
+/* the rule up to v0.0.76-dev4 (aw_fight.c body_step): forward while the eye is farther than 85 % of the item reach (48)
+ * and the player farther than 16 flat; there, the use key once the focus holds the body, or after 4 s anyway. 1 when the
+ * use key was pressed within LIMIT seconds (*AT when, *FOCUS what the focus held then); *PRESSED the seconds spent
+ * walking without moving */
+static int bw_old_rule(body_world_t *w,float limit,float *at,int *focus,float *pressed){
+    float t,near=-1,was[2];
+    *pressed=0;
+    for(t=0;t<limit;t+=.1f){
+        float flat=bw_flat(w);
+        if(sqrtf(flat*flat+27*27)>48*.85f && flat>16){
+            was[0]=w->p[0];was[1]=w->p[1];bw_move(w,1,0,.1f);
+            if(fabsf(w->p[0]-was[0])+fabsf(w->p[1]-was[1])<.01f)*pressed+=.1f;
+            near=-1;continue;
+        }
+        if(near<0)near=t;
+        if(bw_focus(w)==AW_FIGHT_FOCUS_BODY || t-near>=4){*at=t;*focus=bw_focus(w);return 1;}
+    }
+    return 0;
+}
+/* the body step (AW_FightBodyStep) in the same world: 1 when the use key was pressed within LIMIT (*AT, *FOCUS) */
+static int bw_body_step(body_world_t *w,float limit,float *at,int *focus,int *end){
+    aw_fight_body_t b;aw_fight_body_view_t v;aw_fight_move_t m;float t;int phase,walked=0;
+    memset(&b,0,sizeof(b));*end=-1;
+    for(t=0;t<limit;t+=.1f){
+        v=body_view(w->p[0],w->p[1],w->b[0],w->b[1],27,bw_focus(w));v.walked=walked;
+        v.away=AW_FightLineAway(w->p,w->b,w->c);
+        phase=AW_FightBodyStep(&b,&v,&m);
+        if(phase==AW_FIGHT_BODY_USE){*at=t;*focus=v.focus;return 1;}
+        if(phase==AW_FIGHT_BODY_UNREACHED || phase==AW_FIGHT_BODY_UNAIMED){*end=phase;return 0;}
+        bw_move(w,m.forward,m.side,.1f);walked=m.forward || m.side;
+    }
+    return 0;
+}
+static void body_world(void){
+    body_world_t w;float at=0,pressed=0;int focus=-1,end,used;
+    bw_start(&w);
+    assert(bw_focus(&w)==AW_FIGHT_FOCUS_ACTOR);
+    used=bw_old_rule(&w,60,&at,&focus,&pressed);
+    printf("aga_fight_test: a body with the companion in the line (the dev3 spot), the rule up to v0.0.76-dev4: %s, "
+           "%.1f s of 60 walking into her\n",used?"the use key pressed":"no use key in 60 s",pressed);
+    assert(!used && pressed>55);
+    bw_start(&w);
+    used=bw_body_step(&w,60,&at,&focus,&end);
+    printf("aga_fight_test: the same, the body step: the use key after %.1f s with the focus on %s, from %.0f %.0f "
+           "(%.0f flat)\n",at,AW_FightBodyFocusWord(focus),w.p[0],w.p[1],bw_flat(&w));
+    assert(used && focus==AW_FIGHT_FOCUS_BODY && at<10 && bw_focus(&w)==AW_FIGHT_FOCUS_BODY);
+    /* she not in the line: the use key at once from where he stands, 58 from the eye (the rule before walked in to 41) */
+    bw_start(&w);w.c[1]+=30;
+    used=bw_body_step(&w,60,&at,&focus,&end);
+    assert(used && at<.05f && w.p[0]==81 && w.p[1]==-79);
+}
+/* frames of the same view while the phase is PHASE (at most LIMIT): how many, and *LAST the phase that ended them */
+static int body_frames(aw_fight_body_t *b,const aw_fight_body_view_t *v,aw_fight_move_t *m,int phase,int limit,
+                       int *last){
+    int n=0,p;
+    while((p=AW_FightBodyStep(b,v,m))==phase && n<limit)n++;
+    *last=p;
+    return n;
+}
+static void body_search(void){
+    aw_fight_body_t b;aw_fight_body_view_t v;aw_fight_move_t m;aw_fight_body_why_t w;char out[640];int i,n,last,way;
+    /* 58 from the eye, 54 flat: inside the use key's reach for a person or creature (72), outside the old stop (41) */
+    memset(&b,0,sizeof(b));
+    v=body_view(81,-79,133,-92,27,AW_FIGHT_FOCUS_BODY);
+    assert(v.dist>55 && v.dist<AW_FIGHT_BODY_REACH && v.flat>50);
+    /* the focus on the body and the view settled on it: the use key at once, from where he stands, nothing held */
+    assert(AW_FightBodyStep(&b,&v,&m)==AW_FIGHT_BODY_USE && !m.forward && !m.side && !m.attack && !m.block);
+    /* the view still turning (5 degrees of pitch left): the player stands and the view settles first */
+    v.pitch_error=5;
+    assert(AW_FightBodyStep(&b,&v,&m)==AW_FIGHT_BODY_SETTLE && !m.forward && !m.side);
+    v.pitch_error=0;v.yaw_error=-4;
+    assert(AW_FightBodyStep(&b,&v,&m)==AW_FIGHT_BODY_USE);
+    /* the dev3 case: the focus on someone in the line (the companion), the walk pressed against her and going nowhere:
+     * forward for AW_FIGHT_STALL of play, then the walk round, first away from her (her side: AWAY -1, left); never
+     * the use key, whatever the time */
+    memset(&b,0,sizeof(b));
+    v=body_view(81,-79,133,-92,27,AW_FIGHT_FOCUS_ACTOR);v.away=-1;v.walked=1;
+    n=body_frames(&b,&v,&m,AW_FIGHT_BODY_WALK,100,&last);
+    assert(n>=19 && n<=20 && last==AW_FIGHT_BODY_ROUND && m.side==-1 && m.forward==1 && b.rounds==1);
+    /* the walk round going nowhere either (her body, the counter): the way turned back when it gets no further round,
+     * AW_FIGHT_ROUND_TURNS times, then its tries are used; in the use key's reach that is "no aim on the body" */
+    for(i=0,way=-1,last=AW_FIGHT_BODY_ROUND;i<200 && last==AW_FIGHT_BODY_ROUND;i++){
+        last=AW_FightBodyStep(&b,&v,&m);
+        assert(last!=AW_FIGHT_BODY_USE);
+        if(last==AW_FIGHT_BODY_ROUND && m.side!=way){assert(m.side==-way);way=m.side;}
+    }
+    assert(last==AW_FIGHT_BODY_UNAIMED && b.round.turns==AW_FIGHT_ROUND_TURNS && !m.forward && !m.side);
+    /* the same far off (100 flat, out of the reach): "not reached" */
+    memset(&b,0,sizeof(b));
+    v=body_view(33,-79,133,-79,27,AW_FIGHT_FOCUS_NONE);v.walked=1;
+    for(i=0,last=AW_FIGHT_BODY_WALK;i<300 && (last==AW_FIGHT_BODY_WALK || last==AW_FIGHT_BODY_ROUND);i++)
+        last=AW_FightBodyStep(&b,&v,&m);
+    assert(last==AW_FIGHT_BODY_UNREACHED && v.dist>AW_FIGHT_BODY_REACH);
+    /* a walk that closes in never stalls: 1 unit nearer a frame for 60 frames, then the focus on the body: the use key */
+    memset(&b,0,sizeof(b));
+    for(i=0;i<60;i++){
+        v=body_view(13+i,-79,133,-79,27,AW_FIGHT_FOCUS_NONE);v.walked=1;
+        assert(AW_FightBodyStep(&b,&v,&m)==AW_FIGHT_BODY_WALK && m.forward==1 && !m.side);
+    }
+    v.focus=AW_FIGHT_FOCUS_BODY;
+    assert(AW_FightBodyStep(&b,&v,&m)==AW_FIGHT_BODY_USE && !b.rounds);
+    /* turned away (90 degrees): it turns first, nothing held, and the turn is no stall */
+    memset(&b,0,sizeof(b));
+    v=body_view(81,-79,133,-92,27,AW_FIGHT_FOCUS_NONE);v.walked=1;v.yaw_error=90;
+    for(i=0;i<50;i++)assert(AW_FightBodyStep(&b,&v,&m)==AW_FIGHT_BODY_TURN && !m.forward && !m.side);
+    assert(b.stalled==0);
+    /* standing over it with the focus on an item lying on it: a moment for the focus, then the walk round (its first
+     * way right when nothing is known), never the use key on the item */
+    memset(&b,0,sizeof(b));
+    v=body_view(127,-92,133,-92,27,AW_FIGHT_FOCUS_THING);
+    n=body_frames(&b,&v,&m,AW_FIGHT_BODY_SETTLE,100,&last);
+    assert(n>=19 && n<=20 && last==AW_FIGHT_BODY_ROUND && m.side==1 && !m.forward);
+    /* in the walk round, the focus comes onto the body: the use key */
+    v.focus=AW_FIGHT_FOCUS_BODY;v.walked=1;
+    assert(AW_FightBodyStep(&b,&v,&m)==AW_FIGHT_BODY_USE);
+    /* in reach, the view settled, the focus on nothing (a ray that misses the body's box) for 10 s: never "tried anyway"
+     * (up to v0.0.76-dev4 the use key was pressed after 4 s whatever the focus held) */
+    memset(&b,0,sizeof(b));
+    v=body_view(120,-92,133,-92,27,AW_FIGHT_FOCUS_NONE);
+    for(i=0;i<100;i++)assert(AW_FightBodyStep(&b,&v,&m)!=AW_FIGHT_BODY_USE);
+    /* the words */
+    assert(!strcmp(AW_FightBodyFocusWord(AW_FIGHT_FOCUS_BODY),"the body") && !strcmp(AW_FightBodyFocusWord(-1),"unknown"));
+    assert(!strcmp(AW_FightBodyFocusWord(AW_FIGHT_FOCUSES-1),"a door"));
+    assert(!strcmp(AW_FightBodyWord(AW_FIGHT_BODY_ROUND),"walking round it") &&
+           !strcmp(AW_FightBodyWord(AW_FIGHT_BODY_PHASES),"unknown"));
+    assert(strstr(AW_FightEndWords(AW_FIGHT_BODY_NOT_REACHED),"not reached (the reason line above)"));
+    assert(strstr(AW_FightEndWords(AW_FIGHT_BODY_NO_AIM),"focus never came onto its body (the reason line above)"));
+    assert(!AW_FightEndOk(AW_FIGHT_BODY_NOT_REACHED) && !AW_FightEndOk(AW_FIGHT_BODY_NO_AIM));
+    /* the reason line: the body, the reason, the place, the aim point and its distances, the walk round */
+    memset(&w,0,sizeof(w));memset(&b,0,sizeof(b));
+    /* the place as the walk's own place words say it (aw_interact.c AW_InteractPlaceWords, the engine's) */
+    w.command="npcloot";w.who="Ethys Savil";w.reference=217853;
+    w.place="map vqi005, Interior, cell \"Vivec, Black Shalk Cornerclub\", local 81 -79 0, facing E 105 P:23";
+    w.reason="not reached: the walk round used its tries out of the use key's reach; in the way: Huleeya (entity 6, "
+             "reference 1, huleeya; a follower of the player)";
+    w.aim[0]=133;w.aim[1]=-92;w.aim[2]=-11;w.dist=58.2f;w.flat=53.6f;w.reach=72;
+    w.round=&b.round;
+    AW_FightBodyWhyLine(out,sizeof(out),&w);
+    assert(!strcmp(out,"dbg npcloot: Ethys Savil (reference 217853): not reached: the walk round used its tries out of "
+                       "the use key's reach; in the way: Huleeya (entity 6, reference 1, huleeya; a follower of the "
+                       "player); the player at map vqi005, Interior, cell \"Vivec, Black Shalk Cornerclub\", local 81 -79 "
+                       "0, facing E 105 P:23; the aim point (the middle of the body's use box) 133 -92 -11, 58 units "
+                       "from the eye (54 flat), the use key's reach 72; the walk round it had not started"));
+    b.round.round=1;b.round.way=-1;b.round.turns=3;b.round.played=2.4f;
+    AW_FightBodyWhyLine(out,sizeof(out),&w);
+    assert(strstr(out,"; the walk round it went left last, turned back 3 times, 2.4 s of play"));
+    /* the fight's blocked line says a walk round in the same words (AW_FightRoundWords, one formatter) */
+    AW_FightRoundWords(out,sizeof(out),&b.round);
+    assert(!strcmp(out,"the walk round it went left last, turned back 3 times, 2.4 s of play"));
+    b.round.turns=1;b.round.way=1;
+    AW_FightRoundWords(out,sizeof(out),&b.round);
+    assert(!strcmp(out,"the walk round it went right last, turned back 1 time, 2.4 s of play"));
+    AW_FightRoundWords(out,sizeof(out),NULL);
+    assert(!strcmp(out,"the walk round it had not started"));
+    w.place=NULL;
+    AW_FightBodyWhyLine(out,sizeof(out),&w);
+    assert(strstr(out,"; the player at no place; "));
+}
 /* AW_FightAsinDeg (gate 18120: the libm asin reached instructions the 68040 does not implement) gives asin in degrees
  * within 0.01 of the host's asin over -1..1, and the clamped ends */
 static void asin_deg(void){
@@ -845,12 +1044,138 @@ static void asin_deg(void){
     }
     assert(AW_FightAsinDeg(1.5f)==90 && AW_FightAsinDeg(-1.5f)==-90);
 }
+/* DBG-FIGHT-FISTS-WEAPON-CARRIED-76: the weapon a fight readies with nothing in the right hand. On the v0.0.76-dev3 image
+ * the player carried the character creation's dagger and fought the Rat (reference 374310, map vf0930, Exterior, cell
+ * -1,-6, Ascadian Isles Region) bare-handed. A small world: the player's sheet, the carried weapons, the right hand, the
+ * hands (down; Hands raises them in 0.3 s of play) and the inventory window's equip, which can refuse. */
+typedef struct {aw_fight_arm_t w;const char *id,*words;int skill;} arm_row_t;
+static aw_combat_settings_t arm_settings(void){
+    aw_combat_settings_t s;
+    memset(&s,0,sizeof(s));
+    s.fFatigueBase=1.25f;s.fFatigueMult=.5f;s.fDamageStrengthBase=.5f;s.fDamageStrengthMult=.1f;   /* the masters' */
+    return s;
+}
+static void arm_sheet(aw_fighter_t *f,int short_blade,int blunt){
+    memset(f,0,sizeof(*f));
+    f->attributes[AW_STR]=40;f->attributes[AW_AGI]=40;f->attributes[AW_LUC]=40;
+    f->skills[AW_SK_SHORT]=(unsigned char)short_blade;f->skills[AW_SK_BLUNT]=(unsigned char)blunt;
+    f->fatigue=f->fatigue_max=200;f->health=f->health_max=50;
+}
+static const arm_row_t ARM_DAGGER={{1,{4,4,4,4,4,4},2.5f,1},"chargen dagger","Dagger (chargen dagger)",AW_SK_SHORT};
+static const arm_row_t ARM_CLUB={{4,{1,10,1,10,1,10},1.5f,1},"spiked club","Spiked Club (spiked club)",AW_SK_BLUNT};
+/* the weapon step of a run and its stance request, frame by frame. OLD: the rule up to v0.0.76-dev4 (no weapon
+ * chosen); REFUSE: the equip's refusal (NULL: it takes). LINE the weapon line, WHY the request's failure; *HAND the row
+ * equipped at the end (-1 none), *NOW the stance shown, *AT the seconds of play; returns DONE or FAILED */
+static int arm_run(const arm_row_t *rows,int n,int short_blade,int blunt,int old,const char *refuse,char *line,
+                   char *why,int *hand,int *now,float *at){
+    aw_combat_settings_t s=arm_settings();aw_fighter_t f;aw_fight_pick_t k;aw_stance_view_t v;
+    int i,r=AW_STANCE_WAIT,best=-1,next=-1,state=0,goal=0,chosen=0;float t=0,dt=1/30.0f,raised=0;
+    arm_sheet(&f,short_blade,blunt);memset(&k,0,sizeof(k));line[0]=why[0]=0;*hand=-1;
+    if(!old){
+        for(i=0;i<n;i++){
+            r=AW_FightArmPick(&k,AW_FightArmRating(&s,&f,&rows[i].w));
+            if(r==1){next=best;best=i;}else if(r==2)next=i;
+        }
+        chosen=AW_FightArmLine(line,400,"fightallhostiles",&k,best>=0?rows[best].words:"",
+                               best<0?"":rows[best].skill==AW_SK_SHORT?"Short Blade":"Blunt Weapon",
+                               best>=0?f.skills[rows[best].skill]:0,next>=0?rows[next].id:"");
+        assert(chosen==(best>=0));
+    }
+    memset(&v,0,sizeof(v));v.want=AW_STANCE_WEAPON;v.since_press=100;
+    for(;t<10;t+=dt){
+        v.state=state;v.goal=goal;v.weapon=*hand>=0;v.kept=chosen;v.chosen=chosen;
+        r=AW_StanceStep(&v,why,160);
+        if(r==AW_STANCE_DONE || r==AW_STANCE_FAILED)break;
+        if(r==AW_STANCE_PUT_ON){
+            if(refuse){            /* the glue hands the refusal to the step: failed at once, with it */
+                v.refused=refuse;v.put_on=rows[best].words;
+                r=AW_StanceStep(&v,why,160);break;
+            }
+            *hand=best;chosen=0;v.presses++;v.since_press=0;
+        }else if(r==AW_STANCE_PRESS_F){
+            if(state==0){state=1;goal=1;raised=t;}
+            v.presses++;v.since_press=0;
+        }
+        if(state==1 && t-raised>=.3f)state=2;
+        v.since_press+=dt;v.waited+=dt;
+    }
+    *now=AW_StanceOf(state,goal,0,*hand>=0);*at=t;
+    return r;
+}
+float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,
+                          const aw_item_t *it,int ammo,float arrow,float bolt,float melee_mult,float range_mult,
+                          int beyond,int wet,float condition,float resist);
+static void arm_weapon(void){
+    aw_combat_settings_t s=arm_settings();aw_fighter_t f;aw_fight_pick_t k;aw_fight_arm_t w;aw_item_t it;
+    arm_row_t two[2],rows[2];char line[400],why[160];int hand,now,r,i;float at,dagger,club;
+    /* the rating is the combat layer's own rule for a melee weapon, against no enemy in particular */
+    arm_sheet(&f,30,5);
+    memset(&it,0,sizeof(it));it.kind=AWK_WEAPON;it.type=0;it.speed=2.5f;for(i=0;i<6;i++)it.damage[i]=4;
+    {aw_fighter_t none;memset(&none,0,sizeof(none));
+     assert(near(AW_FightArmRating(&s,&f,&ARM_DAGGER.w),AW_CombatRateWeapon(&s,&f,&none,&it,-1,0,0,1,1,0,0,1,0)));}
+    dagger=AW_FightArmRating(&s,&f,&ARM_DAGGER.w);club=AW_FightArmRating(&s,&f,&ARM_CLUB.w);
+    assert(dagger>0 && club>0);
+    /* rateWeapon's other terms: no skill in it, broken, half its condition, a bow, a thrown weapon, ammunition */
+    arm_sheet(&f,0,5);assert(AW_FightArmRating(&s,&f,&ARM_DAGGER.w)==0);arm_sheet(&f,30,5);
+    w=ARM_DAGGER.w;w.condition=0;assert(AW_FightArmRating(&s,&f,&w)==0);
+    w.condition=.5f;assert(near(AW_FightArmRating(&s,&f,&w),dagger*.5f));
+    for(i=10;i<=14;i++){w=ARM_DAGGER.w;w.weapon=i;assert(AW_FightArmRating(&s,&f,&w)==0);}
+    /* the pick: the highest above 0, the first of a tie stays, the earlier best the next */
+    memset(&k,0,sizeof(k));
+    assert(AW_FightArmPick(&k,2)==1 && AW_FightArmPick(&k,0)==0 && AW_FightArmPick(&k,2)==2 && AW_FightArmPick(&k,5)==1);
+    assert(k.carried==4 && k.rated==3 && near(k.best,5) && near(k.next,2));
+    /* one dagger carried, nothing in the right hand: up to v0.0.76-dev4 the weapon stance was the fists */
+    r=arm_run(&ARM_DAGGER,1,30,5,1,NULL,line,why,&hand,&now,&at);
+    assert(r==AW_STANCE_DONE && now==AW_STANCE_FISTS && hand<0);
+    printf("aga_fight_test: a dagger carried, nothing in the right hand, the rule up to v0.0.76-dev4: the weapon stance "
+           "done as the %s after %.1f s, the dagger left in the pack\n",AW_StanceWord(now),at);
+    r=arm_run(&ARM_DAGGER,1,30,5,0,NULL,line,why,&hand,&now,&at);
+    assert(r==AW_STANCE_DONE && now==AW_STANCE_WEAPON && hand==0);
+    assert(strstr(line,"dbg fightallhostiles: weapon: nothing in the right hand; Dagger (chargen dagger), the best of 1 "
+                       "weapon carried by the original's rating ("));
+    assert(strstr(line,", Short Blade 30): equipped from the inventory, then readied") && !strstr(line,"the next"));
+    printf("aga_fight_test: the same, the weapon step: %s; the dagger equipped and readied after %.1f s\n",line,at);
+    /* two weapons: the better by the rule, which follows the player's skill: Short Blade 30 and Blunt 5 take the
+     * dagger, Blunt 60 the club, whose mean damage is higher */
+    two[0]=ARM_CLUB;two[1]=ARM_DAGGER;
+    r=arm_run(two,2,30,5,0,NULL,line,why,&hand,&now,&at);
+    assert(r==AW_STANCE_DONE && hand==1 && strstr(line,"Dagger (chargen dagger), the best of 2 weapons carried") &&
+           strstr(line,"the next spiked club at "));
+    printf("aga_fight_test: a club and a dagger, Short Blade 30, Blunt 5: %s (dagger %.2f, club %.2f)\n",line,dagger,club);
+    arm_sheet(&f,30,60);
+    assert(AW_FightArmRating(&s,&f,&ARM_CLUB.w)>AW_FightArmRating(&s,&f,&ARM_DAGGER.w));
+    r=arm_run(two,2,30,60,0,NULL,line,why,&hand,&now,&at);
+    assert(r==AW_STANCE_DONE && hand==0 && strstr(line,"Spiked Club (spiked club), the best of 2") &&
+           strstr(line,", Blunt Weapon 60; the next chargen dagger at "));
+    printf("aga_fight_test: the same with Blunt 60: %s\n",line);
+    /* the equip refused: failed at once with its reason, the hands never raised as the fists instead */
+    r=arm_run(&ARM_DAGGER,1,30,5,0,"the inventory refuses it now",line,why,&hand,&now,&at);
+    assert(r==AW_STANCE_FAILED && hand<0 && now==AW_STANCE_NONE && at<.1f);
+    assert(!strcmp(why,"the best carried weapon, Dagger (chargen dagger), could not be equipped: the inventory refuses it "
+                       "now"));
+    assert(strstr(AW_FightEndWords(AW_FIGHT_NOT_ARMED),"best carried weapon could not be equipped") &&
+           !AW_FightEndOk(AW_FIGHT_NOT_ARMED));
+    printf("aga_fight_test: the equip refused: FAILED after %.2f s: %s\n",at,why);
+    /* the weapon dbg ready fists took off keeps its own words */
+    {aw_stance_view_t v;memset(&v,0,sizeof(v));v.want=AW_STANCE_WEAPON;v.kept=1;v.put_on="Iron Saber (iron saber)";
+     v.refused="it is not carried";
+     assert(AW_StanceStep(&v,why,160)==AW_STANCE_FAILED &&
+            !strcmp(why,"the weapon taken off before (Iron Saber (iron saber)) could not be put back on: it is not carried"));}
+    /* no weapon carried, or none the rule takes: the fists, said so */
+    r=arm_run(NULL,0,30,5,0,NULL,line,why,&hand,&now,&at);
+    assert(r==AW_STANCE_DONE && now==AW_STANCE_FISTS &&
+           !strcmp(line,"dbg fightallhostiles: weapon: nothing in the right hand and no weapon carried: the fists (hand "
+                        "to hand)"));
+    rows[0]=ARM_DAGGER;rows[0].w.condition=0;rows[1]=ARM_DAGGER;rows[1].w.weapon=10;
+    r=arm_run(rows,2,30,5,0,NULL,line,why,&hand,&now,&at);
+    assert(r==AW_STANCE_DONE && now==AW_STANCE_FISTS && strstr(line,"2 weapons carried, none rated above 0 by the original's rule"));
+}
 int main(void){
     asin_deg();
     verdict();foe_in_line();line_flicker();knocked_down();ally_steps_in();
     line_held();line_clock();round_rule();round_follower();
     attack_words();loot_words();all_words();heal_words();heal_pick();turning();swings();decide();counts();lines();
-    aim();trace();stance();ready_words();
+    aim();trace();stance();ready_words();body_search();body_world();arm_weapon();
     printf("aga_fight_test: ok\n");
     return 0;
 }

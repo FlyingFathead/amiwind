@@ -10,7 +10,8 @@
  * isExterior); mwmechanics/actors.cpp getActorsFollowing 2207-2220 counts only a package that follows through doors,
  * which AiFollow alone sets (aifollow.hpp 62; aipackage.hpp 42 the default off; aipursue.hpp 34 and aiescort.hpp
  * 37-40 leave it off): a guard's pursuit to arrest goes through no door.
- * The player is edict 1 at the origin; each case starts afresh. Per case the output holds "case NAME", the console
+ * The player is edict 1 at the origin (with no box, but in the case "feet": its own box, the origin at its middle);
+ * each case starts afresh. Per case the output holds "case NAME", the console
  * lines ("line ..."), "taken", "ended" and "captured" with the actors' names, and "asked" with the actors whose
  * script local was read. "exterior NAME N" lines give AW_AmbientMapExterior for a list of map names.
  *
@@ -94,6 +95,12 @@ static void actor(int n,const char *name,int travel,float x,float y,float z){
     slots[n].e=&ents[n];slots[n].travel=(unsigned char)travel;slots[n].follow_num=1;slots[n].ref=(float)(1000+n);
     names[n]=name;ents[n].v.origin[0]=x;ents[n].v.origin[1]=y;ents[n].v.origin[2]=z;
 }
+/* the player's own box: its origin the box's middle, 16.625 above its feet (the actors' origins are at their feet) */
+static void player_box(void){
+    edict_t *p=&ents[1];
+    p->v.origin[2]=16.625f;p->v.mins[0]=-7.32f;p->v.mins[1]=-7.12f;p->v.mins[2]=-16.625f;
+    p->v.maxs[0]=7.32f;p->v.maxs[1]=7.12f;p->v.maxs[2]=16.625f;
+}
 static void list(const char *what,const int *counts){
     int i;fputs(what,out);
     for(i=0;i<EDICTS;i++)if(counts[i])fprintf(out," %s",names[i]);
@@ -137,6 +144,12 @@ int main(int argc,char **argv){
     reset();actor(2,"edge",4,120,160,0);actor(3,"inside",4,199.5f,0,0);actor(4,"outside",4,200.5f,0,0);
     actor(5,"above",4,0,0,201);
     run("distance",8);
+    /* feet to feet (OpenMW's positions, getFollowers 102-104): on the player's floor 799 and exactly 800 original units
+     * kept, 801 left; one standing 30 higher up at 198 across is 200.3 away, left (from the player's middle, before
+     * v0.0.76: the first three left at 200.4, 200.7 and 200.9, the one higher up taken at 198.5) */
+    reset();player_box();actor(2,"near",4,199.75f,0,0);actor(3,"rim",4,200,0,0);actor(4,"past",4,200.25f,0,0);
+    actor(5,"higher",4,198,0,30);
+    run("feet",8);
     reset();actor(2,"escort",5,40,0,0);actor(3,"walker",1,40,0,0);actor(4,"arrived",2,40,0,0);actor(5,"wanderer",0,40,0,0);
     run("no-follow",8);
     reset();actor(2,"someone",4,40,0,0);slots[2].follow_num=7;

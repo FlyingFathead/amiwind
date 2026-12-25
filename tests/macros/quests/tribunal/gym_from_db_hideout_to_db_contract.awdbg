@@ -1,0 +1,56 @@
+#% macro 1
+#% what: A gym-assisted side run from the save db_hideout: levelled in the stats gym, Dandras Vules fought in Moril Manor to his deathbed greeting (TR_DBHunt 100), the contract taken (110)
+#% title: The contract, gym-levelled
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: gym-assisted
+#% level: A
+#% shortcuts: set-stats, teleport, waypoint
+#% start: save db_hideout from quests/tribunal/from_mournhold_arrived_to_db_hideout
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 438.0 -72.5 196.8 facing 0 tilt 0 object "the path grid's point 21"
+#% place: map ri4dd2560bad interior tribunal cell "Old Mournhold: Manor District" local 1543.3 328.0 127.6 facing 349 tilt 0 ref 10316 object In_DB_door_oval
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local 14.2 41.3 4.0 facing 0 tilt 0 object "the arrival by the Manor District's door"
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local -132.1 611.7 10.3 facing 0 tilt 0 ref 10779 object In_DB_door_oval_02
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local -113.2 657.0 -16.0 facing 0 tilt 0 object "the path grid's point 2"
+#% place: map rie2b2d725e9 interior tribunal cell "Old Mournhold: Moril Manor, North Building" local 0.6 800.7 -4.9 facing 268 tilt 0 ref 18050 object "dandras vules"
+#% expect: map rie2b2d725e9; journal TR_DBHunt = 110; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: db_contract_gym
+#% end
+# STORYLINE-SMOKE-STACK-73: the Tribunal main quest's rung 4 (Tribunal.esm, quest TR_DBHunt 100 and 110) as a
+# gym-assisted side run (tools/macro_library.py ASSISTED_KINDS): the character's level, attributes and fighting skills
+# are set in the stats gym (quests/tribunal/seg_gym_levels) before the walk, so the run is never a played pass and is
+# reported apart from the played ladder; it reaches the hunt's end early, to find the faults of the rungs after it.
+# What the master says: Dandras Vules (NPC dandras vules, level 55, health 402, Fight 90, an adamantium shortsword and
+# the Dark Brotherhood's armour, reference 18050 in Moril Manor's North Building) carries dandrasScript: at 50 health or
+# less (and below 1, after a Resurrect and 100 health given back) it sets his Local deathbed to 1 and greets the player
+# every frame while it is 1. His greeting (Greeting 1, Local deathbed 1: INFO 2736297202775214789) sets his health to 0,
+# writes TR_DBHunt 100, sets deathbed to -1 and leaves only the Goodbye. His body carries bk_dbcontract, whose
+# dbcontractScript writes TR_DBHunt 110 once it is carried.
+# The way: from the save's point in the Manor District over its path grid (one part) to the door into the North
+# Building (reference 10316, quests/main/seg_door_leg); in there the grid has two parts (11 and 4 points), and between
+# the closest pair, point 1 (local -115 547 -16) and point 2 (-113 657 -16), 110 map units apart, stands the hall's
+# hinged door In_DB_door_oval_02 (reference 10779; its leaf 42 map units from its hinge, read from its model). So the walk
+# goes over the first part to the door, opens it with the use key (seg_tr_hall_door), walks straight through to point
+# 2 (seg_tr_hall_walk: no grid joins the two), and on over the second part to Dandras (seg_tr_dandras), whoever fights
+# the player on the way fought first (five db_assassins leveled points stand in the building, and three rats).
+# Why the gym's sheet: a duel model on the engine's own combat rules (engine/aga/src/aw_combat_rules.c, a worker's
+# probe, not a game run; its assumptions in the rung's report) put the lowest level that wins nine fights in ten
+# against Dandras's own record at 30 for a Nord Barbarian with the iron battle axe and no armour worn (25 with the Dark
+# Brotherhood's armour worn; at 25 bare it won 19 of 100). The gym sets the level-30 sheet of the original's own
+# autocalculation for that class. Not checked in play: all of it.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/tribunal/seg_from_db_hideout
+call quests/tribunal/seg_gym_levels
+call quests/main/seg_door_leg manorroad 1 3 4204620 rie2b2d725e9 "the Manor District's door into Moril Manor's North Building, reference 10316"
+call quests/tribunal/seg_tr_hall_door
+call quests/tribunal/seg_tr_hall_walk
+call quests/tribunal/seg_tr_dandras
+call quests/tribunal/seg_tr_contract
+call quests/tribunal/seg_kept_db_contract_gym
+call quests/main/seg_end

@@ -1,0 +1,53 @@
+#% macro 1
+#% what: A Manor District assassin (stage, body, count, reference, words): walked to over the grid, attackers fought; fought with the player's keys once he attacks, his body emptied, or only emptied when dead
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: map ri4dd2560bad; bounty = 0; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% args: STAGE N OF REF WHAT
+#% end
+# STORYLINE-SMOKE-STACK-73: a body of the bodies stage of quests/tribunal/from_hideout_jumps_to_db_gear_sold (a stage
+# of kind bodies, tools/quest_ladder.py stage_bodies). The district's eleven assassins are the leveled list
+# db_assassins (Tribunal.esm, Old Mournhold: Manor District; Fight 100, a wander of 512), each rolled once when the
+# room first loaded (rung 3, at level 1: db_assassin1c, the list's only entry of level 1) and kept since; every entry
+# of the list wears the same eight pieces of the Dark Brotherhood's armour. The walk over the grid to the reference is
+# started, and every 2 s, while someone fights the player (he himself, or another of them), it is stopped, the
+# attackers are fought with dbg fightallhostiles and the walk is taken up again, until dbg goto status says nothing
+# runs. Then his body is asked for first (dbg npcloot): one dead already (fought on the way, or in the jump block
+# before) is emptied by the window's Take All. One alive is refused by npcloot ("not dead"); he attacks on sight
+# (Fight 100), so the run waits for his attack before any blow of the player's, never striking first (no assault, no
+# bounty), and dbg npcattack fights him with the player's own keys and empties his body. Either way the stage reads the
+# OK line naming his reference and the pieces' Item added lines (dbg events item). Not checked in play.
+echo ladder $1: body $2 of $3, $5
+assert map ri4dd2560bad
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 2
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+dbg goto status
+end
+dbg npcloot $4
+if line "is not dead"
+waitfor hostile timeout 30
+dbg npcattack $4 limit 300
+waitfor line "dbg npcattack: at map" timeout 400
+waitfor line "dbg npcattack: OK" timeout 1
+else
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+end
+assert map ri4dd2560bad
+assert bounty = 0
+assert health > 0

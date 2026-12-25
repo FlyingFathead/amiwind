@@ -60,6 +60,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
+- Possibly related: [FLORA-ENTITY-001](FLORA-ENTITY-001.md) (open): Dense vegetation exceeds the per-map entity reserve. Why: The vegetation count against the engine's entity reserve is re-checked by the flora and fauna parity sweep, against the original game's placed plants per cell.
+- Possibly related: [FLORA-RESERVE-002](FLORA-RESERVE-002.md) (open): Two world flora maps exceed storage and clipnode reserves. Why: The vegetation count against the engine's entity reserve is re-checked by the flora and fauna parity sweep, against the original game's placed plants per cell.
+- Possibly related: [HARVEST-WORLD-29](HARVEST-WORLD-29.md) (open): Original mushroom placement, picking and persistent state worldwide. Why: Harvestable plants placed against trees, and picking them in front of sprite trees, are checked by the flora and fauna parity sweep.
 - Possibly related: [SOL-ACTORS-860-DEFERRED-76](SOL-ACTORS-860-DEFERRED-76.md) (open): Solstheim's exterior store places 202 creatures and defers 860 levelled ones to a run-time roll that is not shown to happen. Why: the deferred Solstheim creatures are the first and highest part of the flora and fauna sweep
 
 ## Bugs in the same category

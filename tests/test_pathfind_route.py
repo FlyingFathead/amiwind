@@ -235,7 +235,7 @@ class PlayersOwnKeys(unittest.TestCase):
         self.assertIn('switch(AW_RouteStallNext(being>0,ix.waits,ix.retried)){', nxt)
         route = function(glue, 'static void route_frame(edict_t *p,usercmd_t *cmd){')
         self.assertIn('if(verdict==AW_IX_STALLED && stall_next(p,s->at,what))return;', route)
-        self.assertIn('fail("blocked","the link from %s to %s is blocked, %ld short of it, in the way: %s",from,name,',
+        self.assertIn('fail("blocked","the link from %s to %s is blocked, %ld short of it, in the way: %s%s",from,name,',
                       route)
         # a reached point starts the next stretch's way round and its waits afresh
         self.assertIn('ix.leg++;ix.points_walked++;ix.retried=0;ix.evade_until=0;ix.waits=0;ix.wait_until=0;', route)
@@ -349,8 +349,8 @@ class BlockedLinkLeftOut(unittest.TestCase):
         plan = function(glue, 'static void plan_route(edict_t *p){')
         self.assertIn('if(ix.plans && !ix.detour && (ix.far || ix.window || ix.crossings) &&', plan)
         self.assertIn('ix.plan_left=left;ix.plans++;ix.detour=0;', plan)
-        self.assertIn('if(ix.detours){fail("blocked","%s; no other way over the path grid: %s",ix.detour_words,'
-                      'ix.route_why);return;}', plan)
+        self.assertIn('if(ix.detours){\n            fail("blocked","%s; no other way over the path grid: %s%s",'
+                      'ix.detour_words,ix.route_why,held_words());\n            return;\n        }', plan)
         # LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: a detour's plan that lost the grid point nearest the target ends
         # blocked by name before its route is taken up (the Hall of Wisdom's walk to Mehra Milo's door went straight
         # into the wall below the gallery: map vpi008, Interior, local 1296 685 3184, facing W 270, P:0)
@@ -362,7 +362,7 @@ class BlockedLinkLeftOut(unittest.TestCase):
         self.assertLess(plan.index('ix.nearest_before=plan.end_nearest;'), plan.index('ix.route=IX_RK_GRID;'))
         part = plan[plan.index(blocked):plan.index('ix.nearest_before=plan.end_nearest;')]
         self.assertIn('fail("blocked","%s; no other way over the path grid: the grid point nearest the target is '
-                      'reached only "\n             "through it",ix.detour_words);', part)
+                      'reached only "\n             "through it%s",ix.detour_words,held_words());', part)
         self.assertNotIn('stage(IX_ROUTE)', part)
         self.assertIn('return detour && nearest_before && !nearest_now;', code('aw_pathfind_rules.c'))
         engine = uncommented(code('aw_pathfind.c'))
@@ -392,6 +392,64 @@ class BlockedLinkLeftOut(unittest.TestCase):
         # the search never takes a point back to itself (the done point is skipped)
         self.assertIn('if(!g->ok[v] || g->slot[v]==AW_PF_NONE-1)continue;',
                       function(rules, 'int AW_RouteSearch(aw_pf_graph_t *g,int start){'))
+
+
+class HeldLinkNamed(unittest.TestCase):
+    """INTERACT-WALK-BLOCKED-BY-WANDERER-75 (v0.0.76): a walk whose link is still held, after the waits and the ways round
+    it, by a person or creature that is not fighting ends blocked saying who holds it, its reference, where it stands
+    and how many waits it outlasted, after the link's own words; never a pass and never the teleport in a walk or run.
+    Up to v0.0.76-dev3 the end named the one in the way by its name alone, as it names a wall (v0.0.75-dev8, the walk
+    out of the Hall of Wisdom: map vpi008, Interior, local 1297 782 3184, facing S 162, in the way: delmene helas).
+    Natively: tests/aga_goto_test.c held_checks (the words)."""
+
+    def test_the_one_holding_the_link_is_noted_when_the_stall_is_used_up(self):
+        glue = uncommented(code('aw_interact.c'))
+        route = function(glue, 'static void route_frame(edict_t *p,usercmd_t *cmd){')
+        stall = 'if(verdict==AW_IX_STALLED && stall_next(p,s->at,what))return;'
+        note = 'if(verdict==AW_IX_STALLED)held_note(p,s->at,what);'
+        detour = 'if(verdict==AW_IX_STALLED && detour(p,what))return;'
+        self.assertIn(note, route)
+        # after the waits and ways round (stall_next), before the link is left out (detour) and the end
+        self.assertLess(route.index(stall), route.index(note))
+        self.assertLess(route.index(note), route.index(detour))
+        self.assertLess(route.index(note), route.index('to_teleport();'))
+        held = function(glue, 'static void held_note(edict_t *p,const float *to,const char *what){')
+        # the stall's own look for one in the way that is not fighting (a body, a fighter, the target itself never)
+        self.assertIn('int being=AW_PathfindBeingAhead(p,to,ix.being?ix.edict:0,NULL);', held)
+        self.assertIn('if(being<=0){ix.held=0;return;}', held)
+        for line in ('ix.held_waits=ix.held && ix.held_ent==being?ix.held_waits+ix.waits:ix.waits;',
+                     'ix.held=1;ix.held_ent=being;ix.held_ref=edict_ref(e);',
+                     'VectorCopy(e->v.origin,ix.held_at);'):
+            self.assertIn(line, held)
+        for word in ('to_teleport', 'Cbuf_AddText', 'fail(', 'origin[0]='):
+            self.assertNotIn(word, held, word)
+        # cleared when a point counts: an earlier link's holder is no reason for a later end
+        credit = route[route.index('if(AW_PF_COUNTS(credit)){'):route.index('ix.leg++;ix.points_walked++;')]
+        self.assertIn('ix.held=0;', credit)
+        # and a new run starts with none (the record zeroed)
+        self.assertIn('memset(&ix,0,sizeof(ix));\n    AW_PathfindLeaveOutClear();', glue)
+
+    def test_every_blocked_end_of_the_route_says_who_holds_the_link(self):
+        glue = uncommented(code('aw_interact.c'))
+        words = function(glue, 'static const char *held_words(void){')
+        self.assertIn('if(!ix.held)return out;', words)
+        self.assertIn('AW_InteractHeldWords(ix.held_who,ix.held_creature,ix.held_ref,ix.held_at,ix.held_waits,out+2,',
+                      words)
+        plan = function(glue, 'static void plan_route(edict_t *p){')
+        self.assertEqual(plan.count('held_words()'), 2)
+        route = function(glue, 'static void route_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('(long)distance,what,verdict==AW_IX_STALLED?held_words():"");', route)
+        # the auto lane's teleport is as before, said as teleport-assisted (an intervention); no blocked end reads as
+        # a pass: every one is fail("blocked", ...)
+        for text in (plan, route):
+            for k in [m.start() for m in re.finditer(r'held_words\(\)', text)]:
+                self.assertEqual(text.rfind('fail("blocked"', 0, k), text.rfind('fail(', 0, k))
+        rules = function(uncommented(code('aw_interact_rules.c')), 'int AW_InteractHeldWords(')
+        self.assertIn('if(!out || size<=0)return 0;', rules)
+        self.assertIn('return n<size?n:size-1;', rules)
+        docs = flat((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8'))
+        self.assertIn('held by a person who is not fighting and stays in the way: WHO (reference R), standing at local '
+                      'X Y Z, still there after W waits; the walk does not pass there', docs)
 
 
 class FirstLinkBlocked(unittest.TestCase):
@@ -552,9 +610,14 @@ class CostsNothingWhileOff(unittest.TestCase):
             text = uncommented(path.read_text(encoding='latin-1'))
             if path.name in ('aw_pathfind.c', 'aw_pathfind_rules.c'):
                 continue
-            if re.search(r'\bAW_(Pathfind|Route)[A-Za-z]*\(', text):
+            # AW_PathfindBlockerName is the walk's words for an entity number (it reads the edicts, plans and holds
+            # nothing); the body search of aw_fight.c names what blocks it with those words (since v0.0.76)
+            if re.search(r'\bAW_(Pathfind|Route)[A-Za-z]*\(', re.sub(r'\bAW_PathfindBlockerName\(', '', text)):
                 callers[path.name] = 1
         self.assertEqual(sorted(callers), ['aw_interact.c'])
+        namer = function(uncommented(code('aw_pathfind.c')), 'void AW_PathfindBlockerName(int blocker,char *out,int size){')
+        for word in ('static', 'AW_LocalWalk', 'lr_io', 'Hunk_', 'Z_Malloc'):
+            self.assertNotIn(word, namer, word)
         engine = uncommented(code('aw_pathfind.c'))
         # no command, no setting, no hook of its own; memory only while a path run plans and walks
         for word in ('Cmd_AddCommand', 'Cvar_RegisterVariable', 'AW_ResetRegister', 'Hunk_', 'Z_Malloc'):

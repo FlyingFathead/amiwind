@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -68,9 +68,9 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 | the speaker attacks (StartCombat): found by the answer's reference | 124 |
 | a fight between two actors: both are set against each other (since v0.0.63) | 5 |
 
-Measured on 23 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
+Measured on 24 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.76-dev2. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.76-dev3. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -292,7 +292,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 | getpos | position | yes | in part | 37 | 127 | 2 | 0 | 0 | 0 | 0 |
 | getaipackagedone | ai | yes | full | 35 | 99 | 35 | 0 | 0 | 0 | 0 |
 | sethealth | stats | yes | full | 33 | 56 | 0 | 0 | 0 | 3 | 0 |
-| sethello | ai | yes | none | 30 | 75 | 0 | 0 | 0 | 5 | 0 |
+| sethello | ai | yes | full | 30 | 75 | 0 | 0 | 0 | 5 | 0 |
 | playgroup | anim | host | in part | 29 | 84 | 0 | 0 | 0 | 0 | 0 |
 | getblightdisease | spells | yes | full | 28 | 67 | 28 | 0 | 0 | 0 | 0 |
 | startscript | core | yes | in part | 28 | 51 | 0 | 0 | 0 | 140 | 0 |
@@ -362,7 +362,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 | pcraiserank | stats | host | full | 5 | 9 | 0 | 0 | 0 | 55 | 0 |
 | playloopsound3d | audio | yes | in part | 5 | 7 | 0 | 0 | 0 | 0 | 0 |
 | setfatigue | stats | yes | in part | 5 | 6 | 0 | 0 | 0 | 1 | 0 |
-| setflee | ai | yes | in part | 5 | 10 | 0 | 0 | 0 | 0 | 0 |
+| setflee | ai | yes | full | 5 | 10 | 0 | 0 | 0 | 0 | 0 |
 | undowerewolf | stats | host | full | 5 | 7 | 0 | 0 | 0 | 0 | 0 |
 | aiescort | ai | host | full | 4 | 5 | 0 | 0 | 0 | 0 | 0 |
 | clearforcesneak | control | host | full | 4 | 19 | 0 | 0 | 0 | 4 | 0 |
@@ -509,7 +509,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 | choice | dialogue | host | full | 0 | 0 | 0 | 0 | 0 | 1103 | 0 |
 | clearinfoactor | dialogue | host | full | 0 | 0 | 0 | 0 | 0 | 31 | 0 |
 | goodbye | dialogue | host | full | 0 | 0 | 0 | 0 | 0 | 1012 | 0 |
-| modflee | ai | yes | in part | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| modflee | ai | yes | full | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | payfinethief | stats | host | full | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
 | pcexpell | stats | host | in part | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
 | setmercantile | stats | yes | full | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -518,11 +518,11 @@ Every function the game's scripts call. Scripts: the script records that call it
 
 ### Effect in play
 
-Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 171 have the original's effect in full, 84 in part and 4 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 238 read from the source against the original's rules, 18 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 9 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
+Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 174 have the original's effect in full, 82 in part and 3 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 233 read from the source against the original's rules, 23 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 9 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
 
 | Function | Effect | Scripts | Dialogue | What is missing | Known from | Seen in play | Register |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |
-| cellchanged | in part | 201 | 0 | A global script sees it only when another map loads, and an object's script when its object is attached or comes into range; walking from one outdoor cell into the next within the same map does not set it. A script started by another script or a dialogue answer reads it as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame. | source | a loaded save no longer reads as a cell change: the Ring of Azura in Dagoth Ur, Facility Cavern stays where it lies after a save is loaded and after a cell change (the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast) (v0.0.76-dev2, 23 December 2026) | MWSCRIPT-CELLCHANGED-ON-LOAD-75, MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68, MWSCRIPT-CELLCHANGED-VOLATILE-54, MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76 |
+| cellchanged | in part | 201 | 0 | A script started by another script or a dialogue answer reads it as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame. | test | a loaded save no longer reads as a cell change: the Ring of Azura in Dagoth Ur, Facility Cavern stays where it lies after a save is loaded and after a cell change (the macro mechanics/mwscript-functions/ring_of_azura_reload_kept at 32 MB Fast) (v0.0.76-dev2, 23 December 2026) | MWSCRIPT-CELLCHANGED-ON-LOAD-75, MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68, MWSCRIPT-CELLCHANGED-VOLATILE-54, MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76 |
 | additem | in part | 77 | 1135 | A person given an item does not put it on when it is better than what it wears, as people do in the original; the count itself is right for the player, people, creatures and containers. | source | not yet | MWSCRIPT-ADDITEM-NO-EQUIP-68 |
 | aiwander | in part | 73 | 101 | A wander a script gives is not kept in a saved game: after loading, the actor goes back to the wander of its game data. An actor that is not loaded when the call comes takes no wander. | source | a wander a script gives is centred where the actor stands when the call comes, not where it was placed (the macro mechanics/npc-ai/wander_centred_here on the release build) (v0.0.74, 18 December 2026) | MWSCRIPT-AIWANDER-NOT-SAVED-68, AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74 |
 | positioncell | in part | 57 | 14 | An NPC or creature sent outdoors appears at its new place only while its own home area is loaded. An object that is no person or creature moves only within the place the player is in, not to another place, and one drawn without its own entity does not move at all. A player move into a room the image lacks does nothing. | source | not yet | MWSCRIPT-POSITIONCELL-OUTDOOR-62, MWSCRIPT-ROTATE-NO-ENTITY-59, MWSCRIPT-POSITIONCELL-NPC-62 |
@@ -532,7 +532,6 @@ Carried out says that a call is executed; Effect in play says whether what the e
 | getsoundplaying | in part | 40 | 0 | It asks only about sounds the same script started: a sound another script or the game started on that object reads as not playing, and an object named before the call is not looked at. | source | not yet | MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68 |
 | playloopsound3dvp | in part | 39 | 0 | The pitch argument is not used (the mixer has no pitch); the volume is. The loop plays at the object it names and the mixer loops it; only the six loudest area sounds at the player are mixed (AmiWind's budget). | source | not yet | MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68 |
 | getpos | in part | 37 | 0 | An object named by its id reads 0 on every axis when it is drawn as scenery without its own entity and is no scripted mover, or when it is in another place than the player's, where the original reads where it stands there. | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59 |
-| sethello | none | 30 | 5 | The value is kept and read back by GetHello (a value over 255 as 255), but nothing uses it: the distance at which a person greets the player stays the one from its game data. | source | not yet | MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68, ACTOR-HELLO-CLAMPED-61 |
 | playgroup | in part | 29 | 0 | A person or creature with a converted skeleton plays the group, but its start-mode argument is not read. An animated object in a room (a door, a lever) is not seen moving: when the group's time has passed it shows the group's last pose and keeps it, also in a saved game. An object outside the rooms and the player play nothing. | source | not yet | MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68, MWSCRIPT-PLAYGROUP-FRAME-OBJECTS-68 |
 | startscript | in part | 28 | 140 | A global script started from an object's script or from a conversation does not take that object or speaker as its own, so its calls that name no object act on nothing. | source | not yet | MWSCRIPT-STARTSCRIPT-NO-TARGET-68 |
 | placeitem | in part | 24 | 0 | An object no map converted is made and runs its script but is not drawn; an activator, static or container the world draws as scenery is not made. Past the copies the build plans, a copy's script does not run, and a full map leaves it out. | source | not yet | MWSCRIPT-PLACE-OTHER-KINDS-62, MWVM-PLACE-COPIES-FOUR-66 |
@@ -555,7 +554,6 @@ Carried out says that a call is executed; Effect in play says whether what the e
 | move | in part | 5 | 0 | Outdoor scenery without its own entity moves along its own axes, carrying who stands on it, only when it is the script's own object or a scripted mover (a placement of a room always); another such object a script names does not move. Only the player is carried along when standing on a moved object. A moved object with its own entity keeps its place over map loads and saved games (fixed in source, not yet seen in play). | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59, WORLD-OBJECT-STATE-NOT-SAVED-59, MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67 |
 | moveworld | in part | 5 | 0 | Only the player is carried along when standing on a moved object. Outdoor scenery without its own entity moves only when it is the script's own object or a scripted mover (its script reacts to its use or to the water, or another script's line names it); a placement of a room always moves, carrying who stands on it. A moved object with its own entity keeps its place over map loads and saved games (fixed in source, not yet seen in play). | source | not yet | WORLD-OBJECT-STATE-NOT-SAVED-59, MWSCRIPT-ROTATE-NO-ENTITY-59 |
 | playloopsound3d | in part | 5 | 0 | The loop plays at the object it names and the mixer loops it; only the six loudest area sounds at the player are mixed, the others stay silent until they are among them (AmiWind's budget). | source | not yet | MWSCRIPT-SOUND-OWN-SCRIPT-ONLY-68 |
-| setflee | in part | 5 | 0 | The new Flee is kept and read back, but a fighting actor still decides whether to flee by the Flee of its game data. | source | not yet | MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68 |
 | modstrength | in part | 4 | 2 | Maximum fatigue does not follow the new Strength. On an NPC or creature only the load it carries in a fight follows the change; its damage keeps the game data's Strength. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68, MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68 |
 | enableteleporting | none | 4 | 0 | The switch is kept and saved, but nothing reads it: the engine has no Mark, Recall or Intervention effects for it to allow again. | source | not yet | MWSCRIPT-TELEPORT-LEVITATE-SWITCHES-UNREAD-68 |
 | modspeed | in part | 4 | 0 | On an NPC or creature the change counts for its walking but not in a fight, where it moves at the game data's Speed. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68 |
@@ -587,7 +585,7 @@ Carried out says that a call is executed; Effect in play says whether what the e
 | payfine | in part | 1 | 3 | The bounty goes, stolen goods are taken and the witnesses calm down, but the player's weapon or spell is not put away as in the original. | source | not yet | MWSCRIPT-SMALL-DIFFERENCES-68 |
 | modaxe | in part | 1 | 1 | On an NPC or creature the change does not reach its fighting: its axe attacks keep the game data's skill. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68 |
 | face | in part | 1 | 0 | The actor turns to the point at once instead of turning there at its turning speed. | source | not yet | MWSCRIPT-AIWANDER-NOT-SAVED-68 |
-| forcerun | in part | 1 | 0 | A person or creature given it does not run: the flag is kept, saved and read back, but its walks keep their walking speed, on its wander and travel walks as when it follows or escorts. | source | not yet | MWSCRIPT-FORCED-STANCE-ACTORS-68 |
+| forcerun | in part | 1 | 0 | A person or creature given it does not run: the flag is kept, saved and read back, but its walks keep their walking speed, on its wander and travel walks as when it follows or escorts. | source | not yet | MWSCRIPT-FORCED-STANCE-ACTORS-68, MWSCRIPT-FORCERUN-ACTOR-NO-RUN-69 |
 | getcollidingactor | in part | 1 | 0 | Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0. | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59 |
 | getstandingactor | in part | 1 | 0 | Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0. | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59 |
 | getweapontype | in part | 1 | 0 | Lockpicks and probes cannot be held yet, and any held item that is not a weapon reads -1 where the original reads -2 for a lockpick and -3 for a probe. A person reads the weapon of its game data rather than the one it holds now. | source | not yet | MWSCRIPT-SMALL-DIFFERENCES-68, INVENTORY-EQUIP-KINDS-NOT-YET-67 |
@@ -609,7 +607,6 @@ Carried out says that a call is executed; Effect in play says whether what the e
 | setmediumarmor | in part | 1 | 0 | On an NPC the change does not reach its armour rating in a fight. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68 |
 | setspear | in part | 1 | 0 | On an NPC the change does not reach its fighting with spears. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68 |
 | pcexpell | in part | 0 | 11 | The player is marked expelled, but the message that tells him he was expelled from the faction is not shown. | source | not yet | FACTION-EXPEL-MESSAGE-64, MWSCRIPT-SMALL-DIFFERENCES-68 |
-| modflee | in part | 0 | 3 | The changed Flee is kept and read back, but a fighting actor still decides whether to flee by the Flee of its game data. | source | not yet | MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68 |
 
 Functions with the original's effect in full and a note of what was seen in play:
 

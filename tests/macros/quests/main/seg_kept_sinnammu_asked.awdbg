@@ -47,6 +47,7 @@ assert journal B8_MeetVivec = 1
 assert journal B6_BeroHort = 50
 assert journal B1_UnifyUrshilaku = 50
 assert journal B2b_Dutadalk = 1
+assert journal B2_AhemmusaSafe = 5
 assert item caius_ring = 1
 assert item bk_notetoamaya = 1
 assert item key_ministry_ext = 1
@@ -66,6 +67,8 @@ assert item bk_nerevarinenotice = 1
 assert item teeth = 1
 assert item bonebiter_bow_unique = 0
 assert item sc_vitality = 0
+assert item p_restore_agility_s = 4
+assert item p_invisibility_s = 0
 assert bounty = 0
 dbg quest B2_AhemmusaSafe
 waitfor line "(B2_AhemmusaSafe): stage 5 now, active" timeout 10

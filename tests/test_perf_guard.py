@@ -14,6 +14,11 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import perf_guard  # noqa: E402
 
 TODAY = '2026-10-11'
+# s of CPU per Vivec resident on a busy host with the fixed bake (RESIDENT-BAKE-VIVEC-COST-59): the 39 Vivec
+# residents baked through the stage's own map on 3 processes with the v0.0.76-dev2 build's inputs, the old and the
+# fixed code side by side on the same host, took 129.5 and 82.0 s of CPU per unit (0.633 of the old); the same
+# share of the v0.0.76-dev2 build's 165.6 s is 104.9 s
+FIXED_CPU = 104.9
 POLICY = {'independent_units': {'Image: stair walk': 'maps'}, 'waivers': []}
 
 
@@ -58,15 +63,17 @@ class PerfGuardTests(unittest.TestCase):
         self.assertEqual(row['baseline']['tier'], 'saturating')
         self.assertTrue(any(text.startswith('parallel -> serial') for text in row['reasons']), row['reasons'])
 
-    def test_a_saturated_host_is_busy_for_the_time(self):
+    def test_a_saturated_host_is_judged_on_cpu_per_unit_with_room_for_the_load(self):
         # PERF-GUARD-RESIDENT-BUSY-HOST-57: the v0.0.57-dev5 chim-town stages, host 92.9 % busy (this build's own
-        # stages beside them), other work 22.4 %: the same 15 units 129 s, was 52 s, the same code; not a failure
+        # stages beside them), other work 22.4 %: the same 15 units 129 s, was 52 s, the same code; not a failure.
+        # A busy host is judged on CPU per unit, with room for what the load adds against a quiet baseline.
         before = profile('old', [section('parallel map: build_resident', 52, 5.0, items=15)], stage='chim-town-balmora')
         now = profile('new', [section('parallel map: build_resident', 129, 4.67, items=15)], stage='chim-town-balmora',
                       other=22.4, busy_percent=92.9)
         row = judge(now, [before])['rows'][0]
-        self.assertNotEqual(row['verdict'], perf_guard.FAIL, row['reasons'])
-        self.assertTrue(any('time not compared' in r for r in row['reasons']), row['reasons'])
+        self.assertEqual(row['verdict'], perf_guard.OK, row['reasons'])
+        self.assertTrue(any(r.startswith('basis: CPU per unit (busy host in this run,') for r in row['reasons']),
+                        row['reasons'])
         # the same run on a quiet host is still judged on its time
         quiet = profile('new2', [section('parallel map: build_resident', 129, 4.67, items=15)], stage='chim-town-balmora')
         self.assertEqual(judge(quiet, [before])['rows'][0]['verdict'], perf_guard.FAIL)
@@ -132,21 +139,108 @@ class PerfGuardTests(unittest.TestCase):
 
     def test_a_busy_host_is_marked_never_silently_compared(self):
         before = profile('old', [section('parallel map: bake', 100, 10.0, items=40)])
-        # busy, and other work left fewer cores than the baseline used: not compared
+        # busy, and other work left fewer cores than the baseline used: the cores are not compared, the time is,
+        # on CPU per unit
         busy = profile('new', [section('parallel map: bake', 200, 8.0, items=40)], busy=True, other=75.0)
         row = judge(busy, [before])['rows'][0]
-        self.assertEqual(row['verdict'], perf_guard.BUSY)
-        self.assertTrue(any('busy host' in text for text in row['reasons']))
+        self.assertEqual(row['verdict'], perf_guard.OK, row['reasons'])
+        self.assertTrue(any('cores not compared' in text for text in row['reasons']), row['reasons'])
+        self.assertTrue(any(text.startswith('basis: CPU per unit (busy host') for text in row['reasons']))
+        # a busy section whose time cannot be put on CPU per unit (no units): marked, not compared
+        phase = [section('Image: drives', 100, 10.0, phase=True)]
+        busy = profile('new4', [section('Image: drives', 200, 8.0, phase=True)], busy=True, other=75.0)
+        row = judge(busy, [profile('old4', phase)])['rows'][0]
+        self.assertEqual(row['verdict'], perf_guard.BUSY, row['reasons'])
+        self.assertTrue(any('time not compared: busy host in this run' in text for text in row['reasons']))
         # busy, but the section left most of its free cores idle: compared anyway, and said so
         idle = profile('new2', [section('parallel map: bake', 200, 1.0, items=40)], busy=True, other=50.0)
         row = judge(idle, [before])['rows'][0]
         self.assertEqual(row['verdict'], perf_guard.FAIL)
         self.assertTrue(any('cores compared anyway' in text for text in row['reasons']))
-        # a busy baseline is used only when no quiet one exists, and then marked
+        # a busy baseline is used only when no quiet one exists, and then marked; a quiet run is judged against it
+        # on CPU per unit with the quiet tolerance (a quiet host never makes a unit costlier)
         busy_base = profile('old2', [section('parallel map: bake', 100, 10.0, items=40)], busy=True)
         row = judge(profile('new3', [section('parallel map: bake', 100, 10.0, items=40)]), [busy_base])['rows'][0]
         self.assertTrue(row['baseline']['busy'])
-        self.assertTrue(any('time not compared' in text for text in row['reasons']))
+        self.assertEqual(row['verdict'], perf_guard.OK, row['reasons'])
+        self.assertTrue(any(text.startswith('basis: CPU per unit (busy host in the baseline,') for text in row['reasons']))
+        row = judge(profile('new5', [section('parallel map: bake', 130, 10.0, items=40)]), [busy_base])['rows'][0]
+        self.assertEqual(row['verdict'], perf_guard.FAIL, row['reasons'])
+
+    def test_the_town_resident_bake_on_a_busy_host_is_decided_on_cpu_per_unit(self):
+        # RESIDENT-BAKE-VIVEC-COST-59, PERF-GUARD-RESIDENT-BUSY-HOST-57: every chim-town-vivec_city build of
+        # v0.0.72 to v0.0.76-dev2 ran on a busy host and was marked BUSY HOST and passed, at 143 to 166 s of CPU per
+        # resident. The ledger's figures (39 units, wall, cores), the newest last; then a build with the fixed bake
+        # (FIXED_CPU s per unit on a busy host) and the old cost coming back.
+        def town(run, wall, cores, started, busy=True):
+            prof = profile(run, [section('parallel map: build_resident', wall, cores, items=39)],
+                           stage='chim-town-vivec_city', jobs=12, busy=busy, other=33.9, busy_percent=70.1,
+                           fingerprint=run)
+            prof['started_at'] = started
+            return prof
+        ledger = [town('v0.0.72-dev2', 799.9, 6.98, '2026-12-04T10:20:52'),
+                  town('v0.0.75-dev12', 722.1, 7.99, '2026-12-21T11:04:22'),
+                  town('v0.0.76-dev2', 725.0, 8.91, '2026-12-22T23:07:10')]
+        old_cost = (725.0, 8.91)                     # 165.6 s of CPU per unit
+        fixed = (FIXED_CPU * 39 / 8.91, 8.91)
+        # the first build with the fix: judged against the newest busy record (v0.0.76-dev2), faster, passes
+        row = judge(town('fix', *fixed, '2026-12-24T10:00:00'), ledger)['rows'][0]
+        self.assertEqual(row['verdict'], perf_guard.OK, row['reasons'])
+        self.assertEqual(row['baseline']['time_run'], 'v0.0.76-dev2')
+        self.assertTrue(any(r.startswith('basis: CPU per unit (busy host in this run and the baseline')
+                            for r in row['reasons']), row['reasons'])
+        # once it is the newest record, the old cost coming back fails on the same busy host, never marked BUSY
+        ledger.append(town('fix', *fixed, '2026-12-24T10:00:00'))
+        row = judge(town('regressed', *old_cost, '2026-12-25T10:00:00'), ledger)['rows'][0]
+        self.assertEqual(row['verdict'], perf_guard.FAIL, row['reasons'])
+        self.assertEqual(row['baseline']['time_run'], 'fix')
+        self.assertTrue(any(r.startswith('slower in CPU per unit with the same 39 units') for r in row['reasons']))
+        # and a build at the fixed cost passes again
+        row = judge(town('again', *fixed, '2026-12-25T10:00:00'), ledger)['rows'][0]
+        self.assertEqual(row['verdict'], perf_guard.OK, row['reasons'])
+        # the line itself (busy host in both: +50 %, a failure only above it): just under passes, just over fails
+        for share, verdict in ((1.49, perf_guard.OK), (1.51, perf_guard.FAIL)):
+            row = judge(town('edge', FIXED_CPU * share * 39 / 8.91, 8.91, '2026-12-25T10:00:00'), ledger)['rows'][0]
+            self.assertEqual(row['verdict'], verdict, (share, row['reasons']))
+        # the jump of v0.0.64-dev3 (18 s of CPU per unit on a quiet host, then 104 s on a busy one) fails against a
+        # quiet baseline too, beyond the room a busy host gets
+        quiet = town('v0.0.62-quiet', 50.8, 13.94, '2026-11-07T03:48:22', busy=False)
+        row = judge(town('v0.0.64-dev3', 39 * 104 / 5.68, 5.68, '2026-11-10T12:50:57'), [quiet])['rows'][0]
+        self.assertEqual(row['verdict'], perf_guard.FAIL, row['reasons'])
+
+    def test_the_time_baseline_is_the_newest_comparable_record(self):
+        # PERF-GUARD-RESIDENT-BASELINE-STALE-72: the median of every quiet record judged the town residents against
+        # measurements seven weeks and many bake changes old (7.1 s of CPU per unit) and failed a build faster than
+        # the recent ones. The time baseline is one record: of the newest RECENT_RUNS, the newest on a host as busy
+        # as this run's, else the newest.
+        def run(name, started, wall, busy):
+            prof = profile(name, [section('parallel map: build_resident', wall, 8.0, items=39)],
+                           stage='chim-town-vivec_city', busy=busy)
+            prof['started_at'] = started
+            return prof
+        ledger = [run('oct-quiet', '2026-10-25T00:55:31', 39 * 7.1 / 8.0, False),
+                  run('dec-a', '2026-12-04T10:20:52', 39 * 143.2 / 8.0, True),
+                  run('dec-b', '2026-12-21T11:04:22', 39 * 147.9 / 8.0, True),
+                  run('dec-c', '2026-12-22T23:07:10', 39 * 165.6 / 8.0, True)]
+        quiet_now = run('quiet-now', '2026-12-23T10:00:00', 39 * 150.0 / 8.0, False)
+        row = judge(quiet_now, ledger)['rows'][0]
+        self.assertEqual(row['baseline']['time_run'], 'dec-c')     # not the October median
+        self.assertEqual(row['verdict'], perf_guard.OK, row['reasons'])
+        busy_now = run('busy-now', '2026-12-23T10:00:00', 39 * 150.0 / 8.0, True)
+        self.assertEqual(judge(busy_now, ledger)['rows'][0]['baseline']['time_run'], 'dec-c')
+        # among the newest records the one of the same load is taken: a quiet run against the newest quiet one
+        ledger.append(run('quiet-recent', '2026-12-20T09:00:00', 39 * 100.0 / 8.0, False))
+        row = judge(quiet_now, ledger)['rows'][0]
+        self.assertEqual(row['baseline']['time_run'], 'quiet-recent')
+        self.assertEqual(row['verdict'], perf_guard.FAIL, row['reasons'])   # 150 s, was 100 s on a quiet host
+        self.assertTrue(any(r.startswith('slower') for r in row['reasons']), row['reasons'])
+        # an exact record (the same stage inputs) is the time baseline before any same-units one, however old
+        exact = run('exact-old', '2026-10-01T00:00:00', 39 * 150.0 / 8.0, False)
+        exact['stages'][0]['fingerprint'] = 'same-inputs'
+        now = run('now', '2026-12-23T12:00:00', 39 * 150.0 / 8.0, False)
+        now['stages'][0]['fingerprint'] = 'same-inputs'
+        row = judge(now, ledger + [exact])['rows'][0]
+        self.assertEqual((row['baseline']['time_tier'], row['baseline']['time_run']), ('exact', 'exact-old'))
 
     def test_fix_now_without_a_baseline(self):
         now = profile('new', [section('parallel map: walk', 900, 1.7, items=132),

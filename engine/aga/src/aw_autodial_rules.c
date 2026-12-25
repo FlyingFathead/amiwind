@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_autodial_rules.c: dbg autodialogue's rules (aw_autodial.h; DBG-AUTODIALOGUE-73): its words, a target found by
- * its id in the window's report, one step's frames and their checks, the lines. No engine dependencies: the screen
+ * its id in the window's report (a row step's row by its name, AUTODIAL-NO-SERVICE-ROW-STEP-76), one step's frames and
+ * their checks, the lines. No engine dependencies: the screen
  * report's id rule (aw_screen_rules.c AW_ScreenId) is the only other code it calls (tests/aga_autodial_test.c). */
 #include <stdarg.h>
 #include <stdio.h>
@@ -47,7 +48,7 @@ static int digits(const char *s){
     return 1;
 }
 /* the step kinds a word may name */
-#define STEP_KINDS "topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION or goodbye"
+#define STEP_KINDS "topic:NAME, link:NAME, choice:N, service:NAME, row:NAME, persuade:ACTION or goodbye"
 
 /* ---- the persuasion step (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): its words and the window's rows ---- */
 static const char *const persuade_names[AW_AD_PERSUADE_KINDS]={"admire","intimidate","taunt","bribe10","bribe100",
@@ -109,7 +110,7 @@ int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity){
     }
     for(i=0;name[i];i++)if(name[i]=='_')name[i]=' ';   /* a name's spaces, written as '_' in a command */
     if(!name[0] || (strcmp(kind,"topic") && strcmp(kind,"link") && strcmp(kind,"choice") && strcmp(kind,"service") &&
-                    strcmp(kind,"persuade") && !(!strcmp(kind,"button") && same_word(name,"goodbye")))){
+                    strcmp(kind,"row") && strcmp(kind,"persuade") && !(!strcmp(kind,"button") && same_word(name,"goodbye")))){
         snprintf(why,(size_t)capacity,"%s: expected " STEP_KINDS,word);return 0;
     }
     /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a persuasion's outcome is the game's roll, never an answer given beforehand */
@@ -128,6 +129,11 @@ int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity){
     if(!strcmp(kind,"button") && eq){snprintf(why,(size_t)capacity,"%s: Goodbye has no answer to check",word);return 0;}
     /* DBG-TRAVEL-SERVICE-75: a service row's outcome is the service chosen, never an answer */
     if(!strcmp(kind,"service") && eq){snprintf(why,(size_t)capacity,"%s: a service has no answer to check",word);return 0;}
+    /* AUTODIAL-NO-SERVICE-ROW-STEP-76: a row's outcome is the page's own training, sale or repair, never an answer */
+    if(!strcmp(kind,"row")){
+        if(eq){snprintf(why,(size_t)capacity,"%s: a row has no answer to check",word);return 0;}
+        s->row=1;
+    }
     AW_ScreenId(s->id,sizeof(s->id),kind,name);
     return 1;
 }
@@ -169,7 +175,7 @@ int AW_AdArgs(int argc,char **argv,aw_ad_args_t *a,char *why,int capacity){
         a->steps++;
     }
     if(!a->steps){snprintf(why,(size_t)capacity,"guided: expected the steps (topic:NAME, link:NAME, choice:N, service:NAME, "
-                           "persuade:ACTION, goodbye)");return 0;}
+                           "row:NAME, persuade:ACTION, goodbye)");return 0;}
     return 1;
 }
 
@@ -187,6 +193,30 @@ int AW_AdLit(const aw_screen_t *s){
 }
 static const char *lit_id(const aw_screen_t *s){int i=AW_AdLit(s);return i<0?"nothing":s->target[i].id;}
 static int starts(const char *s,const char *prefix){return !strncmp(s,prefix,strlen(prefix));}
+/* ---- the row step (AUTODIAL-NO-SERVICE-ROW-STEP-76): a row of the Training, Spells or Repair page by its name ---- */
+static const char *const page_names[]={"other","topics","Persuasion","Training","Spells","Repair"};
+static const char *page_name(int page){return page>=0 && page<=AW_AD_PAGE_REPAIR?page_names[page]:"other";}
+static int row_page(int page){return page==AW_AD_PAGE_TRAINING || page==AW_AD_PAGE_SPELLS || page==AW_AD_PAGE_REPAIR;}
+/* a row's name as a step names it: its label up to its price, the last " - " ("Axe" of "Axe - 450gp"; "Back") */
+static void row_name(char *out,int capacity,const char *label){
+    const char *cut=NULL,*p=label;int n;
+    if(capacity<=0)return;
+    while((p=strstr(p," - "))!=NULL){cut=p;p++;}
+    n=cut?(int)(cut-label):(int)strlen(label);
+    if(n>capacity-1)n=capacity-1;
+    memcpy(out,label,(size_t)n);out[n]=0;
+}
+/* the page's row the step names (ID "row:NAME"): its index among the window's targets, the first of that name; -1 none */
+static int find_row(const aw_screen_t *s,const char *id){
+    char name[AW_SCREEN_ID];int i;
+    if(!s || !starts(id,"row:"))return -1;
+    for(i=0;i<s->targets;i++){
+        if(strcmp(s->target[i].win,AW_AD_WIN) || !starts(s->target[i].id,"row:"))continue;
+        row_name(name,sizeof(name),s->target[i].label);
+        if(same_name(name,id+4))return i;
+    }
+    return -1;
+}
 /* the Choice rows shown, one line each, and their count */
 static int choices(const aw_screen_t *s,char *out,int capacity,const char *head){
     int i,n=0;const aw_screen_target_t *t;
@@ -207,6 +237,7 @@ static const char *step_id(const aw_ad_run_t *r){return r->at<r->a.steps?r->a.st
 static const char *aim_id(const aw_ad_run_t *r){return r->scrolling?AW_AD_LIST_BAR:r->aim;}
 static const char *plural(int n){return n==1?"":"s";}
 static int persuading(const aw_ad_run_t *r){return r->at<r->a.steps && r->a.step[r->at].persuade>0;}
+static int row_step(const aw_ad_run_t *r){return r->at<r->a.steps && r->a.step[r->at].row;}
 /* the step as its lines name it: its id, and a persuasion step's row after it when it aims at one */
 static const char *tag(aw_ad_run_t *r){
     if(!persuading(r) || !r->aim[0] || !strcmp(r->aim,step_id(r)))return step_id(r);
@@ -260,8 +291,8 @@ static int scroll_list(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,cha
                    r->aim,r->scrolls,AW_AD_LIST_BAR);
     if(!r->scroll_dir){
         r->scroll_dir=1;
-        add(out,capacity,"Autodialogue step %d/%d %s: not among the topic rows drawn: the list scrolled down by %s, a line a click",
-            r->at+1,total(r),tag(r),AW_AD_LIST_BAR);
+        add(out,capacity,"Autodialogue step %d/%d %s: not among the %s rows drawn: the list scrolled down by %s, a line a click",
+            r->at+1,total(r),tag(r),row_step(r)?"page's":"topic",AW_AD_LIST_BAR);
     }
     t=&s->screen->target[i];
     r->scrolling=1;r->want=*t;r->gen_read=r->gen;
@@ -407,6 +438,130 @@ static int persuade_released(aw_ad_run_t *r,const aw_ad_seen_t *s,char *out,int 
     return 1;
 }
 
+/* where a mended piece was (aw_autodial.h aw_ad_pick_t slot) */
+static const char *piece_place(const aw_ad_pick_t *p,char *buf,int capacity){
+    if(p->slot<0)snprintf(buf,capacity,"the kind's plain copies");
+    else snprintf(buf,capacity,"worn in slot %d",(int)p->slot);
+    return buf;
+}
+/* a spell bought or a piece mended as the original's (AUTODIAL-NO-SERVICE-ROW-STEP-76; before, judged by the player's
+ * gold only): the row's price into the speaker's trading gold (OpenMW 0.53 spellbuyingwindow.cpp 191-193,
+ * merchantrepair.cpp 165-167: the gold pool plus the price); a spell among the player's spells after it and not before
+ * (spellbuyingwindow.cpp 129: the page lists none he knows; 188: spells.add); the same piece (its record id and its
+ * slot, or the kind's plain copies) below its maximum before (merchantrepair.cpp 60-67 lists no other) and at it after
+ * (156-157: the charge set to the maximum). A field the window did not read (-1 or "": no run on, no player record, a
+ * copy gone) is not measured, never a pass. 1 as the original's; else 0 with the run's end in *RC. */
+static int service_kept(aw_ad_run_t *r,const aw_ad_seen_t *s,char *out,int capacity,const char *id,int *rc){
+    const aw_ad_pick_t *p=&s->pick;char where[32];long got=p->pool_after-p->pool_before;
+    int spell=p->page==AW_AD_PAGE_SPELLS;
+    if(p->back || (!spell && p->page!=AW_AD_PAGE_REPAIR))return 1;
+    if(!p->thing[0] || p->pool_before<0 || p->pool_after<0 ||
+       (spell?p->known_before<0 || p->known_after<0:p->condition_max<=0 || p->condition_before<0)){
+        *rc=end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s %s, not measured: the window read %s (%s \"%s\", the speaker's gold "
+                "%ld to %ld)",id,spell?"bought":"mended",spell?"no spell or whether the player knew it":
+                "no piece or its condition",spell?"spell":"piece",p->thing,p->pool_before,p->pool_after);
+        return 0;
+    }
+    if(got!=(long)p->price){
+        *rc=end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s %s %s: the speaker's gold %ld to %ld (%ld): the original gives it "
+                "the row's price %d (gold %ld to %ld)",id,spell?"bought":"mended",p->thing,p->pool_before,p->pool_after,got,
+                p->price,p->gold_before,p->gold_after);
+        return 0;
+    }
+    if(spell){
+        if(p->known_before){
+            *rc=end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s: the spell %s was the player's before it: the original's page "
+                    "lists none he knows (gold %ld to %ld)",id,p->thing,p->gold_before,p->gold_after);
+            return 0;
+        }
+        if(!p->known_after){
+            *rc=end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s: the spell %s is not among the player's spells after it: the "
+                    "original adds it (gold %ld to %ld)",id,p->thing,p->gold_before,p->gold_after);
+            return 0;
+        }
+        return 1;
+    }
+    piece_place(p,where,sizeof(where));
+    if(p->condition_before>=p->condition_max){
+        *rc=end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s: the piece %s (%s) at its maximum before it, condition %d of %d: the "
+                "original lists only a piece below it",id,p->thing,where,p->condition_before,p->condition_max);
+        return 0;
+    }
+    if(p->condition_after<0){
+        *rc=end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s: the piece %s (%s) gone after it, condition %d of %d before",id,
+                p->thing,where,p->condition_before,p->condition_max);
+        return 0;
+    }
+    if(p->condition_after!=p->condition_max){
+        *rc=end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s: the piece %s (%s) condition %d to %d: the original sets it to its "
+                "maximum %d",id,p->thing,where,p->condition_before,p->condition_after,p->condition_max);
+        return 0;
+    }
+    return 1;
+}
+
+/* PH_RELEASED of a row step (AUTODIAL-NO-SERVICE-ROW-STEP-76): the pick the window recorded must be that row, done,
+ * and the gold fallen by the row's price; a training also the skill's base one up and the original's hours passed (a
+ * measure that only printed them let a training with neither pass); a spell bought or a piece mended also the
+ * speaker's gold up by the price and the spell or the piece as the original leaves it (service_kept); its line; then
+ * the next step, or the run's end */
+static int row_released(aw_ad_run_t *r,const aw_ad_seen_t *s,char *out,int capacity){
+    const char *id=step_id(r);const aw_ad_pick_t *p=&s->pick;char name[AW_SCREEN_ID],where[32];aw_ad_record_t *k;long paid;
+    double hours=(double)p->hours_after-(double)p->hours_before;int rc=0;
+    if(s->picked==r->picked_before)
+        return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the click picked no row (lit: %s)",id,
+                   s->open?lit_id(s->screen):"nothing, closed");
+    row_name(name,sizeof(name),p->label);
+    if(!same_name(name,id+4))
+        return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the row \"%s\" was picked",id,p->label);
+    if(!p->done)
+        return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s refused by the %s page: %s, gold %ld to %ld",id,page_name(p->page),
+                   p->why[0]?p->why:"no reason given",p->gold_before,p->gold_after);
+    paid=p->gold_before-p->gold_after;
+    if(!p->back && paid!=(long)p->price)
+        return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s: %ld gold paid, the row's price is %d (gold %ld to %ld)",id,paid,
+                   p->price,p->gold_before,p->gold_after);
+    /* a training as the original's (OpenMW 0.53 trainingwindow.cpp 194: the skill one up by skillLevelUp; 222-223: two
+     * hours rested and the clock moved; TRAINING-TRAVEL-HOURS-NO-REST-75): the base skill exactly one up and the hours
+     * passed, else WRONG OUTCOME with the numbers. The game's clock not running before it (AW_LedgerGameHours 0: no
+     * hours read) leaves the hours unmeasured, which is never a pass. */
+    if(!p->back && p->page==AW_AD_PAGE_TRAINING){
+        if(p->skill_before<0 || p->skill_after!=p->skill_before+1)
+            return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s trained, the skill %d to %d: the original raises it by one (gold "
+                       "%ld to %ld)",id,p->skill_before,p->skill_after,p->gold_before,p->gold_after);
+        if(p->hours_before<=0.0f)
+            return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s trained, its hours not measured: the game's clock was not "
+                       "running before it (hours %.1f to %.1f)",id,(double)p->hours_before,(double)p->hours_after);
+        if(hours<AW_AD_TRAIN_HOURS-AW_AD_HOURS_OFF || hours>AW_AD_TRAIN_HOURS+AW_AD_HOURS_OFF)
+            return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s trained, %.2f hours passed: the original passes %d (hours %.2f "
+                       "to %.2f)",id,hours,AW_AD_TRAIN_HOURS,(double)p->hours_before,(double)p->hours_after);
+    }
+    if(!service_kept(r,s,out,capacity,id,&rc))return rc;
+    k=&r->rec[r->at];
+    memset(k,0,sizeof(*k));copy(k->id,sizeof(k->id),id);copy(k->topic,sizeof(k->topic),p->label);
+    k->result=AW_AD_OK;k->x=r->tx;k->y=r->ty;k->gen=r->gen;k->entry=-1;
+    if(p->back)
+        add(out,capacity,"Autodialogue step %d/%d %s: OK: \"%s\": the %s page left, the conversation %s, generation %lu",r->at+1,
+            total(r),id,p->label,page_name(p->page),s->open?"still open":"closed",r->gen);
+    else if(p->page==AW_AD_PAGE_TRAINING)
+        add(out,capacity,"Autodialogue step %d/%d %s: OK: trained \"%s\": skill %d to %d, gold %ld to %ld (%ld paid), %.1f hours "
+            "passed, the conversation %s, generation %lu",r->at+1,total(r),id,p->label,p->skill_before,p->skill_after,
+            p->gold_before,p->gold_after,paid,hours,s->open?"still open":"closed",r->gen);
+    else if(p->page==AW_AD_PAGE_REPAIR)
+        add(out,capacity,"Autodialogue step %d/%d %s: OK: mended \"%s\": %s (%s), condition %d to %d of %d, gold %ld to %ld (%ld "
+            "paid), the speaker's gold %ld to %ld, the conversation %s, generation %lu",r->at+1,total(r),id,p->label,p->thing,
+            piece_place(p,where,sizeof(where)),p->condition_before,p->condition_after,p->condition_max,p->gold_before,
+            p->gold_after,paid,p->pool_before,p->pool_after,s->open?"still open":"closed",r->gen);
+    else
+        add(out,capacity,"Autodialogue step %d/%d %s: OK: bought \"%s\": the spell %s, the player's after it, gold %ld to %ld (%ld "
+            "paid), the speaker's gold %ld to %ld, the conversation %s, generation %lu",r->at+1,total(r),id,p->label,p->thing,
+            p->gold_before,p->gold_after,paid,p->pool_before,p->pool_after,s->open?"still open":"closed",r->gen);
+    r->done=++r->at;r->rereads=0;r->scrolling=r->scroll_dir=r->scrolls=0;r->aim[0]=0;
+    if(r->at>=total(r))return end(r,s,AW_AD_OK,out,capacity,"%d step%s",total(r),plural(total(r)));
+    phase(r,PH_FIND,s->now);
+    return 1;
+}
+
 void AW_AdStart(aw_ad_run_t *r,const aw_ad_args_t *a,double now,char *out,int capacity){
     int i;
     memset(r,0,sizeof(*r));
@@ -497,7 +652,19 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
         /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a persuasion step decides first which of its rows to click, or stops */
         if(persuading(r)){if((n=persuade_find(r,s,out,capacity))!=DO_FIND)return n;}
         else copy(r->aim,sizeof(r->aim),step_id(r));
-        if((i=AW_AdFind(s->screen,r->aim))<0){
+        if(row_step(r)){   /* AUTODIAL-NO-SERVICE-ROW-STEP-76: the page's row of that name, aimed at by its own id */
+            if(!row_page(s->page))
+                return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, the conversation shows no Training, Spells or Repair "
+                           "page (it shows %s)",step_id(r),page_name(s->page));
+            if((i=find_row(s->screen,step_id(r)))<0){
+                n=AW_AdFind(s->screen,AW_AD_LIST_BAR);
+                if(!r->scroll_dir && (n<0 || !s->screen->target[n].on))
+                    return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not among the %s page's rows (lit: %s)",step_id(r),
+                               page_name(s->page),lit_id(s->screen));
+                return scroll_list(r,s,act,out,capacity);
+            }
+            copy(r->aim,sizeof(r->aim),s->screen->target[i].id);
+        }else if((i=AW_AdFind(s->screen,r->aim))<0){
             /* a service row is a row of the same list, above its topics (DBG-TRAVEL-SERVICE-75) */
             if(r->a.mode==AW_AD_GUIDED && (starts(r->aim,"topic:") || starts(r->aim,"service:")))
                 return scroll_list(r,s,act,out,capacity);
@@ -509,6 +676,9 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
                 plural(r->scrolls),AW_AD_LIST_BAR);
         }
         t=&s->screen->target[i];
+        if(!t->on && row_step(r))   /* the page greys a row whose price is more than the player's gold */
+            return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, shown but greyed: \"%s\" costs more than the player's gold",
+                       step_id(r),t->label);
         if(!t->on)return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, shown but it takes no click now",r->aim);
         r->want=*t;r->gen_read=r->gen;
         r->tx=t->rect[0]+t->rect[2]/2;r->ty=t->rect[1]+t->rect[3]/2;
@@ -535,9 +705,20 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
                        s->px,s->py,r->tx,r->ty);
         if(!s->screen->target[i].hover)
             return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s lit under the pointer, lit: %s",aim_id(r),lit_id(s->screen));
-        r->asked_before=s->asked;r->served_before=s->served;r->persuaded_before=s->persuaded;r->held=1;r->scroll_gen=r->gen;
+        /* AUTODIAL-NO-SERVICE-ROW-STEP-76: a row step presses only when the window's own hover names that row */
+        if(row_step(r) && !r->scrolling && (s->hover_row<0 || strcmp(s->hover_label,s->screen->target[i].label))){
+            if(s->hover_row<0)
+                return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s, the window's hover names no list row",step_id(r));
+            return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s, the window's hover: list row %d %s",step_id(r),s->hover_row,
+                       s->hover_label);
+        }
+        r->asked_before=s->asked;r->served_before=s->served;r->persuaded_before=s->persuaded;r->picked_before=s->picked;
+        r->held=1;r->scroll_gen=r->gen;
         act->kind=AW_AD_ACT_PRESS;
-        if(!r->scrolling)   /* a click on the bar is said by its step's lines (scrolled, drawn after N clicks) */
+        if(row_step(r) && !r->scrolling)
+            add(out,capacity,"Autodialogue step %d/%d %s: lit under the pointer at %d %d (Dial hover: list row %d %s), generation %lu: "
+                "press",r->at+1,total(r),tag(r),s->px,s->py,s->hover_row,s->hover_label,r->gen);
+        else if(!r->scrolling)   /* a click on the bar is said by its step's lines (scrolled, drawn after N clicks) */
             add(out,capacity,"Autodialogue step %d/%d %s: lit under the pointer at %d %d, generation %lu: press",r->at+1,total(r),
                 tag(r),s->px,s->py,r->gen);
         phase(r,PH_PRESSED,s->now);
@@ -555,9 +736,9 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             if(r->gen!=r->scroll_gen)r->rereads=0;   /* a new read of the rows: its own three rereads */
             else{
                 if(r->scroll_dir<0)
-                    return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the whole topic list (scrolled down to its "
-                               "end and up to its start, %d clicks on %s) (lit: %s)",r->aim,r->scrolls,AW_AD_LIST_BAR,
-                               lit_id(s->screen));
+                    return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the whole %s (scrolled down to its "
+                               "end and up to its start, %d clicks on %s) (lit: %s)",r->aim,row_step(r)?"page":"topic list",
+                               r->scrolls,AW_AD_LIST_BAR,lit_id(s->screen));
                 r->scroll_dir=-1;
                 add(out,capacity,"Autodialogue step %d/%d %s: the list's end reached after %d click%s, the row not drawn: "
                     "the list scrolled up",r->at+1,total(r),tag(r),r->scrolls,plural(r->scrolls));
@@ -566,6 +747,7 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             return 1;
         }
         if(persuading(r))return persuade_released(r,s,out,capacity);   /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 */
+        if(row_step(r))return row_released(r,s,out,capacity);           /* AUTODIAL-NO-SERVICE-ROW-STEP-76 */
         if(starts(id,"button:goodbye")){
             if(s->open)return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"Goodbye clicked, the conversation is still open");
         }else if(starts(id,"service:")){   /* DBG-TRAVEL-SERVICE-75: the service chosen, not refused */
@@ -655,6 +837,8 @@ void AW_AdReport(const aw_ad_run_t *r,char *out,int capacity){
                 k->from,k->to,k->tries,k->tries==1?"y":"ies",k->topic);
         else if(k->topic[0] && starts(k->id,"service:"))
             add(out,capacity,"Autodialogue report %d %s: OK at %d %d: service \"%s\"",i+1,k->id,k->x,k->y,k->topic);
+        else if(k->topic[0] && starts(k->id,"row:"))   /* AUTODIAL-NO-SERVICE-ROW-STEP-76 */
+            add(out,capacity,"Autodialogue report %d %s: OK at %d %d: row \"%s\"",i+1,k->id,k->x,k->y,k->topic);
         else if(k->topic[0])
             add(out,capacity,"Autodialogue report %d %s: OK at %d %d: topic \"%s\", INFO entry %ld",i+1,k->id,k->x,k->y,k->topic,
                 k->entry);

@@ -3526,6 +3526,13 @@
     "diseases": [],
     "named": [
      {
+      "file": "aw_ambient.c",
+      "function": "paralysis_holds",
+      "how": [
+       "read"
+      ]
+     },
+     {
       "file": "aw_cast.c",
       "function": "inventory_cast",
       "how": [
@@ -3596,12 +3603,16 @@
     {
      "file": "tests/test_magic_parity.py",
      "test": "test_a_paralysed_player_uses_no_scroll"
+    },
+    {
+     "file": "tests/test_ambient_paralysis.py",
+     "test": "test_a_paralysed_wanderer_stands_and_wanders_again"
     }
    ],
    "play": [],
    "state": "partial",
    "missing": [
-    "another person or creature under it still moves, turns and fights, a paralysed swimmer does not float up and the player's view still turns (MAGIC-PARALYZE-DOES-NOT-HOLD-72); the player's movement, attack, casting and use are held",
+    "a paralysed swimmer does not float up, the player's view still turns, and out of a fight a person or creature is held only by a Paralyze that landed on it, not by an always-active spell's; the player's movement, attack, casting and use are held, and a person or creature is held in a fight (MAGIC-PARALYZE-DOES-NOT-HOLD-72) and, since v0.0.76, out of one (ACTOR-PARALYSED-WALKS-OUT-OF-FIGHT-76)",
     "4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Hunter's Venom (BM_paralyze_hirc), batch spells-partner-5 try 6 in v0.0.74-dev6 (2026-12-16): a paralysed partner swung: it should be held (OpenMW apps/openmw/mwmechanics/aicombat.cpp:146, creaturestats.cpp:207-214)"
    ]
   },

@@ -20,6 +20,7 @@ dbg logtofile r41-start
 dbg events on journal quest topic item faction spell death box dialogue attack
 waitfor loaded timeout 300
 dbg screenshot start
+assert screen game
 assert map rieaf921f000
 assert journal A2_6_Incarnate = 66
 assert item moon_and_star = 1

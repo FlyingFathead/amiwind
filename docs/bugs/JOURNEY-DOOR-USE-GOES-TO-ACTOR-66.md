@@ -95,6 +95,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CI-HOSTDEPS-30](CI-HOSTDEPS-30.md): Host CI job fails: scenery export needs the NIF reader for non-NIF test data
 - [CI-JOBS-UNNAMED-53](CI-JOBS-UNNAMED-53.md): The six test jobs of the v0.0.53 CI split shipped with no names, and the maintainer was not told the new job list
 - [CI-NEW-BUILDER-RULES-35](CI-NEW-BUILDER-RULES-35.md): Hosted CI failed on v0.0.35: the previous-release check refused the one-commit checkout and the run-name rule refused the Docker check's run name
+- [CI-PREFETCH-KEPT-KEY-DIFFERS-SHARD4-76](CI-PREFETCH-KEPT-KEY-DIFFERS-SHARD4-76.md): A check of the kept build analysis fails in one part of the parallel test suite because the analysis key of the same checkout differs between two reads
 - [CI-SCHEDULED-SHARD-ONE-RED-72](CI-SCHEDULED-SHARD-ONE-RED-72.md): A scheduled CI run of the v0.0.72-dev7 snapshot failed the first test shard after nearly eleven minutes, while the push run of the same commit passed every job
 - [CI-SHARD-ONE-TOOLS-STEP-FAILS-73](CI-SHARD-ONE-TOOLS-STEP-FAILS-73.md): On the push of v0.0.73-dev4 the first test shard of the hosted CI failed in its tools setup step after about four minutes, before any test ran, while the other five shards passed the same step
 - [CI-SHARD-TOOLS-SETUP-HANG-61](CI-SHARD-TOOLS-SETUP-HANG-61.md): A CI test shard hung in its tools setup step until the 30-minute job timeout cancelled it
@@ -134,6 +135,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - ENGINE-WARNING-ROOM-PREGROW-54 (no report page): RoomPreGrow in chim_room.c compares signed with unsigned and broke the warning-free engine build
 - [ENTITY-TRACKER-CELL-CHECK-LAYERS-66](ENTITY-TRACKER-CELL-CHECK-LAYERS-66.md): With the expansions selected, the entity tracker's per-cell loss check is skipped without a word
 - [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death
+- [EXEC-IN-PLAY-WHILE-DEAD-76](EXEC-IN-PLAY-WHILE-DEAD-76.md): From the player's death ("You have died.") until the death box appears, the test script executor counts the game as in play, so a wait for the game to be loaded or for a map holds over a dead player
 - [EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73](EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73.md): A test batch step that waits for the reply of a command which loads a map misses the reply when the load prints more than about 2 KB after it
 - [FLY-PLANNER-NO-RISE-OVER-RIM-75](FLY-PLANNER-NO-RISE-OVER-RIM-75.md): The playtest flight finds no route off a roof walled by a rim higher than the player, such as Tel Naga's walkway
 - [FLY-PLANNER-NO-SHAFT-CLIMB-75](FLY-PLANNER-NO-SHAFT-CLIMB-75.md): Debug flight cannot climb a narrow vertical shaft (Tel Branora, Therana's Chamber)
@@ -200,6 +202,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [PUBLIC-PROGRESS-SNAPSHOT-STALE-68](PUBLIC-PROGRESS-SNAPSHOT-STALE-68.md): The public progress tracker still counts Solstheim's land as not in the game, while the build's own tracker counts all of it as built
 - [QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75](QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75.md): The main quest chart shows steps as passed in play whose recorded runs teleported for part of the way
 - [QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74](QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74.md): The main quest's scripted playthrough checks six Vivec rooms by map names the image does not ship
+- [QUEST-VERDICT-CAST-EFFECT-UNREAD-76](QUEST-VERDICT-CAST-EFFECT-UNREAD-76.md): The main quest ladder holds eight casts as played from the item's use line and the place, without reading the spell's effect
+- [QUEST-VERDICT-FIGHT-KILLER-UNREAD-76](QUEST-VERDICT-FIGHT-KILLER-UNREAD-76.md): The main quest ladder holds a fight stage as fought when the foe was engaged and read dead after, without reading who dealt the death
 - [README-REST-LEVELUP-CONDITIONS-68](README-REST-LEVELUP-CONDITIONS-68.md): The front page states the level-up on resting and the attacks on a rest as if they always happen, without their conditions
 - [RECALL-WATCH-NO-BEAT-DURING-SCAN-75](RECALL-WATCH-NO-BEAT-DURING-SCAN-75.md): The local search index stops reporting that it is alive while it rescans, so a long rescan reads as a stopped index
 - [RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74](RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74.md): The macro library runs a recorded macro whose recording holds no save by its own steps, which the recorder refuses without a save
@@ -217,6 +221,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-KIT-PUSH-BEFORE-CI-45](RELEASE-KIT-PUSH-BEFORE-CI-45.md): The release kit pushes to main before CI has passed
 - [RELEASE-KIT-RETRY-REUSES-CI-45](RELEASE-KIT-RETRY-REUSES-CI-45.md): A kit retry after a CI failure reads the same failed run again
 - [RELEASE-LAVA-IMAGE-ALLOWLIST-38](RELEASE-LAVA-IMAGE-ALLOWLIST-38.md): Lava documentation images were listed without image-type approval
+- [RELEASE-LIST-MISSING-ROUTE-WALK-TEST-76](RELEASE-LIST-MISSING-ROUTE-WALK-TEST-76.md): A new route test is missing from the release file list, so the release file test fails
 - [RELEASE-PATCH-SIZE-33](RELEASE-PATCH-SIZE-33.md): The release preflight refuses the whitespace baseline of v0.0.33-dev1 as oversized text
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
 - [RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72](RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72.md): The release pre-check stops a release when a failure watcher scan happens to run at the same moment
@@ -266,6 +271,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-ACTOR-GROUND-SLICED-POOL-LOAD-67](TEST-ACTOR-GROUND-SLICED-POOL-LOAD-67.md): The actor ground fit identity test stopped once with a broken process pool while other test runs and gates loaded the machine; it passed when run again alone
 - [TEST-ACTOR-LIBRARY-OFF-PLAN-48](TEST-ACTOR-LIBRARY-OFF-PLAN-48.md): test_actor_library StageTests.test_on_by_default_off_selectable fails on the interiors line: the actor-library stage stays in the plan with --chim-actor-table off
 - [TEST-BUG-TRACKER-STALLS-ON-MOUNT-69](TEST-BUG-TRACKER-STALLS-ON-MOUNT-69.md): The bug tracker test module stalls when run on a bind-mounted checkout outside the gate
+- [TEST-BUILD-PROFILE-WRAPPER-TIMING-UNDER-LOAD-76](TEST-BUILD-PROFILE-WRAPPER-TIMING-UNDER-LOAD-76.md): A build profile test fails on a busy machine: its wall-clock limit of half a second is exceeded under load
 - [TEST-BUILD-STALL-STARTUP-TIMING-67](TEST-BUILD-STALL-STARTUP-TIMING-67.md): The build stall test of a startup watch (test_a_watch_started_before_the_run_name_writes_once_it_has_one) failed once in a gate on a busy machine: it allows the watch 0.2 s to write
 - [TEST-CENSUS-CONTRACTS-40](TEST-CENSUS-CONTRACTS-40.md): Three quick-character expected failures lack reconciled contracts
 - [TEST-CHIM-BIG-FRAME-TIMEOUT-33](TEST-CHIM-BIG-FRAME-TIMEOUT-33.md): The Balmora-sized CHIM world test times out on a loaded machine
@@ -299,6 +305,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-PROFILE-TIMELINE-BOUND-33](TEST-PROFILE-TIMELINE-BOUND-33.md): A profiler test bounds the sampled CPU too tightly and fails on a loaded machine
 - [TEST-PROFILE-TIMELINE-SUM-33](TEST-PROFILE-TIMELINE-SUM-33.md): The build profile test's sampled-timeline check fails on a loaded machine (timeline CPU above the stage's own CPU)
 - [TEST-RC1-INTEGRATION-CONTRACTS-39](TEST-RC1-INTEGRATION-CONTRACTS-39.md): RC1 regression tests assume the old fingerprint location and a separate class cache unit
+- [TEST-REUSE-RUN-READS-PASSED-OVER-ORDER-76](TEST-REUSE-RUN-READS-PASSED-OVER-ORDER-76.md): A reuse test of passed-over builds fails in about half its runs
 - [TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68](TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68.md): Tests of the Solstheim test route stop the gate when the version is a release
 - [TEST-RUNS-ALONE-TIMING-FLAKY-72](TEST-RUNS-ALONE-TIMING-FLAKY-72.md): The resource-plan scheduler test (a stage that runs alone) failed once in a gate on a busy machine: the light stage started about a second after the survey stage ended, where the test expects it beside
 - [TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64](TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64.md): The saved equipment native test errors once in a full suite run while the machine is busy and passes when run alone
@@ -311,6 +318,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TESTS-HEAD-REDUCER-BYTES-CI-45](TESTS-HEAD-REDUCER-BYTES-CI-45.md): A byte-exact head reducer test fails on some GitHub runners
 - [TESTS-SUPERVISOR-ORDERED-MAP-CLOCK-74](TESTS-SUPERVISOR-ORDERED-MAP-CLOCK-74.md): A second scheduler test compares the start times worker processes read and can fail when one of them starts late
 - [TESTS-SUPERVISOR-START-CLOCK-46](TESTS-SUPERVISOR-START-CLOCK-46.md): A scheduler test sorted units by the clock each worker read, and failed when the host delayed a thread
+- [TOOLKIT-LIVE-TEST-FIRST-BYTE-UNDER-LOAD-76](TOOLKIT-LIVE-TEST-FIRST-BYTE-UNDER-LOAD-76.md): A live stream test failed on a busy machine: its first video bytes came 0.4 seconds past a 15 second limit
 - [TOOLKIT-TEST-POINTERLOCK-31](TOOLKIT-TEST-POINTERLOCK-31.md): Inspector test left pointer lock set, breaking later drag checks
 - TOOLS-UNPINNED-WRITER-ATMOS-54 (no report page): tools/particle_emitters.py wrote JSON without pinned line endings
 - TRACKER-BUGS-PAGE-SIZE-58 (no report page): docs/BUGS.md lists every bug with its whole status, archived ones too, so the archive rotation cannot keep it under its size limit: it reached 95.06 % of 1 MiB

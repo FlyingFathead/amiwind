@@ -138,6 +138,12 @@ const char *AW_GlutId(const aw_glut_t *g,int npc);
 int AW_GlutHelloDistance(const aw_glut_t *g,int npc);
 int AW_GlutResetDistance(const aw_glut_t *g);
 int AW_GlutDuration(const aw_glut_t *g);
+/* MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68: the greeting multiplier the builder read from the masters
+ * (iGreetDistanceMultiplier, the header's u16 at 66; tools/greeting_lut.py greet_multiplier), 0 in a table made before
+ * it; and a Hello value's greeting distance in Quake units, Hello x the multiplier x 0.25 (OpenMW 0.53
+ * mwmechanics/actors.cpp updateGreetingState 527-528), -1 when the table has no multiplier or HELLO is below 0. */
+int AW_GlutGreetMultiplier(const aw_glut_t *g);
+float AW_GlutHelloUnits(const aw_glut_t *g,int hello);
 /* The entry an NPC says for a topic: the first, in the original's order, whose conditions hold (pick_random: a
  * random one of those that hold up to the list's end, an AmiWind option; roll picks it); -1 when none. */
 int AW_GlutPick(const aw_glut_t *g,int npc,int topic,const aw_glut_state_t *s,int pick_random,int roll);
@@ -229,6 +235,15 @@ void AW_GlutInit(void);
  * greeting (aw_voice empty, hello distance 0: library, region and batch-room actors) takes the hello distance,
  * reset distance and greet duration from the table; 1 when the record is there (a cached lookup after the first). */
 int AW_GlutPrep(struct edict_s *e);
+/* THE LIVE HELLO (MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68): the greeting distance follows the actor's Hello as it is now,
+ * as in the original, never only the game data's. aw_glut_live_hello (aw_mwhost.c sets it): the Hello of the edict's
+ * changed actor record, -1 when it has none (then the placement's own distance, which the builder made from the game
+ * data's Hello, stays); AW_GlutPrep asks it at spawn. AW_GlutHelloSet: the edict's hello distance from HELLO
+ * (AW_GlutHelloUnits); 1 when set, 0 when the edict is not in the table or the table has no multiplier (an older
+ * table: the placement's distance stays). aw_mwhost.c calls it on a SetHello or ModHello that changed the value of a
+ * loaded actor and on every actor of a loaded save once its records are in (aw_save.h aw_save_actor_loaded). */
+extern int (*aw_glut_live_hello)(struct edict_s *e);
+int AW_GlutHelloSet(struct edict_s *e,int hello);
 /* The table row of an edict, -1 when none (or the table is off: aw_npc_voice_lut 0). */
 int AW_GlutNpcOf(struct edict_s *e);
 /* Say a topic (#85 aw_glut_say): pick, play its voice (silent when the file is missing from the build's voice

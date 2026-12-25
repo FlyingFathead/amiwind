@@ -42,6 +42,13 @@ assert journal B7_TelvanniHort = 70
 assert journal B7_AryonHort = 55
 assert journal B7_DrathaHort = 60
 assert journal B7_TelvanniBook = 1
+assert journal B6_BeroHort = 50
+assert journal B6_YnglingHort = 0
+assert journal B6_DrenHortator = 0
+assert journal B6_UlesHort = 0
+assert journal B6_OmaniHort = 0
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
 assert dead "gothren"
 assert item moon_and_star = 1
 assert item war_axe_airan_ammu = 1
@@ -49,6 +56,8 @@ assert item bk_brownbook426 = 1
 assert item sc_nerusislockjaw = 2
 assert item hortatorrobe = 1
 assert item p_levitation_s = 0
+assert item "silver war axe" >= 1
+assert item gold_001 >= 38
 assert bounty = 0
 dbg quest B7_TelvanniHort
 waitfor line "(B7_TelvanniHort): stage 70 now, finished" timeout 10

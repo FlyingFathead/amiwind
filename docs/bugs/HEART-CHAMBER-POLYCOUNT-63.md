@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
-| Last checked | 9 November 2026, in v0.0.63, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.63 (12 releases); the last look: first noticed, 9 November 2026. |
+| Status | Open, since 9 November 2026, in v0.0.63 |
+| Last checked | 24 December 2026 07:25 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev2. |
 | Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.63 |
 | Closed | Not closed |
 | Where | Akulakhan's Chamber (the Heart Chamber), room models |
@@ -24,6 +24,25 @@
 | CHIM engine version | none: legacy engine |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-09 | v0.0.63 | noticed | v0.0.63 | - | - | - | developer | - |
+| 2026-11-10 | v0.0.63 | filed | - | - | - | - | the developer | - |
+| 2026-12-24 09:25 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | test | Measured on the v0.0.76-dev2 build: Akulakhan's Chamber places 69,483 triangles against 58,359 in its source models (+11,124, +19.1 %). |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-09: reported in v0.0.63
+- 2026-12-24 09:25 +0200: seen again in v0.0.76-dev2: Measured on the v0.0.76-dev2 build: Akulakhan's Chamber places 69,483 triangles against 58,359 in its source models (+11,124, +19.1 %).
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

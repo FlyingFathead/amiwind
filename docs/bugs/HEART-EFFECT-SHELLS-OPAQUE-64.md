@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 16:57 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: fixed in source, v0.0.76-dev4 (5c62af534, aede407f8), 24 December 2026. |
 | Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | tools/creature_residents.py bake_task (the room creature resident bake) |
@@ -30,6 +30,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.76-dev4 (5c62af534, aede407f8) | 2026-12-24 | tests.test_heart_effects 13 OK on 2803911c30; tools/creature_residents.py effect_shape leaves the shells out of the skin; engine aw_actorfx.c draws them as sprite cards and particles | The Heart of Lorkhan's effect shells are no longer baked into its skin, so its own texture shows. Its glowing orb, death glows and bursts are now drawn as separate effects from the model's own animation data, without changing the model itself. This is fixed in the source and not yet seen in a built image. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -42,6 +48,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-10: reported in v0.0.64-dev1
 - 2026-12-04 18:57 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 play: the living Heart of Lorkhan lacks the original's large translucent glowing orb around it.
+- 2026-12-24: fixed in source: a gated commit, v0.0.76-dev4 (5c62af534, aede407f8); tests.test_heart_effects 13 OK on 2803911c30; tools/creature_residents.py effect_shape leaves the shells out of the skin; engine aw_actorfx.c draws them as sprite cards and particles: The Heart of Lorkhan's effect shells are no longer baked into its skin, so its own texture shows.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -192,6 +199,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

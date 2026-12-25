@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
-| Last checked | 5 November 2026 04:18 UTC, in v0.0.61-dev1, a report |
-| Status reason | Not seen or checked since v0.0.61-dev1 (14 releases); the last look: a sighting, 5 November 2026. |
+| Status | Fixed, since 24 December 2026, in v0.0.76-dev3 |
+| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.76-dev4 line (ea09ba170), 24 December 2026. |
 | Filed | By a build check, on 5 November 2026, time not recorded, in v0.0.60 |
-| Closed | Not closed |
+| Closed | By the developer, on 24 December 2026 at 07:36 UTC, in v0.0.76-dev3; approved by the maintainer; fixed (ea09ba1) |
 | Where | tools/build_aga.py; tools/release.py text_limit (262,144 bytes) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 4 November 2026, in v0.0.60-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.60-dev3 (last seen) |
+| Persists in | fixed in v0.0.61-dev1 |
 | Severity | medium: Every image-step change goes through build_aga.py; gate 6891 already stopped on it |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -31,6 +31,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | The size of `tools/build_aga.py` against text_limit() of `tools/release.py`. | 327,115 bytes against TEXT_LIMIT 1,048,576 (release.py line 53, the limit text_limit() returns for it): 721,461 bytes of headroom. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -38,11 +44,13 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-04 | v0.0.60-dev3 | noticed | v0.0.60-dev-source-dbee2384 | - | - | - | test | - |
 | 2026-11-05 | v0.0.60 | filed | - | - | - | - | a build check | - |
 | 2026-11-05 06:18 +0200 | v0.0.61-dev1 | seen again | - | - | - | - | - | The hand-written text limit is now 1 MiB (was 256 KiB), so build_aga.py has room up to 1 MiB; splitting a stage out is still worth doing but no longer urgent. |
+| 2026-12-24T07:36Z | v0.0.76-dev3 | fixed | ea09ba1 | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-04: reported in v0.0.60-dev3
 - 2026-11-05 06:18 +0200: seen again in v0.0.61-dev1: The hand-written text limit is now 1 MiB (was 256 KiB), so build_aga.py has room up to 1 MiB; splitting a stage out is still worth doing but no longer urgent.
+- 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); The size of `tools/build_aga.py` against text_limit() of `tools/release.py`.: 327,115 bytes against TEXT_LIMIT 1,048,576 (release.py line 53, the limit text_limit() returns for it): 721,461 bytes of headroom.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -146,6 +154,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68](BUILD-CHIM-KEY-SOURCE-UNITS-ENV-68.md): The source catalogue cache of the CHIM areas puts the settings of several unrelated modules into the CHIM world stage's key
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
+- [BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76](BUILD-CHIM-PVS-FULL-RECOMPUTE-HOURS-76.md): A ground change recomputes the whole world's visibility rows, about ten hours instead of minutes
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
 - [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
@@ -237,6 +246,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-PLAN-PESSIMISTIC-48](BUILD-PLAN-PESSIMISTIC-48.md): The start-up resource plan predicts hours for stages that run in minutes: it sums every stage that could run beside one at full speed
 - [BUILD-PLAN-UNIT-KEY-UNREADABLE-67](BUILD-PLAN-UNIT-KEY-UNREADABLE-67.md): The build's stage plan cannot read the creature-model unit keys: it prints '? of 97 units (key unreadable)' beside '0 of 97 from the cache'
 - [BUILD-PLAYER-PARTS-HALF-CORES-71](BUILD-PLAYER-PARTS-HALF-CORES-71.md): A full rebake of the third-person body parts ran on about half of the build's cores
+- [BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76](BUILD-PLAYER-VIEW-FP-PARTS-WAIT-ON-SERIAL-BAKES-76.md): The player view stage runs its few remaining player-part bakes on one core while its first-person parts wait, all of them queued and none running
 - [BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72](BUILD-PLAYER-VIEW-ORPHAN-DONE-KEYERROR-72.md): The build stops in the player view when a later fitting try finishes in the same wait as the decision that stops it
 - [BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72](BUILD-PLAYER-VIEW-REBUILT-ON-REUSE-72.md): A build reusing an earlier run makes the player view again although its outputs come out the same
 - [BUILD-PLAYER-VIEW-UNDERUSED-48](BUILD-PLAYER-VIEW-UNDERUSED-48.md): The image step player view remade all 80 player bodies in every build on four fresh worker pools (2m05s at 16.2 of 24 cores)

@@ -1,6 +1,6 @@
 # Build cache: resuming and reusing work safely
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,7 @@ _Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
 - [Units](#units)
 - [Why reuse is safe](#why-reuse-is-safe)
 - [Early cutoff](#early-cutoff)
+  - [An earlier stage with other outputs: what the stage read (v0.0.76-dev4)](#an-earlier-stage-with-other-outputs-what-the-stage-read-v0076-dev4)
   - [A reader started on the stored files (v0.0.72-dev7)](#a-reader-started-on-the-stored-files-v0072-dev7)
 - [Code keys and early cutoff in the unit caches](#code-keys-and-early-cutoff-in-the-unit-caches)
   - [The table units and the actor ground fit (v0.0.63-dev4)](#the-table-units-and-the-actor-ground-fit-v0063-dev4)
@@ -21,6 +22,7 @@ _Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
   - [The per-model face, seam and head floor tables in the unit keys (v0.0.72 line)](#the-per-model-face-seam-and-head-floor-tables-in-the-unit-keys-v0072-line)
   - [Room residents stored as they finish (v0.0.68 line)](#room-residents-stored-as-they-finish-v0068-line)
   - [Nested key code and the NPC scene's actors (v0.0.76 line)](#nested-key-code-and-the-npc-scenes-actors-v0076-line)
+  - [Visibility units keyed by what their sight lines read (v0.0.76 line)](#visibility-units-keyed-by-what-their-sight-lines-read-v0076-line)
   - [Collision defaults of v0.0.48-dev2: what rebuilds once](#collision-defaults-of-v0048-dev2-what-rebuilds-once)
 - [Narrowed reuse: what a stage really used](#narrowed-reuse-what-a-stage-really-used)
   - [Edits proven to change no output (v0.0.66-dev3)](#edits-proven-to-change-no-output-v0066-dev3)
@@ -269,6 +271,39 @@ pass looks the input up once under the form-1 key, verifies the entry by SHA-256
 records it under the new key, so the change of form recomputes nothing
 (BUILD-PASS-KEY-OVERBROAD-36: Vivec stage A try3 recomputed all 275 head previews after
 a new function was added to `tools/build_parallel.py`).
+
+### An earlier stage with other outputs: what the stage read (v0.0.76-dev4)
+
+An earlier stage that ran again, or that this build takes from another run, with other outputs no longer passes over
+every stage after it (BUILD-CUTOFF-WHOLE-ANCESTOR-51). Each stage's output record names what it took of the run folder
+(`run_reads` in `profile/manifests/STAGE.json`, from the read trace's `+` lines, [build profile](BUILD_PROFILE.md)):
+the run-folder files its Python processes opened for reading, hard-linked or renamed (through a symbolic link, its
+target too), the run folders they listed, and the run-folder files they wrote. When the earlier stage's outputs differ
+only in the content (SHA-256, or mode without the write bits) of files both records hold, the stage is reused unless it
+read, wrote or made one of those files, listed the folder holding one, or opened a folder above one (a listing through
+a folder's descriptor). Origin: in the v0.0.76-dev3 build the reading stage wrote two font files of the opening scene
+anew, and the actor library and actor method stages, which take from that scene its palette and its resident records,
+were passed over and baked again (about an hour). With this rule they are reused; a palette or resident record that
+changes still rebuilds them.
+
+The whole outputs are compared, as before, when:
+
+- the stage's record names no such reads: it was written before v0.0.76-dev4, or the stage ran without the read
+  trace. The first build after this change therefore still makes such a stage again once when an earlier stage's
+  outputs differ; its new record then names its reads;
+- the stage pointed a program the trace does not follow (a compiler, ffmpeg) at the run folder, started a Python
+  process without the trace, or the trace could not list one of its reads;
+- the earlier stage's outputs differ in which files, links, deletions or folders they hold: an existence check opens
+  nothing, so a file that appears or goes counts for every stage after it.
+
+The trace sees what Python code opens, links, renames and lists, as the repository read trace does; a size or time
+read without an open is not seen. The rule is the same in the plan and in the run. In the plan
+(`--reuse-all-available`, below) a stage taken although an earlier stage comes from another run with other outputs
+gets a line `taken although STAGE comes from RUN: N files differ, none of them read by it (first: PATH)` under its
+row, and `stage_cache.reuse_all.spared` in `build-state.json` lists them; a stage passed over says which file it read
+(`... with other outputs (N files differ and it read M of them (first: PATH))`). In the run, the reused stage's log
+says `STAGE ran again with other outputs; this stage is reused: N files differ, none of them read by it (first:
+PATH)`, or, when it runs after all, `STAGE ran again with other outputs: N files differ and it read M of them (...)`. `tests/test_reuse_run_reads.py` covers the trace lines, the records, the plan and the run.
 
 ### A reader started on the stored files (v0.0.72-dev7)
 
@@ -612,6 +647,68 @@ the idle frame count, the game data, the code `bake_actor` runs and the settings
 nothing there: a changed scene with the same palette takes both models from the cache, and a changed palette byte bakes
 both again. The stage itself re-keys once for the change. Tests: `tests/test_npc_scene_bake.py`.
 
+### Visibility units keyed by what their sight lines read (v0.0.76 line)
+
+The CHIM stage works out each frame's visibility rows in 64 units (`chim.world.chunk_visibility`, `PVS_BLOCKS` 32):
+32 units of chunk pairs (`chim.visibility.pvs_unit`) and 32 of placement rows (`pvl_unit`). Up to v0.0.76-dev3 every
+unit's key held the whole frame: every ground tile, the whole occluder grid and every chunk's top. A block also took
+every 32nd chunk of the pack order, so its sight lines crossed the whole frame anyway. A ground change anywhere in a
+frame therefore made all 64 units of that frame again. After the land fit of the v0.0.76-dev3 build, which lays the
+frame ground again where the original land is walkable, that build made all 64 units of 1,010 of its 1,893 frames
+(64,620 units, 6.9 s each on one worker; the frames with the most placements come first) and reused the other 883
+whole. Its visibility rows had run 5 h 25 min on 24 workers when the last of its region frames was done. The build
+before it reused all 121,152 units and spent 11 minutes on the visibility rows.
+
+**What a unit reads, and what its key holds** (`tools/chim/pvs_reach.py`, which names the reader lines):
+
+- a chunk-pair unit tests every pair of one of its chunks and a chunk of the ring around it (the draw distance and
+  hysteresis) that lies in the frame, is not one of the eight neighbours and comes later in the pack order. Every
+  point a sight line samples lies in the plan rectangle of the two chunks' sample points, where it reads the ground
+  (the corner heights, or the triangles, of the tile under the point) and the occluder grid (the 16-unit cell under
+  the point). Its key holds the frame's chunk counts, grain and corner, the ground's form, step, corner and size, the
+  occluder grid's corner and size, the ring, the unit's own chunks, the tops of its chunks and of every chunk it
+  tests, and the bytes of exactly the tiles and cells of those rectangles, with their positions;
+- a placement unit reads the ground at its viewer chunks' eye points and, for every candidate placement outside a
+  viewer's near set, the ground and occluder cells in the rectangle of the viewer's eye points and the placement's
+  drawn box. Its key holds the same frame values, those tiles and cells, and, as before, its viewers, their
+  candidates and near sets and those candidates' boxes in the frame's own numbering.
+
+Not in either key, because no sight line reads them: the ground triangles' materials, the tiles and cells outside the
+rectangles, and the tops of the chunks the unit does not test. The blocks are now runs of the pack order (the sectors
+and their chunks in Hilbert order), so each block is a compact patch of the frame and its rectangles stay near it.
+There are still 32 of each kind, so the results never depend on the worker count.
+
+**What a ground change makes again**, measured on 200 frames of the v0.0.76-dev3 build drawn at random (199 region
+frames of 225 chunks and the Seyda Neen frame of 1,638 chunks). One ground tile changed in the middle of a region
+frame re-keys 28 % of the frame's units, and one changed at a random place 21 %; in the Seyda Neen frame 11 %. Under
+the whole-frame key both are 100 %. A unit's rectangles cover 21 % of a region frame's tiles on average: the ring
+reaches about two and a half chunks around each chunk, so no block of a region frame reads much less than a fifth of
+it. A change spread over the frame therefore still reaches most units. The land fit itself is such a change: of the
+90 sampled frames whose ground is laid in triangles, it changed the ground of 89 (a median of 203 of the 900 tiles,
+up to 649), and the reach key re-keys 4,994 of their 5,760 units (87 %), the whole-frame key 5,696 (99 %). The other
+110 sampled frames have a height-grid ground, which the land fit does not lay: in 95 of them it is the same in both
+builds (15 could not be compared), so a reach key moves there only for an occluder or a top its sight lines read.
+The comparison is of the ground tiles and the chunk tops (the tops worked out from the ground triangles, which match
+the frame's own tops in 68 % of the chunks); the land fit lays no occluder, and the earlier build's occluder grids are
+not kept, so they were not compared.
+
+**The first build with this key** makes no unit of a frame whose inputs are unchanged: a unit not found under its new
+key is put together from the units of the whole-frame form when every one of the frame's earlier units is in the
+cache. A chunk pair is tested in exactly one unit, the one that holds its earlier chunk, and a placement row belongs
+to its viewer, so a new block's rows are the earlier units' rows of its chunks. Its counts are worked out by the same
+rule and checked against the earlier units' sums; any difference makes the unit. These units are counted as reused
+(`reused_earlier_key` in the stage's timing record) and stored under the new keys. A frame whose inputs changed since
+its units were stored is made once in full, as under the earlier key, and from then on only the units its change
+reaches. The same holds for a frame the earlier build left half done: without all of its earlier units it is made
+in full. A later change of what the key holds (`pvs_reach.REACH_FORM`) makes every unit once.
+
+`AMIWIND_CHIM_PVS_KEY=frame` keeps the earlier method (the whole-frame key over strided blocks) for a comparison; the
+rows are the same under both. Tests: `tests/test_chim_pvs_reach_key.py`, which follows every ground and occluder read
+of every unit on a small frame and fails when one lies outside its key, and checks that a change outside a unit's
+rectangles keeps its key, one inside moves it, an occluder or a top it can see moves it, the grain or the frame corner
+moves every key, and a key without the tops is stale (its rows differ from fresh ones). The start-up plan names the
+units the CHIM stage may make again and their cost ([BUILD_ETA.md](BUILD_ETA.md#the-first-estimate)).
+
 ### Collision defaults of v0.0.48-dev2: what rebuilds once
 
 The collision-source rule (`--collision-source`, `tools/collision_source.py`) and stair
@@ -799,10 +896,16 @@ run (BUILD-UNIT-PREFLIGHT-63).
   at most eight; a `--reuse-from RUN` given with it is looked at first. Each is planned
   exactly as `--reuse-from` plans it: fingerprint, complete output record, every file's
   SHA-256, the files later stages replace there. A stage a newer run already delivers is
-  not hashed again in an older one.
+  not hashed again in an older one. Newest means the latest recorded start; a start is
+  recorded to the second, and runs that started within the same second come in run name
+  order, the later name first. Until v0.0.76-dev4 such runs came oldest name first, so
+  the two newest runs could be two older ones and the newest run was not looked at
+  (TEST-REUSE-RUN-READS-PASSED-OVER-ORDER-76).
 - **Combining.** Each stage takes the newest run that delivers it, unless
   - an earlier stage it depends on comes from another run whose recorded outputs of that
-    stage differ (the stage then takes the run its dependency comes from, or runs); or
+    stage differ in a file the stage read (or differ in which files they hold, or the stage's
+    record names no reads: [what the stage read](#an-earlier-stage-with-other-outputs-what-the-stage-read-v0076-dev4));
+    the stage then takes the run its dependency comes from, or runs; or
   - a file it leaves to a later stage (replaced there in its own run) is not delivered by
     that later stage as this build takes it.
   The checks of a single source stay: a stage whose earlier stages ran again in this build

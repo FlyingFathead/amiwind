@@ -44,6 +44,7 @@ assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
 assert item "amulet of 6th house" = 1
 assert item "artifact_amulet of heartheal" = 1
+assert item keening = 0
 dbg inventory kinds
 player->getstrength
 player->getitemcount gold_001

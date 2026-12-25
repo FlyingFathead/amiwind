@@ -1,12 +1,21 @@
 # GOTO-ROAD-POINT-UNDERFOOT-NOT-REACHED-76: The automated walk stands over a road point and never counts it reached
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.76-dev2 at 2026-12-23 22:29 +0200: In the v0.0.76-dev2 build it happened again south of Fort Moonmoth (cell -1,-6). Just past the crossing onto the next part of the world, the automated walk arrived on top of its road point, then gave up four times though nothing blocked it. It matches the earlier report on this leg, whose fix in source (a point beyond the current terrain counts as reachable once the streamed area around it is loaded, and arriving on it ends the walk as reached) had not yet reached this build. It has not yet been checked in play with that fix.
+- Reported with v0.0.76-dev2 at 2026-12-24 09:23 +0200: Seen again in v0.0.76-dev2 on road leg 6 of the opening's walk to Balmora, at the point 44 units past the running map's terrain (map vf0930, local -388 1939 97, tilt 0). The walk stood on the point and stopped with nothing in the way, four tries in two runs. The image predates the fix. On the same world, the fixed walk rules count the point reached.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev1 |
-| Last checked | 23 December 2026 20:29 UTC, in v0.0.76-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 23 December 2026, in v0.0.76-dev2. |
+| Last checked | 24 December 2026 07:23 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev2. |
 | Filed | By the developer, on 23 December 2026 at 10:49 UTC, in v0.0.76-dev2 |
 | Closed | Not closed |
 | Where | the debug goto walk, the road south of Fort Moonmoth (Ascadian Isles, cell -1,-6); reproduced by the automated run of the macro quests/main/chain_to_puzzle_box (tests/macros/quests/main/chain_to_puzzle_box.awdbg, the step at line 259; page none) |
@@ -38,17 +47,20 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-23 | v0.0.76-dev1 | noticed | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | - | - | - | developer | - |
 | 2026-12-23T10:49Z | v0.0.76-dev2 | filed | - | - | - | - | the developer | - |
 | 2026-12-23 22:29 +0200 | v0.0.76-dev2 | seen again | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | `vf0930` (exterior, the base game) | global -5647 -45489 389; local -387 1939 97; facing N 342, tilt P:0; cell -1,-6; Ascadian Isles Region; from a session report | - | session | In the v0.0.76-dev2 build it happened again south of Fort Moonmoth (cell -1,-6). |
+| 2026-12-24 09:23 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | test | Seen again in v0.0.76-dev2 on road leg 6 of the opening's walk to Balmora, at the point 44 units past the running map's terrain (map vf0930, local -388 1939 97, tilt 0). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev1
 - 2026-12-23 22:29 +0200: seen again in v0.0.76-dev2: In the v0.0.76-dev2 build it happened again south of Fort Moonmoth (cell -1,-6).
+- 2026-12-24 09:23 +0200: seen again in v0.0.76-dev2: Seen again in v0.0.76-dev2 on road leg 6 of the opening's walk to Balmora, at the point 44 units past the running map's terrain (map vf0930, local -388 1939 97, tilt 0).
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -150,6 +162,7 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - MINIWIND-EXTERIOR-DIRECT-START-CELL-57 (no report page): An exterior MiniWind direct start at cell 0,-7 (the Ascadian Isles creatures recipe) fails in the image step: no map of the build holds the point
 - PREFLIGHT-GUARD-UNSTAMPED-NPCS-48 (no report page): The payload preflight guard count refused census.bsp: its three NPCs get their source identity later in the image step
 - [QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76](QUEST-VERDICT-RING-STAGE-MESSAGE-BOX-76.md): The main quest verdict fails the opening's ring stage although the ring is given
+- [REGISTER-STALE-COUNT-UNDATED-NOTES-76](REGISTER-STALE-COUNT-UNDATED-NOTES-76.md): The stale count leaves out releases whose notes carry no date
 - [RELEASE-FINAL-LINE-STALE-RC-48](RELEASE-FINAL-LINE-STALE-RC-48.md): The v0.0.48 final line was cut from an older rc1 head than the image: it lacked the two layout fixes the shipped image was built with
 - [RELEASE-GUARD-NO-FROMSCRATCH-RULE-54](RELEASE-GUARD-NO-FROMSCRATCH-RULE-54.md): No release guard rule requires a from-scratch build: v0.0.52 and v0.0.53 shipped without one
 - [RELEASE-PREVIOUS-FIXES-MISSING-33](RELEASE-PREVIOUS-FIXES-MISSING-33.md): The next release line did not contain the previous release's last fixes, and no gate checked it

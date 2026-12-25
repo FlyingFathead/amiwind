@@ -310,7 +310,9 @@ class NoSwingsAimAndStance(unittest.TestCase):
         self.assertIn('if(v.off_target>AW_FIGHT_OFF_TARGET){line_end(p,t,v.off_target);stop(AW_FIGHT_OFF_TARGET_END);',
                       step)
         self.assertIn('stayed blocked %.1f s of real time, last by %s; %s; ', function(fight, 'line_end'))
-        self.assertIn('the walk round it went %s last, turned back %d time%s, %.1f s of play', function(fight, 'line_end'))
+        self.assertIn('AW_FightRoundWords(round,sizeof(round),&fight.line);', function(fight, 'line_end'))
+        self.assertIn('the walk round it went %s last, turned back %d time%s, %.1f s of play',
+                      function(uncommented(code('aw_fight_rules.c')), 'AW_FightRoundWords'))
         # the place line of the no-swing (a0f7b87) is kept
         self.assertEqual(fight.count('no swing at:'), 1)
         # a spell's damage on the player is taken: each step of a damage effect on him is told (aw_effects.c), and the
@@ -516,6 +518,115 @@ class NoSwingsAimAndStance(unittest.TestCase):
         for needed in ('AW_ActorSpellId(index,id,sizeof(id))', '"nothing selected"', 'aw_state.magic.selected'):
             self.assertIn(needed, magic)
         self.assertIn('"fists: no weapon equipped"', function(fight, 'readied_words'))
+
+    def test_a_body_is_searched_as_the_player_searches_it(self):
+        # DBG-NPCLOOT-BODY-NOT-OPENED-76: on the v0.0.76-dev3 image (Vivec, Black Shalk Cornerclub, map vqi005) the
+        # search walked forward 58 s into the companion in its line, 54 units from Ethys Savil's body (reference 217853),
+        # with no stall check and no reason at the limit; and near a body it pressed the use key after 4 s whatever the
+        # focus held. The rules (AW_FightBodyStep) run natively in aga_fight_test.c; here the glue that feeds them.
+        fight = uncommented(code('aw_fight.c'))
+        step = function(fight, 'body_step')
+        # the aim: the middle of the body's lying use box (the box the use key's ray meets), the view turned onto it
+        self.assertIn('if(!AW_SceneActorAimMiddle(t,fight.body_at))middle(t,fight.body_at);', step)
+        self.assertIn('face(p,fight.body_at,&v.yaw_error,&v.pitch_error);', step)
+        # the use key's own focus, read as the use key reads it (aw_corpse.c corpse_target, the "Search" hint)
+        self.assertIn('v.focus=body_focus(p,t,&held,focus,sizeof(focus));', step)
+        # the words of the focus and of what is in the way live in the frame's buffers: none kept in the fight's state
+        state = fight[fight.index('static struct {'):fight.index('} fight;')]
+        for kept in ('focus_words', 'way_words'):
+            self.assertNotIn(kept, state)
+        self.assertIn('AW_ActivateActor(p,p->v.v_angle)', function(fight, 'body_focus'))
+        self.assertIn('AW_ActivateActor(p,p->v.v_angle)', function(code('aw_corpse.c'), 'corpse_target'))
+        # one press, only in the phase the rules give with the focus on the body; nothing pressed "anyway"
+        self.assertEqual(fight.count('Cbuf_AddText("+aw_use\\n-aw_use\\n");'), 1)
+        self.assertLess(step.index('if(phase==AW_FIGHT_BODY_USE){'), step.index('Cbuf_AddText("+aw_use\\n-aw_use\\n");'))
+        for gone in ('BODY_AIM', 'near_since'):
+            self.assertNotIn(gone, fight)
+        rules = uncommented(code('aw_fight_rules.c'))
+        body = function(rules, 'AW_FightBodyStep')
+        self.assertEqual(body.count('AW_FIGHT_BODY_USE'), 1)
+        self.assertLess(body.index('if(v->focus==AW_FIGHT_FOCUS_BODY){'), body.index('AW_FIGHT_BODY_USE'))
+        # every failure of the search says why and where before its end, the limit included
+        for end in ('AW_FIGHT_BODY_NOT_REACHED', 'AW_FIGHT_BODY_NO_AIM'):
+            self.assertIn(end, step)
+        ends = step[step.index('if(phase==AW_FIGHT_BODY_UNREACHED || phase==AW_FIGHT_BODY_UNAIMED){'):
+                    step.index('finish(phase==AW_FIGHT_BODY_UNREACHED?')]
+        self.assertIn('body_why(reason);', ends)
+        self.assertIn('body_why(reason);', function(fight, 'open_step'))
+        limit = function(fight, 'fight_frame')
+        self.assertLess(limit.index('body_limit_why();'), limit.index('finish(AW_FIGHT_LIMIT);'))
+        self.assertIn('AW_FightBodyWhyLine(', function(fight, 'body_why'))
+        # one formatter for each part of the line: the place in the walk's own words (the goto lines', dbg events'), the
+        # walk round in the fight's blocked line's words, the focus in the rules' words; none of them a copy of its own
+        self.assertIn('AW_InteractPlaceWords(place,sizeof(place));', function(fight, 'body_why'))
+        self.assertIn('AW_FightRoundWords(round,sizeof(round),w->round);', function(rules, 'AW_FightBodyWhyLine'))
+        self.assertIn('AW_FightBodyFocusWord(focus)', function(fight, 'body_focus'))
+        for formatter in ('Exterior, cell', 'Interior, cell', 'local %ld %ld %ld, facing'):
+            self.assertNotIn(formatter, function(rules, 'AW_FightBodyWhyLine'))
+            self.assertNotIn(formatter, function(fight, 'body_why'))
+        self.assertEqual((rules + fight).count('the walk round it went %s last'), 1)
+        # who stands in the way is named by entity, reference and record id, the companion and followers marked
+        words = function(fight, 'actor_words')
+        for needed in ('AW_CompanionEdict', 'AW_AmbientLeaderOf', '"the player\'s companion"', '"a follower of the player"'):
+            self.assertIn(needed, words)
+        # only the window of this body is worked: another's strip is shut with its own key, a dialogue is said
+        self.assertIn('AW_CStripReference()==fight.ref', function(fight, 'open_step'))
+        self.assertIn('AW_DialWindowSpeaker()', function(fight, 'use_outcome'))
+        # the scene's aim point is declared by its maker and its caller, in no header a build stage keys
+        self.assertIn('\nint AW_SceneActorAimMiddle(edict_t *e,float *out) {', code('aw_scene.c'))
+        for header in sorted(SRC.glob('*.h')):
+            self.assertNotIn('AW_SceneActorAimMiddle', uncommented(header.read_text(encoding='latin-1')), header.name)
+
+    def test_with_nothing_in_hand_the_best_carried_weapon_is_equipped_and_readied(self):
+        # DBG-FIGHT-FISTS-WEAPON-CARRIED-76: on the v0.0.76-dev3 image (map vf0930, Exterior, cell -1,-6, Ascadian Isles
+        # Region, road leg 6 of the opening_seyda_to_caius chain) the player carried the character creation's dagger and
+        # fought the Rat (reference 374310) bare-handed: the weapon stance with nothing in hand was the fists. The rules
+        # (AW_FightArmRating, AW_FightArmPick, AW_FightArmLine, the stance's put on) run natively in aga_fight_test.c;
+        # here the glue that feeds them.
+        fight = uncommented(code('aw_fight.c'))
+        step = function(fight, 'fight_step')
+        # once a run, before the weapon stance is asked: nothing in the right hand = the best carried weapon chosen
+        arm = step.index('if(!fight.armed && !stance.on){')
+        self.assertLess(arm, step.index('s=AW_StanceOf(v.hands,v.hands_up,v.magic_ready,1);'))
+        self.assertIn('if(!right_weapon() && arm_best()){', step)
+        self.assertIn('fight.armed=2;stance_ask(AW_STANCE_WEAPON,command_names[fight.a.command]);fight.asked_stance=1;',
+                      step)
+        # no blow while it is equipped and readied; its failure ends the whole run at once (finish says the place)
+        self.assertIn('if(fight.armed==2){fight_hold(0);return;}', step)
+        self.assertIn('if(fight.armed==2)finish(AW_FIGHT_NOT_ARMED);else stop(AW_FIGHT_NO_STANCE);', step)
+        # rated by the combat layer's port of the original's rule, the condition of the copy an equip takes, in one pass
+        # over the carried kinds; the weapon line said; the choice handed to the stance function's put on
+        best = function(fight, 'arm_best')
+        for needed in ('AW_CombatSettingsLoad()', 'AW_InventoryCarried(arm_row,&a)', 'AW_FightArmLine(',
+                       'Q_strcpy_bounded(stance.kept,a.best,sizeof(stance.kept));stance.chosen=1;'):
+            self.assertIn(needed, best)
+        row = function(fight, 'arm_row')
+        for needed in ('AW_FightArmRating(&aw_combat_settings,a->f,&w)', 'AW_InventoryNextCopyCondition(&aw_state,it->id)',
+                       'it->category!=AW_INV_WEAPON'):
+            self.assertIn(needed, row)
+        rules = uncommented(code('aw_fight_rules.c'))
+        self.assertIn('AW_CombatRateWeapon(s,player,&none,&it,-1,0,0,1,1,0,0,w->condition,0)',
+                      function(rules, 'AW_FightArmRating'))
+        for copied in ('fDamageStrength', 'fFatigue', 'weapon_skill'):   # the rule is the combat layer's, never a copy
+            self.assertNotIn(copied, rules)
+        # put on by the inventory window's own equip; a refusal or a script that takes it off again fails the request
+        # at once with its reason, through the rules' words
+        frame = function(fight, 'stance_frame')
+        self.assertIn('if(wear(&it,1,refused,sizeof(refused)) && !right_weapon())', frame)
+        self.assertIn('v.refused=refused;v.put_on=put_on;v.chosen=stance.chosen;', frame)
+        refused = frame[frame.index('v.refused=refused;'):]
+        refused = refused[:refused.index('}')]
+        self.assertIn('AW_StanceStep(&v,why,sizeof(why));', refused)
+        self.assertIn('stance_end(AW_STANCE_FAILED,why);return;', refused)
+        wear = function(fight, 'wear')
+        for reason in ('AW_InventoryEquipRefusal()', '"its script took the equipping (OnPCEquip, PCSkipEquip)"',
+                       '"the inventory did not equip it"'):
+            self.assertIn(reason, wear)
+        # nothing kept: no table of weapons in the fight's or the stance's state, the pass a local
+        state = fight[fight.index('static struct {'):fight.index('} fight;')]
+        for kept in ('aw_fight_arm_t', 'aw_fight_pick_t', 'arm_pass_t'):
+            self.assertNotIn(kept, state)
+        self.assertEqual(re.findall(r'static\s+(?:const\s+)?(?:aw_fight_arm_t|aw_fight_pick_t|arm_pass_t)\s', fight), [])
 
 
 class Catalogue(unittest.TestCase):

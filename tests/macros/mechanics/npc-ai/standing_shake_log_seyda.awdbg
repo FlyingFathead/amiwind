@@ -1,0 +1,101 @@
+#% macro 1
+#% what: A standing guard of Seyda Neen and the census office clerk, logged for 20 s each while they face the player: their yaw and height every second frame, their picked animation group and the group changes
+#% title: Standing shake log, Seyda
+#% feature: npc-ai
+#% register: STANDING-NPC-RAPID-SHAKE-73
+#% todo: STANDING-NPC-RAPID-SHAKE-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: waypoint, force-target, time-set
+#% start: save seyda_released from quests/main/opening_restart_to_seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -11212.6 -71256.5 226.5 ref 128967 object "imperial guard"
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" local 60.6 -27.8 52.8 ref 119636 object "chargen class"
+#% expect: map census; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# STANDING-NPC-RAPID-SHAKE-73: people standing idle shook in place, the census office's clerk (chargen class,
+# reference 119636) and guards of Seyda Neen among them. Read in the code (v0.0.76, the fix's branch): two writers set
+# the clerk's yaw a fraction of a degree apart in turn (world.qc aw_npc_idle's greeting turn to a whole degree; the
+# opening's exact facing, aw_opening.c), and the animation picker read each change over one send as a turn
+# (aw_animkit.c drive): turnleft and turnright in turn, each from its first frame. No writer was found that moves a
+# standing guard up and down, and none that sets a lone guard's yaw to and fro; this log is what decides both.
+# The guard is the Imperial Guard of Morrowind.esm cell -2,-9 nearest Fargoth's house (reference 128967; the global
+# place is his placement in the master: he does not wander). His record id is shared by the town's three guards, so
+# the console's GetAngle and GetPos may name another of them: dbg ent beside them names the one under the crosshair
+# (source ref, server local XYZ), and the reads are taken as his only when its XYZ is GetPos's.
+# What each block logs, for 20 s of the game's clock (two blocks of 10 game minutes at the game's timescale, 30 by
+# default; dbg time sets the hour first):
+# - GetAngle z and GetPos z in turn, one console call a frame: the yaw (whole degrees from a whole-degree turn, or
+#   not) and the height every second frame;
+# - dbg animkit pick on the person under the crosshair (dbg aim follow keeps it there): the group picked for him now
+#   (an idle, or turnleft / turnright) and the count of group changes since the start.
+# A still person shows one yaw, one height and his idle; the shake shows a yaw that differs by under a degree from
+# one read to the next, or a height that steps up and down, or the group count growing by several a second with
+# turnleft and turnright among the picks.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+echo shake log step 1: up to the guard by Fargoth's house, his greeting turn
+dbg goto ref 128967 walk path
+until line "goto: done: reached" tries 30
+sleep 2
+dbg goto status
+end
+dbg aim follow "imperial guard"
+sleep 2
+dbg ent
+dbg screenshot shake-log-guard
+dbg time 1200
+until clock 12:05 tries 99
+"imperial guard"->getangle z
+"imperial guard"->getpos z
+"imperial guard"->getangle z
+"imperial guard"->getpos z
+dbg animkit pick
+end
+until clock 12:10 tries 99
+"imperial guard"->getangle z
+"imperial guard"->getpos z
+"imperial guard"->getangle z
+"imperial guard"->getpos z
+dbg animkit pick
+end
+dbg ent
+dbg aim follow off
+echo shake log step 2: into the census office by its town door, up to the clerk
+until map census tries 3
+dbg interact ref 119659 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor map census timeout 300
+dbg goto ref 119636 walk path
+until line "goto: done: reached" tries 30
+sleep 2
+dbg goto status
+end
+dbg aim follow "chargen class"
+sleep 2
+dbg ent
+dbg screenshot shake-log-clerk
+dbg time 1200
+until clock 12:05 tries 99
+"chargen class"->getangle z
+"chargen class"->getpos z
+"chargen class"->getangle z
+"chargen class"->getpos z
+dbg animkit pick
+end
+until clock 12:10 tries 99
+"chargen class"->getangle z
+"chargen class"->getpos z
+"chargen class"->getangle z
+"chargen class"->getpos z
+dbg animkit pick
+end
+dbg ent
+dbg aim follow off
+dbg screenshot shake-log-clerk-end
+assert map census

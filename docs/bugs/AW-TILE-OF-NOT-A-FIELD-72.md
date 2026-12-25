@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 5 December 2026, in v0.0.72-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev4 (3 releases); the last look: first noticed, 5 December 2026. |
+| Status | Open, since 5 December 2026, in v0.0.72-dev4 |
+| Last checked | 24 December 2026 07:47 UTC, in v0.0.76-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
 | Closed | Not closed |
 | Where | entity parse (pr_edict.c) of the aw_tile_of key the tile tool (tools/bsp_model_tiles.py) writes on the prison ship hull's draw tiles |
@@ -26,7 +26,32 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | v0.0.72-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-12-05 | v0.0.72-dev4 | noticed | v0.0.72-dev4 | - | - | - | test | - |
+| 2026-12-24 09:47 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Seen again on the v0.0.76-dev4 line: the tile tool still writes the tile key on the prison ship tiles (`tools/bsp_model_tiles.py` line 179), and the entity parser skips only keys starting with an underscore, the fire light key and the clip ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-05: reported in v0.0.72-dev4
+- 2026-12-24 09:47 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the tile tool still writes the tile key on the prison ship tiles (`tools/bsp_model_tiles.py` line 179), and the entity parser skips only keys starting with an underscore, the fire light key and the clip ...
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [RENDER-METADATA-29](RENDER-METADATA-29.md) (closed): Native renderer metadata warns as an unknown QuakeC field. Why: The unknown-field warning that remains after the renderer metadata one went away.
 
 ## Bugs in the same category
 

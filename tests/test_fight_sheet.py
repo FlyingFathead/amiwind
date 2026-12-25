@@ -96,7 +96,7 @@ def compile_and_run(test):
             sync_slice((SRC / 'aw_mwhost.c').read_text(encoding='utf-8', errors='replace')), encoding='utf-8')
         exe = tmp / 'check'
         names = ['aw_combat.c', 'aw_combat_rules.c', 'aw_move_rules.c', 'aw_npcpath.c', 'mathlib.c', 'aw_anim.c',
-                 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c']
+                 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c', 'aw_debuguse.c']
         if (SRC / 'aw_actorhealth.c').exists():
             names.append('aw_actorhealth.c')
         if (SRC / 'aw_actorhealth_dbg.c').exists():

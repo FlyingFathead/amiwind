@@ -32,6 +32,7 @@ assert journal B8_MeetVivec = 55
 assert journal C0_Act_C_Expo = 1
 assert journal TT_Ghostgate = 100
 assert journal C0_Act_C = 15
+assert journal C3_DestroyDagoth = 0
 assert bounty = 0
 assert item keening = 1
 assert item sunder = 1

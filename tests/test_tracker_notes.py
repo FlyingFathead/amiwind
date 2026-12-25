@@ -171,7 +171,10 @@ class NoteTests(Folder):
 
     def test_the_default_tags_in_their_order(self):
         self.assertEqual([t['label'] for t in self.store.read()['tags']][:3], ['Stale', 'Fixed', 'Closed'])
-        self.assertEqual(len(self.store.read()['tags']), 15)
+        # 16 since the stalemate review: Related to... beside Same as..., the one link tag he and the stalemate hunter share
+        self.assertEqual(len(self.store.read()['tags']), 16)
+        ids = [t['id'] for t in self.store.read()['tags']]
+        self.assertEqual(ids.index('related-to'), ids.index('same-as') + 1)
 
     def test_an_entry_it_is_on(self):
         self.assertIn('no such entry', self.refused(note(text='x'), entry=None, status=404))

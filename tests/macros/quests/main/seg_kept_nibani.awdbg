@@ -30,6 +30,7 @@ assert journal A1_4_MuzgobInformant = 55
 assert journal A1_V_VivecInformants = 50
 assert journal A1_11_ZainsubaniInformant = 50
 assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 0
 assert item bk_a1_1_packagedecoded = 1
 assert item bonebiter_bow_unique = 1
 assert item bk_a2_1_sevenvisions = 1

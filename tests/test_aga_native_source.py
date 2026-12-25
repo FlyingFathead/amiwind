@@ -987,10 +987,19 @@ class NativeSourceTests(unittest.TestCase):
         body = host.split('static void host_journal_set(int topic,int32_t index,int advance){')[1].split('\n}')[0]
         self.assertIn('aw_journal_entry_exists?aw_journal_entry_exists(name,index):index<=current?0:1', body)
         self.assertNotIn('index<=current && aw_journal_entry_exists?', body)
-        alone = body.index('if((r&AW_JH_RAISE) && !(r&AW_JH_NOTICE)){')
+        alone = body.index('if((r&AW_JH_RAISE) && !(r&(AW_JH_NOTICE|AW_JH_SILENT))){')
         self.assertLess(body.index('AW_StateSet(&aw_state,AW_JOURNAL,name,index);', alone),
                         body.index('AW_JournalAdd(&aw_state,name,index)'))
         self.assertLess(body.index('return;', alone), body.index('aw_journal_updated()'))
+        # JOURNAL-NOTICE-EMPTY-ENTRY-67: an entry with empty text is raised and dated as any entry (the silent answer
+        # is not the index alone), the notice only for AW_JH_NOTICE; the table's answer is 2 for an empty text and
+        # the book leaves such an entry out of the dated journal (OpenMW Journal::addEntry)
+        self.assertIn('if((r&AW_JH_NOTICE) && aw_journal_updated)aw_journal_updated();', body)
+        ui = (Path(SOURCE)/'src/aw_worldui.c').read_text(encoding='utf-8')
+        exists = ui.split('static int journal_entry_exists(const char *id,int32_t index){')[1].split('\n}')[0]
+        self.assertIn('return length<=1?2:1;', exists)
+        dated = ui.split('static int book_dated(void){')[1].split('\n}\n')[0]
+        self.assertIn('else if(!book->raw[0])continue;', dated)
 
     def test_dialogue_speaker_functions_and_disposition_terms(self):
         # DIALOGUE-COMPLETE-58: SameSex, SameRace, ShouldAttack through the shared evaluator; disease, drawn weapon, Charm
@@ -1838,6 +1847,10 @@ class NativeSourceTests(unittest.TestCase):
         if not any(p.name == "aw_format.c" for p in sources):
             # Engine text/number conversion (Q_strtod, Q_sscanf, Q_fscanf).
             sources = [*sources, tree/"src/aw_format.c"]
+        if not any(p.name == "aw_debuguse.c" for p in sources) and (tree/"src/aw_debuguse.c").exists():
+            # The debug-use mark's word (SAVE-ANCESTRY-75): the save, the reset registry and every debug command that
+            # stands in for play set or read it; no dependencies of its own.
+            sources = [*sources, tree/"src/aw_debuguse.c"]
         if any(p.name == "aw_harvest_runtime.c" for p in sources):
             if not any(p.name == "aw_harvest_proxy.c" for p in sources):
                 sources.append(tree/"src/aw_harvest_proxy.c")

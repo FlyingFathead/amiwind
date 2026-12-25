@@ -1,0 +1,50 @@
+#% macro 1
+#% what: The character levelled in the stats gym for a gym-assisted side run: four fighting skills raised, the attributes and the level set to a Nord Barbarian's level-30 sheet, back where the visit began
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: gym-assisted
+#% level: A
+#% shortcuts: set-stats, teleport
+#% start: in-play
+#% place: anywhere
+#% place: map gym interior local 0 0 17
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73: stage gym of a gym-assisted side run (tools/quest_ladder.py Verdict.stage_gym; the run's
+# verdict is INTERVENED by gym-levelled, never a played pass). The sheet set is the level-30 Nord Barbarian of the
+# original's autocalculation (tools/prepare_combat.py autocalc, the class's and the race's own numbers): Strength 100,
+# Intelligence 53, Willpower 63, Agility 94, Speed 100, Endurance 91, Personality 47, Luck 40; Axe 88, Block 78,
+# Athletics 78, Unarmored 44 (the skills the fight and the walk use with the iron battle axe and no armour worn). Each
+# skill is raised one at a time by the levelling rules (dbg levelup raise: the progress, the attribute raises and the
+# level progress move as a raise moves them), until its own line reads the value; then the attributes (dbg setattr,
+# the console's SetStrength and the rest), then the level (dbg setlvl, as the game's SetLevel sets it, with the health
+# of each level between at the Endurance set: last, since it starts the level progress again), and the health,
+# magicka and fatigue filled (dbg restorestats). The visit's report and log close it (gym/gym_close), and the player is
+# back at the spot the visit began with every gain. The level is read again outside the gym.
+echo ladder gym: the character levelled in the stats gym to the level-30 sheet of the duel model's lowest passing level against Dandras Vules (gym-assisted, never played)
+call gym/gym_enter tribunalr4 4
+dbg levelup
+until line "Axe: 88," tries 99
+dbg levelup raise axe 1
+end
+until line "Block: 78," tries 99
+dbg levelup raise block 1
+end
+until line "Athletics: 78," tries 99
+dbg levelup raise athletics 1
+end
+until line "Unarmored: 44," tries 99
+dbg levelup raise unarmored 1
+end
+dbg setattr Strength 100 Intelligence 53 Willpower 63 Agility 94 Speed 100 Endurance 91 Personality 47 Luck 40
+waitfor line "dbg setattr: OK" timeout 10
+dbg setlvl 30
+waitfor line "After: level 30, " timeout 10
+dbg restorestats
+call gym/gym_close tribunalr4
+dbg levelup
+waitfor line "Level 30, level progress " timeout 10
+assert health > 0

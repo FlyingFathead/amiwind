@@ -149,6 +149,17 @@ static void speeds(void) {
     assert(AW_PathSpeed(1,200,96+30,96)<AW_PathSpeed(1,200,96+40,96));
     /* mimic off: walk, run beyond twice the distance */
     assert(AW_PathSpeed(0,300,180,96)==AW_PATH_WALK_SPEED && AW_PathSpeed(0,0,250,96)==AW_PATH_RUN_SPEED);
+    /* OpenMW AiFollow's run flag (aifollow.cpp 217-228; FOLLOWER-FALLS-BEHIND-ON-WALK-74): beyond 450 original units
+     * (112.5 here) it runs, under 325 (81.25) it walks, between it keeps its flag; feet to feet in 3D */
+    assert(AW_PathFollowRun(0,113,0,0)==1 && AW_PathFollowRun(0,112,0,0)==0 && AW_PathFollowRun(1,112,0,0)==1);
+    assert(AW_PathFollowRun(1,81,0,0)==0 && AW_PathFollowRun(1,82,0,0)==1 && AW_PathFollowRun(0,82,0,0)==0);
+    assert(AW_PathFollowRun(0,80,80,0)==1 && AW_PathFollowRun(0,0,-113,0)==1);
+    assert(AW_PathFollowRun(0,100,0,52)==1 && AW_PathFollowRun(0,100,0,51)==0 && AW_PathFollowRun(1,100,0,51)==1);
+    assert(AW_PathFollowRun(0,1<<30,0,0)==1 && AW_PathFollowRun(0,0,0,-(1<<30))==1 && AW_PathFollowRun(1,0,0,0)==0);
+    /* the speed for the flag, eased as the rest */
+    assert(AW_PathSpeedRun(1,180,38)==AW_PATH_RUN_SPEED && AW_PathSpeedRun(0,180,38)==AW_PATH_WALK_SPEED);
+    assert(AW_PathSpeedRun(1,38,38)==0 && AW_PathSpeedRun(0,48,38)==AW_PATH_WALK_SPEED*10/19);
+    assert(AW_PathSpeedRun(1,39,38)==AW_PATH_SPEED_MIN);
 }
 
 /* Stuck responses per actor kind (project decision, 9 October 2026). */

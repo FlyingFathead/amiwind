@@ -295,7 +295,11 @@ face 0.7 967.5 -46
 cmd +attack
 wait 1
 cmd -attack
-wait 4
+# the Heart's death light (HEART-DEATH-LIGHT-BURST-MISSING-72): its rays and glows show from 2.3 to 4.3 s of Death1 and
+# are brightest from 2.7 to 3.9 s (the model's alpha keys), so the still is taken about 3 s after the blow
+wait 2
+shot e5a-heart-death-light
+wait 2
 probe heart_gone aw_mwscript_status call getglobal HeartDestroyed
 probe status_k5 aw_mwscript_status
 pick matched_k5 status_k5 before matched

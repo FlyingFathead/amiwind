@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 12 October 2026, in v0.0.38-dev2 |
 | Last checked | 22 December 2026 19:27 UTC, in v0.0.76-dev2, a report |
-| Status reason | Fixed in source in v0.0.76-dev2 line, branch v0.0.76-treeholes (49f6e360c, 4b492579d), 22 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Grazelands cell 10,11; global 89029,96069,1369 |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit on branch v0.0.76-treeholes | v0.0.76-dev2 line, branch v0.0.76-treeholes (49f6e360c, 4b492579d) | 2026-12-22 | tests/test_flora_ground_frame.py (the real renderer draws a marked tree card over a placed rock, a wall and a pebble) and tests/aga_chim_world_test.c floraground; both fail on 0ac8e7fa3 and pass on the branch; the engine precheck passes | The pale shapes at the tree's foot were two placed rocks standing behind the tree card inside its depth push: the land mask that lets the trunk's foot reach the ground covered only the world, so the rocks cut holes in the trunk that the fog drew paler. A placed rock or plant there now counts as ground; walls still cut the foot. |
+| shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commits 49f6e360c, 4b492579d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -62,6 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-treeholes, v0.0.76-dev2 line, branch v0.0.76-treeholes (49f6e360c, 4b492579d); tests/test_flora_ground_frame.py (the real renderer draws a marked tree card over a placed rock, a wall and a pebble) and tests/aga_chim_world_test.c floraground; both fail on 0ac8e7fa3 and pass on the branch; the engine precheck passes: The pale shapes at the tree's foot were two placed rocks standing behind the tree card inside its depth push: the land mask that lets the trunk's foot reach the ground covered only the world, so the rocks cut holes in the trunk that the ...
 - 2026-12-22 18:26 +0200: seen again in v0.0.75: Seen again in v0.0.75 on the Bitter Coast: a tree trunk in the fog ends in a flat cut along the fogged ground in front of it, so it looks detached from the land.
 - 2026-12-22 21:27 +0200: seen again in v0.0.76-dev2: After the change that draws sprite trees down to the ground, small pale shapes can show at the foot of a tree, behind low plants next to it; the cause is being looked into
+- 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commits 49f6e360c, 4b492579d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

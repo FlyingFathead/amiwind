@@ -1,0 +1,32 @@
+#% macro 1
+#% what: A measure only, never a fight: from the save db_hideout, ten spar rounds in the stats gym with Warchief Durgoc at the level-35 sheet, the silver war axe and the armour worn
+#% title: Spar: Warchief Durgoc L35
+#% feature: quest-tribunal-main
+#% register: none
+#% todo: STORYLINE-SMOKE-STACK-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: set-stats, teleport, gym-workout
+#% start: save db_hideout from quests/tribunal/from_mournhold_arrived_to_db_hideout
+#% place: map gym interior local -60 80 17 facing 90 tilt 0 object "the ring of the stats gym"
+#% expect: in-play
+#% budget: 4800
+#% last-pass: unrecorded
+#% end
+# STORYLINE-SMOKE-STACK-73 (v0.0.76): a measure of the Tribunal ladder's levelling target, never a played fight and
+# never counted as one (the coordinator's decision: the gym is for measuring only). From the save db_hideout, with
+# the character's own silver war axe and the Dark Brotherhood armour worn, the character set in the stats gym to the
+# level-35 sheet; then ten rounds against Warchief Durgoc (goblin_warchief1) at the ring. Beside: the duel model: 92 % of 200 fights to the death won at level 35, the silver war axe and the armour worn (58 % at 30); iron and steel never hit him.
+# What the spar reads: a round ends at a third of a side's health, so its "it fell" is a bound under the real
+# fight and its "you fell" a bound over it. Reported beside the model's numbers, never as a pass.
+waitfor loaded timeout 300
+assert map ri4dd2560bad
+assert bounty = 0
+assert health > 0
+call quests/tribunal/seg_tr_gear "silver war axe"
+call gym/gym_enter sparwarchief 4
+call quests/tribunal/seg_spar_sheet_35
+call quests/tribunal/seg_spar "goblin_warchief1"
+call gym/gym_close sparwarchief
+assert bounty = 0
+assert health > 0

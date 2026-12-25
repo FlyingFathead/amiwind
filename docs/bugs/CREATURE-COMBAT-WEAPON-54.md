@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 04:48 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (6 releases); the last look: a sighting, 27 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: a sighting, 27 November 2026. Its last fix step: fixed in source, v0.0.69-dev8 (1533174351), 24 December 2026. |
 | Filed | By the developer, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | creature actors in combat (item tags and draw) |
@@ -39,6 +39,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.69-dev8 snapshot build | v0.0.69-dev8 (2aa7b52aa) | 2026-11-28 05:46 +0200 | the delivered build's commit 2aa7b52aa holds the fix commit 153317435 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | worker | v0.0.69-dev8 (1533174351) | 2026-12-24 | On 0caa78b49: tests.test_creature_held_tags (6), tests.test_creature_own_item_bones (13), tests.test_actorstate (66) and tests.test_actor_stats (15) OK; tests/aga_items_bare_tag_test.c. Every armed creature record of the masters sits on a model with a weapon and shield tag, and its weapon comes from its own inventory. | A creature that fights with a weapon, such as a skeleton, a riekling or a dremora, holds its own weapon and shield and fights with them. Not yet seen in play. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -53,6 +60,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-27: reported in v0.0.54-dev1
 - 2026-11-13: seen again in v0.0.65: the actor record audit: 54 creature records with the weapon and shield flag held no weapon (164 refs)
 - 2026-11-27 06:48 +0200: seen again in v0.0.69-dev5: Checked on the tables of a full build: none of the 58 creature records with the weapon and shield flag shows a weapon or shield, on any of their 11 models; the weapon is in their fight data.
+- 2026-11-28 05:46 +0200: shipped: the v0.0.69-dev8 snapshot build, v0.0.69-dev8 (2aa7b52aa); the delivered build's commit 2aa7b52aa holds the fix commit 153317435 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-24: fixed in source: worker, v0.0.69-dev8 (1533174351); On 0caa78b49: tests.test_creature_held_tags (6), tests.test_creature_own_item_bones (13), tests.test_actorstate (66) and tests.test_actor_stats (15) OK; tests/aga_items_bare_tag_test.c. Every armed creature record of the masters sits on a model with a weapon and shield tag, and its weapon comes from its own inventory.: A creature that fights with a weapon, such as a skeleton, a riekling or a dremora, holds its own weapon and shield and fights with them.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -220,6 +229,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight
 - [DIALOGUE-TEXT-LINKS-57](DIALOGUE-TEXT-LINKS-57.md): Requested: topic names inside an answer are plain text; the original draws them as blue links that ask about the topic
 - [DIALOGUE-WINDOW-LAYOUT-57](DIALOGUE-WINDOW-LAYOUT-57.md): Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has
+- [DREMORA-SKELETAL-LOST-76](DREMORA-SKELETAL-LOST-76.md): The Dremora lost its full animated model: the new effect-part bake refused models on the shared humanoid table, so it fell back to a coarse model with fewer frames and more open seams
 - [ESCORT-LEFT-AT-REGION-CROSSING-76](ESCORT-LEFT-AT-REGION-CROSSING-76.md): An escort is left behind at the border of an area map and never reaches its destination
 - [ESSENTIAL-DEATH-MESSAGE-66](ESSENTIAL-DEATH-MESSAGE-66.md): The essential character death message is shown only for deaths in a fight
 - [EVERY-RESIDENT-SAVED-AS-HURT-74](EVERY-RESIDENT-SAVED-AS-HURT-74.md): Leaving a place records every character in it as hurt and moved, even when nothing happened to them

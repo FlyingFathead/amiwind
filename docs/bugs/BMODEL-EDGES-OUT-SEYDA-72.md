@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 13 December 2026 23:15 UTC, in v0.0.73-dev11, a report |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.73-dev11. |
+| Status reason | Not seen or checked since v0.0.73-dev11 (3 releases); the last look: a sighting, 13 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the Bitter Coast outside Seyda Neen (world map -14021 -64634 502) |

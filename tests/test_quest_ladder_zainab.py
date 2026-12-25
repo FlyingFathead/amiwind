@@ -4,11 +4,14 @@ ErabenimsunTaskRun, WarLoversRun, HanAmmuRun) and their tests. They use the mode
 name; its test cases are reached as tql.NAME, never imported, so that discovery runs each once) and add their rows to
 its tables (PLACES, ROOMS, BEHIND, RIDES, TITLES); the section left that module when it reached the release's text
 limit (tools/release.py TEXT_LIMIT)."""
+import io
 import math
 import re
 import shlex
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -23,9 +26,10 @@ from test_quest_ladder import (ADONDASI_REF, AHEMMUSA_WISE_DOOR, AZURA, BEHIND, 
                                TOMB_PLAYER, TONAS_REF, VOS_SIGN, WAR_LOVERS, ZAINAB, ZAINAB_NEREVARINE, a2_4, asked,
                                chain_lines, gold_floor, goto, held_by, judge, ledger, ledger_points, paid, ql, ql_stage, ranks_at,
                                ride, saved_gold, script_lines, stage_fare, stage_sales, stage_trades)  # noqa: E402
+from quest_ladder_data import died  # noqa: E402
 
 
-ZAINAB_STEPS = 713   # tools/macro_library.py expands it to that many steps (each until's body once)
+ZAINAB_STEPS = 715   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 53's places (Morrowind.esm; the maps the dev7 build's world manifest and room table give): Berwen's door in Tel
 # Mora (to -228.1 -3.8 218.9 in her shop) and her door out (to 109003.5 118520.3 531.4 in cell 13,14), Elegnan's door
 # (to 164.1 -12.8 208.0) and hers out (to 109352.7 116543.7 584.1), the wickwheat in the Grazelands (cell 10,12, the
@@ -370,7 +374,7 @@ class ZainabTaskTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/zainab_task.aws', 'Game restored: Hors.'])
 
 
-BRIDE_STEPS = 580   # tools/macro_library.py expands it to that many steps (each until's body once)
+BRIDE_STEPS = 583   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 54's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): the
 # wickwheat in the Grazelands on the way north (cell 9,12), Nerano Ancestral Tomb's door (cell 8,14; to -653.3 725.1
 # -106.7 in the tomb) and the tomb's door out (to 72480.2 117491.8 884.4, local 712 -323 238 in cell 8,14), the
@@ -465,14 +469,17 @@ class BrideRun(ZainabTaskRun):
     the walk to what lies past it (NEEDS); the undead met at a door's walks on their first try (HOSTILE, by the door's
     reference) fought; Calvario, who attacks on sight once the third door is crossed and he is walked to: dbg
     fightallhostiles engages him (CALVARIO_FOUGHT False: only the ancestor ghost) and he is read dead after it
-    (CALVARIO_DIES False: alive); the player's health read by the console; the walk back through the open doors;
-    Kaushad's answer with Calvario dead, its two journal lines (the kept index only rises: aw_mwhost.c
-    host_journal_set), Sonummu Zabamat's counsel; kept as the named save file zainab_bride_asked."""
+    (CALVARIO_DIES False: alive), killed by CALVARIO_KILLER (quest_ladder_data.died); his body read by the console, the
+    Vampire Dust his script's OnDeath adds (CALVARIO_DUST False: none); the player's health read by the console; the
+    walk back through the open doors; Kaushad's answer with Calvario dead, its two journal lines (the kept index only
+    rises: aw_mwhost.c host_journal_set), Sonummu Zabamat's counsel; kept as the named save file zainab_bride_asked."""
 
     HINGES = NERANO_HINGES
     NEEDS = {349360: 349283, 349284: 349360, CALVARIO_REF: 349284}
 
-    def __init__(self, calvario_fought=True, calvario_dies=True, stuck=(), caught=False, cures=True, **kw):
+    def __init__(self, calvario_fought=True, calvario_dies=True, stuck=(), caught=False, cures=True,
+                 calvario_killer='player', calvario_dust=True, **kw):
+        self.calvario_killer, self.calvario_dust = calvario_killer, calvario_dust
         kw.setdefault('talks', BRIDE_TALKS)
         kw['hostile'] = tuple(kw.get('hostile', ())) + (CALVARIO_REF,)   # he attacks on sight (Fight 90)
         super().__init__(**kw)
@@ -499,6 +506,8 @@ class BrideRun(ZainabTaskRun):
         m = re.match(r'^player->getitemcount (\S+)$', text)
         if m:   # aw_mwhost.c, the console's form "getitemcount ID -> N"
             return ['getitemcount %s -> %d' % (m.group(1), g['items'].get(m.group(1), 0))]
+        if text == 'calvario->getitemcount ingred_vampire_dust_01':   # his record's things (aw_mwhost.c host_item)
+            return ['getitemcount ingred_vampire_dust_01 -> %d' % (self.calvario_dead and self.calvario_dust)]
         if text == 'player->gethealth':   # aw_mwconsole.c, the console's form
             return ['gethealth -> 96']
         if text == 'player->getspell "vampire blood berne"':   # aw_mwhost.c console_function getspell
@@ -529,7 +538,8 @@ class BrideRun(ZainabTaskRun):
                     caught = ['Event: Message box notice (by the engine; no buttons, a timed notice; at map %s, '
                               'Interior, cell "Nerano Ancestral Tomb", local -300 298 -170, facing E 090 P:0; text: You '
                               'have contracted Porphyric Hemophilia)' % NERANO]
-                return [enemy] + caught + [
+                dead = died('calvario', CALVARIO_REF, self.calvario_killer) if self.calvario_dead else []
+                return [enemy] + caught + dead + [
                     'dbg fightallhostiles: OK: all enemies down after 48.0 s: 1 enemy, 1 killed, 0 failed: 31 swings, 22 '
                     'hits, 9 misses, 142 health dealt, 58 taken, 0 blocked, 1 heals; once']
             return [TOMB_UNDEAD, 'dbg fightallhostiles: OK: all enemies down after 21.0 s: 1 enemy, 1 killed, 0 failed: 14 '
@@ -771,6 +781,32 @@ class BrideTests(unittest.TestCase):
     def test_calvario_alive_after_the_fight_fails_it(self):
         self.assertFailsOutside(self.run_bride(calvario_dies=False), 'calvario', 'step failed: waitfor dead "calvario"')
 
+    def test_calvario_dead_by_another_hand_or_without_his_dust_fails_the_fight(self):
+        """QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: his fight passes only on the engine's line of the player's own kill of
+        him (dbg events death: Event: Killed by the player) by his reference, and his script's OnDeath read on his body
+        (Vampire_Berne: one Vampire Dust, calvario->GetItemCount); up to v0.0.76-dev4 the dead read alone passed it."""
+        texts = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_calvario.awdbg')]
+        self.assertLess(texts.index('waitfor dead "calvario" timeout 30'),
+                        texts.index('calvario->getitemcount ingred_vampire_dust_01'))
+        other = self.run_bride(calvario_killer='other')
+        self.assertIn('Event: Death (id: calvario, reference %d)' % CALVARIO_REF, other)
+        self.assertFailsOutside(other, 'calvario', 'dead, but not by the player\'s own blow, shot or spell',
+                                'for calvario 408181')
+        dustless = self.run_bride(calvario_dust=False)
+        self.assertIn('getitemcount ingred_vampire_dust_01 -> 0', dustless)
+        self.assertFailsOutside(dustless, 'calvario', 'after the fight, no line for his script Vampire_Berne\'s OnDeath')
+        with tempfile.TemporaryDirectory() as d:
+            for name, lines in (('other', other), ('dustless', dustless)):
+                log = Path(d) / ('%s.log' % name)
+                log.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(ql.main([str(log)]), 1, name)
+        lines = self.run_bride()
+        self.assertIn('Event: Killed by the player (id: calvario, reference %d)' % CALVARIO_REF, lines)
+        self.assertIn('getitemcount ingred_vampire_dust_01 -> 1', lines)
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+
     def test_a_fight_lost_stops_the_run_by_its_death_handler(self):
         lines = self.run_bride(change={('waitfor line "killed, " timeout 700', 1): {'event': 'death'}})
         v, line = judge(lines)
@@ -822,7 +858,7 @@ class BrideTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/zainab_bride_asked.aws', 'Game restored: Hors.'])
 
 
-FALURA_STEPS = 479   # tools/macro_library.py expands it to that many steps (each until's body once)
+FALURA_STEPS = 482   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 55's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): Tel
 # Aruhn's Underground, its stone door above the dock's path (to 0.4 35.7 95.6 inside, facing W) and its door out by the
 # slave market (to -806.3 781.4 247.7 in cell 15,5, facing E); Maren Uvaren's door (to 38 -2 76.9, facing S) and hers
@@ -1213,7 +1249,7 @@ class FaluraTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/falura_presents.aws', 'Game restored: Hors.'])
 
 
-ZAINAB_NEREVARINE_STEPS = 396   # tools/macro_library.py expands it to that many steps (each until's body once)
+ZAINAB_NEREVARINE_STEPS = 398   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 56's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): the
 # Underground's outer door by the slave market (to 257.6 -804.2 95.2 inside, facing E) and its door out above the dock's
 # path (to -987.9 64.6 238.0 in cell 15,5, facing SW; the master's 123024.5 45314.5 884.5), and the shipmaster Daynas
@@ -1600,7 +1636,7 @@ class ZainabNerevarineTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/zainab_nerevarine.aws', 'Game restored: Hors.'])
 
 
-ERABENIMSUN_TASK_STEPS = 552  # tools/macro_library.py expands it to that many steps (each until's body once)
+ERABENIMSUN_TASK_STEPS = 554  # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 57's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): the walk
 # to Wolverine Hall over the land (the coordinator's route of 2026-12-20): Hleras Gidren's House's door in Sadrith Mora
 # (cell 18,4, a waypoint), the Imperial Shrine's outer door in the fort's grounds (cell 18,3; to -16 -24 17 in the
@@ -1895,7 +1931,7 @@ class ErabenimsunTaskTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/erabenimsun_task.aws', 'Game restored: Hors.'])
 
 
-WAR_LOVERS_STEPS = 538   # tools/macro_library.py expands it to that many steps (each until's body once)
+WAR_LOVERS_STEPS = 539   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 58's places (Morrowind.esm; the maps the dev7 build's world doors and room table give): the yurts of the
 # Erabenimsun camp (cell 13,-1, map vf2099): Manirai's door out (to -213 47 159 outside), Ranabi's yurt's door (to 39 -34
 # -11 inside) and his door out (to -340 233 158), Ashu-Ahhe's (to 23 95 -44; out to -378 274 158), the Ashkhan's (to
@@ -1989,12 +2025,14 @@ class WarLoversRun(ErabenimsunTaskRun):
     tries all failures; a conversation ended by the try limit closed by its goodbye), the attack its conversation causes
     (aw_events.c on_attack), Ulath-Pal's answer and its attack as the talk ends (JOINS: Ahaz fights beside him, else he
     stays out until taunted); dbg fightallhostiles takes on whoever attacked (each read dead after it; the first death
-    runs WarLoverKill, B4_WarLoverKill 1); their bodies (WAR_BODIES; BARE: things not on a body) searched by dbg npcloot;
-    the pieces put on with the inventory window's own keys; the load read by dbg inventory kinds (KIT_LOAD and the things
-    taken) and the Strength (STRENGTH); kept as the named save file war_lovers_dead."""
+    runs WarLoverKill, B4_WarLoverKill 1), each killed by the player (OTHER: the references another hand killed, no line
+    of the player's kill: quest_ladder_data.died); their bodies (WAR_BODIES; BARE: things not on a body) searched by dbg
+    npcloot; the pieces put on with the inventory window's own keys; the load read by dbg inventory kinds (KIT_LOAD and
+    the things taken) and the Strength (STRENGTH); kept as the named save file war_lovers_dead."""
 
-    def __init__(self, never=(), joins=True, bare=(), strength=60, **kw):
+    def __init__(self, never=(), joins=True, bare=(), strength=60, other=(), **kw):
         kw.setdefault('talks', WAR_LOVERS_TALKS)
+        self.other = set(other)
         super().__init__(**kw)
         self.never, self.joins, self.strength = set(never), joins, strength
         self.bodies = {r: dict(b) for r, b in WAR_BODIES.items()}
@@ -2083,7 +2121,7 @@ class WarLoversRun(ErabenimsunTaskRun):
         out = ['dbg fightallhostiles: enemy %d: %s (reference %d, npc), 90 units away' % (k, WAR_NAMES[r][1], r)
                for k, r in enumerate(foes, 1)]
         for r in foes:
-            out.append('Event: Death (id: %s, reference %d)' % (WAR_NAMES[r][0], r))
+            out += died(WAR_NAMES[r][0], r, 'other' if r in self.other else 'player')
             if not self.war_dead:
                 out.append('Event: Journal updated (id: B4_WarLoverKill, index 1)')
             self.war_dead.add(WAR_NAMES[r][0])
@@ -2299,6 +2337,30 @@ class WarLoversTests(unittest.TestCase):
         self.assertIn(('ahaz', 'ahaz', 1, 2, 2, 50, 41), v.taunts)
         self.assertEqual(len([x for x in lines if x.startswith('interact: start: person ahaz')]), 1)
 
+    def test_ahaz_dead_by_another_hand_fails_the_fight_he_died_in(self):
+        """QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: Ahaz's death needs the engine's line of the player's kill of him
+        (dbg events death: Event: Killed by the player), in the stage he died in: Ulath-Pal's when he joins it (spec
+        'joins'), else his own (ahazfight). Up to v0.0.76-dev4 both passed on the dead read alone."""
+        joined = self.run_war(other={AHAZ_REF})
+        self.assertIn('Event: Death (id: ahaz, reference %d)' % AHAZ_REF, joined)
+        self.assertNotIn('Event: Killed by the player (id: ahaz, reference %d)' % AHAZ_REF, joined)
+        self.assertFailsOutside(joined, 'warlovers', 'dead, but not by the player\'s own blow, shot or spell',
+                                'for ahaz 130780')
+        out = self.run_war(joins=False, other={AHAZ_REF})
+        self.assertFailsOutside(out, 'ahazfight', 'dead, but not by the player\'s own blow, shot or spell',
+                                'for ahaz 130780')
+        with tempfile.TemporaryDirectory() as d:
+            for name, lines in (('joined', joined), ('out', out)):
+                log = Path(d) / ('%s.log' % name)
+                log.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(ql.main([str(log)]), 1, name)
+        # killed by the player beside Ulath-Pal: the fight passes and names him
+        v, line = judge(self.run_war())
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        said = [t for s, r, ok, t in v.report if s == 'warlovers' and ok]
+        self.assertIn('ahaz 130780 joined the fight and was killed by the player', said[0])
+
     def test_a_war_leader_who_never_attacks_fails_by_name_with_the_numbers(self):
         # three conversations of 99 Taunt tries each, none succeeding: the stage fails naming him and the numbers, the
         # fight never started, the run stops there
@@ -2312,6 +2374,16 @@ class WarLoversTests(unittest.TestCase):
         lines = self.run_war(bare=((RANABI_REF, 'robe_of_erur_dan'),))
         self.assertIn('dbg npcloot: robe_of_erur_dan is not on Ranabi\'s body', lines)
         self.assertFailsOutside(lines, 'ranabifight', 'step failed: waitfor line "dbg npcloot: OK" timeout 1')
+
+    def test_a_war_leader_dead_by_another_hand_fails_his_fight(self):
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: each war leader's death needs the engine's line of the player's own kill
+        # of him (dbg events death), by his reference, in his own fight stage; up to v0.0.76-dev4 the dead read alone
+        # passed it
+        for ref, stage in ((RANABI_REF, 'ranabifight'), (ASHU_REF, 'ashufight'), (ULATH_REF, 'warlovers')):
+            lines = self.run_war(other={ref})
+            self.assertIn('Event: Death (id: %s, reference %d)' % (WAR_NAMES[ref][0], ref), lines)
+            self.assertFailsOutside(lines, stage, 'dead, but not by the player\'s own blow, shot or spell',
+                                    'for %s %d' % (WAR_NAMES[ref][0], ref))
 
     def test_a_load_over_strength_x5_fails_the_save(self):
         lines = self.run_war(strength=50)
@@ -2344,7 +2416,7 @@ class WarLoversTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/war_lovers_dead.aws', 'Game restored: Hors.'])
 
 
-ERABENIMSUN_NEREVARINE_STEPS = 355   # tools/macro_library.py expands it to that many steps (each until's body once)
+ERABENIMSUN_NEREVARINE_STEPS = 356   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 59's places (Morrowind.esm; the maps the dev7 build's world doors and room table give): Han-Ammu's yurt in the
 # Erabenimsun camp, its door (to 25 93 -42 inside) and its door out (to -301 329 158 outside), Han-Ammu where the master
 # places him; the open world's locals the global less the cell's centre, over 4, the rooms' the master over 4

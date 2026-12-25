@@ -3,12 +3,14 @@
  * live records of the actors play has touched in a fixed pool, the dead counts. The rules of the calls are
  * OpenMW's script extensions' (apps/openmw/mwscript/statsextensions.cpp, aiextensions.cpp,
  * containerextensions.cpp; apps/openmw/mwmechanics/stat.cpp), written independently. */
+#include <stdlib.h>
 #include <string.h>
 #include "aw_actorstate.h"
 #include "aw_stats.h"
 #include "aw_tryalloc.h"
 
-#define ACTB_BYTES 96
+#define ACTB_BYTES 98        /* v0.0.76 (ACTOR-HELLO-CLAMPED-61): + u16 Hello at 96; a table before it has 96-byte rows */
+#define ACTB_OLD_BYTES 96    /* (Hello there only as the byte at 49, cut at 255; the byte stays in the newer rows) */
 #define AINV_BYTES 6
 #define AITM_BYTES 32        /* v0.0.61: + u16 enchantment; a table before it has 28-byte rows (AITM_SIZE) */
 #define AITM_OLD_BYTES 28
@@ -18,6 +20,9 @@
 #define GOLD_ITEM 0          /* AITM row 0 is the gold item (tools/mwscript/actors.py) */
 
 typedef struct {uint32_t offset,rows,bytes;} section_t;
+/* ACTOR-BASE-SPELL-ASK-READS-DISK-76: a short base spell list kept (base_rows); KEY is its ACTB row + 1, 0 none */
+#define BASE_MEMO 32
+typedef struct {uint16_t key,count,row[BASE_MEMO];} base_memo_t;
 typedef struct {
     aw_actorstate_io_t io;
     section_t actb,ainv,aitm,aspt,aspl,aspc,aspe,aeff,amge,strs,aenc,apcs;
@@ -28,11 +33,13 @@ typedef struct {
     aw_actor_t player;
     uint16_t *dead;            /* per ACTB row */
     uint16_t *bound_spells;    /* per ASPT row, AW_ActorBoundEffects (NULL until its first ask) */
+    uint32_t file_bytes;       /* the table file's own length (its header; SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76) */
     int nactors,cursor,player_row,last;
     aw_actorstate_stats_t stats;
+    base_memo_t memo[2];       /* the player's base spell list and the last other one asked (base_rows) */
 } state_t;
 static state_t *st;
-#define AW_ACTOR_RECORD_BYTES 200     /* one live record (196 on the Amiga) */
+#define AW_ACTOR_RECORD_BYTES 200     /* one live record (200 on the Amiga since v0.0.76, Hello in 16 bits; 198 before) */
 #define AW_ACTOR_POOL_GROWN 8064      /* AW_ACTOR_POOL_MAX less the first block */
 #define AW_ACTOR_CHANGE_BYTES 4       /* one item or spell change */
 #define AW_ACTOR_CHANGES_ALL 16384    /* item and spell changes of all actors together at most */
@@ -125,8 +132,10 @@ static int string_at(int index,char *out,int capacity,int folded){
 static int string_of(int index,char *out,int capacity){return string_at(index,out,capacity,1);
 }
 
+static void remap_free(void);
 void AW_ActorStateClose(void){
     int i;
+    remap_free();   /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: a load's remap names this table's rows */
     if(!st)return;
     pool_empty();
     if(worn_list){free(worn_list);worn_list=NULL;change_entries-=worn_room*WORN_CHANGES;worn_used=worn_room=0;}
@@ -142,10 +151,11 @@ int AW_ActorStateOpen(const unsigned char *head,uint32_t head_bytes,const aw_act
     section_t actb;
     AW_ActorStateClose();
     if(!head || !io || !io->read || !find_section(head,head_bytes,"ACTB",&actb) || !actb.rows ||
-       actb.bytes!=actb.rows*ACTB_BYTES)return 0;
+       (actb.bytes!=actb.rows*ACTB_BYTES && actb.bytes!=actb.rows*ACTB_OLD_BYTES))return 0;
     if(!(st=(state_t *)AW_TryMalloc(sizeof(state_t))))return 0;
     memset(st,0,sizeof(*st));
     st->io=*io;st->actb=actb;
+    st->file_bytes=head_bytes>=12?u32(head+8):0;   /* "AWMS" u16 version u16 sections u32 file bytes (tools/mwscript/awms.py) */
     find_section(head,head_bytes,"AINV",&st->ainv);find_section(head,head_bytes,"AITM",&st->aitm);
     find_section(head,head_bytes,"ASPT",&st->aspt);find_section(head,head_bytes,"ASPL",&st->aspl);
     find_section(head,head_bytes,"ASPC",&st->aspc);
@@ -190,13 +200,19 @@ int AW_ActorStateLive(int *changed){
 }
 
 /* --- the table on disk --- */
+/* the ACTB row size: 98 bytes since v0.0.76, 96 in a table before it */
+static uint32_t actb_size(void){return st->actb.bytes==st->actb.rows*ACTB_OLD_BYTES?ACTB_OLD_BYTES:ACTB_BYTES;}
 int AW_ActorBase(int row,aw_actor_base_t *o){
-    unsigned char r[ACTB_BYTES];int i;
-    if(!st || row<0 || row>=st->nactors || !fetch(st->actb.offset+(uint32_t)row*ACTB_BYTES,r,ACTB_BYTES))return 0;
+    unsigned char r[ACTB_BYTES];int i;uint32_t size;
+    if(!st || row<0 || row>=st->nactors)return 0;
+    size=actb_size();
+    if(!fetch(st->actb.offset+(uint32_t)row*size,r,size))return 0;
     o->id=(uint16_t)U16(r);o->kind=r[2];o->flags=r[3];o->level=(short)U16(r+4);
     for(i=0;i<8;i++)o->attributes[i]=(unsigned short)U16(r+6+2*i);
     memcpy(o->skills,r+22,27);
-    o->hello=r[49];o->fight=r[50];o->flee=r[51];o->alarm=r[52];o->disposition=r[53];o->reputation=r[54];
+    /* ACTOR-HELLO-CLAMPED-61: Hello whole from the row's u16 at 96; an older row has only its byte (cut at 255) */
+    o->hello=(unsigned short)(size>=ACTB_BYTES?U16(r+96):r[49]);
+    o->fight=r[50];o->flee=r[51];o->alarm=r[52];o->disposition=r[53];o->reputation=r[54];
     o->rank=(short)(signed char)r[55];
     o->health=(unsigned short)U16(r+56);o->magicka=(unsigned short)U16(r+58);o->fatigue=(unsigned short)U16(r+60);
     o->race=(uint16_t)U16(r+62);o->clas=(uint16_t)U16(r+64);o->faction=(uint16_t)U16(r+66);o->gold=u32(r+68);
@@ -240,7 +256,7 @@ int AW_ActorFind(const char *id){
     high=st->nactors-1;
     while(low<=high){
         int mid=(low+high)/2,cmp;unsigned char b[2];
-        if(!fetch(st->actb.offset+(uint32_t)mid*ACTB_BYTES,b,2) || !string_of((int)U16(b),have,sizeof(have)))return AW_ACTOR_NONE;
+        if(!fetch(st->actb.offset+(uint32_t)mid*actb_size(),b,2) || !string_of((int)U16(b),have,sizeof(have)))return AW_ACTOR_NONE;
         /* the builder sorts by the folded id's bytes (cp1252): an unsigned compare */
         {const unsigned char *x=(const unsigned char *)have,*y=(const unsigned char *)want;
          while(*x && *x==*y){x++;y++;}cmp=*x<*y?-1:*x>*y;}
@@ -284,8 +300,8 @@ static void from_block(aw_actor_t *a,const aw_stat_block_t *s){
     for(i=0;i<8;i++)a->attr_base[i]=s->attributes[i];
     for(i=0;i<27;i++)a->skill_base[i]=s->skills[i];
     for(i=0;i<3;i++)a->dyn_base[i]=a->dyn_cur[i]=s->dynamic[i];
-    /* the live record keeps the behaviour values in bytes for now (ACTOR-HELLO-CLAMPED-61) */
-    a->ai[0]=(unsigned char)(s->hello>255?255:s->hello);a->ai[1]=s->fight;a->ai[2]=s->flee;a->ai[3]=s->alarm;
+    /* ACTOR-HELLO-CLAMPED-61 (v0.0.76): Hello whole, as the stat block holds it (16 bits, the record's AIDT) */
+    a->hello=s->hello;a->fight=s->fight;a->flee=s->flee;a->alarm=s->alarm;
     a->disposition=s->disposition;
 }
 /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_actorstate.h): the host's look at every record made from its base */
@@ -310,7 +326,7 @@ static void from_base(aw_actor_t *a,uint32_t reference,int row){
     for(i=0;i<8;i++)a->attr_base[i]=(short)(b.attributes[i]>32767?32767:b.attributes[i]);
     for(i=0;i<27;i++)a->skill_base[i]=b.skills[i];
     a->dyn_base[0]=a->dyn_cur[0]=b.health;a->dyn_base[1]=a->dyn_cur[1]=b.magicka;a->dyn_base[2]=a->dyn_cur[2]=b.fatigue;
-    a->ai[0]=b.hello;a->ai[1]=b.fight;a->ai[2]=b.flee;a->ai[3]=b.alarm;a->disposition=b.disposition;
+    a->hello=b.hello;a->fight=b.fight;a->flee=b.flee;a->alarm=b.alarm;a->disposition=b.disposition;
     if(aw_actor_made && reference!=AW_ACTOR_PLAYER_REF)aw_actor_made(a,NULL,-1);
 }
 aw_actor_t *AW_ActorPlayer(void){
@@ -381,8 +397,9 @@ int AW_ActorForget(uint32_t reference){
     st->last=0;
     return n;
 }
-/* A save of another build's actor table is loaded: every changed record and every dead count goes (their rows name
- * that table's bases, items and spells); the counts gone. */
+/* A save of another build's actor table is loaded without the ids of its rows (one written before v0.0.76, or one whose
+ * ids were left out: SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76): every changed record and every dead count goes (their
+ * rows name that table's bases, items and spells); the counts gone. A save with its ids goes through the remap. */
 int AW_ActorStateDropAll(void){
     int i,n=0;
     if(!st)return 0;
@@ -410,6 +427,8 @@ aw_actor_t *AW_ActorRecordAt(int i){
 static float clampf(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
 static short to_short(float v){v=clampf(v,-32768.0f,32767.0f);return (short)(v<0?v-0.5f:v+0.5f);}
 static int dynamic(int stat){return stat>=AWA_HEALTH && stat<=AWA_FATIGUE?stat-AWA_HEALTH:-1;}
+/* the behaviour rating STAT (Fight, Flee or Alarm: a byte each; Hello is a->hello, 16 bits) */
+static unsigned char *rating(aw_actor_t *a,int stat){return stat==AWA_FIGHT?&a->fight:stat==AWA_FLEE?&a->flee:&a->alarm;}
 float AW_ActorStat(const aw_actor_t *a,int stat){
     int d=dynamic(stat);
     if(!a)return 0;
@@ -423,7 +442,10 @@ float AW_ActorStat(const aw_actor_t *a,int stat){
     }
     switch(stat){
     case AWA_LEVEL:return a->level;
-    case AWA_HELLO:case AWA_FIGHT:case AWA_FLEE:case AWA_ALARM:return a->ai[stat-AWA_HELLO];
+    case AWA_HELLO:return a->hello;   /* GetHello: the whole value (OpenMW 0.53 aiextensions.cpp OpGetAiSetting) */
+    case AWA_FIGHT:return a->fight;
+    case AWA_FLEE:return a->flee;
+    case AWA_ALARM:return a->alarm;
     case AWA_DISPOSITION:return a->kind==0?a->disposition:0;
     case AWA_DEAD:return (a->flags&AWL_DEAD)?1:0;
     }
@@ -454,8 +476,10 @@ void AW_ActorSetStat(aw_actor_t *a,int stat,float value){
         a->dyn_base[d]=value;set_current(a,d,value,1,1);
     }else switch(stat){
     case AWA_LEVEL:a->level=to_short(value);break;
-    case AWA_HELLO:case AWA_FIGHT:case AWA_FLEE:case AWA_ALARM:
-        a->ai[stat-AWA_HELLO]=(unsigned char)clampf(value,0,255);break;   /* kept in a byte, as the record's AIDT */
+    /* SetHello keeps 0..65535, the record's AIDT range (OpenMW 0.53 setAiSetting keeps it whole; ACTOR-HELLO-CLAMPED-61);
+     * the other three are kept in a byte, as the record's AIDT */
+    case AWA_HELLO:a->hello=(unsigned short)clampf(value,0,65535);break;
+    case AWA_FIGHT:case AWA_FLEE:case AWA_ALARM:*rating(a,stat)=(unsigned char)clampf(value,0,255);break;
     case AWA_DISPOSITION:if(a->kind!=0)return;a->disposition=to_short(value);break;
     default:return;
     }
@@ -484,8 +508,9 @@ void AW_ActorModStat(aw_actor_t *a,int stat,float value){
         a->dyn_base[d]=base;set_current(a,d,cur+value,1,1);
     }else switch(stat){
     case AWA_LEVEL:a->level=to_short((float)a->level+value);break;
-    case AWA_HELLO:case AWA_FIGHT:case AWA_FLEE:case AWA_ALARM:
-        a->ai[stat-AWA_HELLO]=(unsigned char)clampf((float)a->ai[stat-AWA_HELLO]+value,0,255);break;
+    case AWA_HELLO:a->hello=(unsigned short)clampf((float)a->hello+value,0,65535);break;   /* ModHello: base + VALUE */
+    case AWA_FIGHT:case AWA_FLEE:case AWA_ALARM:
+        *rating(a,stat)=(unsigned char)clampf((float)*rating(a,stat)+value,0,255);break;
     case AWA_DISPOSITION:if(a->kind!=0)return;a->disposition=to_short((float)a->disposition+value);break;
     default:return;
     }
@@ -531,6 +556,18 @@ void AW_ActorKill(aw_actor_t *a){
 int AW_ActorOnDeath(aw_actor_t *a){
     if(!a || !(a->flags&AWL_DIED))return 0;
     a->flags&=~AWL_DIED;
+    return 1;
+}
+/* MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76 (aw_actorstate.h): the save's death on a record that lost it. The dead count
+ * goes up as AW_ActorKill's would (the counts went with the records; before this the laying down of the body gave the
+ * same count through AW_ActorKill), never the OnDeath mark or the reports. */
+int AW_ActorKillSaved(aw_actor_t *a){
+    if(!st || !a || (a->flags&AWL_DEAD))return 0;
+    a->flags|=AWL_DEAD;
+    a->flags&=~(AWL_DIED|AWL_COMBAT);a->fight_ref=0;
+    if(a->dyn_cur[0]>0)a->dyn_cur[0]=0;
+    if(a->base<st->nactors && st->dead[a->base]<0xFFFF)st->dead[a->base]++;
+    changed(a);
     return 1;
 }
 int AW_ActorDeadCount(int row){return st && row>=0 && row<st->nactors?st->dead[row]:0;}
@@ -1316,18 +1353,40 @@ int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){
  * read a row: a list of 40 spells was 40 reads, and AW_ActorSpells asked each row's presence again, 40 x 41 reads).
  * FOUND: SPELL when >= 0, the call stops at it (1); else every row goes to OUT (MAX); the rows seen. */
 #define BASE_RUN 128
+/* ACTOR-BASE-SPELL-ASK-READS-DISK-76: every ask about a spell outside the actor's changed list read its ACTB row and
+ * its ASPL run again, two disk reads (AW_ActorHasSpell; the scripts' GetSpell and GetSpellEffects): the player's own
+ * row and two-row list were read about nine times a script frame in a conversation (the v0.0.76-dev2 load trace at
+ * Arrille). A list of BASE_MEMO rows or fewer is read whole and kept: the player's in its own slot, the last other one
+ * in the second, so an ask about the same base list again reads nothing. The table is read-only and its rows never
+ * change (a reopened table starts empty); the changes a script makes are the actor's own list, asked before this. */
+typedef char base_memo_fits[BASE_MEMO<=BASE_RUN?1:-1];
 static int base_rows(const aw_actor_t *a,int spell,int *out,int max){
-    aw_actor_base_t b;static unsigned char run[2*BASE_RUN];int i=0,k,n=0;
-    if(!st || !a || a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b))return 0;
-    while(i<b.spell_count){
-        int piece=b.spell_count-i>BASE_RUN?BASE_RUN:b.spell_count-i;
-        if(!fetch(st->aspl.offset+2u*(uint32_t)(b.spell_first+i),run,2u*(uint32_t)piece))break;
-        for(k=0;k<piece;k++){
-            int row=(int)U16(run+2*k);
-            if(spell>=0){if(row==spell)return 1;continue;}
-            if(n<max)out[n++]=row;
+    aw_actor_base_t b;static unsigned char run[2*BASE_RUN];int i=0,k,n=0;base_memo_t *m;
+    if(!st || !a || a->base==AW_ACTOR_NONE)return 0;
+    m=&st->memo[(int)a->base==st->player_row?0:1];
+    if(m->key!=(uint16_t)(a->base+1)){
+        if(!AW_ActorBase(a->base,&b))return 0;
+        if(b.spell_count>BASE_MEMO){   /* a long list: read in pieces each time, as before */
+            while(i<b.spell_count){
+                int piece=b.spell_count-i>BASE_RUN?BASE_RUN:b.spell_count-i;
+                if(!fetch(st->aspl.offset+2u*(uint32_t)(b.spell_first+i),run,2u*(uint32_t)piece))break;
+                for(k=0;k<piece;k++){
+                    int row=(int)U16(run+2*k);
+                    if(spell>=0){if(row==spell)return 1;continue;}
+                    if(n<max)out[n++]=row;
+                }
+                i+=piece;
+            }
+            return spell>=0?0:n;
         }
-        i+=piece;
+        if(b.spell_count && !fetch(st->aspl.offset+2u*(uint32_t)b.spell_first,run,2u*(uint32_t)b.spell_count))return 0;
+        for(k=0;k<b.spell_count;k++)m->row[k]=(uint16_t)U16(run+2*k);
+        m->count=b.spell_count;m->key=(uint16_t)(a->base+1);
+    }
+    for(k=0;k<m->count;k++){
+        int row=(int)m->row[k];
+        if(spell>=0){if(row==spell)return 1;continue;}
+        if(n<max)out[n++]=row;
     }
     return spell>=0?0:n;
 }
@@ -1442,6 +1501,255 @@ int AW_ActorSpellSpent(const aw_actor_t *a,int spell){
 static int saved_change(int change){
     return change==1 || change==-1 || change==AW_ACTOR_SPELL_APPLIED || change==AW_ACTOR_SPELL_SPENT;
 }
+
+/* --- SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76 (v0.0.76, aw_actorstate.h IDS and the remap): the ids of the rows a save
+ * names, and at the load of a save of another table each saved row read as this table's row of the same id. The
+ * remap lives from the load's start to its spawn (aw_save.c AW_SaveSpawn) on the heap, nothing of it resident. --- */
+#define IDS_KINDS 3            /* actors, items, spells */
+#define IDS_ID_MAX 63
+#define WHY_KEPT 0
+#define WHY_GONE 1             /* its id is not in this table */
+#define WHY_TWICE 2            /* the save names its row twice, or two of its rows have one id */
+#define WHY_REFERENCE 3        /* its reference is not in this game, or names another record now */
+#define WHY_KEY 4              /* another record of the block has its reference and base */
+#define WHY_UNNAMED 5          /* the save's ids do not name its row */
+#define LEFT_RECORDS 0
+#define LEFT_COUNTS 1
+#define LEFT_CHANGES 2
+#define LEFT_PICKS 3
+typedef struct {uint16_t saved,now;uint32_t at;unsigned char why;} ids_pair_t;   /* AT: the id's row bytes in IDS */
+typedef struct {
+    unsigned char *ids;int ids_bytes;                 /* the save's block, from its version byte to its last entry */
+    ids_pair_t *pair[IDS_KINDS];int n[IDS_KINDS];     /* sorted by the saved row */
+    aw_actor_remap_io_t io;
+    unsigned long kept[4],left[4];                    /* LEFT_RECORDS .. LEFT_PICKS */
+    char names[400];int names_at;unsigned long unnamed;   /* the first ones left out, named (then "and N more") */
+} remap_t;
+static remap_t *rm;
+static void remap_free(void){
+    int k;
+    if(!rm)return;
+    for(k=0;k<IDS_KINDS;k++)free(rm->pair[k]);
+    free(rm->ids);free(rm);rm=NULL;
+}
+static void ids_mark(unsigned char *m,unsigned long bit){m[bit>>3]|=(unsigned char)(1u<<(bit&7));}
+static int ids_marked(const unsigned char *m,unsigned long bit){return (m[bit>>3]>>(bit&7))&1;}
+/* the folded record id of row ROW of kind K (0 actor, 1 item, 2 spell) into OUT; its length, 0 none */
+static int ids_of(int k,int row,char *out,int capacity){
+    aw_actor_base_t b;unsigned char e[ASPT_BYTES];int ok;
+    out[0]=0;
+    if(k==0)ok=AW_ActorBase(row,&b) && string_of((int)b.id,out,capacity);
+    else if(k==1)ok=AW_ActorItemId(row,out,capacity);
+    else ok=fetch(st->aspt.offset+(uint32_t)row*ASPT_BYTES,e,ASPT_BYTES) && string_of((int)U16(e),out,capacity);
+    return ok?(int)strlen(out):0;
+}
+static int worn_differs(const aw_actor_t *a,unsigned char *slot,uint16_t *item);
+int AW_ActorStateIdsExport(unsigned char *out,int capacity,const int *extra,int nextra){
+    int na,ni,ns,i,j,k,count[IDS_KINDS]={0,0,0},at=AW_ACTOR_IDS_HEAD;unsigned long base[IDS_KINDS],bits;unsigned char *m;
+    if(!st)return 0;
+    na=st->nactors;ni=(int)st->aitm.rows;ns=(int)st->aspt.rows;
+    base[0]=0;base[1]=(unsigned long)na;base[2]=(unsigned long)na+(unsigned long)ni;bits=base[2]+(unsigned long)ns;
+    if(!(m=(unsigned char *)AW_TryMalloc((bits+7)/8)))return -2;   /* a byte per 8 rows, for this write only */
+    memset(m,0,(bits+7)/8);
+    for(i=0;i<RECORDS();i++){
+        const aw_actor_t *a=REC(i);
+        if(!KEPT_RECORD(a))continue;
+        if(a->base<na)ids_mark(m,a->base);
+        for(j=0;j<a->nitems;j++)if(a->items[j].item!=GOLD_ITEM && a->items[j].item<ni)ids_mark(m,base[1]+a->items[j].item);
+        for(j=0;j<a->nspells;j++)if(a->spells[j].spell<ns)ids_mark(m,base[2]+a->spells[j].spell);
+        if(worn_of(a)){   /* the worn record holds the slots that differ from its start set (put_record) */
+            unsigned char slot[SLOTS];uint16_t item[SLOTS];int nw=worn_differs(a,slot,item);
+            for(j=0;j<nw;j++)if(item[j]!=NO_ITEM && item[j]!=GOLD_ITEM && item[j]<ni)ids_mark(m,base[1]+item[j]);
+        }
+    }
+    for(i=0;i<na;i++)if(st->dead[i])ids_mark(m,(unsigned long)i);
+    if(st->player.flags&AWL_USED)
+        for(j=0;j<st->player.nspells;j++)if(st->player.spells[j].spell<ns)ids_mark(m,base[2]+st->player.spells[j].spell);
+    for(i=0;extra && i<nextra;i++)if(extra[i]>=0 && extra[i]<na)ids_mark(m,(unsigned long)extra[i]);
+    for(k=0;k<IDS_KINDS;k++){
+        int rows=k==0?na:k==1?ni:ns;
+        for(i=0;i<rows;i++){
+            char id[IDS_ID_MAX+1];int len;
+            if(!ids_marked(m,base[k]+(unsigned long)i) || !(len=ids_of(k,i,id,sizeof(id))))continue;
+            if(at+3+len+8>capacity){free(m);return -1;}
+            out[at]=(unsigned char)(i>>8);out[at+1]=(unsigned char)i;out[at+2]=(unsigned char)len;memcpy(out+at+3,id,(size_t)len);
+            at+=3+len;count[k]++;
+        }
+    }
+    free(m);
+    if(!count[0] && !count[1] && !count[2])return 0;
+    out[0]=1;out[1]=0;
+    for(k=0;k<IDS_KINDS;k++){out[2+2*k]=(unsigned char)(count[k]>>8);out[3+2*k]=(unsigned char)count[k];}
+    out[8]=(unsigned char)(st->file_bytes>>24);out[9]=(unsigned char)(st->file_bytes>>16);
+    out[10]=(unsigned char)(st->file_bytes>>8);out[11]=(unsigned char)st->file_bytes;
+    out[12]=(unsigned char)(na>>8);out[13]=(unsigned char)na;out[14]=(unsigned char)(ni>>8);out[15]=(unsigned char)ni;
+    out[16]=(unsigned char)(ns>>8);out[17]=(unsigned char)ns;
+    out[at]=(unsigned char)((uint32_t)at>>24);out[at+1]=(unsigned char)((uint32_t)at>>16);
+    out[at+2]=(unsigned char)((uint32_t)at>>8);out[at+3]=(unsigned char)at;memcpy(out+at+4,"AWID",4);
+    return at+8;
+}
+static int ids_walk(const unsigned char *b,int n,int *counts);
+int AW_ActorStateIdsBytes(const unsigned char *data,int bytes){
+    uint32_t n;int c[IDS_KINDS];
+    if(!data || bytes<AW_ACTOR_IDS_HEAD+8 || memcmp(data+bytes-4,"AWID",4))return -1;
+    n=u32(data+bytes-8);
+    /* the trailer, and entries that fill the block exactly (the last bytes of an older tail are not taken for one) */
+    if(n<AW_ACTOR_IDS_HEAD || n>(uint32_t)(bytes-8) || !ids_walk(data+bytes-8-n,(int)n,c))return -1;
+    return (int)n+8;
+}
+/* the entries of the block B (N bytes, the version byte to the last entry) walked: 1 when they fill it exactly */
+static int ids_walk(const unsigned char *b,int n,int *counts){
+    int k,i,at=AW_ACTOR_IDS_HEAD;
+    if(n<AW_ACTOR_IDS_HEAD || b[0]!=1 || b[1])return 0;
+    for(k=0;k<IDS_KINDS;k++)counts[k]=(int)U16(b+2+2*k);
+    for(k=0;k<IDS_KINDS;k++)for(i=0;i<counts[k];i++){
+        if(at+3>n || !b[at+2] || b[at+2]>IDS_ID_MAX || at+3+b[at+2]>n)return 0;
+        at+=3+b[at+2];
+    }
+    return at==n;
+}
+int AW_ActorStateIdsSame(const unsigned char *data,int bytes){
+    const unsigned char *b;int n,c[IDS_KINDS];
+    if(!st || (n=AW_ActorStateIdsBytes(data,bytes))<0)return -1;
+    b=data+bytes-n;n-=8;
+    if(!ids_walk(b,n,c))return -1;
+    return u32(b+8)==st->file_bytes && U16(b+12)==(unsigned)st->nactors && U16(b+14)==st->aitm.rows &&
+           U16(b+16)==st->aspt.rows;
+}
+static int pair_by_now(const void *x,const void *y){
+    const ids_pair_t *a=(const ids_pair_t *)x,*b=(const ids_pair_t *)y;
+    return (int)a->now-(int)b->now;
+}
+static int pair_by_saved(const void *x,const void *y){
+    const ids_pair_t *a=(const ids_pair_t *)x,*b=(const ids_pair_t *)y;
+    return (int)a->saved-(int)b->saved;
+}
+int AW_ActorStateRemapBegin(const unsigned char *data,int bytes,const aw_actor_remap_io_t *io){
+    const unsigned char *b;int n,c[IDS_KINDS],k,i,at=AW_ACTOR_IDS_HEAD;
+    remap_free();
+    if(!st || !io || (n=AW_ActorStateIdsBytes(data,bytes))<0)return 0;
+    b=data+bytes-n;n-=8;
+    if(!ids_walk(b,n,c) || !(rm=(remap_t *)AW_TryMalloc(sizeof(remap_t))))return 0;
+    memset(rm,0,sizeof(*rm));rm->io=*io;
+    if(!(rm->ids=(unsigned char *)AW_TryMalloc((unsigned long)n))){remap_free();return 0;}
+    memcpy(rm->ids,b,(size_t)n);rm->ids_bytes=n;
+    for(k=0;k<IDS_KINDS;k++){
+        int rows=k==0?st->nactors:k==1?(int)st->aitm.rows:(int)st->aspt.rows;
+        rm->n[k]=c[k];
+        if(c[k] && !(rm->pair[k]=(ids_pair_t *)AW_TryMalloc(sizeof(ids_pair_t)*(unsigned long)c[k]))){remap_free();return 0;}
+        for(i=0;i<c[k];i++){
+            ids_pair_t *p=&rm->pair[k][i];char id[IDS_ID_MAX+1];int len=rm->ids[at+2],now;
+            memcpy(id,rm->ids+at+3,(size_t)len);id[len]=0;
+            p->saved=(uint16_t)U16(rm->ids+at);p->at=(uint32_t)at;
+            /* the actors by the table's own search; the items and spells by the host's (the build's sorted indexes) */
+            now=k==0?AW_ActorFind(id):k==1?(io->item_row?io->item_row(io->context,id):-1):
+                (io->spell_row?io->spell_row(io->context,id):-1);
+            if(now<0 || now>=rows || (k==1 && now==GOLD_ITEM)){p->now=0xFFFF;p->why=WHY_GONE;}
+            else{p->now=(uint16_t)now;p->why=WHY_KEPT;}
+            at+=3+len;
+        }
+        /* two saved rows of one id (one row here) and a saved row named twice match nothing */
+        if(c[k]>1){
+            qsort(rm->pair[k],(size_t)c[k],sizeof(ids_pair_t),pair_by_now);
+            for(i=1;i<c[k];i++)if(rm->pair[k][i].why!=WHY_GONE && rm->pair[k][i-1].why!=WHY_GONE &&
+                                  rm->pair[k][i].now==rm->pair[k][i-1].now)rm->pair[k][i].why=rm->pair[k][i-1].why=WHY_TWICE;
+            qsort(rm->pair[k],(size_t)c[k],sizeof(ids_pair_t),pair_by_saved);
+            for(i=1;i<c[k];i++)if(rm->pair[k][i].saved==rm->pair[k][i-1].saved)rm->pair[k][i].why=rm->pair[k][i-1].why=WHY_TWICE;
+        }
+    }
+    return 1;
+}
+int AW_ActorStateRemapOpen(void){return rm!=NULL;}
+int AW_ActorStateRemapIdentity(void){
+    int k,i;
+    if(!rm || U16(rm->ids+12)!=(unsigned)st->nactors || U16(rm->ids+14)!=st->aitm.rows || U16(rm->ids+16)!=st->aspt.rows)return 0;
+    for(k=0;k<IDS_KINDS;k++)for(i=0;i<rm->n[k];i++)
+        if(rm->pair[k][i].why!=WHY_KEPT || rm->pair[k][i].now!=rm->pair[k][i].saved)return 0;
+    return 1;
+}
+static const ids_pair_t *remap_find(int k,int saved){
+    int lo=0,hi;
+    if(!rm || !rm->pair[k])return NULL;
+    hi=rm->n[k]-1;
+    while(lo<=hi){
+        int mid=(lo+hi)/2,s=(int)rm->pair[k][mid].saved;
+        if(s==saved)return &rm->pair[k][mid];
+        if(s<saved)lo=mid+1;else hi=mid-1;
+    }
+    return NULL;
+}
+/* this table's row of the saved row SAVED of kind K, -1 none (*WHY: why); the gold row is the gold row */
+static int remap_row(int k,int saved,int *why){
+    const ids_pair_t *p;
+    if(k==1 && saved==GOLD_ITEM){if(why)*why=WHY_KEPT;return GOLD_ITEM;}
+    p=remap_find(k,saved);
+    if(why)*why=p?p->why:WHY_UNNAMED;
+    return p && p->why==WHY_KEPT?(int)p->now:-1;
+}
+/* the save's id of the saved row SAVED of kind K into OUT ("" when its ids do not name it) */
+static void remap_id(int k,int saved,char *out,int capacity){
+    const ids_pair_t *p=remap_find(k,saved);int len;
+    out[0]=0;
+    if(!p || capacity<2)return;
+    len=rm->ids[p->at+2];if(len>capacity-1)len=capacity-1;
+    memcpy(out,rm->ids+p->at+3,(size_t)len);out[len]=0;
+}
+static void put_text(char *line,int size,int *at,const char *s){
+    while(*s && *at<size-1)line[(*at)++]=*s++;
+    line[*at<size?*at:size-1]=0;
+}
+static void put_number(char *line,int size,int *at,unsigned long v){
+    char d[12];int n=0;
+    do{d[n++]=(char)('0'+v%10);v/=10;}while(v && n<11);
+    while(n && *at<size-1)line[(*at)++]=d[--n];
+    line[*at<size?*at:size-1]=0;
+}
+static const char *const why_text[]={"kept","no longer in the game data","ambiguous",
+                                    "its reference is not in this game or holds another record",
+                                    "two records of one reference","not named in the save"};
+/* one thing left out: counted under WHAT and named while the line has room (its saved id of kind K, the reference) */
+static void remap_left(int what,int k,int saved,uint32_t reference,int why){
+    char id[IDS_ID_MAX+1],add[IDS_ID_MAX+96];int n=0;
+    rm->left[what]++;
+    remap_id(k,saved,id,sizeof(id));
+    add[0]=0;
+    if(rm->names_at)put_text(add,sizeof(add),&n,", ");
+    if(id[0])put_text(add,sizeof(add),&n,id);else{put_text(add,sizeof(add),&n,"row ");put_number(add,sizeof(add),&n,(unsigned long)saved);}
+    if(reference){put_text(add,sizeof(add),&n," reference ");put_number(add,sizeof(add),&n,(unsigned long)reference);}
+    put_text(add,sizeof(add),&n,what==LEFT_COUNTS?" dead count (":what==LEFT_CHANGES?" change (":what==LEFT_PICKS?" levelled roll (":" (");
+    put_text(add,sizeof(add),&n,why_text[why>=0 && why<=WHY_UNNAMED?why:WHY_UNNAMED]);put_text(add,sizeof(add),&n,")");
+    if(rm->names_at+n<(int)sizeof(rm->names)-1)put_text(rm->names,(int)sizeof(rm->names),&rm->names_at,add);
+    else rm->unnamed++;
+}
+int AW_ActorStateRemapRow(int saved_row){return rm?remap_row(0,saved_row,NULL):-1;}
+int AW_ActorStateRemapPick(int pick){
+    int why,now;
+    if(!rm || pick<=0)return 0;
+    if(pick==1){rm->kept[LEFT_PICKS]++;return 1;}      /* the list rolled nothing: no row of any table */
+    if((now=remap_row(0,pick-2,&why))<0){remap_left(LEFT_PICKS,0,pick-2,0,why);return 0;}
+    rm->kept[LEFT_PICKS]++;
+    return 2+now;
+}
+unsigned long AW_ActorStateRemapEnd(char *line,int size){
+    unsigned long left;int at=0;
+    if(line && size>0)line[0]=0;
+    if(!rm)return 0;
+    left=rm->left[LEFT_RECORDS]+rm->left[LEFT_COUNTS]+rm->left[LEFT_CHANGES];   /* the picks: the list's own count */
+    if(line && size>0){
+        put_text(line,size,&at,"Actor records matched by reference and record id: ");put_number(line,size,&at,rm->kept[LEFT_RECORDS]);
+        put_text(line,size,&at," kept, ");put_number(line,size,&at,rm->left[LEFT_RECORDS]);
+        put_text(line,size,&at," left out; dead counts ");put_number(line,size,&at,rm->kept[LEFT_COUNTS]);
+        put_text(line,size,&at," kept, ");put_number(line,size,&at,rm->left[LEFT_COUNTS]);
+        put_text(line,size,&at," left out; item and spell changes left out ");put_number(line,size,&at,rm->left[LEFT_CHANGES]);
+        put_text(line,size,&at,"; levelled rolls ");put_number(line,size,&at,rm->kept[LEFT_PICKS]);
+        put_text(line,size,&at," kept, ");put_number(line,size,&at,rm->left[LEFT_PICKS]);put_text(line,size,&at," left out");
+        if(rm->names_at){put_text(line,size,&at,"; left out: ");put_text(line,size,&at,rm->names);}
+        if(rm->unnamed){put_text(line,size,&at," and ");put_number(line,size,&at,rm->unnamed);put_text(line,size,&at," more");}
+        put_text(line,size,&at,".");
+    }
+    remap_free();
+    return left;
+}
 /* PLAYER-SPELLS-NOT-SAVED-70 (aw_actorstate.h): the player's spell changes in a block of their own */
 int AW_ActorPlayerSpellsExport(unsigned char *out,int capacity){
     const aw_actor_t *p;int i,need;
@@ -1467,13 +1775,15 @@ int AW_ActorPlayerSpellsImport(const unsigned char *data,int bytes){
     if(!st || bytes<8 || AW_ActorPlayerSpellsBytes(data,(unsigned long)bytes)!=bytes)return 0;
     n=(data[6]<<8)|data[7];
     if(n>AW_ACTOR_SPELLS)return 0;
-    for(i=0;i<n;i++){   /* every change checked first: a bad one adds nothing */
+    for(i=0;i<n;i++){   /* every change checked first: a bad one adds nothing (a remapped row: below) */
         int spell=(data[8+4*i]<<8)|data[9+4*i],change=(int16_t)((data[10+4*i]<<8)|data[11+4*i]);
-        if((uint32_t)spell>=st->aspt.rows || !saved_change(change))return 0;
+        if((!rm && (uint32_t)spell>=st->aspt.rows) || !saved_change(change))return 0;
     }
     if(!(p=AW_ActorPlayer()))return 0;
     for(i=0;i<n;i++){
         int spell=(data[8+4*i]<<8)|data[9+4*i],change=(int16_t)((data[10+4*i]<<8)|data[11+4*i]),k;void *list;
+        /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: another table's row read as this table's of the same id */
+        if(rm){int why,now=remap_row(2,spell,&why);if(now<0){remap_left(LEFT_CHANGES,2,spell,0,why);continue;}spell=now;}
         for(k=0;k<p->nspells && p->spells[k].spell!=(uint16_t)spell;k++){}
         if(k==p->nspells){
             list=p->spells;
@@ -1518,19 +1828,26 @@ int AW_ActorSpells(const aw_actor_t *a,int *out,int max){
 
 /* --- saved games: "AWAS" u8 version (1) u8 0 u16 records, u16 dead counts; then each record and each count,
  * big-endian; a record: u32 reference u16 base u16 flags i16 level i16 attr base/mod [16] i16 skill base/mod [54]
- * f32 dynamic base/current [6] u8 ai[4] i16 disposition u8 items u8 spells, then (u16 item i16 change) per item and
- * (u16 spell i16 change) per spell; a count: u16 base u16 count. The player's record is not here: its sheet is
- * saved with the character.
+ * f32 dynamic base/current [6] u8 hello fight flee alarm i16 disposition u8 items u8 spells, then (u16 item i16
+ * change) per item and (u16 spell i16 change) per spell; a count: u16 base u16 count. The player's record is not
+ * here: its sheet is saved with the character.
  * MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: a version 2 record (the AWAR block only) carries the fight order's target, a
  * u32, between the fixed part and the item changes. A version 1 record's order (its AWL_COMBAT flag) is against the
  * player: the one fight a script could start when those were written.
  * MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): a version 3 record (the AWAR block only, written when a record wears another
  * set than its start set) carries after its spell changes its worn record: u8 slots, then (u8 slot, u16 item, 0xFFFF
  * empty) per slot where it differs from the start set (AW_ActorWornSlots); 0 slots for a record that wears its start
- * set. A record of version 1 or 2 wears its start set. --- */
+ * set. A record of version 1 or 2 wears its start set.
+ * ACTOR-HELLO-CLAMPED-61 (v0.0.76): a version 4 record (the AWAR block only, written when a changed record's Hello is
+ * above 255) keeps Hello as a u16 where the u8 stood, so its fixed part is one byte longer (183); a record of version 1
+ * to 3 holds Hello in its byte (a save of then had it cut at 255 already), read as it is. AWAS1 records stay version 1
+ * (Hello there at most 255). --- */
 #define RECORD_FIXED (4+2+2+2+32+108+24+4+2+2)
+#define RECORD_HELLO(version) ((version)>=4?1:0)
+#define RECORD_BASE(version) (RECORD_FIXED+RECORD_HELLO(version))   /* the fixed part, Hello's second byte with it */
 #define RECORD_ORDER(version) ((version)>=2?4:0)
 #define RECORD_WORN(version) ((version)>=3?1:0)
+#define RECORD_VERSION_MAX 4
 /* the slots where A's worn record differs from its start set into SLOT and ITEM (up to SLOTS); their count */
 static int worn_differs(const aw_actor_t *a,unsigned char *slot,uint16_t *item){
     const worn_t *w=worn_of(a);uint16_t start[SLOTS];int k,n=0;
@@ -1550,7 +1867,8 @@ static unsigned char *put_record(unsigned char *p,const aw_actor_t *a,int versio
     for(j=0;j<8;j++){p=put16(p,(unsigned)(uint16_t)a->attr_base[j]);p=put16(p,(unsigned)(uint16_t)a->attr_mod[j]);}
     for(j=0;j<27;j++){p=put16(p,(unsigned)(uint16_t)a->skill_base[j]);p=put16(p,(unsigned)(uint16_t)a->skill_mod[j]);}
     for(j=0;j<3;j++){p=putf(p,a->dyn_base[j]);p=putf(p,a->dyn_cur[j]);}
-    for(j=0;j<4;j++)*p++=a->ai[j];
+    if(version>=4)p=put16(p,a->hello);else *p++=(unsigned char)(a->hello>255?255:a->hello);
+    *p++=a->fight;*p++=a->flee;*p++=a->alarm;
     p=put16(p,(unsigned)(uint16_t)a->disposition);*p++=a->nitems;*p++=a->nspells;
     if(version>=2)p=put32(p,(a->flags&AWL_COMBAT)?(a->fight_ref?a->fight_ref:AW_ACTOR_PLAYER_REF):0);
     for(j=0;j<a->nitems;j++){p=put16(p,a->items[j].item);p=put16(p,(unsigned)(uint16_t)a->items[j].change);}
@@ -1567,20 +1885,22 @@ static int records_need(int *records,int version){
     int i,n=0,need=0;unsigned char slot[SLOTS];uint16_t item[SLOTS];
     for(i=0;i<RECORDS();i++)
         if(KEPT(REC(i))){
-            n++;need+=RECORD_FIXED+RECORD_ORDER(version)+4*(REC(i)->nitems+REC(i)->nspells);
+            n++;need+=RECORD_BASE(version)+RECORD_ORDER(version)+4*(REC(i)->nitems+REC(i)->nspells);
             if(version>=3)need+=RECORD_WORN(version)+3*worn_differs(REC(i),slot,item);
         }
     *records=n;
     return need;
 }
-/* the version the changed records need: 3 when a record wears another set than its start set, 2 when a living
- * record's order names another actor, else 1 */
+/* the version the changed records need: 4 when a record's Hello is above 255, 3 when a record wears another set than
+ * its start set, 2 when a living record's order names another actor, else 1 */
 static int records_version(void){
     int i,version=1;
     for(i=0;i<RECORDS();i++){
         const aw_actor_t *a=REC(i);
-        if(KEPT(a) && worn_of(a))return 3;
-        if(KEPT(a) && ORDERED(a) && a->fight_ref && a->fight_ref!=AW_ACTOR_PLAYER_REF)version=2;
+        if(!KEPT(a))continue;
+        if(a->hello>255)return 4;
+        if(worn_of(a))version=3;
+        else if(version<3 && ORDERED(a) && a->fight_ref && a->fight_ref!=AW_ACTOR_PLAYER_REF)version=2;
     }
     return version;
 }
@@ -1619,29 +1939,46 @@ int AW_ActorStateExportRecords(unsigned char *out,int capacity){
     for(i=0;i<RECORDS();i++)if(KEPT(REC(i)))p=put_record(p,REC(i),version);
     return (int)(p-out);
 }
-/* one record of VERSION from P (END the block's end) into A (released, zero); the bytes read, 0 bad */
-static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t *a,int version){
-    const unsigned char *start=p;int j;unsigned char ni,ns;uint32_t order=0;
-    if(end-p<RECORD_FIXED+RECORD_ORDER(version))return 0;
+/* one record of VERSION from P (END the block's end) into A (released, zero); the bytes read, 0 bad.
+ * SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: with the remap open (rm) every row is the saved table's, read as this table's
+ * row of the same id: MODE 1 checks the record (*WHY: kept, or why it cannot be kept: its base id gone or ambiguous, its
+ * reference gone or now another record), MODE 2 takes a kept one, its item, spell and worn changes of ids this table
+ * lacks left out one by one (counted and named); MODE 0 is the table's own rows (no remap). */
+static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t *a,int version,int mode,int *why){
+    const unsigned char *start=p;int j,saved_base;unsigned char ni,ns;uint32_t order=0;
+    if(why)*why=WHY_KEPT;
+    if(end-p<RECORD_BASE(version)+RECORD_ORDER(version))return 0;
     /* (AWL_WORN is never saved as a flag: the worn record below sets it, v0.0.74) */
     a->reference=u32(p);a->base=(uint16_t)U16(p+4);a->flags=(uint16_t)((U16(p+6)&~AWL_WORN)|AWL_USED|AWL_CHANGED);p+=8;
-    if(a->base>=st->nactors || a->reference==AW_ACTOR_PLAYER_REF)return 0;
+    saved_base=a->base;
+    if(mode){int w,now=remap_row(0,saved_base,&w);a->base=(uint16_t)(now<0?AW_ACTOR_NONE:now);if(now<0 && why)*why=w;}
+    else if(a->base>=st->nactors)return 0;
+    if(a->reference==AW_ACTOR_PLAYER_REF)return 0;
     a->level=(short)U16(p);p+=2;
     for(j=0;j<8;j++){a->attr_base[j]=(short)U16(p);a->attr_mod[j]=(short)U16(p+2);p+=4;}
     for(j=0;j<27;j++){a->skill_base[j]=(short)U16(p);a->skill_mod[j]=(short)U16(p+2);p+=4;}
     for(j=0;j<3;j++){a->dyn_base[j]=f32(p);a->dyn_cur[j]=f32(p+4);p+=8;
         if(!(a->dyn_base[j]>-1e7f && a->dyn_base[j]<1e7f) || !(a->dyn_cur[j]>-1e7f && a->dyn_cur[j]<1e7f))return 0;}
-    for(j=0;j<4;j++)a->ai[j]=*p++;
+    if(version>=4){a->hello=(unsigned short)U16(p);p+=2;}else a->hello=*p++;   /* ACTOR-HELLO-CLAMPED-61 */
+    a->fight=*p++;a->flee=*p++;a->alarm=*p++;
     a->disposition=(short)U16(p);ni=p[2];ns=p[3];p+=4;
     if(version>=2){order=u32(p);p+=4;}
     if(end-p<4*(ni+ns))return 0;
     for(j=0;j<ni;j++){
         int item=(int)U16(p),change=(int16_t)U16(p+2);p+=4;
+        if(mode){int w,now=remap_row(1,item,&w);
+            if(!change)return 0;
+            if(now<0){if(mode==2)remap_left(LEFT_CHANGES,1,item,0,w);continue;}
+            item=now;}
         if(item>=(int)st->aitm.rows || !change || !item_change(a,item,change))return 0;
     }
     for(j=0;j<ns;j++){
         int spell=(int)U16(p),change=(int16_t)U16(p+2);void *list=a->spells;
         p+=4;
+        if(mode){int w,now=remap_row(2,spell,&w);
+            if(!saved_change(change))return 0;
+            if(now<0){if(mode==2)remap_left(LEFT_CHANGES,2,spell,0,w);continue;}
+            spell=now;}
         if(spell>=(int)st->aspt.rows || !saved_change(change) ||
            !change_room(&list,a->nspells,&a->spells_capacity))return 0;
         a->spells=(struct aw_actor_spell_s *)list;
@@ -1653,10 +1990,20 @@ static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t
         start_slots(a,slots,0);
         for(j=0;j<n;j++,p+=3){
             unsigned item=U16(p+1);
-            if(p[0]>=SLOTS || (item!=NO_ITEM && item>=st->aitm.rows))return 0;
+            if(p[0]>=SLOTS)return 0;
+            /* another table's worn item: this table's of the same id, an empty slot when it has none */
+            if(mode && item!=NO_ITEM){int w,now=remap_row(1,(int)item,&w);
+                if(now<0){if(mode==2)remap_left(LEFT_CHANGES,1,(int)item,0,w);item=NO_ITEM;}else item=(unsigned)now;}
+            if(item!=NO_ITEM && item>=st->aitm.rows)return 0;
             slots[p[0]]=(uint16_t)item;
         }
         if(n && !worn_set(a,slots))return 0;
+    }
+    /* the reference: in this game and still that record (the host's identity table; OpenMW: the same RefNum AND the
+     * same RefId, else the state is dropped), checked once, with the record */
+    if(mode==1 && why && *why==WHY_KEPT && rm->io.reference_ok){
+        char id[IDS_ID_MAX+1];remap_id(0,saved_base,id,sizeof(id));
+        if(!rm->io.reference_ok(rm->io.context,a->reference,id))*why=WHY_REFERENCE;
     }
     a->flags=(uint16_t)(a->flags|AWL_USED|AWL_CHANGED);   /* item_change marked it changed too */
     /* the order: a dead record holds none; a version 1 order, or a version 2 one without a target, is the player's */
@@ -1665,24 +2012,66 @@ static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t
     {aw_actor_base_t b;if(AW_ActorBase(a->base,&b)){a->kind=b.kind;a->record_flags=b.flags;}}
     return (int)(p-start);
 }
+static const unsigned char *skip_records(const unsigned char *p,const unsigned char *end,int records,int version);
+/* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: a record's stable key (its reference and this table's base) and its place */
+typedef struct {uint32_t reference;uint16_t base;int index;} record_key_t;
+static int key_order(const void *x,const void *y){
+    const record_key_t *a=(const record_key_t *)x,*b=(const record_key_t *)y;
+    if(a->reference!=b->reference)return a->reference<b->reference?-1:1;
+    return (int)a->base-(int)b->base;
+}
+/* RECORDS records of VERSION from P to END into the pool, every one checked first, so a bad block adds nothing; 1
+ * good, 0 bad. With the remap open each is read against the saved table's ids (get_record MODE 1): the ones that cannot
+ * be kept, and every record whose reference and base another record of the block has too (which of them is meant
+ * cannot be told), are left out and named; the rest come in as this table's rows (MODE 2). */
 static int import_records(const unsigned char *p,const unsigned char *end,int records,int version){
-    int i,n;
+    int i,n,mode=rm?1:0;unsigned char *why=NULL;record_key_t *key=NULL;
     if(records>AW_ACTOR_POOL_MAX)return 0;
+    if(mode && records>0){
+        why=(unsigned char *)AW_TryMalloc((unsigned long)records);
+        key=(record_key_t *)AW_TryMalloc(sizeof(record_key_t)*(unsigned long)records);
+        if(!why || !key){free(why);free(key);return 0;}
+    }
+    {   aw_actor_t check;const unsigned char *r=p;int w;
+        for(i=0;i<records;i++){
+            memset(&check,0,sizeof(check));
+            n=get_record(r,end,&check,version,mode,&w);
+            if(why){why[i]=(unsigned char)w;key[i].reference=check.reference;key[i].base=check.base;key[i].index=i;}
+            release(&check);
+            if(!n){free(why);free(key);return 0;}
+            r+=n;
+        }
+    }
+    if(why && records>1){
+        int j,k;
+        qsort(key,(size_t)records,sizeof(record_key_t),key_order);
+        for(i=0;i<records;i=j){
+            for(j=i+1;j<records && !key_order(&key[i],&key[j]);j++){}
+            if(j-i>1)for(k=i;k<j;k++)if(why[key[k].index]==WHY_KEPT)why[key[k].index]=WHY_KEY;
+        }
+    }
     pool_generation++;
     for(i=0;i<records;i++){
-        aw_actor_t *a=import_slot(end-p>=4?u32(p):0);
-        if(!a)return 0;
+        aw_actor_t *a;
+        if(why && why[i]!=WHY_KEPT){
+            remap_left(LEFT_RECORDS,0,(int)U16(p+4),u32(p),why[i]);
+            p=skip_records(p,end,1,version);
+            continue;
+        }
+        if(!(a=import_slot(end-p>=4?u32(p):0))){free(why);free(key);return 0;}
         memset(a,0,sizeof(*a));
-        if(!(n=get_record(p,end,a,version))){release(a);memset(a,0,sizeof(*a));return 0;}
+        if(!(n=get_record(p,end,a,version,mode?2:0,NULL))){release(a);memset(a,0,sizeof(*a));free(why);free(key);return 0;}
         p+=n;
+        if(mode)rm->kept[LEFT_RECORDS]++;
     }
+    free(why);free(key);
     return 1;
 }
 static const unsigned char *skip_records(const unsigned char *p,const unsigned char *end,int records,int version){
-    int i,fixed=RECORD_FIXED+RECORD_ORDER(version);
+    int i,base=RECORD_BASE(version),fixed=base+RECORD_ORDER(version);
     for(i=0;i<records;i++){
         if(end-p<fixed)return NULL;
-        {int extra=4*(p[RECORD_FIXED-2]+p[RECORD_FIXED-1]);if(end-p<fixed+extra)return NULL;p+=fixed+extra;}
+        {int extra=4*(p[base-2]+p[base-1]);if(end-p<fixed+extra)return NULL;p+=fixed+extra;}
         if(version>=3){if(end-p<1 || end-p<1+3*p[0])return NULL;p+=1+3*p[0];}
     }
     return p;
@@ -1701,7 +2090,13 @@ int AW_ActorStateImport(const unsigned char *data,int bytes){
     for(i=0;i<counts;i++){
         int row;
         if(end-p<4)goto bad;
-        row=(int)U16(p);if(row>=st->nactors)goto bad;
+        row=(int)U16(p);
+        /* SAVE-OTHER-BUILD-DROPS-ACTOR-RECORDS-76: another table's row, as this table's of the same record id (OpenMW
+         * keeps the death counts by record id, mwmechanics/actors.cpp readRecord, an id the data lacks left out) */
+        if(rm){int why,now=remap_row(0,row,&why);
+            if(now<0)remap_left(LEFT_COUNTS,0,row,0,why);else{st->dead[now]=(uint16_t)U16(p+2);rm->kept[LEFT_COUNTS]++;}
+            p+=4;continue;}
+        if(row>=st->nactors)goto bad;
         st->dead[row]=(uint16_t)U16(p+2);p+=4;
     }
     if(p!=end)goto bad;
@@ -1711,22 +2106,13 @@ bad:
     return 0;
 }
 int AW_ActorStateImportRecords(const unsigned char *data,int bytes){
-    const unsigned char *p=data,*end=data+bytes,*q;int i,records,version;
+    const unsigned char *p=data,*end=data+bytes,*q;int records,version;
     if(!st)return 0;
     if(!data || !bytes)return 1;
-    if(bytes<12 || memcmp(p,"AWAR",4) || p[4]<1 || p[4]>3 || p[5] || U16(p+6))return 0;
+    if(bytes<12 || memcmp(p,"AWAR",4) || p[4]<1 || p[4]>RECORD_VERSION_MAX || p[5] || U16(p+6))return 0;
     version=p[4];records=(int)u32(p+8);p+=12;
     if(records<1 || records>AW_ACTOR_POOL_MAX || !(q=skip_records(p,end,records,version)) || q!=end)return 0;
-    {   /* every record checked first, so a bad block adds nothing */
-        aw_actor_t check;const unsigned char *r=p;int n;
-        for(i=0;i<records;i++){
-            memset(&check,0,sizeof(check));
-            n=get_record(r,q,&check,version);release(&check);
-            if(!n)return 0;
-            r+=n;
-        }
-    }
-    return import_records(p,q,records,version);
+    return import_records(p,q,records,version);   /* every record checked first there, so a bad block adds nothing */
 }
 /* The items A holds now (its base list and the changes, gold not counted: it is the record's gold), with counts and
  * whether equipped; up to MAX; the count of distinct items. For a merchant's stock (the dialogue's Barter). */

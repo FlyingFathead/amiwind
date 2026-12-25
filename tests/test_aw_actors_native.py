@@ -83,6 +83,7 @@ class ActorsNativeTests(unittest.TestCase):
                str(ROOT / 'tests/aga_actors_test.c'), str(SRC / 'aw_actors.c'), str(SRC / 'chim/chim_actor_table.c'),
                str(SRC / 'chim/chim_format.c'), str(SRC / 'mathlib.c'), str(SRC / 'aw_format.c'),
                str(SRC / 'aw_ledger.c'),   # CELL-CHANGES-59 slice 6: the actors' rows are on the world change list
+               str(SRC / 'aw_debuguse.c'),   # SAVE-ANCESTRY-75: the debug-use mark dbg kill and despawn set
                str(ROOT / 'tests/aga_hook_stubs.c'), '-lm',
                # ENGINE-STATIC-BUFFER-AUDIT-75: the fixture sees every malloc and free (aga_actors_test.c __wrap_malloc)
                '-Wl,--wrap=malloc,--wrap=free', '-o', str(cls.exe)]

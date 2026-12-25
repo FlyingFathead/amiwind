@@ -2,8 +2,9 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
+- Reported with v0.0.64 at 2026-11-11 (time not recorded): The same fault was also filed apart as COMBAT-MUSIC-STUCK-64; that entry is merged into this one.
 - Reported with v0.0.67 at 2026-11-20 17:24 +0200: Seen again in v0.0.67 on the Ascadian Isles shore: the battle music stayed on after the fight because a slaughterfish in the sea stayed hostile without reaching the player; a far debug teleport did not end it, a door did. The original ends the battle music when no actor within the actor processing range is fighting the player.
 - Reported with v0.0.72-dev1 at 2026-12-04 15:49 +0200: Seen again in v0.0.72-dev1 on Solstheim: the battle music plays for minutes while two hostile wolves stand still at a distance, reporting that they cannot reach the player.
 
@@ -15,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 13:49 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 23 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947), 23 December 2026. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Any fight the player escapes from (seen in Seyda Neen) |
@@ -51,6 +52,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-11 | v0.0.64 | seen again | - | - | - | - | review | The same fault was also filed apart as COMBAT-MUSIC-STUCK-64; that entry is merged into this one. |
 | 2026-11-13 | v0.0.65 | noticed | v0.0.65 | - | - | - | maintainer | - |
 | 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-20 17:24 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in v0.0.67 on the Ascadian Isles shore: the battle music stayed on after the fight because a slaughterfish in the sea stayed hostile without reaching the player; a far debug teleport did not end it, a door did. |
@@ -58,6 +60,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
+- 2026-11-11: seen again in v0.0.64: The same fault was also filed apart as COMBAT-MUSIC-STUCK-64; that entry is merged into this one.
 - 2026-11-13: reported in v0.0.65
 - 2026-11-20 17:24 +0200: seen again in v0.0.67: Seen again in v0.0.67 on the Ascadian Isles shore: the battle music stayed on after the fight because a slaughterfish in the sea stayed hostile without reaching the player; a far debug teleport did not end it, a door did.
 - 2026-12-04 15:49 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on Solstheim: the battle music plays for minutes while two hostile wolves stand still at a distance, reporting that they cannot reach the player.
@@ -69,7 +72,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -103,6 +106,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [AW-20260929-05](AW-20260929-05.md): Ship waves too quiet
 - [BOOK-JOURNAL-SOUNDS-SILENT-73](BOOK-JOURNAL-SOUNDS-SILENT-73.md): Opening, turning the pages of and closing a book, a scroll or the journal plays no sound
 - [BOOK-OPEN-SOUND-SILENT-73](BOOK-OPEN-SOUND-SILENT-73.md): Opening a book to read it plays no sound, where the original plays its book-opening sound
+- [CARRIED-LIGHT-SOUND-SILENT-76](CARRIED-LIGHT-SOUND-SILENT-76.md): A carried torch or lantern that has a sound plays no sound while it is held, by the player or by a person
 - [CHIM-ROOMS-WATER-SOUND-48](CHIM-ROOMS-WATER-SOUND-48.md): CHIM water rooms have no ambient water sound in their water: room maps got it from their visibility pass
 - [COMBAT-AMBIENT-SPEECH-GATING-38](COMBAT-AMBIENT-SPEECH-GATING-38.md): Ambient greetings and subtitles interrupt combat
 - [COMBAT-MUSIC-AIR-SWING-35](COMBAT-MUSIC-AIR-SWING-35.md): Swinging at the air starts the combat music; it should start only when the player attacks a valid combat target (an NPC or creature)
@@ -152,6 +156,7 @@ Family: Music and sound (`audio`). The mixer must stay fed through loads and sce
 - [SOUND-MARKERS-SILENT-48](SOUND-MARKERS-SILENT-48.md): The original's sound markers are placed but silent: 2,163 in Morrowind (187 outdoors in 78 cells, 1,976 in 434 rooms), water under the Khuul pier, creaking under bridges and boats
 - [SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72](SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72.md): Casting Spark plays the Destruction school's cast, bolt and explosion sounds instead of the shock effect's own sounds
 - [STEP-CUTS-BODY-CHANNEL-SOUNDS-70](STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md): A footstep cuts the other sounds on the same actor's body channel: the player's steps (when switched on) end a load door's opening or closing sound, and an NPC's or creature's steps end its own landing or drowning sound
+- [THROWN-NEXT-DRAW-SOUND-SILENT-76](THROWN-NEXT-DRAW-SOUND-SILENT-76.md): Drawing the next thrown weapon (a dart, a star, a throwing knife) into the hand for a throw plays no sound
 - [TOMB-MUSIC-OVER-AMBIENT-60](TOMB-MUSIC-OVER-AMBIENT-60.md): Ancestral tombs play the exploration music over the tomb ambience
 - [UNDERWATER-SOUND-SILENT-70](UNDERWATER-SOUND-SILENT-70.md): No underwater sound plays while the player is under water
 - [WEATHER-SOUNDS-MISSING-68](WEATHER-SOUNDS-MISSING-68.md): The weathers have no sounds: no rain, thunderstorm, ash storm, blight storm or blizzard sound plays

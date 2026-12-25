@@ -610,7 +610,11 @@ int AW_CombatCreatureSheet(const aw_actor_base_t *b,const char *id,aw_fighter_t 
  * "weapon and shield" flag holds (its actor row's weapon entry, the builder's choice as for an NPC) on its sheet:
  * OpenMW 0.51 mwclass/creature.cpp hit takes the weapon's damage for the attack, adjusted as an NPC's (condition,
  * strength); the skill stays the creature's combat value (getSkill). A bow, crossbow or thrown weapon (types 9-11,
- * ACTOR-RANGED-COMBAT-MISSING-66) is held for the shot (Marksman); ammunition (12, 13) is never the weapon. */
+ * ACTOR-RANGED-COMBAT-MISSING-66) is held for the shot (Marksman); ammunition (12, 13) is never the weapon.
+ * ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74: a thrown weapon has no condition (OpenMW 0.53 mwworld/store.cpp 919-920: the
+ * thrown type's flags hold no HasHealth; mwclass/weapon.cpp hasItemHealth 67; combat.cpp reduceWeaponCondition 424 and
+ * adjustWeaponDamage skip it; read, not copied), so its condition is 0 of 0 here: its shots never wear it (wear) and its
+ * damage is never scaled down (ratio). It took the record's health, so an actor's darts wore down shot by shot. */
 int AW_CombatCreatureWeapon(aw_fighter_t *o,const aw_item_t *it) {
     static const unsigned char skill[12]={AW_SK_SHORT,AW_SK_LONG,AW_SK_LONG,AW_SK_BLUNT,AW_SK_BLUNT,AW_SK_BLUNT,
                                           AW_SK_SPEAR,AW_SK_AXE,AW_SK_AXE,AW_SK_MARKSMAN,AW_SK_MARKSMAN,AW_SK_MARKSMAN};
@@ -619,7 +623,7 @@ int AW_CombatCreatureWeapon(aw_fighter_t *o,const aw_item_t *it) {
     o->weapon=(unsigned char)(1+it->type);o->weapon_skill=skill[it->type];
     for(i=0;i<6;i++)o->damage[i/2][i%2]=it->damage[i];
     o->reach=it->reach;o->speed=it->speed>0?it->speed:1;o->weight=it->weight;
-    o->weapon_health=o->weapon_health_max=(float)it->health;
+    o->weapon_health=o->weapon_health_max=it->type==11?0:(float)it->health;   /* a thrown one: none */
     return 1;
 }
 /* local.lua pickRandomArmor: the band each slot ends at (cuirass, helmet, greaves, boots, left and right pauldron,
@@ -759,7 +763,8 @@ void AW_CombatShotSheet(const aw_fighter_t *a,const unsigned char ammo_chop[2],a
  * second for a ranged weapon, a thrown one or a round while ACTOR stands beyond ENEMY's reach (BEYOND 1). WET 1:
  * either is under water (no ranged weapon or round rates). CONDITION: the weapon's condition over its maximum (melee
  * weapons, bows and crossbows have one; 0 rates 0). RESIST: the enemy's resistance to ordinary weapons as a fraction
- * (every weapon counts as ordinary here, as the swings of aw_combat.c count them). Not weighed: a Cast When Strikes
+ * as IT meets it: the caller passes 0 for a silver, magical or enchanted weapon or round (aw_combat.c weigh_resist,
+ * ACTOR-WEAPON-ALWAYS-ORDINARY-69; rateWeapon 82-86), a bow or crossbow never meets it. Not weighed: a Cast When Strikes
  * enchantment (rateEffects) and the werewolf's silver multiplier. A creature's hit chance takes its Combat value (a
  * combat skill of its sheet), its weapon skill only decides whether it uses the weapon at all. Pure. */
 float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *actor,const aw_fighter_t *enemy,

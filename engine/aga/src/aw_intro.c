@@ -9,6 +9,7 @@
 #include "aw_region.h"
 #include "aw_miniwind.h"
 #include "aw_quickchar.h"
+#include "aw_debuguse.h"
 static int active,pending,jiub_state,guard_state,upper_state,prompt,unlocked,failed;
 /* AUDIO-03: the opening track starts only after the ship scene has loaded and
  * settled; music started before 'map prison' crackled under the load. */
@@ -219,6 +220,7 @@ static void debug_scene_command(void) {
     AW_SceneCancelTransition();
     AW_StoryReset(1);AW_CharacterReset();AW_SaveReset();
     strcpy(player_name,"Scene Tester");
+    AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark: a test scene, after the reset */
     AW_StoryTransition(AW_STAGE_DOCK);aw_story.dock=30;
     active=pending=prompt=failed=deck_state=0;deck_timer=0;unlocked=1;
     debug_scene=scene;debug_scene_ready=0;

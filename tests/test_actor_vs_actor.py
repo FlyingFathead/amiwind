@@ -102,7 +102,11 @@ class JoinFights(unittest.TestCase):
         self.assertIn('if((s->travel==3 || s->travel==4 || s->travel==5) && sv_player && '
                       's->follow_num==NUM_FOR_EDICT(sv_player))return;', body(amb, 'static void aggro(slot_t *s) {'))
         leader = body(amb, 'edict_t *AW_AmbientLeaderOf(edict_t *e) {')
-        self.assertIn('s->travel!=3 && s->travel!=4 && s->travel!=5', leader)
+        # a follow, an escort, never a guard's pursuit (GUARDS-FIGHT-EACH-OTHER-65; aipackage.hpp 41, AiPursue; the
+        # behaviour: tests/test_guard_sides.py)
+        self.assertIn('if((s->travel==3 || s->travel==4) && AW_CrimePursues((unsigned long)s->ref))return NULL;', leader)
+        self.assertIn('return AW_AmbientChaseOf(e);', leader)
+        self.assertIn('s->travel!=3 && s->travel!=4 && s->travel!=5', body(amb, 'edict_t *AW_AmbientChaseOf(edict_t *e) {'))
         self.assertIn('float AW_CrimeAlarmRadius(void){return full()?settings.fAlarmRadius*SCALE:0;}', code('aw_crime.c'))
 
 

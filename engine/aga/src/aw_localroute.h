@@ -22,19 +22,45 @@
  *   1. the floor at B: the box dropped from ZA + RISE to ZA - RISE (RISE: the step height or the steepest walkable
  *      slope over the run, the larger, AW_LR_RISE_MARGIN more): none in that range is a drop (or a climb) the walk
  *      does not take; a floor steeper than AW_LR_WALKABLE_Z is steep; under water at the box's middle, water; outside
- *      the collision loaded now, not loaded; the box's top in a solid, solid;
- *   2. the rise ZB - ZA within the step height or the walkable slope over the run (walk_route SLOPE_RISE);
+ *      the collision loaded now, not loaded; the box's top in a solid, solid. The range the step height wider beyond
+ *      RISE (LOCALROUTE-SLOPE-THEN-LIP-76: a walkable slope and a step one after the other, up a ramp onto a ledge):
+ *      the box in a solid, it is dropped once more from ZA + RISE + the step height; in a plan without drops (DROPS
+ *      below) the first drop looks down to ZA - RISE - the step height (the first floor it meets is the same, so
+ *      within RISE nothing changes and past it no probe is added); a walkable floor found past RISE so is B's and is
+ *      judged by rule 4 alone, a steeper one is steep;
+ *   2. the rise ZB - ZA within the step height or the walkable slope over the run (walk_route SLOPE_RISE), or within
+ *      that and the step height more, B's floor found past it in rule 1;
  *   3. the box raised at the lower point to the higher one's height (+ AW_LR_LIFT), then swept level to the other
  *      point: anything it meets (the map's walls, rocks and trunks, a brush model, a rope between two posts) closes
- *      the step. A step met before is not traced again (both ways: the traces are the same).
+ *      the step. A step met before is not traced again (both ways: the traces are the same);
+ *   4. a rise past the step height between A and B taken only as the walk takes it (LOCALROUTE-LIP-BETWEEN-POINTS-76):
+ *      the step move climbs at most the step height at once (sv_move.c SV_StepMove: up STEPSIZE, across, down), a
+ *      floor that climbs more only as a slope or a stair. The floor between the two ends probed at the middle (the box
+ *      dropped there as in 1, from the higher end's height), each half judged so again, down to a run of
+ *      AW_LR_LIP_RUN: a rise past the step height within that run is a lip the step move does not climb (at most the
+ *      walkable slope over AW_LR_LIP_RUN, 0.26, of it the floor's own climb), and closes the step as a rise; a middle
+ *      with no floor in range closes it as a rise too, a solid one or one under water as that. Only a step whose ends
+ *      lie more than the step height apart is probed (a diagonal step rises up to 11.86 by 2, one of the widest lattice
+ *      up to 16.8 and 23.7), and a diagonal step one of whose corner points lies more than the step height under its
+ *      higher end (the box between can come off a raised floor's edge down onto the floor beside it, a dip the walk
+ *      steps down into and not out of; a dip along a straight step, a trench wider than the box across it, is not
+ *      probed). A step that rises past the walkable slope's rise over its run (rule 1's wider range) is taken only
+ *      where every middle probed is a walkable floor (a slope that steep slides him back; a lip within the step height
+ *      the step move climbs): up to v0.0.76-dev3 rule 2 took such a step whole, and a route crossed a lip between its
+ *      points that the walk does not climb (Arkngthand, Hall of Centrifuge, map ri0affe0bf72: from the ramp,
+ *      ex_dwrv_wall40 reference 468521, onto the bridge, ex_dwrv_bridge10 468519, over a lip of 8.52 to 10.89 at the
+ *      ramp's top); and refused the steps up the ramp's slope over the lip where it is within the step height (8.0 to
+ *      8.5, x -258 to -247 local): of the lattices 8 apart none crossed it, of the one 16 apart only one whose points
+ *      fell in those 11 units: of six places on the ramp's top tested, from three no way was planned at all and from a
+ *      fourth only part of the way.
  * A point is stood on once a step reaches it; a step refused from one neighbour never closes the point for the others
  * (a slope refused from below may be reached along it from the side: unlike aw_npcpath.c's flood, which marks a cell
  * seen before its step is judged).
  *
  * THE BUDGET (aw_npcpath.c's precedent): AW_LocalSearchRun traces at most BUDGET probes a call (the engine gives it
- * AW_LR_FRAME_TRACES a frame; a step's two or three traces may run over by two) and AW_LR_PLAN_TRACES a plan; the
- * lattice, its queue and the route are one block allocated when the search begins (AW_LocalSearchBytes) and freed at the
- * run's end; nothing is allocated during the search.
+ * AW_LR_FRAME_TRACES a frame; the last step judged in it may run past by its own probes, at most AW_LR_STEP_PROBES less
+ * one) and AW_LR_PLAN_TRACES a plan (past by as much); the lattice, its queue and the route are one block allocated when
+ * the search begins (AW_LocalSearchBytes) and freed at the run's end; nothing is allocated during the search.
  *
  * FAILED APPROACHES (AW_LR_FAILS): a stall on a local route leaves where the player stood and the way he faced; a step
  * from within AW_LR_FAIL_NEAR of that place in that heading (within 45 degrees) is refused without a trace in every
@@ -86,6 +112,12 @@
 #define AW_LR_SLOPE_RISE 1.0487f   /* sqrt(1 - 0.69^2) / 0.69: the rise per run on the steepest walkable floor */
 #define AW_LR_EASY_RISE 0.7002f    /* tan 35 degrees: steeper, a step costs more (walk_route EASY_RISE) */
 #define AW_LR_RISE_MARGIN 0.5f     /* the floor probe's range past the rise a step may take */
+#define AW_LR_LIP_RUN 0.25f        /* LOCALROUTE-LIP-BETWEEN-POINTS-76 (rule 4 above): a rise past the step height between
+                                    * two points split down to this run; past the step height within it, a lip */
+#define AW_LR_LIP_PROBES 16        /* the most floor probes rule 4 takes for one step (then the step is refused) */
+#define AW_LR_DIP_RUN 6.0f         /* rule 4's dip: the floor probed along the step at most this far apart */
+#define AW_LR_STEP_PROBES (4+2+AW_LR_LIP_PROBES)   /* the most probes one step takes: its floor (up to 3 drops under a
+                                    * low ceiling, then one from rule 1's wider range up), the two sweeps and rule 4's */
 #define AW_LR_LIFT 0.125f          /* the box's lift over the higher point (walk_route.py's 0.125) */
 #define AW_LR_CLIMB 1.0f           /* the cost of each unit climbed or dropped (walk_route CLIMB_COST) */
 #define AW_LR_NEAR 1.5f            /* a step from a point next to something that closed a step (walk_route NEAR_COST) */
@@ -210,7 +242,7 @@ float AW_LocalSearchSpan(const aw_lr_search_t *s);
 int AW_LocalSize(int k);
 float AW_LocalSpacing(int k);
 
-/* one step judged on its own, by the search's rules (1 to 3 above), from the box's origin A (standing there) to the
+/* one step judged on its own, by the search's rules (1 to 4 above), from the box's origin A (standing there) to the
  * point BX BY: AW_LR_OPEN with B where the box stands there, else what closed it (*BLOCKER as the probes say); the
  * probes traced added to *TRACES (may be NULL) */
 int AW_LocalStep(const aw_lr_io_t *io,const float a[3],float bx,float by,float b[3],int *blocker,long *traces);
@@ -223,7 +255,12 @@ int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float 
 /* the route's line (aw_interact.c follows it): AT the player's place (level), *SEG the stretch he is on (from point SEG
  * to SEG + 1; 0 at first), LOOK how far on the steering point lies. The steering point into TO, the way walked along
  * the route into *ALONG (its count of progress: a detour away from the goal is progress on it), the distance off its
- * line into *OFF. AW_LR_FOLLOW_GOING, AW_LR_FOLLOW_END (at or past its last point, within REACH) */
+ * line into *OFF. AW_LR_FOLLOW_GOING, AW_LR_FOLLOW_END (at or past its last point, within REACH). He is on the next
+ * stretch once past this one's end, within half a step of its end, or nearer the next stretch than this one
+ * (LOCALROUTE-FOLLOW-HELD-AT-SHARP-TURN-76: at a turn sharper than a right angle the steering point LOOK on from this
+ * stretch lies on the next one, short of the corner; he walks to it, off this stretch and never past its end, and was
+ * held there: the Hall of Centrifuge's ramp, a route west along the ramp's top and back north-east over the lip, the
+ * steering point at local -246 661 on the bridge's deck, he 0.5 to either side of it for 1.5 s) */
 enum {AW_LR_FOLLOW_GOING,AW_LR_FOLLOW_END};
 int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
                    float *along,float *off);

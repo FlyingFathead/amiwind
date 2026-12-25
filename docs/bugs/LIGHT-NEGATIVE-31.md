@@ -1,12 +1,21 @@
 # LIGHT-NEGATIVE-31: negative (darkening) lights bake as bright white light
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev1 at 2026-12-04 04:26 +0200: Still in v0.0.72-dev1, island-wide: 322 darkening lights in 142 rooms are in their rooms' light bakes, which add them as white light instead of taking light away (the Telvanni towers of Tel Aruhn, Tel Branora and Sadrith Mora have the most); outdoors the 12 darkening lights (Ashlander camps, Khuul, Ald Velothi) have no effect, as the light table outdoors only adds light.
+- Reported with v0.0.76-dev2 at 2026-12-24 05:13 +0200: Seen again in v0.0.76-dev2 by a count of every placed light: 322 darkening lights indoors add light instead of taking it away, and 12 outdoors are left out.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026 02:26 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
+| Status | Open, since 7 October 2026, in v0.0.31-dev |
+| Last checked | 24 December 2026 03:13 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev2. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | interior light bake (tools/interior_lighting.py), Census office fireplace |
@@ -33,11 +42,13 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-07 | v0.0.31-dev | noticed | - | - | - | - | developer | - |
 | 2026-10-08 | v0.0.31 | filed | - | - | - | - | the developer | - |
 | 2026-12-04 04:26 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Still in v0.0.72-dev1, island-wide: 322 darkening lights in 142 rooms are in their rooms' light bakes, which add them as white light instead of taking light away (the Telvanni towers of Tel Aruhn, Tel Branora and Sadrith Mora have the ... |
+| 2026-12-24 05:13 +0200 | v0.0.76-dev2 | seen again | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | - | - | - | - | Seen again in v0.0.76-dev2 by a count of every placed light: 322 darkening lights indoors add light instead of taking it away, and 12 outdoors are left out. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-07: reported in v0.0.31-dev
 - 2026-12-04 04:26 +0200: seen again in v0.0.72-dev1: Still in v0.0.72-dev1, island-wide: 322 darkening lights in 142 rooms are in their rooms' light bakes, which add them as white light instead of taking light away (the Telvanni towers of Tel Aruhn, Tel Branora and Sadrith Mora have the ...
+- 2026-12-24 05:13 +0200: seen again in v0.0.76-dev2: Seen again in v0.0.76-dev2 by a count of every placed light: 322 darkening lights indoors add light instead of taking it away, and 12 outdoors are left out.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -46,6 +57,7 @@ _Last updated with AmiWind v0.0.45 (19 October 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 7 October 2026](#status-7-october-2026)
 - [Symptom](#symptom)
@@ -143,6 +155,7 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [LIGHT-ENTITIES-UNWIRED-33](LIGHT-ENTITIES-UNWIRED-33.md): Morrowind lights are never turned into Quake light entities, so the light compiler bakes nothing
 - LIGHT-EXTERIOR-JUMP-29 (no report page): Brightness discontinuity at the reported Seyda Neen shack
 - [LIGHT-FALLOFF-31](LIGHT-FALLOFF-31.md): Interior lights stop dead at their radius
+- [LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76](LIGHT-FLICKER-AND-LAMP-RADIUS-NOT-FROM-RECORD-76.md): Indoor lights that flicker or pulse are drawn steady; outdoor lamps use one radius and flicker by their kind instead of their own record
 - LIGHT-GRADIENT-29 (no report page): Unsigned light gradients overflow during surface interpolation
 - [LIGHT-OFF-31](LIGHT-OFF-31.md): Lights flagged Off by default would bake as lit
 - [LIGHT-STYLES-UNDEFINED-33](LIGHT-STYLES-UNDEFINED-33.md): The flicker and pulse lightstyles of the light design are never defined, and styles below 32 dim with daylight

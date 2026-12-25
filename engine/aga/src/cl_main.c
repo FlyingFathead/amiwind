@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_harvest_runtime.h"
 #include "aw_weather.h"
 #include "aw_magic.h"
+#include "aw_actorfx.h"
 
 // we need to declare some mouse variables here, because the menu system
 // references them even when on a unix system.
@@ -709,6 +710,7 @@ int CL_ReadFromServer (void)
         CL_UpdateTEnts ();
         AW_MagicUpdate ();   /* magic effects: sprites as temporary entities, after the beams (aw_magic.c) */
         AW_AtmosUpdate ();   /* falling weather and mesh smoke on the shared effect path (aw_atmos.c) */
+        AW_ActorFxUpdate (); /* a skeletal actor's effect parts on the same path (aw_actorfx.c) */
     } else AW_SpeechRelink();
 
 //

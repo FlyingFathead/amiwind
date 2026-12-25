@@ -17,7 +17,7 @@
 # its road points (quests/side/seg_follower_road_point): the walk on foot to the target (never the auto way, which
 # teleports where the walk cannot go on; a target on another map of the open world is walked to over its map borders,
 # each one taking the follower along when it is near), six seconds for the follower to close up, the map asserted and
-# the follower read (quests/side/seg_follower_read: alive, its distance, its AI package). The escort is judged by
+# the follower read (quests/side/seg_follower_read: alive, its distance, its package). The escort is judged by
 # tools/quest_ladder.py escort on these reads.
 until line "goto: done: reached" tries 10
 if hostile

@@ -181,6 +181,10 @@ WEAK int R_SkyWeatherFogScale(void) {return AW_WEATHER_FOG_CLEAR;}
 /* The falling weather and the mesh smoke (aw_atmos.c, WEATHER-RAIN, MESH-PARTICLE-EMITTERS): nothing without it. */
 WEAK void AW_AtmosInit(void) {}
 WEAK void AW_AtmosUpdate(void) {}
+/* The effect parts of skeletal actors (aw_actorfx.c, HEART-OF-LORKHAN-LOOK-62): none without it. */
+#include "aw_actorfx.h"
+WEAK void AW_ActorFxInit(void) {}
+WEAK void AW_ActorFxUpdate(void) {}
 WEAK int AW_WeatherFalling(int *strength) {if(strength)*strength=0;return 0;}
 /* NPC-CARRIED-LIGHTS-ONLY-GUARDS-69 (aw_guard_torch.c's carried lights): the weather lets them out without the weather
  * module (the clear sky's), and no actor carries a light without aw_items.c's engine part (the player's cell without
@@ -519,6 +523,9 @@ WEAK void (*aw_scene_invisibility_break)(struct edict_s *actor,const char *cause
 WEAK void (*aw_inventory_slot_emptied)(int slot,const char *id);   /* a worn item taken off (aw_inventory.c slot_clear), put on anew (gamerules75) */
 #include "aw_iteminfo.h"
 WEAK int (*aw_worldui_condition)(const char *id,float *condition);
+/* SFX-ALL-MAPPED-73: the windows' sound player (aw_worldui.c holds it, aw_mwhost.c sets it), which the pick-up, the
+ * container window, the alchemy window and the dialogue now ask: a fixture without aw_worldui.c plays nothing */
+WEAK int (*aw_worldui_sound)(const char *id);
 WEAK int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size,short *effects,int max);
 WEAK int (*aw_worldui_alchemy_lines)(const aw_inventory_item_t *it,char *out,int size);
 WEAK char *(*aw_worldui_book_text)(const char *id);
@@ -530,6 +537,9 @@ WEAK void AW_ItemInfoClose(aw_iteminfo_t *b){(void)b;}
 WEAK void AW_ItemInfoDraw(const aw_iteminfo_t *b,int mouse_x,int mouse_y){(void)b;(void)mouse_x;(void)mouse_y;}
 WEAK int AW_ItemInfoKey(aw_iteminfo_t *b,int key,int mouse_x,int mouse_y,int use_key,int info_key){(void)b;(void)key;(void)mouse_x;(void)mouse_y;(void)use_key;(void)info_key;return AW_ITEMINFO_CLOSE;}
 WEAK void AW_ItemInfoDrag(aw_iteminfo_t *b,int mouse_y){(void)b;(void)mouse_y;}
+/* INVENTORY-HOVER-NO-ITEM-INFO-73: the inventory's tip (aw_iteminfo.c): none where aw_iteminfo.c is not linked */
+WEAK aw_iteminfo_t *AW_ItemTipOpen(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *x){(void)it;(void)x;return 0;}
+WEAK void AW_ItemTipPlace(aw_iteminfo_t *b,int mouse_x,int mouse_y){(void)b;(void)mouse_x;(void)mouse_y;}
 
 WEAK void AW_InventoryGrantCommand(void){}
 
@@ -540,6 +550,9 @@ WEAK void AW_RecorderFrame(void){}
 WEAK void AW_RecorderInput(void){}
 WEAK int AW_RecorderKey(int key,int down){(void)key;(void)down;return 0;}
 WEAK void AW_RecorderLine(const char *text){(void)text;}
+/* FIGHT-FRAMES-REOPEN-MODELS-74: the model cache's frame call of the host frame (zone.c): nothing in a fixture that
+ * links host.c without the cache; a fixture with zone.c has its own */
+WEAK void Cache_FrameBegin(void){}
 WEAK void AW_RecorderTyped(const char *line){(void)line;}   /* keys.c: a macro recording's console command */
 WEAK int AW_RecorderHolds(void){return 0;}                  /* aw_ui.c: the recorder holds the world */
 WEAK int AW_RecorderClock(double *t){(void)t;return 0;}     /* aw_ui.c: the world's clock is the recorder's */
@@ -784,3 +797,11 @@ WEAK int AW_UIBaseline(void){return 10;}
  * (aw_cstrip.c AW_CStripScreen) asks whether one is up; a fixture without aw_worldui.c has none */
 #include "aw_statswin.h"
 WEAK int AW_WorldUICountBoxOverCount(void){return 0;}
+/* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c) and the menus' pointer it has (aw_menu.c): a fixture
+ * without aw_scene.c has no travel box up (the HUD and the menus as before); one without aw_menu.c has the pointer at the
+ * menu's start, unseen; one without aw_worldui.c has the world windows' pointer at their start */
+WEAK int AW_TravelBoxUp(void){return 0;}
+WEAK void AW_TravelHoverReport(void){}
+WEAK int AW_MenuPointer(int *x,int *y){*x=160;*y=63;return 0;}
+WEAK void AW_MenuPointerPlace(int x,int y){(void)x;(void)y;}
+WEAK void AW_WorldUIPointer(int *x,int *y){*x=160;*y=100;}

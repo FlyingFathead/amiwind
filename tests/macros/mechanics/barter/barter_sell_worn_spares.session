@@ -1,0 +1,104 @@
+#% macro 1
+#% what: The Sell page with a worn shirt and two spare copies at Arrille: both cells listed, the worn copy taken off as Enter offers it, then sold, the spares left
+#% feature: barter
+#% register: BARTER-SELL-PAGE-HIDES-WORN-KIND-75
+#% todo: TRANSACTIONS-AS-ORIGINAL-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the player's Sell grid lists a worn thing as a cell of its own beside the cell of
+# its spare copies (OpenMW 0.53 mwgui/inventoryitemmodel.cpp update: an equipped stack is its own), and the worn copy is
+# taken off as it goes into the offer (inventorywindow.cpp sellItem, ensureSelectedItemUnequipped). The test character
+# wears common_shirt_01 from its start; two more copies are given. The grids: the merchant's four columns, then the
+# player's, whose worn things come first (pants, shirt, shoes: the shirt is the player's second cell, x 198 y 43).
+# THE READING: the refusal of 3 names a first cell of 1 (the worn copy) while 3 are carried; the status lists the
+# shirt's two cells, (1) worn and (2); Enter on the worn cell marks it "1 in the offer, taken off"; Offer sells it and
+# the window closes; the refusal of 3 afterwards names 2 carried and no worn cell; the stills show each step.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem common_shirt_01 2
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+# 1. three carried, one worn: the first cell of the kind holds the worn copy alone
+mark
+cmd dbg barter sell common_shirt_01 3
+saw 30 the player carries 3, its first cell holds 1 (worn copies are a cell of their own)
+# 2. the Sell page by its keys: the shirt's worn cell and its spare cell
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 the All tab
+key Right
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 common_shirt_01 "Common Shirt" (1),
+saw 10 common_shirt_01 "Common Shirt" (2),
+saw 10 gold, worn, selected
+mark
+cmd dbg screen
+saw 5 "rect":[198,43,33,32],"label":"Common Shirt","rec":"common_shirt_01"
+shot barter-worn-and-spares
+# 3. Enter puts the worn copy into the offer and takes it off
+key Return
+wait 1
+mark
+cmd dbg barter status
+saw 10 1 in the offer, taken off, selected
+shot barter-worn-taken-off
+# 4. Offer at the merchant's own offer: sold without a roll, the window back to the topics
+mark
+key o
+saw 10 Event: Barter offer
+saw 10 no roll; accepted
+wait 2
+mark
+cmd dbg barter status
+saw 10 shows its topics; it offers Barter
+# 5. the two spares stay, none worn: the first cell holds both
+mark
+cmd dbg barter sell common_shirt_01 3
+saw 30 asked, the player carries 2; the Barter page closed
+topic Barter
+wait 2
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 common_shirt_01 "Common Shirt" (2),
+shot barter-spares-left
+key Escape
+wait 1
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game

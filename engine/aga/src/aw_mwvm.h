@@ -279,7 +279,10 @@ int AW_MwvmMainRoll(int global,int32_t limit);
 float AW_MwvmFrameSeconds(void);
 int AW_MwvmCellChanged(uint32_t reference);
 int AW_MwvmOnActivate(uint32_t reference);
-/* Start scripts and StartScript. */
+/* Start scripts and StartScript. A stopped or new global script starts running; its first run reads CellChanged 1
+ * only when the player's cell changed in this frame (a map's attach, an outdoor grid step, a new game, before the end of
+ * this frame's AW_MwvmTick), as the original's one flag for the frame reads (MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76;
+ * the StartScript line of a script or a dialogue answer and AW_MwvmGlobalScriptSet follow the same rule). */
 void AW_MwvmStartScript(int script);
 /* a dialogue result script (_dlg_N) once on the speaker (its reference and script; -1 none); 1 ran */
 int AW_MwvmRunDialogue(int script,uint32_t reference,int speaker);

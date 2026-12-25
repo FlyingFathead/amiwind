@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -286,7 +286,7 @@ Every person but one and every creature has the 12-byte behaviour data record. I
 
 | Name | Record field | Type | Range seen | Used by (original and OpenMW 0.51) | In AmiWind |
 | --- | --- | --- | --- | --- | --- |
-| Hello | first value of AIDT | unsigned 16-bit | people 0 to 300, creatures 0 to 100 | Both: how far away the being notices the player and greets; a rating of 0 never greets. OpenMW's note says the format could hold 0 to 65,535 | Actor table, one byte (a larger value is cut to 255) |
+| Hello | first value of AIDT | unsigned 16-bit | people 0 to 300, creatures 0 to 100 | Both: how far away the being notices the player and greets; a rating of 0 never greets. OpenMW's note says the format could hold 0 to 65,535 | Actor table, the live record and a saved game: 16 bits, whole (since v0.0.76; before, one byte, a larger value cut to 255) |
 | Fight | AIDT | unsigned byte | 0 to 100 | Both: a chance of 0 to 100 that it attacks; a value of 100 or more always fights; 0 never. Combined with the player's disposition, level and the like to choose | Actor table, one byte |
 | Flee | AIDT | unsigned byte | 0 to 100 | Both: the health level at which it runs | Actor table, one byte |
 | Alarm | AIDT | unsigned byte | 0 to 100 | Both: how likely it is to react to a crime it witnesses | Actor table, one byte |
@@ -411,8 +411,9 @@ The player's starting stats are not derived from a level: they start from race, 
    on a skill or attribute needs a value under iAutoSpellAttSkillMin (70). At most iAutoPCSpellMax (100) are kept; past the
    limit a new spell replaces the cheapest one only if it costs more.
 
-AmiWind has the first two today; the third (starting spells from skills) and the derived spells of auto-calculated people
-are not yet built (see [ACTOR_STATE.md](ACTOR_STATE.md) "Not yet").
+AmiWind has all three for the player (the third since v0.0.61, with the effects' fixed skill and attribute marks and
+the base values since v0.0.76: [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) "Starting spells"); the derived spells of
+auto-calculated people are not yet built (see [ACTOR_STATE.md](ACTOR_STATE.md) "Not yet").
 
 ### A creature's skills
 

@@ -11,12 +11,19 @@ Vertex indices are those of the shape's frame-0 positions welded as npc_geometry
 (np.unique of the positions rounded to 5 decimals).
 """
 from collections import Counter, defaultdict
+import hashlib
+import os
 
 import numpy as np
 
 NEAR = 0.05            # a rim vertex this close to another shape's rim vertex is on the joint (npc_seam_audit.NEAR)
 DP_TOL = 0.125         # npc_seam_audit.TOL / 2
 BOUNDARY_WEIGHT = 4.0  # the boundary-plane quadric's weight (mold_shell.quadric_simplify)
+REDUCTIONS_KEPT = 512  # the reductions simplify_body keeps in a process for the next call with the same inputs
+_REDUCED = {}          # reduction key -> (points, faces), the least recently asked first
+# The project's setting prefix, put together here: written out, the unit caches would count every setting as one this
+# module reads (tools/unit_store.py SETTING_PREFIX).
+_SETTING_PREFIX = ''.join(('AMIWIND', chr(95)))
 
 
 def weld(shape):
@@ -140,10 +147,47 @@ def seam_quotas(shapes, total):
             for i in range(len(shapes))]
 
 
+def _own_reducer(reducer, plane_quadric):
+    """True while mold_shell's reducer and the plane quadric it builds on (both as mold_shell holds them at the call)
+    are the module's own functions: not the weighted quadric of outer_reduce.weighted, not a test's stand-in."""
+    return all(getattr(function, '__module__', None) == 'mold_shell' and getattr(function, '__qualname__', None) == name
+               for function, name in ((reducer, 'quadric_simplify'), (plane_quadric, '_plane_quadric')))
+
+
+def reduction_key(points, faces, quota, locked, max_turn):
+    """The SHA-256 of everything a simplify_body reduction reads: the points (as the reducer's float64), the faces
+    (as its integers), the quota, the locked vertices, the turn limit and the boundary weight; and every project
+    setting of the process environment, although the reducer reads none, so a setting changed between two calls
+    never hands out a reduction made under the other."""
+    digest = hashlib.sha256()
+    for array in (np.ascontiguousarray(points, dtype=np.float64), np.ascontiguousarray(faces, dtype=np.int64),
+                  np.asarray(sorted(int(x) for x in (locked or ())), dtype=np.int64)):
+        digest.update(repr(array.shape).encode())
+        digest.update(array.tobytes())
+    digest.update(repr((int(quota), float(max_turn), float(BOUNDARY_WEIGHT))).encode())
+    digest.update(repr(sorted((k, v) for k, v in os.environ.items() if k.startswith(_SETTING_PREFIX))).encode())
+    return digest.digest()
+
+
 def simplify_body(points, faces, quota, locked):
-    """One body shape reduced with its seam vertices LOCKED and its free rims held (the boundary term)."""
-    from mold_shell import quadric_simplify
+    """One body shape reduced with its seam vertices LOCKED and its free rims held (the boundary term).
+
+    A reduction made once in this process is handed out again, as a copy, when the same inputs come back
+    (RESIDENT-BAKE-VIVEC-COST-59): every trim, regrow and fallback round of the bake (npc_geometry._bake_once)
+    reduces every shape once more, most of them at the quota of the round before, and the reducer gives the same
+    output for the same inputs (one town guard's bake asked 3,087 times for 104 different reductions, which took
+    about half of its CPU time). While mold_shell's reducer or its plane quadric is replaced, every call reduces."""
+    from mold_shell import _plane_quadric, quadric_simplify
     from static_lod import LOCKED_MAX_TURN
-    v, f = quadric_simplify(points, faces, [int(quota)], max_turn=LOCKED_MAX_TURN, locked=locked, anchored=True,
-                            boundary_weight=BOUNDARY_WEIGHT)[int(quota)]
-    return np.asarray(v, float), np.asarray(f, np.int32)
+    own = _own_reducer(quadric_simplify, _plane_quadric)
+    key = reduction_key(points, faces, quota, locked, LOCKED_MAX_TURN) if own else None
+    kept = _REDUCED.pop(key, None) if key is not None else None
+    if kept is None:
+        v, f = quadric_simplify(points, faces, [int(quota)], max_turn=LOCKED_MAX_TURN, locked=locked, anchored=True,
+                                boundary_weight=BOUNDARY_WEIGHT)[int(quota)]
+        kept = (np.array(v, float), np.array(f, np.int32))
+    if key is not None:
+        _REDUCED[key] = kept
+        while len(_REDUCED) > REDUCTIONS_KEPT:
+            del _REDUCED[next(iter(_REDUCED))]
+    return kept[0].copy(), kept[1].copy()

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 19 November 2026, in v0.0.67, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67 (8 releases); the last look: first noticed, 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (9 releases); the last look: first noticed, 19 November 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | Bitter Coast, cell -2,-8: CHIM placement 74609, flora_bc_tree_02 (model 7378) |
@@ -28,6 +28,12 @@
 <!-- END GENERATED FACTS -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Probable variant of the same fault: [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md) (fixed in v0.0.61): A Bitter Coast tree near cell -2,-8 floats above the ground. Why: The same fault as BC-TREE-FLOATING-60, filed apart.
 
 ## Bugs in the same category
 

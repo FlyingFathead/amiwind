@@ -1,38 +1,100 @@
 #% macro 1
-#% what: Out of the Hall of Wisdom to the canton beside its south door (stage, leg, count, log name): by that door; when someone holds the corridor, by the north door and round the Hall
+#% what: Out of the Hall of Wisdom to the canton by its south door (stage, leg, count, log name): through the Canon Offices and a side gallery's ramp; if held there, by the north door and round the Hall
 #% feature: quest-main
-#% register: none
-#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% register: INTERACT-WALK-BLOCKED-BY-WANDERER-75
+#% todo: INTERACT-WALK-BLOCKED-BY-WANDERER-75, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
 #% kind: waypoint-assisted
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1313.4 688.2 3258.5 facing 90
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1328.0 656.0 3232.0 ref 482713 object in_velothismall_ndoor_01
+#% place: map vpi003 interior base cell "Vivec, Canon Offices" local 0.0 -1.7 -9.3 facing 180
+#% place: map vpi003 interior base cell "Vivec, Canon Offices" local -144.0 -96.0 -32.0 ref 217047 object in_velothismall_ndoor_01
+#% place: map vpi003 interior base cell "Vivec, Canon Offices" local 112.0 -96.0 -32.0 ref 217046 object in_velothismall_ndoor_01
+#% place: map vpi003 interior base cell "Vivec, Canon Offices" local 16.0 32.0 -32.0 ref 217045 object in_velothismall_ndoor_01
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1182.5 490.5 3256.1 facing 180
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1440.7 496.7 3255.4 facing 180
 #% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1296.0 400.0 3168.0 ref 482638 object in_velothismall_ndoor_01
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1328.0 1616.0 3168.0 ref 482647 object in_velothismall_ndoor_01
 #% place: map vivec_city exterior base cell "4,-13" local 276.5 -2707.8 167.3 global 33874.2 -102991.2 669.2 ref 117196 object ex_velothi_loaddoor_01
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1310.2 761.8 3174.5 ref 482631 object "delmene helas"
 #% expect: map vivec_city; health > 0
 #% budget: 1500
 #% last-pass: unrecorded
 #% args: STAGE N OF LOG
 #% end
-# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: call quests/main/seg_wisdom_out_south STAGE N OF LOG, the main quest's rung 28
-# leg out of the Hall of Wisdom (map vpi008) into the Temple canton beside the Hall's south door, where the Ministry of
-# Truth's ascent starts (cell 4,-13, the canton door reference 117196), walked as a player walks it, never a teleport.
-# From her quarters' door on the upper gallery the way to the south door (reference 482638) runs down the stairs and
-# south along the ground-floor corridor, past the spot where Delmene Helas (reference 482631) stands in its middle
-# (map vpi008, Interior, local 1310 762 3174): the player's box does not pass her (quests/main/seg_wisdom_milo_door has
-# the measures). So: the south door used once (seg_door_out's form, the walk's own waits and its way round her inside
-# it); if the player is still in the Hall, the other way: the north door (reference 482647) to the canal walkway of
-# cell 4,-12, then round the Hall on the canton's walkway (the exterior grids of cells 4,-12 and 4,-13, along its east
-# side) to the south canton door's place (reference 117196, cell 4,-13), walked to and not used. LOG names the leg's
-# own console log (dbg logtofile); a still is taken outside.
-echo ladder $1: leg $2 of $3, the Hall of Wisdom's south door to the Temple canton, cell 4,-13, reference 482638
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, INTERACT-WALK-BLOCKED-BY-WANDERER-75: call quests/main/seg_wisdom_out_south
+# STAGE N OF LOG, the main quest's rung 28 leg out of the Hall of Wisdom (map vpi008) into the Temple canton beside the
+# Hall's south door (cell 4,-13, the canton door reference 117196), where the Ministry of Truth's ascent starts, walked
+# as a player walks it, never a teleport. It starts on the upper gallery where her quarters' door sets the player down
+# (reference 470787: local 1313.4 688.2 3258.5, facing 90). The way down the stairs and south along the ground-floor
+# corridor (the path grid's points 4, 3 to 0) is held for good: Delmene Helas (reference 482631, Wander distance 64)
+# stands in its middle (local 1310.2 761.8 3174.5), the corridor beside her is 39.9 and 54.5 units of the original wide
+# where the player's box needs 58.6, and she does not leave her spot, in the original too (AiWander's distance 64 keeps
+# her at it; OpenMW's "NPCs avoid collisions" is off by default). The original's way round her is through the Canon
+# Offices (map vpi003): from the gallery by the door beside her quarters (reference 482713, local 1328 656 3232, to the
+# Canon Offices' local 0.0 -1.7 -9.3, facing 180), across the offices to their west door (reference 217047, local
+# -144 -96 -32, over the offices' grid points 6, 4, 3 and 0), which sets the player down on the Hall's west side
+# gallery (local 1182.5 490.5 3256.1, facing 180, by grid point 33), and down that gallery's ramp (points 33, 32, 31,
+# 30 to 0) to the south door (reference 482638, local 1296 400 3168). The ramps join the ground floor south of her:
+# the corridor is never walked. Second, the east door (reference 217046, local 112 -96 -32, over points 6, 5, 1 and 2,
+# past Adrusu Rothrano, reference 217032, who stands by point 5) to the east side gallery (local 1440.7 496.7 3255.4,
+# facing 180, by grid point 37) and its ramp (points 37, 36, 35, 34 to 0). When neither sets the player down in
+# the Hall, back by the door it came in by (reference 217045, local 16 32 -32, to the gallery beside her quarters'
+# door, local 1310.8 692.8 3255.9, facing 0), and the other way of the leg: the north door (reference 482647, local
+# 1328 1616 3168) to the canal walkway of cell 4,-12, down the stairs to point 4 and north (points 38, 45 to 55), then
+# round the Hall on the canton's walkway (the exterior grids of cells 4,-12 and 4,-13, along its east side) to the
+# south canton door's place (reference 117196, cell 4,-13), walked to and not used. The same north door when the door
+# to the Canon Offices does not take the player in. LOG names the leg's own console log (dbg logtofile); a still is
+# taken in the Canon Offices and outside.
+echo ladder $1: leg $2 of $3, out of the Hall of Wisdom by the Canon Offices to its south door, reference 482638, and the Temple canton, cell 4,-13
 dbg logtofile $4
+# AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75: the 30 s readout of Delmene Helas at her place is its own leg,
+# quests/main/seg_wisdom_delmene_readout, which the callers run right before this one (with it inlined this leg did not
+# fit in one executor part of 64 steps).
+dbg interact ref 482713 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+if map vpi003
+dbg screenshot canon-offices
+echo ladder $1: in the Canon Offices: back into the Hall by its west door, reference 217047, to the west side gallery
+dbg interact ref 217047 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+if map vpi003
+echo ladder $1: the west door not used (the done line names why): the east door, reference 217046, to the east side gallery
+dbg interact ref 217046 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+if map vpi003
+echo ladder $1: neither side door used: back by the door beside her quarters, reference 217045, then out by the north door and round the Hall
+until map vpi008 tries 3
+dbg interact ref 217045 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map vpi008 timeout 300
+else
+echo ladder $1: on a side gallery: down its ramp to the south door, reference 482638
+until map vivec_city tries 3
 dbg interact ref 482638 walk path
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map vivec_city timeout 300
+end
+end
 if map vpi008
-echo ladder $1: the corridor south is held (the done line names who stands in it): out by the north door, round the Hall over the canton's walkway to its south door
+echo ladder $1: on the gallery, the corridor south held: out by the north door, round the Hall over the canton's walkway to its south door
 until map vivec_city tries 3
 dbg interact ref 482647 walk path
 waitfor line "interact: done" timeout 600

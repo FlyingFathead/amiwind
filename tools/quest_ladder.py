@@ -43,7 +43,9 @@ own rules and the level-up box's coins and OK placed with the pointer) is outsid
 intervention: its evidence is the box's own "Level up: level N" line after a rest that opened it, and a pass names it
 ("level-ups played: ..."), with the rests a script woke. A fight stage (the foes a conversation's answer sets on the
 player, fought) is outside the ladder too, and played: its evidence is a foe of the stage engaged by dbg
-fightallhostiles, by reference, and every foe read dead after it; a pass names it ("fights played: ..."). An arrive
+fightallhostiles, by reference, and every foe read dead after it, each killed by the player's own blow, shot or spell
+(the engine's line of it, dbg events death; spec 'by_design' names a foe whose death the master gives another hand); a
+pass names it ("fights played: ..."). An arrive
 stage (a follower's script moves the quest when the player comes through a door with it) has the evidence steps of a place
 (the door's map), an approach (the door used), a script (the journal index set after the door, in the room it leads
 to: the script runs on the follower's entity, which is there only when it came along), a journal index and a notice,
@@ -77,6 +79,18 @@ player's thing with the window's own keys, and the page's own trade pays the pri
 is outside the ladder and played the same way: its evidence is the word's done line for each thing the stage names, its
 count sold, the gold it received added to the player's (the gold after less the gold before), the merchant's gold down
 by as much and the count carried down by the count sold, to the speaker it names; a pass names it ("sales played:
+..."); with spec 'purse' the player's purse is read by getitemcount before the first sale and after the last, apart
+from the page's lines, and it rose by the sum the done lines paid. A bodies stage (bodies fought and emptied on a
+played levelling rung: each walked to over the path grid, fought with the player's keys by dbg npcattack while alive,
+or only searched by dbg npcloot when dead already, both emptied by the window's Take All) is outside the ladder too,
+and played: its evidence is, for each reference the stage names, an OK line of either word naming it with its body
+looted, the Item added lines of the things the stage names adding up to their counts, and the bounty read at nothing
+after each body. A paidtrain stage (paid training on a played levelling rung: a trainer's Training row and then a
+skill's row of his page picked by the row's name, dbg autodialogue guided service:training row:NAME, a lesson a
+conversation) is outside the ladder and played: its evidence is, for each lesson, the guided run's trained OK line for
+the stage's skill, the row's price paid, the skill raised by one from where the lesson before left it, the price the
+original's (spec 'rate' times the base skill), the conversation ended, and the purse and the clock read before and
+after it: the gold down by the price, the hours on by the stage's count; a pass names it ("paid training played:
 ..."). A use stage (a potion drunk, an ingredient eaten or a
 thing put on with the inventory window's own keys, DBG-WINDOW-KEYS-75: dbg inventory use and dbg inventory equip open
 the window with its key and press its use key, the window's own action doing the rest) is outside the ladder too, and
@@ -173,6 +187,10 @@ ROOMS = {
     'abernanit': 'Abernanit',
     'eightplates': 'Balmora, Eight Plates',
     'halfway': 'Pelagiad, Halfway Tavern',
+    'abassel': "Aidanat Camp, Abassel's Yurt",
+    'velothi outpost': 'Ald Velothi, Outpost',
+    'muriel': "Sadrith Mora, Dirty Muriel's Cornerclub",
+    'telnagahall': 'Sadrith Mora, Tel Naga Great Hall',
     'telfyr': 'Tower of Tel Fyr, Hall of Fyr',
     'onyx': 'Tower of Tel Fyr, Onyx Hall',
     'corprusarium': 'Corprusarium',
@@ -316,6 +334,21 @@ _PRESET_START = {'id': 'start', 'kind': 'start', 'needs': 'the ship, the docks a
                             'the package bk_a1_1_caiuspackage carried')),
                  'master': 'A1_1_FindSpymaster 1 (the orders and the package from Sellus Gravius), '
                            'bk_a1_1_caiuspackage carried'}
+# QUEST-VERDICT-CAST-EFFECT-UNREAD-76: what a cast stage's item lands on the player, read after its use (spec 'active',
+# QuestLadder.cast_effects): (effect number, least and most magnitude, seconds, its name), from the master's records.
+# ENCH shadow_shield_en (Cast When Used): Invisibility 20 s on self (no magnitude: the engine lands 1, aw_mwhost.c) and
+# Restore Fatigue 5 for 20 s on self
+SHIELD_ACTIVE = ((39, 1, 1, 20, 'Invisibility'), (77, 5, 5, 20, 'Restore Fatigue'))
+# BOOK sc_summongoldensaint (cast once): Summon Golden Saint for 60 s on self (no magnitude); the creature is the game
+# setting sMagicGoldenSaintID's, golden saint_summon (tools/chim/actors.py, maps/chim-summons.txt)
+SAINT_ACTIVE = ((113, 1, 1, 60, 'Summon Golden Saint'),)
+# OURS, NOT THE ORIGINAL'S: the farthest a summoned creature is read from the player after the cast, in the original's
+# units (getdistance). The engine places it 120 game units in front of the player (aw_mwhost.c SUMMON_DISTANCE, the
+# original's safePlaceObject 120), then it follows; 512 leaves it that walk's room while the weapon is taken up again
+SUMMON_NEAR = 512
+# BOOK sc_warriorsblessing (cast once): Restore Health and Restore Fatigue 20 to 80 for 2 s, Fortify Attack 10 to 30 for
+# 60 s, all on self; the lasting one is read (the two restores' 2 s may run out before the read)
+BLESSING_ACTIVE = ((117, 10, 30, 60, 'Fortify Attack'),)
 # THE QUESTS: per macro, its stages in order. A talk stage's steps are the autodialogue steps with the topic the
 # window must report for each; effects are Event lines its answers' scripts print; journal the index they set.
 QUESTS = {
@@ -333,6 +366,15 @@ QUESTS = {
                         'the package bk_a1_1_caiuspackage carried')),
              'master': 'the waypoint save seyda_released of quests/main/opening_restart_to_seyda: A1_1_FindSpymaster 1 '
                        '(the orders and the package from Sellus Gravius), bk_a1_1_caiuspackage carried'},
+            # DBG-FIGHT-FISTS-WEAPON-CARRIED-76 (since v0.0.76): the census office's dagger put on with the inventory
+            # window's own keys before the road (quests/main/seg_arm_dagger): the game leaves it carried, not worn, and
+            # on v0.0.76-dev3 a Rat (reference 374310) on leg 6 (map vf0930, cell -1,-6, local -402 2727 102) was
+            # fought bare-handed, 0 health dealt in 300 s; the chains of segments below take it with the opening's
+            # stages
+            {'id': 'armdagger', 'kind': 'use', 'how': 'equip', 'item': 'chargen dagger',
+             'master': 'WEAP "chargen dagger" (reference 119577, the census office\'s back room, taken in rung 0\'s '
+                       'stage dagger), script CharGenDagger: its box asks the player to equip it and nothing puts it '
+                       'on; put on with the inventory window\'s own keys and readied'},
             # every leg walked, none teleported (walk_from 1): the signposts by the run key over the open world's map
             # borders, the door and Caius by the walk (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the same road as
             # tests/macros/routes/walk_seyda_to_balmora)
@@ -932,7 +974,7 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
                    'Rare Books", Journal A1_7HuleeyaInformant 18, ModFight 40 and StartCombat Player on Favel Gobor, '
                    'Urven Davor and Ethys Savil, Goodbye); at 15 (the thugs talked round) INFO 11390266152058014181, '
                    'no attack'},
-        {'id': 'thugs', 'kind': 'fight', 'foes': _THUGS,
+        {'id': 'thugs', 'kind': 'fight', 'foes': _THUGS, 'by_player': True,
          # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): their gear searched on their bodies, for the sale in
          # Balmora on rung 15 (gearsale of quests/main/from_urshilaku_orders_to_bonebiter_orders)
          'lines': ((r'^dbg npcloot: OK: .*\(reference 217852\) looted ', 'Urven Davor\'s body searched (dbg npcloot)'),
@@ -1337,7 +1379,7 @@ QUESTS['quests/main/from_bonebiter_orders_to_bonebiter'] = {
                    '(trade services: potions), her record p_restore_health_c x-3 and p_restore_health_s x-1 (values 15 and '
                    '35); the silver war axe the wraith does not resist is carried and equipped from rung 7\'s kit'},
         {'id': 'juno', 'kind': 'road', 'legs': 7, 'walk_from': 1},
-        {'id': 'wraith', 'kind': 'fight', 'foes': _WRAITH,
+        {'id': 'wraith', 'kind': 'fight', 'foes': _WRAITH, 'by_player': True,
          'lines': ((r'^dbg npcloot: OK: .*\(reference 372238\) looted ', 'its body searched (dbg npcloot)'),
                    (r'^Event: Item added \(id: bonebiter_bow_unique, count 1\b', 'the Bonebiter Bow taken')),
          'what': 'the wraith of Sul-Senipul, which carries the bow and attacks on sight',
@@ -2176,7 +2218,7 @@ QUESTS['quests/main/from_milo_freed_to_holamayan'] = {
                    '"Not Yet" 2), then Choice 1 with A2_4_MiloGone 20 or more: INFO 2819428756258831443 (Journal '
                    'A2_4_Milo_hola_go 1); her Service Refusal INFO 12930289901453217560 holds while that index is under 1'},
         {'id': 'boat', 'kind': 'travel', 'speaker': 'blatta hateria',
-         'row': 'Azura\'s Coast Region', 'map': 'vf2419', 'hours': 9,
+         'row': 'Azura\'s Coast Region', 'map': 'vf2419', 'hours': 9, 'gold': True,
          'master': 'NPC Blatta Hateria (reference 294907, cell 2,-13), AI travel record DODT 160255 -36135 168: the dock '
                    'of Holamayan\'s island, cell 19,-5 of Azura\'s Coast Region; the image\'s travel table: map vf2419, '
                    '38 gold before the barter, 9 hours'},
@@ -2267,7 +2309,7 @@ QUESTS['quests/main/from_prophecies_to_ebonheart_back'] = {
                    'to Vivec"); DIAL "return to Vivec", A2_4_MiloGone 20 or more: INFO 4809240791970322821 (Choice "Yes" '
                    '1 "Not Yet" 2), then Choice 1: INFO 2799136892859529576 (no journal index)'},
         {'id': 'boat', 'kind': 'travel', 'speaker': 'vevrana aryon', 'row': 'Ebonheart', 'map': 'vivec_city',
-         'hours': 9,
+         'hours': 9, 'gold': True,
          'master': 'NPC vevrana aryon (reference 295992, cell 19,-5), AI travel record DODT 20426 -101409 163: Ebonheart, '
                    'cell 2,-13 of the Ascadian Isles Region; the image\'s travel table: map vivec_city, 38 gold before '
                    'the barter, 9 hours'},
@@ -2300,14 +2342,14 @@ QUESTS['quests/main/from_ebonheart_back_to_prophecies_told'] = {
         {'id': 'canton', 'kind': 'road', 'legs': 3, 'walk_from': 1},
         {'id': 'plaza', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'guide', 'kind': 'travel', 'speaker': 'flacassia fauseius', 'from_map': MAPS['vivec mages'],
-         'row': 'Ald-ruhn, Guild of Mages', 'map': MAPS['aldruhn mages'], 'hours': 0,
+         'row': 'Ald-ruhn, Guild of Mages', 'map': MAPS['aldruhn mages'], 'hours': 0, 'gold': True,
          'master': 'NPC flacassia fauseius (reference 214969, Vivec, Guild of Mages), class Guild Guide, AI travel '
                    'record DODT 2597 -509 -264 in Ald-ruhn, Guild of Mages; Greeting 7: INFO 785113791011226478 (no '
                    'topic, no result); the image\'s travel table: map ride87a1e2dc, 10 gold before the barter, 0 hours'},
         {'id': 'guildexit', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'port', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'strider', 'kind': 'travel', 'speaker': 'navam veran', 'from_map': 'vf0801', 'row': 'Khuul',
-         'map': 'vf0267', 'hours': 5,
+         'map': 'vf0267', 'hours': 5, 'gold': True,
          'master': 'NPC navam veran (reference 8161, cell -3,6), class Caravaner, AI travel record DODT -65873 135522 '
                    '1102: Khuul, cell -9,16; Greeting 9: INFO 556564682548813776 (no result); the image\'s travel '
                    'table: map vf0267, 23 gold before the barter, 5 hours'},
@@ -2404,7 +2446,7 @@ QUESTS['quests/main/from_kogoruhn_orders_to_kogoruhn_cup'] = {
                    '(trade services: potions), her record p_restore_health_s x-1 (restocking: never used up, one on the '
                    'page at a time; value 35); ten for Dagoth Ulen in the next rung, an ascended sleeper of level 20'},
         {'id': 'kogoruhn', 'kind': 'road', 'legs': 10, 'walk_from': 1},
-        {'id': 'girer', 'kind': 'fight', 'foes': _GIRER,
+        {'id': 'girer', 'kind': 'fight', 'foes': _GIRER, 'by_player': True,
          'what': 'Dagoth Girer, the ash ghoul beside the corprus weepings in the Dome of Pollock\'s Eve, who attacks on '
                  'sight, walked to and fought in this stage',
          'master': 'CREA dagoth girer (an ash ghoul, level 16, Fight 90; its inventory: amulet of 6th house 1), placed '
@@ -2450,7 +2492,7 @@ QUESTS['quests/main/from_kogoruhn_cup_to_kogoruhn_key'] = {
                    'A2_6_Incarnate 10, the cup, the weepings and the Restore Health potions bought there carried'},
         {'id': 'ruins', 'kind': 'road', 'legs': 2, 'walk_from': 1},
         {'id': 'halls', 'kind': 'road', 'legs': 2, 'walk_from': 1},
-        {'id': 'ulen', 'kind': 'fight', 'foes': _ULEN,
+        {'id': 'ulen', 'kind': 'fight', 'foes': _ULEN, 'by_player': True,
          'lines': ((r'^dbg npcloot: OK: .*\(reference 382401\) looted ', 'his body searched (dbg npcloot)'),
                    (r'^Event: Item added \(id: key_kogoruhn_sewer, count 1\b', 'the Lower Kogoruhn Key taken')),
          'what': 'Dagoth Ulen, the ascended sleeper in the Vault of Aerode who carries the Lower Kogoruhn Key and '
@@ -2489,7 +2531,7 @@ QUESTS['quests/main/from_kogoruhn_key_to_shadow_shield'] = {
          'master': 'the waypoint save kogoruhn_key of quests/main/from_kogoruhn_cup_to_kogoruhn_key: '
                    'A2_6_Incarnate 10, the cup, the weepings and the Lower Kogoruhn Key carried'},
         {'id': 'down', 'kind': 'road', 'legs': 7, 'walk_from': 1},
-        {'id': 'elam', 'kind': 'fight', 'foes': _ELAM,
+        {'id': 'elam', 'kind': 'fight', 'foes': _ELAM, 'by_player': True,
          'what': 'Dagoth Elam, the ash ghoul in the Bleeding Heart beside the Tomb of Dagoth Morin, who attacks on '
                  'sight, walked to fighting back and fought in this stage',
          'master': 'CREA dagoth elam (an ash ghoul, level 16, health 240, Fight 90; its inventory: amulet of 6th house '
@@ -3356,13 +3398,13 @@ QUESTS['quests/main/from_potion_bought_to_ald_daedroth_safe'] = {
                    'disposition term of their 40 toward the player)'},
         {'id': 'outer', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'innercast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield', 'map': MAPS['inner shrine'],
-         'rearm': 'silver war axe',
+         'rearm': 'silver war axe', 'active': SHIELD_ACTIVE,
          'master': 'the Inner Shrine\'s arrival (local 1110 628 12): Eigma 625 units off (Fight 90, reach 2200), the golden '
                    'saint 298973 1874 (Fight 90, reach 2000); ENCH shadow_shield_en, cost 26 at Enchant 5 '
                    '(aw_cast_rules.c AW_CastItemCost)'},
         {'id': 'inner', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'antecast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield', 'map': MAPS['antechamber'],
-         'rearm': 'silver war axe',
+         'rearm': 'silver war axe', 'active': SHIELD_ACTIVE,
          'master': 'the Antechamber\'s arrival (local 8 0 24): the golden saint 299040 759 units off, Je Tee 1633, Kar '
                    'Alber 1640, Kardryn 1824, Brelda Quintella 2192 (all Fight 90)'},
         {'id': 'hlireni', 'kind': 'talk', 'speaker': 'hlireni indavel', 'map': MAPS['antechamber'], 'approach': True,
@@ -3375,12 +3417,12 @@ QUESTS['quests/main/from_potion_bought_to_ald_daedroth_safe'] = {
                    '(Journal B2_AhemmusaSafe 20, SetFight 10, startScript fightStopWitches); below 90 and Speechcraft '
                    'under 50: INFO 27337209731899230408 (no journal)'},
         {'id': 'anteoutcast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield',
-         'map': MAPS['antechamber'], 'rearm': 'silver war axe',
+         'map': MAPS['antechamber'], 'rearm': 'silver war axe', 'active': SHIELD_ACTIVE,
          'master': 'after the talk: the golden saint 299040 1880 units from Hlireni Indavel (reach 2000); the witches '
                    'calmed by fightStopWitches'},
         {'id': 'anteout', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'innerbackcast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield',
-         'map': MAPS['inner shrine'], 'rearm': 'silver war axe',
+         'map': MAPS['inner shrine'], 'rearm': 'silver war axe', 'active': SHIELD_ACTIVE,
          'master': 'the Inner Shrine from the Antechamber (local 1112 1392 16): the golden saint 298973 1185 units off'},
         {'id': 'innerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'outerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
@@ -3449,7 +3491,7 @@ QUESTS['quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine'] = {
         {'id': 'north', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'follower': dict(SINNAMMU_FOLLOWER, water=(1, 2))},
         {'id': 'outer', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'follower': SINNAMMU_FOLLOWER},
         {'id': 'innercast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield', 'map': MAPS['inner shrine'],
-         'rearm': 'silver war axe',
+         'rearm': 'silver war axe', 'active': SHIELD_ACTIVE,
          'master': 'the Inner Shrine\'s arrival (local 1110 628 12): the golden saint 298973 1874 units off (Fight 90, '
                    'reach 2000); Eigma calmed by fightStopWitches'},
         {'id': 'statue', 'kind': 'escorted', 'map': MAPS['inner shrine'], 'follower': SINNAMMU_FOLLOWER,
@@ -3467,7 +3509,7 @@ QUESTS['quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine'] = {
                    '212441521742418353 (Journal B2_AhemmusaSafe 50, AiWander, AddItem "Madstone" 1, ModReputation 1, '
                    'ModDisposition 10, StartScript MoveSinnammu)'},
         {'id': 'innerbackcast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield',
-         'map': MAPS['inner shrine'], 'rearm': 'silver war axe',
+         'map': MAPS['inner shrine'], 'rearm': 'silver war axe', 'active': SHIELD_ACTIVE,
          'master': 'after the naming, by the statue: the golden saint 298973 about 850 units off (reach 2000)'},
         {'id': 'innerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'outerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
@@ -3648,7 +3690,12 @@ QUESTS['quests/main/from_zainab_task_to_zainab_bride_asked'] = {
          'master': 'the named save file zainab_task of quests/main/from_ahemmusa_nerevarine_to_zainab_task: '
                    'B3_ZainabBride 5, the bride\'s clothes carried, in Kaushad\'s yurt'},
         {'id': 'tomb', 'kind': 'road', 'legs': 6, 'walk_from': 1},
-        {'id': 'calvario', 'kind': 'fight', 'foes': _CALVARIO,
+        {'id': 'calvario', 'kind': 'fight', 'foes': _CALVARIO, 'by_player': True,
+         # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: his OnDeath read on his body (the console's GetItemCount on him reads
+         # his record's things, dead or alive: aw_mwhost.c host_item, AW_ActorItemCount): his record carries no dust
+         'lines': ((r'^getitemcount ingred_vampire_dust_01 -> 1$', 'his script Vampire_Berne\'s OnDeath read on his '
+                                                                   'body: AddItem "ingred_vampire_dust_01" 1, one '
+                                                                   'Vampire Dust there (calvario->GetItemCount)'),),
          'what': 'the vampire Calvario in Nerano Ancestral Tomb, past its third hinged door, who attacks on sight, '
                  'walked to fighting back and fought in this stage',
          'master': 'NPC calvario (reference 408181, Nerano Ancestral Tomb, -1216 1196 -682), an Imperial Acrobat of Clan '
@@ -3990,8 +4037,9 @@ def war_lover_taunt(sid, who, ref, room, title):
 
 
 def war_lover_fight(sid, who, ref, loot, what, master):
-    """The fight stage of a war leader (rung 58): LOOT the lines of his body searched."""
-    return {'id': sid, 'kind': 'fight', 'foes': {ref: who}, 'what': what, 'master': master,
+    """The fight stage of a war leader (rung 58): LOOT the lines of his body searched; killed by the player's own blow,
+    shot or spell (QUEST-VERDICT-FIGHT-KILLER-UNREAD-76)."""
+    return {'id': sid, 'kind': 'fight', 'foes': {ref: who}, 'what': what, 'master': master, 'by_player': True,
             'lines': ((r'^dbg npcloot: OK: .*\(reference %d\) looted ' % ref, '%s\'s body searched (dbg npcloot)' % who),)
             + tuple((r'^Event: Item added \(id: %s, count \d+\b' % re.escape(i), '%s taken' % i) for i in loot)}
 
@@ -4049,21 +4097,27 @@ QUESTS['quests/main/from_erabenimsun_task_to_war_lovers_dead'] = {
          'master': 'DIAL "Nerevarine prophecies", speaker ulath-pal (reference 130778, Erabenimsun Camp, Ashkhan\'s Yurt), '
                    'B4_KillWarLovers 1 or more: INFO 21398285731128014568 (SetFight 100, SetDisposition 0), no journal '
                    'index; the Fight takes effect as the talk ends (aw_dialwin.c closed)'},
-        war_lover_fight('warlovers', 'ulath-pal', 130778, ('war_axe_airan_ammu', 'bonemold_cuirass', 'bonemold_shield',
-                                                           'bonemold_bracer_right', 'bonemold_bracer_left'),
-                        'Ashkhan Ulath-Pal, who attacks after his answer, fought in his yurt with Ahaz if he joins, his '
-                        'body searched',
-                        'NPC ulath-pal (reference 130778, Erabenimsun Camp, Ashkhan\'s Yurt), a Dark Elf Champion, level '
-                        '15, health 139, Fight 50, flee 0, Heavy Burden on touch and resistances; script WarLoverKill; '
-                        'his inventory: war_axe_airan_ammu, bonemold_cuirass, bonemold_shield, bonemold_boots, the '
-                        'bonemold bracers and clothes, no gold; AI follow ahaz'),
+        # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: Ahaz (AI follow ulath-pal) may join this fight; when he dies in it, the
+        # player's kill of him is read here (spec 'joins'), else in his own stage ahazfight
+        dict(war_lover_fight('warlovers', 'ulath-pal', 130778, ('war_axe_airan_ammu', 'bonemold_cuirass',
+                                                                'bonemold_shield', 'bonemold_bracer_right',
+                                                                'bonemold_bracer_left'),
+                             'Ashkhan Ulath-Pal, who attacks after his answer, fought in his yurt with Ahaz if he joins, '
+                             'his body searched',
+                             'NPC ulath-pal (reference 130778, Erabenimsun Camp, Ashkhan\'s Yurt), a Dark Elf Champion, '
+                             'level 15, health 139, Fight 50, flee 0, Heavy Burden on touch and resistances; script '
+                             'WarLoverKill; his inventory: war_axe_airan_ammu, bonemold_cuirass, bonemold_shield, '
+                             'bonemold_boots, the bonemold bracers and clothes, no gold; AI follow ahaz'),
+             joins={130780: 'ahaz'}),
         dict(war_lover_taunt('ahaz', 'ahaz', 130780, ERABENIMSUN_YURTS['ashkhan'], 'Erabenimsun Camp, Ashkhan\'s Yurt'),
              when=AHAZ_ALIVE),
-        {'id': 'ahazfight', 'kind': 'fight', 'foes': {130780: 'ahaz'}, 'when': AHAZ_ALIVE,
+        {'id': 'ahazfight', 'kind': 'fight', 'foes': {130780: 'ahaz'}, 'when': AHAZ_ALIVE, 'by_player': True,
          'what': 'the gulakhan Ahaz, alive after Ulath-Pal\'s fight, taunted and fought in the Ashkhan\'s yurt',
          'master': 'NPC ahaz (reference 130780, Erabenimsun Camp, Ashkhan\'s Yurt), a Dark Elf Champion, level 12, health '
-                   '119, Fight 50, flee 0, healing, shock shield and calming spells; script WarLoverKill; AI follow '
-                   'ulath-pal'},
+                   '119, Fight 50, flee 0, healing, shock shield and calming spells; script WarLoverKill (OnDeath: '
+                   'Journal B4_WarLoverKill 1, which Ranabi\'s death already set: the same index again dates no entry '
+                   'and prints no line, aw_mwhost.c host_journal_set, so his OnDeath leaves nothing to read; the kept '
+                   'stage reads the index at 1); AI follow ulath-pal'},
         {'id': 'armour', 'kind': 'use',
          'uses': (('equip', 'bonemold_cuirass', 1), ('equip', 'bonemold_bracer_left', 1),
                   ('equip', 'bonemold_bracer_right', 1)),
@@ -4562,11 +4616,15 @@ QUESTS['quests/main/from_telvanni_kit_to_gothren_dead'] = {
                    'story and ask to be confirmed as Hortator." 2); choice 2: INFO 266064420668311246 (Journal '
                    'B7_GothrenHort 30: he will reflect and confer; Goodbye)'},
         {'id': 'saintone', 'kind': 'cast', 'item': 'sc_summongoldensaint', 'name': 'Scroll of Summon Golden Saint',
-         'map': 'rifd12d81921', 'rearm': 'war_axe_airan_ammu',
+         'map': 'rifd12d81921', 'rearm': 'war_axe_airan_ammu', 'active': SAINT_ACTIVE,
+         'summon': {'id': 'golden saint_summon', 'effect': 113, 'arrives': True, 'within': SUMMON_NEAR},
          'master': 'BOOK sc_summongoldensaint (Scroll of Summon Golden Saint, value 520, cast once: Summon Golden Saint, '
                    'on self, 60 s), Mistress Dratha\'s of rung 60'},
+        # the second scroll renews the first one's effect (the item's own source: aw_cast.c item_cast,
+        # aw_effects.c AW_EffectsRecast; OpenMW addToSpells), so the same saint stays for a fresh 60 s
         {'id': 'sainttwo', 'kind': 'cast', 'item': 'sc_summongoldensaint', 'name': 'Scroll of Summon Golden Saint',
-         'map': 'rifd12d81921', 'rearm': 'war_axe_airan_ammu',
+         'map': 'rifd12d81921', 'rearm': 'war_axe_airan_ammu', 'active': SAINT_ACTIVE, 'renews': 113,
+         'summon': {'id': 'golden saint_summon', 'effect': 113, 'arrives': False, 'within': SUMMON_NEAR},
          'master': 'BOOK sc_summongoldensaint (Scroll of Summon Golden Saint, value 520, cast once: Summon Golden Saint, '
                    'on self, 60 s), Folms Mirel\'s of rung 62'},
         {'id': 'woad', 'kind': 'cast', 'item': 'woad', 'name': 'Woad', 'map': 'rifd12d81921', 'power': True,
@@ -5761,7 +5819,7 @@ QUESTS['quests/main/from_ghostfence_to_sunder'] = {
         {'id': 'citadelroad', 'kind': 'road', 'legs': VEMYNAL_ROAD_LEGS, 'walk_from': 1},
         # the Outer Fortress walked over its path grid to its door down to the Hall of Torque (258178)
         {'id': 'torqueroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
-        {'id': 'vemyn', 'kind': 'fight', 'foes': _VEMYN, 'journal': ('C0_Act_C', 15),
+        {'id': 'vemyn', 'kind': 'fight', 'foes': _VEMYN, 'journal': ('C0_Act_C', 15), 'by_player': True,
          'lines': ((r'^dbg npcloot: OK: .*\(reference %d\) looted ' % SUNDER_VEMYN, 'his body searched (dbg npcloot)'),
                    (r'^Event: Item added \(id: sunder, count 1\b', 'Sunder taken'),
                    (r'(?i)^Event: Item added \(id: amulet of 6th house, count 1\b', 'his Sixth House Amulet taken'),
@@ -6153,9 +6211,10 @@ QUESTS['quests/main/from_facility_to_dagoth_ur'] = {
          'journal': ('C3_DestroyDagoth', 5),
          'master': _UR_TALK_MASTER},
         {'id': 'blessing', 'kind': 'cast', 'item': 'sc_warriorsblessing', 'name': 'Scroll of Warrior\'s Blessing',
-         'map': MAPS['facility cavern'], 'rearm': 'sunder',
-         'master': 'BOOK sc_warriorsblessing (Scroll of Warrior\'s Blessing, value 152, cast once: Fortify Attack 10 to '
-                   '30 for 60 s, on self), Faras Thirano\'s of rung 79'},
+         'map': MAPS['facility cavern'], 'rearm': 'sunder', 'active': BLESSING_ACTIVE,
+         'master': 'BOOK sc_warriorsblessing (Scroll of Warrior\'s Blessing, value 152, cast once: Restore Health and '
+                   'Restore Fatigue 20 to 80 for 2 s, Fortify Attack 10 to 30 for 60 s, on self), Faras Thirano\'s of '
+                   'rung 79'},
         {'id': 'sujamma', 'kind': 'use', 'uses': (('use', 'potion_local_liquor_01', 2),),
          'master': 'ALCH potion_local_liquor_01 (Sujamma, value 30, Fortify Strength 50 for 60 s), Galore Salvi\'s two of '
                    'rung 79'},
@@ -6384,7 +6443,7 @@ QUESTS['quests/tribunal/from_blades_apprentice_to_db_attacked'] = {
                    'Census and Excise Office", once a sleep (GetPCSleep, sleepOnce): Random 100 at or under 20 less '
                    '10 x the attacks before (level band 1, below level 4): WakeUpPC, MessageBox, PlaceAtPC '
                    '"db_assassin1b" 1 128 1, set DBAttack to 1'},
-        {'id': 'assassin', 'kind': 'fight', 'placed': {TR_ASSASSIN: 'the Dark Brotherhood assassin'},
+        {'id': 'assassin', 'kind': 'fight', 'placed': {TR_ASSASSIN: 'the Dark Brotherhood assassin'}, 'by_player': True,
          'journal': ('TR_DBAttack', 10),
          'what': 'the assassin dbattackScript placed beside the sleeper, who attacks at once (db_assassinScript: '
                  'within 256 units SetFight 100 and StartCombat Player)',
@@ -6542,11 +6601,212 @@ QUESTS['quests/tribunal/from_mournhold_arrived_to_db_hideout'] = {
         _HASPHAT[-1]),
 }
 
+# Rung 4 of the Tribunal ladder (Tribunal.esm, TR_DBHunt 100 and 110) as a GYM-ASSISTED SIDE RUN (tools/macro_library.py
+# ASSISTED_KINDS; the coordinator's decision of 2026-12-23 on the maintainer's rule: the played ladder levels by real
+# means only, the gym measures, and a gym-levelled side run reaches the later rungs early to find their faults; it is
+# reported apart and never counted as played). From the waypoint save db_hideout: the character levelled in the stats
+# gym to the level-30 sheet of a Nord Barbarian (the original's autocalculation), then on foot over the Manor
+# District's grid to Moril Manor's North Building (door 10316), over its grid's first part to the hall's hinged door
+# (10779), opened with the use key, the straight walk through it to the grid's second part (no grid joins the two),
+# and on to Dandras Vules (level 55, health 402, Fight 90), fought until dandrasScript holds him at 50 health or less
+# and greets the player: the greeting sets his health to 0 and writes TR_DBHunt 100; his body emptied, the contract
+# (bk_dbcontract) among it writing 110 by dbcontractScript; kept over the waypoint save db_contract_gym. The played
+# rung 4 starts from the end of the played ladder's levelling block (its own entry).
+TR_NORTH = 'rie2b2d725e9'          # "Old Mournhold: Moril Manor, North Building" (room_map)
+DANDRAS = 4212354                  # Dandras Vules, Tribunal.esm reference 18050 (the game's: 4194304 plus its own)
+GYM_CONTRACT = 'quests/tribunal/gym_from_db_hideout_to_db_contract'
+# the gym's sheet (quests/tribunal/seg_gym_levels): the level and the skills it raises, each read at its value by its
+# last raise line; why level 30: the rung's report (a duel model on aw_combat_rules.c, not a game run)
+TR_GYM_SHEET = {'level': 30, 'skills': (('Axe', 88), ('Block', 78), ('Athletics', 78), ('Unarmored', 44))}
+QUESTS[GYM_CONTRACT] = {
+    'title': 'Tribunal\'s main quest from the waypoint save db_hideout as a gym-assisted side run: the character levelled '
+             'in the stats gym, then into Moril Manor\'s North Building, Dandras Vules fought to his deathbed greeting '
+             '(TR_DBHunt 100) and the contract taken from his body (110)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(TR_MANOR), 'the save\'s place, Old Mournhold\'s Manor District'),
+                   (r'^assert journal TR_DBHunt = 1$', 'the journal TR_DBHunt at 1'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "Level 1, level progress " timeout [0-9.]+$', 'the character at level 1')),
+         'master': 'the waypoint save db_hideout of quests/tribunal/from_mournhold_arrived_to_db_hideout: TR_DBHunt 1, '
+                   'level 1'},
+        dict({'id': 'gym', 'kind': 'gym',
+              'what': 'the level-30 sheet of a Nord Barbarian by the original\'s autocalculation',
+              'needs': 'level 30, the duel model\'s lowest level winning nine fights in ten against Dandras Vules with '
+                       'the iron battle axe and no armour worn; the played ladder levels by real means'},
+             **TR_GYM_SHEET),
+        {'id': 'manorroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'dandras', 'kind': 'fight', 'foes': {DANDRAS: 'dandras vules'}, 'journal': ('TR_DBHunt', 100),
+         'lines': ((r'^Autodialogue: done: OK', 'his deathbed greeting closed by its Goodbye'),),
+         # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: no player's kill line by design: the player's blows take him to his
+         # deathbed (dandrasScript: GetHealth 50 or less), and his deathbed greeting's own result kills him
+         # ("dandras vules"->SetHealth 0, INFO 2736297202775214789), so the stage reads that greeting and its TR_DBHunt
+         # 100 instead
+         'by_design': 'his deathbed greeting\'s result kills him (INFO 2736297202775214789: "dandras vules"->SetHealth '
+                      '0), after the player\'s blows bring him to it (dandrasScript, GetHealth 50 or less)',
+         'master': 'NPC dandras vules (Tribunal.esm reference 18050, level 55, health 402, Fight 90), script '
+                   'dandrasScript: at GetHealth 50 or less (below 1: Resurrect, ModHealth 100) set deathbed to 1, and '
+                   'ForceGreeting while it is 1; Greeting 1, Local deathbed 1: INFO 2736297202775214789 ("dandras '
+                   'vules"->SetHealth 0, Journal TR_DBHunt 100, set deathbed to -1, Goodbye)'},
+        {'id': 'contract', 'kind': 'search', 'body': 'dandras vules', 'item': 'bk_dbcontract',
+         'journal': ('TR_DBHunt', 110),
+         'master': 'BOOK bk_dbcontract on the body of dandras vules (his NPC_ inventory), script dbcontractScript: '
+                   'once it is carried, Journal TR_DBHunt 110'},
+        {'id': 'dbckept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save db_contract_gym)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(TR_DBHunt\): stage 110 now', 'TR_DBHunt read back at 110'))},
+        _HASPHAT[-1]),
+}
+
+# the measuring spars of the levelling target (STORYLINE-SMOKE-STACK-73, v0.0.76, the coordinator's decision: the
+# gym is for measuring only): one entry a foe of the duel model's table, each from the save db_hideout with the
+# character's own weapon and the Dark Brotherhood armour worn, the sheet of the model's line set in the stats gym, ten
+# rounds at the ring (quests/tribunal/seg_spar: the bounty read before and after). A spar is never a fight of the
+# ladder (its partner's script is off; a round ends at a third of the health): no verdict, no stage, no row's rung.
+# The entry, the record id, the sheet's level, the weapon.
+TR_SPARS = (('quests/tribunal/spar_dandras', 'dandras vules', 25, 'iron battle axe'),
+            ('quests/tribunal/spar_warchief', 'goblin_warchief1', 35, 'silver war axe'),
+            ('quests/tribunal/spar_armion', 'armion', 30, 'iron battle axe'),
+            ('quests/tribunal/spar_yarnar', 'yarnar', 30, 'iron battle axe'))
+# the weapon of the goblins row (TR_KillGoblins): the warchiefs resist normal weapons, so iron and steel never hit
+# them. The played ladder's character already carries one that does: the silver war axe it bought in Pelagiad in the
+# base ladder's played rung 5 (quests/main/tomb_walk_to_llevule_skull, stage axebuy). Put on with the inventory
+# window's own keys by quests/tribunal/seg_tr_gear before the warchiefs' fight.
+TR_GOBLIN_WEAPON = {'item': 'silver war axe', 'bought': ('quests/main/tomb_walk_to_llevule_skull', 'axebuy'),
+                    'equip': 'quests/tribunal/seg_tr_gear',
+                    'master': 'WEAP silver war axe (Morrowind.esm: one-handed axe, value 120, chop 1-20, ignores '
+                              'normal weapon resistance; Bloodmoon.esm: silver as well), from the chest '
+                              'com_chest_02_v_trader03 of Mebestian Ence (Morrowind.esm reference 368276, "Pelagiad, '
+                              'Mebestien Ence: Trader"); the dwarven battle axe the model wins with at level 30 lies '
+                              'free only past the goblins (Bamz-Amschend, King\'s Walk, Tribunal.esm reference 23467) '
+                              'or off the way (Zebabi, Odrosal), and the one merchant with a dwarven war axe '
+                              '(Thanelen Velas, Balmora, Council Club, Morrowind.esm reference 366330, value 450) '
+                              'gives the same line, level 35'}
+
+# THE PLAYED LEVELLING BLOCK (STORYLINE-SMOKE-STACK-73, v0.0.76, the coordinator's decision on rung 4: the played
+# ladder levels by real means only: real fights, paid training with gold earned in play, the jump loop; never the gym).
+# It stands between rung 3 (the save db_hideout, level 1) and the played rung 4, whose target is the spars' and the
+# duel model's line (TR_SPARS). Its first rung: Acrobatics by the player's own jumps at the Manor District's arrival
+# (sleeping is legal there: the CELL's flags 0x3), the district's levelled assassins fought as they come, each level-up
+# rested on the spot and its box played: levels 2 to 9, the waypoint save hideout_jumps. The rungs after it (paid
+# training, the fights by the Khuul boat) start from that save.
+TR_JUMPS = 'quests/tribunal/from_db_hideout_to_hideout_jumps'
+_TR_JUMPS = ('Acrobatics trained by the player\'s own jump key held in place at the Manor District\'s arrival, its '
+             'attackers fought as they come, until dbg levelup reads the level-up to level %d due')
+_TR_LEVELS = ('two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
+QUESTS[TR_JUMPS] = {
+    'title': 'Tribunal\'s played levelling block from the waypoint save db_hideout: levels 2 to 9 by the player\'s own '
+             'jumps at the Manor District\'s arrival, its attackers fought, each level-up rested there',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(TR_MANOR), 'the save\'s place, Old Mournhold\'s Manor District'),
+                   (r'^assert journal TR_DBHunt = 1$', 'the journal TR_DBHunt at 1'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "Level 1, level progress " timeout [0-9.]+$', 'the character at level 1')),
+         'master': 'the waypoint save db_hideout of quests/tribunal/from_mournhold_arrived_to_db_hideout: TR_DBHunt 1, '
+                   'level 1'},
+        *[stage for level, word in enumerate(_TR_LEVELS, 2) for stage in (
+            {'id': 'jump' + word, 'kind': 'train', 'skill': 'Acrobatics', 'what': _TR_JUMPS % level},
+            {'id': 'box' + word, 'kind': 'levelup', 'level': level, 'lines': _levelup(level)})],
+        {'id': 'jumpskept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save hideout_jumps)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'^Level 9, level progress ', 'level 9 read back'))},
+        _HASPHAT[-1]),
+}
+
+# The played levelling block's second rung (STORYLINE-SMOKE-STACK-73, v0.0.76, the coordinator's order: the district
+# assassins' Dark Brotherhood gear sold to a trader for real, the gold read before and after): the gold its paid
+# training needs, earned in play. From the save hideout_jumps: three of the Manor District's assassins (the leveled
+# list db_assassins, Fight 100) fought and their bodies emptied, on foot by the Bazaar Sewers, the Great Bazaar and
+# Plaza Brindisi Dorom to Godsreach's Craftsmen's Hall, where their armour is sold to the smith Bols Indalen (8000
+# gold), the purse read before and after; kept over the waypoint save db_gear_sold.
+TR_GEAR_SOLD = 'quests/tribunal/from_hideout_jumps_to_db_gear_sold'
+TR_CRAFTSMEN = 'rie222d11124'      # "Mournhold, Craftsmen's Hall" (room_map)
+# the three assassins of the stage bodies by the game's references (4194304 plus the master's 24561, 24562, 24792)
+TR_DB_BODIES = {4218865: 'db_assassins placement 24561, the terrace by the grid\'s point 27',
+                4218866: 'db_assassins placement 24562, beside it',
+                4219096: 'db_assassins placement 24792, below, by the grid\'s point 7'}
+# the eight pieces every entry of db_assassins wears (Tribunal.esm NPC_ db_assassin1c to db_assassin4a), three of each,
+# the cheapest first as the stage sells them (each accepted trade raises his disposition by one for the next)
+TR_DB_GEAR = ('darkbrotherhood greaves', 'darkbrotherhood helm', 'darkbrotherhood gauntlet_l',
+              'darkbrotherhood gauntlet_r', 'darkbrotherhood boots', 'darkbrotherhood pauldron_l',
+              'darkbrotherhood pauldron_r', 'darkbrotherhood cuirass')
+QUESTS[TR_GEAR_SOLD] = {
+    'title': 'Tribunal\'s played levelling block from the waypoint save hideout_jumps: three of the Manor District\'s '
+             'Dark Brotherhood assassins fought and their bodies emptied, on foot to Godsreach\'s Craftsmen\'s Hall, '
+             'their armour sold to the smith Bols Indalen, the purse read before and after',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(TR_MANOR), 'the save\'s place, Old Mournhold\'s Manor District'),
+                   (r'^assert journal TR_DBHunt = 1$', 'the journal TR_DBHunt at 1'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "Level 9, level progress " timeout [0-9.]+$', 'the character at level 9')),
+         'master': 'the waypoint save hideout_jumps of %s: TR_DBHunt 1, level 9' % TR_JUMPS},
+        {'id': 'bodies', 'kind': 'bodies', 'bodies': TR_DB_BODIES, 'take': tuple((i, 3) for i in TR_DB_GEAR),
+         'master': 'LEVC db_assassins (Tribunal.esm, Old Mournhold: Manor District, eleven placements; flags 1, its '
+                   'entries db_assassin1c at level 1, 1a at 5, 2a at 10, 3a at 20 and 4a at 30, each of Fight 100 and '
+                   'wearing the same eight pieces of the Dark Brotherhood\'s armour)'},
+        {'id': 'bazaarroad', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'gearsale', 'kind': 'sell', 'speaker': 'bols indalen', 'from_map': TR_CRAFTSMEN,
+         'wares': tuple((i, 3) for i in TR_DB_GEAR), 'purse': True,
+         'master': 'NPC bols indalen (Tribunal.esm reference 25691, Mournhold, Craftsmen\'s Hall; a Dark Elf of no '
+                   'faction, Mercantile 6, Personality 38, disposition 50, gold 8000; he buys weapons, armour and '
+                   'repair tools, and mends them)'},
+        {'id': 'gearkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save db_gear_sold)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(TR_DBHunt\): stage 1 now', 'TR_DBHunt read back at 1'),
+                   (r'^getitemcount gold_001 -> \d+$', 'the purse read back'))},
+        _HASPHAT[-1]),
+}
+
+# The played levelling block's third rung (STORYLINE-SMOKE-STACK-73, v0.0.76, the coordinator's order: a paid-training
+# rung on the route, the Training page's row picked by its name, AUTODIAL-NO-SERVICE-ROW-STEP-76): from the save
+# db_gear_sold, on foot from the Craftsmen's Hall by Godsreach to The Winged Guar, five lessons of Light Armor paid to
+# Bakh gro-Sham, the purse and the clock read around each; kept over the waypoint save light_armor_trained.
+TR_TRAINED = 'quests/tribunal/from_db_gear_sold_to_light_armor_trained'
+TR_WINGED_GUAR = 'ria425e8ab52'      # "Mournhold, The Winged Guar" (room_map)
+# the gold a lesson of Light Armor costs on Bakh gro-Sham's page, a point of the player's base skill: iTrainingMod 10
+# times the base through his barter offer (OpenMW trainingwindow.cpp, getBarterOffer) toward the preset character's
+# terms at full fatigue (Mercantile 5, Luck 40, Personality 30; his autocalculated Mercantile 71, Luck 40 and
+# Personality 100, his disposition 50 derived to 40): 1.5 times 10 (tests/test_quest_ladder_tribunal.py works it out)
+TR_TRAIN_RATE = 15
+QUESTS[TR_TRAINED] = {
+    'title': 'Tribunal\'s played levelling block from the waypoint save db_gear_sold: on foot from Godsreach\'s '
+             'Craftsmen\'s Hall to The Winged Guar, five lessons of Light Armor paid to Bakh gro-Sham, the purse and the '
+             'clock read around each',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(TR_CRAFTSMEN), 'the save\'s place, Godsreach\'s Craftsmen\'s Hall'),
+                   (r'^assert journal TR_DBHunt = 1$', 'the journal TR_DBHunt at 1'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "Level 9, level progress " timeout [0-9.]+$', 'the character at level 9')),
+         'master': 'the waypoint save db_gear_sold of %s: TR_DBHunt 1, level 9, the armour\'s gold' % TR_GEAR_SOLD},
+        {'id': 'guarroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'lessons', 'kind': 'paidtrain', 'speaker': 'bakh gro-sham', 'from_map': TR_WINGED_GUAR,
+         'skill': 'Light Armor', 'lessons': 5, 'hours': 2, 'rate': TR_TRAIN_RATE,
+         'master': 'NPC bakh gro-sham (Tribunal.esm reference 18048, Mournhold, The Winged Guar; an Orc "agent" of no '
+                   'faction, autocalculated at level 35: Sneak, Acrobatics and Light Armor 86, the three his Training '
+                   'page offers, Mercantile 71, Personality 100, disposition 50; AIDT Training only); GMST '
+                   'iTrainingMod 10'},
+        {'id': 'trainkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save light_armor_trained)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(TR_DBHunt\): stage 1 now', 'TR_DBHunt read back at 1'),
+                   (r'^getitemcount gold_001 -> \d+$', 'the purse read back'),
+                   (r'^Level 9, level progress ', 'the level\'s progress read back'))},
+        _HASPHAT[-1]),
+}
+
 # THE TRIBUNAL CHART (STORYLINE-SMOKE-STACK-73):the Tribunal main quest's journals with every index the master
 # writes (read from Tribunal.esm's DIAL and INFO records on v0.0.76-dev2's base 78d7c9a4e, the indexes of each journal
 # topic, F the finished ones), in the reference's order, and the rungs that play them. The reference by page title and
 # its time only (its revision was not read). The setters of each index (the INFO with its speaker and conditions, the
-# script, the item, the death) are in the stage table of STORYLINE-SMOKE-STACK-73's report. Same form as CHART.
+# script, the item, the death) are in the stage table of STORYLINE-SMOKE-STACK-73's report. Same form as CHART, and a
+# row's 'side' names the gym-assisted side runs over it (tools/macro_library.py ASSISTED_KINDS), which are never its
+# rungs: the played ladder's entries alone play a row.
 TRIBUNAL_REFERENCE = ('Tribunal:Main Quest', '2021-08-27 03:26')
 TRIBUNAL_CHART = (
     {'id': 'dbattack', 'title': 'Dark Brotherhood Attacks', 'order': '1 of 11',
@@ -6559,11 +6819,18 @@ TRIBUNAL_CHART = (
                'a Royal Guard or a guard in Mournhold on the Dark Brotherhood; no record writes 40'},
     {'id': 'dbhunt', 'title': 'Hunt the Dark Brotherhood', 'order': '2 of 11',
      'journals': (('TR_DBHunt', (1, 100, 110)),), 'rungs': ('quests/tribunal/from_mournhold_arrived_to_db_hideout',),
+     # the gym-assisted side runs over the row (GYM_CONTRACT): reported apart, never the rungs that play it
+     'side': (GYM_CONTRACT,),
+     # the played levelling block before its next rung (TR_JUMPS, TR_GEAR_SOLD, TR_TRAINED): played, it writes no
+     # index of the row
+     'levelling': (TR_JUMPS, TR_GEAR_SOLD, TR_TRAINED),
      'master': 'Tribunal.esm: 1 the hideout\'s script (dbHideoutScript), 100 Dandras Vules\'s deathbed greeting '
                '(Greeting 1, his Local deathbed 1: dandrasScript holds him at 50 health or less), 110 the contract '
                '(dbcontractScript, bk_dbcontract carried)'},
     {'id': 'goblins', 'title': 'The Goblin Army', 'order': '3 of 11',
      'journals': (('TR_KillGoblins', (10, 20, 30, 40, 50, 57, 58, 100)),), 'rungs': (),
+     # the weapon its warchiefs need, carried since the base ladder (TR_GOBLIN_WEAPON)
+     'weapon': TR_GOBLIN_WEAPON,
      'master': 'Tribunal.esm: 50 the goblin chief\'s scripts, 57 armionScript, 58 yarnarScript'},
     {'id': 'shrine', 'title': 'The Shrine of the Dead', 'order': '4 of 11',
      'journals': (('TR_ShrineDead', (10, 20, 30, 40, 50, 60, 70, 100, 110, 115, 116, 200)),), 'rungs': (),
@@ -6634,6 +6901,209 @@ QUESTS['quests/guilds/dandsa_out_of_abernanit'] = {
          'lines': ((r'^Saved Quicksave ', 'the quicksave written'),
                    (r'^Game restored: ', 'the quicksave loaded'),
                    (r'(?i)\(IL_Damsel\): stage 70 now, active;', 'IL_Damsel read back active at 70'))},
+        _HASPHAT[-1]),
+}
+
+# IL_RescuePilgrim (Morrowind.esm, the Imperial Legion's Rescue Madura Seran, escort rows info:478057122101314892:1 and
+# info:91475302620620366:1): from the save zainsubani out of the Ald Skar Inn to Ald-ruhn's silt strider, its ride to
+# Gnisis, on foot north to Aidanat Camp (cell -11,14, the open world's map vf0146), Madura Seran asked in Abassel's yurt,
+# her three captors fought (her answer sets them on the player), and walked with her to Ald Velothi (cell -11,15, the
+# map vf0147), where her script sets 70 in the outpost and greets the player.
+MADURA_FOLLOWER = {'id': 'madura seran', 'ref': 276697, 'dies': ()}
+QUESTS['quests/guilds/pilgrim_to_ald_velothi'] = {
+    'title': 'the Imperial Legion\'s Rescue Madura Seran from the waypoint save zainsubani: Ald-ruhn\'s silt strider to '
+             'Gnisis, on foot north to Aidanat Camp, Madura Seran asked to travel together (IL_RescuePilgrim 50) in '
+             'Abassel\'s yurt, her captors fought, and walked with her to Ald Velothi, her script setting '
+             'IL_RescuePilgrim 70 in the outpost',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['ald skar']), 'the save\'s place, the Ald Skar Inn'),
+                   (r'^assert journal A1_11_ZainsubaniInformant = 50$', 'the journal A1_11_ZainsubaniInformant at 50'),
+                   (r'^assert journal IL_RescuePilgrim = 0$', 'IL_RescuePilgrim not begun'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save zainsubani of quests/main/from_caius_report_to_zainsubani: '
+                   'A1_11_ZainsubaniInformant 50, bk_A1_11_ZainsubaniNotes carried, level 3; IL_RescuePilgrim not '
+                   'begun (Madura Seran\'s own answers carry no journal condition below 40)'},
+        {'id': 'portway', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'stridergnisis', 'kind': 'travel', 'speaker': 'navam veran', 'from_map': 'vf0801', 'row': 'Gnisis',
+         'map': 'vf0133', 'hours': 4, 'gold': True,
+         'master': 'NPC navam veran (reference 8161, cell -3,6), class Caravaner, travel record DODT -86782.4 '
+                   '89454.4 1124.3: Gnisis, cell -11,10, on the open world\'s map vf0133 (the first of that cell\'s four '
+                   'rows in the v0.0.76-dev2 image\'s world directory); 19 gold before the barter, 4 hours'},
+        {'id': 'yurtroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'madura', 'kind': 'talk', 'speaker': 'madura seran', 'map': MAPS['abassel'], 'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         'effects': (),
+         'journal': ('IL_RescuePilgrim', 50),
+         'master': 'DIAL "travel together", speaker madura seran (reference 276697, in Aidanat Camp, Abassel\'s Yurt; '
+                   'her greeting INFO 2902315991963727127, no condition, names the topic): INFO 18759323652624525743 '
+                   '(no condition: the Choice); Choice 1 with the journal below 40: INFO 478057122101314892 (Journal '
+                   'IL_RescuePilgrim 50, AiFollowCell Player "Ald Velothi, Outpost" 0 775 -539 -99 0, SetFight 100 and '
+                   'StartCombat Player on abassel asserbassalit, rawia ashirbibi and kund assarnibani; no Goodbye); '
+                   'Choice 2: INFO 31048145453256523695 (AiWander, she stays)'},
+        {'id': 'abassel', 'kind': 'fight', 'foes': {276698: 'abassel asserbassalit'}, 'by_player': True,
+         'what': 'the captor in the yurt her answer sets on the player (the fight path: her answer starts the fight)',
+         'master': 'INFO 478057122101314892: "abassel asserbassalit"->SetFight 100, then StartCombat Player; NPC '
+                   'abassel asserbassalit (reference 276698, in Aidanat Camp, Abassel\'s Yurt)'},
+        {'id': 'yurtout', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'follower': MADURA_FOLLOWER},
+        {'id': 'captors', 'kind': 'fight', 'foes': {268210: 'rawia ashirbibi', 268211: 'kund assarnibani'},
+         'by_player': True,
+         'what': 'the two captors outside the yurt her answer sets on the player',
+         'master': 'INFO 478057122101314892: "rawia ashirbibi"->SetFight 100 and "kund assarnibani"->SetFight 100, '
+                   'then StartCombat Player on each; NPC rawia ashirbibi (reference 268210) and kund assarnibani '
+                   '(reference 268211), both in cell -11,14 by the yurt'},
+        {'id': 'escort', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'follower': MADURA_FOLLOWER},
+        {'id': 'outpost', 'kind': 'arrive', 'from_map': 'vf0147', 'map': MAPS['velothi outpost'],
+         'follower': 'madura seran', 'journal': ('IL_RescuePilgrim', 70),
+         'master': 'MaduraFollow: while her follow runs (GetCurrentAiPackage 3), with the player in "Ald Velothi, '
+                   'Outpost" (GetPCCell): MaduraRescued 1, AiWander, Journal IL_RescuePilgrim 70, ModReputation, '
+                   'ModPCFacRep, ModDisposition 30, Say, ForceGreeting; the outpost\'s door 59955, cell -11,15 on the '
+                   'open world\'s map vf0147'},
+        {'id': 'pilgrimkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(IL_RescuePilgrim\): stage 70 now, active;', 'IL_RescuePilgrim read back active at 70'))},
+        _HASPHAT[-1]),
+}
+
+# MG_EscortScholar1 (Morrowind.esm, the Mages Guild's Escort Tenyeminwe, escort row info:74518841203442282:1): from
+# the named save neloth_vote on Sadrith Mora's dock beside the shipmaster Gals Arethi, east over the town's map borders
+# to Dirty Muriel's Cornerclub, Tenyeminwe asked (her first answer sets MG_EscortScholar1 30, a stage the journal has no
+# row for: the index alone, no notice, JOURNAL-NO-ROW-NOTICE-76), and walked with her back over the borders to Gals
+# Arethi, her script setting 70 at her follow's end or near him.
+TENYEMINWE_FOLLOWER = {'id': 'tenyeminwe', 'ref': 377941, 'dies': ()}
+QUESTS['quests/guilds/tenyeminwe_to_sadrith_dock'] = {
+    'title': 'the Mages Guild\'s Escort Tenyeminwe from the waypoint save neloth_vote: from Sadrith Mora\'s dock to '
+             'Dirty Muriel\'s Cornerclub, Tenyeminwe asked to travel together (MG_EscortScholar1 30, set alone with no '
+             'journal notice), and walked with her back to the shipmaster Gals Arethi, her script setting '
+             'MG_EscortScholar1 70 there',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map vf2332$', 'the save\'s place, Sadrith Mora\'s dock'),
+                   (r'^assert journal B7_NelothHort = 50$', 'the journal B7_NelothHort at 50'),
+                   (r'^assert journal MG_EscortScholar1 = 0$', 'MG_EscortScholar1 not begun')),
+         'master': 'the named save neloth_vote of quests/main/from_gothren_dead_to_neloth_vote: B7_NelothHort 50, on '
+                   'the dock beside Gals Arethi (cell 17,4, the open world\'s map vf2332); MG_EscortScholar1 not begun '
+                   '(Tenyeminwe\'s own answers carry no journal condition below 70)'},
+        {'id': 'scholarroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'tenyeminwe', 'kind': 'talk', 'speaker': 'tenyeminwe', 'map': MAPS['muriel'], 'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         # the topic first: known before it is asked (dbg savecheck list, the interpreter's own known topics)
+         'effects': ((r'^sc\|globals\|topic:travel together\|known=1$',
+                      'the topic travel together known before it is asked (dbg savecheck list: her greeting names it)'),),
+         'journal': ('MG_EscortScholar1', 30), 'journal_row': False,
+         'master': 'DIAL "travel together", speaker tenyeminwe (reference 377941, in Sadrith Mora, Dirty Muriel\'s '
+                   'Cornerclub; her greeting "Greeting 5" INFO 19464161002082015326, no condition, names the topic): '
+                   'INFO 1651129701143646435 (no condition: the Choice); Choice 1: INFO 74518841203442282 (AiFollow '
+                   'Player 0 142145 37470 205, Journal MG_EscortScholar1 30, no Goodbye); Choice 2: INFO '
+                   '25012416194811829 (AiWander, she stays); the journal\'s rows 0, 10, 50, 70, 80 and 100: none for 30'},
+        {'id': 'escort', 'kind': 'road', 'legs': 2, 'walk_from': 1, 'follower': TENYEMINWE_FOLLOWER},
+        {'id': 'docks', 'kind': 'escorted', 'map': 'vf2332', 'follower': TENYEMINWE_FOLLOWER, 'target': 262172,
+         'journal': ('MG_EscortScholar1', 70), 'window': False,
+         'place': 'the shipmaster Gals Arethi (reference 262172, on Sadrith Mora\'s dock at 142120.3 39365.6 278.5)',
+         'master': 'tenyeminweFollow: while MG_EscortScholar1 is 10 to 69 and her follow runs (GetCurrentAIPackage '
+                   '3), at its end (GetAIPackageDone, near its point 142145 37470 205 on the dock\'s road) or, every '
+                   'two seconds, within 600 of Gals Arethi (GetDistance): AiWander, Journal MG_EscortScholar1 70, Say, '
+                   'SetHello 30; no ForceGreeting (no window opens)'},
+        {'id': 'scholarkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(MG_EscortScholar1\): stage 70 now, active;', 'MG_EscortScholar1 read back active at 70'))},
+        _HASPHAT[-1]),
+}
+
+# HR_ArobarKidnap (Morrowind.esm, House Redoran's Miner Arobar's Support, escort row info:7564184892099431787:1): from
+# the named save neloth_vote on Sadrith Mora's dock beside the shipmaster Gals Arethi, east up through the town over its
+# map border and the root bridge to Tel Naga's Great Hall by its upper door, Nartise Arobar asked (her first answer sets
+# HR_ArobarKidnap 50, with its journal row), and walked with her back out of the hall and over the border to Gals
+# Arethi, her script setting 70 at her follow's end or near him.
+NARTISE_FOLLOWER = {'id': 'nartise arobar', 'ref': 470833, 'dies': ()}
+QUESTS['quests/guilds/nartise_to_sadrith_dock'] = {
+    'title': 'House Redoran\'s Miner Arobar\'s Support from the waypoint save neloth_vote: from Sadrith Mora\'s dock up '
+             'to Tel Naga\'s Great Hall, Nartise Arobar asked to travel together (HR_ArobarKidnap 50), and walked with '
+             'her back to the shipmaster Gals Arethi, her script setting HR_ArobarKidnap 70 there',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map vf2332$', 'the save\'s place, Sadrith Mora\'s dock'),
+                   (r'^assert journal B7_NelothHort = 50$', 'the journal B7_NelothHort at 50'),
+                   (r'^assert journal HR_ArobarKidnap = 0$', 'HR_ArobarKidnap not begun')),
+         'master': 'the named save neloth_vote of quests/main/from_gothren_dead_to_neloth_vote: B7_NelothHort 50, on '
+                   'the dock beside Gals Arethi (cell 17,4, the open world\'s map vf2332); HR_ArobarKidnap not begun '
+                   '(Nartise Arobar\'s own answers carry no journal condition below 70)'},
+        {'id': 'telnagaroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'nartise', 'kind': 'talk', 'speaker': 'nartise arobar', 'map': MAPS['telnagahall'], 'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         # the topic read known before it is asked (dbg savecheck list, the interpreter's own known topics)
+         'effects': ((r'^sc\|globals\|topic:travel together\|known=1$',
+                      'the topic travel together known before it is asked (dbg savecheck list: her greeting names it)'),),
+         'journal': ('HR_ArobarKidnap', 50),
+         'master': 'DIAL "travel together", speaker nartise arobar (reference 470833, in Sadrith Mora, Tel Naga Great '
+                   'Hall; her greeting "Greeting 5" INFO 19128797848968483, no condition, names the topic): INFO '
+                   '23359297413114422156 (no condition: the Choice); Choice 1: INFO 7564184892099431787 (AiFollow Player '
+                   '0 142145 37470 205, Journal HR_ArobarKidnap 50, no Goodbye); Choice 2: INFO 16721250622073629515 '
+                   '(AiWander, she stays); the journal\'s rows 0, 10, 20, 45, 50, 70 and 100'},
+        {'id': 'escort', 'kind': 'road', 'legs': 2, 'walk_from': 1, 'follower': NARTISE_FOLLOWER},
+        {'id': 'docks', 'kind': 'escorted', 'map': 'vf2332', 'follower': NARTISE_FOLLOWER, 'target': 262172,
+         'journal': ('HR_ArobarKidnap', 70), 'window': False,
+         'place': 'the shipmaster Gals Arethi (reference 262172, on Sadrith Mora\'s dock at 142120.3 39365.6 278.5)',
+         'master': 'nartiseArobarScript: while HR_ArobarKidnap is 50 to 69, she lives and her follow runs '
+                   '(GetCurrentAiPackage 3), at its end (GetAIPackageDone, near its point 142145 37470 205 on the dock\'s '
+                   'road) or, every two seconds, within 600 of Gals Arethi (GetDistance): Journal HR_ArobarKidnap 70, '
+                   'AiWander 256, Say, SetHello 30; no ForceGreeting (no window opens)'},
+        {'id': 'arobarkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(HR_ArobarKidnap\): stage 70 now, active;', 'HR_ArobarKidnap read back active at 70'))},
+        _HASPHAT[-1]),
+}
+
+# HH_EscortMerchant (Morrowind.esm, House Hlaalu's Escort Tarvyn Faren, escort row info:2686832383110910524:1, which
+# the House's hh_odirniran and hh_theexterminator wait on): from the named save addhiranirr in Vivec's St. Olms
+# Underworks up through the canton and over the canal walkways (the main quest's seg_vivec_portway, its legs 1 to 3) to
+# the trader Tarvyn Faren by Vivec's silt strider port (cell 3,-9, the Vivec map), asked (his first answer sets
+# HH_EscortMerchant 50, with its journal row), and walked with him north-west over the Ascadian Isles to the bay of
+# cell 2,-8 (the open world's map vf1160), the main quest's swim over it to Dren's Villa (vf1164), and west over the
+# land (vf1089) to Pelagiad (vf1017), into the Halfway Tavern, where his script sets 70 (no ForceGreeting: no window).
+TARVYN_FOLLOWER = {'id': 'tarvyn faren', 'ref': 399159, 'dies': ()}
+QUESTS['quests/guilds/tarvyn_to_pelagiad'] = {
+    'title': 'House Hlaalu\'s Escort Tarvyn Faren from the waypoint save addhiranirr: out of St. Olms to Tarvyn Faren '
+             'by Vivec\'s silt strider port, asked to travel together (HH_EscortMerchant 50), and walked with him over '
+             'the Ascadian Isles to Pelagiad, his script setting HH_EscortMerchant 70 in the Halfway Tavern',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map voi016$', 'the save\'s place, the St. Olms Underworks'),
+                   (r'^assert journal A1_V_VivecInformants = 1$', 'the main quest\'s A1_V_VivecInformants at 1'),
+                   (r'^assert journal HH_EscortMerchant = 0$', 'HH_EscortMerchant not begun')),
+         'master': 'the waypoint save addhiranirr of quests/main/from_huleeya_to_addhiranirr: A1_V_VivecInformants 1, in '
+                   'Vivec, St. Olms Underworks; HH_EscortMerchant not begun (Tarvyn Faren\'s own travel together carries '
+                   'no journal condition below 70)'},
+        {'id': 'portway', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'tarvyn', 'kind': 'talk', 'speaker': 'tarvyn faren', 'map': 'vivec_city', 'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         # the topic read known before it is asked (dbg savecheck list, the interpreter's own known topics)
+         'effects': ((r'^sc\|globals\|topic:travel together\|known=1$',
+                      'the topic travel together known before it is asked (dbg savecheck list: the main quest\'s '
+                      'Huleeya is asked it before the save, quests/main/seg_huleeya_cornerclub)'),),
+         'journal': ('HH_EscortMerchant', 50),
+         'master': 'DIAL "travel together", speaker tarvyn faren (reference 399159, cell 3,-9 at 29671.9 -73238.2 465.2, '
+                   'the Vivec map; his greetings "Greeting 5" INFO 728629519153927551 and 21800791734686798 name the '
+                   'topic only from HH_EscortMerchant 10, which Edryno Arethi\'s topic "Tarvyn Faren" sets after '
+                   'HH_BuriedTreasure 100): INFO 9012220871253825033 (no condition: the Choice); Choice 1: INFO '
+                   '2686832383110910524 (AiFollow Player, duration 0 and no point: it runs until another package or a '
+                   'script ends it; Journal HH_EscortMerchant 50, no Goodbye); Choice 2: INFO '
+                   '2643027222215926988 (AiWander, he stays); the journal\'s rows 0, 10, 50, 70 and 100'},
+        {'id': 'escort', 'kind': 'road', 'legs': 6, 'walk_from': 1, 'follower': TARVYN_FOLLOWER},
+        {'id': 'tavern', 'kind': 'arrive', 'from_map': 'vf1017', 'map': MAPS['halfway'], 'follower': 'tarvyn faren',
+         'journal': ('HH_EscortMerchant', 70), 'window': False,
+         'master': 'tarvynFollow (config/escort-table.json, its actor script\'s rows): while his follow runs '
+                   '(GetCurrentAiPackage), Journal HH_EscortMerchant 70 at the follow\'s end (GetAIPackageDone) or '
+                   'with the player in "Pelagiad, Halfway Tavern" (GetPCCell); its functions hold AiWander and no '
+                   'ForceGreeting (no window opens); the tavern\'s door 3374, cell 0,-7 on the open world\'s map '
+                   'vf1017'},
+        {'id': 'tarvynkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(HH_EscortMerchant\): stage 70 now, active;', 'HH_EscortMerchant read back active at 70'))},
         _HASPHAT[-1]),
 }
 
@@ -7219,6 +7689,10 @@ NOTICE = re.compile(r'^Event: Journal notice \(text: (?P<text>.*), (?P<shown>sho
 ENEMY = re.compile(r'^dbg fightallhostiles: enemy \d+: (?P<name>.+?) \(reference (?P<ref>\d+), (?P<kind>[^)]*)\), ')
 # dbg events death (aw_events.c on_death): an actor's death, by its record id and placed reference
 DIED = re.compile(r'^Event: Death \(id: (?P<id>.+?), reference (?P<ref>\d+)\)')
+# dbg events death (aw_events.c on_player_kill, QUEST-VERDICT-FIGHT-KILLER-UNREAD-76): the player's own blow, shot or
+# harmful spell killed the actor (aw_combat.c's three player-kill places, through aw_mwhost.c were_kill_hook), by its
+# record id and placed reference; printed after its Death line
+PLAYER_KILL = re.compile(r'^Event: Killed by the player \(id: (?P<id>.+?), reference (?P<ref>\d+)\)$')
 # an escort's follower (rung 52 on, the follower spec of a road or escorted stage): what the engine says of it at each
 # door and map border (engine/aga/src/aw_ambient.c AW_AmbientFollowersOf: comes along, left behind farther than 200
 # units, 800 of the original's, not taken; its distance in the engine's units), and what the console reads of it
@@ -7245,6 +7719,17 @@ SLAIN = re.compile(r'^dbg npcattack: (?P<ok>OK|FAILED): (?P<name>.*?) \(referenc
 # the copies left (a scroll read with aw_magic select and dbg cast now)
 CAST_USE = re.compile(r'^Used (?P<name>.+) \((?P<kind>cast once|when used)\): (?P<n>\d+) effects, (?P<left>-?\d+) '
                       r'left\.$')
+# QUEST-VERDICT-CAST-EFFECT-UNREAD-76: the player's active effects as the Magic list's report prints them (engine/aga/
+# src/aw_cast.c spell_command, dbg cast spell list or aw_magicfx spell list, the read-out: it casts nothing): a timed
+# one's number, its attribute or skill (-1 none), magnitude and seconds left, " (an item's)" for a used or striking
+# item's (its source AW_EFFECT_SOURCE_ITEM and up); worn and debug entries print no seconds and are not read here
+EFFECT_ON = re.compile(r'^ effect (?P<effect>\d+) arg (?P<arg>-?\d+) magnitude (?P<mag>-?\d+) (?P<left>-?\d+) s '
+                       r'left(?P<item> \(an item\'s\))?$')
+SPELL_LIST = ('aw_magicfx spell list', 'dbg cast spell list')
+# a summon's arrival (engine/aga/src/aw_mwhost.c summon_spawn, the creature the game setting sMagic...ID names for its
+# effect): 'Summon: ID (effect N, reference R) by you.'; a renewal of the same effect calls up none (summons_tick: one
+# slot per effect and summoner)
+SUMMON_ARRIVAL = re.compile(r'^Summon: (?P<id>.+) \(effect (?P<effect>\d+), reference (?P<ref>\d+)\) by you\.$')
 # a dbg rest a script woke (engine/aga/src/aw_wait.c rest_finish, debug_report): no level-up from it
 WOKEN =re.compile(r'^dbg rest: after: .*; woken after \d+ of \d+ hours ')
 # Tribunal's dbattackScript placed its assassin during a dbg rest (engine/aga/src/aw_mwhost.c, the sleep scripts' lines)
@@ -7330,6 +7815,13 @@ JUMPS_MADE = re.compile(r'^Jump rules: .*; jumps made by them (\d+)$')
 # name as the window draws it, and the conversation after it (Travel ends it)
 SERVICE_OK = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>service:\S+): OK: service "(?P<service>[^"]*)" chosen, '
                         r'the conversation (?P<after>closed|still open), generation \d+$')
+# a lesson on a Training page by dbg autodialogue guided row:NAME (engine/aga/src/aw_autodial_rules.c, the pick's
+# outcome, AUTODIAL-NO-SERVICE-ROW-STEP-76): the row as the page draws it (the skill and its price), the skill's base
+# before and after, the gold before, after and paid, the game's hours passed, and the conversation after it
+TRAINED = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>row:.+?): OK: trained "(?P<label>(?P<skill>.+?) - '
+                     r'(?P<price>\d+)gp)": skill (?P<s0>\d+) to (?P<s1>\d+), gold (?P<g0>-?\d+) to (?P<g1>-?\d+) '
+                     r'\((?P<paid>-?\d+) paid\), (?P<hours>[0-9.]+) hours passed, the conversation '
+                     r'(?P<after>closed|still open), generation \d+$')
 # dbg travel (engine/aga/src/aw_scene.c travel_command): the open menu, a row of it, the ride's end, a refusal
 TRAVEL_OPEN = re.compile(r'^travel: open: (?P<kind>Travel|Silt Strider): (?P<who>.*), (?P<n>\d+) destinations?, gold '
                          r'(?P<gold>-?\d+), row (?P<row>\d+) selected')
@@ -7598,6 +8090,22 @@ def texts(stage):
     return [t for _, t in stage.lines]
 
 
+def step_output(stage, commands):
+    """[(index, lines)]: each completed main step of STAGE whose text is one of COMMANDS, with the lines printed between
+    the step line before it and its own (a command prints, then its step line says it completed)."""
+    out, since = [], []
+    for no, t in stage.lines:
+        m = STEP.match(t)
+        if not m:
+            since.append(t)
+            continue
+        s = Step(no, m)
+        if s.state == 'completed' and not s.handler and s.text in commands:
+            out.append((no, since))
+        since = []
+    return out
+
+
 def happenings(lines):
     """[(index, kind, line, place)] of LINES ([(index, text)]), in order: each rest's end line (kind 'rest') and each
     line of dbg events box, dialogue and attack (kind box, notice, button, dialogue, topic, choice or attack); PLACE the
@@ -7694,12 +8202,14 @@ class Verdict:
         self.infos = []
         self.preps = []        # the debug interventions the run went through (prep stages)
         self.trained = []      # (stage, the skill trained and how far): the skills trained in play (train stages)
+        self.gyms = []         # (stage, what the gym set): the character levelled in the stats gym (gym stages)
         self.levelups = []     # (stage, level, rests woken first): the level-ups played (levelup stages)
         self.fights = []       # (stage, foes fought, foes): the fights played (fight stages)
         self.casts = []        # (stage, item): the magic items the player used (cast stages)
         self.rides = []        # (stage, destination, gold paid): the rides by a speaker's Travel service (travel stages)
         self.purchases = []    # (stage, what was bought, speaker, gold paid): the purchases on a Barter page (buy stages)
         self.sales = []        # (stage, what was sold, speaker, gold received): the sales on a Barter page (sell stages)
+        self.lessons = []      # (stage, lessons, skill, from, to, trainer, gold paid): paid training (paidtrain stages)
         self.persuasions = []  # (stage, step, disposition from, to, tries, bribe gold): the Persuasion window's tries
         self.taunts = []       # (stage, speaker, conversations, tries, successes, disposition from, to): taunt stages
         self.loads = []        # (stage, load, Strength): the load read against Strength x 5 (kept stages, spec 'load')
@@ -7774,6 +8284,8 @@ class Verdict:
                                                     len(flown), '' if len(flown) == 1 else 's')}, flown[-1][6])
         walker = re.compile(r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b', re.I)
         for (s, st), shortcuts in zip(steps, found):
+            if specs.get(st.id, {}).get('kind') == 'gym':
+                continue        # the gym's visit and its levels: the gym stage names them (Verdict.stage_gym)
             for sc in sorted(shortcuts):
                 if sc not in macro_library.BYPASSES or (sc == 'teleport' and walker.match(s.text)) or \
                         (st.id, sc) in held:
@@ -7806,7 +8318,7 @@ class Verdict:
             if self.fail or stopped:
                 break
         if self.fail is None and failure is not None:
-            self.no(None, failure[0], 'step failed: %s' % failure[1].shown())
+            self.no(None, failure[0], 'step failed: %s%s' % (failure[1].shown(), self.interrupted(failure[1], True)))
         if self.fail is None and self.run['done'] is None:
             self.no(None, self.run['stages'][-1].id if self.run['stages'] else 'start',
                     'the run did not end (no "dbgscript ... done" line)')
@@ -7833,14 +8345,50 @@ class Verdict:
         self.unneeded.append((spec['id'], words))
         return True
 
-    def interrupted(self, step):
-        """The event whose handler stopped STEP, if one did."""
+    def interrupted(self, step, deaths_only=False):
+        """The event whose handler stopped STEP, if one did. MACRO-DEATH-CHECK-BEFORE-BOX-76 (since v0.0.76): for a
+        death the run has no answer for, what the handler's own step lines after its event line read of the death box
+        (quests/main/stop_on_event waits for it, at most 30 s: the game draws it once the death animation has run,
+        engine/aga/src/aw_view.c death_seconds): "died, the death box up" (its buttons from the screen report), "died,
+        the death box did not appear within N s" (the wait timed out; the screen it read: "menu" with no save to load)
+        or "died, the screen read with no wait for the death box" (as on v0.0.76-dev3, whose handler asserted 1.2 s
+        after the death and read "screen game, in play" while the box came later). DEATHS_ONLY (the judge's own line
+        for a failed step no stage decided): nothing unless a death's handler stopped STEP, so every other such line
+        stays as it was."""
         if not step.detail.startswith('handler '):
             return ''
-        events = [(event, handler) for no, event, handler, sid in self.run['events'] if no < step.no]
-        if events and 'stop_on_event' not in events[-1][1]:   # an answer the run has, which did not complete
-            return ': interrupted by %s, whose handler %s did not complete' % events[-1]
-        return ': interrupted by %s, which the run has no answer for' % (events[-1][0] if events else 'an event')
+        events = [(no, event, handler) for no, event, handler, sid in self.run['events'] if no < step.no]
+        if deaths_only and not (events and events[-1][1] == 'death' and 'stop_on_event' in events[-1][2]):
+            return ''
+        if events and 'stop_on_event' not in events[-1][2]:   # an answer the run has, which did not complete
+            return ': interrupted by %s, whose handler %s did not complete' % events[-1][1:]
+        why = ': interrupted by %s, which the run has no answer for' % (events[-1][1] if events else 'an event')
+        if not events or events[-1][1] != 'death':
+            return why
+        ended, waited, buttons = None, False, []
+        for t in [t for st in self.run['stages'] for no, t in st.lines if events[-1][0] < no < step.no]:
+            m = STEP.match(t)
+            if m and '.on-death-' in m.group('batch'):
+                s = Step(0, m)
+                waited = waited or s.text.startswith('waitfor screen death')
+                if s.failed():
+                    ended = s     # the handler stops at its first step that does not complete (aw_exec.c)
+            b = re.match(r'^aw-screen \d+ \{"r":"target","win":"death","kind":"button","id":"button:([^"]+)"', t)
+            if b:
+                buttons.append(b.group(1))
+        if ended is None:
+            return why
+        seen = re.search(r'\bscreen ([^\s,)]+)', ended.detail)
+        screen = seen.group(1) if seen else 'not read'
+        if ended.text.startswith('waitfor screen death'):
+            wait = re.search(r' timeout ([0-9.]+)$', ended.text)
+            return why + ': died, the death box did not appear within %s s (screen %s)' % (
+                wait.group(1) if wait else '60', screen)
+        if screen == 'death':
+            return why + ': died, the death box up%s' % (' (buttons %s)' % ', '.join(buttons) if buttons else '')
+        if waited:
+            return why + ': died, the death box came and was gone at the report (screen %s)' % screen
+        return why + ': died, the screen read with no wait for the death box (screen %s)' % screen
 
     # ---- the stages ----
     def stage_start(self, spec, st, failed):
@@ -8297,7 +8845,8 @@ class Verdict:
         opened = [t for t in lines if AD_OPEN.match(t)]
         if (rung is None or rung > 3) and not greeted:     # a greeted window's rung 3 is its script's (greeted_rungs)
             if not opened:
-                return self.no(3, st.id, 'no "Autodialogue: conversation open" line')
+                # a step that failed before the first autodialogue step (the topic read known first) is named with it
+                return self.no(3, st.id, 'no "Autodialogue: conversation open" line%s' % ('; ' + why if why else ''))
             self.yes(3, st.id, opened[0])
         # a persuasion step (persuade:ACTION, its row (until, most)) prints no topic's OK line: judged apart, at rung 4
         persuade = [(step_id(sid), goal) for sid, goal in spec['steps'] if sid.startswith('persuade:')]
@@ -8576,6 +9125,22 @@ class Verdict:
                 if JOURNAL.match(t):
                     break
             notice += [t for no, t in st.lines if no > jline[0] and NOTICE.match(t)]
+            # JOURNAL-NO-ROW-NOTICE-76: an index the journal table has no row for (spec 'journal_row' False, read from
+            # the masters' journal rows: MG_EscortScholar1 30, Tenyeminwe's travel together) is set alone, as OpenMW's
+            # OpJournal sets it (the row's id not found, the index set in its catch; read, not copied): the engine's
+            # "Journal index set" line and no notice; a notice or an updated line there fails the rung
+            if spec.get('journal_row') is False:
+                if notice:
+                    self.no(8, st.id, 'a Journal notice line for %s %d, which has no journal row (the original sets the '
+                                      'index alone): %s' % (quest, index, notice[0]))
+                    return True
+                if not jline[1].startswith('Event: Journal index set'):
+                    self.no(8, st.id, 'not the index set alone for %s %d, which has no journal row: %s' % (
+                        quest, index, jline[1]))
+                    return True
+                self.yes(8, st.id, 'no Journal notice: %s %d has no journal row, the index set alone (%s)' % (
+                    quest, index, jline[1]))
+                return False
             if not notice:
                 self.no(8, st.id, 'no Journal notice line with: %s' % jline[1])
                 return True
@@ -9206,6 +9771,36 @@ class Verdict:
         self.trained.append((st.id, done))
         self.yes(None, st.id, 'a skill trained in play, outside the ladder: %s; %s' % (spec['what'], done))
 
+    def stage_gym(self, spec, st, failed):
+        """STORYLINE-SMOKE-STACK-73 (v0.0.76): the character levelled in the stats gym, the start of a gym-assisted side
+        run (tools/macro_library.py ASSISTED_KINDS; tests/macros/quests/tribunal/seg_gym_levels): outside the ladder,
+        never played. Its evidence: the gym entered (\"Gym: in the stats gym\") and left (\"Gym: back in\"), dbg setlvl's
+        sheet after it at the spec's level, the skills the spec names (spec 'skills', each name and the value) read at
+        that value by their last raise line, and dbg levelup's own row at that level after the gym. It holds the run's
+        result at INTERVENED by gym-levelled (the verdict's word, which tools/macro_library.py run_kind reads as
+        gym-assisted), with what was set; the visit's own shortcuts (the teleport there and back, the levels set) are
+        named by it, not as other bypasses. A run that fails here fails as it stands."""
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        lines, level = texts(st), spec['level']
+        missing = [what for rx, what in (
+            (r'^Gym: in the stats gym', 'the gym entered (Gym: in the stats gym)'),
+            (r'^After: level %d, ' % level, 'dbg setlvl\'s sheet after it at level %d' % level),
+            (r'^Gym: back in', 'the gym left (Gym: back in)'),
+            (r'^Level %d, level progress ' % level, 'dbg levelup\'s row at level %d after the gym' % level))
+            if not any(re.match(rx, t) for t in lines)]
+        for skill, value in spec.get('skills', ()):
+            if not any(t.startswith('%s: %d, progress ' % (skill, value)) for t in lines):
+                missing.append('%s read at %d (its raise line)' % (skill, value))
+        if missing:
+            return self.no(None, st.id, 'in the gym, no line for %s' % ', '.join(missing))
+        sheet = next(t for t in lines if re.match(r'^After: level %d, ' % level, t))
+        done = 'level %d%s; %s' % (level, ''.join(', %s %d' % s for s in spec.get('skills', ())),
+                                   sheet[len('After: '):])
+        self.gyms.append((st.id, done))
+        self.by_intervention(None, st.id, {'shortcut': 'gym-levelled', 'fault': 'needs: %s' % spec['needs'],
+                                           'what': done}, 'the character levelled in the stats gym (%s)' % spec['what'])
+
     @staticmethod
     def trained_text(spec, st):
         """What the stage's log shows of the training: the skill's value before and after (its first and last dbg
@@ -9296,7 +9891,12 @@ class Verdict:
         fought by dbg fightallhostiles): outside the ladder like a levelup stage, played, never an intervention. Its
         evidence: at least one of the foes (spec 'foes', reference -> id, from the master) engaged by the fight, by
         reference, every foe read dead after it (a completed waitfor dead step each), and the lines spec 'lines' names
-        (a foe's body searched and what it carried taken, such as the Bonebiter Bow of the wraith of Sul-Senipul)."""
+        (a foe's body searched and what it carried taken, such as the Bonebiter Bow of the wraith of Sul-Senipul).
+        QUEST-VERDICT-FIGHT-KILLER-UNREAD-76 (spec 'by_player'): every foe killed by the player's own blow, shot or
+        harmful spell, read from the engine's own line of it (dbg events death: "Event: Killed by the player (id: ID,
+        reference R)", PLAYER_KILL), by reference: a foe dead by another hand (a guard, an ally, a fall, a script) is no
+        fight of the player's; and spec 'joins' (reference -> id): an actor who may join the fight (Ahaz beside
+        Ulath-Pal), whose death in the stage (its Death line) needs the player's kill line too."""
         if failed is not None:
             return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
         if spec.get('placed'):
@@ -9313,6 +9913,15 @@ class Verdict:
         if alive:
             return self.no(None, st.id, 'not read dead after the fight: %s' % ', '.join(
                 '%s %d' % (spec['foes'][r], r) for r in alive))
+        killed = ''
+        if spec.get('by_player') or spec.get('joins'):
+            unkilled, joined = self.not_killed_by_player(spec, st)
+            if unkilled:
+                return self.no(None, st.id, 'dead, but not by the player\'s own blow, shot or spell: no "Event: Killed by '
+                                            'the player" line (dbg events death) for %s' % ', '.join(unkilled))
+            killed = '%s%s' % (', each killed by the player\'s own blow, shot or spell (Event: Killed by the player)'
+                               if spec.get('by_player') else '',
+                               '; %s joined the fight and was killed by the player' % ', '.join(joined) if joined else '')
         # what the fight must leave besides the dead (spec 'lines', each a pattern and its words: a body searched, the
         # item it carried taken), each a line of the stage
         missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in texts(st))]
@@ -9329,10 +9938,27 @@ class Verdict:
         if missing:
             return self.no(None, st.id, 'after the fight, no line for %s' % ', '.join(missing))
         self.fights.append((st.id, len(met), len(spec['foes'])))
-        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s%s (the master: %s)' % (
-            ', '.join('%s (reference %d)' % (spec['foes'][r], r) for r in met), len(spec['foes']),
+        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s%s%s (the master: %s)' % (
+            ', '.join('%s (reference %d)' % (spec['foes'][r], r) for r in met), len(spec['foes']), killed,
             ''.join('; %s' % what for _, what in spec.get('lines', ())),
             '; %s %d written' % tuple(spec['journal']) if spec.get('journal') else '', spec['master']))
+
+    @staticmethod
+    def not_killed_by_player(spec, st):
+        """QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: the foes of fight stage ST (spec 'foes', reference -> id) with no line
+        of the player's kill of them in the stage, as 'ID REFERENCE' words, and the actors of spec 'joins' who died in
+        the stage (their Death line) and were killed by the player (an actor of 'joins' who died by another hand is
+        among the first). The line's reference decides; its id is only read back."""
+        said = texts(st)
+        kills = {int(m.group('ref')) for m in (PLAYER_KILL.match(t) for t in said) if m}
+        deaths = {int(m.group('ref')) for m in (DIED.match(t) for t in said) if m}
+        unkilled = ['%s %d' % (i, r) for r, i in sorted(spec['foes'].items()) if r not in kills] \
+            if spec.get('by_player') else []
+        joined = []
+        for r, i in sorted(spec.get('joins', {}).items()):
+            if r in deaths and r not in spec['foes']:
+                (joined if r in kills else unkilled).append('%s %d' % (i, r))
+        return unkilled, joined
 
     def fight_placed(self, spec, st):
         """A fight stage whose foes a script placed during the run (spec 'placed': record id -> words, in place of
@@ -9360,10 +9986,24 @@ class Verdict:
                 missing.append('%s %d (Event: Journal updated)' % (quest, index))
         if missing:
             return self.no(None, st.id, 'after the fight, no line for %s' % ', '.join(missing))
+        killed = ''
+        if spec.get('by_player'):
+            # QUEST-VERDICT-FIGHT-KILLER-UNREAD-76: the player's kill of each placed foe, by the reference the fight
+            # engaged it under (a placed foe never engaged: by its record id)
+            kills = [m for m in (PLAYER_KILL.match(t) for t in texts(st)) if m]
+            unkilled = [i for i in sorted(spec['placed'])
+                        if not any((int(m.group('ref')) == met[i.casefold()]) if i.casefold() in met
+                                   else m.group('id').casefold() == i.casefold() for m in kills)]
+            if unkilled:
+                return self.no(None, st.id, 'dead, but not by the player\'s own blow, shot or spell: no "Event: Killed '
+                                            'by the player" line (dbg events death) for %s' % ', '.join(
+                                                '%s%s' % (i, ' %d' % met[i.casefold()] if i.casefold() in met else '')
+                                                for i in unkilled))
+            killed = ', each killed by the player\'s own blow, shot or spell (Event: Killed by the player)'
         self.fights.append((st.id, len(met), len(placed)))
-        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s%s (the master: %s)' % (
+        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s%s%s (the master: %s)' % (
             ', '.join('%s (%s, reference %d, placed in the run)' % (spec['placed'][i], i, met[i.casefold()])
-                      for i in sorted(spec['placed']) if i.casefold() in met), len(placed),
+                      for i in sorted(spec['placed']) if i.casefold() in met), len(placed), killed,
             ''.join('; %s' % what for _, what in spec.get('lines', ())),
             '; %s %d written' % tuple(spec['journal']) if spec.get('journal') else '', spec['master']))
 
@@ -9469,6 +10109,9 @@ class Verdict:
                     quest, index))
             outcome = '%s on the body, taken: %s; %s; %s' % (spec['item'], taken[0], moved[-1], read[-1].shown())
         else:
+            if not spec.get('without'):     # the item is always on the body (it is no thrown weapon): never a pass
+                return self.no(None, st.id, '%s not on the body of %s (no Item added line for it)' % (
+                    spec['item'], spec['body']))
             q, i = spec['without']
             if moved:
                 return self.no(None, st.id, '%s not on the body, yet the journal moved: %s' % (spec['item'], moved[0]))
@@ -9479,6 +10122,51 @@ class Verdict:
             outcome = '%s not on the body (the Take All took the rest); %s' % (spec['item'], read[-1].shown())
         self.yes(None, st.id, 'a body searched, outside the ladder: %s (reference %s) emptied: %s; %s (the master: %s)'
                  % (spec['body'], opened[0].group('ref'), looted[-1], outcome, spec['master']))
+
+    def stage_bodies(self, spec, st, failed):
+        """Bodies fought and emptied on a played levelling rung, outside the ladder like a fight stage, played, never an
+        intervention (STORYLINE-SMOKE-STACK-73: the Manor District's Dark Brotherhood assassins, whose armour the next
+        stage sells for the gold of paid training). Spec 'bodies' {the game's reference: what the master places there};
+        spec 'take' ((record id, count), ...): what the bodies give together. Its evidence: for each reference an OK line
+        naming it, of dbg npcattack (fought with the player's keys, his body emptied by Take All: its end "looted") or of
+        dbg npcloot (one dead already, fought on the way or before the rung, emptied by Take All); for each thing of spec
+        'take' the stage's Item added lines (dbg events item) adding up to at least its count; and the bounty read at 0
+        after each body (a completed assert bounty = 0 a body: no one was struck before he attacked)."""
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        lines, emptied = texts(st), {}
+        for t in lines:
+            m = SLAIN.match(t)
+            if m and m.group('ok') == 'OK' and m.group('end') == 'looted':
+                emptied.setdefault(int(m.group('ref')), 'fought and emptied: ' + t)
+                continue
+            m = LOOT_OK.match(t)
+            if m:
+                emptied.setdefault(int(m.group('ref')), 'found dead and emptied: ' + t)
+        missing = [r for r in sorted(spec['bodies']) if r not in emptied]
+        if missing:
+            return self.no(None, st.id, 'no OK line of dbg npcattack (its body looted) or dbg npcloot names %s' % (
+                ', '.join('reference %d, %s' % (r, spec['bodies'][r]) for r in missing)))
+        added = {}
+        for t in lines:
+            m = re.match(r'^Event: Item added \(id: (?P<id>[^,]+), count (?P<n>\d+)', t)
+            if m:
+                added[m.group('id').casefold()] = added.get(m.group('id').casefold(), 0) + int(m.group('n'))
+        short = [(i, n) for i, n in spec['take'] if added.get(i.casefold(), 0) < n]
+        if short:
+            return self.no(None, st.id, 'the bodies gave too few: %s (Event: Item added lines)' % ', '.join(
+                '%s %d of %d' % (i, added.get(i.casefold(), 0), n) for i, n in short))
+        clean = completed(st, 'assert bounty = 0')
+        if len(clean) < len(spec['bodies']):
+            return self.no(None, st.id, 'the bounty read at 0 after %d of the %d bodies (a completed assert bounty = 0 '
+                                        'after each)' % (len(clean), len(spec['bodies'])))
+        self.fights.append((st.id, len(emptied), len(spec['bodies'])))
+        self.yes(None, st.id, 'bodies fought and emptied, outside the ladder: %s; taken: %s; the bounty 0 after each '
+                              '(the master: %s)' % (
+                                  '; '.join('reference %d (%s), %s' % (r, spec['bodies'][r], emptied[r])
+                                            for r in sorted(spec['bodies'])),
+                                  ', '.join('%s %d' % (i, added[i.casefold()]) for i, _ in spec['take']),
+                                  spec['master']))
 
     def stage_moved(self, spec, st, failed):
         """The player moved by a script, no door and no move of the run's own (STORYLINE-SMOKE-STACK-73: Asciene Rane's
@@ -9608,8 +10296,10 @@ class Verdict:
         in the result line. Its evidence: the place it was cast in (a completed assert map spec
         'map'), the item's own use line (engine/aga/src/aw_cast.c use_item: 'Used NAME (cast once): N effects, K
         left.', NAME spec 'name'), the lines spec 'lines' names (what the spell did: a lock opened and the game's
-        notice; where it leads), and with spec 'to' the map it took the player to (a completed waitfor map after the
-        use line: Divine Intervention). A failing step fails the run as it stands. A power (spec 'power', MSQ-FULL-
+        notice; where it leads), with spec 'active' each effect it lands read on the player after the use line, with
+        its magnitude and seconds left, and with spec 'summon' the creature it calls up read beside the player
+        (cast_effects; QUEST-VERDICT-CAST-EFFECT-UNREAD-76), and with spec 'to' the map it took the player to (a
+        completed waitfor map after the use line: Divine Intervention). A failing step fails the run as it stands. A power (spec 'power', MSQ-FULL-
         GAMEPLAY-NO-SHORTCUTS-75, rung 63: the Nord's Woad) is no item and prints no use line (aw_cast.c cast_release
         says its cast only to the developer console): its evidence is its selection on the Magic window as a power (the
         window's done line, "a power") and the lines spec 'lines' names after it (its effect read on the player: GetEffect
@@ -9658,6 +10348,9 @@ class Verdict:
         missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in said)]
         if missing:
             return self.no(None, st.id, 'after the cast, no line for %s' % ', '.join(missing))
+        fault, read = self.cast_effects(spec, st, used[-1])
+        if fault:
+            return self.no(None, st.id, fault)
         there = ''
         if spec.get('to'):
             arrived = [s for s in completed(st, 'waitfor map ' + spec['to']) if s.no > used[-1][0]]
@@ -9684,9 +10377,78 @@ class Verdict:
             self.rearmed.append((st.id, spec['rearm']))
             there += '; %s' % back[0]
         self.casts.append((st.id, spec['item']))
-        self.yes(None, st.id, 'a magic item cast, outside the ladder: %s%s; %s%s%s (the master: %s)' % (
+        self.yes(None, st.id, 'a magic item cast, outside the ladder: %s%s; %s%s%s%s (the master: %s)' % (
             '%s; ' % chosen[-1].group(0) if chosen else '', used[-1][1].group(0), where[-1].shown(),
-            ''.join('; %s' % what for _, what in spec.get('lines', ())), there, spec['master']))
+            ''.join('; %s' % what for _, what in spec.get('lines', ())), read, there, spec['master']))
+
+    @staticmethod
+    def cast_effects(spec, st, use):
+        """QUEST-VERDICT-CAST-EFFECT-UNREAD-76: what a magic item's use did on the player, read after its use line USE
+        ((index, match)): ('', what was read) when it held, else (why it failed, ''). Spec 'active': each effect the
+        master's record gives it, (number, least and most magnitude, seconds, its name), on the player's list of active
+        effects (EFFECT_ON, the first read of SPELL_LIST after the use): an item's, with that magnitude and between 1 and
+        its seconds left; an effect the list held before the use (the last read before it) reads more seconds left after
+        it, so the use renewed it and the earlier one still running never counts. Spec 'renews' (an effect number): the
+        list before the use held it (a second scroll renews the first one's, aw_effects.c AW_EffectsRecast; no second
+        creature arrives). Spec 'summon' (dict: id, effect, arrives, within): with arrives, the creature's own arrival
+        line after the use (SUMMON_ARRIVAL, by you); then its distance from the player read after it (the step
+        '"ID"->getdistance player', "getdistance -> D", the original's units) at most within (SUMMON_NEAR, ours)."""
+        if not spec.get('active'):
+            return '', ''
+        reads = step_output(st, SPELL_LIST)
+        before = [lines for no, lines in reads if no < use[0]]
+        after = [lines for no, lines in reads if no > use[0]]
+        if not after:
+            return ('after "%s", no read of the player\'s active effects (dbg cast spell list)' % use[1].group(0)), ''
+        was = {}
+        for m in (EFFECT_ON.match(t) for t in (before[-1] if before else ())):
+            if m and m.group('item'):
+                k = int(m.group('effect'))
+                was[k] = max(was.get(k, -1), int(m.group('left')))
+        now = [m for m in (EFFECT_ON.match(t) for t in after[0]) if m]
+        if spec.get('renews') is not None and spec['renews'] not in was:
+            held = [t.strip() for t in before[-1] if EFFECT_ON.match(t)] if before else None
+            return ('before the use, the player\'s active effects held no effect %d of an item (%s): nothing for this '
+                    'copy to renew' % (spec['renews'], ('; '.join(held) or 'no timed effect read') if held is not None
+                                       else 'no read before the use')), ''
+        got = []
+        for number, low, high, secs, name in spec['active']:
+            on = [m for m in now if int(m.group('effect')) == number and m.group('item') and
+                  low <= int(m.group('mag')) <= high and 1 <= int(m.group('left')) <= secs and
+                  int(m.group('left')) > was.get(number, -1)]
+            if not on:
+                seen = [m.group(0).strip() for m in now if int(m.group('effect')) == number]
+                return ('after the use, no %s (effect %d) of the item on the player at magnitude %s with 1 to %d s left%s'
+                        ': read %s' % (name, number, low if low == high else '%d to %d' % (low, high), secs,
+                                       ', more than the %d s left before the use' % was[number] if number in was else '',
+                                       '; '.join(seen) or 'none of it')), ''
+            got.append('%s (effect %d) magnitude %s, %s s left%s' % (
+                name, number, on[0].group('mag'), on[0].group('left'),
+                ', renewed from %d s left' % was[number] if number in was else ''))
+        read = '; on the player after the use (dbg cast spell list): %s' % ', '.join(got)
+        sm = spec.get('summon')
+        if sm:
+            start = use[0]
+            if sm['arrives']:
+                came = [(no, m) for no, m in ((no, SUMMON_ARRIVAL.match(t)) for no, t in st.lines)
+                        if m and no > use[0] and m.group('id') == sm['id'] and int(m.group('effect')) == sm['effect']]
+                if not came:
+                    return ('after the use, no arrival of %s ("Summon: %s (effect %d, reference R) by you.")' % (
+                        sm['id'], sm['id'], sm['effect'])), ''
+                start = came[0][0]
+                read += '; %s' % came[0][1].group(0)
+            asked = '"%s"->getdistance player' % sm['id']
+            dist = [float(m.group('v')) for no, lines in step_output(st, (asked,)) if no > start
+                    for m in (CON_READ.match(t) for t in lines) if m and m.group('fn') == 'getdistance']
+            if not dist:
+                return ('after the %s, no read of %s beside the player (%s: "getdistance -> D")' % (
+                    'arrival' if sm['arrives'] else 'use', sm['id'], asked)), ''
+            if dist[-1] > sm['within']:
+                return ('%s read %g from the player after the %s (getdistance), farther than %d (ours, not the '
+                        'original\'s: placed 120 in front, then it follows)' % (
+                            sm['id'], dist[-1], 'arrival' if sm['arrives'] else 'use', sm['within'])), ''
+            read += '; %s %g from the player (getdistance, at most %d)' % (sm['id'], dist[-1], sm['within'])
+        return '', read
 
     def stage_bless(self, spec, st, failed):
         """A pillar's blessing bought as the player buys it (rung 75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: each pillar its
@@ -10060,7 +10822,10 @@ class Verdict:
         received is the player's gold after less before and the merchant's gold before less after, and the count
         carried went down by the count sold. Spec 'merchant_gold' (a Max Sale over the merchant's purse): his gold before
         the sale is that figure, the sale paid all of it and left him 0, and the player's purse read by getitemcount
-        before and after the sale (GOLD_READ) rose by exactly that. Spec 'from_map' as a buy stage's."""
+        before and after the sale (GOLD_READ) rose by exactly that. Spec 'purse' (sales of several things,
+        STORYLINE-SMOKE-STACK-73: the gold of paid training earned in play): the player's purse, read by getitemcount
+        before the first sale and after the last, rose by the sum the done lines paid. Spec 'from_map' as a buy
+        stage's."""
         lines = texts(st)
         if failed is not None:
             seen = [t for t in lines if SELL_FAILED.match(t)]
@@ -10106,6 +10871,24 @@ class Verdict:
                 return self.no(None, st.id, 'the player\'s purse rose by %d gold (getitemcount %d -> %d), not by the '
                                             'merchant\'s %d the sale paid' % (after[0] - before[-1], before[-1],
                                                                               after[0], want))
+        purse = ''
+        if spec.get('purse') and done:
+            # the player's own purse, read by getitemcount apart from the page's lines, before the first sale and
+            # after the last: it rose by what the sales paid together
+            at = [i for i, t in enumerate(lines) if SELL_DONE.match(t)]
+            reads = [(i, int(r.group('gold'))) for i, r in ((i, GOLD_READ.match(t)) for i, t in enumerate(lines)) if r]
+            before = [g for i, g in reads if i < at[0]]
+            after = [g for i, g in reads if i > at[-1]]
+            paid = sum(int(m.group('paid')) for m in done)
+            if not before or not after:
+                return self.no(None, st.id, 'the player\'s purse is not read before the first sale and after the last '
+                                            '(player->getitemcount gold_001), so the gold received is not checked '
+                                            'apart from the page\'s lines')
+            if after[0] - before[-1] != paid:
+                return self.no(None, st.id, 'the player\'s purse rose by %d gold (getitemcount %d -> %d), not by the %d '
+                                            'the sales paid' % (after[0] - before[-1], before[-1], after[0], paid))
+            purse = 'the purse read %d before the first sale and %d after the last, %d gold more, the sales\' sum; ' % (
+                before[-1], after[0], paid)
         sold, said = [], []
         for item, count in wares:
             mine = [m for m in done if m.group('id').casefold() == item.casefold()]
@@ -10117,8 +10900,94 @@ class Verdict:
             sold.append((st.id, '%d %s' % (got, item), mine[-1].group('who'), sum(int(m.group('paid')) for m in mine)))
             said += [m.group(0) for m in mine]
         self.sales += sold
-        self.yes(None, st.id, 'a sale played on the Barter page, outside the ladder: %s%s (the master: %s)' % (
-            approach, '; '.join(said), spec['master']))
+        self.yes(None, st.id, 'a sale played on the Barter page, outside the ladder: %s%s%s (the master: %s)' % (
+            approach, purse, '; '.join(said), spec['master']))
+
+    def stage_paidtrain(self, spec, st, failed):
+        """Paid training on a played levelling rung (STORYLINE-SMOKE-STACK-73, AUTODIAL-NO-SERVICE-ROW-STEP-76): each
+        lesson the trainer's conversation opened by the use key, his Training row and then the skill's row of the page
+        picked by the row's name (dbg autodialogue guided service:training row:NAME: the window's own hover names the
+        row before the press), the lesson the window's own (engine/aga/src/aw_dialwin.c: the price, the gold, the skill
+        and the hours, as OpenMW trainingwindow.cpp). Outside the ladder like a buy stage, played, never an
+        intervention. Spec 'speaker' and 'from_map' as a buy stage's (the trainer walked up to in the stage); spec
+        'skill' the row's skill as the page draws it, spec 'lessons' how many, spec 'hours' the hours a lesson passes,
+        spec 'rate' the gold a point of the player's base skill costs on this trainer's page (the original's
+        iTrainingMod times the base, through his barter offer toward the player: the model's terms,
+        tests/quest_ladder_data.py). Its evidence, for each lesson: the guided run's trained OK line for the skill, the
+        gold paid the row's price and the gold the line took, the skill up by one from where the lesson before left
+        it, the price the rate times the base, the spec's hours passed and the conversation ended (the original's
+        lesson ends it); the purse read by getitemcount before and after it, down by the price; and the clock read by
+        dbg time before and after it, on by the hours (and by less than an hour more: the window's steps)."""
+        lines = texts(st)
+        if failed is not None:
+            seen = [t for t in lines if AD_FAIL_STEP.match(t) or AD_FAIL.match(t) or AD_REFUSED.match(t)]
+            return self.no(None, st.id, 'step failed: %s%s%s' % (failed.shown(), self.interrupted(failed),
+                                                                 '; %s' % seen[-1] if seen else ''))
+        approach = self.merchant_approach(spec, st, lines)
+        if approach is None:
+            return None
+        lessons = [(no, m) for no, m in ((no, TRAINED.match(t)) for no, t in st.lines) if m]
+        if len(lessons) < spec['lessons']:
+            seen = [t for t in lines if AD_FAIL_STEP.match(t) or AD_FAIL.match(t)]
+            return self.no(None, st.id, '%d of the %d lessons of %s on %s\'s Training page (no trained OK line for '
+                                        'the rest)%s' % (len(lessons), spec['lessons'], spec['skill'], spec['speaker'],
+                                                         '; ' + seen[-1] if seen else ''))
+        golds = [(no, int(m.group('gold'))) for no, m in ((no, GOLD_READ.match(t)) for no, t in st.lines) if m]
+        clocks = [(no, int(m.group('h')) * 60 + int(m.group('m')))
+                  for no, m in ((no, TIME_READ.match(t)) for no, t in st.lines) if m]
+        said, paid, last = [], 0, None
+        for k, (no, m) in enumerate(lessons):
+            what = 'lesson %d of %d' % (k + 1, len(lessons))
+            s0, s1, price = int(m.group('s0')), int(m.group('s1')), int(m.group('paid'))
+            if m.group('skill').casefold() != spec['skill'].casefold():
+                return self.no(None, st.id, '%s trained %s, not %s: %s' % (what, m.group('skill'), spec['skill'],
+                                                                            m.group(0)))
+            if int(m.group('price')) != price or int(m.group('g0')) - int(m.group('g1')) != price:
+                return self.no(None, st.id, '%s: the gold paid is not the row\'s price or not the gold the line took: %s'
+                               % (what, m.group(0)))
+            if s1 != s0 + 1 or (last is not None and s0 != last):
+                return self.no(None, st.id, '%s: the skill did not rise by one from where the lesson before left it (%s): '
+                                            '%s' % (what, last if last is not None else 'the first', m.group(0)))
+            if price != spec['rate'] * s0:
+                return self.no(None, st.id, '%s: %d gold for base %d, not the original\'s %d (iTrainingMod 10 times the '
+                                            'base through %s\'s barter offer: %d a point): %s' % (
+                                                what, price, s0, spec['rate'] * s0, spec['speaker'], spec['rate'],
+                                                m.group(0)))
+            if float(m.group('hours')) != spec['hours'] or m.group('after') != 'closed':
+                return self.no(None, st.id, '%s: %s hours passed and the conversation %s, not the original\'s %d hours '
+                                            'with the conversation ended: %s' % (
+                                                what, m.group('hours'), m.group('after'), spec['hours'], m.group(0)))
+            before = lessons[k - 1][0] if k else -1
+            after = lessons[k + 1][0] if k + 1 < len(lessons) else float('inf')
+            g0 = [g for n, g in golds if before < n < no]
+            g1 = [g for n, g in golds if no < n < after]
+            if not g0 or not g1:
+                return self.no(None, st.id, '%s: the purse is not read before and after it (player->getitemcount '
+                                            'gold_001), so the price is not checked against the gold' % what)
+            if g0[-1] - g1[0] != price:
+                return self.no(None, st.id, '%s: the purse read %d before it and %d after: %d gold less, not the %d it '
+                                            'cost' % (what, g0[-1], g1[0], g0[-1] - g1[0], price))
+            c0 = [c for n, c in clocks if before < n < no]
+            c1 = [c for n, c in clocks if no < n < after]
+            if not c0 or not c1:
+                return self.no(None, st.id, '%s: the clock is not read before and after it (dbg time), so the hours are '
+                                            'not checked apart from the window\'s line' % what)
+            gone = (c1[0] - c0[-1]) % 1440
+            if not spec['hours'] * 60 <= gone < spec['hours'] * 60 + 60:
+                return self.no(None, st.id, '%s: the clock read %02d:%02d before it and %02d:%02d after: %d minutes, not '
+                                            'the %d hours a lesson passes' % (
+                                                what, c0[-1] // 60, c0[-1] % 60, c1[0] // 60, c1[0] % 60, gone,
+                                                spec['hours']))
+            said.append('%s: %s; the purse %d to %d, the clock %02d:%02d to %02d:%02d' % (
+                what, m.group(0), g0[-1], g1[0], c0[-1] // 60, c0[-1] % 60, c1[0] // 60, c1[0] % 60))
+            paid, last = paid + price, s1
+        first = int(lessons[0][1].group('s0'))
+        self.lessons.append((st.id, len(lessons), spec['skill'], first, last, spec['speaker'], paid))
+        self.yes(None, st.id, 'paid training played on the Training page, outside the ladder: %s%d lessons of %s from %d '
+                              'to %d, %d gold in all (each %d a point of the base, the original\'s price), the purse and '
+                              'the clock read around each; %s (the master: %s)' % (
+                                  approach, len(lessons), spec['skill'], first, last, paid, spec['rate'],
+                                  '; '.join(said), spec['master']))
 
     def stage_use(self, spec, st, failed):
         """A carried thing used or put on between the rungs, played (DBG-WINDOW-KEYS-75): dbg inventory use opens the
@@ -10567,10 +11436,11 @@ class Verdict:
                 return 'QUEST RESULT FAIL (stage %s, outside the ladder): %s' % (stage, detail)
             return 'QUEST RESULT FAIL evidence step %d %s (stage %s): %s' % (rung, EVIDENCE_STEPS[rung], stage, detail)
         walked = sum(1 for lg in self.legs if lg['kind'] != 'teleport-assisted')
-        road = 'the road %d legs, %d without a teleport%s%s%s%s%s%s' % (
+        road = 'the road %d legs, %d without a teleport%s%s%s%s%s%s%s' % (
             len(self.legs), walked, '; character sheet read: %s' % ', '.join('%s (%s)' % s for s in self.sheets)
             if self.sheets else '', '; debug interventions: %s' % ', '.join(self.preps) if self.preps else '',
             '; skills trained in play: %s' % ', '.join('%s (%s)' % t for t in self.trained) if self.trained else '',
+            '; gym levelling: %s' % ', '.join('%s (%s)' % g for g in self.gyms) if self.gyms else '',
             '; level-ups played: %s' % ', '.join('%s (level %d%s)' % (
                 stage, level, ', %d woken first' % woken if woken else '') for stage, level, woken in self.levelups)
             if self.levelups else '',
@@ -10597,6 +11467,8 @@ class Verdict:
             if self.purchases else '') + (
             '; sales played: %s' % ', '.join('%s (%s to %s for %d gold)' % p for p in self.sales)
             if self.sales else '') + (
+            '; paid training played: %s' % ', '.join('%s (%d lessons of %s from %d to %d by %s for %d gold)' % t
+                                                     for t in self.lessons) if self.lessons else '') + (
             '; items used played: %s' % ', '.join('%s (%s)' % u for u in self.uses) if self.uses else '') + (
             '; blessings played: %s' % ', '.join('%s (%s, %s)' % b for b in self.blessings)
             if self.blessings else '') + (
@@ -10671,6 +11543,7 @@ class Verdict:
                 'interventions': [{'stage': s, 'rung': r, 'shortcut': sc, 'fault': f}
                                   for s, r, sc, f in self.intervened],
                 'trained': [{'stage': s, 'trained': t} for s, t in self.trained],
+                'gyms': [{'stage': s, 'set': t} for s, t in self.gyms],
                 'levelups': [{'stage': s, 'level': lv, 'woken': w} for s, lv, w in self.levelups],
                 'fights': [{'stage': s, 'fought': n, 'foes': of} for s, n, of in self.fights],
                 'casts': [{'stage': s, 'item': i} for s, i in self.casts],
@@ -10679,6 +11552,8 @@ class Verdict:
                 'rides': [{'stage': s, 'destination': d, 'paid': p} for s, d, p in self.rides],
                 'purchases': [{'stage': s, 'bought': b, 'from': w, 'paid': p} for s, b, w, p in self.purchases],
                 'sales': [{'stage': s, 'sold': b, 'to': w, 'received': p} for s, b, w, p in self.sales],
+                'lessons': [{'stage': s, 'lessons': n, 'skill': k, 'from': a, 'to': b, 'trainer': w, 'paid': p}
+                            for s, n, k, a, b, w, p in self.lessons],
                 'persuasions': [{'stage': s, 'step': k, 'from': a, 'to': b, 'tries': n, 'paid': p}
                                 for s, k, a, b, n, p in self.persuasions],
                 'taunts': [{'stage': s, 'speaker': who, 'conversations': n, 'tries': t, 'succeeded': w, 'from': a,

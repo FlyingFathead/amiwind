@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 23 December 2026, in v0.0.76-dev3. |
+| Status reason | Fixed in source in v0.0.76-methodsreach (f55e63fedb), 24 December 2026; not in a release yet. |
 | Filed | By the developer, on 23 December 2026 at 22:09 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | the builder's reuse check: the actor-methods stage and the shared scene folder of the scene stages |
@@ -26,6 +26,23 @@
 | Platform or emulator | not in game (the builder's stage reuse, not the game) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | developer | v0.0.76-methodsreach (f55e63fedb) | 2026-12-24 | tests/test_reuse_run_reads.py, 18 tests, all of which fail on the base; a font change in the scene stage keeps the method stage reused in the plan and in the run, while a palette change rebuilds it | The build no longer bakes the compared actor models again because an earlier stage of the shared scene folder changed files the actor bake never read; the comparison follows what the stage read of the run folder. Older records without that trace keep the whole rule. Not yet seen in play. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-23: reported in v0.0.76-dev3
+- 2026-12-24: fixed in source: developer, v0.0.76-methodsreach (f55e63fedb); tests/test_reuse_run_reads.py, 18 tests, all of which fail on the base; a font change in the scene stage keeps the method stage reused in the plan and in the run, while a palette change rebuilds it: The build no longer bakes the compared actor models again because an earlier stage of the shared scene folder changed files the actor bake never read; the comparison follows what the stage read of the run folder.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -159,6 +176,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [MESH-TABLE-SECOND-LAYER-REKEY-67](MESH-TABLE-SECOND-LAYER-REKEY-67.md): A row of a second expansion in a measured mesh table would re-key every unit recorded with the first expansion's rows
 - [MWAD-WALK-ORDER-35](MWAD-WALK-ORDER-35.md): Input check results depend on directory listing order
 - [READY-STAGE-REACH-BY-RULE-68](READY-STAGE-REACH-BY-RULE-68.md): A merge note stated the build stages a change re-keys from the rules, not from the planner's measured key, and a later file-list probe over-stated it
+- [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit

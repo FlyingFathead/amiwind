@@ -175,13 +175,21 @@ def matches(index, fingerprints, exclude=()):
     return {stage: [run for _, run in sorted(runs, reverse=True)] for stage, runs in found.items()}
 
 
+def newest_first(runs, names):
+    """NAMES (runs of the index's RUNS) newest first by their recorded start; runs whose starts are equal (a start is
+    recorded to the second) by run name, the later name first, the order matches() gives them. Sorting by the start
+    alone kept equal runs in the index's own order, oldest name first, so the newest-run allowance of candidate_runs
+    planned the older of two runs made within one second and left the newer one out
+    (TEST-REUSE-RUN-READS-PASSED-OVER-ORDER-76)."""
+    return sorted(names, key=lambda name: (runs[name].get('started') or '', name), reverse=True)
+
+
 def candidate_runs(index, fingerprints, exclude=(), preferred=None, limit=MAX_SOURCES, extra=NEWEST_EXTRA):
     """Run names to plan, in priority order: PREFERRED (an explicit --reuse-from) first, then the runs holding at least
     one stage with its fingerprint now (newest first), then the EXTRA newest runs that passed any of the same stages
-    (narrowed reuse). At most LIMIT."""
+    (narrowed reuse). At most LIMIT. Newest first is newest_first's order (equal starts: the later run name first)."""
     runs = index['runs']
-    order = sorted((name for name in runs if name not in exclude), key=lambda n: runs[n].get('started') or '',
-                   reverse=True)
+    order = newest_first(runs, (name for name in runs if name not in exclude))
     found = matches(index, fingerprints, exclude)
     holding = {run for names in found.values() for run in names}
     chosen = [preferred] if preferred and preferred in runs and preferred not in exclude else []
@@ -216,13 +224,17 @@ def ancestors_of(dependencies):
     return found
 
 
-def combine(order, dependencies, options, outputs_equal):
+def combine(order, dependencies, options, outputs_equal, spared=None):
     """({stage: (run, plan)}, {stage: [why a newer source was passed over]}).
 
     OPTIONS: {stage: [(run, plan), ...]} in priority order; a plan as build_cache.plan_reuse makes it, with
     'skipped' = {path: the later stage of that run that replaces it}. OUTPUTS_EQUAL(stage, run_a, run_b): True when
-    STAGE's recorded outputs are the same in both runs. A stage keeps its first option unless
-      * an earlier stage it depends on is taken from another run whose outputs of it differ, or
+    STAGE's recorded outputs are the same in both runs. SPARED(stage, run, ancestor, other): (True, note) when STAGE,
+    as recorded where it ran for RUN, took none of the run-folder files ANCESTOR's outputs differ in between OTHER and
+    RUN, else (False, why) (spared_by_reads; BUILD-CUTOFF-WHOLE-ANCESTOR-51); None: every difference counts. A stage
+    keeps its first option unless
+      * an earlier stage it depends on is taken from another run whose outputs of it differ (and SPARED does not say
+        the stage took none of the differing files), or
       * a file it leaves to a later stage (replaced there in its own run) is not delivered by that later stage
         as this build takes it.
     Options are only ever passed over, never taken back, so the loop ends."""
@@ -239,7 +251,12 @@ def combine(order, dependencies, options, outputs_equal):
         for ancestor in sorted(ancestors.get(name, ())):
             taken = chosen(ancestor)
             if taken is not None and taken[0] != run and not outputs_equal(ancestor, taken[0], run):
-                return f'{ancestor} comes from {Path(taken[0]).name} with other outputs'
+                note = None
+                if spared is not None:
+                    fine, note = spared(name, run, ancestor, taken[0])
+                    if fine:
+                        continue
+                return f'{ancestor} comes from {Path(taken[0]).name} with other outputs' + (f' ({note})' if note else '')
         for path, writer in sorted((plan.get('skipped') or {}).items()):
             taken = chosen(writer)
             if taken is None:
@@ -303,6 +320,42 @@ def outputs_equal_from_records():
         return values[0] is not None and values[0] == values[1]
 
     return equal
+
+
+def spared_by_reads():
+    """SPARED for combine, from the records: the files ANCESTOR's outputs differ in between the two runs
+    (build_cache.output_delta), against what STAGE took of the run folder where it ran for RUN (run_reads_of,
+    reads_spare). Memoised per record."""
+    import build_cache
+    deltas, reads = {}, {}
+
+    def spared(stage, run, ancestor, other):
+        key = (ancestor, str(other), str(run))
+        if key not in deltas:
+            deltas[key] = build_cache.output_delta(build_cache.ran_manifest(Path(other), ancestor),
+                                                   build_cache.ran_manifest(Path(run), ancestor))
+        if (str(run), stage) not in reads:
+            reads[(str(run), stage)] = build_cache.run_reads_of(build_cache.ran_manifest(Path(run), stage))
+        changed, why = deltas[key]
+        return build_cache.reads_spare(None, changed, why, reads[(str(run), stage)])
+
+    return spared
+
+
+def spared_ancestors(taken, dependencies, outputs_equal, spared):
+    """{stage: {ancestor: 'other run: note'}}: for each stage TAKEN (combine), the earlier stages taken from another
+    run with other outputs, none of whose differing files it took (SPARED)."""
+    ancestors = ancestors_of(dependencies)
+    found = {}
+    for name, (run, _) in sorted(taken.items()):
+        for ancestor in sorted(ancestors.get(name, ())):
+            other = (taken.get(ancestor) or (None,))[0]
+            if other is None or other == run or outputs_equal(ancestor, other, run):
+                continue
+            fine, note = spared(name, run, ancestor, other)
+            if fine:
+                found.setdefault(name, {})[ancestor] = f'{Path(other).name}: {note}'
+    return found
 
 
 # --------------------------------------------------------------------------
@@ -813,6 +866,10 @@ def minute_one_lines(steps, plans, reasons, unit_rows):
             condition = plans[name].get('rebuilt_ancestors') or []
             lines.append(f'   {name}: reused from {origin}'
                          + (f" (if {', '.join(condition)} write the same files again)" if condition else ''))
+            # earlier stages taken from another run with other outputs, none of them read by it (one line each, below
+            # the stage's: tools/build_eta.py reads the stage line's form)
+            for ancestor, note in sorted((plans[name].get('spared_ancestors') or {}).items()):
+                lines.append(f'      taken although {ancestor} comes from {note}')
             continue
         line = f"   {name}: rebuild: {str(reasons.get(name) or 'no earlier run holds it')[:240]}"
         counts = [f'{cache}: {usable} of {held} units from the cache' if usable is not None
@@ -919,9 +976,8 @@ def last_full_build(workspace, index=None, limit=FULL_BUILD_LOOKUPS):
     LIMIT profiles, newest passed runs first."""
     index = index if index is not None else update_index(workspace, write=False)
     runs = index.get('runs') or {}
-    order = sorted((name for name, entry in runs.items() if entry.get('status') == 'passed' and entry.get('stages')
-                    and '_dry-run' not in name and '_miniwind' not in name),
-                   key=lambda name: runs[name].get('started') or '', reverse=True)
+    order = newest_first(runs, (name for name, entry in runs.items() if entry.get('status') == 'passed'
+                                and entry.get('stages') and '_dry-run' not in name and '_miniwind' not in name))
     for name in order[:limit]:
         try:
             profile = json.loads((Path(workspace) / 'build' / name / 'build-profile.json').read_text(encoding='utf-8'))

@@ -29,6 +29,9 @@ static aw_harvest_t h;
 typedef struct {int x,y,width,color;char value[160];} layout_text_t;
 static layout_text_t layout_text[128];   /* the window and the information box over it */
 static int layout_capture,layout_count,layout_mode,layout_noactions;
+/* INVENTORY-HOVER-NO-ITEM-INFO-73: the tip may be drawn anywhere on the screen (beside the pointer), so while TIP_TEXTS
+ * is set a text is checked against the screen's bounds only, not against the window's own bands */
+static int tip_texts;
 /* INVENTORY-EQUIP-HINTS-67: one carried item of every kind the window tells apart (the catalogue rows as
  * tools/prepare_inventory.py writes them), listed by name in this order; INVENTORY-APPARATUS-ALCHEMY-WORD-74: two
  * pieces of apparatus after them (a mortar and pestle, and a skooma pipe, which the game's records type as an alembic of
@@ -136,7 +139,11 @@ int AW_UIScrollHit(int mx,int my,int x,int y,int height,int total,int visible,in
 }
 static char layout_title[160];
 void AW_SmallStringColor(int x,int y,int width,const char *value,int color){
-    legacy_inventory_text(x,y,width,value,color);
+    if(!tip_texts)legacy_inventory_text(x,y,width,value,color);
+    else{
+        assert(x>=0 && y>=0 && x+width<=320 && y+5<=200 && (int)strlen(value)*4<=width);
+        if(strlen(drawn)+strlen(value)<sizeof(drawn))strcat(drawn,value);
+    }
     if(layout_capture){
         layout_text_t *entry;assert(layout_count<128);entry=&layout_text[layout_count++];
         entry->x=x;entry->y=y;entry->width=width;entry->color=color;
@@ -317,14 +324,252 @@ static const layout_text_t *layout_is(const char *value){
     int i;for(i=0;i<layout_count;i++)if(!strcmp(layout_text[i].value,value))return &layout_text[i];
     return NULL;
 }
+/* INVENTORY-ITEM-INFO-STYLE2-66: the inventory's style (aw_inventory_style), set where it is registered (a build before
+ * it has none: its window is style 1's) */
+static void inventory_style(int style){
+    int i;for(i=0;i<map_var_count;i++)if(!strcmp(map_vars[i]->name,"aw_inventory_style"))map_vars[i]->value=(float)style;
+}
+/* INVENTORY-HOVER-NO-ITEM-INFO-73: the tip as dbg invrows reports it (its "Inv tip:" line, which a build before it does
+ * not print): 1 with its row, lines, lines left out, box, tips made and file reads when one is shown; 0 when none, its
+ * reason in WHY (MADE read too) */
+#define INV_TIP_MAGIC_MAX (1024+64*8)   /* aw_worldui.c INV_INFO_MAGIC, and the lines' offsets and marks */
+#ifndef AW_ITEMINFO_TIP_TEXT            /* a build before the tip has none (its sections fail on the tip's line) */
+#define AW_ITEMINFO_TIP_TEXT 512
+#endif
+static unsigned long tip_bytes_last;
+static int tip_seen(int *row,int *lines,int *cut,int box[4],unsigned long *made,unsigned long *reads,char *why,int size){
+    const char *p,*end;unsigned long bytes;
+    console_log[0]=0;inv_rows_command();
+    p=strstr(console_log,"Inv tip: ");assert(p);
+    if(!strncmp(p,"Inv tip: none (",15)){
+        end=strstr(p,"); ");assert(end && sscanf(end,"); %lu made, %lu file reads",made,reads)==2);
+        if(why){snprintf(why,(size_t)size,"%.*s",(int)(end-(p+15)),p+15);}
+        return 0;
+    }
+    assert(sscanf(p,"Inv tip: row %d",row)==1);
+    p=strstr(p,"\", ");
+    assert(p && sscanf(p,"\", %d lines (%d left out), box %d %d %d %d; %lu made, %lu file reads, %lu bytes",lines,cut,
+                       &box[0],&box[1],&box[2],&box[3],made,reads,&bytes)==9);
+    /* the box's structure (its picture and icon buffers included), its text and its lines */
+    assert(bytes>sizeof(aw_iteminfo_t) && bytes<sizeof(aw_iteminfo_t)+AW_ITEMINFO_TIP_TEXT+INV_TIP_MAGIC_MAX);
+    tip_bytes_last=bytes;
+    if(why)why[0]=0;
+    return 1;
+}
+/* a frame drawn with its texts recorded (the tip's anywhere on the screen) */
+static void tip_frame(void){tip_texts=1;layout_count=0;draw();tip_texts=0;}
+/* the pointer at the centre of ID's row as dbg invrows reports it; its centre in PX, PY */
+static void tip_point(const char *id,int *px,int *py){
+    int x,y,w,h;assert(rows_rect(id,&x,&y,&w,&h));*px=x+w/2;*py=y+h/2;layout_point(*px,*py);
+}
+/* a potion's effect lines as aw_alchemy.c's hook gives them: ALCHEMY_LINES of them (the effect file read once a call) */
+static int alchemy_lines,alchemy_reads;
+static int test_alchemy_lines(const aw_inventory_item_t *it,char *out,int size){
+    int k,n=0;(void)it;alchemy_reads++;out[0]=0;
+    for(k=0;k<alchemy_lines && n+40<size;k++)n+=snprintf(out+n,(size_t)(size-n),"%sRestore Health %d pts for 5 secs",k?"\n":"",k+1);
+    return n;
+}
+extern int (*aw_worldui_alchemy_lines)(const aw_inventory_item_t *it,char *out,int size);
+/* INVENTORY-HOVER-NO-ITEM-INFO-73, style 2 (the default): while the pointer rests on a row the item's information is
+ * shown beside it, as the original's item tooltip (OpenMW 0.53 mwgui/tooltips.cpp update: an item of a list under the
+ * pointer, its tooltip delay 0; position: 32 rows under the pointer at OpenMW's height, 16 at ours, moved left by the
+ * pointer's share of the screen's width, on the screen, above the pointer when it does not fit under it): the same lines
+ * as the information box, its caption, no buttons; made once for each row the pointer comes to, never per frame; gone
+ * when the pointer leaves the list, the item menu opens or a key of the keyboard is pressed (back when the pointer
+ * moves); a potion with more effect lines than the screen holds shows those it holds, above the pointer on the last row */
+static void tip_section(void){
+    int i,px,py,row,lines,cut,box[4];unsigned long made,made0,reads,reads0;char why[96];
+    kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=520;
+    kinds[0].value=120;kinds[2].value=35;
+    kinds[5]=kinds[2];strcpy(kinds[5].id,"f_rock");strcpy(kinds[5].name,"F Potion");   /* the sixth row, a potion too */
+    memset(&aw_state,0,sizeof(aw_state));
+    for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
+    inventory_style(2);AW_InventoryOpen();assert(AW_InventoryActive());
+    /* on the ring's row: its information, under the pointer and on the screen (before: nothing beside the row) */
+    tip_point("a_ring",&px,&py);tip_frame();
+    assert(layout_find("Value: 120") && strstr(drawn,"A Ring"));
+    assert(tip_seen(&row,&lines,&cut,box,&made0,&reads0,NULL,0) && row==0 && lines==1 && !cut && made0>=1);
+    assert(box[1]==py+16 && box[0]==px-px*box[2]/320 && box[0]>=0 && box[0]+box[2]<=320 && box[1]+box[3]<=200);
+    assert(box[2]<=200);
+    /* made once: five more frames and a pointer move inside the row make no other */
+    for(i=0;i<5;i++)tip_frame();
+    layout_point(px+3,py+2);tip_frame();assert(layout_find("Value: 120"));
+    assert(tip_seen(&row,&lines,&cut,box,&made,&reads,NULL,0) && row==0 && made==made0 && box[1]==py+2+16);
+    /* the potion's row: its own information, the ring's gone, one more made */
+    tip_point("c_potion",&px,&py);tip_frame();
+    assert(layout_find("Value: 35") && !layout_find("Value: 120"));
+    assert(tip_seen(&row,&lines,&cut,box,&made,&reads,NULL,0) && row==2 && made==made0+1);
+    /* off the list, below it and on the picture: none; back on the ring: made again */
+    layout_point(200,170);tip_frame();assert(!layout_find("Value: 35") && !tip_seen(&row,&lines,&cut,box,&made,&reads,NULL,0));
+    layout_point(60,100);tip_frame();
+    assert(!tip_seen(&row,&lines,&cut,box,&made,&reads,why,sizeof(why)) && !strcmp(why,"no row under the pointer"));
+    tip_point("a_ring",&px,&py);tip_frame();assert(layout_find("Value: 120") && tip_seen(&row,&lines,&cut,box,&made,&reads,NULL,0));
+    assert(made==made0+2);
+    /* a key of the keyboard hides it until the pointer moves; the selection moves as before */
+    AW_WorldUIKey(K_DOWNARROW,1);AW_WorldUIKey(K_DOWNARROW,0);tip_frame();
+    assert(!layout_find("Value: 120") && AW_InventoryWindowSelected()==1);
+    assert(!tip_seen(&row,&lines,&cut,box,&made,&reads,why,sizeof(why)) && strstr(why,"a key was pressed"));
+    AW_WorldUIMouse(1,0);tip_frame();assert(layout_find("Value: 120"));
+    /* the item menu over the window: none (Esc then closes the window, as before) */
+    AW_WorldUIKey(K_MOUSE3,1);AW_WorldUIKey(K_MOUSE3,0);tip_frame();
+    assert(AW_InventoryWindowBox() && !strcmp(AW_InventoryWindowBox(),"item menu") && !layout_find("Value: 120"));
+    assert(!tip_seen(&row,&lines,&cut,box,&made,&reads,NULL,0));
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_InventoryActive());
+    /* a potion with 8 effect lines, the pointer on the last row in view: the box does not fit under the pointer and is
+     * placed above it, whole; its effect lines read once for the row, not per frame */
+    aw_worldui_alchemy_lines=test_alchemy_lines;alchemy_lines=8;alchemy_reads=0;
+    AW_InventoryOpen();tip_point("f_rock",&px,&py);for(i=0;i<3;i++)tip_frame();
+    assert(tip_seen(&row,&lines,&cut,box,&made,&reads,NULL,0) && row==5 && !cut && lines>=9 && alchemy_reads==1);
+    assert(py+16+box[3]>200 && box[1]+box[3]==py-4 && box[1]>=0 && layout_find("Restore Health 8 pts"));
+    /* 40 of them (as many as the window's 1024 bytes for them hold, 29): the lines the screen's height holds, the rest
+     * counted, on the screen */
+    alchemy_lines=40;layout_point(60,100);tip_frame();tip_point("f_rock",&px,&py);tip_frame();
+    assert(tip_seen(&row,&lines,&cut,box,&made,&reads,NULL,0) && row==5 && lines>=15 && cut>0 && lines+cut>=25);
+    assert(alchemy_reads==2);
+    assert(box[1]>=0 && box[1]+box[3]<=200 && layout_find("Restore Health 1 pts"));
+    aw_worldui_alchemy_lines=NULL;alchemy_lines=0;
+    /* the window closed with the tip shown: none left (the leak checker of the sanitizer builds sees it) */
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_InventoryActive());
+    console_log[0]=0;inv_rows_command();assert(strstr(console_log,"Inv rows: no inventory open") && !strstr(console_log,"Inv tip:"));
+    kinds_mode=layout_capture=0;
+    printf("inventory item tip: heap while shown %lu bytes (the box structure %lu); the 40-line one cut by %d\n",
+           tip_bytes_last,(unsigned long)sizeof(aw_iteminfo_t),cut);
+    puts("inventory item tip: shown on the pointed row beside the pointer and on the screen, made once a row, the ring's and the potion's lines, none off the list, under the menu or after a key until the pointer moves, a tall one above the pointer and cut to the screen pass");
+}
+/* INVENTORY-ITEM-INFO-STYLE2-66, style 2's keys (the maintainer's report, 13 November 2026, as OpenMW plays the
+ * original's): the inventory's own key (I, the key bound to aw_inventory) on an item opens its information box: the
+ * pointed row's when the pointer was the last input (that row then selected, as a click selects it), else the selected
+ * row's; Q (aw_key_inv_close) or Esc closes a box first, then the window back to the game; P opens the box too; the
+ * footer names them ("Q/Esc close", "I info"); with nothing carried I closes the window, as before */
+static void style2_keys_section(void){
+    int i,px,py;
+    kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=540;
+    kinds[0].value=120;kinds[2].value=35;
+    memset(&aw_state,0,sizeof(aw_state));
+    for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
+    inventory_style(2);AW_InventoryOpen();
+    /* I on the pointed potion: its box, the potion selected (before: I closed the window) */
+    tip_point("c_potion",&px,&py);tip_frame();
+    AW_WorldUIKey('i',1);AW_WorldUIKey('i',0);
+    assert(AW_InventoryActive() && AW_InventoryWindowBox() && !strcmp(AW_InventoryWindowBox(),"information box"));
+    assert(AW_InventoryWindowSelected()==2);
+    tip_frame();assert(layout_find("Value: 35"));
+    /* Q in the box: back to the window, which stays */
+    AW_WorldUIKey('q',1);AW_WorldUIKey('q',0);assert(AW_InventoryActive() && !AW_InventoryWindowBox());
+    /* I after a key of the keyboard: the selected row's box (the pointer still on the potion) */
+    AW_WorldUIKey(K_UPARROW,1);AW_WorldUIKey(K_UPARROW,0);assert(AW_InventoryWindowSelected()==1);
+    AW_WorldUIKey('I',1);assert(AW_InventoryWindowBox() && !strcmp(AW_InventoryWindowBox(),"information box"));
+    assert(AW_InventoryWindowSelected()==1);tip_frame();assert(strstr(drawn,"B Ring") && !layout_find("Value: 35"));
+    /* Esc: the box first, then the window */
+    AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive() && !AW_InventoryWindowBox());
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_InventoryActive() && key_dest==key_game);
+    /* the footer names them; Q closes the window; P still opens the box, and Q closes that */
+    AW_InventoryOpen();assert(AW_InventoryActive());layout_point(60,100);tip_frame();
+    assert(layout_is("Q/Esc close") && layout_is("I info") && !layout_find("P info") && !layout_find("I/Esc close"));
+    AW_WorldUIKey('p',1);assert(AW_InventoryWindowBox() && !strcmp(AW_InventoryWindowBox(),"information box"));
+    AW_WorldUIKey('Q',1);assert(AW_InventoryActive() && !AW_InventoryWindowBox());
+    AW_WorldUIKey('q',1);assert(!AW_InventoryActive() && key_dest==key_game);
+    /* nothing carried: I closes the window */
+    memset(&aw_state,0,sizeof(aw_state));
+    AW_InventoryOpen();assert(AW_InventoryActive());AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
+    kinds_mode=layout_capture=0;
+    puts("inventory style 2 keys: I opens the pointed row's information (else the selected row's), Q and Esc close the box first then the window, P opens it too, the footer names Q/Esc close and I info, I with nothing carried closes pass");
+}
+/* INVENTORY-ITEM-INFO-STYLE2-66: style 1 (aw_inventory_style 1) keeps the window of before: no tip, I or Esc closes
+ * the window, Q does nothing, P opens the box, the footer "I/Esc close" and "P info" */
+static void style1_kept_section(void){
+    int i,px,py;
+    kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=560;
+    kinds[0].value=120;
+    memset(&aw_state,0,sizeof(aw_state));
+    for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
+    inventory_style(1);AW_InventoryOpen();tip_point("a_ring",&px,&py);layout_draw();
+    assert(!layout_find("Value: 120") && layout_is("I/Esc close") && layout_is("P info") && !layout_find("Q/Esc close"));
+    AW_WorldUIKey('q',1);assert(AW_InventoryActive() && !AW_InventoryWindowBox());
+    AW_WorldUIKey('p',1);assert(AW_InventoryWindowBox() && !strcmp(AW_InventoryWindowBox(),"information box"));
+    AW_WorldUIKey('i',1);assert(AW_InventoryActive() && !AW_InventoryWindowBox());
+    AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
+    kinds_mode=layout_capture=0;
+    puts("inventory style 1 kept: no tip, I and Esc close the window, Q does nothing, P opens the box pass");
+}
+/* INVENTORY-HINT-PER-KIND (the look book's page; EQUIP-ACTION-REGRESSION-62, INVENTORY-EQUIPPED-LABEL-67): aw_inventory
+ * keys as the console prints it (a build before it has none: the section fails on its line), and the line it reads back */
+static const char *keys_read(void){
+    const char *p;
+    console_log[0]=0;test_argc=2;test_argv[1]="keys";assert(inv_command);inv_command();test_argc=1;test_argv[1]="";
+    p=strstr(console_log,"Inv keys: ");assert(p);return p;
+}
+static void keys_line(const char *p,char *line,int size){
+    const char *a=strstr(p,"; line \""),*b;
+    assert(a);a+=8;b=strstr(a,"\"; top \"");assert(b);
+    snprintf(line,(size_t)size,"%.*s",(int)(b-a),a);
+}
+/* the key line read back per kind, in style 2 (the default): equip for what is put on, unequip once it is worn, drink
+ * for a potion, use for a Cast Once scroll, read for a book, eat for an ingredient, alchemy for an apparatus, none for a
+ * plain misc item; equip never on what cannot be put on; the line reported is the line drawn, and style 1 draws the same
+ * second row (only the first row's close and information keys differ); an empty tab reports no item; a shut window
+ * says so */
+static void keys_section(void){
+    static const char *const want[KINDS]={"equip","equip","drink","use","read",NULL,"eat","alchemy","alchemy"};
+    const layout_text_t *t;const char *p;int i;char line[128],head[96];
+    kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=580;
+    memset(&aw_state,0,sizeof(aw_state));
+    for(i=0;i<KINDS;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
+    aw_worldui_use=test_use;aw_worldui_read=test_read;aw_worldui_cast=test_cast;uses=cast_calls=read_calls=0;
+    inventory_style(2);
+    assert(strstr(keys_read(),"Inv keys: none (the inventory is not open)"));
+    AW_InventoryOpen();assert(AW_InventoryActive());layout_point(60,100);   /* the pointer off the list: no tip */
+    for(i=0;i<KINDS;i++){
+        if(i)AW_WorldUIKey(K_DOWNARROW,1);
+        layout_draw();t=layout_find("Up/Down select");assert(t);
+        p=keys_read();keys_line(p,line,sizeof(line));
+        assert(!strcmp(line,t->value));                                          /* the line as it is drawn */
+        snprintf(head,sizeof(head),"Inv keys: row %d id \"%s\" (All), action %s;",i,kinds[i].id,want[i]?want[i]:"none");
+        assert(!strncmp(p,head,strlen(head)));
+        if(!want[i] || strcmp(want[i],"equip"))assert(!strstr(line,"equip"));   /* never equip on what is not put on */
+        assert(strstr(p,"top \"Q/Esc close   Tab category   I info\""));
+        inventory_style(1);layout_draw();t=layout_find("Up/Down select");         /* style 1: the same second row */
+        assert(t && !strcmp(line,t->value) && strstr(keys_read(),"top \"I/Esc close   Tab category   P info\""));
+        inventory_style(2);
+    }
+    /* worn: unequip */
+    AW_WorldUIKey(K_HOME,1);AW_WorldUIKey('e',1);assert(AW_InventoryEquipped(&aw_state,"a_ring")==1);
+    snprintf(head,sizeof(head),"Inv keys: row 0 id \"a_ring\" (All, worn), action unequip;");
+    p=keys_read();assert(!strncmp(p,head,strlen(head)));
+    layout_draw();t=layout_find("Up/Down select");keys_line(p,line,sizeof(line));
+    assert(t && !strcmp(line,t->value) && strstr(line,"E/Enter unequip"));
+    /* an empty tab (Weapons): no item, the list keys alone */
+    AW_WorldUIKey(K_TAB,1);
+    p=keys_read();assert(strstr(p,"Inv keys: no item (the Weapons list is empty), action none; line \"Up/Down select"));
+    assert(strstr(p,"top \"Q/Esc close   Tab category\"") && !strstr(p,"info"));
+    AW_WorldUIKey('q',1);assert(!AW_InventoryActive());
+    aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;kinds_mode=layout_capture=0;
+    puts("inventory key line read back per kind: equip, unequip when worn, drink, use, read, none, eat, alchemy; never equip on what is not put on; the same second row in style 1; an empty tab pass");
+}
 int main(void){
     static client_t client;static edict_t actor;aw_state_t before;int calls;
     {   /* the world UI test whole (its main takes an optional part name since MAP-WORLD-TAB-BLANK-67: none here) */
         static char name[]="aga_worldui_test",*argv[]={name,NULL};
         assert(!map_journal_regressions(1,argv));
     }
+    /* INVENTORY-ITEM-INFO-STYLE2-66: the window's checks below are style 1's, the window as it was (aw_inventory_style
+     * 1); tip_section, style2_keys_section and style1_kept_section check the styles apart */
+    inventory_style(1);
     key_dest=key_game;cls.state=ca_connected;sv.active=1;svs.maxclients=1;svs.clients=&client;client.edict=&actor;
     actor.v.health=100;strcpy(sv.name,"seyda");memset(&aw_state,0,sizeof(aw_state));
+    /* AW_INV_SECTION=tip|style2|style1: that section alone (each run so against an earlier build's sources shows which
+     * of them that build fails) */
+    {
+        const char *only=getenv("AW_INV_SECTION");
+        if(only && *only){
+            if(!strcmp(only,"tip"))tip_section();
+            else if(!strcmp(only,"style2"))style2_keys_section();
+            else if(!strcmp(only,"style1"))style1_kept_section();
+            else if(!strcmp(only,"keys"))keys_section();
+            else assert(!"AW_INV_SECTION: tip, style2, style1 or keys");
+            return 0;
+        }
+    }
     memset(&fixture_item,0,sizeof(fixture_item));strcpy(fixture_item.id,"fixture_ring");strcpy(fixture_item.name,"Fixture Ring");
     strcpy(fixture_item.model,"progs/inv/fixture.mdl");fixture_item.category=AW_INV_CLOTHING;
     fixture_item.slots=(1U<<AW_SLOT_LRING)|(1U<<AW_SLOT_RRING);fixture_item.flags=7;
@@ -955,6 +1200,8 @@ int main(void){
         aw_worldui_read=NULL;aw_worldui_book_text=NULL;kinds_mode=layout_capture=0;
         puts("inventory information box: P, Esc, I, Enter keeps the worn ring, OK, the use key's action, the right button's Info, a book's text and its scroll pass");
     }
+    /* INVENTORY-HOVER-NO-ITEM-INFO-73 / INVENTORY-ITEM-INFO-STYLE2-66: style 2's tip and keys, style 1 kept */
+    tip_section();style2_keys_section();style1_kept_section();keys_section();inventory_style(1);
     /* SCRIPTED-ITEMS-IN-PLAY-70 (BOOK-USE-SKIPS-SCRIPT-70): a book's Read and a Cast Once scroll's Use ask the item's
      * script first (OpenMW 0.53 mwgui/inventorywindow.cpp useItem): when it takes the use (its PCSkipEquip, the hook's
      * phase AW_EQUIP_SCRIPT_BOOK answering 1) nothing is read or cast and the window stays; else the book is read and

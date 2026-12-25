@@ -25,6 +25,7 @@ class SaveRefusalTests(unittest.TestCase):
                                     '-Wl,--gc-sections', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                                     '-I' + str(src), str(ROOT / 'tests/aga_save_refusal_test.c'),
                                     *(str(src / n) for n in ('aw_character.c', 'aw_state.c', 'aw_save_codec.c',
+                                                             'aw_debuguse.c',
                                                              'aw_ledger.c', 'aw_jhist.c')),
                                     '-lm', '-o', str(binary)], capture_output=True, text=True)
             self.assertEqual(built.returncode, 0, built.stdout + built.stderr)

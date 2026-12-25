@@ -1,0 +1,69 @@
+#% macro 1
+#% what: Nels Llendo unseen and seen: unseen, his greeting asks whether he notices the player and leaves only Goodbye; seen, he greets as usual and refusing his demand starts his fight
+#% title: Robber unseen then seen
+#% feature: dialogue
+#% register: DIALOGUE-CONDITIONS-PARTIAL-67, DIALOGUE-GOODBYE-ONLY-NOT-SEEN-67, DIALOGUE-CHOICES-62, DIALOGUE-AGGRO-62
+#% todo: DIALOGUE-COMPLETE-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, vanish, waypoint
+#% start: map seyda
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64 ref 204678 object "nels llendo"
+#% expect: in-play
+#% budget: 480
+#% last-pass: unrecorded
+#% end
+# DIALOGUE-CONDITIONS-PARTIAL-67 (the Detected condition, read live since v0.0.76), DIALOGUE-GOODBYE-ONLY-NOT-SEEN-67,
+# DIALOGUE-CHOICES-62 and DIALOGUE-AGGRO-62, all on one speaker of Morrowind.esm: Nels Llendo (reference 204678, the
+# road west of Seyda Neen). His Greeting 1 answer with the condition Detected = 0 is the only greeting of the master
+# that asks whether the speaker notices the player; its result runs Goodbye and ModDisposition -5. The engine answers
+# Detected with the awareness check of the player by the speaker (aw_mwhost.c live_function, function 48, through
+# combat_noticed and aw_crime.c AW_CrimeNotices; OpenMW filter.cpp Function_Detected is awarenessCheck), and dbg vanish
+# counts there as Invisibility 100, never noticed (DBG-VANISH-72). So:
+# 1. vanished, the talk opens on Greeting 1 and the window keeps only Goodbye: dbg dialrows lists no topic row
+#    (aw_dialwin.c goodbye_only: listed 0);
+# 2. seen, the talk opens on another greeting (Greeting 5 for a male player before his demand, MV_3_Charming below
+#    10); his own name's topic names his demand, the demand's answer offers two choices, and the second (refusing) runs
+#    Journal MV_3_Charming 90, SetFight 100 and StartCombat Player: the window closes and his attack follows.
+# What is assisted: the new game (dbg aw hors), the teleport to him, dbg vanish for step 1 and the walk to him (dbg
+# interact). The place row is the library's row for him (dispose_corpse_gold_carrier); each screenshot's line names
+# the place the run stood at, with facing and tilt.
+echo robber unseen then seen: Nels Llendo greets an unseen player with Goodbye only, then a seen one with his demand
+call smoke/hors_new_game
+dbg events on dialogue attack journal
+dbg tp id "nels llendo"
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+echo robber step 1: unseen, the greeting that asks Detected, and only Goodbye left
+dbg vanish on
+dbg interact ref 204678
+waitfor line "speaker: nels llendo, reference 204678; greeting: INFO entry " timeout 60
+waitfor line "interact: done: dialogue opened" timeout 30
+waitfor line ", topic Greeting 1; at " timeout 5
+dbg dialrows
+waitfor line " 0 shown, top 0, selection " timeout 10
+dbg screenshot robber_unseen_goodbye_only
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20
+echo robber step 2: seen, his greeting, his demand and the refusing choice
+dbg vanish off
+dbg interact ref 204678
+waitfor line ", topic Greeting 5; at " timeout 60
+waitfor line "interact: done: dialogue opened" timeout 30
+dbg autodialogue guided topic:nels_llendo
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided topic:proposition
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor line "reference 204678; topic: proposition; answer: INFO entry " timeout 10
+dbg screenshot robber_demand_choices
+dbg autodialogue guided choice:2
+waitfor line "reference 204678; choice 2: " timeout 120
+waitfor line "Journal updated (id: MV_3_Charming, index 90)" timeout 10
+waitfor line "Attack (attacker: nels llendo, reference 204678, " timeout 60
+dbg screenshot robber_attacks
+dbg events off
+assert health > 0

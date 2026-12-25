@@ -224,7 +224,16 @@ static int fixed_step(double dt) {
 }
 /* NPC-IDLE-TRACK-PLAYER-67 (the dock guard at his post, PIER-GUARD-POST-STUCK-67): ACTOR's yaw turns toward TARGET by at
  * most RATE degrees a second, the short way round. Converted actors face local +Y: the native yaw is the world bearing
- * - 90, as the walks set it. 1 when it faces the target (within 2 degrees). */
+ * - 90, as the walks set it. 1 when it faces the target (within 2 degrees).
+ * STANDING-NPC-RAPID-SHAKE-73: within those 2 degrees (ACTOR_FACING) the yaw is left as it is: a dead band, as the
+ * original's turn has one (OpenMW 0.53 apps/openmw/mwmechanics/steering.cpp smoothTurn: no turn under its epsilon, 0.5
+ * degrees by default, steering.hpp zTurn; 5 degrees for the turn to the player while greeting, actors.cpp
+ * updateGreetingState; read, not copied). The 2 is AmiWind's, this function's own facing tolerance, between the two:
+ * above the whole degree of world.qc aw_npc_idle's greeting turn (vectoyaw truncates to whole degrees), which turns the
+ * same speakers each think. Without it this set the yaw back to the exact bearing every frame (the opening's speaker,
+ * aw_intro.c speaker_face), the two set it to and fro by a fraction of a degree, and the standing speaker shook
+ * (aw_animkit.c read it as turns, left and right in turn). */
+#define ACTOR_FACING 2.0f
 int AW_ActorTurnToward(edict_t *actor,const vec3_t target,float rate,double dt) {
     float want,diff,turn;
     if(!actor || dt<=0)return 0;
@@ -232,11 +241,12 @@ int AW_ActorTurnToward(edict_t *actor,const vec3_t target,float rate,double dt) 
     diff=want-actor->v.angles[1];
     while(diff>180)diff-=360;
     while(diff<-180)diff+=360;
+    if(fabs(diff)<=ACTOR_FACING)return 1;   /* facing it: no write (STANDING-NPC-RAPID-SHAKE-73) */
     turn=rate*(float)dt;
     if(fabs(diff)<=turn)actor->v.angles[1]+=diff;else actor->v.angles[1]+=diff>0?turn:-turn;
     while(actor->v.angles[1]>=360)actor->v.angles[1]-=360;
     while(actor->v.angles[1]<-360)actor->v.angles[1]+=360;
-    return fabs(diff)<=2 || fabs(diff)<=turn;
+    return fabs(diff)<=turn;
 }
 int AW_NavStep(double dt,int wait_for_player) {
     vec3_t delta,move,target,side;float length,step,angle;eval_t *field;int i,moved;

@@ -48,6 +48,8 @@
 # Shortcuts: dbg tp id to her (declared teleport), dbg interact to her and to the doors (declared waypoint: the use key
 # pressed only when its own focus is the target). The fight is the player's own keys.
 on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_dagoth_gares
 dbg hud on

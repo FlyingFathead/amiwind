@@ -41,6 +41,8 @@ assert item key_kogoruhn_sewer = 1
 assert item shadow_shield = 1
 assert item malipu_ataman's_belt = 1
 assert item moon_and_star = 1
+assert item key_venimmanor = 0
+assert bounty = 0
 dbg quest HR_RescueSarethi
 waitfor line "stage 10 now, active" timeout 10
 assert health > 0

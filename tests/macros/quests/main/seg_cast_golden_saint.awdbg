@@ -16,11 +16,17 @@
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63 (the coordinator's D2 and D5: the Golden Saint scrolls read before the
 # fight). BOOK sc_summongoldensaint (Scroll of Summon Golden Saint, value 520, cast once: Summon Golden Saint, effect
 # 113, on self, 60 s): the two carried, Dratha's of rung 60 and Folms Mirel's of rung 62, read one after the other
-# (STAGE saintone, sainttwo; LOG r63-saintone, r63-sainttwo) in the Upper Tower before the first blow, so both saints
-# fight beside the player for their 60 s. The scroll is selected in the Magic window with its own keys (dbg magic select)
-# and cast as the cast button casts it with magic ready (+attack), as quests/main/seg_divine_exit reads its scroll;
-# the item's selection puts the weapon away (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75), so the axe is taken in hand again with
-# the inventory window's equip key, its done line or its "already worn", and readied.
+# (STAGE saintone, sainttwo; LOG r63-saintone, r63-sainttwo) in the Upper Tower before the first blow. The first calls
+# up the saint; the second renews that one's 60 s and calls up no second saint (the item's own source: the engine's
+# aw_cast.c item_cast and aw_effects.c AW_EffectsRecast, as OpenMW addToSpells replaces the same item's spell), so one
+# saint fights beside the player, for a fresh 60 s. The scroll is selected in the Magic window with its own keys (dbg
+# magic select) and cast as the cast button casts it with magic ready (+attack), as quests/main/seg_divine_exit reads its
+# scroll; the item's selection puts the weapon away (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75), so the axe is taken in hand
+# again with the inventory window's equip key, its done line or its "already worn", and readied.
+# QUEST-VERDICT-CAST-EFFECT-UNREAD-76: the player's active effects are read before and after the scroll (aw_magicfx spell
+# list, the Magic list's read-out: it casts nothing): the ladder passes the cast only on effect 113 on the player after
+# it, the item's, with up to 60 s left (renewed: more than before); then the saint is read beside the player
+# ("golden saint_summon", the creature of the game setting sMagicGoldenSaintID: its distance, after its arrival line).
 echo ladder $1: a Scroll of Summon Golden Saint read beside Archmagister Gothren
 dbg logtofile $2
 assert map rifd12d81921
@@ -30,12 +36,15 @@ waitfor line "magic: select: done: sc_summongoldensaint " timeout 10
 sleep 1
 dbg ready magic
 waitfor line "dbg ready: magic: OK" timeout 30
+aw_magicfx spell list
 +attack
 waitfor line "Used Scroll of Summon Golden Saint (cast once): " timeout 30
 -attack
+aw_magicfx spell list
 dbg screenshot saint
 dbg inventory equip war_axe_airan_ammu
 waitfor line "inventory: equip: " timeout 30
 dbg ready weapon
 waitfor line "(war_axe_airan_ammu)" timeout 30
+"golden saint_summon"->getdistance player
 assert health > 0
