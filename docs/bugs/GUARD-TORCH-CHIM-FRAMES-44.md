@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
 | Last checked | 19 October 2026, in v0.0.44-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.44-dev1 (32 releases); the last look: first noticed, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.44-dev1 (32 releases); the last look: first noticed, 19 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | tools/prepare_guard_torches.py guard scan (*.bsp only) |
@@ -27,11 +27,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (d7d3b6a785) | 2026-10-19 | commit d7d3b6a785 of 2026-10-19, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits 15788aaf70, d7d3b6a785 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-19: reported in v0.0.44-dev1
+- 2026-10-19: fixed in source: a commit, v0.0.57 (d7d3b6a785); commit d7d3b6a785 of 2026-10-19, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits 15788aaf70, d7d3b6a785 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.45 (19 October 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 19 October 2026](#status-19-october-2026)
 - [Symptom](#symptom)
 - [Where](#where)

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev3 |
 | Last checked | 24 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-gateflake (68a566aad), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 24 December 2026 at 13:10 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | tests/test_reuse_run_reads.py, the passed-over builds of the reuse of every available earlier build |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76-gateflake (68a566aad) | 2026-12-24 | tests/test_reuse_all.py StageIndex.test_runs_started_within_one_second_are_newest_first_by_name is new and fails on the old order 3 times of 3. tests/test_reuse_run_reads.py BuildsWithRunReads.test_every_earlier_build_combines_a_newer_scene_with_an_older_method_stage, run 20 times in a row in separate interpreters, passed 20 of 20 on the branch and 15 of 20 on the base. Gate 18265. | The builder ordered earlier runs by their recorded start alone, and the start is kept only to the second. Runs that started within the same second stayed in the stage index's own order, oldest name first. The reuse of earlier builds plans the two newest runs, so these could be two older runs while the newest run was left out. The test's builds often end within one second, and the test failed whenever they did. The builder now orders such runs by name, the later name first. It already used that order for the runs that hold a stage. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 68a566aad (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a gated commit, v0.0.76-gateflake (68a566aad); tests/test_reuse_all.py StageIndex.test_runs_started_within_one_second_are_newest_first_by_name is new and fails on the old order 3 times of 3. tests/test_reuse_run_reads.py BuildsWithRunReads.test_every_earlier_build_combines_a_newer_scene_with_an_older_method_stage, run 20 times in a row in separate interpreters, passed 20 of 20 on the branch and 15 of 20 on the base. Gate 18265.: The builder ordered earlier runs by their recorded start alone, and the start is kept only to the second.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 68a566aad (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

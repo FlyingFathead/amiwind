@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev6 (4 releases); the last look: first noticed, 6 December 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 16600) |
 | Where | The build's reuse takeover of a stage from an earlier run (the CHIM world stage); found by the core-use watch during a v0.0.72-dev6 rebuild |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 6 December 2026, in v0.0.72-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev6 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | low: a reuse build waits about 5 minutes with the cores idle; the output is not affected |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6) | 2026-12-06 | gate 16600 | The reuse check and the staging of a reused stage of 1,000 files or more hash their files in worker processes, one per usable core, instead of threads that shared one interpreter; every file is still read whole and compared with its recorded digest. The build time is measured by the next build. |
 | shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 5c3b3079e9: tests/test_build_cache.py ReuseTests.test_the_plan_is_the_same_when_worker_processes_check_the_files, ProcessHashingTests (129 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -45,6 +46,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-23 | v0.0.48-dev2 | seen again | - | - | - | - | review | The same fault was also filed apart as BUILD-REUSE-VERIFY-DISK-48; that entry is merged into this one. |
 | 2026-12-06 | v0.0.72-dev7 | filed | - | - | - | - | a build check | - |
 | 2026-12-06 | v0.0.72-dev6 | noticed | 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db | - | - | - | build | - |
+| 2026-12-25T21:16Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -52,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-06: reported in v0.0.72-dev6
 - 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6); gate 16600: The reuse check and the staging of a reused stage of 1,000 files or more hash their files in worker processes, one per usable core, instead of threads that shared one interpreter; every file is still read whole and compared with its ...
 - 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 5c3b3079e9: tests/test_build_cache.py ReuseTests.test_the_plan_is_the_same_when_worker_processes_check_the_files, ProcessHashingTests (129 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

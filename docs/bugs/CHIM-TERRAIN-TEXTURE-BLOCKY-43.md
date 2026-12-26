@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.43-dev2 at 2026-10-18 20:02 +0300: maintainer: repeats on every path of the game; second spot cell 1,-4 (global 14165 -32687 788): the path edge is jagged, square by square
 - Reported with v0.0.43-dev2 at 2026-10-18 20:05 +0300: maintainer: a needless zig-zag along the roads across the map (the stair-step edges of the texture squares)
+- Reported with v0.0.76 at 2026-12-26 00:01 +0200: Seen again: the ground near the roads is a patchwork of separate squares, so the original dirt tracks (as the road north out of Seyda Neen) cannot be told apart as roads. A diagonal split of each square along the road edge would give the roads their shape back.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
-| Last checked | 18 October 2026 17:05 UTC, in v0.0.43-dev2, a report |
-| Status reason | Not seen or checked since v0.0.43-dev2 (33 releases); the last look: a sighting, 18 October 2026. |
+| Status | Open, since 18 October 2026, in v0.0.43-dev2 |
+| Last checked | 25 December 2026 22:01 UTC, in v0.0.76, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.76. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
 | Closed | Not closed |
 | Where | Ascadian Isles, cell 1,-4 (global 15133 -31424 931): roads and paths island-wide |
@@ -48,6 +49,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-18 20:02 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: repeats on every path of the game; second spot cell 1,-4 (global 14165 -32687 788): the path edge is jagged, square by square |
 | 2026-10-18 20:05 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: a needless zig-zag along the roads across the map (the stair-step edges of the texture squares) |
 | 2026-10-19 | v0.0.43 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-26 00:01 +0200 | v0.0.76 | seen again | - | - | - | - | maintainer | Seen again: the ground near the roads is a patchwork of separate squares, so the original dirt tracks (as the road north out of Seyda Neen) cannot be told apart as roads. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -55,6 +57,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-18: CHIM-TERRAIN-TEXTURE-BLOCKY-43: The maintainer's v0.0.43-dev2 playtest: roads and paths look blocky, each texture square drawn with hard edges instead of blending into its neighbours as in the original.
 - 2026-10-18 20:02 +0300: seen again in v0.0.43-dev2: maintainer: repeats on every path of the game; second spot cell 1,-4 (global 14165 -32687 788): the path edge is jagged, square by square
 - 2026-10-18 20:05 +0300: seen again in v0.0.43-dev2: maintainer: a needless zig-zag along the roads across the map (the stair-step edges of the texture squares)
+- 2026-12-26 00:01 +0200: seen again in v0.0.76: Seen again: the ground near the roads is a patchwork of separate squares, so the original dirt tracks (as the road north out of Seyda Neen) cannot be told apart as roads.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -136,5 +139,6 @@ Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Fa
 Related bugs in other categories:
 
 - [CHIM-DOCK-TERRAIN-SEAM-47](CHIM-DOCK-TERRAIN-SEAM-47.md): A pale sliver gap shows where a dock end meets the ground (Bitter Coast, cell -5,-6)
+- [WALK-WEDGED-BALMORA-CAIUS-77](WALK-WEDGED-BALMORA-CAIUS-77.md): A scripted walk into Balmora gets wedged between a house wall and the hillside short of Caius Cosades's house
 
 <!-- END GENERATED CATEGORY -->

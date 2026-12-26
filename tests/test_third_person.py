@@ -395,7 +395,10 @@ class ViewEngineContracts(unittest.TestCase):
         self.assertIn('rules.vanity_delay=vanity_delay_setting=v;', view)  # the game's own fVanityDelay is kept
         # an orbit started by hand runs also with the automatic orbit off, until any input
         # and never while the combat playground or an Arena fight runs (CREATURE-SOUNDS-CLIFFRACER-SILENT-58)
-        self.assertIn('AW_ViewVanityAllowed(vanity_cvar.value || vanity_forced,body_ready(),AW_ArenaActive())', view)
+        # and the automatic one not while dbg vanish photo holds the view (DBG-VANISH-PHOTO-MODE-72; the rule's table:
+        # tests/aga_view_test.c)
+        self.assertIn('AW_ViewVanityAllowed(AW_ViewVanityEnabled(vanity_cvar.value!=0,vanity_forced,\n'
+                      '                    AW_VANISH_PHOTO_HELD()),body_ready(),AW_ArenaActive())', view)
         self.assertIn('vanity_start();', body(view, 'static void command(void)'))   # dbg camera vanity now stays
         # console keys are not play input (the orbit started from the console survives closing it)
         self.assertIn('if(down && key_dest==key_game)input_seen=1;', body(view, 'void AW_ViewInput'))

@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -36,7 +36,7 @@ most recent save. AmiWind adds one choice to that question: **Retry fight** afte
 | --- | --- |
 | Tab (Toggle POV) | A short press switches between first and third person. Held longer than a quarter of a second, the mouse turns the camera around the character instead of turning the character; on release the character turns to face the camera's heading. In third person the orbit starts at once. A tap shorter than one frame (a quick press, or a slow frame on the Amiga) counts as a short press. |
 | Mouse wheel | Third person: closer / further (2.5 units a click, between 7.5 and 200). Wheel in at the closest distance goes to first person; wheel out in first person goes to third person at the closest distance. |
-| (no input for a while) | The vanity camera: after `fVanityDelay` seconds (the game's own setting, 30 in Morrowind) the camera turns slowly around the character, 3 degrees a second, until any key, mouse movement or movement. While it orbits, the view fills the whole screen with nothing over it: no stat bars, compass, names, prompts or subtitles, as the original hides its interface in the vanity camera. Any input ends the orbit and brings the interface and the normal view size back. `aw_vanity_fullview 0` (saved) keeps the orbit inside the normal interface. A turn the game makes while the orbit runs (a script turning the character, an arrival's facing, the check commands `aw_view` and `aw_aim`) is the character's new heading: the orbit ends there and the view keeps it, as OpenMW's camera takes the character's own rotation when it leaves an orbit (it went back to where the orbit began, VIEW-VANITY-UNDOES-SET-VIEW-67). |
+| (no input for a while) | The vanity camera: after `fVanityDelay` seconds (the game's own setting, 30 in Morrowind) the camera turns slowly around the character, 3 degrees a second, until any key, mouse movement or movement. While it orbits, the view fills the whole screen with nothing over it: no stat bars, compass, names, prompts or subtitles, as the original hides its interface in the vanity camera. Any input ends the orbit and brings the interface and the normal view size back. `aw_vanity_fullview 0` (saved) keeps the orbit inside the normal interface. A turn the game makes while the orbit runs (a script turning the character, an arrival's facing, the check commands `aw_view` and `aw_aim`) is the character's new heading: the orbit ends there and the view keeps it, as OpenMW's camera takes the character's own rotation when it leaves an orbit (it went back to where the orbit began, VIEW-VANITY-UNDOES-SET-VIEW-67). While `dbg vanish photo` (vanish and photo mode in one switch, for clean shots) is on, the idle orbit does not start and a running one ends, however long the view is held; one started by hand (`dbg vanitycamera on`) still runs. |
 
 Tab, the wheel and the bindings are written into new and older key configurations (`aw_controls_migrate`
 fills them only when the key is free).
@@ -839,7 +839,7 @@ released: model table N slots in use ... before, M after") and both are assemble
 
 | Command | What it does |
 | --- | --- |
-| `dbg vanitycamera` | State: auto or off, the delay, the turn rate, the idle seconds now, orbiting or not. |
+| `dbg vanitycamera` | State: auto or off, the delay, the turn rate, the idle seconds now, orbiting or not, and "held off by dbg vanish photo" while that switch holds the idle orbit off. |
 | `dbg vanitycamera auto` | The original behaviour and the default: the orbit starts after the game's own setting `fVanityDelay` (30 s in Morrowind) without input and turns 3 degrees a second (`aw_view_vanity 1`). |
 | `dbg vanitycamera off` | Never orbit (`aw_view_vanity 0`, saved); stops an orbit that is running. |
 | `dbg vanitycamera on` (or `now`) | Orbit now, until any key, mouse movement or movement (also when the automatic orbit is off). |

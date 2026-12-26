@@ -11,7 +11,7 @@
 #% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
 #% expect: in-play
 #% budget: 900
-#% last-pass: unrecorded
+#% last-pass: v0.0.76-dev2 84e7854aea46e5b4e4503327c32033167a9fed00 2026-12-23 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854
 #% end
 # BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: the v0.0.75-dev11 runs held one frame of 1.3 to 3.4 seconds at the first
 # Barter page of a place (barter_haggle_offer: "Long frame 2213 ms ... disk 2034.2 ms ... levelup/settings.txt x1"), and

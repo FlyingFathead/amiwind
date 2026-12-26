@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 29 October 2026, in v0.0.56 |
-| Last checked | 27 October 2026, in v0.0.53, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.53 (23 releases); the last look: first noticed, 27 October 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By the maintainer, on 28 October 2026, time not recorded, in v0.0.54 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36) |
 | Where | .github/workflows/source-check.yml (tests job), the kit publisher required job list |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 27 October 2026, in v0.0.53 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.53 (last seen) |
+| Persists in | fixed in v0.0.57 |
 | Severity | medium: GitHub showed tests (1) to tests (6) with nothing saying what each part runs, and the job list changed without the maintainer being told before his push |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -25,6 +25,27 @@
 | Platform or emulator | not in game (release tooling) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (b734c2a2f0) | 2026-10-27 | commit b734c2a2f0 of 2026-10-27, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit b734c2a2f0 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b734c2a2f0: tests/test_ci_workflow.py WorkflowLayoutTests.test_test_jobs_have_a_descriptive_name_that_counts_the_shards (19 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-27: reported in v0.0.53
+- 2026-10-27: fixed in source: a commit, v0.0.57 (b734c2a2f0); commit b734c2a2f0 of 2026-10-27, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit b734c2a2f0 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b734c2a2f0: tests/test_ci_workflow.py WorkflowLayoutTests.test_test_jobs_have_a_descriptive_name_that_counts_the_shards (19 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

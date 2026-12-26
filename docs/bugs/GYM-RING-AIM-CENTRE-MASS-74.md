@@ -143,6 +143,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75](GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75.md): The automated flight to the Ministry of Truth's top entrance finds no open route from the Temple canton after the Levitation potion is drunk
 - [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GOTO-POINT-COUNTED-WHILE-BLOCKED-75](GOTO-POINT-COUNTED-WHILE-BLOCKED-75.md): The automated walk can count a route point as reached after a one-second stall within its reach, even when the player is blocked below it in the water
+- [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill
 - [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md): The stats gym's strike ring ends at the first kill when one blow kills the partner, so the count of blows is never reached

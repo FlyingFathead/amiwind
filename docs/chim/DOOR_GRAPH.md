@@ -306,6 +306,12 @@ the fitting itself happens later, in the image step, once the room's CHIM collis
 ([where a CHIM room's residents are fitted](../NPC_GROUND_CONTACT.md#where-a-chim-rooms-residents-are-fitted-v0048)). It also writes each room's door bank
 (`doors-<map>.txt`): every load door with its box from the door's mesh, every target `-`.
 
+The stage's record (`room-batches.json`) says what the rooms are: the rooms with their batches and placements,
+the rooms held, refused and empty, the door banks, the residents and every file with its SHA-256. A conversion from
+the unit cache writes it byte for byte as a fresh one does, so the stages after it see the same outputs. How this run
+got its rooms (which were made, which came from the unit cache, the seconds and the workers) is written beside it,
+to `room-batches-units.json`, a diagnostic no stage reads (CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76).
+
 A room that another room stage of the same plan converts is left to that stage and listed under `held`, so no room
 is converted twice. Those stages are `interior` (Seyda Neen), `balmora-interiors`, `chim-rooms-TOWN` and `town-TOWN`.
 The builder works out the held stages after the MiniWind and exclusion filters. A stage the plan dropped holds

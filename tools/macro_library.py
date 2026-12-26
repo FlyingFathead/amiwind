@@ -280,8 +280,9 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     # dbg noclip use only draws the use line while in noclip (aw_noclip_use): it moves nothing; dbg view X Y Z YAW PITCH
     # (aw_view, engine/aga/src/aw_debug.c view) puts him there and runs in noclip only, its flight put at a point
     (r'^(dbg noclip(?!\s+use\b)|noclip|tcl|togglecollision)\b|^(dbg view|aw_view)\s+[-+.0-9]', 'noclip'),
-    # dbg facetrack makes him a ghost while the camera is at the face (vanish)
-    (r'^(dbg vanish|aw_godmode vanish)(\s+(on|1|true))?\s*$|^(dbg tp|aw_tp_id)\b.*\svanish(\s|$)'
+    # dbg facetrack makes him a ghost while the camera is at the face (vanish); dbg vanish photo is vanish with photo
+    # mode (DBG-VANISH-PHOTO-MODE-72)
+    (r'^(dbg vanish|aw_godmode vanish)(\s+photo)?(\s+(on|1|true))?\s*$|^(dbg tp|aw_tp_id)\b.*\svanish(\s|$)'
      r'|^(dbg facetrack|aw_facetrack)\b(?!\s+(status|off)\s*$)', 'vanish'),
     # dbg additem (dbg give), dbg torch, dbgtorch and debugtorch (a debug torch), dbg gear and dbg weapon (a list box
     # whose Enter gives one), dbg inventory grant, and dbg soulgem NAME (a gem given, filled or empty): the inventory

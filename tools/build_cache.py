@@ -366,6 +366,40 @@ NESTED_KEY_CODE = {
 # build reused (b31fe106). The dev2 build made 318 residents again under its new key, and all 318 came out byte for
 # byte as the ones stored under the dev1 key, from the same inputs.
 NESTED_KEY_RECORDED = {
+    # the keys of the v0.0.76 release build (5f696ee; UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77): the shared animation
+    # table cache (skeletal_actor.cached_table) was keyed on skeletal_actor.py as a script, its import-time code only,
+    # so an edit to stick_table would have handed every skeletal bake its stored table, built by the earlier code. It
+    # is keyed on the code that builds a table now (stick_table's reach and npc_geometry's import-time code, where the
+    # Skeleton class lives). The line that opens that cache is in the reach of every bake that plays a table: of the
+    # NPC appearances, creature models, residents and outer-hull rows the line alone moved the key (their reach differs
+    # from the release build's in that unit of tools/skeletal_actor.py only, the settings they count are the same;
+    # worked out in the container on the dc3173656d tree and on this change). cached_table hands those bakes the bytes
+    # its build makes or the stored ones, and the stored tables are what the code builds now: the two records were
+    # stored by v0.0.69-dev6 (d1d1dde), the from-scratch builds of v0.0.71 (0978884) and v0.0.72 (1a669e3) made the
+    # same bytes again (outputs 766a2112, fd557dc9), and stick_table's reach and the Skeleton class with the code it
+    # reads (blend_keys, quat_matrix, prepare_scenery.nif_reader and bsa_read, nif_common's root rules) have the same
+    # text in every build source from d1d1dde to dc3173656d. So a unit stored under the release build's key is the unit
+    # this code makes; each entry's digest in this form is recorded with the one the release build stored under (the
+    # resident key's publish_resident too, unchanged, so the form gives the whole key). Any further edit of their reach
+    # gives today's digest. The 4 creature models of another reduction method carry the whole reach in their inputs
+    # (seam_methods.unit_inputs) and are made again.
+    'recorded v0.0.76': {
+        ('tools/npc_library.py', 'bake_standing'): (
+            'ea489041df4476d5e71ab8d6fa12be869f678c886e09bdffb55fffe1ba58eef8',
+            '930d0c4aabec7c807bdb3c9b90df902f9d6a963e3142efe5dde3f4735ffa5839'),
+        ('tools/creature_library.py', '_unit'): (
+            '53ce9a97ab2b212c6eed644a15f70498f5cb252508bfe242afe8f758f68ddd19',
+            'd6dc6c20057171073d488813b2e5285dfc75be2db00eb5d7b71fc6cbd121ea83'),
+        ('tools/prepare_area.py', 'build_resident'): (
+            '3f7630bc744ae6c65532923fccef42e298eab1b795ad0853bc4caa270b9e14ec',
+            'ffe8e402ed85c8d15ccdb739946d387bca570baba545785acc90c683246db4c1'),
+        ('tools/prepare_area.py', 'publish_resident'): (
+            '6e6820b6931bb8da224d12752582e6e2593d599dc384e7a5476bcc77d80edaa3',
+            '8a26ae3eb6f3b14bfd94bfc5ee98b83bd75ab46fcc42d692bca3a03081de8f91'),
+        ('tools/actor_hull_check.py', 'measure_task'): (
+            'c9701fcbd4688884dde5efa56a985cd66b8501e364910bb446537161ba2b9d41',
+            'a64812893ed034267ce573424eb68cddccd096d27c11b467445541be9afd6c36'),
+    },
     # the keys of the v0.0.76-dev3 line (the nested code left out, as now): no entry had another digest, so the form
     # gives every unit the key it had there before LATER_UNIT_KEY_RULES (OLDER_UNIT_KEY_FORMS)
     'recorded v0.0.76-dev3': {},
@@ -520,14 +554,17 @@ ENTRY_KEYED_TABLES = {
 # The list lives here, in a module that counts in no key, so adding a form re-keys no stage.
 # The rules made after them (LATER_UNIT_KEY_RULES) are read in every form here as its keys had them (SourceIndex resolves
 # them): so each form keeps its digests, and a key that a later rule moves is found under the form that gave its
-# earlier value. The last form is the key of the v0.0.76-dev3 line, the nested key code left out and every later rule
-# as it was then (NESTED_KEY_RECORDED 'recorded v0.0.76-dev3', no entry recorded otherwise): the key a later rule's unit
-# had before it, also where the unit runs nested key code (the residents), which the forms before it do not give.
+# earlier value. The form before the last is the key of the v0.0.76-dev3 line, the nested key code left out and every
+# later rule as it was then (NESTED_KEY_RECORDED 'recorded v0.0.76-dev3', no entry recorded otherwise): the key a later
+# rule's unit had before it, also where the unit runs nested key code (the residents), which the forms before it do not
+# give. The last form gives the bakes that play the shared animation table the keys of the v0.0.76 release build,
+# whose table cache keyed the import-time code of its module only (NESTED_KEY_RECORDED 'recorded v0.0.76').
 OLDER_UNIT_KEY_FORMS = ({'form': 1, 'entry_tables': False, 'nested_keys': False},
                         {'content_keyed': False, 'entry_tables': False, 'nested_keys': False},
                         {'entry_tables': False, 'nested_keys': False}, {'entry_tables': 'recorded', 'nested_keys': False},
                         {'nested_keys': False}, {'nested_keys': 'recorded v0.0.76-dev2'},
-                        {'nested_keys': 'recorded v0.0.76-dev1'}, {'nested_keys': 'recorded v0.0.76-dev3'})
+                        {'nested_keys': 'recorded v0.0.76-dev1'}, {'nested_keys': 'recorded v0.0.76-dev3'},
+                        {'nested_keys': 'recorded v0.0.76'})
 # The engine files in a unit key (BUILD-UNIT-KEYS-BY-INPUT-BYTES-76, BUILD-ENGINE-SOURCE-KEY-BROAD-36): a unit key of
 # one function's reach (entry_digest, forms 1 and 2) whose reach reaches a header reader that names an engine folder
 # (C_HEADER_READERS: tools/engine_limits.py SOURCE, tools/map_engine_limits.py through it) counts the engine files as
@@ -2123,8 +2160,29 @@ _REDUCTION_MEMO_PAIRS = {
          ('actor-library', 'actor-methods')),
     ),
 }
+# And on the v0.0.77 line (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77): of tools/skeletal_actor.py only cached_table
+# changed, the line that opens the shared animation table cache (keyed on stick_table's reach and npc_geometry's
+# import-time code instead of this module's import-time code) and its docstring. It hands out the same bytes: the two
+# stored tables are what stick_table makes now (NESTED_KEY_RECORDED 'recorded v0.0.76' has the proof), and every bake of
+# these stages that plays a table finds its unit under the release build's key in that recorded form, or, for the four
+# creature models of another reduction method whose inputs carry the whole reach, would make it again from the same
+# code and the same table. So these stages make the outputs the v0.0.76 release build recorded. Each pair is the
+# release build's recorded value (5f696ee) and this checkout's, measured in the container from the run's recorded stage
+# sources and this checkout's (build_cache.predict of that run with its recorded settings: these seven stages differed
+# in this file alone). player-view, engine and image are not listed: player-view bakes the player parts and
+# first-person parts again (their keys hold their bake code now), and the engine and image stages always run.
+_TABLE_KEY_LINE_PAIRS = {
+    'tools/skeletal_actor.py': (
+        (('units4:6736ba0002bffe119ddd9389ee5ed85f076247e4cf71712bbefdb09c71cb0811',
+          'units4:9d3eb30906871ee2caf6d08cf6a0eb85af583f88fd0a83a881450839a94e9266'),
+         ('actor-library', 'area', 'balmora-interiors', 'chim-room-batches', 'chim-rooms-vivec_city')),
+        (('units4:72a58a06fc8f38e06de773fdcfd5a2c3043ebc4c10e52bfb85379d04c93f7436',
+          'units4:d38d17d95638c7273f64b7d5b8bf806ebeabc8ab36aa68b62011612dafc84a04'),
+         ('chim-town-balmora', 'chim-town-vivec_city')),
+    ),
+}
 for _path, _rows in (list(_ENTRY_KEYED_LOOKUP_PAIRS.items()) + list(_ROW_KEYED_LOOKUP_PAIRS.items())
-                     + list(_REDUCTION_MEMO_PAIRS.items())):
+                     + list(_REDUCTION_MEMO_PAIRS.items()) + list(_TABLE_KEY_LINE_PAIRS.items())):
     for _pair, _stages in _rows:
         for _stage in _stages:
             _files = PROVEN_EQUAL_SOURCES.setdefault(_stage, {})
@@ -7006,6 +7064,13 @@ class Recorder:
         import cache_provenance
         cache_provenance.attach_stage(manifest, self.run)
         self.manifests[name] = manifest
+        # Settled at once with every stage that has finished and ran beside it (the attribution close() does at the
+        # build's end, BUILD-REUSE-ATTRIBUTION-33): a later stage's reuse step in this run reads this record from disk
+        # (apply_stage: same_outputs, output_delta) and must find only what the stage wrote, as the build keeps it
+        # (CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76: the v0.0.76 final's chim-room-batches record still held the 1,506
+        # files eight reused stages linked into intro-scene beside it, so chim-interiors was refused as "1506 added").
+        # A pair no trace can settle is left to close(), which judges it as before.
+        self.settle_finished(name)
         self._write(name, manifest)
         self._keep_ran(name)
         if self.store is not None:
@@ -7065,43 +7130,63 @@ class Recorder:
         temporary.write_text(json.dumps(manifest, separators=(',', ':')) + '\n')
         temporary.replace(self.folder / f'{name}.json')
 
+    def _overlapped(self, first, second):
+        """True when the recorded runs of FIRST and SECOND overlapped in time (their windows)."""
+        a, b = self.manifests[first]['window'], self.manifests[second]['window']
+        return a[0] < b[1] and b[0] < a[1]
+
+    def _settle(self, first, second, touched):
+        """Attribute the paths FIRST and SECOND both saw change to the one that wrote them; False when they share
+        paths no trace can give to either. TOUCHED: {stage: the paths its record holds}, filled here as needed and
+        kept current."""
+        for name in (first, second):
+            if name not in touched:
+                record = self.manifests[name]
+                touched[name] = set(record['files']) | set(record['links']) | set(record['deleted'])
+        shared = sorted(touched[first] & touched[second])
+        if not shared:
+            return True
+        native = getattr(self, 'native', {})
+        writer = attribute(shared, self.writes.get(first), self.writes.get(second),
+                           native.get(first), native.get(second))
+        if writer is None:
+            return False
+        # Both saw the files change, but only one stage wrote them (its trace): they are its
+        # outputs, not the other's (BUILD-REUSE-ATTRIBUTION-33).
+        observer = second if writer == 0 else first
+        manifest = self.manifests[observer]
+        for field in ('files', 'links'):
+            manifest[field] = {path: value for path, value in manifest[field].items() if path not in shared}
+        manifest['deleted'] = [path for path in manifest['deleted'] if path not in shared]
+        owner = self.manifests[first if writer == 0 else second]
+        foreign = foreign_directories(manifest['directories'], [*manifest['files'], *manifest['links']],
+                                      [*owner['files'], *owner['links']], owner['directories'])
+        manifest['directories'] = [path for path in manifest['directories'] if path not in foreign]
+        manifest['counts'] = {'files': len(manifest['files']),
+                              'bytes': sum(row['size'] for row in manifest['files'].values())}
+        from unit_tree import of_manifest
+        manifest['tree'] = of_manifest(manifest)
+        manifest.setdefault('attributed', []).append(
+            {'stage': first if writer == 0 else second, 'paths': len(shared), 'first': shared[0]})
+        touched[observer] -= set(shared)
+        self._write(observer, manifest)
+        return True
+
+    def settle_finished(self, name):
+        """NAME's record settled with every finished stage whose run overlapped it (_settle, in name order of each
+        pair, as close() takes them); the pairs no trace can settle are left to close()."""
+        touched = {}
+        for other in sorted(self.manifests):
+            if other != name and self._overlapped(name, other):
+                self._settle(*sorted((name, other)), touched)
+
     def close(self, receipt):
         """Stages that ran at the same time and touched the same path are never reused."""
         names = sorted(self.manifests)
-        touched = {name: set(self.manifests[name]['files']) | set(self.manifests[name]['links'])
-                   | set(self.manifests[name]['deleted']) for name in names}
-        native = getattr(self, 'native', {})
+        touched = {}
 
         def settle(first, second):
-            """Attribute the paths FIRST and SECOND both saw change to the one that wrote them; False when they
-            share paths no trace can give to either."""
-            shared = sorted(touched[first] & touched[second])
-            if not shared:
-                return True
-            writer = attribute(shared, self.writes.get(first), self.writes.get(second),
-                               native.get(first), native.get(second))
-            if writer is None:
-                return False
-            # Both saw the files change, but only one stage wrote them (its trace): they are its
-            # outputs, not the other's (BUILD-REUSE-ATTRIBUTION-33).
-            observer = second if writer == 0 else first
-            manifest = self.manifests[observer]
-            for field in ('files', 'links'):
-                manifest[field] = {path: value for path, value in manifest[field].items() if path not in shared}
-            manifest['deleted'] = [path for path in manifest['deleted'] if path not in shared]
-            owner = self.manifests[first if writer == 0 else second]
-            foreign = foreign_directories(manifest['directories'], [*manifest['files'], *manifest['links']],
-                                          [*owner['files'], *owner['links']], owner['directories'])
-            manifest['directories'] = [path for path in manifest['directories'] if path not in foreign]
-            manifest['counts'] = {'files': len(manifest['files']),
-                                  'bytes': sum(row['size'] for row in manifest['files'].values())}
-            from unit_tree import of_manifest
-            manifest['tree'] = of_manifest(manifest)
-            manifest.setdefault('attributed', []).append(
-                {'stage': first if writer == 0 else second, 'paths': len(shared), 'first': shared[0]})
-            touched[observer] -= set(shared)
-            self._write(observer, manifest)
-            return True
+            return self._settle(first, second, touched)
 
         # Every pair that can be attributed is settled first, and only then are the rest judged
         # (BUILD-SHARED-WRITES-UNATTRIBUTED-52, v0.0.63-dev1): chim-town-seyda and chim-town-vivec_city both saw
@@ -7111,8 +7196,7 @@ class Recorder:
         pending = []
         for i, first in enumerate(names):
             for second in names[i + 1:]:
-                a, b = self.manifests[first]['window'], self.manifests[second]['window']
-                if a[0] < b[1] and b[0] < a[1] and not settle(first, second):
+                if self._overlapped(first, second) and not settle(first, second):
                     pending.append((first, second))
         for first, second in pending:
             if settle(first, second):
@@ -8197,7 +8281,11 @@ DIAGNOSTIC_NAMES = frozenset({'chim-stats.json', 'chim-timing.json', 'gallery-ca
                               # the mesh method set's report and its lines (tools/chim/method_sets.py REPORT,
                               # REPORT_LINES): seconds and the fresh units' figures, read by no stage
                               # (CHIM-REBUILD-NOT-IDENTICAL-68: the only difference of a module world rebuilt from units)
-                              'mesh-method-set.json', 'mesh-method-set.jsonl'})
+                              'mesh-method-set.json', 'mesh-method-set.jsonl',
+                              # the room batch stage's account of its units (tools/chim_room_batches.py UNITS_RECORD):
+                              # made or from the unit cache, seconds, workers; read by no stage
+                              # (CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76)
+                              'room-batches-units.json'})
 
 
 def diagnostic(path):

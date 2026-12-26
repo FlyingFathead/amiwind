@@ -3,11 +3,18 @@
 #include "sound.h"
 #include "aw_miniwind.h"
 #include <assert.h>
+#include <stdarg.h>
 viddef_t vid;byte *draw_chars;int soundtime,paintedtime,sound_started,snd_blocked;keydest_t key_dest;server_t sv;   /* aw_movie.c: a map started during the logo stays in play (SMOKE-PASSES-WITHOUT-MAP-36) */
 static int titles,music_samples,paused,begins,ends,flushes;static cvar_t *overlay;
-static void (*playvid_command)(void);
+static void (*playvid_command)(void),(*credits_command)(void);
 static char *cmdargs[2];static int cmdargc;
+static int pumps,catalogue_credits=1;
+/* the console as printed (CUTSCENES-PLAY-73: the lines a playtest waits for) */
+static char printed[8192];
+static void forget(void){printed[0]=0;}
+static int said(const char *text){return strstr(printed,text)!=NULL;}
 void AW_MusicTitle(void){titles++;}
+void AW_MusicLoadPump(void){pumps++;}
 int Q_strcasecmp(char *a,char *b){unsigned char x,y;do{x=(unsigned char)*a++;y=(unsigned char)*b++;if(tolower(x)!=tolower(y))return (int)tolower(x)-(int)tolower(y);}while(x&&y);return 0;}
 void AW_MusicPaint(portable_samplepair_t *dst,int n){int i;music_samples+=n;for(i=0;i<n;i++)dst[i].left=1234;}
 void Cvar_RegisterVariable(cvar_t *c){overlay=c;c->value=atof(c->string);}
@@ -22,12 +29,15 @@ cvar_t volume={"volume","1",false,false,1};
 static byte file[800+128000+2205];static int length,starts,clears,pauses;static FILE *last_media_file;
 double Sys_FloatTime(void){return soundtime/11025.0;}
 void Con_Printf(char *s,...){
-    static int finished;
+    static int finished;va_list a;size_t n=strlen(printed);
     /* Production console printing can redraw immediately after the movie
      * closes. The destination must already have selected its loading style. */
     if(!strcmp(s,"Intro movie: %s.\n")){
         assert(starts+menus+quick_starts>finished);finished=starts+menus+quick_starts;
     }
+    va_start(a,s);
+    if(n<sizeof(printed)-1)vsnprintf(printed+n,sizeof(printed)-n,s,a);
+    va_end(a);
 }
 void S_StopAllSounds(qboolean clear){clears++;}
 void IN_AWClearButtons(void){}
@@ -40,7 +50,7 @@ void S_MovieAudioEnd(void){ends++;}
 void S_ClearBuffer(void){flushes++;}
 int Cmd_Argc(void){return cmdargc;}
 char *Cmd_Argv(int n){return n<cmdargc?cmdargs[n]:"";}
-void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"playvid"))playvid_command=fn;}
+void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"playvid"))playvid_command=fn;if(!strcmp(name,"aw_title_credits"))credits_command=fn;}
 void Key_ClearStates(void){}
 /* the Fast RAM warning box's drawing (aw_ui.c; RAM-WARNING-BOX-52) */
 int AW_UIHeight(void){return 8;}
@@ -58,7 +68,8 @@ int COM_FOpenFile(char *path,FILE **out){
         *out=tmpfile();assert(*out);fwrite(text,1,n,*out);rewind(*out);return n;
     }
     if(!strcmp(path,"intro/videos.awl")){
-        const char *list="AWVC1\n1 mw_logo intro/video/01.awv\n";int n=(int)strlen(list);
+        const char *list=catalogue_credits?"AWVC1\n1 mw_logo intro/video/01.awv\n13 mw_credits intro/video/13.awv\n":
+            "AWVC1\n1 mw_logo intro/video/01.awv\n";int n=(int)strlen(list);
         *out=tmpfile();assert(*out);fwrite(list,1,n,*out);rewind(*out);return n;
     }
     if(!strcmp(path,"intro/opening.awt")){
@@ -76,12 +87,14 @@ static void fixture(void){
 }
 int main(void){
     byte pixels[64002];portable_samplepair_t paint[16];int i;
-    AW_MovieInit();assert(overlay && overlay->value==1 && playvid_command);
+    AW_MovieInit();assert(overlay && overlay->value==1 && playvid_command && credits_command);
     device.speed=11025;shm=&device;soundtime=paintedtime=100;
-    assert(!AW_MovieStart() && !AW_MovieActive());
+    forget();assert(!AW_MovieStart() && !AW_MovieActive());
     fixture();length--;assert(!AW_MovieStart());fixture();file[20]=1;assert(!AW_MovieStart());
     fixture();device.speed=8000;assert(!AW_MovieStart());device.speed=11025;
+    assert(!said("video mw_intro starts"));   /* CUTSCENES-PLAY-73: no start line for an intro that never starts */
     fixture();assert(AW_MovieStart());assert(pauses==1 && AW_MoviePalette()[0]==42);
+    assert(said("Intro movie: video mw_intro starts (intro/mw_intro.awv; Esc skips).\n"));
     memset(pixels,0xa5,sizeof(pixels));vid.buffer=pixels+1;vid.width=320;vid.height=200;vid.rowbytes=320;
     AW_MovieDraw();assert(pixels[0]==0xa5 && pixels[64001]==0xa5);
     for(i=1;i<64001;i++)assert(pixels[i]==3);
@@ -148,19 +161,65 @@ int main(void){
     key_dest=key_console;sound_started=0;fixture();soundtime=paintedtime=5000;
     assert(!AW_MovieScript("mw_end.bik",1) && !AW_MovieActive());
     assert(!AW_MovieScript(NULL,1));
+    forget();
     assert(AW_MovieScript("MW_Logo.bik",1) && AW_MovieDebugActive() && key_dest==key_game);
+    /* CUTSCENES-PLAY-73: its start names it, its file and its skip rule; the end names it after the debug line */
+    assert(said("PlayBink: video mw_logo starts (intro/video/01.awv; Esc skips).\n") && !said("ended"));
     assert(!AW_MovieScript("MW_Logo.bik",1));
     AW_MovieUpdate();assert(AW_MovieKey(K_ESCAPE,1) && !AW_MovieActive() && key_dest==key_console);
+    assert(said("Debug video ended (skipped); returned to the current scene.\n"
+                "PlayBink: video mw_logo ended (skipped); the game goes on.\n"));
+    /* Esc before it starts (the queued sound still draining): it ends there, said so with its name */
+    forget();sound_started=1;snd_blocked=0;soundtime=5000;paintedtime=5100;
+    assert(AW_MovieScript("mw_logo.bik",1) && AW_MovieDebugPending());
+    assert(AW_MovieKey(K_ESCAPE,1) && !AW_MovieActive() && key_dest==key_console);
+    assert(said("Debug video cancelled before playback.\n"
+                "PlayBink: video mw_logo ended (cancelled before playback); the game goes on.\n"));
+    sound_started=0;
     /* MWSCRIPT-PLAYBINK-SKIP-FLAG-68: PlayBink "MW_Logo.bik" 0 cannot be skipped (OpenMW 0.51 playVideo with
      * allowSkipping false): Esc neither cancels it before it starts nor ends it while it plays; it ends on its own,
      * and the next video (here the debug one) is skippable again */
-    key_dest=key_console;fixture();soundtime=paintedtime=6000;
+    key_dest=key_console;fixture();soundtime=paintedtime=6000;forget();
     assert(AW_MovieScript("MW_Logo.bik",0) && AW_MovieDebugActive());
+    assert(said("PlayBink: video mw_logo starts (intro/video/01.awv; plays to its end).\n"));
     assert(AW_MovieKey(K_ESCAPE,1) && AW_MovieActive());
     AW_MovieUpdate();assert(AW_MovieKey(K_ESCAPE,1) && AW_MovieKey(K_SPACE,1) && AW_MovieActive());
     soundtime=paintedtime=9000;AW_MovieUpdate();assert(!AW_MovieActive() && key_dest==key_console);
+    assert(said("PlayBink: video mw_logo ended (complete); the game goes on.\n"));
+    forget();
     soundtime=paintedtime=9500;playvid_command();AW_MovieUpdate();
     assert(AW_MovieDebugActive());AW_MovieKey(K_ESCAPE,1);assert(!AW_MovieActive());
+    /* the debug video (dbg playvid) is no script's: its end line only, no PlayBink line */
+    assert(said("Debug video ended (skipped)") && !said("PlayBink"));
+    /* TITLE-MENU-CREDITS-MISSING-76: the title menu's Credits (aw_menu.c queues aw_title_credits) plays mw_credits
+     * from the title menu: not the debug route (the world's frame is not held, the music is not paused and goes on,
+     * painted in place of the video's silent sound, its reads kept going), Esc ends it and only Esc (OpenMW 0.51:
+     * Escape), and the keys go back to the title menu, no intro and no second title menu queued. Fails on the code
+     * before: no aw_title_credits command */
+    {
+        int before_pauses=pauses,before_menus=menus,before_starts=starts,before_pumps=pumps,before_music=music_samples;
+        fixture();paused=0;key_dest=key_menu;soundtime=paintedtime=10000;forget();
+        credits_command();
+        assert(AW_MovieActive() && !AW_MovieDebugActive() && pauses==before_pauses && !paused);
+        assert(said("Credits: video mw_credits starts (intro/video/13.awv; Esc skips).\n"));
+        memset(paint,0,sizeof(paint));AW_MoviePaint(paint,16,paintedtime);
+        assert(paint[0].left==1234 && music_samples==before_music+16);
+        AW_MovieUpdate();assert(pumps==before_pumps+1);
+        credits_command();assert(AW_MovieActive());   /* a second press while it plays starts nothing */
+        assert(AW_MovieKey(K_SPACE,1) && AW_MovieKey(K_ENTER,1) && AW_MovieKey(K_MOUSE1,1) && AW_MovieActive());
+        assert(AW_MovieKey(K_ESCAPE,1) && !AW_MovieActive() && key_dest==key_menu);
+        assert(said("Credits: video mw_credits ended (skipped); back to the title menu.\n"));
+        assert(menus==before_menus && starts==before_starts && !paused);
+        /* to its end on its own */
+        forget();soundtime=paintedtime=20000;credits_command();assert(AW_MovieActive());
+        soundtime=22205;AW_MovieUpdate();assert(!AW_MovieActive() && key_dest==key_menu);
+        assert(said("Credits: video mw_credits ended (complete); back to the title menu.\n") && !said("Intro movie"));
+        assert(menus==before_menus && starts==before_starts);
+        /* a catalogue without it: said, and the title menu stays */
+        forget();catalogue_credits=0;credits_command();
+        assert(!AW_MovieActive() && key_dest==key_menu && said("Credits: video mw_credits is absent; the title menu stays.\n"));
+        catalogue_credits=1;key_dest=key_console;
+    }
     /* A partial-area build (aw_miniwind.c): the startup logo's last frame stays up
      * with "Press ENTER to start" in the console font; only Enter starts the game. */
     {

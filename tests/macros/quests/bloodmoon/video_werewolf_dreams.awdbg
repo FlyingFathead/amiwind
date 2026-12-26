@@ -1,0 +1,99 @@
+#% macro 1
+#% what: The werewolf's nine dream videos night by night as WereChangeScript plays them, from the first change to the last dream that sends the player to the Mortrag Glacier
+#% title: Werewolf dream videos
+#% feature: quest-bloodmoon-main
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: journal-set, set-stats, time-set
+#% start: map gym
+#% place: map gym interior local 0 0 17
+#% place: map ri4b02fb1df9 interior bloodmoon cell "Solstheim, Mortrag Glacier: Entry"
+#% expect: map ri4b02fb1df9; journal BM_WildHunt = 25; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# CUTSCENES-PLAY-73: the videos 2 to 5 and 7 to 11 of the catalogue (bm_bearhunt1, bm_bearhunt2, bm_ceremony1,
+# bm_ceremony2, bm_frostgiant1, bm_frostgiant2, bm_wereend, bm_werewolf1, bm_werewolf2), each played by the script
+# that plays it in the original, Bloodmoon's WereChangeScript. Bloodmoon.esm, the scripts' own order:
+# - WereCheckScript (started by BMStartUpScript, a start script) counts the days the player carries the disease
+#   "werewolf blood" (GetSpell; a day counts when the global Day changes); on the third it starts WereChangeScript
+#   and sets PCWerewolf 1.
+# - WereChangeScript, each night (seg_were_night) and day (seg_were_day): the first night plays bm_werewolf1 and takes
+#   the disease away; a later night with BM_SkaalAttack under 30 plays bm_werewolf2; from BM_SkaalAttack 30 on, its
+#   dream count and the journal choose: bm_ceremony1 (then BM_Ceremony2 10), at BM_Ceremony2 50 bm_ceremony2 (then
+#   100), at 100 bm_bearhunt1 (then BM_BearHunt2 10), at BM_BearHunt2 50 bm_bearhunt2 (then 100), at 100
+#   bm_frostgiant1 (then BM_FrostGiant2 10), at BM_FrostGiant2 70 bm_frostgiant2 (then 100), and at 100 bm_wereend:
+#   BM_WildHunt 25 and PositionCell to "Solstheim, Mortrag Glacier: Entry". Its next pass, with the dream count at
+#   4, plays bm_werewolf2 again with no fade (the script's own order; not waited for here).
+# What stands in for the player (debug-intervention): the stats gym as the place (start: map gym; WereChangeScript
+# asks no place); the disease given by the console (player->addspell: set-stats) and the three days by writes of the
+# global Day (dbg mwscript call setglobal: set-stats), so no wait crosses a night before the first one is set; the
+# nights and days by the clock (dbg time: time-set, in the two segments); and the stages the quests in between would
+# write (BM_SkaalAttack 30, BM_Ceremony2 50, BM_BearHunt2 50, BM_FrostGiant2 70) by the console (journal: journal-set).
+# The stages the dreams write themselves (BM_Ceremony2 10 and 100, BM_BearHunt2 10 and 100, BM_FrostGiant2 10 and 100,
+# BM_WildHunt 25) are read after their nights, never set. The werewolf's hunger boxes (werehungerScript) are answered
+# with Ok by the box handler.
+on death call quests/main/stop_on_event death
+on messagebox call quests/main/seg_box_ok
+echo video: the werewolf's dreams, from the disease to the last dream
+waitfor loaded timeout 300
+assert map gym
+scriptrunning WereCheckScript
+waitfor line "scriptrunning WereCheckScript -> 1" timeout 5
+dbg time 1200
+player->addspell "werewolf blood"
+sleep 2
+dbg mwscript call setglobal Day 20
+sleep 2
+dbg mwscript call setglobal Day 21
+sleep 2
+dbg mwscript call setglobal Day 22
+until line "dbg mwscript global: PCWerewolf = 1 (" tries 10
+sleep 1
+dbg mwscript global PCWerewolf
+end
+scriptrunning WereChangeScript
+waitfor line "scriptrunning WereChangeScript -> 1" timeout 5
+call quests/bloodmoon/seg_were_night bm_werewolf1
+call quests/bloodmoon/seg_were_day 1
+call quests/bloodmoon/seg_were_night bm_werewolf2
+call quests/bloodmoon/seg_were_day 2
+journal BM_SkaalAttack 30
+waitfor journal BM_SkaalAttack = 30 timeout 10
+call quests/bloodmoon/seg_were_night bm_ceremony1
+waitfor journal BM_Ceremony2 = 10 timeout 10
+call quests/bloodmoon/seg_were_day 3
+journal BM_Ceremony2 50
+waitfor journal BM_Ceremony2 = 50 timeout 10
+call quests/bloodmoon/seg_were_night bm_ceremony2
+waitfor journal BM_Ceremony2 = 100 timeout 10
+call quests/bloodmoon/seg_were_day 4
+call quests/bloodmoon/seg_were_night bm_bearhunt1
+waitfor journal BM_BearHunt2 = 10 timeout 10
+call quests/bloodmoon/seg_were_day 5
+journal BM_BearHunt2 50
+waitfor journal BM_BearHunt2 = 50 timeout 10
+call quests/bloodmoon/seg_were_night bm_bearhunt2
+waitfor journal BM_BearHunt2 = 100 timeout 10
+call quests/bloodmoon/seg_were_day 6
+call quests/bloodmoon/seg_were_night bm_frostgiant1
+waitfor journal BM_FrostGiant2 = 10 timeout 10
+call quests/bloodmoon/seg_were_day 7
+journal BM_FrostGiant2 70
+waitfor journal BM_FrostGiant2 = 70 timeout 10
+call quests/bloodmoon/seg_were_night bm_frostgiant2
+waitfor journal BM_FrostGiant2 = 100 timeout 10
+call quests/bloodmoon/seg_were_day 8
+echo video: the last dream, bm_wereend, and the Mortrag Glacier
+dbg screenshot video-wereend-before
+dbg time 2200
+waitfor line "PlayBink: video bm_wereend starts (" timeout 120
+waitfor line "PlayBink: video bm_wereend ended (complete); the game goes on." timeout 300
+waitfor journal BM_WildHunt = 25 timeout 10
+waitfor map ri4b02fb1df9 timeout 300
+waitfor loaded timeout 300
+assert map ri4b02fb1df9
+dbg screenshot video-bm-wereend-mortrag
+assert health > 0

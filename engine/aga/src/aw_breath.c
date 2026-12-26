@@ -27,13 +27,16 @@
 #include "aw_reset.h"
 #include "aw_drown.h"
 #include "aw_vanish.h"
+#include "aw_state.h"      /* aw_state_fact_get / _set: the breath left kept in the saved game (SAVE-STATE-PARITY-73) */
 
 static aw_breath_settings_t settings;
 static int settings_state;               /* 0 not read, 1 from the image, 2 the original's values */
 static char sound_path[64];static float sound_seconds;
 static float left=-1;                    /* the breath left, seconds; -1 full (not under water since the reset) */
 static int submerged,breathing;          /* this frame */
-static void *breath_map;                 /* a new map (a load, a door): a full breath */
+static void *breath_map;                 /* a new map (a door): a full breath; a load: the save's (breath_loaded) */
+static long breath_fact;                 /* SAVE-STATE-PARITY-73: the fact's value last kept (AW_BREATH_FACT) */
+static unsigned long breath_refused,breath_loads;
 static double sound_next;
 static unsigned long drown_ticks;static float drown_damage;
 /* UNDERWATER-SOUND-SILENT-70: the loop's file and record volume byte (-1 none in the image), its held sample while the
@@ -197,10 +200,28 @@ static void near_water_loop(void) {
 }
 /* the camera's underwater loop, the near-water loop, the player's breath, then the NPCs' (ACTOR-DROWNING-NOT-CARRIED-67,
  * aw_drown.c) */
+/* SAVE-STATE-PARITY-73: the breath left into its named fact when its tenth of a second changes (a full breath: no
+ * fact); the world change list saves it with the game */
+static void breath_keep(void) {
+    long v=AW_BreathFactValue(left,settings.hold);int32_t old;
+    if(v==breath_fact || !aw_state_fact_get || !aw_state_fact_set)return;
+    if((aw_state_fact_get(AW_BREATH_FACT,&old) || v) && !aw_state_fact_set(AW_BREATH_FACT,(int32_t)v)){breath_refused++;return;}
+    breath_fact=v;
+}
+/* aw_save.c's load (aw_save_breath_loaded): the loaded game's breath, kept on its map (not a door's full breath) */
+static void breath_loaded(void) {
+    int32_t v=0;
+    load_settings();
+    if(!aw_state_fact_get || !aw_state_fact_get(AW_BREATH_FACT,&v))v=0;
+    left=AW_BreathFromFact((long)v,settings.hold);breath_fact=(long)v;
+    breath_map=sv.active?(void *)sv.worldmodel:NULL;
+    breath_loads++;
+}
 void AW_BreathPhysics(void) {
     underwater_loop();
     near_water_loop();
     breath_player();
+    breath_keep();
     AW_DrownPhysics();
 }
 static void breath_player(void) {
@@ -235,6 +256,9 @@ static void breath_command(void) {
     Con_Printf("Breath: %.1f of %.1f s left%s; head under water %s; Water Breathing %.0f\n",
                left<0?settings.hold:left,settings.hold,left<0?" (full)":"",submerged?"yes":"no",
                p?water_breathing(p):0.0f);
+    /* SAVE-STATE-PARITY-73 */
+    Con_Printf(" kept in the save: %s%.1f s; %lu loads took it back, %lu facts refused\n",breath_fact>0?"":"full, ",
+               breath_fact>0?AW_BreathFromFact(breath_fact,settings.hold):settings.hold,breath_loads,breath_refused);
     Con_Printf(" drowning: %.0f health a second once it is gone; taken %.1f in %lu frames; sound %s\n",
                settings.suffocation,drown_damage,drown_ticks,sound_path[0]?sound_path:"none in this image");
     /* UNDERWATER-SOUND-SILENT-70 */
@@ -258,11 +282,12 @@ static void breath_command(void) {
     AW_DrownStatus();
 }
 /* New Game: a full breath, nothing taken (aw_reset.h) */
-static void reset_breath(int new_game) {(void)new_game;left=-1;submerged=breathing=0;drown_ticks=0;drown_damage=0;sound_next=0;}
+static void reset_breath(int new_game) {(void)new_game;left=-1;submerged=breathing=0;drown_ticks=0;drown_damage=0;sound_next=0;breath_fact=0;}
 static unsigned long digest_breath(void) {return AW_ResetHash(AW_RESET_SEED,&left,sizeof(left));}
 void AW_BreathInit(void) {
     aw_breath_bar=bar;
     Cmd_AddCommand("aw_breath",breath_command);
     AW_ResetRegister("breath (drowning)",reset_breath,digest_breath);
+    {extern void (*aw_save_breath_loaded)(void);aw_save_breath_loaded=breath_loaded;}   /* SAVE-STATE-PARITY-73 */
     AW_DrownInit();
 }

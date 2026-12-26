@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
 | Last checked | 16 October 2026, in v0.0.41-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.41-dev3 (35 releases); the last look: first noticed, 16 October 2026. |
+| Status reason | Not seen or checked since v0.0.41-dev3 (35 releases); the last look: first noticed, 16 October 2026. Its last fix step: shipped, v0.0.43 (179365daf6), 19 October 2026. |
 | Filed | By a build check, on 16 October 2026, time not recorded, in v0.0.41 |
 | Closed | Not closed |
 | Where | CHIM region cells (-9,4) (-9,5) (-4,-8) (-8,-2) (-5,-8) (-6,-7) |
@@ -27,11 +27,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.43 (bfdd4ca129) | 2026-10-16 | commit bfdd4ca129 of 2026-10-16, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43 | the commit that carries the fix of this entry (named in its own status line) |
+| shipped | the v0.0.43 release | v0.0.43 (179365daf6) | 2026-10-19 | the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commit bfdd4ca129 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-16: reported in v0.0.41-dev3
+- 2026-10-16: fixed in source: a commit, v0.0.43 (bfdd4ca129); commit bfdd4ca129 of 2026-10-16, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43: the commit that carries the fix of this entry (named in its own status line)
+- 2026-10-19: shipped: the v0.0.43 release, v0.0.43 (179365daf6); the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commit bfdd4ca129 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.41 (16 October 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
 - [How it happened](#how-it-happened)

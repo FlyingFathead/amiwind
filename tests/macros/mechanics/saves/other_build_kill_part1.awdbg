@@ -8,7 +8,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save seyda_released from quests/main/opening_restart_to_seyda
-#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -15217.7 -67712.4 94.7 ref 341046 object mudcrab
 #% expect: map seyda; dead mudcrab; health > 0
 #% budget: 1200

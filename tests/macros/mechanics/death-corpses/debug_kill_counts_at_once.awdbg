@@ -8,7 +8,8 @@
 #% level: A
 #% shortcuts: character-preset, kill
 #% start: map seyda
-#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0 ref 128962 object "vodunius nuccius"
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 21.4 247.9 65.6 global -11178.3 -70688.5 262.3 ref 128962 object "vodunius nuccius"
 #% expect: loaded; map seyda; dead "vodunius nuccius"; health > 0
 #% budget: 600
 #% last-pass: unrecorded

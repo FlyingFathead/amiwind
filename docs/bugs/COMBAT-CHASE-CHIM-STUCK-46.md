@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026 20:05 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: a sighting, 26 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: a sighting, 26 November 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By the developer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | aw_scene.c AW_NPCFloor (the spawn floor snap) against CHIM collision streamed with the player |
@@ -29,6 +29,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (85da28c9d1) | 2026-10-21 | commit 85da28c9d1 of 2026-10-21, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 85da28c9d1 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -41,6 +48,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-21: reported in v0.0.46
 - 2026-10-21: COMBAT-CHASE-CHIM-STUCK-46: the chase works; spawned actors without a baked ground float
+- 2026-10-21: fixed in source: a commit, v0.0.57 (85da28c9d1); commit 85da28c9d1 of 2026-10-21, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 85da28c9d1 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 - 2026-11-26 22:05 +0200: seen again in v0.0.69-dev5: In Seyda Neen two creatures stood a little above their ground while the ground under them was not yet loaded; they are dropped onto it once it loads.
 
 <!-- END GENERATED TIMELINE -->
@@ -525,6 +534,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
+- [SAVE-SELECTED-SPELL-NOT-KEPT-77](SAVE-SELECTED-SPELL-NOT-KEPT-77.md): The selected spell or magic item is not kept in a save, and a load keeps the selection of the game that was running
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
 - SAVE-TAKEN-DISABLED-ONE-FLAG-59 (no report page): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
@@ -577,6 +587,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WAIT-DURING-COMBAT-36](WAIT-DURING-COMBAT-36.md): Waiting is allowed in the middle of a fight
 - [WAIT-FEET-IN-WATER-36](WAIT-FEET-IN-WATER-36.md): Waiting is allowed with the feet in water (the original refuses it)
 - [WALK-SLOWER-VIEW-TILTED-76](WALK-SLOWER-VIEW-TILTED-76.md): On the ground the player walks and runs slower the more the view is tilted up or down, up to 13 % at the view's limit
+- [WALK-WEDGED-BALMORA-CAIUS-77](WALK-WEDGED-BALMORA-CAIUS-77.md): A scripted walk into Balmora gets wedged between a house wall and the hillside short of Caius Cosades's house
 - [WATER-GAMEPLAY-PARITY-38](WATER-GAMEPLAY-PARITY-38.md): Water gameplay lacks complete original behavior verification
 - [WATER-RIPPLES-UNDER-ACTORS-MISSING-68](WATER-RIPPLES-UNDER-ACTORS-MISSING-68.md): No ripples on the water: a swimmer at the surface or a player walking on water leaves no rings of ripples, which the original draws
 - [WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md): Water Walking cast deep under the water is applied and lifts the player to the surface, where the original refuses the effect

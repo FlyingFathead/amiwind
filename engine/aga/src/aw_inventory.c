@@ -3624,12 +3624,62 @@ int AW_ContainerCount(unsigned reference,const char *id){
 /* COUNT (> 0 put in, < 0 taken out) of ID into container REFERENCE on the world change list; what was moved (taking
  * stops at what it holds). OWNER_MARK: a take from an owned container is stolen from its owner (slice 2's pairs).
  * The player's inventory is not touched here (the console's take and put do that). */
+/* SAVE-STATE-PARITY-73 (CONTAINER-ITEM-OWN-STATE-LOST-72; aw_ledger.h aw_ledger_cstate_t): a copy put into a container
+ * keeps its own condition and charge there, and has them again when it is taken out (OpenMW 0.53 containerstate.hpp
+ * 13-26 saves each item of a container with its own cellref, cellref.cpp 205-223: INTV, XCHG). The last copy put in is
+ * the first taken out; a copy the container's data gave is as new. A take moves the states itself (cstate_taking);
+ * any other count taken off (a script's RemoveItem) drops the states past what is left. */
+static int cstate_taking;
+static unsigned long cstate_lost;   /* copies whose state the list could not keep (its guard, memory): as new */
+#define CSTATE_MARKS (AW_ITEM_CONDITION|AW_ITEM_CHARGE)
+/* the states of the COUNT copies of ID that are about to leave the inventory (AW_ItemAdd takes the plain copies first,
+ * then the instances, the last first: aw_state.c inst_trim) into container REFERENCE's list */
+static void cstate_put(unsigned reference,const char *id,int count){
+    int row=AW_ItemIndex(&aw_state,id),i;int32_t n;const aw_item_row_t *r;unsigned f;
+    if(row<0 || count<1)return;
+    r=AW_ITEM_ROW(&aw_state,row);
+    n=AW_ItemPlain(&aw_state,row);if(n>count)n=count;
+    f=AW_ITEM_FLAGS(r)&CSTATE_MARKS;
+    if(n>0 && f && !AW_LedgerCStateAdd(&aw_ledger,reference,id,n,f,r->condition,r->charge))cstate_lost+=(unsigned long)n;
+    count-=n;
+    for(i=AW_ItemInstCount(&aw_state)-1;i>=0 && count>0;i--){
+        const aw_item_inst_t *x=AW_ItemInst(&aw_state,i);
+        if(!x || x->row!=row)continue;
+        n=x->count<count?x->count:count;count-=n;
+        f=x->flags&CSTATE_MARKS;
+        if(f && !AW_LedgerCStateAdd(&aw_ledger,reference,id,n,f,x->condition,x->charge))cstate_lost+=(unsigned long)n;
+    }
+}
+/* MOVED copies of ID just taken from container REFERENCE into the inventory, which held OLD before: the copies with a
+ * state of their own come first (the last put first), each as the kind's own state when it is all the kind holds, else
+ * as an instance (aw_state.h; the drop's pick-up does the same, AW_InventoryPickup) */
+static void cstate_take(unsigned reference,const char *id,int32_t old,int32_t moved){
+    aw_ledger_cstate_t got;int row=AW_ItemIndex(&aw_state,id),plain_state=old>0;int32_t k,stated,fresh;aw_item_row_t *r;
+    stated=AW_LedgerCStateCopies(&aw_ledger,reference,id);
+    if(stated<1 || moved<1 || row<0)return;
+    if(stated>moved)stated=moved;
+    fresh=moved-stated;
+    r=AW_ITEM_ROW(&aw_state,row);
+    while(stated>0 && (k=AW_LedgerCStateTake(&aw_ledger,reference,id,stated,&got))>0){
+        unsigned f=got.flags&CSTATE_MARKS;
+        stated-=k;
+        if(!plain_state && !fresh){   /* none carried before, none as new: the kind's state is this one's */
+            if(f&AW_ITEM_CONDITION)AW_ItemMark(&aw_state,row,AW_ITEM_CONDITION,got.condition);
+            if(f&AW_ITEM_CHARGE)AW_ItemMark(&aw_state,row,AW_ITEM_CHARGE,got.charge);
+            plain_state=1;continue;
+        }
+        if((AW_ITEM_FLAGS(r)&CSTATE_MARKS)==f && (!(f&AW_ITEM_CONDITION) || r->condition==got.condition) &&
+           (!(f&AW_ITEM_CHARGE) || r->charge==got.charge))continue;   /* the same as the plain copies */
+        if(AW_ItemInstMake(&aw_state,row,k,f,got.condition,got.charge,0)<0)cstate_lost+=(unsigned long)k;
+    }
+}
 int AW_ContainerChange(unsigned reference,const char *id,int count,int owner_mark){
     int have=AW_ContainerCount(reference,id);
     if(have<0 || !aw_ledger_on || !count || !id || !id[0])return 0;
     if(count<0 && -count>have)count=-have;
     if(!count)return 0;
     AW_LedgerContentAdd(&aw_ledger,reference,id,count);
+    if(count<0 && !cstate_taking)(void)AW_LedgerCStateTrim(&aw_ledger,reference,id,have+count);
     if(count<0 && owner_mark){
         char owner[AW_LEDGER_STOLEN_ID+1];int faction;
         if(owner_now(reference,owner,&faction))AW_LedgerStolenAdd(&aw_ledger,id,owner,faction,-count);
@@ -3640,7 +3690,7 @@ int AW_ContainerChange(unsigned reference,const char *id,int count,int owner_mar
  * owner, the pair on the change list), or from the inventory into it; what moved, 0 when refused with nothing changed
  * (*why: "capacity", "none", "item", "carry", "kept"). Shared by the strip and the console. */
 int AW_ContainerTake(unsigned reference,const char *id,int count,int owned,const char **why){
-    aw_inventory_item_t item;int have,moved;
+    aw_inventory_item_t item;int have,moved;int32_t carried;
 #ifdef AMIGA
     /* TRADEHOUSE-LONG-FRAME-59: the parts of a take timed; one console line when it passes 100 ms */
     double t[6];t[0]=Sys_FloatTime();
@@ -3656,13 +3706,15 @@ int AW_ContainerTake(unsigned reference,const char *id,int count,int owned,const
     if(count<1){if(why)*why="none";return 0;}
     /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words (a take that did not all move gives back the rest) */
     AW_TX_CAUSE(("container take: %d %s from reference %u%s",count,item.id,reference,owned?", owned (stolen)":""));
+    carried=AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(!AW_ItemAdd(&aw_state,item.id,count)){AW_TX_CAUSE_END();if(why)*why="capacity";return 0;}
     TAKE_MARK(3);
-    moved=AW_ContainerChange(reference,item.id,-count,owned);
+    cstate_taking=1;moved=AW_ContainerChange(reference,item.id,-count,owned);cstate_taking=0;
     TAKE_MARK(4);
     if(moved<count)AW_ItemAdd(&aw_state,item.id,moved-count);
     AW_TX_CAUSE_END();
     if(!moved){if(why)*why="kept";return 0;}
+    cstate_take(reference,item.id,carried,moved);   /* SAVE-STATE-PARITY-73: the copies' own states come along */
     aw_state.inventory.initialized=1;AW_CombatEquipmentChanged();
     if(owned){   /* STEAL-WITNESSED-NO-CRIME-61: taken from an owned container: the owner's, a crime when seen */
         char owner[AW_LEDGER_STOLEN_ID+1];int faction;
@@ -3687,6 +3739,7 @@ int AW_ContainerPut(unsigned reference,const char *id,int count,const char **why
     if(carried<count){if(why)*why="carry";return 0;}
     if(!AW_ContainerChange(reference,item.id,count,0)){if(why)*why="kept";return 0;}
     AW_TX_CAUSE(("container put: %d %s into reference %u",count,item.id,reference));   /* dbg transactionlog */
+    cstate_put(reference,item.id,count);   /* SAVE-STATE-PARITY-73: before the copies leave (their states with them) */
     AW_ItemAdd(&aw_state,item.id,-count);
     AW_TX_CAUSE_END();
     /* the last one put away is no longer worn or held */
@@ -3899,6 +3952,16 @@ void AW_ContainerCommand(void){
         for(i=0;i<aw_ledger.content_count;i++)
             Con_Printf("  container %u: %s %+d\n",(unsigned)aw_ledger.content[i].key,aw_ledger.content[i].item,
                        (int)aw_ledger.content[i].count);
+        /* SAVE-STATE-PARITY-73: the copies put in with a state of their own */
+        Con_Printf("Own states of copies put in: %d (%lu copies' states not kept: the list's guard or memory)\n",
+                   aw_ledger.cstate_count,cstate_lost);
+        for(i=0;i<aw_ledger.cstate_count;i++){
+            const aw_ledger_cstate_t *s=&aw_ledger.cstate[i];
+            Con_Printf("  container %u: %s x%ld",(unsigned)s->key,s->item,(long)s->count);
+            if(s->flags&AW_ITEM_CONDITION)Con_Printf(", condition %.0f %%",s->condition*100);
+            if(s->flags&AW_ITEM_CHARGE)Con_Printf(", charge %.1f",s->charge);
+            Con_Printf("\n");
+        }
         return;
     }
     if(!row && !(row=container_row())){Con_Printf("aw_placed container: no container in this room or cell.\n");return;}

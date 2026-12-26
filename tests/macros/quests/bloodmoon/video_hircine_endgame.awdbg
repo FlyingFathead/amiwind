@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The last gate of Hircine's hunt used in the Huntsman's Hall with its key at BM_WildHunt 92: its script's video bm_endgame starts and ends, BM_WildHunt is 100 and the player is on the Mortrag Glacier
+#% title: Hircine's endgame video
+#% feature: quest-bloodmoon-main
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items, journal-set, waypoint
+#% start: map ri12218fbc53
+#% place: map ri12218fbc53 interior bloodmoon cell "Solstheim, Mortrag Glacier: Huntsman's Hall" local -90.9 1539.9 -188.2 ref 32240 object BM_mazegate_03
+#% expect: journal BM_WildHunt = 100; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# CUTSCENES-PLAY-73: the video 6 of the catalogue (bm_endgame), started as the original starts it: the gate
+# BM_mazegate_03 (reference 32240) in the Huntsman's Hall runs mazegate3Script (Bloodmoon.esm). Used by a player who
+# is himself, carries key_hircine3 and has BM_WildHunt at 92 or more, it moves him out to the Mortrag Glacier
+# (PositionCell -201650.4 215543.6 118.6, facing 120) and, in the same pass, swaps the iceberg for the collapsed one,
+# plays PlayBink "bm_endgame.bik" 1, enables Falx Carius when his second copy is not dead, and writes BM_WildHunt 100.
+# (A werewolf passes the gate without the key at 92.) What stands in for the player (debug-intervention): the hall by
+# the harness's map start, BM_WildHunt 92 by the console (journal: journal-set, the stage Hircine's last aspect leaves)
+# and the key given (dbg give: give-items, the key Hircine's hunt hands over); the gate is walked to over the path grid
+# and used with the use key (dbg interact ... walk path: waypoint). The video's lines (aw_movie.c): "PlayBink: video
+# bm_endgame starts (intro/video/06.awv; Esc skips)." and "PlayBink: video bm_endgame ended (complete); the game goes
+# on." (62.9 s at 10 pictures a second); the move out waits for the video's end. The glacier's map is a build's cut of
+# the open world, so it is read from the run's own lines, not named here.
+on death call quests/main/stop_on_event death
+echo video: the last gate of the hunt, the video bm_endgame
+waitfor loaded timeout 300
+assert map ri12218fbc53
+journal BM_WildHunt 92
+waitfor journal BM_WildHunt = 92 timeout 10
+dbg give key_hircine3 1
+waitfor item key_hircine3 = 1 timeout 10
+dbg screenshot video-endgame-before
+dbg interact ref 32240 walk path
+waitfor line "PlayBink: video bm_endgame starts (" timeout 300
+waitfor line "PlayBink: video bm_endgame ended (complete); the game goes on." timeout 300
+waitfor journal BM_WildHunt = 100 timeout 10
+waitfor loaded timeout 300
+dbg pos
+dbg screenshot video-endgame-glacier
+assert health > 0

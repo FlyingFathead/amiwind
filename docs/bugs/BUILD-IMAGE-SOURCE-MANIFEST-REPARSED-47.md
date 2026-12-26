@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
 | Last checked | 21 October 2026, in v0.0.47-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.47-dev1 (29 releases); the last look: first noticed, 21 October 2026. |
+| Status reason | Not seen or checked since v0.0.47-dev1 (29 releases); the last look: first noticed, 21 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By a build check, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | image step: region_source_sections (tools/chim/frame_map.py) |
@@ -30,10 +30,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (850fe39bba) | 2026-10-21 | commit 850fe39bba of 2026-10-21, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 850fe39bba (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-21: reported in v0.0.47-dev1
 - 2026-10-21: v0.0.47-dev1: v0.0.47-dev1 build: the CHIM and image sections under half their cores: The build summary of the v0.0.47-dev1 build (try 2, 41 minutes) listed `underused:chim` six times, `underused:image` four times and the perf guard failure of the body ...
+- 2026-10-21: fixed in source: a commit, v0.0.57 (850fe39bba); commit 850fe39bba of 2026-10-21, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 850fe39bba (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

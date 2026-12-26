@@ -276,6 +276,110 @@ class TheTraversalMemoryCheck(unittest.TestCase):
             self.assertTrue(any(p.startswith('store edge') for p in problems), problems)
 
 
+class TheDoorsAreChecked(unittest.TestCase):
+    """CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76: the image step's door check took only the rooms the room
+    batch stage made in that run, so with every room from the unit cache (every v0.0.75 build, the v0.0.76 final) it
+    checked 0 of its 957 doors and passed. Every door is now checked or left out for a reason the build records, and a
+    door list with none checked fails."""
+    CELLS = [(-19, 15), (-18, 15), (-17, 15)]
+
+    def build(self, root, rooms, doors, held=None, regions=None, early=None, made=False):
+        """A run folder: the base store with CELLS' frames, the room batch record of ROOMS ({name: map}; MADE: what its
+        rows say of this run), the early room report (EARLY, default every room with room to spare), DOORS."""
+        root = Path(root)
+        world = TheTraversalMemoryCheck.store(self, root, 'chim-world', self.CELLS, 1000000)
+        if regions is not None:
+            (world / 'chim-regions.json').write_text(json.dumps(
+                {'cells': {'%d,%d' % c: {'frame': 'f', 'kind': 'land'} for c in regions}}), encoding='utf-8')
+        (root / 'chim-room-batches').mkdir()
+        (root / 'chim-room-batches' / 'room-batches.json').write_text(json.dumps({
+            'format': 'aw-room-batch-stage-1', 'batches': [1], 'held': held or {}, 'refused': {},
+            'rooms': [{'room': name, 'map': rmap, 'batch': 1, 'placements': 3, 'made': made}
+                      for name, rmap in sorted(rooms.items())]}), encoding='utf-8')
+        (root / 'chim-interiors').mkdir()
+        rows = early if early is not None else {rmap: {'need_bytes': 1000, 'headroom_32mb_bytes': 500000}
+                                                for rmap in rooms.values()}
+        (root / 'chim-interiors' / 'chim-room-heap-early.json').write_text(json.dumps({'rooms': rows}),
+                                                                           encoding='utf-8')
+        (root / 'data').mkdir()
+        (root / 'master.esm').write_bytes(b'')
+        self.doors = doors
+        return root
+
+    def run_check(self, root):
+        from unittest import mock
+        from chim import traversal_heap as T
+        out = Path(root) / 'image'
+        out.mkdir(exist_ok=True)
+        with mock.patch.object(T, 'exterior_doors', lambda raw: sorted(self.doors)), \
+                mock.patch('mwad.masters.master_path', lambda data, *a, **k: Path(root) / 'master.esm'):
+            try:
+                T.run(out, chim_world=Path(root) / 'chim-world', chim_interiors=Path(root) / 'chim-interiors',
+                      room_batches=Path(root) / 'chim-room-batches', data_files=Path(root) / 'data', log=lambda m: None)
+                failed = None
+            except ValueError as error:
+                failed = str(error)
+        return json.loads((out / 'traversal-memory.json').read_text(encoding='utf-8')), failed
+
+    def test_957_doors_into_rooms_from_the_unit_cache_are_all_checked(self):
+        rooms = {'Room %03d' % n: 'ri%03d' % n for n in range(319)}
+        doors = [(cell, name) for name in rooms for cell in self.CELLS]
+        self.assertEqual(len(doors), 957)
+        with tempfile.TemporaryDirectory() as t:
+            report, failed = self.run_check(self.build(t, rooms, doors, made=False))
+        self.assertEqual(report['doors']['checked'], 957)          # the code before: 0 checked, and a pass
+        self.assertIsNone(failed)
+        self.assertEqual(report['doors']['listed'], 957)
+        self.assertEqual(report['doors']['not_matched'], 0)
+
+    def test_a_door_list_with_none_checked_fails(self):
+        with tempfile.TemporaryDirectory() as t:
+            # every door into a room the record names as another stage's: left out by a reason, yet none checked
+            report, failed = self.run_check(self.build(t, {'Room A': 'ria'}, [(self.CELLS[0], 'Room H')],
+                                                       held={'Room H': 'balmora-interiors'}))
+        self.assertIn('none of the 1 doors was checked', failed)
+        self.assertFalse(report['ok'])
+
+    def test_a_door_into_a_room_no_record_names_fails(self):
+        with tempfile.TemporaryDirectory() as t:
+            report, failed = self.run_check(self.build(t, {'Room A': 'ria'}, [(self.CELLS[0], 'Room A'),
+                                                                               (self.CELLS[1], 'Room X')]))
+        self.assertIn('Room X', failed)
+        self.assertEqual((report['doors']['checked'], report['doors']['not_matched']), (1, 1))
+
+    def test_a_converted_room_the_early_report_does_not_measure_fails(self):
+        with tempfile.TemporaryDirectory() as t:
+            report, failed = self.run_check(self.build(
+                t, {'Room A': 'ria', 'Room B': 'rib'}, [(self.CELLS[0], 'Room A'), (self.CELLS[0], 'Room B')],
+                early={'ria': {'need_bytes': 1000, 'headroom_32mb_bytes': 500000}}))
+        self.assertIn('room rib: converted by the room batch stage, no row in the early room heap report', failed)
+
+    def test_the_named_reasons_leave_a_door_out(self):
+        with tempfile.TemporaryDirectory() as t:
+            # a room another stage converts; a door outside every store's regions (a map outside the CHIM stores)
+            report, failed = self.run_check(self.build(
+                t, {'Room A': 'ria'}, [(self.CELLS[0], 'Room A'), (self.CELLS[1], 'Room H'), ((5, -10), 'Room A')],
+                held={'Room H': 'interior'}, regions=self.CELLS))
+        self.assertIsNone(failed)
+        self.assertEqual(report['doors']['checked'], 1)
+        self.assertEqual(sorted(report['doors']['left_out'].values()), [1, 1])
+        self.assertIn('converted by the stage interior', report['doors']['left_out'])
+
+    def test_a_door_in_a_regions_cell_without_a_frame_fails(self):
+        with tempfile.TemporaryDirectory() as t:
+            report, failed = self.run_check(self.build(
+                t, {'Room A': 'ria'}, [(self.CELLS[0], 'Room A'), ((5, -10), 'Room A')],
+                regions=self.CELLS + [(5, -10)]))
+        self.assertIn("door 5,-10 -> room Room A: its cell is in a store's regions but has no frame", failed)
+
+    def test_a_door_over_its_budget_still_fails(self):
+        with tempfile.TemporaryDirectory() as t:
+            report, failed = self.run_check(self.build(
+                t, {'Room A': 'ria'}, [(self.CELLS[0], 'Room A')],
+                early={'ria': {'need_bytes': 9000000, 'headroom_32mb_bytes': -4096}}))
+        self.assertIn('door -19,15 (chim) <-> room Room A (ria): 4096 bytes over at 32 MB', failed)
+
+
 class DiagnosticReports(unittest.TestCase):
     def test_the_mesh_method_set_reports_are_diagnostic(self):
         # CHIM-REBUILD-NOT-IDENTICAL-68: a module world rebuilt from its units differed only in these two reports

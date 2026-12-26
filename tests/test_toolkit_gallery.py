@@ -431,6 +431,59 @@ class ReaderTests(Folder):
         kept = gallery_index.read_failed_posters(self.index.parent / 'thumbs')
         self.assertEqual([v['media'] for v in kept.values()], ['run1/shots/step 1.png'])     # the old name left the list
 
+    def test_a_watching_posters_run_leaves_out_a_round_when_nothing_changed(self):
+        # GALLERY-POSTERS-FULL-RESCAN-77: a watching run planned and checked every file of the gallery on every round
+        # (28,659 files, about 82 s, for no new poster); now a round runs only when the index, the thumbs folder or a
+        # still or clip changed since the last one, the Toolkit server's own rule (posters_round)
+        rounds, sleeps = [], []
+
+        class Done(Exception):
+            pass
+
+        def fake_fill(index, root, ffmpeg, limit=None, jobs=None, report=None, retry=False, files=None, **kw):
+            rounds.append(sorted(files))
+            return 0, len(files), []
+
+        def fake_sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) == 2:            # a new clip arrives after two rounds' worth of waiting
+                (self.media / 'run1' / 'new clip.mp4').write_bytes(MP4)
+            if len(sleeps) == 4:
+                raise Done()
+
+        with mock.patch.object(gallery_index, 'fill_posters', fake_fill), \
+                mock.patch.object(gallery_index.time, 'sleep', fake_sleep), \
+                mock.patch.object(gallery_index.shutil, 'which', lambda name: '/usr/bin/ffmpeg'), \
+                redirect_stdout(io.StringIO()):
+            gallery_index._SCANS.clear()
+            with self.assertRaises(Done):
+                gallery_index.main(['posters', '--index', str(self.index), '--media-root', str(self.media),
+                                    '--watch', '1'])
+        gallery_index._SCANS.clear()
+        # the first round; the second and third looks saw nothing new and made no plan; the new clip made one round
+        self.assertEqual(rounds, [['run1/shots/step 1.png', 'run1/shots/walk.mp4'],
+                                  ['run1/new clip.mp4', 'run1/shots/step 1.png', 'run1/shots/walk.mp4']])
+        self.assertEqual(len(sleeps), 4)
+
+    def test_the_posters_key_follows_the_index_the_thumbs_and_the_files(self):
+        gallery_index._SCANS.clear()
+        files = gallery_index.scan_media([str(self.media)])
+        key = gallery_index.posters_key(self.index, files)
+        self.assertEqual(gallery_index.posters_key(self.index, gallery_index.scan_media([str(self.media)])), key)
+        self.index.parent.mkdir(parents=True, exist_ok=True)
+        self.index.write_text('{}', encoding='utf-8')                      # the index written
+        key2 = gallery_index.posters_key(self.index, files)
+        self.assertNotEqual(key2, key)
+        (self.index.parent / 'thumbs').mkdir()                              # a thumbs folder made (a poster written)
+        key3 = gallery_index.posters_key(self.index, files)
+        self.assertNotEqual(key3, key2)
+        self.clip.write_bytes(MP4 + b'more')                                # a clip written again
+        os.utime(self.clip, (time.time() + 5, time.time() + 5))
+        changed = dict(files)
+        changed['run1/shots/walk.mp4'] = (self.clip, self.clip.stat().st_size, self.clip.stat().st_mtime)
+        self.assertNotEqual(gallery_index.posters_key(self.index, changed), key3)
+        gallery_index._SCANS.clear()
+
     def test_paths_that_are_refused(self):
         for bad in ('', '/etc/x.png', 'a/../b.png', './a.png', 'a\\b.png', '@docs', '@/x.png', 'a//b.png', '.hidden/x.png'):
             with self.assertRaises(monitor_read.Refused, msg=bad):

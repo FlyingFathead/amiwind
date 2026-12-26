@@ -5,6 +5,7 @@
 #include <math.h>
 #include <string.h>
 #include "aw_listbox.h"
+#include "aw_look.h"   /* AW_TpPitch: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 static int fold(int c) {
     if(c>='A' && c<='Z')return c-'A'+'a';
@@ -614,9 +615,7 @@ int AW_TpRefLayer(unsigned long reference) {
 float AW_TpPitch(const float *eye,const float *at) {
     float dx=at[0]-eye[0],dy=at[1]-eye[1],dz=at[2]-eye[2];
     float pitch=(float)(-atan2(dz,sqrt(dx*dx+dy*dy))*180.0/3.14159265358979);
-    if(pitch<-70)pitch=-70;
-    if(pitch>80)pitch=80;
-    return pitch;
+    return AW_LOOK_CLAMP(pitch);   /* the player's look range (aw_look.h, PLAYER-LOOK-RANGE-ORIGINAL-76; -70..80 before) */
 }
 float AW_TpReach(const float *eye,const float *centre,float half_width) {
     float dx=centre[0]-eye[0],dy=centre[1]-eye[1],dz=centre[2]-eye[2],flat=(float)sqrt(dx*dx+dy*dy)-half_width;

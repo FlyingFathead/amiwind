@@ -435,6 +435,86 @@ class ServerTests(unittest.TestCase):
         gone = toolkit_serve.machine_jobs('docker-never-run')
         self.assertFalse(gone['ok'])
 
+    def test_machine_cpu_percent_is_the_busy_share_between_two_readings(self):
+        # TOOLKIT-MACHINE-CPU-TOTAL-77: two fake /proc/stat readings (busy, total jiffies); the first has nothing to compare
+        readings = iter([(100, 1000), (100 + 520, 1000 + 1000), (620, 2000), None, (700, 2100)])
+        cpu = toolkit_serve.MachineCpu(lambda: next(readings))
+        self.assertIsNone(cpu.percent())                  # the first poll after the start: measuring
+        self.assertEqual(cpu.percent(), 52.0)             # 520 busy of 1000 jiffies
+        self.assertIsNone(cpu.percent())                  # no time passed: nothing to compare, never a division by zero
+        self.assertIsNone(cpu.percent())                  # an unreadable /proc/stat
+        self.assertEqual(cpu.percent(), 80.0)             # compares with the last good reading: 80 busy of 100 jiffies
+        # the real reader needs no docker call and never raises
+        self.assertIsNone(toolkit_serve.MachineCpu(lambda: None).percent())
+
+    def test_hwinfo_option_reads_the_newest_row_with_its_age(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'sensors.csv'
+            head = 'Date,Time,Core Clock [MHz],Total CPU Usage [%],Core Temp [C]'
+            rows = ['25.12.2026,21:50:01.100,4200,40.5,55', '25.12.2026,21:50:02.100,4210,"61,3",56']
+            log.write_text('\r\n'.join([head] + rows) + '\r\n', encoding='latin-1')
+            written = log.stat().st_mtime
+            fresh = toolkit_serve.hwinfo_cpu(log, now=written + 3)
+            self.assertEqual(fresh, {'percent': 61.3, 'age_seconds': 3.0, 'stale': False})      # the newest row, a decimal comma
+            stale = toolkit_serve.hwinfo_cpu(log, now=written + 600)
+            self.assertEqual((stale['percent'], stale['stale']), (61.3, True))                   # old: stale, not current
+            self.assertFalse(toolkit_serve.hwinfo_cpu(log, now=written + 119)['stale'])
+            self.assertTrue(toolkit_serve.hwinfo_cpu(log, now=written + 121)['stale'])
+            # a long log: only the header and the tail are read, and a cut first line of the tail is never a row
+            big = Path(tmp) / 'big.csv'
+            body = ['25.12.2026,21:%02d:00.000,4200,%d.0,55' % (i % 60, i % 100) for i in range(3000)]
+            big.write_text('\n'.join([head] + body + ['25.12.2026,22:00:00.000,4200,77.7,55']) + '\n', encoding='latin-1')
+            self.assertGreater(big.stat().st_size, toolkit_serve.HWINFO_TAIL)
+            self.assertEqual(toolkit_serve.hwinfo_cpu(big, now=big.stat().st_mtime)['percent'], 77.7)
+            # a partly written last line is skipped for the row before it
+            big.write_text(big.read_text(encoding='latin-1') + '25.12.2026,22:00:01.000,42', encoding='latin-1')
+            self.assertEqual(toolkit_serve.hwinfo_cpu(big, now=big.stat().st_mtime)['percent'], 77.7)
+            # no such column, no rows yet, no file
+            other = Path(tmp) / 'other.csv'
+            other.write_text('Date,Time,Fan [RPM]\n25.12.2026,21:50:01.100,900\n', encoding='latin-1')
+            self.assertIn('Total CPU Usage', toolkit_serve.hwinfo_cpu(other)['error'])
+            empty = Path(tmp) / 'empty.csv'
+            empty.write_text(head + '\n', encoding='latin-1')
+            self.assertIn('no readings', toolkit_serve.hwinfo_cpu(empty)['error'])
+            self.assertIn('not readable', toolkit_serve.hwinfo_cpu(Path(tmp) / 'missing.csv')['error'])
+
+    def test_the_machine_json_carries_the_cpu_percent_and_the_option_is_off_by_default(self):
+        H = toolkit_serve.Handler
+        saved = (H.machine_docker, H.machine_io, H.machine_cache, H.machine_cpu, H.machine_hwinfo)
+        self.assertIsNone(H.machine_hwinfo)                                    # default off
+        stats = 'aw-job-1|120%|10MiB / 31GiB'
+        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout=stats if argv[1] == 'stats' else '24\n', stderr='')
+        orig = toolkit_serve.machine_jobs
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / 's.csv'
+            log.write_text('Date,Time,Total CPU Usage [%]\n25.12.2026,21:50:01.100,33.3\n', encoding='latin-1')
+            readings = iter([(0, 100), (50, 200)])
+            H.machine_docker, H.machine_io, H.machine_cache = 'docker', None, (0.0, None)
+            H.machine_cpu, H.machine_hwinfo = toolkit_serve.MachineCpu(lambda: next(readings)), log
+            toolkit_serve.machine_jobs = lambda docker='docker', run=subprocess.run: orig(docker, runner)
+            server = toolkit_serve.ThreadingHTTPServer(('127.0.0.1', 0), H)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                def get():
+                    with urllib.request.urlopen('http://127.0.0.1:%d/monitor/machine.json' % server.server_address[1], timeout=10) as r:
+                        return json.loads(r.read())
+                first = get()
+                self.assertIsNone(first['vm_cpu_percent'])                     # the first poll: measuring
+                self.assertEqual(first['hwinfo']['percent'], 33.3)
+                H.machine_cache = (0.0, None)                                  # the cache's period over
+                second = get()
+                self.assertEqual(second['vm_cpu_percent'], 50.0)
+                self.assertEqual(second['cores_used'], 1.2)
+            finally:
+                server.shutdown()
+                server.server_close()
+                toolkit_serve.machine_jobs = orig
+                H.machine_docker, H.machine_io, H.machine_cache, H.machine_cpu, H.machine_hwinfo = saved
+
+    def test_the_hwinfo_option_needs_the_machine_view(self):
+        with self.assertRaises(SystemExit):
+            toolkit_serve.main(['--machine-hwinfo', 'x.csv'])
+
     def test_traversal_and_bad_input_are_refused(self):
         for path in ('/monitor/run/..%2f..%2fsecret.json/progress.json', '/monitor/run/%2e%2e/progress.json',
                      '/monitor/run/%s/log/..%%2f..%%2fbuild-progress.json' % RUN, '/monitor/run/%s/log/x;id.log' % RUN,
@@ -759,8 +839,17 @@ class PageTests(unittest.TestCase):
         # the machine view lists every job with its cores and hides when the server has none
         self.assertFalse(page['machine']['hidden'])
         self.assertEqual(page['machine']['rows'], 3)                            # header + two jobs
-        self.assertIn('2 jobs using 4.5 cores of 24 on the machine', page['machine']['note'])
+        self.assertIn('2 jobs using 4.5 cores of 24 on the machine (19 %).', page['machine']['note'])    # the jobs' share
         self.assertTrue(page['machineOff'])
+        # the machine's own CPU percent and the optional sensor log, each worded for what it measures (TOOLKIT-MACHINE-CPU-TOTAL-77)
+        notes = page['cpuNotes']
+        self.assertEqual(notes['old'], '1 job using 11.1 cores of 24 on the machine (46 %).')
+        self.assertEqual(notes['measuring'], notes['old'] + ' The machine: measuring CPU.')
+        self.assertEqual(notes['vm'], notes['old'] + " The machine: 52 % CPU (every process the server's system sees).")
+        self.assertEqual(notes['fresh'], notes['vm'] + ' The computer: 61 % CPU (Total CPU Usage from the sensor log, 3 s ago).')
+        self.assertIn('no current reading, the last one (61 % CPU) is', notes['stale'])
+        self.assertNotIn('The computer: 61', notes['stale'])                 # a stale row is never shown as current
+        self.assertEqual(notes['missing'], notes['old'] + ' The computer (sensor log): sensor log not readable.')
         # the timeline's Cores used and RAM usage boxes show or hide their lines
         self.assertEqual(page['linesBoth'], {'cores': True, 'ram': True})
         self.assertEqual(page['linesNoCores'], {'cores': False, 'ram': True})

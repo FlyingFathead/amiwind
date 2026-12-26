@@ -8,7 +8,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save seyda_released from quests/main/opening_restart_to_seyda
-#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12182.1 -74450.5 369.3 ref 114038 object Ex_De_Shack_Door
 #% place: map lighthouse cell "Seyda Neen, Lighthouse" interior base local 44.5 44.6 -40.4 ref 483473 object bookskill_unarmored1
 #% expect: map lighthouse; skill unarmored >= 16; health > 0

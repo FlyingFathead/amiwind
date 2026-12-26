@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: fixed in source, v0.0.76-heartfx (198071f9ff), 23 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | Akulakhan's Chamber, the Heart's death animation |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.76-heartfx (198071f9ff) | 2026-12-23 | host fixtures and native tests for the Heart effects and the shell card angle, plus the release list entries; every controller was read of the Heart model and drew each part on the model clock | When the Heart of Lorkhan dies its camera-facing glows and rays are drawn from the model own controllers, on the clock of its death animation, so the light burst shows before it vanishes. Not yet seen in play. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 198071f9f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-23: fixed in source: developer, v0.0.76-heartfx (198071f9ff); host fixtures and native tests for the Heart effects and the shell card angle, plus the release list entries; every controller was read of the Heart model and drew each part on the model clock: When the Heart of Lorkhan dies its camera-facing glows and rays are drawn from the model own controllers, on the clock of its death animation, so the light burst shows before it vanishes.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 198071f9f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

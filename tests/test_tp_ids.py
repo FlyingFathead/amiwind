@@ -219,6 +219,9 @@ class Wiring(unittest.TestCase):
         # god, vanish and photo through their own commands; no switch, stage or gear of the game touched
         for text in ('"aw_godmode on\\n"', '"aw_godmode vanish on\\n"', '"aw_photomode on\\n"'):
             self.assertIn(text, places)
+        # photo with vanish: the one switch of both (dbg vanish photo, DBG-VANISH-PHOTO-MODE-72)
+        self.assertIn('Cbuf_AddText(tpid.options&AW_TPID_VANISH?"aw_godmode vanish photo on\\n":"aw_photomode on\\n");',
+                      places)
         for word in ('noteleport', 'nolevitat', 'SetJournalIndex', 'AW_QuestSet', 'AW_InvAdd', 'AW_InvRemove'):
             self.assertNotIn(word, block)
 

@@ -49,6 +49,10 @@ sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
 from room_batches import RECORD, STAGE_FORMAT  # noqa: E402
 
 UNIT = 'interior-room-chim'
+# The run's own account of its units (which rooms were made, which came from the unit cache, the seconds and the
+# workers): a diagnostic beside RECORD that no stage reads (tools/build_cache.py DIAGNOSTIC_NAMES)
+UNITS_RECORD = 'room-batches-units.json'
+UNITS_FORMAT = 'aw-room-batch-units-1'
 SHELL_KEY = '_chim_room_shell'   # worldspawn key of a shell room map (chim.interior.room_map: placements from the record)
 EDGE = 32.0                      # the shell's bounds stand this far outside the placements (prepare_area.build_room's box)
 SPAWN_LIFT = 16.875              # town_interiors.FEET
@@ -680,7 +684,7 @@ def prepare(batches, data_files, scene, out, held_by=(), ffmpeg='ffmpeg', jobs=N
                 results[entry['map']] = ('failed', '%s: %s' % (type(error).__name__, error), True)
     entries = every
     units_seconds = time.perf_counter() - t0
-    converted, reports, failed, rows = {}, [], {}, []
+    converted, reports, failed, rows, unit_rows = {}, [], {}, [], []
     for entry in entries:
         entry = dict(entry, room=entry['cell'], batch=batch_of[entry['map']])
         status, value, made = results[entry['map']]
@@ -703,7 +707,8 @@ def prepare(batches, data_files, scene, out, held_by=(), ffmpeg='ffmpeg', jobs=N
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         rows.append({'room': entry['room'], 'map': entry['map'], 'batch': entry['batch'],
-                     'placements': report['placements'], 'made': made, 'seconds': report.get('seconds')})
+                     'placements': report['placements']})
+        unit_rows.append({'room': entry['room'], 'map': entry['map'], 'made': made, 'seconds': report.get('seconds')})
     residents = None
     t1 = time.perf_counter()
     if converted:
@@ -747,7 +752,7 @@ def prepare(batches, data_files, scene, out, held_by=(), ffmpeg='ffmpeg', jobs=N
     copy_tree(work / 'id1', out / 'id1', ignore=shutil.ignore_patterns('gfx'))
     files = {p.relative_to(out / 'id1').as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
              for p in sorted((out / 'id1').rglob('*')) if p.is_file()}
-    made = sum(1 for r in rows if r['made'])
+    made = sum(1 for r in unit_rows if r['made'])
     # residents baked at a smaller animation level than the build's profile (prepare_area.build_resident: the kit
     # model over the alias byte budget at every rung; RESIDENT-ANIM-BYTE-BUDGET-48): counted by level, with ids
     fallbacks = (residents or {}).get('anim_fallback', [])
@@ -755,9 +760,12 @@ def prepare(batches, data_files, scene, out, held_by=(), ffmpeg='ffmpeg', jobs=N
     for row in fallbacks:
         fallback['by_level'][row['level']] = fallback['by_level'].get(row['level'], 0) + 1
         fallback['ids'].setdefault(row['level'], []).append(row['id'])
+    # The record holds what the rooms are, never how this run got them (CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76): a
+    # conversion from the unit cache and a fresh one write it byte for byte alike, so the stages after it (the CHIM
+    # interiors) see the same outputs. Which rooms were made or taken from the cache, the seconds and the workers go
+    # to the diagnostic UNITS_RECORD (tools/build_cache.py DIAGNOSTIC_NAMES), which no stage reads.
     record = {'format': STAGE_FORMAT, 'batches': chosen, 'selection': room_batches.selection_text(chosen),
               'rooms': rows, 'held': held, 'refused': dict(refused, **failed), 'door_banks': banks,
-              'units': {'unit': UNIT, 'made': made, 'from_cache': len(rows) - made, 'failed': len(failed)},
               'residents': {'placed': len((residents or {}).get('cast', [])),
                             'left_out': len((residents or {}).get('left_out', [])),
                             'levelled': {'mode': (levelled or {}).get('mode', 'none'),
@@ -767,22 +775,26 @@ def prepare(batches, data_files, scene, out, held_by=(), ffmpeg='ffmpeg', jobs=N
                                          'left_out': len((levelled or {}).get('left_out', []))},
                             'anim_fallback': fallback,
                             'shared_files': {k: v for k, v in shared.items() if k != 'paths'}},
-              'files': files, 'jobs': jobs,
-              'seconds': {'units': round(units_seconds, 3), 'residents': round(residents_seconds, 3),
-                          'total': round(time.perf_counter() - started, 3)},
+              'files': files,
               'source': 'game data; config/%s (the batches); the room converter\'s selection without its visual '
                         'world (tools/chim_room_batches.py)' % room_batches.CONFIG}
+    units = {'format': UNITS_FORMAT, 'unit': UNIT, 'made': made, 'from_cache': len(unit_rows) - made,
+             'failed': len(failed), 'jobs': jobs, 'rooms': unit_rows,
+             'seconds': {'units': round(units_seconds, 3), 'residents': round(residents_seconds, 3),
+                         'total': round(time.perf_counter() - started, 3)}}
     if exterior_like:
         record['exterior_like'] = exterior_like       # only with the expansions: the base game has no such cell
     if empty:
         # built as empty rooms and listed in 'rooms' like any room (ROOMS-SET-ASIDE-NOT-BUILT-67); what their cell holds
         record['built_empty'] = empty                 # only with the expansions: every base game room holds scenery
     (out / RECORD).write_text(json.dumps(record, indent=1, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
+    (out / UNITS_RECORD).write_text(json.dumps(units, indent=1, sort_keys=True) + '\n', encoding='utf-8',
+                                    newline='\n')
     _log('%d rooms converted (%d made, %d from the unit cache), %d left to other stages, %d refused or failed%s; '
          '%d door banks; %.1f s (units %.1f s, residents %.1f s)' % (
              len(rows), made, len(rows) - made, len(held), len(record['refused']),
              ', %d of them built as empty rooms' % len(empty) if empty else '', len(banks),
-             record['seconds']['total'], units_seconds, residents_seconds))
+             units['seconds']['total'], units_seconds, residents_seconds))
     if fallback['count']:
         _log('%d residents baked at a smaller animation level (alias byte budget): %s' % (
             fallback['count'], '; '.join('%s %d (%s)' % (level, n, ', '.join(fallback['ids'][level]))

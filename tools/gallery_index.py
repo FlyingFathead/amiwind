@@ -725,21 +725,45 @@ def poster(ffmpeg, src, dest, kind):
 _SCANS = {}
 
 
+def scan_media(root):
+    """{media path: (file, bytes, time)} of every still and clip under the media folders. One scan per folder for the
+    life of the process: a second call (a --watch round) lists again only the folders that changed, one stat per
+    folder (monitor_read.MediaScan)."""
+    files = {}
+    for name, folder in roots_of(root).items():
+        if not folder.is_dir():
+            continue
+        scan = _SCANS.setdefault(str(folder), monitor_read.MediaScan(folder))
+        for rel, size, mtime in scan.files():
+            files[('@%s/' % name if name else '') + rel] = (folder / rel, size, mtime)
+    return files
+
+
+def posters_key(index, files):
+    """What a watching posters run compares between its rounds: the index file's size and write time, the thumbs
+    folder's write time (a poster made or moved out changes it) and every still and clip's path, size and time. The same
+    key as the last round = nothing new to make, so the round is left out: the rule of the Toolkit server's own preview
+    thread (toolkit_serve posters_round). Without it a watching run planned and checked every file of the gallery on
+    every round (28,659 files, about 82 s a round, for no new poster; GALLERY-POSTERS-FULL-RESCAN-77)."""
+    def stat(path):
+        try:
+            st = Path(path).stat()
+        except OSError:
+            return None
+        return (st.st_size, st.st_mtime_ns)
+    return (stat(index), stat(Path(index).parent / 'thumbs'),
+            hash(frozenset((rel, size, mtime) for rel, (_, size, mtime) in files.items())))
+
+
 def poster_plan(index, root, days=monitor_read.UNINDEXED_DAYS, now=None, files=None):
     """[(poster name, file, kind, media path)] for every still and clip under the media folders, in the order the page
     shows them first: the files without an entry changed in the last DAYS days (newest first), the entries (newest
     first), then every other file (newest first). FILES ({media path: (file, bytes, time)}) is a scan made already (the
-    Toolkit server's own, which it keeps for the page): the folders are then not listed again."""
+    Toolkit server's own, which it keeps for the page, or a watching run's, scan_media): the folders are then not listed
+    again."""
     now = time.time() if now is None else now
     if files is None:
-        files = {}
-        for name, folder in roots_of(root).items():
-            if not folder.is_dir():
-                continue
-            # one scan per folder for the life of the process: a --watch round lists again only the folders that changed
-            scan = _SCANS.setdefault(str(folder), monitor_read.MediaScan(folder))
-            for rel, size, mtime in scan.files():
-                files[('@%s/' % name if name else '') + rel] = (folder / rel, size, mtime)
+        files = scan_media(root)
     try:
         entries = sorted((e for e in listing(index) if isinstance(e.get('media'), str)),
                          key=lambda e: -float(((e.get('when') or {}).get('epoch')) or 0))
@@ -1140,10 +1164,15 @@ def main(argv=None):
             if not ffmpeg:
                 raise Refused('no ffmpeg on the PATH')
             retry = a.retry_failed
+            last = None                 # the key after the last round (posters_key): unchanged = the round is left out
             while True:
                 t0 = time.time()
+                files = scan_media(a.media_root)
+                if a.watch and last is not None and posters_key(a.index, files) == last:
+                    time.sleep(a.watch)
+                    continue
                 made, there, failed = fill_posters(a.index, a.media_root, ffmpeg, a.limit, a.jobs, lambda n, total, m: print(
-                    'gallery posters: %d of %d done, %d made' % (n, total, m), flush=True), retry=retry)
+                    'gallery posters: %d of %d done, %d made' % (n, total, m), flush=True), retry=retry, files=files)
                 print('gallery posters: %d made, %d were there, %d failed (%.0f s)' % (made, there, len(failed), time.time() - t0),
                       flush=True)
                 for rel, kind, name in failed:
@@ -1151,6 +1180,7 @@ def main(argv=None):
                 retry = False           # a watching run tries a failed file again only when it changes
                 if not a.watch:
                     return 1 if failed and not made and not there else 0
+                last = posters_key(a.index, files)   # taken after the round, so its own posters do not start another
                 time.sleep(a.watch)
         if a.cmd == 'unindexed':
             u = unindexed(a.index, a.media_root, a.days)

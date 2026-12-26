@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-magicarea (1f69cef3f), 23 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 23 December 2026 at 09:55 UTC, in v0.0.76-dev2 |
 | Closed | Not closed |
 | Where | the engine's spell landing for weapon strikes, rounds and Touch spells |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-magicarea (1f69cef3f) | 2026-12-23 | tests/test_area_strike.py (StrikeCastTests, RoundOnNoActorTests: aw_cast.c run whole with the masters' effect rows) and tests/test_combat.py CombatNativeTests (aga_combat_test.c: enchanted rounds of the player and an archer on a wall) | a blow's, an actor's blow's, an enchanted round's and a Touch spell's area effects land on every actor within the area and none outside: the burst itself came with 324f9864e (merged in 07d70c615), and these strike tests fail on the engine before it and pass on the base; new in 1f69cef3f: an enchanted round that stops on a wall, the ground or an object casts there and its area reaches everyone around that point but the shooter (fails on the base b8a384ada). Left: a Touch on a door, a container or an item, filed apart. Not seen in play. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 1f69cef3f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev3
 - 2026-12-23: fixed in source: a worker branch commit, v0.0.76-magicarea (1f69cef3f); tests/test_area_strike.py (StrikeCastTests, RoundOnNoActorTests: aw_cast.c run whole with the masters' effect rows) and tests/test_combat.py CombatNativeTests (aga_combat_test.c: enchanted rounds of the player and an archer on a wall): a blow's, an actor's blow's, an enchanted round's and a Touch spell's area effects land on every actor within the area and none outside: the burst itself came with 324f9864e (merged in 07d70c615), and these strike tests fail on the engine ...
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 1f69cef3f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -464,6 +466,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
+- [SAVE-SELECTED-SPELL-NOT-KEPT-77](SAVE-SELECTED-SPELL-NOT-KEPT-77.md): The selected spell or magic item is not kept in a save, and a load keeps the selection of the game that was running
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
 - SAVE-TAKEN-DISABLED-ONE-FLAG-59 (no report page): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
@@ -516,6 +519,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WAIT-DURING-COMBAT-36](WAIT-DURING-COMBAT-36.md): Waiting is allowed in the middle of a fight
 - [WAIT-FEET-IN-WATER-36](WAIT-FEET-IN-WATER-36.md): Waiting is allowed with the feet in water (the original refuses it)
 - [WALK-SLOWER-VIEW-TILTED-76](WALK-SLOWER-VIEW-TILTED-76.md): On the ground the player walks and runs slower the more the view is tilted up or down, up to 13 % at the view's limit
+- [WALK-WEDGED-BALMORA-CAIUS-77](WALK-WEDGED-BALMORA-CAIUS-77.md): A scripted walk into Balmora gets wedged between a house wall and the hillside short of Caius Cosades's house
 - [WATER-GAMEPLAY-PARITY-38](WATER-GAMEPLAY-PARITY-38.md): Water gameplay lacks complete original behavior verification
 - [WATER-RIPPLES-UNDER-ACTORS-MISSING-68](WATER-RIPPLES-UNDER-ACTORS-MISSING-68.md): No ripples on the water: a swimmer at the surface or a player walking on water leaves no rings of ripples, which the original draws
 - [WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md): Water Walking cast deep under the water is applied and lifts the player to the surface, where the original refuses the effect

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-centrifugewalk (5f1bc0fca), 23 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 23 December 2026 at 17:22 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | Arkngthand, Hall of Centrifuge: the top of the ramp ex_dwrv_wall40, at the step onto the bridge |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-centrifugewalk (5f1bc0fca) | 2026-12-23 | tests/test_room_plates.py CentrifugeRampTop (the ramp top against the authored triangles at 10 points) | the ramp ex_dwrv_wall40 collides with the plates of its authored triangles: the box rests 0.42 to 0.89 over the authored top (it rested up to 6.5 under at the stop); the test fails on the parent config; only this room re-keys. Not seen in play. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev3
 - 2026-12-23: fixed in source: a worker branch commit, v0.0.76-centrifugewalk (5f1bc0fca); tests/test_room_plates.py CentrifugeRampTop (the ramp top against the authored triangles at 10 points): the ramp ex_dwrv_wall40 collides with the plates of its authored triangles: the box rests 0.42 to 0.89 over the authored top (it rested up to 6.5 under at the stop); the test fails on the parent config; only this room re-keys.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

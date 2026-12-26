@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
-| Last checked | 1 November 2026 09:02 UTC, in v0.0.58-dev5, a report |
-| Status reason | Not seen or checked since v0.0.58-dev5 (18 releases); the last look: a sighting, 1 November 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36) |
 | Where | stage fingerprints of chim and cell-progress (VERSION read as a source) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 23 October 2026, in v0.0.48-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.48-rc1 (last seen) |
+| Persists in | fixed in v0.0.57 |
 | Severity | high: every rc and final rebuilds the CHIM world for a label |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -30,6 +30,14 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (3f8e9f0c0c) | 2026-10-24 | commit 3f8e9f0c0c of 2026-10-24, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits 6dd0951815, 481847b9b8, 3f8e9f0c0c (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 6dd0951815, 481847b9b8, 3f8e9f0c0c: tests/test_chim_known_stairs.py KnownStairFindingTests.test_refused_for_release_candidates_and_finals (5 tests OK); tests/test_reuse_report.py ReuseReportTests.test_a_rebuild_explained_only_by_scheduling_code_or_version_stops_the_build (9 tests OK); tests/test_stage_version_key.py ReleaseLineKeyTests (14 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -37,11 +45,15 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-23 | v0.0.48-rc1 | noticed | 2026_10_23_v0.0.48-rc1_rc1_18a24ead | - | - | - | build | - |
 | 2026-10-24 | v0.0.48 | filed | - | - | - | - | a build check | - |
 | 2026-11-01 09:02 +0000 | v0.0.58-dev5 | seen again | - | - | - | - | - | The v0.0.58-dev5 reuse preflight rebuilt the cell-progress stage for the VERSION file alone (dev4 to dev5). |
+| 2026-12-25T21:16Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-23: reported in v0.0.48-rc1
+- 2026-10-24: fixed in source: a commit, v0.0.57 (3f8e9f0c0c); commit 3f8e9f0c0c of 2026-10-24, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits 6dd0951815, 481847b9b8, 3f8e9f0c0c (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
 - 2026-11-01 09:02 +0000: seen again in v0.0.58-dev5: The v0.0.58-dev5 reuse preflight rebuilt the cell-progress stage for the VERSION file alone (dev4 to dev5).
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 6dd0951815, 481847b9b8, 3f8e9f0c0c: tests/test_chim_known_stairs.py KnownStairFindingTests.test_refused_for_release_candidates_and_finals (5 tests OK); tests/test_reuse_report.py ReuseReportTests.test_a_rebuild_explained_only_by_scheduling_code_or_version_stops_the_build (9 tests OK); tests/test_stage_version_key.py ReleaseLineKeyTests (14 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -202,6 +214,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [CHIM-COLLISION-UNION-FAIL-NOT-CACHED-48](CHIM-COLLISION-UNION-FAIL-NOT-CACHED-48.md): A collision union that fails is compiled again for every room that uses the same mesh packet
 - [CHIM-FRAMES-ASSEMBLY-ONE-CORE-74](CHIM-FRAMES-ASSEMBLY-ONE-CORE-74.md): When the CHIM world stage reruns with its areas in the cache, it assembles the 1,890 region frames on one core
 - [CHIM-INTERIORS-REUSE-MISS-48](CHIM-INTERIORS-REUSE-MISS-48.md): The CHIM rooms stage (chim-interiors) is never reused: it hashed the shared CHIM unit cache, which is past the 512 MiB folder limit
+- [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): The interior stage is rebuilt when the room conversions come from the unit cache, because the cached conversion leaves more files than a fresh one
 - [CHIM-STAGE-KEY-WHOLE-QC-74](CHIM-STAGE-KEY-WHOLE-QC-74.md): A change to the game code's talk logic rebuilt the whole CHIM world, because the world stage keys on the entire game code file
 - [CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76](CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76.md): The world texture units are keyed on the whole scene preparation tool, so any change to it rebuilds them
 - [CHIMPORT-CELL-KEY-LAYERS-65](CHIMPORT-CELL-KEY-LAYERS-65.md): Selecting the expansion layers re-keys every CHIMport cell of the island
@@ -222,6 +235,8 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit
+- [UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77](UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77.md): Five unit caches key the import-time code of their modules instead of the functions their units run
+- [UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77](UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77.md): Three unit caches are keyed on their modules' import-time code only, so an edit inside their bake code keeps serving the older cached parts
 - [UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md): Every creature model unit gets a new key after an edit of the engine's skeletal header, because an error message in the creature table code mentions that header by name; the creature bake never reads it
 - [UNIT-REKEY-IMPORT-TIME-DEFS-72](UNIT-REKEY-IMPORT-TIME-DEFS-72.md): The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same
 

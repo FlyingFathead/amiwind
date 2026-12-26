@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
 | Last checked | 20 October 2026, in v0.0.46, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.46 (30 releases); the last look: first noticed, 20 October 2026. |
+| Status reason | Not seen or checked since v0.0.46 (30 releases); the last look: first noticed, 20 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | tools/chim/models.py plane writer; engine/aga/src/model.c Mod_LoadPlanes |
@@ -32,10 +32,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (7a17696b47) | 2026-10-20 | commit 7a17696b47 of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits 587f6342a5, 7a17696b47 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-20: reported in v0.0.46
+- 2026-10-20: fixed in source: a commit, v0.0.57 (7a17696b47); commit 7a17696b47 of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
 - 2026-10-21: World format 0.10: compact terrain records, off by default; CHIM-PLANE-TYPE-ALL-SLANTED-46 converter side measured: World format 0.10 is in the source behind `--chim-terrain-pack compact` (experimental, off; needs terrain references): a ...
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits 587f6342a5, 7a17696b47 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

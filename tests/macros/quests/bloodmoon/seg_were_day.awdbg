@@ -1,0 +1,29 @@
+#% macro 1
+#% what: One day of a werewolf player: the clock set to 12:00, WereChangeScript changes the player back and gives the controls back, the player himself again
+#% feature: quest-bloodmoon-main
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: time-set
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 180
+#% last-pass: unrecorded
+#% args: TAG
+#% end
+# CUTSCENES-PLAY-73: call quests/bloodmoon/seg_were_day TAG (quests/bloodmoon/video_werewolf_dreams). By day (GameHour
+# after 6 and before 21) WereChangeScript takes the controls from a player in the werewolf form, fades out over 5 s,
+# changes him back (UndoWerewolf), fades in, and 5 s later gives the controls back and is ready for the next night
+# (its fadecontrol back to 0 in the same pass as EnablePlayerControls: a night that comes before it plays no video).
+# The clock is set to 12:00 by the console (dbg time: time-set) where a player would wait for the day; the controls
+# are read until they are on again (getplayercontrolsdisabled reads 0), then the form is read back by dbg werewolf.
+echo video: day $1, the player changed back
+dbg time 1200
+until line "getplayercontrolsdisabled: done, reads 0 (on)" tries 30
+sleep 2
+aw_mwscript_status call getplayercontrolsdisabled
+end
+dbg werewolf
+waitfor line "Werewolf form: the player is himself;" timeout 10

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 42 times; something has to be done
+## PERSISTING: reported 43 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -46,6 +46,7 @@
 - Reported with v0.0.75-dev8 at 2026-12-20 06:47 +0200: Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes.
 - Reported with v0.0.75 at 2026-12-22 01:43 +0200: Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores.
 - Reported with v0.0.76-dev3 at 2026-12-24 10:41 +0200: Seen again on v0.0.76-dev3: with every world stage reused, the image step ran on about 4 of its 24 cores for several minutes while its small sub-steps ran one after another.
+- Reported with v0.0.76 at 2026-12-25 22:11 +0200: Seen again in the v0.0.76 release build: the image stage averages about 6 of 24 cores over 822 s, with serial stretches in its final steps (expansion stores and effect links, the actor spec check, the CHIM world volume's readback and layout check, the drive assembly).
 
 <!-- END GENERATED PERSISTING -->
 
@@ -54,7 +55,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 November 2026, in v0.0.62-dev1 |
-| Last checked | 24 December 2026 08:41 UTC, in v0.0.76-dev3, a report |
+| Last checked | 25 December 2026 20:11 UTC, in v0.0.76, a report |
 | Status reason | Came back (reopened 1 time; last between v0.0.48 and v0.0.62-dev1). |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
@@ -128,6 +129,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-20 06:47 +0200 | v0.0.75-dev8 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes. |
 | 2026-12-22 01:43 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores. |
 | 2026-12-24 10:41 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | - | Seen again on v0.0.76-dev3: with every world stage reused, the image step ran on about 4 of its 24 cores for several minutes while its small sub-steps ran one after another. |
+| 2026-12-25 22:11 +0200 | v0.0.76 | seen again | - | - | - | - | - | Seen again in the v0.0.76 release build: the image stage averages about 6 of 24 cores over 822 s, with serial stretches in its final steps (expansion stores and effect links, the actor spec check, the CHIM world volume's readback and ... |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -186,6 +188,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 01:43 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores.
 - 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
 - 2026-12-24 10:41 +0200: seen again in v0.0.76-dev3: Seen again on v0.0.76-dev3: with every world stage reused, the image step ran on about 4 of its 24 cores for several minutes while its small sub-steps ran one after another.
+- 2026-12-25 22:11 +0200: seen again in v0.0.76: Seen again in the v0.0.76 release build: the image stage averages about 6 of 24 cores over 822 s, with serial stretches in its final steps (expansion stores and effect links, the actor spec check, the CHIM world volume's readback and ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -194,7 +197,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 42 times; something has to be done](#persisting-reported-42-times-something-has-to-be-done)
+- [PERSISTING: reported 43 times; something has to be done](#persisting-reported-43-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

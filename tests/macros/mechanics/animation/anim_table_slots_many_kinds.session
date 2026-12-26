@@ -14,7 +14,7 @@
 #% place: exterior base cell "-10,17" region "West Gash Region" global -77824 143360 280
 #% expect: in-play
 #% budget: 1500
-#% last-pass: unrecorded
+#% last-pass: v0.0.76-dev2 84e7854aea46e5b4e4503327c32033167a9fed00 2026-12-23 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854
 #% end
 # ANIM-TABLE-SLOTS-RUN-OUT-76 (a register entry filed on 2026-12-22 after this branch's base; its TODO home is
 # FAST-RAM-FALLS-ON-REPEATED-VISITS-75): the store of animation tables had 24 slots, each keeping the name of the file

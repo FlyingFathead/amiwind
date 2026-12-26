@@ -9,7 +9,7 @@
 #% start: in-play
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" ref 172851
 #% place: map census interior base cell "Seyda Neen, Census and Excise Office" ref 172858 object "chargen captain"
-#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% expect: map seyda; journal A1_1_FindSpymaster = 1; item bk_a1_1_caiuspackage = 1; item ring_keley = 1; health > 0
 #% budget: 1200
 #% last-pass: unrecorded

@@ -147,7 +147,15 @@ setting `terrain_land_fit` `off` keeps the method before):
   Balmora's frame had 1,355 such tiles (8,688 triangles, 13,685 after), Vivec's 1,016 (28,883, 33,541 after). In the
   heap gate's ring the frames measured grow by up to 274 KB at their peak; the tightest frame (x+10/y+00) goes from
   7,276,000 to about 7,326,500 bytes of the 7,340,032 the 32 MB bank allows, and x+18/y+04 moves over the 16 MB budget
-  (6,109,792 to about 6,267,600). The heap gate decides at build time, as for any other change.
+  (6,109,792 to about 6,267,600). The heap gate decides at build time, as for any other change. Measured in the
+  v0.0.76 final build: x+10/y+00 peaks at 7,328,752 bytes (11,280 of the bank left), x+18/y+04 at 6,232,320 (it now
+  needs 32 MB of Fast RAM; six frames do, against five in v0.0.75).
+- **On disk.** The world's sector stores grow by 175,453,500 bytes (0.16 GiB) against v0.0.75, nearly all of it
+  the ground: 17,708 more terrain records (98,682 to 116,390; 293.3 to 468.0 MB), 4,045 of them more in the plain BSP
+  form and 13,629 more in the generated one. Chunks and textures keep their counts, the models grow by 0.48 MB in
+  nine frames, and no record is stored twice. 99.8 % of the growth is in the 1,010 frames whose ground takes original
+  samples (about 656 bytes per fitted tile); the other 0.31 MB is in three frames beside fitted ones (ground records
+  the fitted frames' chunks use, or records moved between sectors).
 - **Not yet.** Seyda Neen's frame lays its own ground (`tools/chim/seyda.py`) and is neither fitted nor checked:
   measured on the v0.0.76-dev1 world, 957 of its 6,552 tiles stand more than a step off walkable land.
 
@@ -211,6 +219,17 @@ Fast RAM in its first seconds (`tools/chim/traversal_heap.py`, the report `image
 with its own store's index, each room by the rooms stage's early report, each edge between two stores and each door
 between a room and a frame by the larger of its two ends (the area left behind is freed on a change of level). A
 frame, room, edge or door over 32 MB stops the image step there, named.
+
+Every exterior door into a room is checked, whether the room batch stage made the room in this run or took it from
+its unit cache (CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76: until v0.0.77 only the rooms made in the run
+were taken, so every build whose rooms all came from the cache checked none of its 957 doors and passed). A door is
+left out only for a reason the build records, counted by that reason in the report: its room is another room stage's
+(the record's `held`), refused, an exterior-like cell, or in a batch the build did not select; or its cell is in no
+store's regions (a map outside the CHIM stores, which its own gate measures). A door into a room no record names, a
+door whose cell a store's regions hold without a frame, a converted room the early report does not measure, and a
+door list with none checked each stop the image step. Run on the v0.0.76 final's own stages: 801 of the 957 doors
+checked, none over, the least room 805,104 bytes (the door of Stahlman's Gorge, Solstheim, cell -27,26); 156 left
+out (120 into the rooms of the Seyda Neen, Balmora and Vivec stages, 36 in cells outside the CHIM stores).
 
 `FILE` is a CHIM progress tracker file (`cell-progress.json`) or the public reference
 `docs/chim/cell-progress-reference.json`. The selection is resolved before any stage; the chim stage gets

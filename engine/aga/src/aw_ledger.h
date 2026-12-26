@@ -244,6 +244,23 @@ typedef struct {uint8_t index,unused[3];uint32_t references;uint8_t digest[8];ch
                                        * (EFFECTS audit of v0.0.68), each the same few objects again and again */
 #define AW_LEDGER_POSE_BYTES 16
 typedef struct {uint32_t key;float pitch,roll,scale;} aw_ledger_pose_t;
+/* SAVE-STATE-PARITY-73 (CONTAINER-ITEM-OWN-STATE-LOST-72; the rule of OpenMW 0.53 components/esm3/containerstate.hpp
+ * 13-26: a container saves its inventory, inventorystate.cpp save 126-134 each item as its own object state, whose
+ * cellref.cpp save 205-223 writes its condition (INTV) and its enchantment charge (XCHG)): the copies put into a placed
+ * container with a state of their own: COUNT copies of ITEM (folded) in container KEY (the container delta key rules)
+ * with the marks FLAGS (AW_ITEM_CONDITION 1, AW_ITEM_CHARGE 2 of aw_state.h; never 0), CONDITION (the share of the
+ * record's health, 0..1) and CHARGE (the points left). A copy without one is as new, as before. Sorted by (key, item);
+ * the entries of one (key, item) keep the order they were put in (the last put is the first taken out). The tenth
+ * saved form holds them, written only when one is kept: an older save has none and loads with the part empty. */
+#define AW_LEDGER_CSTATES_MAX 1024    /* a damaged-file guard: a player stores tens */
+#define AW_LEDGER_CSTATE_BYTES 52
+#define AW_LEDGER_CSTATE_CHARGE 1.0e7f   /* the highest charge (the masters' items: a few thousand points) */
+typedef struct {
+    uint32_t key;char item[AW_LEDGER_STOLEN_ID+1];
+    uint8_t flags;
+    int32_t count;
+    float condition,charge;
+} aw_ledger_cstate_t;
 /* What a migration dropped, by part (AW_LedgerMigrate); FILES the content files of the save this game lacks. */
 typedef struct {
     unsigned long objects,containers,ranks,dispositions,locals,actors,picks,drops,stolen,files;
@@ -285,6 +302,8 @@ typedef struct aw_ledger_s {
     int file_count;
     aw_ledger_pose_t *pose;       /* WORLD-OBJECT-STATE-NOT-SAVED-59, the ninth form, sorted by key */
     int pose_count,pose_capacity;
+    aw_ledger_cstate_t *cstate;   /* SAVE-STATE-PARITY-73, the tenth form, sorted by (key, item), then put order */
+    int cstate_count,cstate_capacity;
 } aw_ledger_t;
 
 /* the session's list (the game being played) */
@@ -387,8 +406,17 @@ void AW_LedgerActorDrop(aw_ledger_t *l,uint32_t key);
  * NOW), else 0. Its last refill time (0: none) for the status. */
 int AW_LedgerRespawnPlace(aw_ledger_t *l,int at,int32_t where,float now,int months);
 float AW_LedgerPlaceStamp(const aw_ledger_t *l,int at,int32_t where);
-/* Every container delta of KEY goes (a refill); how many. */
+/* Every container delta of KEY goes (a refill); how many. Its copies' own states go with them (SAVE-STATE-PARITY-73). */
 int AW_LedgerContentDrop(aw_ledger_t *l,uint32_t key);
+/* SAVE-STATE-PARITY-73, the copies' own states in a container (aw_ledger_cstate_t above). Add: COUNT copies of ITEM with
+ * FLAGS, CONDITION and CHARGE put into KEY, after the entries of (KEY, ITEM) (the last one grows when its state is the
+ * same): 1 kept, 0 refused (a bad value; the guard or memory: counted in REFUSED). Take: the last put entry of (KEY,
+ * ITEM), up to MAX of its copies, off the list into *OUT: the copies taken (0 none). Trim: (KEY, ITEM) kept to NOW
+ * copies at most, the last put going first: the copies dropped. Copies: how many copies of (KEY, ITEM) have one. */
+int AW_LedgerCStateAdd(aw_ledger_t *l,uint32_t key,const char *item,int32_t count,unsigned flags,float condition,float charge);
+int32_t AW_LedgerCStateTake(aw_ledger_t *l,uint32_t key,const char *item,int32_t max,aw_ledger_cstate_t *out);
+int32_t AW_LedgerCStateTrim(aw_ledger_t *l,uint32_t key,const char *item,int32_t now);
+int32_t AW_LedgerCStateCopies(const aw_ledger_t *l,uint32_t key,const char *item);
 /* Slice 7, identity. The record hash kept for KEY (1, *RECORD), 0 none; set (1; 0 a bad key, memory or the ceiling).
  * Refresh: the idents become exactly the keys the list names now (rows of placed references, container deltas, ranks,
  * dispositions, object locals, actor rows), each with its hash kept or, when new, from LOOKUP (1 found; 0 the build
@@ -486,7 +514,12 @@ unsigned long AW_LedgerResident(const aw_ledger_t *l);
  * serial, slot). An "AWL8" with none of them is refused.
  * The ninth form (WORLD-OBJECT-STATE-NOT-SAVED-59), written when a pose is kept: "AWL9", the eighth form's parts (any may be
  * 0), then u32 poses and each: u32 key, f32 pitch, f32 roll (-720..720), f32 scale (0.001..1000), strictly ascending
- * by key, each key's row read above with MOVED. An "AWL9" without a pose is refused. */
+ * by key, each key's row read above with MOVED. An "AWL9" without a pose is refused.
+ * The tenth form (SAVE-STATE-PARITY-73), written when a copy's own state in a container is kept: "AWLA", the ninth
+ * form's parts (any may be 0), then u32 states and each: u32 key (the container delta key rules), u8 length and the
+ * folded item id, u8 flags (1 .. 3), u32 count (1 .. AW_LEDGER_STOLEN_COUNT), f32 condition (0 .. 1; 0 without flag 1),
+ * f32 charge (0 .. AW_LEDGER_CSTATE_CHARGE; 0 without flag 2), ascending by (key, id), one (key, id) in its put order.
+ * An "AWLA" without a state is refused. An engine before it refuses an "AWLA" list (as every form before it). */
 /* Slice 7, the build's reference identity table: focus.awf's last section (tools/prepare_focus.py), little-endian:
  *   "AWI1" u8 files, each {u8 index, u8 length, the name, u32 references, 8 digest bytes (SHA-256's first)},
  *   u32 iMonthsToRespawn, f32 fCorpseRespawnDelay, f32 fCorpseClearDelay (the master's GMSTs),

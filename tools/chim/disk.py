@@ -107,7 +107,7 @@ def name_rules(paths):
     return sorted(set(fails))
 
 
-def layout_gate(part, paths, partition=None):
+def layout_gate(part, paths, partition=None, nodes=None):
     """The disk-layout gate over a written partition (or one partition of a combined hardfile).
 
     paths: the files in pack order, as volume paths. Positions are counted from
@@ -115,25 +115,41 @@ def layout_gate(part, paths, partition=None):
     blocks, which is the free rest of the disk), wrapping at the end of the
     partition (FFS allocates from the root block in the middle), so a world
     that wraps is still in order. A file is whole when no block of another
-    file lies inside its span (directory, root and bitmap blocks may)."""
+    file lies inside its span (directory, root and bitmap blocks may).
+    nodes: each path's (block numbers, size) as the readback looked them up on
+    this volume (tools/ffs_readback.py, read in slices beside each other;
+    None for a path the volume does not hold), so the gate does not walk the
+    volume a second time on one core; the same blocks, the same verdict."""
     from amitools.fs.ADFSVolume import ADFSVolume
     from amitools.fs.FSString import FSString
     from amitools.fs.blkdev.BlkDevFactory import BlkDevFactory
     fails = name_rules(paths)
+    if nodes is not None and len(nodes) != len(paths):
+        raise ValueError('CHIM disk layout: %d looked-up files for %d paths' % (len(nodes), len(paths)))
     device = BlkDevFactory().open(str(part), read_only=True, options={'part': partition} if partition else None)
     try:
-        volume = ADFSVolume(device)
-        volume.open()
         blocks, sizes = [], []
-        for path in paths:
-            node = volume.get_file_path_name(FSString(path))
-            if node is None:
-                fails.append('missing on the volume: ' + path)
-                blocks.append([])
-                sizes.append(0)
-                continue
-            blocks.append(list(node.get_block_nums()))
-            sizes.append(node.get_size())
+        if nodes is not None:
+            for path, node in zip(paths, nodes):
+                if node is None:
+                    fails.append('missing on the volume: ' + path)
+                    blocks.append([])
+                    sizes.append(0)
+                    continue
+                blocks.append(list(node[0]))
+                sizes.append(node[1])
+        else:
+            volume = ADFSVolume(device)
+            volume.open()
+            for path in paths:
+                node = volume.get_file_path_name(FSString(path))
+                if node is None:
+                    fails.append('missing on the volume: ' + path)
+                    blocks.append([])
+                    sizes.append(0)
+                    continue
+                blocks.append(list(node.get_block_nums()))
+                sizes.append(node.get_size())
         total = device.num_blocks
     finally:
         device.close()
@@ -178,12 +194,14 @@ def layout_gate(part, paths, partition=None):
                       'file_bytes_below': F.FFS_MAX_PACK}}
 
 
-def pack_partition(chim_root, part, volume='AW_CHIM', mib=None, xdftool='xdftool', base='chim', extra=()):
+def pack_partition(chim_root, part, volume='AW_CHIM', mib=None, xdftool='xdftool', base='chim', extra=(), jobs=1):
     """Write, read back and gate; returns {file, volume, mib, bytes, sha256, files: [{path, bytes, sha256}],
     readback, layout}. Raises ValueError when the readback or the layout gate fails. EXTRA: (source file,
     volume path) pairs written after the world and read back too (partition_command); the layout gate's
     pack-order and name rules cover the CHIM world, the extra files keep their own folder (the image's
-    disk-layout gate measures every directory)."""
+    disk-layout gate measures every directory). JOBS: workers for the readback and the gate's block lookups
+    (tools/ffs_readback.py, BUILD-IMAGE-FINALIZE-UNDERUSED-48), the partition's SHA-256 on a thread beside them;
+    1 = file by file in the caller, as before. The same partition and the same receipt either way."""
     from amiga_fs import check_image
     import ffs_write
     chim_root, part = Path(chim_root), Path(part)
@@ -208,26 +226,25 @@ def pack_partition(chim_root, part, volume='AW_CHIM', mib=None, xdftool='xdftool
         from ffs_chains import describe, order_partition
         print(describe(order_partition(part), volume), flush=True)
         check_image(part, normalize=True)
-        from amitools.fs.ADFSVolume import ADFSVolume
-        from amitools.fs.FSString import FSString
-        from amitools.fs.blkdev.BlkDevFactory import BlkDevFactory
-        files = []
-        device = BlkDevFactory().open(str(part), read_only=True)
-        try:
-            mounted = ADFSVolume(device)
-            mounted.open()
-            for source, path in [(chim_root / rel, path) for rel, path in zip(order, paths)] + extra:
-                data = source.read_bytes()
-                if mounted.read_file(FSString(path)) != data:
-                    raise ValueError('CHIM partition readback mismatch: ' + path)
-                files.append({'path': path, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
-        finally:
-            device.close()
-        layout = layout_gate(part, paths)
-        if not layout['ok']:
-            raise ValueError('CHIM disk layout: ' + '; '.join(layout['failures'][:5]))
-        with part.open('rb') as stream:
-            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        # the partition is final here: its SHA-256 on a thread (file reads and hashing leave the interpreter lock)
+        # while the readback and the gate's block lookups read it in slices (BUILD-IMAGE-FINALIZE-UNDERUSED-48)
+        from concurrent.futures import ThreadPoolExecutor
+        from ffs_readback import read_back
+
+        def partition_digest():
+            with part.open('rb') as stream:
+                return hashlib.file_digest(stream, 'sha256').hexdigest()
+        with ThreadPoolExecutor(1) as hasher:
+            digest_future = hasher.submit(partition_digest)
+            pairs = [(chim_root / rel, path) for rel, path in zip(order, paths)] + extra
+            files, nodes, mismatch = read_back(part, pairs, jobs=jobs, blocks=True)
+            if mismatch is not None:
+                raise ValueError('CHIM partition readback mismatch: ' + mismatch)
+            # the gate judges the CHIM world (the extra files keep their own folder), on the blocks looked up above
+            layout = layout_gate(part, paths, nodes=nodes[:len(paths)])
+            if not layout['ok']:
+                raise ValueError('CHIM disk layout: ' + '; '.join(layout['failures'][:5]))
+            digest = digest_future.result()
         return {'file': part.name, 'volume': volume, 'mib': mib, 'bytes': part.stat().st_size, 'sha256': digest,
                 'files': files, 'readback': 'passed', 'layout': layout}
     # the same partition from an earlier build when its inputs are the same (tools/partition_cache.py): the CHIM

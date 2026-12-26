@@ -19,6 +19,7 @@
 #include "aw_format.h"
 #include "aw_cam.h"
 #include "aw_ease.h"
+#include "aw_look.h"   /* a mark's pitch: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 static int lower(int c){return c>='A' && c<='Z'?c-'A'+'a':c;}
 int AW_CamValidName(const char *name) {
@@ -87,7 +88,8 @@ int AW_CamParse(const char *text,aw_cam_mark_t *m) {
         if(numbers(field[2],m->point,3,AW_CAM_LOCAL_BOUND)!=3)return -1;
         m->has_z=1;
     }
-    if(numbers(field[3],view,2,360)!=2 || !(view[0]>=0 && view[0]<360) || !(view[1]>=-80 && view[1]<=80))return -1;
+    /* the pitch: the player's look range (aw_look.h, PLAYER-LOOK-RANGE-ORIGINAL-76; -80..80 before, still read) */
+    if(numbers(field[3],view,2,360)!=2 || !(view[0]>=0 && view[0]<360) || !AW_LOOK_WITHIN(view[1]))return -1;
     m->yaw=view[0];m->pitch=view[1];
     if(!strcmp(field[4],"-"))m->time=-1;
     else{

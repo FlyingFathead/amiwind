@@ -36,7 +36,7 @@ typedef struct {
     int kind;                    /* AW_SPELLMARK_NONE (no mark), _ROOM or _OUTDOORS */
     char map[AW_SPELLMARK_MAP];  /* the map the player stood in */
     float point[3];              /* outdoors: the original coordinates of the feet; a room: the origin in its units */
-    float yaw,pitch;             /* yaw 0..<360, pitch -80..80, to a tenth of a degree */
+    float yaw,pitch;             /* yaw 0..<360, pitch -89..89 (the look range, aw_look.h), to a tenth of a degree */
 } aw_spellmark_t;
 
 /* The named fact I (0..AW_SPELLMARK_FACTS-1): "amiwind:mark" (the kind), "amiwind:markmap0".."3" (the map name, four

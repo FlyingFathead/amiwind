@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
-| Last checked | 20 October 2026, in v0.0.46-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.46-dev1 (30 releases); the last look: first noticed, 20 October 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36) |
 | Where | Builder stage npc-gallery: stage key and gallery cache key (gallery_cache) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 20 October 2026, in v0.0.46-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.46-dev1 (last seen) |
+| Persists in | fixed in v0.0.57 |
 | Severity | medium: 36 min 15 s of work redone with no change to NPC data; the key covers whole converter source files |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -26,11 +26,33 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (e7aed5b40b) | 2026-10-20 | commit e7aed5b40b of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit e7aed5b40b (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix e7aed5b40b: tests/test_gallery_cache.py GalleryCacheTests.test_model_key_is_the_code_the_conversion_reaches (19 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-20: reported in v0.0.46-dev1
+- 2026-10-20: fixed in source: a commit, v0.0.57 (e7aed5b40b); commit e7aed5b40b of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit e7aed5b40b (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix e7aed5b40b: tests/test_gallery_cache.py GalleryCacheTests.test_model_key_is_the_code_the_conversion_reaches (19 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.46 (20 October 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 20 October 2026](#status-20-october-2026)
 - [Symptom](#symptom)
 - [Where](#where)

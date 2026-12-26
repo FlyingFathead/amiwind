@@ -927,10 +927,22 @@ def cached_table(choice, build):
     (and the beast table too when a beast came its way): the town stages' resident bake paid it once per worker,
     which made Vivec's 39 residents about 26 s of CPU each against about 4 s for the bake itself. CHOICE names the
     table (skeleton, appended skeleton, prefix, the own-animation prefixes). Without the cache or an input lock,
-    build() as before."""
-    from pass_cache import UnitCache, game_data_digest, json_exact
+    build() as before. The key holds the code that builds a table: stick_table's reach, and npc_geometry's import-time
+    code, where the Skeleton class every caller reads its skeletons with lives, with what it calls; no setting:
+    stick_table reads none, and the Skeleton loader does not use the root rule npc_geometry reads at import
+    (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77: keyed on this module as a script, the key held its import-time code
+    only, never stick_table)."""
+    from pass_cache import UnitCache, covered_lines, folder, game_data_digest, json_exact, previous_digests, \
+        source_digest
+    import npc_geometry
     try:
-        cache = UnitCache.open(TABLE_UNIT, {}, __file__)
+        root = folder()
+        # the digest's code written out: the stage key and the reuse check read it from this call's text
+        # (reuse_all.unit_cache_openers)
+        cache = None if root is None else UnitCache(
+            TABLE_UNIT, {}, source_digest((__file__, 'stick_table'), npc_geometry.__file__), root,
+            previous=previous_digests((__file__, 'stick_table'), npc_geometry.__file__),
+            covered=covered_lines((__file__, 'stick_table'), npc_geometry.__file__))
         identity = game_data_digest() if cache is not None else None
     except (OSError, ValueError, TypeError):
         cache, identity = None, None

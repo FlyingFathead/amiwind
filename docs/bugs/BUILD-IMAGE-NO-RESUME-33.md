@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.48-rc1 at 2026-10-24 04:12 +0300: PERSISTING: rc1-try6 failed only on the size guard after the image was complete; try7 (only the reason added) reassembles the whole image step again
 - Reported with v0.0.76-dev3 at 2026-12-24 08:25 +0200: Seen again in a full build: after every world stage had finished, the image step stopped on the file names and formats of the script library it ships; both checks read only those files and could have stopped the build at its start.
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 9 October 2026, in v0.0.33-rc1 |
-| Last checked | 24 December 2026 06:25 UTC, in v0.0.76-dev3, a report |
-| Status reason | Fixed in source in v0.0.76-imgearly (b3a1a0148b), 24 December 2026; not in a release yet. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:18 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36) |
 | Where | Image step (tools/build_aga.py image/finalize_image) and stages without unit caches |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 9 October 2026, in v0.0.33-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.33-rc1, v0.0.48-rc1 (last seen) |
+| Persists in | fixed in v0.0.76 |
 | Severity | high: The rc1c image step failed 3,082 s in on a check the preflight runs in 7 s; the rerun redid all 2,724 maps of every pass (51.7 min). |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -43,6 +43,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-imgearly (b3a1a0148b) | 2026-12-24 | tests/test_image_checkout_checks.py: the builder's --check stops before its prerequisites on the script library staged as the v0.0.76-dev3 image staged it, and on a 31-byte name or an unknown format in the script folder, with the payload preflight's own words | The image step's checks of the files it stages from the checkout alone (the script browser's library, the game settings and the debug catalogues: file names of at most 30 bytes, declared formats, no build path) run before the first stage with the same refusal text, and its soundtrack check runs before the first stage on a music stage taken from an earlier build. On the v0.0.76-dev3 source tree a library name over 30 bytes now stops the build's preflight before any stage instead of the image step after every world stage. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b3a1a0148b: tests/test_pass_cache.py PassCacheTests.test_exterior_sky_maps_and_receipt_identical_cold_warm_and_off (20 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.76; the game is not involved, so no play check applies. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit b3a1a0148 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -52,6 +54,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-10 | v0.0.35 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-24 04:12 +0300 | v0.0.48-rc1 | seen again | - | - | - | - | - | PERSISTING: rc1-try6 failed only on the size guard after the image was complete; try7 (only the reason added) reassembles the whole image step again |
 | 2026-12-24 08:25 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | build | Seen again in a full build: after every world stage had finished, the image step stopped on the file names and formats of the script library it ships; both checks read only those files and could have stopped the build at its start. |
+| 2026-12-25T21:18Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -60,6 +63,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-24 04:12 +0300: seen again in v0.0.48-rc1: PERSISTING: rc1-try6 failed only on the size guard after the image was complete; try7 (only the reason added) reassembles the whole image step again
 - 2026-12-24: fixed in source: a worker branch commit, v0.0.76-imgearly (b3a1a0148b); tests/test_image_checkout_checks.py: the builder's --check stops before its prerequisites on the script library staged as the v0.0.76-dev3 image staged it, and on a 31-byte name or an unknown format in the script folder, with the payload preflight's own words: The image step's checks of the files it stages from the checkout alone (the script browser's library, the game settings and the debug catalogues: file names of at most 30 bytes, declared formats, no build path) run before the first stage ...
 - 2026-12-24 08:25 +0200: seen again in v0.0.76-dev3: Seen again in a full build: after every world stage had finished, the image step stopped on the file names and formats of the script library it ships; both checks read only those files and could have stopped the build at its start.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b3a1a0148b: tests/test_pass_cache.py PassCacheTests.test_exterior_sky_maps_and_receipt_identical_cold_warm_and_off (20 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.76; the game is not involved, so no play check applies.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit b3a1a0148 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -68,7 +73,7 @@ _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 9 October 2026](#status-9-october-2026)
 - [Symptom](#symptom)
@@ -258,6 +263,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [CHIM-COLLISION-UNION-FAIL-NOT-CACHED-48](CHIM-COLLISION-UNION-FAIL-NOT-CACHED-48.md): A collision union that fails is compiled again for every room that uses the same mesh packet
 - [CHIM-FRAMES-ASSEMBLY-ONE-CORE-74](CHIM-FRAMES-ASSEMBLY-ONE-CORE-74.md): When the CHIM world stage reruns with its areas in the cache, it assembles the 1,890 region frames on one core
 - [CHIM-INTERIORS-REUSE-MISS-48](CHIM-INTERIORS-REUSE-MISS-48.md): The CHIM rooms stage (chim-interiors) is never reused: it hashed the shared CHIM unit cache, which is past the 512 MiB folder limit
+- [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): The interior stage is rebuilt when the room conversions come from the unit cache, because the cached conversion leaves more files than a fresh one
 - [CHIM-STAGE-KEY-WHOLE-QC-74](CHIM-STAGE-KEY-WHOLE-QC-74.md): A change to the game code's talk logic rebuilt the whole CHIM world, because the world stage keys on the entire game code file
 - [CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76](CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76.md): The world texture units are keyed on the whole scene preparation tool, so any change to it rebuilds them
 - [CHIMPORT-CELL-KEY-LAYERS-65](CHIMPORT-CELL-KEY-LAYERS-65.md): Selecting the expansion layers re-keys every CHIMport cell of the island
@@ -278,6 +284,8 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit
+- [UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77](UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77.md): Five unit caches key the import-time code of their modules instead of the functions their units run
+- [UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77](UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77.md): Three unit caches are keyed on their modules' import-time code only, so an edit inside their bake code keeps serving the older cached parts
 - [UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md): Every creature model unit gets a new key after an edit of the engine's skeletal header, because an error message in the creature table code mentions that header by name; the creature bake never reads it
 - [UNIT-REKEY-IMPORT-TIME-DEFS-72](UNIT-REKEY-IMPORT-TIME-DEFS-72.md): The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same
 

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.32 (date not recorded) |
-| Last checked | date not recorded, in v0.0.29-dev4, a report |
-| Status reason | Not seen or checked since v0.0.29-dev4 (47 releases); the last look: first noticed, date not recorded. |
+| Status | Open, in v0.0.29-dev4 (date not recorded) |
+| Last checked | 25 December 2026 18:31 UTC, in v0.0.76-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 25 December 2026, in v0.0.76-dev2. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Mushroom placement and picking across world maps |
@@ -18,7 +18,7 @@
 | Persists in | v0.0.29-dev4, v0.0.30-rc1 (last seen) |
 | Severity | medium: Worldwide harvest incomplete: 43 maps withheld; picking works where admitted. |
 | Family | Harvestable plants (`harvest`) |
-| Feature | Plants, ores and other harvested containers (`organic-containers`) |
+| Feature | Vvardenfell exteriors (`exterior-world`) |
 
 <!-- END GENERATED FACTS -->
 
@@ -26,11 +26,20 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 20:31 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | maintainer | Mushrooms still sometimes grow out of the sides of trees, and picking a mushroom in front of a sprite tree sometimes misbehaves. |
+| unknown | unknown | filed | - | - | - | - | the developer | - |
+| unknown | v0.0.29-dev4 | noticed | - | - | - | - | developer | - |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-05: HARVEST-WORLD-29: persistent mushroom state and map admission: Category/status: Missing feature / In progress.
 - 2026-10-06: HARVEST-WORLD-29: bounded dev4 native pickup result: One original Luminous Russula showed its name and E: Pick, then displayed "Picked up 1 Luminous Russula." and disappeared.
 - 2026-10-06: 6 October 2026: bounded native lighting and exact-storage progress: World admission now models 347 of 390 exterior maps within budget; 43 remain withheld.
+- 2026-12-25 20:31 +0200: seen again in v0.0.76-dev2: Mushrooms still sometimes grow out of the sides of trees, and picking a mushroom in front of a sprite tree sometimes misbehaves.
 
 <!-- END GENERATED TIMELINE -->
 

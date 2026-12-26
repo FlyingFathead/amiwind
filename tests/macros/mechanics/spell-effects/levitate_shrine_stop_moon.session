@@ -8,7 +8,7 @@
 #% shortcuts: character-preset teleport waypoint force-target give-items
 #% start: map seyda
 #% place: map vivec_city exterior base cell "3,-13" global 31856.0 -102288.0 1096.5 ref 469728 object ac_shrine_stopmoon
-#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% place: map vivec_city exterior base cell "3,-13" local -251.0 -2297.3 830.8 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: in-play
 #% budget: 900
 #% last-pass: unrecorded

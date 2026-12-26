@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -533,7 +533,8 @@ turn, naming where the player stands:
   reference (the game's own focus or the crosshair's pick), nudging the aim a little around the point as a player
   does. Every aim is worked out from the eye as it is when it is made: `aimed` reads the eye again before each try and
   turns again when it has moved since `face`, and the nudges are centred on the aim from that eye. A point nearer than
-  2 units on the floor plane, or needing more than 80 degrees down or 70 up, first has the player step back 12 units.
+  2 units on the floor plane, or needing more than 89 degrees down or 89 up (the player's look range; 80 down and 70 up
+  before v0.0.76), first has the player step back 12 units.
   A focus row on the reference counts only while the game's own use-key verdict names no actor: with a body or a
   person in front of a door the use key would search or talk instead, and the step fails naming them. A message box
   still showing is answered before the aim is checked, so the use key is never taken as its button;

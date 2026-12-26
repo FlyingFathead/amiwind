@@ -222,12 +222,11 @@ class ResidentAndRoomKeys(unittest.TestCase):
 
 # Every unit cache in tools/ that still keys its units on whole files (UnitCache.open): (module, cache name as
 # written in the call). Kept here, not in tools/unit_store.py (file names there would count in its users' keys).
+# The player part, first-person part and animation table caches left it for the code their units run
+# (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77, tests/test_script_unit_keys.py).
 WHOLE_FILE_KEYS = frozenset({
     ('ambient_lut.py', "'npc-ambient-table'"),
     ('import_town.py', "'town-region'"),
-    ('prepare_player_fp_parts.py', 'UNIT_CACHE'),
-    ('prepare_player_parts.py', 'UNIT_CACHE'),
-    ('skeletal_actor.py', 'TABLE_UNIT'),
     ('tp_places_lut.py', "'tp-places-table'"),
 })
 

@@ -59,6 +59,14 @@ float AW_BreathDamage(float left,float suffocation,float dt);
 /* the bar: shown while LEFT is under HOLD; its fill 0..1 */
 int AW_BreathBarShown(float left,float hold);
 float AW_BreathFraction(float left,float hold);
+/* SAVE-STATE-PARITY-73: the breath left, kept in the saved game as the named fact AW_BREATH_FACT (OpenMW 0.53
+ * components/esm3/npcstats.cpp save 214-215, DRTI mTimeToStartDrowning: the seconds before drowning starts), in
+ * tenths of a second plus 1; 0 (no fact) a full breath. Before, a load gave a full breath whatever the save held. */
+#define AW_BREATH_FACT "amiwind:breath"
+/* LEFT (AW_BreathStep's: < 0 or HOLD and above full) as the fact's value */
+long AW_BreathFactValue(float left,float hold);
+/* the fact's VALUE back as a breath left: -1 full (0, or a damaged value below it); else 0 .. HOLD */
+float AW_BreathFromFact(long value,float hold);
 
 /* Engine glue (aw_breath.c). */
 void AW_BreathInit(void);

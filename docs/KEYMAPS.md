@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -53,7 +53,17 @@ current game is lost, each with No (Escape) and Yes: Exit Game asks whether to
 quit the current game, warning that unsaved progress will be lost, and on Yes
 leaves for the title menu; New Game asks whether to start a new game and lose the
 current one; loading a saved game asks whether to load it and lose the current
-game. The title menu keeps its own rows and questions.
+game. The title menu keeps its own rows and questions: New game, Load game,
+Options, Credits and Exit game. Credits plays the game's credits video with the
+title music under it; Esc ends it and the title menu is back.
+
+The title menu's box shows four rows at a time and keeps the same height at
+every UI font size, so it stays clear of the game's title art; the rows scroll
+inside it, with a scrollbar on its right edge. Up, Down and Tab move the
+selection (from the last row to the first and back) and the list follows it;
+the mouse wheel scrolls the list one row at a time, as do the bar's arrows; a
+click on the bar moves the list there and its thumb can be dragged; a click on
+a row picks it.
 
 ## Options
 
@@ -146,6 +156,12 @@ default stays 3.0. The page steps it from 0.5 to 10 by 0.5 (Shift with an arrow:
 `dbg sensitivity 1.5` sets any value from 0.1 to 20. Invert Y axis turns the
 vertical mouse look upside down (Quake's own invert: the sign of the saved
 `m_pitch`), as the original game's Invert Y Axis.
+
+The view tilts 89 degrees up and 89 down, almost straight up and almost
+straight down as in the original game, by the mouse and by the look keys
+(`+lookup`, `+lookdown`) alike; the debug commands that set a view (`dbg aim`,
+`aw_view`, the camera marks) and the automated walks take the same range. Since
+v0.0.76; before, the view stopped at 70 up and 80 down.
 
 The gameplay actions follow with their current keys (Sneak among them, default
 Left Ctrl). Select an
@@ -313,6 +329,21 @@ exactly as before (fog, debug HUD and the rest, whatever Ctrl+F/Ctrl+H did) and
 puts the player back where photo mode started, standing, with no momentum.
 Photo mode is not saved: game saves need the player on foot, and `config.cfg`
 is written with the settings from before photo mode.
+
+`dbg vanish photo` (`on` / `off`; no argument toggles) turns `dbg vanish` and
+photo mode on together for clean shots and clips: no one sees, hears or attacks
+you, nothing hurts you, the free camera flies through walls, the view fills the
+whole screen with nothing over it, and the idle orbit camera does not start
+while it is on, however long the view is held. In photo mode alone a held view
+turns into the slow idle orbit after the game's delay (`fVanityDelay`, 30
+seconds), as it does in play. `dbg vanish photo off` ends both: photo mode
+first, which restores its settings and puts you back where it began, then
+vanish. The fog is photo mode's own setting (`aw_photomode_nofog`); `dbg fog`
+and Ctrl+F work beside it. Either part's own off (`dbg photomode off`,
+`dbg vanish off`) ends that part and the hold on the idle orbit, and the other
+stays on. `dbg vanitycamera on` still starts an orbit by hand. It is not saved:
+a load or New Game ends it. `dbg tp id ... vanish photo` turns it on at the
+arrival.
 
 `dbg crosshair` (also `dbg crosshairs`) toggles the crosshair; `on` / `off` set
 it. Options > Prefs > Show crosshairs does the same. It is the player's preference,

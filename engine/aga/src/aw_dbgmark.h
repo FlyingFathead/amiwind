@@ -27,7 +27,7 @@ typedef struct {
     char name[AW_DBGMARK_NAME];   /* "" = none */
     char map[AW_DBGMARK_MAP];     /* the map the player stood in */
     float point[3];               /* the player's origin in that map's own units */
-    float yaw,pitch;              /* yaw 0..<360, pitch -80..80 (as dbg cam and aw_aim) */
+    float yaw,pitch;              /* yaw 0..<360, pitch -89..89, the look range (aw_look.h; as dbg cam and aw_aim) */
     int global;                   /* 1: outdoors, GROUND holds the original coordinates of the feet (dbg tp X Y Z's) */
     float ground[3];
     char place[AW_DBGMARK_PLACE]; /* the cell in words, as dbg cell says it ("-" unknown) */

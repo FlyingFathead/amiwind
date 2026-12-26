@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev3 |
 | Last checked | 24 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76 (98cedec04d on v0.0.76-verdicts), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 24 December 2026 at 12:33 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | tools/quest_ladder.py, the cast stages of rungs 51, 52, 63 and 81; reproduced by the automated run of the macro quests/main/from_potion_bought_to_ald_daedroth_safe (tests/macros/quests/main/from_potion_bought_to_ald_daedroth_safe.awdbg, the step at line 67; page docs/macros/quest-main.md); macro quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine (tests/macros/quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine.awdbg, the step at line 56; page docs/macros/quest-main.md); macro quests/main/from_telvanni_kit_to_gothren_dead (tests/macros/quests/main/from_telvanni_kit_to_gothren_dead.awdbg, the step at line 164; page docs/macros/quest-main.md); macro quests/main/from_facility_to_dagoth_ur (tests/macros/quests/main/from_facility_to_dagoth_ur.awdbg, the step at line 65; page docs/macros/quest-main.md) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker commit (verdicts76), to be gated | v0.0.76 (98cedec04d on v0.0.76-verdicts) | 2026-12-24 | tools/quest_ladder.py: the effects each item's record gives, the summon's reach of 512 units, and a read-out of the player's active effects taken from the magic list before and after each use, which casts nothing. The cast segments of rungs 51, 52, 63 and 81 use it, and tests/quest_ladder_data.py prints the read-out, the arrival and the distance as the engine does. Gate 18265. | Nine casts of the quest runs (the shadow shield six times, the saint scroll twice, the blessing once) now pass only when every effect the item's record gives is on the player after the use, with its magnitude and its time left, and longer than an earlier one still running. For the saint scroll the summoned saint must also arrive within 512 units of the player. Before, a cast passed on the use alone. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 98cedec04 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a worker commit (verdicts76), to be gated, v0.0.76 (98cedec04d on v0.0.76-verdicts); tools/quest_ladder.py: the effects each item's record gives, the summon's reach of 512 units, and a read-out of the player's active effects taken from the magic list before and after each use, which casts nothing. The cast segments of rungs 51, 52, 63 and 81 use it, and tests/quest_ladder_data.py prints the read-out, the arrival and the distance as the engine does. Gate 18265.: Nine casts of the quest runs (the shadow shield six times, the saint scroll twice, the blessing once) now pass only when every effect the item's record gives is on the player after the use, with its magnitude and its time left, and longer ...
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 98cedec04 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

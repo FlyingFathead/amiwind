@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 14 November 2026, in v0.0.66-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev2 (10 releases); the last look: first noticed, 14 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev2 (10 releases); the last look: first noticed, 14 November 2026. Its last fix step: shipped, v0.0.76 (dc3173656d), 25 December 2026. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The save: the saved NPC rows, the creatures the player interacts with, the explored map's part, and the other fixed-size parts |
@@ -25,6 +25,23 @@
 | Platform or emulator | not in game (found by reading the save code and counting its fixed-size parts) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.76 release build | v0.0.76 (dc3173656d) | 2026-12-25 | a reading of the release source: read: engine/aga/src/aw_save.c 1192-1194 (the saved actor rows counted for the busy-town check, tests/sessions/save_rows_busy_town.txt), aw_mapmarks.h 10 (AW_MAPMARKS_MAX a damaged-file guard above the game), aw_weather.h 88 (the region table above the game); docs/SAVEGAME_PLAN.md the section Headroom: every count a save holds against the most the game reaches (v0.0.75) | The fixed parts the entry names were raised above what the game reaches or made to grow (the headroom table of v0.0.75 measures each against the game); what is left are damaged-file guards. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-14: reported in v0.0.66-dev2
+- 2026-12-25: shipped: the v0.0.76 release build, v0.0.76 (dc3173656d); a reading of the release source: read: engine/aga/src/aw_save.c 1192-1194 (the saved actor rows counted for the busy-town check, tests/sessions/save_rows_busy_town.txt), aw_mapmarks.h 10 (AW_MAPMARKS_MAX a damaged-file guard above the game), aw_weather.h 88 (the region table above the game); docs/SAVEGAME_PLAN.md the section Headroom: every count a save holds against the most the game reaches (v0.0.75): The fixed parts the entry names were raised above what the game reaches or made to grow (the headroom table of v0.0.75 measures each against the game); what is left are damaged-file guards.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -432,6 +449,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
+- [SAVE-SELECTED-SPELL-NOT-KEPT-77](SAVE-SELECTED-SPELL-NOT-KEPT-77.md): The selected spell or magic item is not kept in a save, and a load keeps the selection of the game that was running
 - SAVE-TAKEN-DISABLED-ONE-FLAG-59 (no report page): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
 - [SAY-NO-ENTITY-SILENT-70](SAY-NO-ENTITY-SILENT-70.md): A script's spoken line from a door or other object drawn without an entity of its own is neither heard nor shown
@@ -483,6 +501,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WAIT-DURING-COMBAT-36](WAIT-DURING-COMBAT-36.md): Waiting is allowed in the middle of a fight
 - [WAIT-FEET-IN-WATER-36](WAIT-FEET-IN-WATER-36.md): Waiting is allowed with the feet in water (the original refuses it)
 - [WALK-SLOWER-VIEW-TILTED-76](WALK-SLOWER-VIEW-TILTED-76.md): On the ground the player walks and runs slower the more the view is tilted up or down, up to 13 % at the view's limit
+- [WALK-WEDGED-BALMORA-CAIUS-77](WALK-WEDGED-BALMORA-CAIUS-77.md): A scripted walk into Balmora gets wedged between a house wall and the hillside short of Caius Cosades's house
 - [WATER-GAMEPLAY-PARITY-38](WATER-GAMEPLAY-PARITY-38.md): Water gameplay lacks complete original behavior verification
 - [WATER-RIPPLES-UNDER-ACTORS-MISSING-68](WATER-RIPPLES-UNDER-ACTORS-MISSING-68.md): No ripples on the water: a swimmer at the surface or a player walking on water leaves no rings of ripples, which the original draws
 - [WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md): Water Walking cast deep under the water is applied and lifts the player to the surface, where the original refuses the effect

@@ -359,24 +359,23 @@ class OrbitRoundIt(unittest.TestCase):
                       (ROOT / 'tests' / 'aga_hook_stubs.c').read_text(encoding='latin-1'))
 
     def test_every_automated_aim_has_the_players_whole_pitch_range(self):
-        """The player's view tilts 70 up and 80 down (cl_input.c CL_AdjustAngles, in_amiga.c); every automated aim
-        allows that whole range, none a narrower one of its own (the stand rule's was 60 up and 70 down)."""
+        """The player's view tilts as far as the look range (aw_look.h: 89 up and 89 down since
+        PLAYER-LOOK-RANGE-ORIGINAL-76; cl_input.c CL_AdjustAngles, in_amiga.c); every automated aim allows that whole
+        range, none a narrower one of its own (the stand rule's was 60 up and 70 down). tests/test_look_range.py
+        holds every clamp to that one place."""
         for name in ('cl_input.c', 'in_amiga.c'):
-            text = code(name)
-            self.assertRegex(text, r'if \(cl\.viewangles\[PITCH\] > 80\)\s*cl\.viewangles\[PITCH\] = 80;', name)
-            self.assertRegex(text, r'if \(cl\.viewangles\[PITCH\] < -70\)\s*cl\.viewangles\[PITCH\] = -70;', name)
+            self.assertIn('cl.viewangles[PITCH] = AW_LOOK_CLAMP(cl.viewangles[PITCH]);', code(name), name)
         header = code('aw_interact.h')
-        for line in ('#define AW_IX_VIEW_DOWN 80', '#define AW_IX_VIEW_UP 70', '#define AW_IX_TILT_DOWN AW_IX_VIEW_DOWN',
-                     '#define AW_IX_TILT_UP AW_IX_VIEW_UP'):
+        for line in ('#define AW_IX_VIEW_DOWN AW_LOOK_DOWN', '#define AW_IX_VIEW_UP AW_LOOK_UP',
+                     '#define AW_IX_TILT_DOWN AW_IX_VIEW_DOWN', '#define AW_IX_TILT_UP AW_IX_VIEW_UP'):
             self.assertIn(line, header)
         self.assertIn('*pitch=p<-AW_IX_VIEW_UP?-AW_IX_VIEW_UP:p>AW_IX_VIEW_DOWN?AW_IX_VIEW_DOWN:p;',
                       code('aw_interact_rules.c'))
         aimat = code('aw_aimat.h')
-        self.assertIn('#define AW_AIMAT_PITCH_MIN (-70.0f)', aimat)
-        self.assertIn('#define AW_AIMAT_PITCH_MAX 80.0f', aimat)
+        self.assertIn('#define AW_AIMAT_PITCH_MIN (-(float)AW_LOOK_UP)', aimat)
+        self.assertIn('#define AW_AIMAT_PITCH_MAX ((float)AW_LOOK_DOWN)', aimat)
         tp = function(code('aw_listbox_rules.c'), 'float AW_TpPitch(const float *eye,const float *at) {')
-        self.assertIn('if(pitch<-70)pitch=-70;', tp)
-        self.assertIn('if(pitch>80)pitch=80;', tp)
+        self.assertIn('return AW_LOOK_CLAMP(pitch);', tp)
 
 
 class HingedDoorByItsLeaf(unittest.TestCase):

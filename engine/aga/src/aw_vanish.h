@@ -23,13 +23,17 @@ struct edict_s;
 #if defined(AMIGA) && defined(__m68k__)
 struct edict_s *AW_VanishedEdict(void);
 void AW_VanishFrame(void);
+int AW_VanishPhotoHeld(void);
 #define AW_VANISHED_EDICT() AW_VanishedEdict()
 #define AW_VANISH_FRAME() AW_VanishFrame()
+#define AW_VANISH_PHOTO_HELD() AW_VanishPhotoHeld()
 #else
 struct edict_s *AW_VanishedEdict(void) __attribute__((weak));
 void AW_VanishFrame(void) __attribute__((weak));
+int AW_VanishPhotoHeld(void) __attribute__((weak));
 #define AW_VANISHED_EDICT() (AW_VanishedEdict?AW_VanishedEdict():(struct edict_s *)0)
 #define AW_VANISH_FRAME() do{if(AW_VanishFrame)AW_VanishFrame();}while(0)
+#define AW_VANISH_PHOTO_HELD() (AW_VanishPhotoHeld?AW_VanishPhotoHeld():0)
 #endif
 
 /* 1 when E is the vanished player (E is evaluated twice: pass a plain pointer) */
@@ -42,7 +46,9 @@ void AW_VanishFrame(void) __attribute__((weak));
 
 /* aw_vanish.c */
 void AW_VanishInit(void);
-int AW_VanishCommand(void);          /* aw_godmode vanish [on/off]: 1 when it was the vanish word (handled) */
+int AW_VanishCommand(void);          /* aw_godmode vanish [photo] [on/off]: 1 when it was the vanish word (handled) */
+/* AW_VanishPhotoHeld (above): 1 while dbg vanish photo (DBG-VANISH-PHOTO-MODE-72) holds vanish and photo mode on
+ * together; aw_view.c starts no idle orbit camera then. Either one's own off, a load or New Game ends it. */
 int AW_VanishOn(void);
 void AW_VanishEnd(const char *why);  /* off with a console line naming WHY (a load); nothing when off */
 int AW_VanishSet(int on);            /* dbg facetrack's ghost (DBG-FACETRACK-73): on or off quietly; the state before */

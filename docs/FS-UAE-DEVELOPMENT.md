@@ -940,8 +940,8 @@ How the player gets there is the last word:
   player flies along the view, turned and tilted, at the fly speed his Speed and the effect's magnitude give him),
   and the run only turns and tilts the view toward the way
   and holds the forward key. The way is straight to the target when that line is open for the player's box and no
-  steeper than 65 degrees up or 75 down (the view's own 70 and 80, less a margin, so a leg is never flown at the
-  view's limit past its point); otherwise up and across by one point beside the target, 2, 4 or 8 stop distances out,
+  steeper than 84 degrees up or down (the view's own 89, less a margin of 5, so a leg is never flown at the
+  view's limit past its point; 65 up and 75 down until v0.0.76-dev4); otherwise up and across by one point beside the target, 2, 4 or 8 stop distances out,
   first on the way back toward the player and then 45 degrees either side and round, level with the target and then
   one stop distance above it, the first whose two legs are open and within that tilt (a few are traced each frame; a
   person or creature moving does not count as in the way). When none of those 49 is open, the flight rises first
@@ -955,7 +955,7 @@ How the player gets there is the last word:
   Last of all (since v0.0.75), straight up or down first: from where he is to an eighth of a stop distance above
   the target's height, then a quarter, a half and one stop above it, then its own height (the lowest first: the
   hall at a shaft's top may be little higher than the player), and from there across to the target. A leg that
-  plumb is flown with the view at its limit (70 up, 80 down) and turned toward the line every frame, so he rises
+  plumb is flown with the view at its limit (89 up, 89 down) and turned toward the line every frame, so he rises
   or sinks along it and swings round it by a step at most, as a player in a shaft looks up and flies against its
   wall; it counts as flown only once his eye is at its height, never the frame or two short of it that ends
   another leg, so the way across never starts under the rim it was planned over. That is the way up a shaft no
@@ -1006,7 +1006,8 @@ A walk ends at a good place to use the target from, with a clear line to it: the
 (the talk reach of 72 for a person or creature; 56 for a door, as the use key reaches a door, up to v0.0.75-dev5 taken
 as 48; an object's own use reach, 48 for most), on the level at most 48 units
 from a person's or creature's box and 16 less than the use reach from an object's (32 for most, at most 56), and the
-view to the aim point tilted at most 80 degrees down or 70 up, the player's own range (up to v0.0.74-dev5 the walk
+view to the aim point tilted at most 89 degrees down or 89 up, the player's own range (80 down and 70 up until
+v0.0.76-dev4; up to v0.0.74-dev5 the walk
 kept to 70 down and 60 up, and stepped back from a shelf over the head that a player looks up at). A target low on the
 floor is thus used from beside it, never from on top of
 it: the eye stands some 32 units over the floor, as far as such an object's stop. When the player already stands at
@@ -1120,7 +1121,7 @@ below, `timeout 300`.
 
 Since v0.0.75 the face says once a run, when it first reads the focus, where the target is from the eye: its aim
 point above or below the eye by how much (level within 8 units), its distance from the eye against the use key's reach
-for it, and whether it is in view, that is whether the view tilts to it within its range (70 degrees up, 80 down) and
+for it, and whether it is in view, that is whether the view tilts to it within its range (89 degrees up, 89 down) and
 the line from the eye is clear, or what that line meets and how far short of it (`interact: at ID: its aim point 41
 above the eye, 60 from the eye, within the use reach 72; in view (...); at PLACE`). When none of the ways above gives
 the use key's focus on the target, the run prints one more line just before its done line: `interact: UNREACHABLE:
@@ -1292,11 +1293,11 @@ further than the walk's stop from every place the player can stand: the Lower Wa
 Quarter, 35 behind the canton's entrance piece, had no way on any lattice from v0.0.75-dev12 to v0.0.76-dev2, and
 the walk ended `blocked` in front of it. The route's height is not counted; so when no place on his
 floor can use the target (its stand band there empty: the aim point past the use reach above or below the eye, or the
-view's 70 degrees up and 80 down meeting the reach nowhere) and a place on the floor of the grid route's last point
+view's 89 degrees up and 89 down meeting the reach nowhere) and a place on the floor of the grid route's last point
 can, the grid route is kept and no local route is weighed against it (since v0.0.76:
 `path: the stand band on this floor is empty: ...; from the grid route's last point (POINT), F above this floor, its
 aim point is H above the eye there and a place on that floor is within the use reach R of it with the view tilted at
-most 80 down or 70 up: the grid route to that floor, never a local route on this one`). The prison
+most 89 down or 89 up: the grid route to that floor, never a local route on this one`). The prison
 ship's hatch at the opening is that case: it is opened from the landing at the top of the stairs, the view turned and
 tilted up onto it as a player looks up at it; from v0.0.75-dev12 to v0.0.76-dev1 a local route under it on the hold's
 floor, 78 below it with the deck between, was weighed shorter and taken, and the run ended `out of reach`. A plan with no way on its widest lattice
@@ -1363,7 +1364,7 @@ Every line starts with `goto:` or `interact:`, and the run's last line is always
 ```
 goto: start: KIND ID, reference R, LAYER, map M (Interior) at X Y Z; by WAY
 goto: walk to ID from PLACE
-goto: a step back from ID: from here the view to it tilts past 80 down or 70 up (D from it on the level, its aim point H below the eye); at PLACE
+goto: a step back from ID: from here the view to it tilts past 89 down or 89 up (D from it on the level, its aim point H below the eye); at PLACE
 goto: path: planned to its use box's middle, D from its placed point: the door the use key takes
 goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target)
 goto: point K of N (cell X,Y point P, over the cell border) at local X Y Z

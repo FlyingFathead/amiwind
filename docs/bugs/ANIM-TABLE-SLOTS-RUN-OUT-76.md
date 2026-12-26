@@ -108,5 +108,6 @@ Family: Engine table limits (`engine-limits`). Fixed engine tables (models, enti
 Related bugs in other categories:
 
 - [FAST-RAM-FALLS-ON-REPEATED-VISITS-75](FAST-RAM-FALLS-ON-REPEATED-VISITS-75.md): Free Fast RAM falls with every repeated visit of the same place, on the Raspberry Pi 4B more than in the emulator
+- [SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77](SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77.md): Several creatures made in front of the player from one standing place appear on the same spot and stay inside one another
 
 <!-- END GENERATED CATEGORY -->

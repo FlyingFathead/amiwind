@@ -1,0 +1,66 @@
+#% macro 1
+#% what: The title menu's two videos played with its own rows: Credits plays the credits video and the title menu comes back, then New game plays the intro video and the prison ship follows
+#% title: Title menu videos
+#% feature: menus-options
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: full-gameplay
+#% level: B
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% place: map prison interior base cell "Imperial Prison Ship"
+#% expect: loaded; map prison; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# CUTSCENES-PLAY-73: the videos 13 (mw_credits) and 15 (mw_intro) of the catalogue (intro/videos.awl), each started the
+# way the original starts it. The original's title menu has Credits between Options and Exit and plays the credits
+# video from it while no game runs (OpenMW 0.51 mainmenu.cpp); New Game plays the intro video before the prison ship.
+# Wherever the run starts, dbg restartgame ends that game as at boot: the startup logo, then the title menu. The rows
+# are clicked with the pointer as a player clicks them (dbg pointer: the mouse's own path): first to the screen's top
+# left corner, then to the row. The title menu shows four of its five rows, ending at y 192 (aw_menu.c front_top;
+# TITLE-MENU-SCROLL-LIST-77: the list scrolls, the first four shown when it opens and when the credits end): Credits,
+# the fourth, covers y 176 to 191 (16 high rows) or 174 to 191 (18 high), New game 128 to 143 or 120 to 137, so y 180
+# and y 132 are on them with either font; x 40 is inside every row. New game asks its question first; its Yes button
+# is 166 132 106 25 (aw_menu.c), and 219 144 is on it.
+# The video lines (aw_movie.c): "Credits: video mw_credits starts (...)" and "ended (...); back to the title menu.",
+# "Intro movie: video mw_intro starts (...)" and "Intro movie: complete." No key is pressed during either video, so
+# each plays to its end (the credits 135 s, the intro 57.5 s, at 10 pictures a second).
+on death call quests/main/stop_on_event death
+echo video: the title menu, by a restart of the game as at boot
+dbg restartgame
+waitfor line "Restart: game ended" timeout 120
+waitfor screen menu timeout 180
+dbg screenshot video-title-menu
+dbg pointer move -999 -999
+waitfor line "Pointer injected move -999 -999" timeout 5
+dbg pointer move 40 180
+waitfor line "Pointer injected move 40 180" timeout 5
+echo video: Credits clicked, the credits video mw_credits
+dbg pointer down
+waitfor line "Credits: video mw_credits starts (" timeout 60
+waitfor line "Credits: video mw_credits ended (complete); back to the title menu." timeout 600
+dbg pointer up
+waitfor screen menu timeout 30
+dbg screenshot video-credits-title-menu
+echo video: New game clicked and its question answered Yes, the intro video mw_intro
+dbg pointer move -999 -999
+waitfor line "Pointer injected move -999 -999" timeout 5
+dbg pointer move 40 132
+waitfor line "Pointer injected move 40 132" timeout 5
+dbg pointer down
+dbg pointer up
+dbg pointer move -999 -999
+waitfor line "Pointer injected move -999 -999" timeout 5
+dbg pointer move 219 144
+waitfor line "Pointer injected move 219 144" timeout 5
+dbg pointer down
+waitfor line "Intro movie: video mw_intro starts (intro/mw_intro.awv; Esc skips)." timeout 60
+waitfor line "Intro movie: complete." timeout 600
+dbg pointer up
+waitfor map prison timeout 300
+waitfor loaded timeout 300
+assert map prison
+dbg screenshot video-intro-prison-ship
+assert health > 0

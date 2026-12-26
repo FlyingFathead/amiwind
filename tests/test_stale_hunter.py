@@ -2,7 +2,8 @@
 """tools/stale_hunter.py and its public file docs/bugs/stalemate.json: the file passes its own check against the
 register (shape, every id a register entry, no merge chains, plain text), carries no tracking query, and its counts are
 the counts of its rows; the check refuses each kind of fault on a small file made here; a window of releases is
-counted apart by kind. The stalemate-hunted mark: every judged entry carries one that is its judgment; the register
+counted apart by kind. The nebulae are keyed and named by their ids (NEB-), the one form the writer, the schema, the
+Dev Tracker's reader and its notes share, and a file written before is keyed by them in place. The stalemate-hunted mark: every judged entry carries one that is its judgment; the register
 keeps it as a look for the staleness rule only and shows it beside the entry's own status; bug_lookup shows it. The
 applied log and the plan: rows in order, ids that are no register entry kept out of tickets; merges first, parks,
 then the checks in batches by kind, nothing closed before its check, entries the register moved on from left out."""
@@ -189,16 +190,83 @@ class TheCheckRefuses(unittest.TestCase):
 
     def test_a_nebula_member_that_names_another_nebula(self):
         doc = small_doc()
-        doc['entries']['TEST-ONE-01']['judgment']['nebula'] = 'lamps'
-        doc['nebulae'] = {'lamps': {'title': 'Hall lamps', 'members': ['TEST-ONE-01', 'TEST-TWO-02'], 'umbrella': None,
-                                    'proposed_item': None, 'rationale': 'Both are the hall lamp.', 'scores': None,
-                                    'history': {'age': {}, 'sightings': {}, 'fixes': [], 'activity': {},
-                                                'releases': {'finals': 0, 'release_candidates': 0,
-                                                             'dev_snapshots': 0, 'from': None, 'to': None}}}}
+        doc['entries']['TEST-ONE-01']['judgment']['nebula'] = 'NEB-lamps'
+        doc['nebulae'] = {'NEB-lamps': lamps()}
         self.assertEqual(refused(doc), [])
-        doc['entries']['TEST-TWO-02']['judgment']['nebula'] = 'other'
+        doc['entries']['TEST-TWO-02']['judgment']['nebula'] = 'NEB-other'
         p = refused(doc)
-        self.assertTrue(any('names nebula other' in x for x in p), p)
+        self.assertTrue(any('names nebula NEB-other' in x for x in p), p)
+
+
+def lamps():
+    return {'title': 'Hall lamps', 'members': ['TEST-ONE-01', 'TEST-TWO-02'], 'umbrella': None, 'proposed_item': None,
+            'rationale': 'Both are the hall lamp.', 'scores': None,
+            'history': {'age': {}, 'sightings': {}, 'fixes': [], 'activity': {},
+                        'releases': {'finals': 0, 'release_candidates': 0, 'dev_snapshots': 0, 'from': None,
+                                     'to': None}}}
+
+
+class TheNebulaIds(unittest.TestCase):
+    """One contract for the writer, the schema, the Dev Tracker's reader and its notes: a nebula is keyed and named by
+    its id, NEB- and letters, digits or -."""
+
+    def test_the_check_refuses_a_nebula_keyed_or_named_by_anything_but_its_id(self):
+        doc = small_doc()
+        doc['entries']['TEST-ONE-01']['judgment']['nebula'] = 'lamps'
+        doc['nebulae'] = {'lamps': lamps()}
+        p = refused(doc)
+        self.assertTrue(any(x.startswith("$.nebulae: key 'lamps' does not match") for x in p), p)
+        self.assertTrue(any(x.startswith("$.entries.TEST-ONE-01.judgment.nebula: 'lamps' does not match") for x in p), p)
+        doc['entries']['TEST-ONE-01']['judgment']['nebula'] = 'NEB-lamps'
+        doc['nebulae'] = {'NEB-lamps': lamps()}
+        self.assertEqual(refused(doc), [])
+
+    def test_the_same_pattern_as_the_reader_and_the_notes(self):
+        import dev_tracker
+        import tracker_notes
+        schema = json.loads(H.SCHEMA.read_text(encoding='utf-8'))
+        self.assertEqual(H.NEBULA_ID.pattern, dev_tracker.NEBULA_ID.pattern)
+        self.assertEqual(H.NEBULA_ID.pattern, tracker_notes.NEBULA_ID.pattern)
+        self.assertEqual(schema['$defs']['nebula_id']['pattern'], H.NEBULA_ID.pattern)
+        self.assertEqual(schema['$defs']['judgment']['properties']['nebula']['pattern'], H.NEBULA_ID.pattern)
+        self.assertEqual(schema['properties']['nebulae']['propertyNames'], {'$ref': '#/$defs/nebula_id'})
+
+    def test_the_writer_puts_neb_before_a_name_that_is_no_id(self):
+        self.assertEqual([H.nebula_id(x) for x in ('lamps', 'cluster-8', 'NEB-1', 'NEB-lamps')],
+                         ['NEB-lamps', 'NEB-cluster-8', 'NEB-1', 'NEB-lamps'])
+        for bad in ('', 'two words', 'x' * 40, '-lamps', None):
+            with self.assertRaises(SystemExit):
+                H.nebula_id(bad)
+        js = [{'nebula': 'lamps'}, {'nebula': None}, {'nebula': 'NEB-2'}]
+        self.assertEqual(list(H.with_nebula_ids({'lamps': 1, 'NEB-2': 2}, js)), ['NEB-lamps', 'NEB-2'])
+        self.assertEqual([j['nebula'] for j in js], ['NEB-lamps', None, 'NEB-2'])
+        with self.assertRaises(SystemExit):
+            H.with_nebula_ids({'lamps': 1, 'NEB-lamps': 2}, [])
+
+    def test_nebula_ids_keys_the_file_written_before_the_ids_in_place_once(self):
+        """The committed file with its nebulae named as the review named them (the form written before the ids) comes
+        back as the committed file, and a second run changes nothing."""
+        text = FILE.read_text(encoding='utf-8')
+        doc = json.loads(text)
+        self.assertTrue(doc['nebulae'])
+        self.assertTrue(all(H.NEBULA_ID.match(k) for k in doc['nebulae']))
+        old = json.loads(text)
+        old['nebulae'] = {k[4:]: n for k, n in old['nebulae'].items()}
+        for r in old['entries'].values():
+            if (r.get('judgment') or {}).get('nebula'):
+                r['judgment']['nebula'] = r['judgment']['nebula'][4:]
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / 'stalemate.json'
+            f.write_text(H.dump(old), encoding='utf-8', newline='\n')
+            self.assertNotEqual(H.check_doc(json.loads(f.read_text(encoding='utf-8')), {b['id'] for b in br.load()}),
+                                [])
+            for said in ('%d of %d nebulae keyed by their ids' % (len(doc['nebulae']), len(doc['nebulae'])),
+                         'have their ids already'):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(H.main(['nebula-ids', '--file', str(f)]), 0)
+                self.assertIn(said, out.getvalue())
+                self.assertEqual(f.read_text(encoding='utf-8'), text)
 
 
 class TheMark(unittest.TestCase):
@@ -381,6 +449,117 @@ class TheAppliedLogAndThePlan(unittest.TestCase):
         self.assertEqual(merge['writes'][1]['kind'], 'duplicate')
         self.assertEqual(sorted(s['entry'] for s in p['skipped']), ['TEST-FOUR-04', 'TEST-TWO-02'])
         self.assertEqual(p['counts']['merges'], 1)
+
+
+PASS = {'stage': 'confirmed by a test', 'who': H.CHECK_WHO, 'where': 'v0.0.4 line (abcdef1)', 'when': '2026-12-24',
+        'how': 'its test module', 'why': 'OK'}
+
+
+def a_register(tmp, bugs):
+    """BUGS as the register in TMP/bugs, held as docs/bugs holds it (bugs.json, archive/)."""
+    d = Path(tmp) / 'bugs'
+    (d / 'archive').mkdir(parents=True)
+    (d / 'bugs.json').write_text(json.dumps(bugs), encoding='utf-8')
+    return d
+
+
+class TheBackfillFromTheRegister(unittest.TestCase):
+    """applied --from-register: the rows the register's own records written after the file show for its decided
+    proposals, each with the record's own time and version, and each once."""
+
+    def doc(self):
+        doc = small_doc()
+        for i in ('TEST-THREE-03', 'TEST-FOUR-04'):
+            doc['entries'][i] = row()
+        rejudge(doc, 'TEST-THREE-03', suggestion={'kind': 'merge-with', 'target': 'TEST-FOUR-04'},
+                merge={'keeper': 'TEST-FOUR-04', 'reason': 'The same fault.'})
+        doc['merges'].append({'entry': 'TEST-THREE-03', 'keeper': 'TEST-FOUR-04', 'reason': 'The same fault.'})
+        rejudge(doc, 'TEST-FOUR-04', suggestion={'kind': 'close-fixed-after-check', 'check': 'Run its test module.'})
+        for r in doc['entries'].values():
+            r['hunted']['decision'] = {'status': 'agreed', 'at': AT, 'note': None}
+        doc['counts'] = H.counts(doc)
+        return doc
+
+    def register(self):
+        return [{'id': 'TEST-ONE-01', 'state': 'open', 'closure': [PASS]},
+                {'id': 'TEST-TWO-02', 'state': 'open',
+                 'reports': [{'at': '2026-12-23 09:00 +0200', 'version': 'v0.0.4', 'who': 'test', 'note': 'Before.'},
+                             {'at': '2026-12-24 09:46 +0200', 'version': 'v0.0.4', 'who': 'test', 'note': 'Seen.'},
+                             {'at': '2026-12-24 10:00 +0200', 'version': 'v0.0.4', 'who': 'maintainer', 'note': 'His.'},
+                             {'at': '2026-12-24 11:00 +0200', 'version': 'v0.0.3', 'who': 'test', 'note': 'Elsewhere.'}]},
+                {'id': 'TEST-THREE-03', 'state': 'closed',
+                 'closed': {'at': '2026-12-24T04:20Z', 'by': 'developer', 'version': 'v0.0.4', 'approved': 'yes',
+                            'why': {'kind': 'duplicate', 'of': 'TEST-FOUR-04'}}},
+                {'id': 'TEST-FOUR-04', 'state': 'fixed', 'closure': [PASS],
+                 'closed': {'at': '2026-12-24T05:00Z', 'by': 'developer', 'version': 'v0.0.4', 'approved': 'yes',
+                            'why': {'kind': 'fixed'}}}]
+
+    def run_it(self, f, d):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(H.main(['applied', '--from-register', str(d), '--file', str(f)]), 0)
+        return out.getvalue()
+
+    def test_the_rows_of_the_records_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f, d = Path(tmp) / 'stalemate.json', a_register(tmp, self.register())
+            f.write_text(H.dump(self.doc()), encoding='utf-8')
+            said = self.run_it(f, d)
+            got = json.loads(f.read_text(encoding='utf-8'))
+            self.assertEqual([(a['at'], a['entry'], a['what'], a['target'], a['version']) for a in got['applied']],
+                             [('2026-12-24', 'TEST-ONE-01', 'check-added', None, 'v0.0.4'),
+                              ('2026-12-24T04:20Z', 'TEST-THREE-03', 'merged', 'TEST-FOUR-04', 'v0.0.4'),
+                              ('2026-12-24T05:00Z', 'TEST-FOUR-04', 'check-passed-closed', None, 'v0.0.4'),
+                              ('2026-12-24T07:46Z', 'TEST-TWO-02', 'check-failed-kept', None, 'v0.0.4')])
+            self.assertIn('4 new rows', said)
+            for a in got['applied']:
+                self.assertEqual((a['decision'], a['commit'], a['ticket']), ({'status': 'agreed', 'asks': None}, None,
+                                                                             None))
+                self.assertEqual(a['proposal'], got['entries'][a['entry']]['hunted']['proposal'])
+            self.assertEqual(got['counts']['applied'], {'check-added': 1, 'merged': 1, 'check-passed-closed': 1,
+                                                        'check-failed-kept': 1})
+            self.assertEqual(H.check_doc(got, REGISTER), [])
+            text = f.read_text(encoding='utf-8')
+            self.assertIn('0 new rows', self.run_it(f, d))                 # a second run adds nothing
+            self.assertEqual(f.read_text(encoding='utf-8'), text)
+
+    def test_what_is_not_its_proposal_or_keeps_no_time_is_said_and_left_out(self):
+        bugs = self.register()
+        bugs[2] = {'id': 'TEST-THREE-03', 'state': 'open',
+                   'links': {'TEST-FOUR-04': {'kind': 'variant', 'why': 'The same fault.'}}}
+        bugs[0] = {'id': 'TEST-ONE-01', 'state': 'closed',
+                   'closed': {'at': '2026-12-24T06:00Z', 'by': 'developer', 'version': 'v0.0.4',
+                              'approved': 'not-asked', 'why': {'kind': 'outdated'}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            f, d = Path(tmp) / 'stalemate.json', a_register(tmp, bugs)
+            f.write_text(H.dump(self.doc()), encoding='utf-8')
+            said = self.run_it(f, d)
+            got = json.loads(f.read_text(encoding='utf-8'))
+        self.assertEqual(sorted((a['entry'], a['what']) for a in got['applied']),
+                         [('TEST-FOUR-04', 'check-passed-closed'), ('TEST-TWO-02', 'check-failed-kept')])
+        self.assertIn('LEFT OUT TEST-ONE-01: closed as outdated at 2026-12-24T06:00Z, which is not its proposal '
+                      '(recheck); left out', said)
+        self.assertIn('LEFT OUT TEST-THREE-03: linked with TEST-FOUR-04 in the register, which keeps no time for a '
+                      'link; left out', said)
+
+    def test_the_register_s_own_file(self):
+        """The committed file's log: every row names an entry of the file and a register entry, and so does its
+        target; the backfill from the register of this tree run twice adds nothing the second time."""
+        doc = json.loads(FILE.read_text(encoding='utf-8'))
+        register = {b['id'] for b in br.load()}
+        self.assertTrue(doc['applied'])
+        for a in doc['applied']:
+            self.assertIn(a['entry'], doc['entries'])
+            self.assertIn(a['entry'], register)
+            if a['target']:
+                self.assertIn(a['target'], register)
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / 'stalemate.json'
+            f.write_text(FILE.read_text(encoding='utf-8'), encoding='utf-8')
+            self.run_it(f, br.DATA.parent)
+            text = f.read_text(encoding='utf-8')
+            self.assertIn('0 new rows', self.run_it(f, br.DATA.parent))
+            self.assertEqual(f.read_text(encoding='utf-8'), text)
 
 
 class ReleaseWindows(unittest.TestCase):

@@ -147,6 +147,12 @@ extern int (*aw_save_journal_decode)(const unsigned char *data,int size,struct a
 extern int (*aw_save_markers_encode)(unsigned char *out,int capacity);
 extern int (*aw_save_markers_decode)(const unsigned char *p,int n,int commit);
 extern void (*aw_save_markers_loaded)(void);
+/* SAVE-STATE-PARITY-73: run when a loaded save becomes the game's, after its world change list, its scripts' state and
+ * its actor block are in (NULL: nothing): the selected spell and the used powers (aw_cast.c AW_CastLoaded, set by
+ * aw_magic.c AW_MagicInit) and the breath left under water (aw_breath.c, set by AW_BreathInit), both kept as the
+ * list's named facts (no section of their own: an older save has none of them and loads as a new game has them) */
+extern void (*aw_save_cast_loaded)(void);
+extern void (*aw_save_breath_loaded)(void);
 extern void (*aw_save_markers_reset)(void);
 
 #define AW_EQUIPMENT_DRAWN 1U

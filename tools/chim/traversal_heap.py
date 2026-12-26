@@ -23,6 +23,18 @@ rooms stage already measured:
 
 An overflow fails the image step at once, naming the place (store and cell, room, face or door). The report:
 image/traversal-memory.json.
+
+Every door of the master is either checked or left out for a reason the build itself records; anything else fails the
+check (CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76). Until v0.0.77 the check took only the rooms the room
+batch stage made in that run, so every build whose rooms came from the unit cache (every v0.0.75 build, the v0.0.76
+final) checked 0 of its 957 doors and passed. A door is left out, and counted by its reason, when:
+  * its room is not a batch room of this build: the room batch record names it as held by another room stage,
+    refused, or set aside as an exterior-like cell, or the repo's room list holds it in a batch the build did not
+    select (door_rooms);
+  * its cell is in no checked store's regions (chim-regions.json cells): the door stands in a map outside the CHIM
+    stores, whose memory is that map's own gate.
+A door into a room the record does not name, a door whose cell a store's regions hold but no frame does, and a
+converted room without a row in the early room report each fail it; so does a door list with none checked.
 """
 import json
 import struct
@@ -128,13 +140,48 @@ def exterior_doors(master):
     return sorted(out)
 
 
-def check(stores, rooms=None, doors=(), room_maps=None, memory=None):
+def door_rooms(record, listed=None):
+    """({room name: map}, {room name: reason}) of the room batch stage's RECORD (room-batches.json): every room it
+    converted, made in this run or taken from the unit cache alike (its 'rooms' rows), and every room it names but does
+    not convert, with the reason the record gives (held by another room stage, refused, an exterior-like cell).
+    LISTED: {room name: batch} of the repo's room list; a listed room of a batch the record did not select is named
+    too (a build of fewer batches)."""
+    record = record or {}
+    maps = {r['room']: r['map'] for r in record.get('rooms') or []}
+    named = {}
+    for room, stage in (record.get('held') or {}).items():
+        named[room] = 'converted by the stage %s' % stage
+    for room in record.get('refused') or {}:
+        named.setdefault(room, 'refused by the room batch stage')
+    for row in record.get('exterior_like') or []:
+        named.setdefault(row['cell'], 'an exterior-like cell, not a room')
+    chosen = set(record.get('batches') or ())
+    for room, batch in (listed or {}).items():
+        if batch not in chosen:
+            named.setdefault(room, 'a listed room of a batch this build did not select')
+    return maps, {room: why for room, why in named.items() if room not in maps}
+
+
+def region_cells(world_dir, frames):
+    """{(x, y)} of a store's regions (chim-regions.json cells); its frames' cells when it has no region record."""
+    path = Path(world_dir) / 'chim-regions.json'
+    if not path.is_file():
+        return set(frames)
+    cells = json.loads(path.read_text(encoding='utf-8')).get('cells') or {}
+    return {tuple(int(v) for v in key.split(',')) for key in cells}
+
+
+def check(stores, rooms=None, doors=(), room_maps=None, memory=None, named_rooms=None):
     """The report and [problem] of every frame of STORES ({store: world dir}), every room (ROOMS: the early room
-    report's path), every store edge and every door (DOORS: [((x, y), room name)], ROOM_MAPS: {room name: room map})."""
+    report's path), every store edge and every door (DOORS: [((x, y), room name)], ROOM_MAPS: {room name: room map} of
+    every converted room, NAMED_ROOMS: {room name: reason} of the rooms the room batch record names but does not
+    convert; door_rooms). A door neither checked nor left out for a named reason is a problem."""
     frames, problems = {}, []
     per_store = {}
+    regions = set()
     for store, world_dir in stores.items():
         rows = store_needs(store, world_dir, memory)
+        regions |= region_cells(world_dir, rows)
         per_store[store] = {'frames': len(rows), 'store_index': next(iter(rows.values()))['store_index'] if rows else 0,
                             'worst_headroom': min((r['headroom'] for r in rows.values()), default=None)}
         for cell, row in rows.items():
@@ -149,6 +196,9 @@ def check(stores, rooms=None, doors=(), room_maps=None, memory=None):
     for name, row in sorted(room_rows.items()):
         if not row['fits']:
             problems.append('room %s needs %d bytes at 32 MB, %d over' % (name, row['need'] or 0, -row['headroom']))
+    # a converted room the early room report does not measure: its doors cannot be checked (each counted unmatched)
+    for name in sorted(set((room_maps or {}).values()) - set(room_rows)):
+        problems.append('room %s: converted by the room batch stage, no row in the early room heap report' % name)
     edges = []
     for a, b in store_edges(frames):
         peak = max(frames[a]['need'] - frames[a]['budget'], frames[b]['need'] - frames[b]['budget']) + KEPT['store-edge']
@@ -157,11 +207,27 @@ def check(stores, rooms=None, doors=(), room_maps=None, memory=None):
         if peak > 0:
             problems.append('store edge %d,%d (%s) | %d,%d (%s): %d bytes over at 32 MB'
                             % (a + (frames[a]['store'],) + b + (frames[b]['store'], peak)))
-    door_rows, unmatched = [], 0
+    door_rows, unmatched, left_out = [], 0, {}
+    outside = 'its cell is in no CHIM store checked here (a map outside the stores; its own gate)'
     for cell, room in doors:
         rmap = (room_maps or {}).get(room)
-        if cell not in frames or rmap not in room_rows:
-            unmatched += 1
+        why = None
+        if rmap is None:
+            why = (named_rooms or {}).get(room)
+            if why is None:
+                problems.append('door %d,%d -> room %s: the room batch record neither converts nor names the room'
+                                % (cell + (room,)))
+        elif cell not in frames:
+            if cell in regions:
+                problems.append('door %d,%d -> room %s: its cell is in a store\'s regions but has no frame'
+                                % (cell + (room,)))
+            else:
+                why = outside
+        if rmap is None or cell not in frames or rmap not in room_rows:
+            if why is None:
+                unmatched += 1
+            else:
+                left_out[why] = left_out.get(why, 0) + 1
             continue
         fr, rr = frames[cell], room_rows[rmap]
         over = max(fr['need'] - fr['budget'], -(rr['headroom'] if rr['headroom'] is not None else 0)) + KEPT['door']
@@ -169,10 +235,15 @@ def check(stores, rooms=None, doors=(), room_maps=None, memory=None):
         if over > 0:
             problems.append('door %d,%d (%s) <-> room %s (%s): %d bytes over at 32 MB'
                             % (cell + (fr['store'], room, rmap, over)))
+    if doors and not door_rows:
+        # unmeasured is unverified, never a pass: a door list with not one door checked
+        problems.append('none of the %d doors was checked (%d left out by a named reason, %d unmatched)'
+                        % (len(doors), sum(left_out.values()), unmatched))
     worst = sorted(door_rows, key=lambda r: -r['over_budget_bytes'])[:5]
     report = {'format': FORMAT, 'ok': not problems, 'kept': KEPT, 'kept_source': KEPT_SOURCE, 'stores': per_store,
               'frames': len(frames), 'rooms': len(room_rows), 'store_edges': edges,
-              'doors': {'checked': len(door_rows), 'not_matched': unmatched, 'worst': worst},
+              'doors': {'listed': len(doors), 'checked': len(door_rows), 'left_out': dict(sorted(left_out.items())),
+                        'not_matched': unmatched, 'worst': worst},
               'arrivals': 'every frame and room above is its own arrival (a map change frees the area left behind)',
               'problems': problems}
     return report, problems
@@ -192,20 +263,33 @@ def run(out, chim_world=None, layer_worlds=(), chim_interiors=None, room_batches
     if not stores:
         return None
     rooms = Path(chim_interiors) / 'chim-room-heap-early.json' if chim_interiors else None
-    doors, room_maps = (), {}
-    if data_files and room_batches and (Path(room_batches) / 'room-batches.json').is_file():
-        from mwad.masters import master_path
-        doors = exterior_doors(master_path(Path(data_files)).read_bytes())
-        batches = json.loads((Path(room_batches) / 'room-batches.json').read_text(encoding='utf-8'))
-        room_maps = {r['room']: r['map'] for r in batches.get('rooms') or [] if r.get('made')}
-    report, problems = check(stores, rooms, doors, room_maps)
+    doors, room_maps, named = (), {}, {}
+    record = Path(room_batches) / 'room-batches.json' if room_batches else None
+    if record is not None and record.is_file():
+        # every converted room, whether this run made it or took it from the unit cache: the made-only rows checked
+        # 0 doors in every build whose rooms came from the cache (CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76)
+        import room_batches as room_list
+        listed = {row['room']: row['batch'] for row in room_list.rows(room_list.load())}
+        room_maps, named = door_rooms(json.loads(record.read_text(encoding='utf-8')), listed)
+        if data_files:
+            from mwad.masters import master_path
+            doors = exterior_doors(master_path(Path(data_files)).read_bytes())
+    report, problems = check(stores, rooms, doors, room_maps, named_rooms=named)
+    if room_maps and not doors:
+        # unmeasured is unverified: batch rooms whose doors were never read
+        problems.append('the room batch stage converted %d rooms and no exterior door into them was read (%s)'
+                        % (len(room_maps), 'no game data given' if not data_files else 'the master holds none'))
+        report.update(ok=False, problems=problems)
     Path(out, 'traversal-memory.json').write_text(json.dumps(report, indent=1) + '\n', encoding='utf-8', newline='\n')
-    log('Image: traversal memory at 32 MB: %d frames in %d stores (%s), %d rooms, %d store edges, %d doors: %s'
+    d = report['doors']
+    log('Image: traversal memory at 32 MB: %d frames in %d stores (%s), %d rooms, %d store edges, %d of %d doors '
+        '(%d left out: %s; %d unmatched): %s'
         % (report['frames'], len(stores), ', '.join('%s %d, index %d B, worst headroom %s B'
                                                     % (s, v['frames'], v['store_index'], v['worst_headroom'])
                                                     for s, v in report['stores'].items()),
-           report['rooms'], len(report['store_edges']), report['doors']['checked'],
-           'ok' if not problems else '%d over' % len(problems)))
+           report['rooms'], len(report['store_edges']), d['checked'], d['listed'], sum(d['left_out'].values()),
+           ', '.join('%d %s' % (n, why) for why, n in d['left_out'].items()) or 'none', d['not_matched'],
+           'ok' if not problems else '%d problems' % len(problems)))
     if problems:
         raise ValueError('The traversal memory check at 32 MB failed before the image step did its work (%d): %s'
                          % (len(problems), '; '.join(problems[:12])))

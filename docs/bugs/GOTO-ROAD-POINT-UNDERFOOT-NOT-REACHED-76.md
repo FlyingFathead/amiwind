@@ -179,5 +179,6 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 Related bugs in other categories:
 
 - [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
+- [WALK-WEDGED-BALMORA-CAIUS-77](WALK-WEDGED-BALMORA-CAIUS-77.md): A scripted walk into Balmora gets wedged between a house wall and the hillside short of Caius Cosades's house
 
 <!-- END GENERATED CATEGORY -->

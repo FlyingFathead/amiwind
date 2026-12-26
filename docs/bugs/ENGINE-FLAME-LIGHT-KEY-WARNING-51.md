@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026, in v0.0.51-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.51-dev2 (25 releases); the last look: first noticed, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.51-dev2 (25 releases); the last look: first noticed, 25 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | engine/aga/src/pr_edict.c ED_ParseEdict (the CHIM frame map fire rows) |
@@ -25,6 +25,25 @@
 | CHIM engine version | CHIM 0.2.2, engine 804c2d0, world format 0.11 |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (93be2a5644) | 2026-10-25 | commit 93be2a5644 of 2026-10-25, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 93be2a5644 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-25: reported in v0.0.51-dev2
+- 2026-10-25: fixed in source: a commit, v0.0.57 (93be2a5644); commit 93be2a5644 of 2026-10-25, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 93be2a5644 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

@@ -210,7 +210,9 @@ def install(world_dir, id1, hand_fields, alternatives=(), store=STORE, actors=No
         if path.is_file():
             files += 1
             size += path.stat().st_size
-    world = FM.load(world_dir)
+    # read once for the image step: its effect links read the same store again (tools/chim/world_hold.py)
+    from chim.world_hold import load as held_load
+    world = held_load(world_dir)
     maps = []
     closed = closed_frames(table['frames'], land['edges'])
     # a land whose rows follow another's in the same rows file (LANDS 'after'): its maps are numbered on from the rows

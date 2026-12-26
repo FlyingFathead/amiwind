@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77 (25 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -36,6 +36,7 @@ _Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 - [The same play with and without a save and its load (v0.0.76)](#the-same-play-with-and-without-a-save-and-its-load-v0076)
 - [The debug-use mark (v0.0.76)](#the-debug-use-mark-v0076)
 - [Saves of another actor table (v0.0.76)](#saves-of-another-actor-table-v0076)
+- [The selected spell, the powers used, the breath and a stored copy's own state (v0.0.77)](#the-selected-spell-the-powers-used-the-breath-and-a-stored-copys-own-state-v0077)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -1125,6 +1126,52 @@ number and its record id, and drops a state whose reference is gone or now holds
   one reference, an ambiguous id, a save without ids and the same table. The macros `mechanics/saves/other_build_kill_part1`
   and `_part2` keep a death in play from one build's image to a later one's ([tests/macros/README.md](../tests/macros/README.md),
   "Saves from the console").
+
+## The selected spell, the powers used, the breath and a stored copy's own state (v0.0.77)
+
+Compared field by field with what OpenMW 0.53 writes into its save (SAVE-STATE-PARITY-73), four things were kept for
+the session only. A load kept the spell selected before it, a row of whatever list the loaded character has
+(SAVE-SELECTED-SPELL-NOT-KEPT-77). Every power was ready again after a load, and New Game reset none
+(POWER-COOLDOWN-NOT-SAVED-66). A load gave a full breath under water. A copy put into a container lost its own
+condition and charge: the container kept a count per kind of item, so a worn blade or a spent enchanted ring came back
+as new (CONTAINER-ITEM-OWN-STATE-LOST-72).
+
+- **The selected spell and the powers.** OpenMW keeps the selected spell's id and each used power with the game time
+  of its use (`components/esm3/spellstate.cpp`, `SLCT`, `USED` and `TIME`); a power is ready again 24 game hours after
+  its use (`mwmechanics/spells.cpp` canUsePower). The engine keeps them as named facts of the world change list:
+  `amiwind:castsel` (0 none, 1 a spell, 2 a made spell), `amiwind:castselid` (the spell's record id as its name hash,
+  or the made spell's place) and eight pairs `amiwind:powerN` / `amiwind:poweratN` (the power's id hash and the game
+  hour of its use as a float's bits). A load selects the saved spell in the loaded character's own list by its id,
+  never by its row; a spell that character no longer knows, an older save and damaged facts select nothing. New Game
+  selects nothing and uses no power. `dbg cast spell list` prints what the save keeps.
+- **The breath.** OpenMW keeps the seconds before drowning starts (`components/esm3/npcstats.cpp`, `DRTI`). The fact
+  `amiwind:breath` holds the breath left in tenths of a second plus 1, and none when it is full. A load takes it back
+  on the loaded map; a door still gives a full breath, as before.
+- **A stored copy's own state.** OpenMW saves each item of a container with its own reference
+  (`components/esm3/containerstate.hpp`; `cellref.cpp` writes its condition `INTV` and its enchantment charge
+  `XCHG`). The world change list now keeps, per container and item, the copies put in with a state of their own: their
+  count, which marks they carry, the condition (a share of the record's health) and the charge left. A put records the
+  states of the copies that leave the inventory (the plain copies first, then the instances, as the inventory gives
+  them up); a take gives the last put copies first, each as the kind's own state when it is all the player then holds
+  of it, else as an instance. A script that takes copies out of a container drops the states past what is left, and a
+  container's refill drops them all. `aw_placed container all` lists them. They are saved as the list's tenth form
+  (`AWLA`), written only when one is kept: a save without one is byte for byte its earlier form, and an older save
+  loads with none. An engine before v0.0.77 refuses a tenth form, as every earlier engine refused the forms after its
+  own.
+- **No new save section for the first three.** Named facts are part of the list since v0.0.48; an older build carries
+  facts it does not know unchanged.
+- **Cost.** Measured unit by unit with `m68k-amigaos-size`, the gate's c variant at -O1, the ten changed units: code 291,012 to 297,796 bytes (+6,784), initialised data
+unchanged, static data 193,780 to 193,856 bytes (+76: the two lists' new fields, the cast and breath state, the two
+load hooks and the counters). Resident: the
+  stored states are on the heap only while there are any, 52 bytes each in steps of 16 (at most 1,024 entries, a
+  damaged-file guard); the facts are 68 bytes each in the list's named facts, 2 for a selection and 2 for each power
+  used, 1 while the breath is not full.
+- **Tests.** `tests/test_save_state_parity.py` runs the engine's own selection and load (`aw_cast.c`) on a fact store
+  with another build's row order, a spell no longer known, an older save, damaged facts and a power kept through the
+  load; the 24-hour rule; the breath's value; and the list's tenth form (`tests/aga_ledger_cstate_test.c`: every field
+  read back, the last put first out, a refill, damaged entries refused, the guard). The macro
+  `mechanics/saves/save_state_parity_round_trip` changes each of them in play and is judged by
+  `tools/save_equivalence.py` around a save and its load.
 
 ## References inspected
 

@@ -8,7 +8,7 @@
 #% level: A
 #% shortcuts: character-preset, waypoint
 #% start: map seyda
-#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local -40.4 1132.4 70.8 global -11425.5 -67150.6 283.3 ref 363698 object active_sign_balmora_01
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 124.0 988.0 60.8 global -10768 -67728 243
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 156.0 972.0 54.0 global -10640 -67792 216

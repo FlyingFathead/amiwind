@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 9 times; something has to be done
+## PERSISTING: reported 10 times; something has to be done
 
 - Reported with v0.0.59-dev3 at 2026-11-02 02:43 +0200: Seen again in 2026_11_02_v0.0.59-dev3_full-v0.0.59-dev3_0ce2752: the image step ran 17m19s at 16.4 of 24 cores, under half its cores with units queued twice, longest 2m10s.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the image step's finalize phase took 9 min 54 s at 3.9 of 24 cores, with the underuse warning at 7.8 to 8.5 cores while 23 pool workers ran at about 60 percent each. The v0.0.67-dev1 image step took 875 s at 4.2 cores on average.
@@ -13,6 +13,7 @@
 - Reported with v0.0.74-dev5 at 2026-12-15 13:37 +0200: The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step.
 - Reported with v0.0.74-dev6 at 2026-12-15 21:57 +0200: The image step's finalize phase ran under half its cores for about six minutes again in a development build.
 - Reported with v0.0.75 at 2026-12-22 01:33 +0200: Seen again in the v0.0.75 release build: the image step's disk-writing phase ran on about one of 24 cores for about two minutes with work queued.
+- Reported with v0.0.76 at 2026-12-25 22:11 +0200: Seen again in the v0.0.76 release build: the image's final steps take 600 s at about 6 of 24 cores; the CHIM world volume's readback and layout check run on one core after its write, and the expansion stores' worlds are read twice.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -21,7 +22,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 21 December 2026 23:33 UTC, in v0.0.75, a report |
+| Last checked | 25 December 2026 20:11 UTC, in v0.0.76, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.72-dev7). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
@@ -68,6 +69,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-15 13:37 +0200 | v0.0.74-dev5 | seen again | - | - | - | - | - | The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step. |
 | 2026-12-15 21:57 +0200 | v0.0.74-dev6 | seen again | - | - | - | - | - | The image step's finalize phase ran under half its cores for about six minutes again in a development build. |
 | 2026-12-22 01:33 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again in the v0.0.75 release build: the image step's disk-writing phase ran on about one of 24 cores for about two minutes with work queued. |
+| 2026-12-25 22:11 +0200 | v0.0.76 | seen again | - | - | - | - | - | Seen again in the v0.0.76 release build: the image's final steps take 600 s at about 6 of 24 cores; the CHIM world volume's readback and layout check run on one core after its write, and the expansion stores' worlds are read twice. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -92,6 +94,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-15 21:57 +0200: seen again in v0.0.74-dev6: The image step's finalize phase ran under half its cores for about six minutes again in a development build.
 - 2026-12-22 01:33 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the image step's disk-writing phase ran on about one of 24 cores for about two minutes with work queued.
 - 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-25 22:11 +0200: seen again in v0.0.76: Seen again in the v0.0.76 release build: the image's final steps take 600 s at about 6 of 24 cores; the CHIM world volume's readback and layout check run on one core after its write, and the expansion stores' worlds are read twice.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -100,7 +103,7 @@ _Last updated with AmiWind v0.0.48 (23 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
+- [PERSISTING: reported 10 times; something has to be done](#persisting-reported-10-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

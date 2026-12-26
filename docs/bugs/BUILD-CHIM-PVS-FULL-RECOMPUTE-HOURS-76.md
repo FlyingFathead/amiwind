@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev3 |
 | Last checked | 24 December 2026 04:54 UTC, in v0.0.76-dev3, a report |
-| Status reason | Fixed in source in v0.0.76 (86cd286dd), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 24 December 2026 at 01:42 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | the chim stage, CHIM world: visibility rows (tools/chim/world.py) |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the v0.0.76-pvskey branch, not yet gated | v0.0.76 (86cd286dd) | 2026-12-24 | tests/test_chim_pvs_reach_key.py and the chim and build test modules; a re-key count on 200 frames of the v0.0.76-dev3 build | Each visibility unit is keyed by the ground tiles, occluder cells and chunk tops its sight lines read, so one changed ground tile re-keys 21 to 28 percent of a region frame's units instead of all 64; a change spread over the whole frame, such as the land fit, still re-keys most of them (87 percent on the sampled triangle-ground frames). The start-up plan now names the units the stage may make again and their cost, and the progress record paces the visibility phase by the frames done. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 86cd286dd (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a commit on the v0.0.76-pvskey branch, not yet gated, v0.0.76 (86cd286dd); tests/test_chim_pvs_reach_key.py and the chim and build test modules; a re-key count on 200 frames of the v0.0.76-dev3 build: Each visibility unit is keyed by the ground tiles, occluder cells and chunk tops its sight lines read, so one changed ground tile re-keys 21 to 28 percent of a region frame's units instead of all 64; a change spread over the whole frame ...
 - 2026-12-24 06:54 +0200: seen again in v0.0.76-dev3: In a development build the world stage again recomputed the visibility of every exterior cell, about 18 times its usual time, and its last units ran on a third of the cores.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 86cd286dd (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

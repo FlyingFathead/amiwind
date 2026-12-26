@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Azura's spirit in the Facility Cavern reached on foot with C3_DestroyDagoth set to 20: her script's ending video mw_end starts and ends, then C3_DestroyDagoth is 50 and the Ring of Azura is placed
+#% title: Azura's farewell video
+#% feature: quest-main-ending-azura
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: journal-set, waypoint
+#% start: map ri71c3339d8b
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.35 1325.4 3552.0 ref 425529 object "azura spirit"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1017.0 1296.0 3552.0 object "the point before Azura's spirit"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 ref 481184 object "ring of azura"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 50; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# CUTSCENES-PLAY-73: the video 14 of the catalogue (mw_end), started as the original starts it: Azura's spirit (azura
+# spirit, reference 425529) runs AzuraEnd (Morrowind.esm; Tribunal.esm's copy also writes A1_SleepersAwake 50). It
+# keeps her disabled until C3_DestroyDagoth is 20, then enables her; within 800 of the player she appears, within 250
+# the script takes the controls and after 3 s calls PlayBink "mw_end.bik" 1; after the video it places the Ring of
+# Azura, writes C3_DestroyDagoth 50 and gives the controls back. The main quest's own run of this spot is
+# quests/main/seg_azura_end (rung 83, quests/main/from_heart_to_the_end), unchanged: its walk loop runs commands while
+# the video may start, so a line wait there would not see the start line; this entry waits for the video's lines
+# right after the walk's command instead. Its start is a debug intervention: the Cavern by the harness's map start and
+# C3_DestroyDagoth set to 20 by the console (journal-set), the stage the Heart's last blow sets; the walk is the path
+# grid's (dbg goto point ... walk path: waypoint) to the point 30 units before her of seg_azura_end. The video's lines
+# (aw_movie.c): "PlayBink: video mw_end starts (intro/video/14.awv; Esc skips)." and "PlayBink: video mw_end ended
+# (complete); the game goes on." (65 s at 10 pictures a second).
+on death call quests/main/stop_on_event death
+echo video: to Azura's spirit in the Facility Cavern, the ending video mw_end
+waitfor loaded timeout 300
+assert map ri71c3339d8b
+journal C3_DestroyDagoth 20
+waitfor journal C3_DestroyDagoth = 20 timeout 10
+"azura spirit"->getdisabled
+until line "getdisabled -> 0" tries 5
+sleep 1
+"azura spirit"->getdisabled
+end
+dbg screenshot video-azura-before
+dbg goto point 1017 1296 3552 walk path
+waitfor line "PlayBink: video mw_end starts (" timeout 600
+waitfor line "PlayBink: video mw_end ended (complete); the game goes on." timeout 300
+waitfor journal C3_DestroyDagoth = 50 timeout 60
+dbg screenshot video-azura-after
+"ring of azura"->getdisabled
+waitfor line "getdisabled -> 0" timeout 5
+until line "getplayercontrolsdisabled: done, reads 0 (on)" tries 10
+sleep 1
+aw_mwscript_status call getplayercontrolsdisabled
+end
+assert health > 0

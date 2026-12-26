@@ -5,6 +5,7 @@ _Last updated with AmiWind v0.0.76 (24 December 2026)._
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77-dev1: first snapshot of v0.0.77, 26 December 2026](#v0077-dev1-first-snapshot-of-v0077-26-december-2026)
 - [v0.0.76: Groove Is In The Heart Chamber, 24 December 2026](#v0076-groove-is-in-the-heart-chamber-24-december-2026)
 - [v0.0.76-dev4: fourth snapshot of v0.0.76, 24 December 2026](#v0076-dev4-fourth-snapshot-of-v0076-24-december-2026)
 - [v0.0.76-dev3: third snapshot of v0.0.76, 23 December 2026](#v0076-dev3-third-snapshot-of-v0076-23-december-2026)
@@ -298,6 +299,24 @@ _Last updated with AmiWind v0.0.76 (24 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.77-dev1: first snapshot of v0.0.77, 26 December 2026
+
+The first development snapshot of v0.0.77 ([release notes](releases/notes/RELEASE-v0.0.77-dev1.md)). Emulator presets:
+`AmiWind-v0.0.77-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **Save parity with the original, the next part:** compared field by field with OpenMW's save, the save now also keeps
+  the selected spell, the powers used, the breath left under water and a stored item's own condition and charge.
+- **Creatures on both sides of a town's edge are joined,** each placement once.
+- **The title menu scrolls,** four rows at a time with a scrollbar; its Credits row plays the credits video, and a macro
+  reaches each of the catalogue's 17 videos by what plays it.
+- **The look range is the original's,** 89 degrees up and down; the aim row shows an aimed item's weight and value; `dbg
+  vanish photo` turns vanish and photo mode on in one switch.
+- **A build is faster and reuses more:** the image stage on the free cores, unit caches keyed by their code, and CHIM
+  room records that hold content only.
+- **The Toolkit** shows the machine's CPU percent and only the live builds; the Dev Tracker shows where each fix was made
+  and shipped.
 
 ## v0.0.76: Groove Is In The Heart Chamber, 24 December 2026
 

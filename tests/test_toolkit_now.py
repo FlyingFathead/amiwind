@@ -3,7 +3,12 @@
 tools/toolkit_now.py from made-up sources (nothing running; one build; a build, a gate and a live session at once; a source
 that is missing or fails), the step-time ledger read on from where it stopped, the --now-extra lines and their checks, the
 cache, GET /api/now of tools/toolkit_serve.py with the notes count only for a browser that may read the notes, and the
-panel, dots and narrow fold of amiwind-toolkit/header.js from those same documents (tests/test_toolkit_now.js)."""
+panel, dots and narrow fold of amiwind-toolkit/header.js from those same documents (tests/test_toolkit_now.js).
+
+TOOLKIT-NOW-RUNNING-STALE-RUNS-77: build runs that died in their start-up weeks ago were listed as starting for good. A run
+now counts as running only while its progress was written within its bound or a container of its own runs; a run of an
+older release line than the server's version and a run with no measure at all are left out (StaleRunTests); the
+header's summary line, its collapse and hide, remembered per viewer, are in tests/test_toolkit_now.js."""
 import http.client
 import json
 import shutil
@@ -131,9 +136,33 @@ class Case(unittest.TestCase):
         shutil.rmtree(self.tmp, True)
 
 
+# The four runs of the maintainer's picture of 25 December 2026 (TOOLKIT-NOW-RUNNING-STALE-RUNS-77): builds of 8 and 9
+# December that stopped in their start-up, whose start-up files (build/.startup/RUN/build-progress.json, status
+# "starting") the runs list still holds; 402 to 409 hours without a write
+STALE = [('2026_12_09_v0.0.72_full-release_d1e2f3a', 402.6), ('2026_12_08_v0.0.72-dev10_full-chamberload-packs-test_a1b2c3d', 404.8),
+         ('2026_12_08_v0.0.72-dev10_full-chamberload-test_b2c3d4e', 406.7), ('2026_12_08_v0.0.72-dev10_full_c3d4e5f', 409.0)]
+
+
+def startup_progress(run, quiet_s, interval=None):
+    """A start-up file as tools/build_stall.py StartupWatch writes it, last written QUIET_S seconds before NOW."""
+    doc = {'schema': 'amiwind-build-progress-v1', 'status': 'starting', 'phase': 'reuse preflight', 'started_at': iso(NOW - quiet_s - 60),
+           'updated_epoch': NOW - quiet_s, 'elapsed_seconds': 60.0, 'cores_now': 0.0, 'budget': 24, 'seconds_since_progress': 30.0,
+           'stages': [], 'stall': {'state': 'ok', 'since': 0, 'reason': ''}}
+    if interval is not None:
+        doc['interval'] = interval
+    return doc
+
+
+def stale_builds():
+    """The Monitor's build source as it answers for the picture's four runs: starting, no live numbers (written more than
+    an hour ago), their start-up files' modification times."""
+    runs = [{'run': name, 'mtime': NOW - hours * 3600, 'progress': True, 'starting': True} for name, hours in STALE]
+    return FakeBuilds(runs=runs, docs={name: startup_progress(name, hours * 3600) for name, hours in STALE})
+
+
 def samples(tmp):
-    """The four documents the panel is tested with (tests/test_toolkit_now.js reads them): nothing running, one build,
-    a build with a gate and live sessions at once, and the sources missing or failing."""
+    """The documents the panel is tested with (tests/test_toolkit_now.js reads them): nothing running, one build, a build
+    with a gate and live sessions at once, the sources missing or failing, and the picture's four stale runs (left out)."""
     ledger = Path(tmp) / 'steps.jsonl'
     write_lines(ledger, ledger_lines())
     docker = docker_ps(['amiwind-gate-suite-4242|' + created(NOW - 130), 'amiwind-gate-stage-4242-engine|' + created(NOW - 300),
@@ -144,7 +173,8 @@ def samples(tmp):
         'busy': board(builds=FakeBuilds(), docker='docker', run=docker, steps=ledger, live=live_listing,
                       playtest=lambda: None).doc(),
         'missing': board(builds=FakeBuilds(fail=True), live=lambda: None, steps=Path(tmp) / 'no-ledger.jsonl',
-                         extra=Path(tmp) / 'no-extra.jsonl', playtest=lambda: {'ok': False}).doc()}
+                         extra=Path(tmp) / 'no-extra.jsonl', playtest=lambda: {'ok': False}).doc(),
+        'stale': board(builds=stale_builds(), version=lambda: '0.0.72').doc()}
 
 
 class RunNameTests(unittest.TestCase):
@@ -283,6 +313,122 @@ class DocumentTests(Case):
         self.assertEqual(Store.calls, 2)
 
 
+def one_run(quiet_s, run=RUN, interval=None, live=None, starting=False, status='running'):
+    """A build source with one run whose progress was last written QUIET_S seconds before NOW."""
+    p = dict(progress(), run=run, status=status, updated_epoch=NOW - quiet_s)
+    if interval is not None:
+        p['interval'] = interval
+    row = {'run': run, 'mtime': NOW - quiet_s, 'progress': True}
+    if live is not None:
+        row['live'] = live
+    if starting:
+        row['starting'] = True
+    return FakeBuilds(runs=[row], docs={run: p})
+
+
+class StaleRunTests(Case):
+    """TOOLKIT-NOW-RUNNING-STALE-RUNS-77: what counts as running."""
+
+    def test_the_four_runs_that_died_in_their_start_up_are_not_shown(self):
+        doc = board(builds=stale_builds()).doc()
+        self.assertEqual(doc['builds'], [])
+        self.assertEqual(doc['errors'], {})
+        left = doc['builds_left_out']
+        self.assertEqual([(r['run'], r['why']) for r in left], [(name, 'silent') for name, _ in STALE])
+        self.assertEqual(left[0]['version'], 'v0.0.72')
+        self.assertEqual(left[0]['kind'], 'full-release')
+        self.assertAlmostEqual(left[0]['quiet_s'], 402.6 * 3600, delta=1)
+        # the same runs with a fresh start-up file are starting builds
+        fresh = FakeBuilds(runs=[{'run': STALE[0][0], 'mtime': NOW - 3, 'progress': True, 'starting': True}],
+                           docs={STALE[0][0]: startup_progress(STALE[0][0], 3)})
+        b = board(builds=fresh).doc()['builds']
+        self.assertEqual([(x['run'], x['status'], x['quiet_s']) for x in b], [(STALE[0][0], 'starting', 3.0)])
+
+    def test_a_run_written_within_the_bound_is_shown_and_one_just_past_it_is_not(self):
+        live = {'status': 'running'}
+        inside = board(builds=one_run(tn.QUIET_MAX_S - 1, live=live)).doc()
+        self.assertEqual([b['run'] for b in inside['builds']], [RUN])
+        self.assertEqual(inside['builds'][0]['quiet_s'], tn.QUIET_MAX_S - 1)
+        at = board(builds=one_run(tn.QUIET_MAX_S, live=live)).doc()
+        self.assertEqual([b['run'] for b in at['builds']], [RUN])            # the bound itself still counts
+        past = board(builds=one_run(tn.QUIET_MAX_S + 1, live=live)).doc()
+        self.assertEqual(past['builds'], [])
+        self.assertEqual(past['builds_left_out'], [{'run': RUN, 'why': 'silent', 'version': 'v9.9.9-dev3', 'kind': 'full',
+                                                    'quiet_s': tn.QUIET_MAX_S + 1}])
+
+    def test_the_files_own_write_interval_widens_the_bound(self):
+        self.assertEqual(tn.quiet_bound({'interval': 600}), 3 * 600 + 30)
+        self.assertEqual(tn.quiet_bound({'interval': 10}), tn.QUIET_MAX_S)
+        self.assertEqual(tn.quiet_bound(None), tn.QUIET_MAX_S)
+        live = {'status': 'running'}
+        self.assertEqual(len(board(builds=one_run(1500, interval=600, live=live)).doc()['builds']), 1)
+        self.assertEqual(board(builds=one_run(1900, interval=600, live=live)).doc()['builds'], [])
+
+    def test_the_bound_is_the_builders_own_stall_line_and_far_past_its_write_interval(self):
+        import build_progress
+        import build_stall
+        self.assertEqual(tn.QUIET_MAX_S, build_stall.STALL_S)
+        # a live build rewrites its file every interval; its own stale rule (3 intervals + 30 s) is well inside the bound
+        self.assertLess(tn.QUIET_INTERVALS * build_progress.DEFAULT_INTERVAL + tn.QUIET_SLACK_S, tn.QUIET_MAX_S)
+        self.assertEqual(build_progress.stale_seconds({'status': 'running', 'updated_epoch': NOW - 61, 'interval': 10}, NOW), 61)
+
+    def test_a_silent_run_whose_own_container_still_runs_is_shown(self):
+        src = one_run(7200)                       # no live numbers (written more than an hour ago), not starting
+        docker = docker_ps(['aw-build-%s|%s' % (RUN, created(NOW - 9000)), 'aw-build-%sx|%s' % (RUN, created(NOW)),
+                            'aw-build-%s|%s' % (OLD, created(NOW))])
+        doc = board(builds=src, docker='docker', run=docker).doc()
+        self.assertEqual([(b['run'], b['containers'], b['quiet_s']) for b in doc['builds']], [(RUN, 1, 7200.0)])
+        self.assertEqual(len(docker.calls), 1)    # one listing serves the gates and the builds
+        self.assertEqual(docker.calls[0][:2], ['docker', 'ps'])
+        # the container gone: the run is left out
+        doc = board(builds=one_run(7200), docker='docker', run=docker_ps(['aw-build-%s|%s' % (OLD, created(NOW))])).doc()
+        self.assertEqual(doc['builds'], [])
+        # without its live numbers or a container, a silent run is not even looked at
+        self.assertEqual(board(builds=one_run(7200)).doc()['builds_left_out'], [])
+        # a failing listing: the runs go by their progress alone, the reason under gates
+        doc = board(builds=one_run(30, live={'status': 'running'}), docker='docker', run=docker_ps([], returncode=1)).doc()
+        self.assertEqual([b['run'] for b in doc['builds']], [RUN])
+        self.assertIn('gates', doc['errors'])
+        self.assertNotIn('builds', doc['errors'])
+
+    def test_a_run_with_no_measure_is_not_running(self):
+        src = FakeBuilds(runs=[{'run': RUN, 'progress': False, 'starting': True}], docs={})
+        doc = board(builds=src).doc()
+        self.assertEqual(doc['builds'], [])
+        self.assertEqual(doc['builds_left_out'][0]['why'], 'unmeasured')
+        # its heartbeat's time alone measures it
+        src = FakeBuilds(runs=[{'run': RUN, 'progress': False, 'live': {'status': 'running', 'written_epoch': NOW - 5}}], docs={})
+        self.assertEqual([b['quiet_s'] for b in board(builds=src).doc()['builds']], [5.0])
+
+    def test_an_older_release_line_is_never_shown_as_building(self):
+        names = ['2026_12_08_v0.0.72-dev10_full_c3d4e5f', '2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3_abc1234',
+                 '2026_12_25_v0.0.77-dev1_full-v0.0.77-dev1_def5678', '2026_12_25_v0.0.77-dev1_miniwind-x_aaa1111']
+        runs = [{'run': n, 'mtime': NOW - 5, 'progress': True, 'live': {'status': 'running'}} for n in names]
+        src = FakeBuilds(runs=runs, docs={n: dict(progress(), run=n, updated_epoch=NOW - 5) for n in names})
+        doc = board(builds=src, version=lambda: '0.0.76').doc()
+        self.assertEqual(doc['working_line'], 'v0.0.76')
+        self.assertEqual([b['version'] for b in doc['builds']], ['v0.0.76-dev3', 'v0.0.77-dev1', 'v0.0.77-dev1'])
+        self.assertEqual([(r['version'], r['why']) for r in doc['builds_left_out']], [('v0.0.72-dev10', 'old line')])
+        # not even with a container of its own
+        docker = docker_ps(['aw-build-%s|%s' % (names[0], created(NOW - 60))])
+        doc = board(builds=src, docker='docker', run=docker, version=lambda: 'v0.0.76-dev3').doc()
+        self.assertNotIn('v0.0.72-dev10', [b['version'] for b in doc['builds']])
+        # a version that cannot be read leaves no run out for its line
+        def broken():
+            raise OSError('no VERSION')
+        self.assertEqual(len(board(builds=src, version=broken).doc()['builds']), 4)
+        self.assertIsNone(board(builds=src, version=broken).doc()['working_line'])
+        self.assertEqual((tn.version_line('v0.0.77-dev1'), tn.version_line('0.0.76\n'), tn.version_line('x')),
+                         ((0, 0, 77), (0, 0, 76), None))
+
+    def test_the_estimates_never_bring_back_a_run_the_runs_list_left_out(self):
+        class Estimates:
+            def doc(self):
+                return {'ok': True, 'builds': [{'run': STALE[0][0], 'state': 'running', 'left': {'mid_s': 60.0}}]}
+        doc = board(builds=stale_builds(), estimates=Estimates()).doc()
+        self.assertEqual(doc['builds'], [])
+
+
 class LedgerTests(Case):
     def test_open_steps_are_read_on_from_where_the_last_read_stopped(self):
         path = self.tmp / 'steps.jsonl'
@@ -382,13 +528,14 @@ class FakeStore:
 
 class ServerTests(Case):
     NAMES = ('builds', 'build_eta', 'machine_docker', 'step_times', 'live_dir', 'live_fixed', 'live_settings', 'playtest_dir',
-             'tracker_store', 'tracker_access', 'now_extra', 'now_board')
+             'tracker_store', 'tracker_access', 'now_extra', 'now_board', 'follow_record')
 
     def setUp(self):
         super().setUp()
         H = toolkit_serve.Handler
         self.saved = {n: getattr(H, n) for n in self.NAMES}
         H.builds = H.build_eta = H.machine_docker = H.step_times = H.playtest_dir = H.tracker_store = H.tracker_access = None
+        H.follow_record = None
         H.now_extra = H.now_board = None
         H.live_dir, H.live_fixed, H.live_settings = None, True, None
         self.server = toolkit_serve.ThreadingHTTPServer(('127.0.0.1', 0), H)
@@ -440,6 +587,22 @@ class ServerTests(Case):
         doc = json.loads(self.get('/api/now')[2])
         self.assertTrue(doc['ok'])
         self.assertEqual((doc['builds'], doc['gates'], doc['errors']), ([], [], {}))
+
+    def test_the_servers_version_decides_which_lines_are_older(self):
+        H = toolkit_serve.Handler
+        H.builds = FakeBuilds()
+        line = tn.version_line((toolkit_serve.ROOT / 'VERSION').read_text(encoding='utf-8'))
+        doc = json.loads(self.get('/api/now')[2])
+        self.assertEqual(doc['working_line'], tn.line_text(line))        # this checkout's VERSION
+        self.assertEqual([b['run'] for b in doc['builds']], [RUN])       # v9.9.9-dev3 is not older
+        # following a published record: its working_version decides
+        record = self.tmp / 'WORKING_VERSION.json'
+        record.write_text(json.dumps({'head': 'abc1234', 'working_version': '9.9.10'}), encoding='utf-8')
+        H.follow_record, H.now_board = record, None
+        doc = json.loads(self.get('/api/now')[2])
+        self.assertEqual(doc['working_line'], 'v9.9.10')
+        self.assertEqual(doc['builds'], [])
+        self.assertEqual([(r['run'], r['why']) for r in doc['builds_left_out']], [(RUN, 'old line')])
 
     def test_the_option_and_its_help(self):
         out = subprocess.run([sys.executable, '-B', str(ROOT / 'tools' / 'toolkit_serve.py'), '--help'], capture_output=True,

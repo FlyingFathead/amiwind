@@ -119,6 +119,8 @@ OWN_ROUTES.add(('aw_combat_cmd', 'combat hit'))
 OWN_ROUTES.add(('aw_combat_cmd', 'combat melee'))
 # the god command's vanish word (DBG-VANISH-72): aw_godmode vanish, a command of its own beside dbg god
 OWN_ROUTES.add(('aw_godmode', 'vanish'))
+# and its photo word (DBG-VANISH-PHOTO-MODE-72): aw_godmode vanish photo, vanish with photo mode, a command of its own
+OWN_ROUTES.add(('aw_godmode', 'vanish photo'))
 # the console stream (DEBUG-TEXT-STREAM-SWITCH-73): dbg consolestream leads its row, its other names beside it
 # (dbg quietconsole is dbg consolestream silent)
 OWN_ROUTES.add(('aw_consolestream_set', 'consolestream'))

@@ -18,6 +18,7 @@ _Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
   - [Trying a batch](#trying-a-batch)
 - [Quest runs](#quest-runs)
   - [The Tribunal main quest](#the-tribunal-main-quest)
+- [The videos](#the-videos)
 - [Tries and outcomes](#tries-and-outcomes)
 - [The seen-in-play sweep](#the-seen-in-play-sweep)
 - [The claims list and the checks of each row](#the-claims-list-and-the-checks-of-each-row)
@@ -88,7 +89,7 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | `level` | the evidence level it can reach: `A`, `B` or `C` (below) |
 | `shortcuts` | every debug shortcut its steps take, or `none` (below) |
 | `start` | `map ID` (the harness starts on that map), `save NAME from ENTRY` (a save another entry leaves: its character's quicksave), `save file NAME from ENTRY` (the named save file `saves/files/NAME.aws` another entry leaves), `title` (the title menu) or `in-play` (wherever the player stands) |
-| `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere`. The map ID is the name the build ships the place under: a room's is the builder's own name for it (`tools/mwscript/rooms.py`, the name the image's `cell-numbers.json` lists; a room a town lists keeps the town's name, `vpi011` for the Library of Vivec), never the batch name `config/room-batches.json` gives it; `tests/test_quest_macro_maps.py` checks every quest macro's. The local XYZ is in the game's own units, as its HUD and console print them: an interior row's is its reference's position in the master, less its room's recentre, divided by 4 (Arrille, placed at -257.1 -261.0 135.1 in his tradehouse, prints at -64 -65 34); a person a script moves into the row's room with PositionCell takes that position. [place-refs.json](place-refs.json), written by `tools/place_refs.py --data-files DIR --write` from the masters, holds the reference of every interior row with a ref and a local, and `tests/test_macro_library.py` holds every such row to it; a new row's reference goes in with the same command |
+| `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere`. The map ID is the name the build ships the place under: a room's is the builder's own name for it (`tools/mwscript/rooms.py`, the name the image's `cell-numbers.json` lists; a room a town lists keeps the town's name, `vpi011` for the Library of Vivec), never the batch name `config/room-batches.json` gives it; `tests/test_quest_macro_maps.py` checks every quest macro's. The local XYZ is in the game's own units, as its HUD and console print them: an interior row's is its reference's position in the master, less its room's recentre, divided by 4 (Arrille, placed at -257.1 -261.0 135.1 in his tradehouse, prints at -64 -65 34); a person a script moves into the row's room with PositionCell takes that position. An exterior row's local is its point at a quarter less its map's origin, z included, on every outdoor map (the engine's one rule): a town's origin is its centre at a quarter, z 0 (Balmora's is -5120 -3072 0), an open-world frame's its row of the image's world directory; the point is the row's reference where the masters place it (for a door placed in a room, its destination outside), else the row's global; a `cell "X,Y"` is the cell that holds the point. Neither the cell's own frame nor the global's z is a local: Selvil Sareloth, placed at -21226.6 -18292.2 1097.3 in Balmora, is at local -186.6 -1501.1 274.3. A spot near a reference (a sighting, a path grid point, a door's arrival beside another door) names no `ref`; the reference gets its own row. A recorded macro's rows are its recording's. [place-refs.json](place-refs.json), written by `tools/place_refs.py --data-files DIR --regions WORLD/regions.awr --write` from the masters and an image's world directory, holds the reference of every row with a ref and the origin of every map an exterior row's local is in, and `tests/test_macro_library.py` holds every row to it (`tools/place_refs.py --check` reads only the repo); a new row's reference or map goes in with the same command, `--fix` writes a refused row's local and cell from the masters and the rule, and `--spot FILE:LINE` splits a spot from its reference |
 | `expect` | `target` (a pointer's or a stack's own checks decide), `in-play`, or conditions separated by `;` that the harness asserts after the run (`loaded; health > 0`) |
 | `budget` | the time budget in seconds: the harness's limit for the run |
 | `last-pass` | `unrecorded`, or the version, commit, date and run of its last pass: its last PASS try of the tries ledger, written by `macro_library.py try` only (below) |
@@ -390,7 +391,7 @@ part the load did not bring back is named in the verdict line (`K of 14 parts di
 `mechanics/saves/other_build_kill_part1` and `_part2` keep a death over a load on a later build's image (since
 v0.0.76, [Saves of another actor table](../../docs/SAVEGAME_PLAN.md#saves-of-another-actor-table-v0076)): part 1,
 from the opening rung's save `seyda_released` outside the census office (map `seyda`, exterior, cell -2,-9, local
-266.3 36.5 74.9, facing 45), walks to the shore mudcrab of Seyda Neen (reference 341046, placed at -15217.7 -67712.4
+266.3 36.5 58.0, the exit door's destination, facing 45), walks to the shore mudcrab of Seyda Neen (reference 341046, placed at -15217.7 -67712.4
 94.7), kills it in a fight, reads its record dead and keeps the named save `other_build_kill`; part 2 is run from that
 run's saves folder on a later build's image whose actor table differs, and reads the mudcrab's record and dead count
 dead after the load. At that load the console names what was kept and left out (`Actor records matched by reference
@@ -522,7 +523,7 @@ earlier session of that save); each run's line shows its saves' marks (`debug-us
 every save is clean and holds no gym item, 1 when a save carries a mark or a gym item, and 2 when it found none but a
 mark is unknown or a file is not a readable save. The macro `mechanics/saves/debug_use_mark` makes the two cases in
 play: from the opening rung's save `seyda_released`, outside the census office (map `seyda`, exterior, cell -2,-9,
-local 266.3 36.5 74.9, facing 45), the named save `dbgmark_clean`, then `dbg god on` and the named save
+local 266.3 36.5 58.0, the exit door's destination, facing 45), the named save `dbgmark_clean`, then `dbg god on` and the named save
 `dbgmark_marked`; `dbg save status` reads the mark the next save carries before each save and after the second load.
 Its two files are then read with `python3 tools/save_ancestry.py inspect RUN/saves/files/dbgmark_clean.aws
 RUN/saves/files/dbgmark_marked.aws`.
@@ -1731,6 +1732,43 @@ The block's third rung, `quests/tribunal/from_db_gear_sold_to_light_armor_traine
 Not checked in play: the straight walk up to the landing, a Service Refusal at his disposition toward the player (40),
 and the player's base Light Armor at the save (the price follows it; the rate assumes the preset character's
 Mercantile 5, Luck 40 and Personality 30 at full fatigue, which the block's level-ups and sales leave as they are).
+
+## The videos
+
+Since v0.0.76 each of the 17 videos of the catalogue (`intro/videos.awl`, [the intro video](../../docs/INTRO_VIDEO.md))
+has an entry that plays it the way the original starts it, and waits for its start and end lines (`PlayBink: video
+NAME starts (...)` and `... ended (...); the game goes on.` for a script's video, `Credits: video mw_credits ...` and
+`Intro movie: video mw_intro starts (...)` for the title menu's): the game holds while a script's video plays, so
+the start line is waited for by the step right after the command that leads to it, and the end line right after
+that. Every one of them is skippable in the masters (the second word of each `PlayBink` line is 1); none is skipped
+here.
+
+| ID | Video | What plays it in the original | The entry | How it gets there |
+| --- | --- | --- | --- | --- |
+| 1 | bethesda_logo | the game's start | `mechanics/menus-options/video_catalogue_rest` | the debug video player: AmiWind shows its own logo at the start instead |
+| 2 | bm_bearhunt1 | WereChangeScript, the night after BM_Ceremony2 100 | `quests/bloodmoon/video_werewolf_dreams` | the nights and the stages between set (debug intervention) |
+| 3 | bm_bearhunt2 | WereChangeScript, the night at BM_BearHunt2 50 | `quests/bloodmoon/video_werewolf_dreams` | the same |
+| 4 | bm_ceremony1 | WereChangeScript, the first night from BM_SkaalAttack 30 | `quests/bloodmoon/video_werewolf_dreams` | the same |
+| 5 | bm_ceremony2 | WereChangeScript, the night at BM_Ceremony2 50 | `quests/bloodmoon/video_werewolf_dreams` | the same |
+| 6 | bm_endgame | mazegate3Script, the last gate of Hircine's hunt (reference 32240) | `quests/bloodmoon/video_hircine_endgame` | BM_WildHunt 92 and the key given (debug intervention), the gate used |
+| 7 | bm_frostgiant1 | WereChangeScript, the night after BM_BearHunt2 100 | `quests/bloodmoon/video_werewolf_dreams` | the nights and the stages between set |
+| 8 | bm_frostgiant2 | WereChangeScript, the night at BM_FrostGiant2 70 | `quests/bloodmoon/video_werewolf_dreams` | the same |
+| 9 | bm_wereend | WereChangeScript, the night after BM_FrostGiant2 100 | `quests/bloodmoon/video_werewolf_dreams` | the same |
+| 10 | bm_werewolf1 | WereChangeScript, the first night as a werewolf | `quests/bloodmoon/video_werewolf_dreams` | the disease given and three days by the global Day (debug intervention) |
+| 11 | bm_werewolf2 | WereChangeScript, a later night | `quests/bloodmoon/video_werewolf_dreams` | the nights set |
+| 12 | mw_cavern | MoonAndStar, the Moon-and-Star used (reference 251179) | `quests/main/video_moon_and_star`; the main quest's run is `quests/main/seg_moon_and_star` (rung 39) | walked to and used (waypoint) |
+| 13 | mw_credits | the title menu's Credits | `mechanics/menus-options/video_title_menu` | the row clicked |
+| 14 | mw_end | AzuraEnd, Azura's spirit (reference 425529) | `quests/main/video_azura_end`; the main quest's run is `quests/main/seg_azura_end` (rung 83) | C3_DestroyDagoth 20 set (debug intervention), walked to |
+| 15 | mw_intro | the title menu's New Game | `mechanics/menus-options/video_title_menu` | the row clicked and its question answered |
+| 16 | mw_logo | nothing in the masters | `mechanics/menus-options/video_catalogue_rest` | the debug video player |
+| 17 | mw_menu | nothing (OpenMW plays it nowhere either) | `mechanics/menus-options/video_catalogue_rest` | the debug video player |
+
+The two main quest rungs (`seg_moon_and_star`, `seg_azura_end`) keep their steps: the second walks in a loop of
+commands while the video may start, so a line wait there would not see its start line, and on a build made without
+the videos the game prints its quick build line instead of a PlayBink line; the entries above wait for the lines on
+their own. Bloodmoon's
+WereChange2Script and wereDreamScript1 to 3 also hold PlayBink lines, but nothing in the masters starts them, and
+the Skaal's ringviewScript replays nine of the videos from a box of buttons once BM_WildHunt is 100.
 
 ## Tries and outcomes
 

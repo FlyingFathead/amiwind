@@ -7,10 +7,12 @@
  * words, the edict reads and the frame hook are aw_aimat.c. */
 #ifndef AW_AIMAT_H
 #define AW_AIMAT_H
+#include "aw_look.h"   /* the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
-/* aw_aim's pitch range (positive looks down) */
-#define AW_AIMAT_PITCH_MIN (-70.0f)
-#define AW_AIMAT_PITCH_MAX 80.0f
+/* aw_aim's pitch range (positive looks down): the player's own look range, 89 up and 89 down (aw_look.h; Quake's 70 up
+ * and 80 down until v0.0.76-dev4) */
+#define AW_AIMAT_PITCH_MIN (-(float)AW_LOOK_UP)
+#define AW_AIMAT_PITCH_MAX ((float)AW_LOOK_DOWN)
 /* the copies a follow keeps of its actor's name and record id (the game's fields hold up to 32 characters) */
 #define AW_AIMAT_NAME 40
 

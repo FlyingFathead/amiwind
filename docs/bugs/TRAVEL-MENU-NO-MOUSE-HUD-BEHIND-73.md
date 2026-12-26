@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.73-dev3 (3 releases); the last look: first noticed, 11 December 2026. Its last fix step: fixed in source, v0.0.76-travelmenu (a13bc1a, f3d8928), 24 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev3 (3 releases); the last look: first noticed, 11 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 15:11 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, the silt strider's destination list; every silt strider |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76-travelmenu (a13bc1a, f3d8928) | 2026-12-24 | Native checks in tests/aga_scene_test.c, run by tests/test_aga_native_source.py in three builds: the menu's pointer, the lit row under it and no other, exact row edges, a click beside the rows doing nothing, Cancel closing with no fare and a destination riding with its fare, for the caravaner's rows, the town table's route and the two-row menu. tests/aga_menu_test.c: the pointer is drawn over the box from its first frame. Gate 18265. | The silt strider's travel menu takes the mouse as the game's other windows do. The menus' own pointer is drawn over it, the row under the pointer is lit in the original's over colour, and a left click on a row chooses it as Enter on that row does: a destination rides with its fare and Cancel closes. A click beside the rows does nothing, and the keys work as before. The maintainer asked that the status bars not show behind the list: while the menu is up, the strip under the view stays plain and no bars, equipment boxes or names are drawn. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commits a13bc1a, f3d8928 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev3
 - 2026-12-24: fixed in source: a gated commit, v0.0.76-travelmenu (a13bc1a, f3d8928); Native checks in tests/aga_scene_test.c, run by tests/test_aga_native_source.py in three builds: the menu's pointer, the lit row under it and no other, exact row edges, a click beside the rows doing nothing, Cancel closing with no fare and a destination riding with its fare, for the caravaner's rows, the town table's route and the two-row menu. tests/aga_menu_test.c: the pointer is drawn over the box from its first frame. Gate 18265.: The silt strider's travel menu takes the mouse as the game's other windows do.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commits a13bc1a, f3d8928 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-centrifugewalk (5f1bc0fca), 23 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 23 December 2026 at 17:06 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | Engine local route planner (aw_localroute.c), measured at the top of the ramp onto the bridge in Arkngthand, Hall of Centrifuge |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-centrifugewalk (5f1bc0fca) | 2026-12-23 | the native local route test lip_between_points and tests/test_local_route_walk.py | a rise past the step height between two lattice points is probed down to 0.25 units and refused as a lip: the 8.52 lip onto the bridge is refused (crossed on the parent 735c35fbb), 8.4 is still planned; static data and bss of the route code stay 0. Not seen in play. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev3
 - 2026-12-23: fixed in source: a worker branch commit, v0.0.76-centrifugewalk (5f1bc0fca); the native local route test lip_between_points and tests/test_local_route_walk.py: a rise past the step height between two lattice points is probed down to 0.25 units and refused as a lip: the 8.52 lip onto the bridge is refused (crossed on the parent 735c35fbb), 8.4 is still planned; static data and bss of the route ...
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

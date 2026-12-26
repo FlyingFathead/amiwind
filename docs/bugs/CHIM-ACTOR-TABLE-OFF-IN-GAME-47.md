@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026 14:30 UTC, in v0.0.54-dev1, a report |
-| Status reason | Not seen or checked since v0.0.54-dev1 (22 releases); the last look: a sighting, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (22 releases); the last look: a sighting, 27 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By someone not recorded, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | Engine setting chim actors table; the image's default game config |
@@ -32,6 +32,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (122e518c01) | 2026-10-27 | commit 122e518c01 of 2026-10-27, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (named in its own status line) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 122e518c01 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -44,7 +51,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-21: reported in v0.0.47-dev2
 - 2026-10-21: BUILD-CHIM-CELLS-PRIVATE-LIST-47 and CHIM-ACTOR-TABLE-OFF-IN-GAME-47 registered: BUILD-CHIM-CELLS-PRIVATE-LIST-47, persisting since v0.0.36: every release image was built with a CHIM cell list kept outside the source tree, and ...
+- 2026-10-27: fixed in source: a commit, v0.0.57 (122e518c01); commit 122e518c01 of 2026-10-27, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (named in its own status line)
 - 2026-10-27 16:30 +0200: seen again in v0.0.54-dev1: PERSISTING, cause found 27 October 2026 by the creatures worker on the v0.0.53 final image: the default game config line chim actors table 1 runs before any map, and the aw_actors.c handler returned at its running-map check before the ...
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 122e518c01 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

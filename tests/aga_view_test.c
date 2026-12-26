@@ -75,6 +75,18 @@ static void vanity(void) {
     AW_ViewReset(&v,&r);
     for(i=0;i<400;i++)AW_ViewIdle(&v,&r,0,AW_ViewVanityAllowed(1,1,1),.1f);
     assert(v.mode==AW_VIEW_FIRST);
+    /* DBG-VANISH-PHOTO-MODE-72: dbg vanish photo holds the view: the automatic orbit is off while it holds, one started
+     * by hand still runs; the automatic switch off stays off (the rule's whole table) */
+    assert(AW_ViewVanityEnabled(1,0,0) && !AW_ViewVanityEnabled(1,0,1));
+    assert(AW_ViewVanityEnabled(1,1,1) && AW_ViewVanityEnabled(0,1,1) && AW_ViewVanityEnabled(0,1,0));
+    assert(!AW_ViewVanityEnabled(0,0,0) && !AW_ViewVanityEnabled(0,0,1) && AW_ViewVanityEnabled(1,1,0));
+    AW_ViewReset(&v,&r);
+    for(i=0;i<400;i++)AW_ViewIdle(&v,&r,0,AW_ViewVanityAllowed(AW_ViewVanityEnabled(1,0,1),1,0),.1f);
+    assert(v.mode==AW_VIEW_FIRST && v.idle>r.vanity_delay);   /* 40 s held, the clock past the delay: no orbit */
+    AW_ViewIdle(&v,&r,0,AW_ViewVanityAllowed(AW_ViewVanityEnabled(1,0,0),1,0),.1f);
+    assert(v.mode==AW_VIEW_VANITY);                           /* the hold ended: the orbit starts at once */
+    AW_ViewIdle(&v,&r,0,AW_ViewVanityAllowed(AW_ViewVanityEnabled(1,0,1),1,0),.1f);
+    assert(v.mode==AW_VIEW_FIRST);                            /* held again while orbiting: the orbit ends */
 }
 /* VIEW-VANITY-UNDOES-SET-VIEW-67: an orbit holds the view at the player's heading and turns the camera with the mouse;
  * a turn the game makes (a script's SetAngle, an arrival's facing, aw_view, aw_aim) is the player's new heading and

@@ -887,6 +887,69 @@ static unsigned		roll_seed;			/* chim actors seed N */
  * the method before. */
 static int				reroll_on = 1;
 static unsigned long	rerolled, rerolled_some;
+
+/* THE TOWN SEAM, ONE ROLL (OUTDOOR-CREATURES-MISSING-66, v0.0.77): the original rolls an empty point again when its
+ * cell LOADS, and a cell stays loaded while it is in the 3 x 3 cells around the player (OpenMW 0.51 scene.cpp
+ * Scene::changeCellGrid unloads only the cells that leave the grid and loads, with CellStore::respawn, only the ones
+ * that enter it). Here a town and the wild beside it are two maps: walking out of Seyda Neen is a level change, and the
+ * points on both sides of the seam join again in the new map. Every empty point a map joined (none_now, with the cell
+ * whose Leave unloads it) is carried to the next map (none_before) when the level changes; its first join there keeps
+ * the nothing, as the original keeps the cell. A room in between, a save's load, a Leave of its cell and the next
+ * level change end it: then it rolls again at its next join, as before. NONE_MAX points a map (a fuller map rolls its
+ * others again, the method before). */
+#define NONE_MAX	128
+typedef struct {uint32_t key; short cx, cy;} none_point_t;
+static none_point_t		none_now[NONE_MAX], none_before[NONE_MAX];
+static int				nnone_now, nnone_before;
+static unsigned long	none_carried_kept, none_carried_full;
+static void NoneJoined (uint32_t key, int cx, int cy)
+{
+	int i;
+	for (i=0 ; i<nnone_now ; i++)
+		if (none_now[i].key == key)
+		{
+			none_now[i].cx = (short)cx;
+			none_now[i].cy = (short)cy;
+			return;
+		}
+	if (nnone_now == NONE_MAX)
+	{
+		none_carried_full++;
+		return;
+	}
+	none_now[nnone_now].key = key;
+	none_now[nnone_now].cx = (short)cx;
+	none_now[nnone_now].cy = (short)cy;
+	nnone_now++;
+}
+static int NoneCarried (uint32_t key)
+{
+	int i;
+	for (i=0 ; i<nnone_before ; i++)
+		if (none_before[i].key == key)
+		{
+			none_before[i] = none_before[--nnone_before];		/* once: a later join of this map rolls it again */
+			none_carried_kept++;
+			return 1;
+		}
+	return 0;
+}
+static void NoneLeave (int cx, int cy)
+{
+	int i;
+	for (i=nnone_now-1 ; i>=0 ; i--)
+		if (none_now[i].cx == cx && none_now[i].cy == cy)
+			none_now[i] = none_now[--nnone_now];
+}
+/* A level change: KEEP 1 the points of the map before go with it (a town map and the wild beside it); 0 none
+ * (a save's load reads its own list, a room unloads the open world). */
+static void NoneMapChange (int keep)
+{
+	if (keep)
+		memcpy (none_before, none_now, sizeof(none_now[0]) * (size_t)nnone_now);
+	nnone_before = keep ? nnone_now : 0;
+	nnone_now = 0;
+}
 static unsigned LevelledPoint (change_t *c, unsigned key, unsigned list)
 {
 	unsigned state, salt = 0;
@@ -1003,6 +1066,177 @@ static void TableJoin (int cx, int cy, const float *offset)
  * core in its local units, 1 for a town map. */
 int (*aw_town_frame)(const char *map, float *origin, float *core);
 static unsigned long	town_joins;
+
+/* OUTDOOR-CREATURES-MISSING-66, THE TOWN SEAM (v0.0.77, OUTDOOR-CREATURES-REGRESSION-66): a town map shows its core
+ * and a band of ground around it (config/<town>.json terrain_margin, 768 units), and a region frame of the window
+ * shows its cell and a band of 896 units into each cell beside it (tools/chim/regions.py TERRAIN_MARGIN). The
+ * creatures of those bands never joined: a town map joined only the cells of its core (TownJoin), and a town's cells
+ * have no frame in the world, so in the window nothing ever joined them (chim_chunks.c SlotJoin joins a cell's actors
+ * only when AW_CellMap names its map). On the road out of Seyda Neen the creatures within a cell of the town's edge
+ * were missing on both sides of it, while in the original the 3 x 3 cells around the player are all loaded (OpenMW
+ * 0.51 apps/openmw/mwworld/scene.cpp Scene::changeCellGrid, Constants::CellGridRadius 1). Counted by the rule below
+ * on the v0.0.76 actor table's records (the game's own exterior references; each frame's ground taken as its whole
+ * rectangle, which its own grid can hold less of): 31 levelled points of Seyda Neen's cells
+ * join on the wild frames' ground and 26 of the cells beside it on the town map's ground; Balmora 14 and 16, Vivec 50
+ * and 47 (placed creatures and levelled points); 71 cells in all. Now the seam's points join on the ground that shows
+ * them:
+ *   SEAM_TOWN    a town map's TownJoin also joins the cells beside its core (one cell, any cell: the wild, another
+ *                town's): their creatures and levelled points that stand on the town frame's own ground
+ *                (aw_actors_frame_ground);
+ *   SEAM_WINDOW  a window slot's join (Join, and the home frame's HomeJoin) also joins each cell beside it that has no
+ *                map of its own (a town's cell): the creatures and levelled points of that cell that stand on the
+ *                slot's ground (aw_actors_slot_ground) and that the slot OWNS: of the framed cells beside the point's
+ *                cell, the one whose core is nearest to the point (ties: the first of the order below), whatever
+ *                frames the window holds now. So every point of a town's cell has one window route, never two: one
+ *                roll and one actor, whichever slots join, leave and join again.
+ * A point stands SEAM_INSET inside the ground it joins on (its body and its first steps). Only creatures and levelled
+ * points join this way (a town's residents are its resident stage's); the pending entry of a SEAM_WINDOW point
+ * carries the owner's cell, so the owner's Leave drops it. An actor standing in a cell with no map of its own (a seam
+ * actor, or a creature that walked into a town's cell) is released when no slot of the window holds its ground
+ * (Leave, the tick's release), not at once: the cell itself is never "held". The hooks (aw_debug.c sets them; NULL in
+ * a test that does not set them: no seam join, as before): */
+int (*aw_actors_cell_map)(int cx, int cy, char *name, int size);	/* aw_world.c AW_CellMap */
+int (*aw_actors_slot_ground)(int cx, int cy, const float *origin);	/* aw_debug.c seam_slot_ground */
+int (*aw_actors_held_ground)(const float *origin, int cx, int cy);	/* aw_debug.c seam_held_ground */
+int (*aw_actors_frame_ground)(const float *origin);			/* aw_debug.c seam_frame_ground */
+#define SEAM_TOWN		1
+#define SEAM_WINDOW		2
+#define SEAM_CELL		2048.0f		/* an exterior cell in local units (8192 x 0.25, tools/chim/actors.py LOCAL) */
+#define SEAM_INSET		64.0f
+static struct
+{
+	int			mode;			/* 0: a join of every record of the cell (the rest of this file) */
+	int			ox, oy;			/* SEAM_WINDOW: the slot's frame, the owner */
+	int			sx, sy;			/* SEAM_WINDOW: the slot's frame from the joining cell (-1, 0 or 1) */
+	unsigned	framed;			/* SEAM_WINDOW: bit (dy+1)*3+dx+1: the cell beside the joining cell has a map */
+	unsigned long	matched;	/* the records of this join on the seam's ground */
+} seam;
+static unsigned long	seam_town_cells, seam_town_points, seam_window_cells, seam_window_points, seam_ground_kept;
+
+/* Whether cell CX CY has a region map (its actors join with a slot of its own): AW_CellMap through a small cache (the
+ * lookup scans the world's rows and asks for the map's file; the directory does not change while the game runs). 1
+ * without the hook. */
+#define CELL_MAP_CACHE	32
+static struct {short cx, cy; signed char framed;} cell_map_cache[CELL_MAP_CACHE];
+static int	cell_map_cached, cell_map_next;
+static int CellFramed (int cx, int cy)
+{
+	char map[MAX_QPATH];
+	int i;
+	if (!aw_actors_cell_map)
+		return 1;
+	for (i=0 ; i<cell_map_cached ; i++)
+		if (cell_map_cache[i].cx == cx && cell_map_cache[i].cy == cy)
+			return cell_map_cache[i].framed;
+	i = cell_map_next;
+	cell_map_next = (cell_map_next + 1) % CELL_MAP_CACHE;
+	if (cell_map_cached < CELL_MAP_CACHE)
+		cell_map_cached++;
+	cell_map_cache[i].cx = (short)cx;
+	cell_map_cache[i].cy = (short)cy;
+	map[0] = 0;
+	cell_map_cache[i].framed = (signed char)(aw_actors_cell_map (cx, cy, map, sizeof(map)) != 0);
+	return cell_map_cache[i].framed;
+}
+
+/* The seam's ground under a point P (session or map units) and SEAM_INSET around it. */
+static int SeamGround (const float *p)
+{
+	static const float d[5][2] = {{0, 0}, {-SEAM_INSET, 0}, {SEAM_INSET, 0}, {0, -SEAM_INSET}, {0, SEAM_INSET}};
+	float q[3];
+	int k;
+	for (k=0 ; k<5 ; k++)
+	{
+		q[0] = p[0] + d[k][0];
+		q[1] = p[1] + d[k][1];
+		q[2] = p[2];
+		if (seam.mode == SEAM_TOWN ? !aw_actors_frame_ground (q) : !aw_actors_slot_ground (seam.ox, seam.oy, q))
+			return 0;
+	}
+	return 1;
+}
+
+/* SEAM_WINDOW: whether the joining slot owns a point at LOCAL (the record's place from its cell's centre): of the
+ * cells beside the point's cell that have a map (seam.framed), the one whose core is nearest; ties go to the first in
+ * the order south-west, south, south-east, west, east, north-west, north, north-east. */
+static int SeamOwner (const float *local)
+{
+	int dx = seam.sx, dy = seam.sy;
+	int ex, ey, bx = 2, by = 2;
+	float best = 0;
+	for (ey=-1 ; ey<=1 ; ey++)
+		for (ex=-1 ; ex<=1 ; ex++)
+		{
+			float gx, gy, d;
+			if ((!ex && !ey) || !(seam.framed & (1u << ((ey+1)*3 + ex+1))))
+				continue;
+			gx = (float)fabs (local[0] - ex*SEAM_CELL) - SEAM_CELL/2;
+			gy = (float)fabs (local[1] - ey*SEAM_CELL) - SEAM_CELL/2;
+			d = (gx > 0 ? gx*gx : 0) + (gy > 0 ? gy*gy : 0);
+			if (bx == 2 || d < best)
+			{
+				best = d;
+				bx = ex;
+				by = ey;
+			}
+		}
+	return bx == dx && by == dy;
+}
+
+/* The slot of frame OX OY joined (offset OFFSET from the session's origin): the creatures and levelled points of each
+ * cell beside it without a map of its own that stand on its ground and that it owns (SeamOwner). */
+static void BandJoin (int ox, int oy, const float *offset)
+{
+	int dx, dy, ex, ey;
+	float at[3];
+	if (!table_on || !aw_actors_cell_map || !aw_actors_slot_ground)
+		return;
+	for (dy=-1 ; dy<=1 ; dy++)
+		for (dx=-1 ; dx<=1 ; dx++)
+		{
+			int tx = ox + dx, ty = oy + dy;
+			if ((!dx && !dy) || CellFramed (tx, ty))
+				continue;		/* the slot's own cell, or a cell that joins with a slot of its own */
+			seam.framed = 0;
+			for (ey=-1 ; ey<=1 ; ey++)
+				for (ex=-1 ; ex<=1 ; ex++)
+					if ((ex || ey) && CellFramed (tx + ex, ty + ey))
+						seam.framed |= 1u << ((ey+1)*3 + ex+1);
+			seam.mode = SEAM_WINDOW;
+			seam.ox = ox;
+			seam.oy = oy;
+			seam.sx = -dx;
+			seam.sy = -dy;
+			at[0] = offset[0] + dx*SEAM_CELL;
+			at[1] = offset[1] + dy*SEAM_CELL;
+			at[2] = 0;
+			TableJoinKinds (tx, ty, at, JOIN_CREATURES);
+			seam.mode = 0;
+		}
+}
+
+/* Whether an actor standing in cell EX EY (no slot holds it) stands on the seam: the cell has no map of its own and a
+ * slot of the window but frame CX CY has its ground there. */
+static int SeamHeld (edict_t *e, int ex, int ey, int cx, int cy)
+{
+	return aw_actors_held_ground && aw_actors_held_ground (e->v.origin, cx, cy) && !CellFramed (ex, ey);
+}
+
+/* A town map's TownJoin: the cells beside its core (SEAM_TOWN). CX CY's centre is X Y in the map's units. */
+static void TownBand (int cx, int cy, float x, float y, const float *core)
+{
+	float offset[3];
+	if (!aw_actors_frame_ground || x < core[0] - SEAM_CELL || x > core[2] + SEAM_CELL || y < core[1] - SEAM_CELL ||
+		y > core[3] + SEAM_CELL)
+		return;
+	offset[0] = x;
+	offset[1] = y;
+	offset[2] = 0;
+	seam.mode = SEAM_TOWN;
+	TableJoinKinds (cx, cy, offset, JOIN_CREATURES);
+	seam.mode = 0;
+}
+
 static void TownJoin (void)
 {
 	float origin[3], core[4], offset[3];
@@ -1018,7 +1252,10 @@ static void TownJoin (void)
 		x = ((float)cell.cx + 0.5f) * 8192.0f * 0.25f - origin[0];
 		y = ((float)cell.cy + 0.5f) * 8192.0f * 0.25f - origin[1];
 		if (x < core[0] || x > core[2] || y < core[1] || y > core[3])
+		{
+			TownBand (cell.cx, cell.cy, x, y, core);	/* the town seam: a cell beside the core */
 			continue;
+		}
 		offset[0] = x;
 		offset[1] = y;
 		offset[2] = 0;
@@ -1046,6 +1283,7 @@ static void HomeJoin (void)
 		return;
 	TableJoinKinds (hx, hy, none, JOIN_LEVELLED);
 	home_joins++;
+	BandJoin (hx, hy, none);		/* the town seam: a town's cell beside it, on its ground (OUTDOOR-CREATURES-MISSING-66) */
 }
 /* REGRESSION OUTDOOR-CREATURES-REGRESSION-66 end */
 
@@ -1067,9 +1305,11 @@ static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 		if (cell.cx == cx && cell.cy == cy)
 			break;
 	}
-	table.joins++;
+	if (!seam.mode)
+		table.joins++;
 	if (i == table.head.cells || cell.first + cell.count > table.head.records || !(f = TableOpen (&at, &bytes)))
 		return;
+	seam.matched = 0;
 	for (k=0 ; k<cell.count ; k++)
 	{
 		pending_t *q;
@@ -1078,22 +1318,40 @@ static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 			fread (raw, 1, sizeof(raw), f) != sizeof(raw) || !ChimActors_Record (raw, &table.head, &r) ||
 			!ChimActors_Base (table.bases + r.base*CHIM_ACTOR_BASE_BYTES, &table.head, &b))
 			break;
-		table.records++;
+		if (!seam.mode)
+			table.records++;
 		if (which == JOIN_CREATURES && b.kind != CHIM_ACTOR_KIND_LEVELLED && b.kind != CHIM_ACTOR_KIND_CREATURE)
 			continue;			/* a town's residents and dead: its resident stage placed them */
 		if (which == JOIN_LEVELLED && b.kind != CHIM_ACTOR_KIND_LEVELLED)
 			continue;			/* the home frame map's own people, creatures and dead came with it */
+		if (seam.mode)
+		{
+			/* the town seam: only a point on the ground this join shows (and, in the window, that its slot owns) */
+			float p[3];
+			p[0] = r.origin[0] + offset[0];
+			p[1] = r.origin[1] + offset[1];
+			p[2] = r.origin[2];
+			if ((seam.mode == SEAM_WINDOW && !SeamOwner (r.origin)) || !SeamGround (p))
+				continue;
+			seam.matched++;
+			table.records++;
+			if (seam.mode == SEAM_TOWN)
+				seam_town_points++;
+			else
+				seam_window_points++;
+		}
 		if (b.kind == CHIM_ACTOR_KIND_LEVELLED && table.lists)
 		{
 			/* a levelled reference: its kept creature, or a roll at the player's level (kept in the change list); a
-			 * point that rolled nothing rolls again at this load (LevelledPoint, LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71) */
+			 * point that rolled nothing rolls again at this load (LevelledPoint, LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71),
+			 * unless it was joined in the map just before and still is (NoneCarried: a map change at the town seam) */
 			change_t *c = JoinChange ((float)r.key, 0);		/* a save's load: the save's list (JoinList) */
 			unsigned pick;
 			int at_load = AW_SaveLoadPending ();
 			table.levelled++;
 			if (!at_load)
 				Respawned (c);	/* slice 7: its creature dead long enough: the list rolls again */
-			if (c && (c->pick > 1 || (c->pick == 1 && (!reroll_on || at_load))))
+			if (c && (c->pick > 1 || (c->pick == 1 && (!reroll_on || at_load || NoneCarried (r.key)))))
 			{
 				pick = c->pick;	/* a save's load rolls no nothing again (JoinList) */
 				table.levelled_kept++;
@@ -1108,6 +1366,8 @@ static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 			}
 			if (pick == 1 || !ChimActors_Base (table.bases + (pick-2)*CHIM_ACTOR_BASE_BYTES, &table.head, &b))
 			{
+				if (pick == 1)
+					NoneJoined (r.key, seam.mode == SEAM_WINDOW ? seam.ox : cx, seam.mode == SEAM_WINDOW ? seam.oy : cy);
 				table.levelled_none++;
 				continue;
 			}
@@ -1158,15 +1418,29 @@ static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 		q->offset[2] = 0;
 		q->origin[0] += offset[0];
 		q->origin[1] += offset[1];
-		q->cx = (short)cx;
-		q->cy = (short)cy;
+		q->cx = (short)(seam.mode == SEAM_WINDOW ? seam.ox : cx);	/* a seam point leaves with its owner slot */
+		q->cy = (short)(seam.mode == SEAM_WINDOW ? seam.oy : cy);
 		npending++;
 		queued++;
 		table.spawnable++;
 	}
 	fclose (f);
-	Con_Printf ("actors: cell %ld %ld joins from the actor table: %ld actors queued (%ld waiting)\n", (long)cx,
-		(long)cy, (long)queued, (long)npending);
+	if (!seam.mode)
+		Con_Printf ("actors: cell %ld %ld joins from the actor table: %ld actors queued (%ld waiting)\n", (long)cx,
+			(long)cy, (long)queued, (long)npending);
+	else if (seam.matched && seam.mode == SEAM_TOWN)
+	{
+		seam_town_cells++;
+		Con_Printf ("actors: cell %ld %ld joins on the town map's ground (town seam): %ld points, %ld actors queued "
+			"(%ld waiting)\n", (long)cx, (long)cy, (long)seam.matched, (long)queued, (long)npending);
+	}
+	else if (seam.matched)
+	{
+		seam_window_cells++;
+		Con_Printf ("actors: cell %ld %ld joins on the ground of frame %ld %ld (town seam): %ld points, %ld actors "
+			"queued (%ld waiting)\n", (long)cx, (long)cy, (long)seam.ox, (long)seam.oy, (long)seam.matched, (long)queued,
+			(long)npending);
+	}
 }
 
 /* A room's levelled creature (CREATURE-ROOM-LEVELLED-54): the room map's "aw_levelled" entity (aw_ref = the reference
@@ -1337,6 +1611,7 @@ static void Join (int cx, int cy, const char *map, const float *offset)
 	if (table_on)
 	{
 		TableJoin (cx, cy, offset);
+		BandJoin (cx, cy, offset);		/* the town seam: a town's cell beside it, on its ground */
 		return;
 	}
 	AW_MapPath (map, path, sizeof(path));
@@ -1496,6 +1771,7 @@ static void Leave (int cx, int cy)
 	if (!sv.active)
 		return;
 	AW_NpcPartsCell (cx, cy, 0);	/* the cell's recipe table goes with the cell (a resident kept alive keeps its parts) */
+	NoneLeave (cx, cy);				/* its empty points unload: their next join rolls them again */
 	for (i=npending-1 ; i>=0 ; i--)
 		if (pending[i].cx == cx && pending[i].cy == cy)
 		{
@@ -1507,17 +1783,25 @@ static void Leave (int cx, int cy)
 			KeptDrop (i);		/* its next join reads it again (and keeps it again while disabled) */
 	for (i=1 ; i<sv.num_edicts ; i++)
 	{
-		int own, hx, hy, hheld;
+		int own, hx, hy, hheld, band;
 		e = EDICT_NUM(i);
 		if (!IsActor (e) || !ChimChunks_WindowCell (e->v.origin, &ex, &ey, &held))
 			continue;
 		own = HomeOwned (e) && HomeCell (&hx, &hy, &hheld);
-		if ((ex != cx || ey != cy) && !(own && hx == cx && hy == cy))
+		/* the town seam: it stands in a cell without a map of its own (a town's), on the leaving frame's ground */
+		band = !held && (ex != cx || ey != cy) && aw_actors_slot_ground && aw_actors_slot_ground (cx, cy, e->v.origin) &&
+			!CellFramed (ex, ey);
+		if ((ex != cx || ey != cy) && !(own && hx == cx && hy == cy) && !band)
 			continue;
 		/* still on ground the window keeps (the leaving frame counts as held until it is gone): its own cell's frame,
-		 * or the home frame for the home map's own actors */
+		 * or the home frame for the home map's own actors, or, on the seam, another frame's ground */
 		if ((held && (ex != cx || ey != cy)) || (own && hheld && (hx != cx || hy != cy)))
 			continue;
+		if (band && SeamHeld (e, ex, ey, cx, cy))
+		{
+			seam_ground_kept++;
+			continue;
+		}
 		if (Keep (e))
 		{
 			kept++;
@@ -1566,6 +1850,8 @@ void AW_ActorsRoomTick (void)
 		room = RoomNumber ();
 		if (room)
 			AW_NpcPartsRoom (sv.name);	/* the room's residents' recipe table (aw_npc_parts.c); goes with the map */
+		if (room)
+			NoneMapChange (0);		/* a room unloads the open world: its empty points roll again on the way out */
 		/* ACTORS-TOWN-ROOM-RETURN-59: the window's map memory goes, so the town entered again from this room applies
 		 * the change list to its own residents (a killed one stays dead) */
 		if (room)
@@ -1633,6 +1919,7 @@ static void Tick (void)
 					PendingDrop (npending - 1);
 			}
 			MarkHome ();
+			NoneMapChange (!AW_SaveLoadPending ());	/* the town seam: the empty points of the map before */
 			TownJoin ();		/* a town map's own cells: their creatures from the table (OUTDOOR-CREATURES-MISSING-66) */
 			HomeJoin ();		/* a region frame map's own cell: its levelled points (OUTDOOR-CREATURES-HOME-CELL-67) */
 			{
@@ -1680,6 +1967,8 @@ static void Tick (void)
 			if (HomeCell (&hx, &hy, &hheld) && hheld)
 				continue;		/* the home map's own actor: the home frame holds its ground */
 		}
+		if (SeamHeld (e, ex, ey, ex, ey))
+			continue;			/* the town seam: in a town's cell, on ground a frame of the window holds */
 		Con_Printf ("actors: %s left the window (cell %ld %ld): released to the change list\n",
 			e->v.netname ? pr_strings + e->v.netname : "actor", (long)ex, (long)ey);
 		Release (e);
@@ -1945,12 +2234,16 @@ static void Command (void)
 		Con_Printf ("chim actors table %d (%s): joins %lu, records %lu, queued %lu, without a model %lu, "
 			"not an actor %lu, queue full %lu; levelled %lu (kept picks %lu, nothing %lu, no model %lu; player level %ld, "
 			"seed %lu); town cells joined %lu, home cells joined %lu; empty points rolled again %lu (%lu gave a creature; "
-			"reroll %d); kept empty at a save's load %lu\n", table_on, table_on ?
+			"reroll %d); kept empty at a save's load %lu; town seam: %lu points in %lu cells on a town map's ground, "
+			"%lu points in %lu cells on a window frame's ground, %lu actors kept on another frame's ground, %lu empty "
+			"points kept across a level change (%lu over the list)\n", table_on, table_on ?
 			"actors join from the actor table" : "actors join from the frame maps", table.joins, table.records,
 			table.spawnable, table.no_model, table.not_actor, table.full, table.levelled, table.levelled_kept,
 			table.levelled_none, table.levelled_no_model,
 			(long)(aw_character.valid && aw_character.level > 0 ? aw_character.level : 1), (unsigned long)roll_seed,
-			town_joins, home_joins, rerolled, rerolled_some, reroll_on, table.load_nothing_kept);
+			town_joins, home_joins, rerolled, rerolled_some, reroll_on, table.load_nothing_kept, seam_town_points,
+			seam_town_cells, seam_window_points, seam_window_cells, seam_ground_kept, none_carried_kept,
+			none_carried_full);
 		return;
 	}
 	/* LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71: "chim actors reroll 0|1" (LevelledPoint) */
@@ -2184,6 +2477,7 @@ static void Command (void)
 	{
 		AW_LedgerActorsClear (&aw_ledger);
 		AW_SaveChangesClear (&carried);
+		NoneMapChange (0);			/* a new game's list: no empty point carried */
 		Con_Printf ("chim actors: change list cleared\n");
 		return;
 	}

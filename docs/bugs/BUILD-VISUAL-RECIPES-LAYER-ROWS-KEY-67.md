@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.72-dev1 at 2026-12-04 04:29 +0200: Still in v0.0.72-dev1 for the base game's rows: a change to one cell row of the visual recipes (cell 10,1) re-keys the three town stages, Mournhold, Solstheim, its sea and two room stages, which never read that row: every stage that reads the file keys its base rows whole.
 - Reported with v0.0.72-dev2 at 2026-12-04 08:29 +0200: Still in v0.0.72-dev2: the three lines removed from the visual recipes for Uvirith's Grave make every outdoor area of Vvardenfell, Mournhold and Solstheim bake again (2,496 units), though only the areas around the stronghold read those rows.
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026 06:29 UTC, in v0.0.72-dev2, a report |
-| Status reason | Not seen or checked since v0.0.72-dev2 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev2 (0d6771758, the merge of 11c5f9905), 4 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 15260) |
 | Where | tools/build_cache.py LAYER_ROW_TABLES and layer_table_view; config/visual-recipes.json |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.72-dev2 |
 | Severity | medium: adding the recipe and the cell rows of Mournhold's districts and of four Solstheim cells changed the key of the outdoor world stage, the three town stages and the room stages, none of which reads those rows; the outdoor world stage alone is about 40 minutes when it runs whole |
 | Family | Build reuse keys and output attribution (`build-cache-reuse`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -45,6 +45,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev2 (11c5f9905) | 2026-12-04 | tests/test_row_carried_tables.py; gate 15260 | The CHIM area source units no longer count the visual recipes whole in their code key: a changed cell row re-makes only the areas whose inputs hold it (cell 10,1: the nine frames of cells 9..11, 0..2), and the areas of v0.0.72-dev1 are found under their earlier key. Stage keys still count the file whole; narrowing them by rows is left. |
 | shipped | the v0.0.72-dev2 build | v0.0.72-dev2 (0d6771758, the merge of 11c5f9905) | 2026-12-04 | merge commit 0d6771758 holds fix commit 11c5f9905 (gate 15260); the snapshot notes name the fix; both sightings predate that merge | The v0.0.72-dev2 snapshot holds the fix; it stays open until a build confirms it. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 11c5f99058: tests/test_game_input_keys.py GameInputKeyTests.test_an_expansions_visual_recipe_and_cell_rows_rekey_no_base_stage (11 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -54,6 +55,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-12-04 04:29 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Still in v0.0.72-dev1 for the base game's rows: a change to one cell row of the visual recipes (cell 10,1) re-keys the three town stages, Mournhold, Solstheim, its sea and two room stages, which never read that row: every stage that reads ... |
 | 2026-12-04 08:29 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Still in v0.0.72-dev2: the three lines removed from the visual recipes for Uvirith's Grave make every outdoor area of Vvardenfell, Mournhold and Solstheim bake again (2,496 units), though only the areas around the stronghold read those ... |
+| 2026-12-25T21:16Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -62,13 +64,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: shipped: the v0.0.72-dev2 build, v0.0.72-dev2 (0d6771758, the merge of 11c5f9905); merge commit 0d6771758 holds fix commit 11c5f9905 (gate 15260); the snapshot notes name the fix; both sightings predate that merge: The v0.0.72-dev2 snapshot holds the fix; it stays open until a build confirms it.
 - 2026-12-04 04:29 +0200: seen again in v0.0.72-dev1: Still in v0.0.72-dev1 for the base game's rows: a change to one cell row of the visual recipes (cell 10,1) re-keys the three town stages, Mournhold, Solstheim, its sea and two room stages, which never read that row: every stage that reads ...
 - 2026-12-04 08:29 +0200: seen again in v0.0.72-dev2: Still in v0.0.72-dev2: the three lines removed from the visual recipes for Uvirith's Grave make every outdoor area of Vvardenfell, Mournhold and Solstheim bake again (2,496 units), though only the areas around the stronghold read those ...
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 11c5f99058: tests/test_game_input_keys.py GameInputKeyTests.test_an_expansions_visual_recipe_and_cell_rows_rekey_no_base_stage (11 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -190,6 +193,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [CHIM-COLLISION-UNION-FAIL-NOT-CACHED-48](CHIM-COLLISION-UNION-FAIL-NOT-CACHED-48.md): A collision union that fails is compiled again for every room that uses the same mesh packet
 - [CHIM-FRAMES-ASSEMBLY-ONE-CORE-74](CHIM-FRAMES-ASSEMBLY-ONE-CORE-74.md): When the CHIM world stage reruns with its areas in the cache, it assembles the 1,890 region frames on one core
 - [CHIM-INTERIORS-REUSE-MISS-48](CHIM-INTERIORS-REUSE-MISS-48.md): The CHIM rooms stage (chim-interiors) is never reused: it hashed the shared CHIM unit cache, which is past the 512 MiB folder limit
+- [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): The interior stage is rebuilt when the room conversions come from the unit cache, because the cached conversion leaves more files than a fresh one
 - [CHIM-STAGE-KEY-WHOLE-QC-74](CHIM-STAGE-KEY-WHOLE-QC-74.md): A change to the game code's talk logic rebuilt the whole CHIM world, because the world stage keys on the entire game code file
 - [CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76](CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76.md): The world texture units are keyed on the whole scene preparation tool, so any change to it rebuilds them
 - [CHIMPORT-CELL-KEY-LAYERS-65](CHIMPORT-CELL-KEY-LAYERS-65.md): Selecting the expansion layers re-keys every CHIMport cell of the island
@@ -210,6 +214,8 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit
+- [UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77](UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77.md): Five unit caches key the import-time code of their modules instead of the functions their units run
+- [UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77](UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77.md): Three unit caches are keyed on their modules' import-time code only, so an edit inside their bake code keeps serving the older cached parts
 - [UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md): Every creature model unit gets a new key after an edit of the engine's skeletal header, because an error message in the creature table code mentions that header by name; the creature bake never reads it
 - [UNIT-REKEY-IMPORT-TIME-DEFS-72](UNIT-REKEY-IMPORT-TIME-DEFS-72.md): The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same
 

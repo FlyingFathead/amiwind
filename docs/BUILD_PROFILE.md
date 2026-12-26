@@ -1344,8 +1344,8 @@ prints the reason for every stage:
 
 "Wrote the same outputs" (the check that lets a stage after a rebuilt one be
 reused) compares every output except diagnostics: `*.log` files and the
-reports `chim-stats.json`, `chim-timing.json`, `gallery-cache.json` and
-`world-terrain-cache.json`, which carry tool timings, wall time and cache hit
+reports `chim-stats.json`, `chim-timing.json`, `gallery-cache.json`,
+`world-terrain-cache.json` and `room-batches-units.json`, which carry tool timings, wall time and cache hit
 counts. Diagnostics are recorded and copied like any output, but no stage may
 read one: the stage trace lists every run-folder diagnostic a stage opens
 (`<path` lines), and a stage that reads one another stage wrote is not reused.

@@ -76,6 +76,16 @@ setTimeout(async () => {
   out.machine = {hidden: element('machine').hidden, note: element('machinenote').textContent, rows: element('machinejobs').children[0].children.length};
   vm.runInContext('renderMachine({ok:false})', context);
   out.machineOff = element('machine').hidden;
+  // the machine's own CPU percent beside the jobs' share (TOOLKIT-MACHINE-CPU-TOTAL-77)
+  const cpuNote = extra => { vm.runInContext('renderMachine(Object.assign({ok:true,jobs:[{name:"aw-a",kind:"job",cpu_pct:1110,cores:11.1}],cores_used:11.1,machine_cores:24},' + extra + '))', context); return element('machinenote').textContent; };
+  out.cpuNotes = {
+    old: cpuNote('{}'),
+    measuring: cpuNote('{vm_cpu_percent:null}'),
+    vm: cpuNote('{vm_cpu_percent:52.4}'),
+    fresh: cpuNote('{vm_cpu_percent:52.4,hwinfo:{percent:61.3,age_seconds:3.2,stale:false}}'),
+    stale: cpuNote('{vm_cpu_percent:52.4,hwinfo:{percent:61.3,age_seconds:600,stale:true}}'),
+    missing: cpuNote('{hwinfo:{error:"sensor log not readable"}}')
+  };
   // the timeline's two checkboxes: each line shows or hides by its box (both on by default)
   const bars = '[{name:"chim",status:"passed",start:0,end:200}]', mem = '[[0,1],[100,2],[200,3]]', cores = '[[0,4],[100,5],[200,6]]';
   const draw = () => { vm.runInContext('renderTimeline(' + bars + ',{cores:' + cores + ',memory:' + mem + ',memLimit:4,now:200,label:"t"})', context);

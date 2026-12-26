@@ -1,0 +1,111 @@
+#% macro 1
+#% what: The view turned by the look keys to its ends, 89 up and 89 down as in the original, at the opening ship's hatch, the Inner Shrine's great statue and a gallery's edge over a shaft, with stills
+#% title: Look fully up and down
+#% feature: movement
+#% register: none
+#% todo: PLAYER-LOOK-RANGE-ORIGINAL-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, noclip
+#% start: map seyda
+#% place: map prison interior base cell "Imperial Prison Ship" object chargen_shipdoor
+#% place: map ria71ff976f3 interior base cell "Ald Daedroth, Inner Shrine" local 1103.5 884.3 12.5 ref 470830 object active_dae_sheogorath_ad
+#% place: map ried9eb954bf interior base cell "Tel Aruhn, Tower Living Quarters" local 1024 1088 3712 object "the gallery's edge over the open shaft"
+#% expect: loaded; map ried9eb954bf; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# PLAYER-LOOK-RANGE-ORIGINAL-76. The original turns the view almost straight up and almost straight down (OpenMW's
+# camera holds it within a millionth of a radian of the vertical, apps/openmw/mwrender/camera.cpp Camera::setPitch);
+# the engine's own limit is 89 both ways, one place for every rule (engine/aga/src/aw_look.h). At each place the view
+# is turned by the player's own look keys (+lookup, +lookdown: cl_input.c CL_AdjustAngles, 150 a second), held well
+# past the time the turn takes, so the still shows where the limit holds the view; each still's own line names its
+# tilt, and the line wait after it fails the run when the tilt is not the limit (a build with the old range stops at
+# 70 up and 80 down).
+# The places are the place rows above, copied from the entries that hold them: the hatch from
+# quests/main/seg_restart_ship (the overhead door chargen_shipdoor; dbg tp id stands the player where it is reached and
+# tilts the view to its middle), the great statue from quests/main/seg_sinnammu_statue (reference 470830, the same
+# way), and the gallery's edge from quests/main/from_telvanni_kit_to_gothren_dead (the point off which that rung drops
+# about 512 to the Living Quarters' floor; the player is held there in noclip, as he would fall otherwise).
+# What the stills must show, read by eye with the debug HUD on (its second row ends P:-89 or P:89):
+# - up (look-*-up): the ceiling or the sky straight overhead, drawn whole and the right way round (no flip, no
+#   mirrored or missing walls at the frame's edges); the crosshair on the ceiling; the readied hands or weapon drawn
+#   in their place at the bottom of the frame; at the hatch the hatch's underside and the deck beams above the
+#   landing; at the statue its upper part rising out of the frame's lower edge;
+# - down (look-*-down): the floor straight under the player, the same; over the shaft its floor about 512 below
+#   framed by the gallery's edge;
+# - level (look-*-level): the place as dbg tp id or the placement leaves it, for comparison.
+# A script's message box on the way (the hatch's tutorial box, script CharGenCustomsDoor, shows within 300 of the
+# original's units of it in the opening) is pressed Ok by the opening's own handler, quests/main/seg_box_ok.
+echo look range: the view to its ends by the look keys, at three places
+call smoke/hors_new_game
+on messagebox call quests/main/seg_box_ok
+dbg god on
+dbg hud on
+dbg logtofile look-range
+echo look range place 1 of 3: the opening ship's hatch
+dbg tp prison
+waitfor map prison timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg tp id chargen_shipdoor 1
+waitfor line "dbg tp id: facing" timeout 60
+sleep 1
+dbg screenshot look-hatch-level
++lookup
+sleep 1.5
+-lookup
+sleep 0.5
+dbg screenshot look-hatch-up
+waitfor line "; tilt -89" timeout 5
++lookdown
+sleep 2
+-lookdown
+sleep 0.5
+dbg screenshot look-hatch-down
+waitfor line "; tilt 89" timeout 5
+centerview
+echo look range place 2 of 3: the great statue of the Inner Shrine of Ald Daedroth
+dbg tp id active_dae_sheogorath_ad 1
+waitfor map ria71ff976f3 timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg screenshot look-statue-level
++lookup
+sleep 1.5
+-lookup
+sleep 0.5
+dbg screenshot look-statue-up
+waitfor line "; tilt -89" timeout 5
++lookdown
+sleep 2
+-lookdown
+sleep 0.5
+dbg screenshot look-statue-down
+waitfor line "; tilt 89" timeout 5
+centerview
+echo look range place 3 of 3: the gallery's edge over the open shaft of Tel Aruhn's Tower Living Quarters
+dbg tp ried9eb954bf
+waitfor map ried9eb954bf timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg noclip on
+aw_view 1024 1088 3712 0 0
+sleep 1
+dbg screenshot look-shaft-level
++lookdown
+sleep 1.5
+-lookdown
+sleep 0.5
+dbg screenshot look-shaft-down
+waitfor line "; tilt 89" timeout 5
++lookup
+sleep 2
+-lookup
+sleep 0.5
+dbg screenshot look-shaft-up
+waitfor line "; tilt -89" timeout 5
+centerview
+dbg logtofile off
+assert map ried9eb954bf
+assert health > 0

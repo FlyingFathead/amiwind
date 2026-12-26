@@ -27,6 +27,11 @@
    "version": "0.0.75",
    "figures_from": "0.0.72",
    "why": "v0.0.75 was released as the v0.0.75-dev13 image, unchanged, by the maintainer's decision, without a from-scratch build; these figures stay the v0.0.72 from-scratch build's until the next from-scratch build, whose tools/memory_need.py ship writes this file anew without this row"
+  },
+  {
+   "version": "0.0.76",
+   "figures_from": "0.0.72",
+   "why": "v0.0.76 was released from the fourth snapshot's work with only the version and the documents changed, from a build that reused the v0.0.76-dev4 world, by the maintainer's decision, without a from-scratch build; these figures stay the v0.0.72 from-scratch build's until the next from-scratch build, whose tools/memory_need.py ship writes this file anew without this row"
   }
  ],
  "stages": {

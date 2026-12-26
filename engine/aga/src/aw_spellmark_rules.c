@@ -6,12 +6,13 @@
  *   amiwind:markmap0..3 the map name, four letters each, the first in the high byte (a-z 0-9 _, 1..15 letters)
  *   amiwind:markx y z   the point in tenths of a unit (a room: the origin in its own units; outdoors: the original
  *                       coordinates of the feet)
- *   amiwind:markview    the facing: yaw in tenths (0..3599) x 10000 + pitch in tenths (-800..800) + 1000, never 0
+ *   amiwind:markview    the facing: yaw in tenths (0..3599) x 10000 + pitch in tenths (-890..890, the look range of aw_look.h; -800..800 until v0.0.76-dev4) + 1000, never 0
  *
  * No engine dependencies: host-tested (tests/aga_spellmark_test.c). */
 #include <math.h>
 #include <string.h>
 #include "aw_spellmark.h"
+#include "aw_look.h"   /* the facing's pitch: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 static const char *const fact_names[AW_SPELLMARK_FACTS]={
     "amiwind:mark","amiwind:markmap0","amiwind:markmap1","amiwind:markmap2","amiwind:markmap3",
@@ -34,7 +35,10 @@ int AW_SpellMarkPack(const aw_spellmark_t *m,int32_t out[AW_SPELLMARK_FACTS]){
     for(i=0;i<n;i++)if(!map_letter((unsigned char)m->map[i]))return 0;
     bound=m->kind==AW_SPELLMARK_OUTDOORS?AW_SPELLMARK_GLOBAL_BOUND:AW_SPELLMARK_LOCAL_BOUND;
     for(i=0;i<3;i++)if(!tenths(m->point[i],bound,&out[5+i])){memset(out,0,sizeof(int32_t)*AW_SPELLMARK_FACTS);return 0;}
-    if(!tenths(m->yaw,360.0f,&yaw) || !tenths(m->pitch,80.0f,&pitch) || yaw<0){
+    /* the pitch within the player's look range (aw_look.h, PLAYER-LOOK-RANGE-ORIGINAL-76; 80 before, so a Mark cast
+     * looking further up or down than that kept no mark) */
+    if(!tenths(m->yaw,360.0f,&yaw) || !tenths(m->pitch,90.0f,&pitch) || pitch<-AW_LOOK_UP*10 ||
+       pitch>AW_LOOK_DOWN*10 || yaw<0){
         memset(out,0,sizeof(int32_t)*AW_SPELLMARK_FACTS);return 0;}
     if(yaw==3600)yaw=0;   /* 359.95 and up: a full turn */
     out[0]=m->kind;
@@ -60,9 +64,10 @@ int AW_SpellMarkUnpack(const int32_t in[AW_SPELLMARK_FACTS],aw_spellmark_t *m){
         if(in[5+i]<-(int32_t)(bound*10.0f) || in[5+i]>(int32_t)(bound*10.0f)){memset(m,0,sizeof(*m));return -1;}
         m->point[i]=(float)in[5+i]/10.0f;
     }
-    if(in[8]<200 || in[8]>3599*10000+1800){memset(m,0,sizeof(*m));return -1;}
+    /* the look range's tenths (aw_look.h): a save of an earlier version (-80..80) reads the same */
+    if(in[8]<1000-AW_LOOK_UP*10 || in[8]>3599*10000+1000+AW_LOOK_DOWN*10){memset(m,0,sizeof(*m));return -1;}
     yaw=in[8]/10000;pitch=in[8]%10000-1000;
-    if(pitch<-800 || pitch>800){memset(m,0,sizeof(*m));return -1;}
+    if(pitch<-AW_LOOK_UP*10 || pitch>AW_LOOK_DOWN*10){memset(m,0,sizeof(*m));return -1;}
     m->yaw=(float)yaw/10.0f;m->pitch=(float)pitch/10.0f;
     m->kind=in[0];
     return 1;

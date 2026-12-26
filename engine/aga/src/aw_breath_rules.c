@@ -63,3 +63,13 @@ float AW_BreathFraction(float left,float hold) {
     f=left/hold;
     return f<0?0:f>1?1:f;
 }
+long AW_BreathFactValue(float left,float hold) {
+    if(!(hold>0) || left<0 || !(left<hold))return 0;   /* full (a NaN too) */
+    return (long)(left*10.0f+0.5f)+1;
+}
+float AW_BreathFromFact(long value,float hold) {
+    float left;
+    if(value<=0 || !(hold>0))return -1;
+    left=(float)(value-1)/10.0f;
+    return left<hold?left:hold;
+}

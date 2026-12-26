@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 23 November 2026, in v0.0.68-dev11, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev11 (8 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By someone not recorded, on 24 November 2026, time not recorded, in v0.0.68-dev12 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 12942) |
 | Where | the build garbage collector (tools/build_gc.py) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 23 November 2026, in v0.0.68-dev11 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev11 (last seen) |
+| Persists in | fixed in v0.0.68-dev12 |
 | Severity | low: The collector's plan takes minutes longer than it needs; nothing else waits on it. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev12 (b9a88230) | 2026-11-23 | gate 12942 | The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the use-log trim, and walks the run folders on every core |
 | shipped | the v0.0.68-dev12 snapshot build | v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c) | 2026-11-24 07:07 +0200 | the delivered build's commit 968790cce holds the fix commit b9a88230 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b9a88230db: tests/test_build_gc.py UnitAgeingTest.test_run_folders_walked_on_worker_processes_give_the_same_plan (15 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.69; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-23: reported in v0.0.68-dev11
 - 2026-11-23: fixed in source: a gated commit, v0.0.68-dev12 (b9a88230); gate 12942: The garbage collector ages the unit caches by their use logs and the entries' writers (kept when used or written within 14 days or by a kept run or the run a kept run's stage came from), reports the pool's needs, the retire order and the ...
 - 2026-11-24 07:07 +0200: shipped: the v0.0.68-dev12 snapshot build, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c); the delivered build's commit 968790cce holds the fix commit b9a88230 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b9a88230db: tests/test_build_gc.py UnitAgeingTest.test_run_folders_walked_on_worker_processes_give_the_same_plan (15 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.69; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

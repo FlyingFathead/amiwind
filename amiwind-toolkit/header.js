@@ -8,7 +8,7 @@
 // At the right of the logo row the header shows what runs now and puts a dot on the pages that have something active (now(),
 // below; the main page calls it for its own buttons).
 (function (root) {
-  const VERSION_TEXT = 'Last updated with AmiWind v0.0.76';     // set by hand when the Toolkit is next updated, as in index.html
+  const VERSION_TEXT = 'Last updated with AmiWind v0.0.77';     // set by hand when the Toolkit is next updated, as in index.html
   const LOGO = '../resources/media/AmiWind_logo_name_only.png';
   const NOTE = 'Everything here runs in your browser. Views of the world are made from your own Morrowind files and build output ' +
     'on your machine; nothing is uploaded.';
@@ -120,28 +120,56 @@
   // ---- What runs now (TOOLKIT-HEADER-NOW-RUNNING-76) ----
   // The server's /api/now (tools/toolkit_now.py) says what runs: builds, gates, open steps, the Live Feed's sessions, a playtest,
   // the maintainer's notes not yet answered, and lines of the operator's own (--now-extra). The header asks it every NOW_MS
-  // (NOW_HIDDEN_MS while the tab is hidden) and shows, at the right of the logo row, one line per running thing, each a link to
-  // its page ("Idle" when nothing runs), and a green dot on the button of each page that has something active, whose title and
+  // (NOW_HIDDEN_MS while the tab is hidden) and shows, at the right of the logo row, what runs: one line per running thing, each a
+  // link to its page ("Idle" when nothing runs), and a green dot on the button of each page that has something active, whose title and
   // aria-label say what. Only the header asks, once per window: the pages in the main page's tabs ask nothing. A server without
   // /api/now (a plain file server) answers 404, and an exported page opened from a file asks nothing: no panel, no dots. In a
   // narrow window (NARROW) the lines move into the folded menu and the menu button carries the dot.
+  // TOOLKIT-NOW-RUNNING-STALE-RUNS-77: the panel is one line in the logo row, a button with the summary ("Running: 2 builds,
+  // 1 gate", or "Idle") that opens the lines as a box under it, over the page, so neither the lines nor their changes move the
+  // page; and a small x that hides the panel. Collapsed, open or hidden is remembered per viewer (localStorage NOW_STATE_KEY,
+  // every access guarded: without storage the panel starts collapsed and the choice lasts until the page closes). Collapsed is
+  // the start. A hidden panel comes back from the ? help panel ("Show the running panel"); the dots stay either way.
   const NOW_URL = '/api/now', NOW_FORMAT = 'aw-toolkit-now-1', NOW_MS = 5000, NOW_HIDDEN_MS = 30000, NOW_RETRY_MAX = 60000, NOW_SHOWN = 4;
   const DOT_PAGES = ['monitor', 'live', 'playtest', 'tracker'];
-  // the panel takes the room left in the logo row (at least 280px, else it starts a row of its own), at most 600px or half the
-  // window, at the row's right end
-  const NOW_CSS = '.awnow{margin-left:auto;flex:1 1 280px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;max-width:min(600px,50vw);' +
+  const NOW_STATE_KEY = 'amiwind-toolkit-now-panel', NOW_STATES = ['open', 'collapsed', 'hidden'], NOW_START = 'collapsed';
+  // the panel sits at the logo row's right end, at most 600px or half the window; its summary is one line, so the row keeps the
+  // logo's height; the open lines are a box under it (absolute: over the page, never pushing it down); in the narrow menu the
+  // box is part of the menu's column
+  const NOW_CSS = '.awnow{margin-left:auto;flex:0 1 auto;position:relative;display:flex;flex-direction:column;align-items:flex-end;min-width:0;max-width:min(600px,50vw);' +
     'font:12px/1.35 system-ui,sans-serif;color:#cfe0f0}.awnow[hidden]{display:none!important}' +
+    '.awnow .awnowbar{display:flex;align-items:center;gap:2px;min-width:0;max-width:100%}' +
+    '.awnow .awnowtoggle{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;background:#203346;color:#edf3fa;border:1px solid #456;' +
+    'border-radius:5px;padding:2px 8px;font:inherit;cursor:pointer;white-space:nowrap}' +
+    '.awnow .awnowtoggle:hover,.awnow .awnowtoggle:focus-visible,.awnow.awnowopen .awnowtoggle{border-color:#9fb3c8}' +
+    '.awnow .awnowarrow{color:#9fb3c8;font-size:11px}.awnow .awnowsum{min-width:0;overflow:hidden;text-overflow:ellipsis}' +
+    '.awnow.awnowquiet .awnowsum{color:#7f95ab}.awnow.awnowwarnall .awnowsum{color:#f2c46b}.awnow.awnowstale .awnowsum{opacity:.55}' +
+    '.awnow i.awnowlive[hidden]{display:none}' +
+    '.awnow .awnowhide{background:none;border:1px solid transparent;border-radius:4px;color:#7f95ab;font:inherit;font-size:15px;line-height:1;padding:1px 6px;cursor:pointer}' +
+    '.awnow .awnowhide:hover,.awnow .awnowhide:focus-visible{color:#edf3fa;border-color:#456}' +
+    '.awnow .awnowlist{position:absolute;top:calc(100% + 6px);right:0;z-index:1000;box-sizing:border-box;width:min(600px,calc(100vw - 32px));' +
+    'display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;background:#162433;border:1px solid #6a85a3;border-radius:8px;box-shadow:0 6px 24px #000a}' +
+    '.awnow .awnowlist[hidden]{display:none!important}' +
+    '.awnowmenu .awnowlist{position:static;width:100%;box-shadow:none;margin-top:4px}' +
     '.awnow .awnowh{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#7f95ab}' +
     '.awnow .awnowi{display:block;max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#edf3fa;text-decoration:none}' +
     '.awnow a.awnowi:hover,.awnow a.awnowi:focus{color:#ffe28a}' +
     '.awnow .awnowi small{display:block;color:#9fb3c8;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.awnow .awnowidle{color:#7f95ab}.awnow .awnowwarn{color:#f2c46b}.awnow .awnowmore{color:#9fb3c8}.awnow.awnowstale .awnowi{opacity:.55}' +
     '.awnow i.awnowlive{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ddc84;margin:0 6px 1px 0;vertical-align:middle}' +
+    '.awnow .awnowtoggle i.awnowlive{margin:0;flex:0 0 auto}' +
     '.awhasdot{position:relative}.awdot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#3ddc84;' +
     'border:2px solid #0f1b27;box-sizing:border-box;cursor:help}' +
     '.awnowmenu{display:none!important}' +
     '@media (max-width:' + NARROW + 'px){.awnow.awinbar{display:none!important}' +
-    '.awfold.awopen .awnowmenu:not([hidden]){display:flex!important;margin:6px 0 0;max-width:100%;width:100%}}';
+    '.awfold.awopen .awnowmenu:not([hidden]){display:flex!important;align-items:flex-start;margin:6px 0 0;max-width:100%;width:100%}}';
+  // the panel's state for this viewer: 'open', 'collapsed' or 'hidden' (NOW_START when none is kept or storage is blocked)
+  function nowStateKept() {
+    try { const v = root.localStorage.getItem(NOW_STATE_KEY); return NOW_STATES.indexOf(v) >= 0 ? v : NOW_START; } catch (_) { return NOW_START; }
+  }
+  function nowStateKeep(v) {
+    try { root.localStorage.setItem(NOW_STATE_KEY, v); } catch (_) { /* no storage: the choice lasts until the page closes */ }
+  }
   const isNum = v => typeof v === 'number' && isFinite(v);
   // A duration as the Build Monitor writes it: "1 h 5 min", "3 min 4 s", "12 s".
   function nowSpan(s) {
@@ -214,6 +242,37 @@
       title: 'Nothing runs now: no build, gate, live session or playtest' + (doc.now ? ' (as of ' + nowStamp(doc.now) + ')' : '')});
     return out;
   }
+  // nowLeftOut(doc): one sentence on the build runs the server left out as not running (builds_left_out: their progress not
+  // written within the limit and no container of their own, nothing that says they run, or an older release line), or ''.
+  function nowLeftOut(doc) {
+    const runs = doc && Array.isArray(doc.builds_left_out) ? doc.builds_left_out.filter(r => r && typeof r === 'object') : [];
+    if (!runs.length) return '';
+    const why = {silent: 'no news within the limit and no container of its own', unmeasured: 'nothing says it runs',
+      'old line': 'older than ' + (doc.working_line || 'the version served')};
+    return 'Not shown as running: ' + runs.map(r => buildName(r) + ' (' + (why[r.why] || String(r.why || '')) +
+      (r.why === 'silent' && isNum(r.quiet_s) ? ', no news for ' + nowSpan(r.quiet_s) : '') + ')').join('; ');
+  }
+  // nowSummary(doc): the panel's one line for an answer, {text, title, active, warn}: "Running: 2 builds, 1 gate" (each kind
+  // counted, in the order of the lines) or "Idle"; its title holds every line and the runs left out; null for an answer that
+  // is not one. ACTIVE: something runs (the green dot), WARN: a line is amber (a build without news, stalled sessions).
+  function nowSummary(doc) {
+    const lines = nowLines(doc);
+    if (!lines.length) return null;
+    const left = nowLeftOut(doc), tail = left ? '\n' + left : '';
+    if (lines[0].kind === 'idle') return {text: 'Idle', title: lines[0].title + tail, active: false, warn: false};
+    const parts = [], live = doc.live || {}, play = doc.playtest || {}, extra = {};
+    const n = k => (doc[k] || []).length;
+    if (n('builds')) parts.push(count(n('builds'), 'build'));
+    if (n('gates')) parts.push(count(n('gates'), 'gate'));
+    if (n('steps')) parts.push(count(n('steps'), 'step'));
+    if (live.writing > 0) parts.push(count(live.writing, 'live session') + (live.stalled ? ' (' + live.stalled + ' stalled)' : ''));
+    else if (live.stalled > 0) parts.push(count(live.stalled, 'live session') + ' stalled');
+    if (play.running && play.run) parts.push('1 playtest');
+    for (const x of doc.extra || []) extra[x.kind] = (extra[x.kind] || 0) + 1;
+    for (const k of Object.keys(extra)) parts.push(count(extra[k], k));
+    return {text: 'Running: ' + parts.join(', '), title: lines.map(l => l.title).join('\n') + tail,
+      active: lines.some(l => !l.warn), warn: lines.some(l => l.warn)};
+  }
   // nowDots(doc): {page key: what is active there} for the dots: Build Monitor while a build or a gate runs, Live Feed while a
   // session writes, Playtest while one runs, Dev Tracker while maintainer notes wait for an answer, and the page an extra line names.
   function nowDots(doc) {
@@ -277,36 +336,85 @@
   let nowOn = null;
   // now({bar, fold, burger, dotFor, pick, search, url, onSize}): the panel at the end of BAR (the logo row), its copy for the
   // narrow menu at the end of FOLD (the box burger() folds), the dots on dotFor(page key) and on BURGER; PICK(page key) may take a
-  // click on a line instead of the link (the main page opens its tab). Once per window; only over http(s). Returns
-  // {stop, tick, panel, menu} or null when nothing is asked.
+  // click on a line instead of the link (the main page opens its tab). Each copy is a summary button (it opens and closes the
+  // lines), the x that hides the panel, and the lines' box. Once per window; only over http(s). Returns {stop, tick, panel, menu,
+  // list, menuList, summary, toggle, hide, state(), setState(state)} or null when nothing is asked.
   function now(opts) {
     const doc = root.document, loc = root.location || {};
     opts = opts || {};
     if (nowOn) return nowOn;
     if (!doc || !opts.bar || !/^https?:$/.test(loc.protocol || '') || typeof root.fetch !== 'function') return null;
     if (!doc.getElementById('aw-now-css')) { const st = doc.createElement('style'); st.id = 'aw-now-css'; st.textContent = NOW_CSS; doc.head.appendChild(st); }
-    const make = cls => { const el = doc.createElement('div'); el.className = cls; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Now running'); el.hidden = true; return el; };
-    const panel = make('awnow awinbar'), menu = opts.fold ? make('awnow awnowmenu') : null;
+    let state = nowStateKept(), shown = false;
+    const make = (cls, n) => {
+      const el = doc.createElement('div'); el.className = cls; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Now running'); el.hidden = true;
+      const bar = doc.createElement('div'); bar.className = 'awnowbar';
+      const toggle = doc.createElement('button'); toggle.type = 'button'; toggle.className = 'awnowtoggle';
+      const arrow = doc.createElement('span'); arrow.className = 'awnowarrow'; arrow.setAttribute('aria-hidden', 'true');
+      const live = doc.createElement('i'); live.className = 'awnowlive'; live.setAttribute('aria-hidden', 'true'); live.hidden = true;
+      const sum = doc.createElement('span'); sum.className = 'awnowsum';
+      const hide = doc.createElement('button'); hide.type = 'button'; hide.className = 'awnowhide'; hide.textContent = '\u00d7';
+      hide.setAttribute('aria-label', 'Hide the running panel'); hide.setAttribute('title', 'Hide the running panel (the ? help shows it again)');
+      const list = doc.createElement('div'); list.className = 'awnowlist'; list.id = 'awnowlist-' + n; list.hidden = true;
+      toggle.setAttribute('aria-controls', list.id);
+      toggle.appendChild(arrow); toggle.appendChild(live); toggle.appendChild(sum);
+      bar.appendChild(toggle); bar.appendChild(hide); el.appendChild(bar); el.appendChild(list);
+      toggle.addEventListener('click', () => setState(state === 'open' ? 'collapsed' : 'open'));
+      hide.addEventListener('click', () => setState('hidden'));
+      el.addEventListener('keydown', e => { if (e.key === 'Escape' && state === 'open') { setState('collapsed'); try { toggle.focus(); } catch (_) { /* gone */ } } });
+      return {el, toggle, arrow, live, sum, hide, list};
+    };
+    const parts = [make('awnow awinbar', 'bar')].concat(opts.fold ? [make('awnow awnowmenu', 'menu')] : []);
+    const panel = parts[0].el, menu = opts.fold ? parts[1].el : null;
     opts.bar.appendChild(panel);
     if (menu) opts.fold.appendChild(menu);
     const search = opts.search !== undefined ? opts.search : loc.search || '';
     const dotFor = key => key === '_menu' ? opts.burger || null : opts.dotFor ? opts.dotFor(key) : null;
-    let timer = null, last = null, failed = 0, stopped = false;
+    let timer = null, last = null, failed = 0, stopped = false, summary = null;
     const painted = new Set(DOT_PAGES.concat('_menu'));
     const onPick = e => {
       const a = e.target && e.target.closest ? e.target.closest('a[data-page]') : null;
       if (a && opts.pick && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !e.button && opts.pick(a.getAttribute('data-page'))) e.preventDefault();
     };
     for (const el of [panel, menu]) if (el) el.addEventListener('click', onPick);
+    // apply(): the state on every copy: hidden (or nothing to show yet), collapsed to its summary, or open with its lines
+    function apply() {
+      const open = state === 'open';
+      for (const p of parts) {
+        p.el.hidden = !shown || state === 'hidden';
+        p.list.hidden = !open;
+        p.el.classList.toggle('awnowopen', open);
+        p.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        p.arrow.textContent = open ? '\u25be' : '\u25b8';
+        p.toggle.setAttribute('aria-label', (summary ? summary.text : 'Now running') + (open ? ': hide the lines' : ': show the lines'));
+      }
+    }
+    // setState(state): open, collapsed or hidden, on every copy, kept for this viewer
+    function setState(v) {
+      if (NOW_STATES.indexOf(v) < 0) return state;
+      if (v !== state) { state = v; nowStateKeep(v); }
+      apply();
+      if (opts.onSize) opts.onSize();
+      return state;
+    }
     function render(d, stale) {
       const html = nowPanel(d, search), dots = nowDots(d);
+      summary = nowSummary(d);
       const why = Object.keys(d.errors || {}).map(k => k + ': ' + d.errors[k]);
       const title = stale ? 'No answer from the server; the last answer was of ' + nowStamp(d.now) : (why.length ? 'Not read now: ' + why.join('; ') : '');
-      for (const el of [panel, menu]) if (el) {
-        if (el.awNowHtml !== html) { el.innerHTML = html; el.awNowHtml = html; }       // unchanged lines are left as they are
-        el.hidden = !html; el.classList.toggle('awnowstale', !!stale);
-        if (title) el.setAttribute('title', title); else el.removeAttribute('title');
+      const text = summary ? summary.text : '', tip = [summary ? summary.title : '', title].filter(Boolean).join('\n');
+      for (const p of parts) {
+        if (p.list.awNowHtml !== html) { p.list.innerHTML = html; p.list.awNowHtml = html; }       // unchanged lines are left as they are
+        if (p.sum.textContent !== text) p.sum.textContent = text;
+        p.live.hidden = !(summary && summary.active);
+        p.el.classList.toggle('awnowquiet', !!summary && !summary.active && !summary.warn);
+        p.el.classList.toggle('awnowwarnall', !!(summary && summary.warn));
+        p.el.classList.toggle('awnowstale', !!stale);
+        if (tip) p.toggle.setAttribute('title', tip); else p.toggle.removeAttribute('title');
+        if (title) p.el.setAttribute('title', title); else p.el.removeAttribute('title');
       }
+      shown = !!html;
+      apply();
       const all = Object.values(dots);
       if (all.length) dots._menu = all.join('; ');
       for (const k of Object.keys(dots)) painted.add(k);
@@ -315,8 +423,15 @@
     }
     function stop(clear) {
       stopped = true; clearTimeout(timer);
-      if (clear) { for (const el of [panel, menu]) if (el) { el.hidden = true; el.innerHTML = ''; el.awNowHtml = ''; } paintDots(dotFor, {}, Array.from(painted)); if (opts.onSize) opts.onSize(); }
+      if (clear) {
+        shown = false; summary = null;
+        for (const p of parts) { p.list.innerHTML = ''; p.list.awNowHtml = ''; p.sum.textContent = ''; }
+        apply(); paintDots(dotFor, {}, Array.from(painted)); if (opts.onSize) opts.onSize();
+      }
     }
+    // the same viewer's choice made in another tab of this browser
+    if (typeof root.addEventListener === 'function')
+      root.addEventListener('storage', e => { if (e && e.key === NOW_STATE_KEY) { state = nowStateKept(); apply(); if (opts.onSize) opts.onSize(); } });
     const later = ms => { clearTimeout(timer); if (!stopped) timer = setTimeout(tick, ms); };
     async function tick() {
       if (stopped) return;
@@ -335,14 +450,19 @@
     }
     doc.addEventListener('visibilitychange', () => { if (!doc.hidden && !stopped) later(0); });
     later(300);
-    nowOn = {stop, tick, panel, menu};
+    apply();
+    nowOn = {stop, tick, panel, menu, list: parts[0].list, menuList: menu ? parts[1].list : null, summary: parts[0].sum,
+      toggle: parts[0].toggle, hide: parts[0].hide, state: () => state, setState, stopped: () => stopped};
     return nowOn;
   }
   const HELP_CSS = '.awhelp{position:fixed;top:64px;right:16px;z-index:2147483000;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow:auto;' +
     'background:#162433;color:#edf3fa;border:1px solid #6a85a3;border-radius:8px;padding:12px 16px;box-shadow:0 6px 24px #000a;font:14px/1.5 system-ui,sans-serif}' +
     '.awhelp h2{font-size:16px;margin:0 0 6px;color:#ffe28a}.awhelp p{margin:0 0 6px}.awhelp ul{margin:0 0 8px;padding-left:18px}.awhelp a{color:#8bd5ff}' +
     '.awhelp button{float:right;background:#203346;color:#edf3fa;border:1px solid #456;border-radius:5px;padding:2px 8px;cursor:pointer}' +
-    '.awhelp .small{font-size:12px}';
+    '.awhelp button.awnowshow{float:none}.awhelp .small{font-size:12px}';
+  // the line of the help panel that brings a hidden running panel back ('' while it is not hidden)
+  const helpNow = () => nowOn && !nowOn.stopped() && nowOn.state() === 'hidden'
+    ? '<p><button type="button" class="awnowshow">Show the running panel</button> <span class="small">It is hidden on this browser.</span></p>' : '';
   let helpPanel = null, helpAnchor = null;
   function closeHelp() {
     if (!helpPanel) return;
@@ -361,11 +481,12 @@
     const p = doc.createElement('div');
     p.className = 'awhelp'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Help: ' + h[0]); p.tabIndex = -1;
     p.innerHTML = '<button type="button" class="awhelpclose" aria-label="Close help">Close</button><h2>' + esc(h[0]) + '</h2><p>' + esc(h[1]) + '</p><ul>' +
-      h[2].map(t => '<li>' + esc(t) + '</li>').join('') + '</ul><p><a href="' + DOCS + h[3] + '" target="_blank" rel="noopener">Read more: docs/' + esc(h[3]) + '</a></p><p class="small" style="font-size:12px;color:#9fb3c8">' + esc(NOTE) + '</p>';
+      h[2].map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' + helpNow() + '<p><a href="' + DOCS + h[3] + '" target="_blank" rel="noopener">Read more: docs/' + esc(h[3]) + '</a></p><p class="small" style="font-size:12px;color:#9fb3c8">' + esc(NOTE) + '</p>';
     doc.body.appendChild(p);
     helpPanel = p; helpAnchor = anchor || null;
     if (anchor) anchor.setAttribute('aria-expanded', 'true');
     p.querySelector('.awhelpclose').onclick = closeHelp;
+    if (helpNow()) { const show = p.querySelector('.awnowshow'); if (show) show.onclick = () => { nowOn.setState('collapsed'); closeHelp(); }; }
     doc.addEventListener('keydown', onHelpKey, true); doc.addEventListener('mousedown', onHelpOutside, true);
     try { p.focus(); } catch (_) { /* no focus */ }
     return p;
@@ -401,7 +522,8 @@
   const tag = typeof document !== 'undefined' && document.currentScript;
   if (tag && tag.dataset && tag.dataset.subtitle) mount(tag.dataset.subtitle, tag.dataset.hide || '');
   const api = {VERSION_TEXT, LOGO, NOTE, markup, mount, help, nav, burger, HELP, KEYS, PAGES, NARROW, BURGER_CSS,
-    NOW_URL, NOW_FORMAT, NOW_MS, NOW_HIDDEN_MS, NOW_SHOWN, NOW_CSS, DOT_PAGES, now, nowLines, nowDots, nowPanel, paintDots, nowSpan, nowStamp, withServed};
+    NOW_URL, NOW_FORMAT, NOW_MS, NOW_HIDDEN_MS, NOW_SHOWN, NOW_CSS, DOT_PAGES, NOW_STATE_KEY, NOW_STATES, NOW_START, now, nowLines, nowDots,
+    nowPanel, nowSummary, nowLeftOut, paintDots, nowSpan, nowStamp, withServed};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AmiWindToolkitHeader = api;
 })(typeof window !== 'undefined' ? window : this);

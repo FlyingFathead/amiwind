@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1339,7 +1339,10 @@ reads the old table, so an older compiled file plays as before.
 it): the converted video of the same catalogue name (the file name less ".bik", `intro/videos.awl`) plays over the
 scene as `debug playvid` plays it, and the scene and its input come back when it ends or Esc skips it; a build without
 videos says so once and the script goes on. Scripts that run: 551 before, 553 after (AzuraEnd's ending video and
-MoonAndStar's cavern video).
+MoonAndStar's cavern video). Since v0.0.76 the video names itself on the console when it starts (`PlayBink: video
+mw_end starts (intro/video/14.awv; Esc skips).`, or `plays to its end` for one the script marks as not skippable) and
+when it ends (`PlayBink: video mw_end ended (complete); the game goes on.`, after the debug player's own end line), so a
+playtest waits for that one video.
 
 `HitOnMe WEAPON` (v0.0.62; OpenMW 0.51 miscextensions.cpp OpHitOnMe, Creature/Npc::onHit: the weapon of every
 successful blow becomes the victim's last hit object; HitOnMe reads 1 when it is that weapon and then clears it):

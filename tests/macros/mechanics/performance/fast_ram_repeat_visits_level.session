@@ -11,7 +11,7 @@
 #% place: map balmora exterior base cell "-3,-2" region "West Gash Region" global -20088 -14638 160 facing 337 tilt -3
 #% expect: in-play
 #% budget: 2700
-#% last-pass: unrecorded
+#% last-pass: v0.0.76-dev2 84e7854aea46e5b4e4503327c32033167a9fed00 2026-12-23 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854
 #% end
 # FAST-RAM-FALLS-ON-REPEATED-VISITS-75 in play: the retention run of 2026-12-21 that found it, as a library entry. The
 # places are the benchmark cameras sn1 (Seyda Neen 1) and bm1 (Balmora 1) of config/camera-marks.txt: global X Y in

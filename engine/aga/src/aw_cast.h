@@ -237,6 +237,41 @@ float AW_CastMagickaShort(void);
 /* The selected spell: an ASPT row (KIND 0) or a made spell (KIND 1), INDEX; -1 none. */
 int AW_CastSelected(int *kind);
 void AW_CastSelect(int kind,int index);
+/* SAVE-STATE-PARITY-73: the selected spell and the powers used, kept in the saved game as the engine's named facts
+ * (aw_state.h aw_state_fact_get / aw_state_fact_set: the world change list's facts, saved and loaded with it), as
+ * OpenMW 0.53 keeps them (components/esm3/spellstate.cpp save 96-109: SLCT the selected spell, USED and TIME each used
+ * power and the game time of its use; apps/openmw/mwmechanics/spells.cpp canUsePower 200-205 and usePower 207-217: a
+ * power is ready again 24 game hours after its last use). A spell or power by its record id (AW_LedgerNameHash), never
+ * by its row in the table, so a rebuilt table keeps them; a made spell by its place among the made spells (saved in
+ * that order, AWMD). An older save has none of these facts: no spell selected and no power used, as a new game.
+ * Before, both lived in aw_cast.c only: a load kept the session's selection (a row of another character's list) and
+ * every power was ready again; New Game reset neither. The rules, pure (aw_cast_rules.c, tests/test_cast_keep_native.py). */
+#define AW_CAST_KEEP_POWERS 8              /* used powers kept at once; the oldest use gives way to a ninth */
+#define AW_CAST_KEEP_FACTS (2+2*AW_CAST_KEEP_POWERS)
+#define AW_CAST_KEEP_MADE_MAX 65535        /* a made spell's place at most (a damaged fact beyond it reads as none) */
+enum {AW_CAST_KEEP_NONE=0,AW_CAST_KEEP_SPELL=1,AW_CAST_KEEP_MADE=2};
+typedef struct {
+    int kind;                              /* AW_CAST_KEEP_NONE, _SPELL (a spell or power of the table) or _MADE */
+    uint32_t id;                           /* _SPELL: its record id's name hash (never 0); _MADE: its place; else 0 */
+    uint32_t power[AW_CAST_KEEP_POWERS];   /* a used power's record id name hash; 0 an empty slot */
+    float hours[AW_CAST_KEEP_POWERS];      /* the game hours (days x 24 + hour) of that power's last use */
+} aw_cast_keep_t;
+/* The named fact I (0 .. AW_CAST_KEEP_FACTS-1): "amiwind:castsel" (the kind), "amiwind:castselid" (the id), then per
+ * slot S "amiwind:powerS" (the hash) and "amiwind:poweratS" (the hours' float bits); "" past them. */
+const char *AW_CastKeepFactName(int i);
+/* K into the facts' values V (0 for everything not kept: a fact of 0 is not made) */
+void AW_CastKeepPack(const aw_cast_keep_t *k,int32_t v[AW_CAST_KEEP_FACTS]);
+/* V into K: 1 something kept, 0 nothing (an older save), -1 damaged (a kind, an id, a time or a power twice that
+ * cannot be: K is then all none, as an older save) */
+int AW_CastKeepUnpack(const int32_t v[AW_CAST_KEEP_FACTS],aw_cast_keep_t *k);
+/* 1 when the power POWER (its record id hash; 0: no power, ready) may be used at the game hours NOW: never used, or
+ * its last use at least 24 game hours before NOW */
+int AW_CastKeepPowerReady(const aw_cast_keep_t *k,uint32_t power,float now);
+/* POWER used at NOW: its own slot, else an empty one, else the oldest use's */
+void AW_CastKeepPowerUse(aw_cast_keep_t *k,uint32_t power,float now);
+/* aw_save.c's load (aw_save_cast_loaded, set by aw_magic.c AW_MagicInit): the loaded game's selection and powers from
+ * its facts; a spell the player no longer knows is not selected */
+void AW_CastLoaded(void);
 /* ExplodeSpell (v0.0.63, MWSCRIPT-GAPS-63; OpenMW miscextensions.cpp OpExplodeSpell, spellcasting.cpp inflict,
  * worldimp.cpp explodeSpell): the object casts the ASPT spell SPELL on itself, always succeeding; an object is no
  * actor, so its Self and Touch effects land only through their area: on every actor within each effect's area (feet)

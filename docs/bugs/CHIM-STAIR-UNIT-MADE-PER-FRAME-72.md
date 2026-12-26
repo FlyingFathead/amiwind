@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
-| Last checked | 5 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71 (5 releases); the last look: first noticed, 5 December 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 15900) |
 | Where | the CHIM world stage's areas phase (tools/chim/build.py: each frame makes its own stair collision units inside its own worker) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 5 December 2026, in v0.0.71 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.71 (last seen) |
+| Persists in | fixed in v0.0.72-dev5 |
 | Severity | medium: a build without the units cached repeats hours of worker time: in Solstheim eight glacier frames made the same two long units eight times each (about 515 worker-minutes), and the stage ends on the last of them |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (092a8dd6, after v0.0.72-dev4) | 2026-12-05 | gate 15900 | Each distinct stair collision unit is made once, on its own worker, longest first; the frames that use it read it from the unit cache afterwards (the same units and world files) |
 | shipped | a numbered build | v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 | the fix commit 092a8dd6 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed | The delivered v0.0.72-dev5 build holds the fix; it stays open until a build's stage record shows each stair collision unit made once. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 092a8dd69a: tests/test_chim_long_units.py (11 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.71
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (092a8dd6, after v0.0.72-dev4); gate 15900: Each distinct stair collision unit is made once, on its own worker, longest first; the frames that use it read it from the unit cache afterwards (the same units and world files)
 - 2026-12-05: shipped: a numbered build, v0.0.72-dev5 (ea483f8, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the fix commit 092a8dd6 is an ancestor of the delivered v0.0.72-dev5 build head ea483f8a5 (git merge-base --is-ancestor, checked 2026-12-05); the build passed and only its performance guard failed: The delivered v0.0.72-dev5 build holds the fix; it stays open until a build's stage record shows each stair collision unit made once.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 092a8dd69a: tests/test_chim_long_units.py (11 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

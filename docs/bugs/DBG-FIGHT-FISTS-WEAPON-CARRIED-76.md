@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev3 |
 | Last checked | 24 December 2026 10:51 UTC, in v0.0.76-dev3, a report |
-| Status reason | Fixed in source in v0.0.76 (v0.0.76-npcloot 39d9ebd3e0, base e6c7e1d3e5), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 24 December 2026 at 10:44 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | the debug fight command and the main quest run macro, on the road from Seyda Neen to Balmora; reproduced by the automated run of the macro quests/main/chain_to_puzzle_box (tests/macros/quests/main/chain_to_puzzle_box.awdbg, the step at line 262; page docs/macros/quest-main.md); macro quests/main/seg_road_point (tests/macros/quests/main/seg_road_point.awdbg, the step at line 1; page docs/macros/quest-main.md) |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76 (v0.0.76-npcloot 39d9ebd3e0, base e6c7e1d3e5) | 2026-12-24 | tests/test_fight.py (Rules: tests/aga_fight_test.c arm_weapon; NoSwingsAimAndStance.test_with_nothing_in_hand_the_best_carried_weapon_is_equipped_and_readied), both failing on the commit before it (370a4f007b); the fight, combat, stance and debug modules; the engine precheck | The automated fights (dbg npcattack, dbg fightallhostiles) with nothing in the right hand now ready the best melee weapon the player carries, as a player does. The carried weapons are rated by the original rule for an actor's weapon choice (mean damage, condition, hit chance with the skill, Strength and speed). The choice and its reason are printed in a weapon line, and the weapon is equipped through the inventory's own equip and readied with the hands key. With no weapon that rates above nothing, the fight uses the fists and says so. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commits 39d9ebd3e, e6c7e1d3e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a gated commit, v0.0.76 (v0.0.76-npcloot 39d9ebd3e0, base e6c7e1d3e5); tests/test_fight.py (Rules: tests/aga_fight_test.c arm_weapon; NoSwingsAimAndStance.test_with_nothing_in_hand_the_best_carried_weapon_is_equipped_and_readied), both failing on the commit before it (370a4f007b); the fight, combat, stance and debug modules; the engine precheck: The automated fights (dbg npcattack, dbg fightallhostiles) with nothing in the right hand now ready the best melee weapon the player carries, as a player does.
 - 2026-12-24 12:51 +0200: seen again in v0.0.76-dev3: Seen again in a second main quest run on the same road: the automated fight again used bare hands and the character died.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commits 39d9ebd3e, e6c7e1d3e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -160,6 +162,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75](GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75.md): The automated flight to the Ministry of Truth's top entrance finds no open route from the Temple canton after the Levitation potion is drunk
 - [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GOTO-POINT-COUNTED-WHILE-BLOCKED-75](GOTO-POINT-COUNTED-WHILE-BLOCKED-75.md): The automated walk can count a route point as reached after a one-second stall within its reach, even when the player is blocked below it in the water
+- [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill

@@ -10,7 +10,7 @@
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
-#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local 3349.4 6283.8 1097.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.6 -1501.1 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
 #% expect: loaded; map seyda; health > 0
 #% budget: 1200
 #% last-pass: unrecorded

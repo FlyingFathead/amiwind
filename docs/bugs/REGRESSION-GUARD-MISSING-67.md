@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (9 releases); the last look: first noticed, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (9 releases); the last look: first noticed, 18 November 2026. Its last fix step: shipped, v0.0.67 (74c7acebc9), 20 November 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | development builds: on the v0.0.67-dev2 image the held light out of the hand in first person, the dock guard caught in a pier post, the inventory's equip hint and the cliff racer's model, each fixed and seen working before; the gate checks code and numbers, nothing checked what the player had seen |
@@ -31,11 +31,20 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.67 (1e5f57069b) | 2026-11-18 | commit 1e5f57069b of 2026-11-18, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.67 | the commit that carries the fix of this entry (named by the stale review as its evidence) |
+| shipped | the v0.0.67 release | v0.0.67 (74c7acebc9) | 2026-11-20 | the pushed v0.0.67 release is the tree of 74c7acebc9, which holds the fix commit 1e5f57069b (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
+- 2026-11-18: fixed in source: a commit, v0.0.67 (1e5f57069b); commit 1e5f57069b of 2026-11-18, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.67: the commit that carries the fix of this entry (named by the stale review as its evidence)
 - 2026-11-18 15:01 +0200: v0.0.67-dev2: The first reading of the held-light stills said that no left hand was drawn in first person; the maintainer corrected it: the hand is drawn and sat below the screen's edge in those frames (looking 40 degrees down).
 - 2026-11-18 16:31 +0200: v0.0.67-dev2: Seen in the look book itself: held-light stills named first person were third-person views (the idle vanity camera turns the view into an orbit after its delay in a scripted session), and nothing checked the camera mode.
+- 2026-11-20: shipped: the v0.0.67 release, v0.0.67 (74c7acebc9); the pushed v0.0.67 release is the tree of 74c7acebc9, which holds the fix commit 1e5f57069b (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

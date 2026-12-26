@@ -542,7 +542,8 @@ def stage(id1, data_files, world, out=None, layers=(), places=None):
     plants = picked_plants(data_files)
     listed = placed_list_outdoors(id1)
     if layers:
-        from chim.frame_map import load
+        # the stores the image step installed a moment before are not read again (tools/chim/world_hold.py)
+        from chim.world_hold import load
         layers = [load(path) for path in layers]
     rows = area_rows(id1, world, lights, scripted, layers, places, listed, plants)
     sizes = sorted(16 + ROW.size * len(v) for v in rows.values())

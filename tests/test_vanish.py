@@ -47,6 +47,12 @@ class Rules(unittest.TestCase):
         native.NativeSourceTests().compile_run('aga_vanish_test.c', [SRC / 'aw_vanish.c', SRC / 'aw_vanish_rules.c'],
                                                cflags=UBSAN)
 
+    def test_vanish_photo_one_switch_and_no_idle_orbit(self):
+        # DBG-VANISH-PHOTO-MODE-72: dbg vanish photo with the real photo mode and the view's idle rule
+        native.NativeSourceTests().compile_run('aga_vanish_photo_test.c',
+                                               [SRC / 'aw_vanish.c', SRC / 'aw_vanish_rules.c', SRC / 'aw_photo.c',
+                                                SRC / 'aw_view_rules.c'], cflags=UBSAN)
+
 
 class OwnState(unittest.TestCase):
     def test_never_writes_the_players_flags_or_movetype(self):
@@ -205,6 +211,22 @@ class Readers(unittest.TestCase):
         console = code('aw_console.c')
         self.assertIn('if(!strcmp(r->command,"aw_godmode") && !strcmp(r->words,"vanish")){', console)
         self.assertIn('strcpy(out+used," vanish");used+=7;', console)
+        # dbg vanish photo (DBG-VANISH-PHOTO-MODE-72): its own row, the same god command's word with photo after it
+        self.assertIn('if(!strcmp(r->command,"aw_godmode") && !strcmp(r->words,"vanish photo")){', console)
+        self.assertIn('strcpy(out+used," vanish photo");used+=13;', console)
+
+    def test_vanish_photo_switches_each_part_by_its_own_code(self):
+        # DBG-VANISH-PHOTO-MODE-72: on is vanish's own on, then photo mode's own on; off is photo mode's own off first,
+        # then vanish's own off; no setting or command of its own; the view asks the hold for the automatic orbit only
+        glue = uncommented(code('aw_vanish.c'))
+        part = function(glue, 'static void vanish_photo(edict_t *p,int word) {')
+        self.assertLess(part.index('if(!vanish_on)enter();'), part.index('if(!AW_PhotoModeActive())AW_PhotoModeSet(1);'))
+        self.assertLess(part.index('if(photo)AW_PhotoModeSet(0);'), part.index('if(vanish_on && !off(p))return;'))
+        self.assertIn('vanish_on=photo_held=0;', function(glue, 'static void leave(edict_t *p) {'))
+        self.assertIn('int AW_VanishPhotoHeld(void) __attribute__((weak));', code('aw_vanish.h'))
+        rules = code('aw_view_rules.c')
+        self.assertIn('int AW_ViewVanityEnabled(int automatic,int forced,int held) {return forced || (automatic && !held);}',
+                      rules)
 
 
 class ModelCopies(unittest.TestCase):
@@ -258,7 +280,8 @@ class Listed(unittest.TestCase):
         self.assertIn('aw_aimat.c aw_vanish_rules.c aw_vanish.c', makefile)
         files = (ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8')
         for name in ('engine/aga/src/aw_vanish.c', 'engine/aga/src/aw_vanish.h', 'engine/aga/src/aw_vanish_rules.c',
-                     'tests/aga_vanish_test.c', 'tests/test_vanish.py'):
+                     'tests/aga_vanish_test.c', 'tests/aga_vanish_photo_test.c', 'tests/test_vanish.py',
+                     'tests/macros/mechanics/tooling/vanish_photo_held_view.awdbg'):
             self.assertIn('"%s"' % name, files)
 
     def test_debug_help_row_and_page(self):
@@ -274,6 +297,16 @@ class Listed(unittest.TestCase):
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
         self.assertIn('| `dbg vanish` |', page)
         self.assertIn('| `dbg god` |', page)
+        # dbg vanish photo (DBG-VANISH-PHOTO-MODE-72): a row and a page line of its own
+        row = [l for l in catalogue.splitlines() if '|vanish photo|aw_godmode|' in l]
+        self.assertEqual(len(row), 1)
+        self.assertLessEqual(len(row[0].encode('utf-8')), 382)
+        for words in ('[on/off, true/false or 1/0; no argument toggles]', 'no idle orbit camera', 'off ends both',
+                      'not saved'):
+            self.assertIn(words, row[0])
+        self.assertIn("OWN_ROUTES.add(('aw_godmode', 'vanish photo'))",
+                      (ROOT / 'tools' / 'console_commands_doc.py').read_text(encoding='utf-8'))
+        self.assertIn('| `dbg vanish photo` |', page)
 
 
 if __name__ == '__main__':

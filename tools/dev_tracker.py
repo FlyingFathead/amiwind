@@ -38,7 +38,11 @@ project's own work list); the server only reads it, again whenever it changes, a
               "commit": "0123abc",             its newest commit (a text)
               "commits": ["0123abc gate 7"],   its commits so far (texts, oldest first)
               "gate": 7,                       the gate of its newest commit (a whole number or a short text)
-              "shipped_in": ["v1.2.3-dev1"],   the builds that carried it (texts)
+              "shipped_in": ["v1.2.3-dev1"],   the builds that carried it (texts, oldest first)
+              "done_in": {"version": "v1.2.3-dev1",   where the work was made: the development version whose line
+                          "commit": "0123abc",        took it (needed), the commit and the gate that passed it, and
+                          "gate": 7,                  when (seconds since 1970), each optional; shown under a done
+                          "at": 1767000000},          item's status and on its page
               "trace": {"head": "0123abc"}}],  what a program of yours found about it (names to short values)
    "fixes": [{"entry": "BUG-ID-01",            optional: fixes on their way, each for one bug entry or work item
               "stage": "line",                 how far it got: sandbox (a worker has it in hand), line (merged into a
@@ -64,7 +68,18 @@ An item, a fix or a span that does not fit the format is left out and counted, w
 
 FIX INBOUND: a recorded fix that is in no release yet. Two sources, never typed on the page: the "fixes" of the
 work-item file (a worker's sandbox, a development line, a build, a snapshot), and the register's own closure steps (an
-open entry fixed in source, or shipped, in a version whose release the release notes do not name yet).
+open entry fixed in source, or shipped, in a version whose release the release notes do not name yet). A fix is inbound
+until it ships (FIX_INBOUND: a sandbox, the line, a build); once shipped in a development snapshot it is Fix shipped,
+never both: the page shows it as the arrow to its version under the status, and counts and lists it nowhere as inbound.
+That follows from the records alone: the register's shipped step turns an entry's status into Fix shipped and its fix
+into the shipped one (register_fix).
+
+WHERE IT WAS MADE AND WHERE IT SHIPPED (the two small lines under a Done, Fixed, Closed as fixed, Fixed in source or
+Fix shipped status): from the records alone, never typed on the page. A register entry: its newest "fixed in source"
+closure step (source_step: the version, commit and gate its where and how name) and the versions its shipped steps
+name (a fixed entry without one: its fixed_in, which the register says it shipped in); a finished entry carries them
+in "finish", a waiting fix in "made". A work item: its done_in and its shipped_in. A fact that is not recorded is said
+so on the page ("version not recorded", "not shipped yet"), never guessed.
 
 THE ENTRY PANEL (the eye button of a row): one entry as a document, /tracker/entry/bug/ID.json and
 /tracker/entry/todo/ID.json. A register entry: its facts, timeline, persisting block and related entries made by the
@@ -179,11 +194,13 @@ TEXT_MAX = 2000
 TODO_MAX_BYTES = 64 << 20
 TODO_MAX_ITEMS = 20000
 ERRORS_SHOWN = 20
-# a fix inbound (on its way, in no release yet), by how far it got (the order is the rank: the furthest one is shown):
-# its key, its badge, and the words of its place
+# a fix of an entry (in no release yet), by how far it got (the order is the rank: the furthest one is shown): its key,
+# its label, and the words of its place; a fix is inbound until it ships (FIX_INBOUND), once shipped it is Fix shipped,
+# never both (the page's FIX_STAGES and FIX_INBOUND are the same, a test holds them so)
 FIX_STAGES = (('sandbox', 'Fix inbound', "in a worker's sandbox"), ('line', 'Fix inbound', 'in the development line'),
               ('build', 'Fix inbound', 'in a build of the development line'),
-              ('shipped', 'Fix inbound', 'shipped in a development snapshot, not in a release yet'))
+              ('shipped', 'Fix shipped', 'shipped in a development snapshot, not in a release yet'))
+FIX_INBOUND = ('sandbox', 'line', 'build')
 FIX_RANK = {k: i for i, (k, _, _) in enumerate(FIX_STAGES)}
 FIXES_MAX = 20000
 VERSION_RE = re.compile(r'^v\d+\.\d+\.\d+(?:-[a-z]+\d*)?$')
@@ -311,9 +328,10 @@ def released(version, rel):
 
 
 def register_fix(b, rel, status):
-    """The fix inbound of the register's own closure steps: an open entry FIXED IN SOURCE (stage line) or SHIPPED (stage
-    shipped) in a version that is in no release yet, from its newest such step's where and when; None for anything
-    else (a fixed or closed entry, a step without a version, a version already released)."""
+    """The fix of the register's own closure steps: an open entry FIXED IN SOURCE (stage line, a fix inbound) or SHIPPED
+    (stage shipped: Fix shipped, no longer inbound) in a version that is in no release yet, from its newest such step's
+    where and when; None for anything else (a fixed or closed entry, a step without a version, a version already
+    released)."""
     stage, name = {'fixed-in-source': ('line', 'fixed in source'), 'fix-shipped': ('shipped', 'shipped')}.get(status, (None, None))
     steps = br.steps_of(b, name) if stage else []
     if not steps:
@@ -343,31 +361,75 @@ def open_days(b, first, today):
     return max(0, ((until or today) - first).days), until.isoformat() if until else None
 
 
+STEP_SHA = re.compile(r'\(([0-9a-f]{7,40})\b')
+
+
+def _utc16(text):
+    """TEXT (a register time or date) as UTC 'YYYY-MM-DD HH:MM' or a date alone, or None."""
+    at = br._utc(str(text or '')) if text else ''
+    return at[:16] if re.match(r'^\d{4}-\d{2}-\d{2}', at) else None
+
+
+def source_step(b):
+    """Where the entry's fix was made: its newest "fixed in source" closure step as {'version' (the version its where
+    starts with), 'commit' (the first commit in brackets after it), 'gate' (a "gate N" in its where or how), 'at' (its
+    when, UTC)}, a fact the step does not record None; None when the entry has no such step."""
+    steps = br.steps_of(b, 'fixed in source')
+    if not steps:
+        return None
+    s = steps[-1]
+    where = str(s.get('where') or '')
+    v = br._where_version(where)
+    m, g = STEP_SHA.search(where), GATE_IN.search(where + ' ' + str(s.get('how') or ''))
+    return {'version': v if v and VERSION_RE.match(v) else None, 'commit': m.group(1)[:10] if m else None,
+            'gate': int(g.group(1)) if g else None, 'at': _utc16(s.get('when'))}
+
+
+def shipped_of(b):
+    """Every version the entry's shipped steps name, oldest first; a fixed entry without one: its fixed_in (the register
+    keeps an entry fixed only with a correction shipped in fixed_in)."""
+    builds = []
+    for s in br.steps_of(b, 'shipped'):
+        v = br._where_version(s.get('where'))
+        if v and v not in builds:
+            builds.append(v)
+    if not builds and b.get('state') == 'fixed' and _known(b.get('fixed_in')) and isinstance(b['fixed_in'], str):
+        builds.append(b['fixed_in'])
+    return builds
+
+
+def made_of(b, status):
+    """For the lines under a waiting fix's status (fixed in source, fix shipped): {'source': source_step, 'builds':
+    shipped_of}; None for any other status (a finished entry has them in finish_of)."""
+    if status not in ('fixed-in-source', 'fix-shipped'):
+        return None
+    return {'source': source_step(b), 'builds': shipped_of(b)}
+
+
 def finish_of(b):
-    """How a fixed or closed entry was finished, from its own records, for the small line under its status: {'kind' (its
-    Closed record's explanation: fixed, not-a-bug, duplicate, superseded, outdated, not-recorded), 'version' (a fixed
-    one: fixed_in, else the closing's version), 'of' (a duplicate's original, or what superseded it), 'at' (the closing's
-    UTC time), 'commit', 'gate', 'play' (the version of its newest check in play), 'builds' (every version a shipped
-    step names, oldest first)}; None while it is not finished."""
+    """How a fixed or closed entry was finished, from its own records, for the small lines under its status: {'kind'
+    (its Closed record's explanation: fixed, not-a-bug, duplicate, superseded, outdated, not-recorded), 'version' (a
+    fixed one: fixed_in, else the closing's version), 'of' (a duplicate's original, or what superseded it), 'at' (the
+    closing's UTC time), 'commit', 'gate', 'play' (the version of its newest check in play), 'builds' (shipped_of:
+    every version a shipped step names, oldest first), 'source' (source_step: where the fix was made)}; None while it
+    is not finished."""
     if b.get('state') not in ('fixed', 'closed'):
         return None
     c = br._closed(b)
     why = c.get('why') if isinstance(c.get('why'), dict) else {}
     kind = why.get('kind') if isinstance(why.get('kind'), str) else 'fixed' if b.get('state') == 'fixed' else br.NOT_RECORDED
     fixed_in = b.get('fixed_in') if b.get('state') == 'fixed' and isinstance(b.get('fixed_in'), str) else None
-    play, builds = None, []
+    play = None
     for s in br.steps_of(b):
         v = br._where_version(s.get('where'))
         if br.CHECK_STAGES.get(s.get('stage')) == 'in play' and v:
             play = v
-        if s.get('stage') == 'shipped' and v and v not in builds:
-            builds.append(v)
     at = br._utc(str(c.get('at') or '')) if c.get('at') else ''
     return {'kind': kind, 'version': _known(fixed_in) or _known(c.get('version')),
             'of': why.get('of') if isinstance(why.get('of'), str) else None, 'at': at[:16] or None,
             'commit': c['commit'][:10] if isinstance(c.get('commit'), str) else None,
             'gate': c['gate'] if isinstance(c.get('gate'), int) and not isinstance(c.get('gate'), bool) else None,
-            'play': play, 'builds': builds}
+            'play': play, 'builds': shipped_of(b), 'source': source_step(b)}
 
 
 def bug_row(b, rel, features, families, pages, today):
@@ -397,7 +459,7 @@ def bug_row(b, rel, features, families, pages, today):
             # PERSISTING as the register's own pages say it (bug_register.is_persisting: open, reported PERSISTING_MIN
             # times or more), the newest closure step when it is newer than the status, and its fix inbound
             'persisting': br.is_persisting(b), 'step': newest_step(b, rel), 'register_fix': register_fix(b, rel, status),
-            'finish': finish_of(b)}
+            'finish': finish_of(b), 'made': made_of(b, status)}
 
 
 # ------------------------------------------------------------------------------- the entry panel's text as HTML
@@ -978,6 +1040,35 @@ def _text(v, most=TEXT_MAX):
     return isinstance(v, str) and len(v) <= most
 
 
+def _gate_ok(gate):
+    """A gate as the format takes it: a whole number, 0 or more, or a short text."""
+    return not isinstance(gate, bool) and (isinstance(gate, int) and gate >= 0 or _text(gate, 80))
+
+
+DONE_IN_KEYS = ('version', 'commit', 'gate', 'at')
+
+
+def done_in_of(i, v):
+    """The work item I's done_in V ({version, commit, gate, at}: where the work was made) as the rows carry it
+    ({'version', 'commit' (its first 10 digits), 'gate', 'at' (UTC 'YYYY-MM-DD HH:MM')}, a missing one None), None
+    without one, or raises ValueError with the reason it does not fit."""
+    if v is None:
+        return None
+    if not isinstance(v, dict) or not all(k in DONE_IN_KEYS for k in v):
+        raise ValueError('%s: done_in is {"version", "commit", "gate", "at"}' % i)
+    ver, c, g, at = v.get('version'), v.get('commit'), v.get('gate'), v.get('at')
+    if not isinstance(ver, str) or not VERSION_RE.match(ver):
+        raise ValueError('%s: done_in names the version it was made in, like v1.2.3-dev4' % i)
+    if c is not None and (not isinstance(c, str) or not HEAD_RE.match(c)):
+        raise ValueError('%s: done_in commit is a commit of 7 to 40 hex digits' % i)
+    if g is not None and not _gate_ok(g):
+        raise ValueError('%s: done_in gate is a whole number or a short text' % i)
+    if at is not None and (isinstance(at, bool) or not isinstance(at, (int, float)) or at < 0):
+        raise ValueError('%s: done_in at is seconds since 1970' % i)
+    return {'version': ver, 'commit': c[:10] if c else None, 'gate': g,
+            'at': datetime.datetime.fromtimestamp(at, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M') if at is not None else None}
+
+
 def todo_row(it):
     """The table row of one work item of the file, or raises ValueError with the reason it does not fit."""
     if not isinstance(it, dict):
@@ -1023,8 +1114,9 @@ def todo_row(it):
         if v is not None and (not isinstance(v, list) or len(v) > count or not all(_text(x, most) for x in v)):
             raise ValueError('%s: %s is a list of texts' % (i, key))
     gate = it.get('gate')
-    if gate is not None and (isinstance(gate, bool) or not (isinstance(gate, int) and gate >= 0 or _text(gate, 80))):
+    if gate is not None and not _gate_ok(gate):
         raise ValueError('%s: gate is a whole number or a short text' % i)
+    done_in = done_in_of(i, it.get('done_in'))
     trace = it.get('trace')
     if trace is not None and (not isinstance(trace, dict) or len(trace) > TRACE_MAX or not all(
             isinstance(k, str) and re.match(r'^[a-z][a-z0-9_]{0,59}$', k) and (v is None or isinstance(v, (bool, int, float))
@@ -1037,11 +1129,12 @@ def todo_row(it):
             'prio': PRIORITY_RANK.get(prio or 'P2'), 'prio_text': prio or 'P2', 'area': area, 'area_text': None,
             'owner': it.get('owner') or None, 'running': it.get('running'), 'last': None, 'updated': when,
             'updated_what': 'changed' if when else None, 'pointed': pointed, 'links': list(reg), 'file': f,
-            # a done item: the delivered builds that hold it (shipped_in, the first one first), its commit and gate, and
-            # when it was last changed (its done stamp at the latest), for the small line under its status
+            # a done item: the delivered builds that hold it (shipped_in, the first one first), its commit and gate, when
+            # it was last changed (its done stamp at the latest) and where it was made (done_in), for the small lines
+            # under its status
             'finish': {'kind': 'done', 'builds': list(it.get('shipped_in') or []), 'at': when,
                        'commit': it['commit'][:10] if isinstance(it.get('commit'), str) else None,
-                       'gate': gate} if it['state'] == 'done' else None}
+                       'gate': gate, 'source': done_in} if it['state'] == 'done' else None}
 
 
 def fix_row(f):
@@ -1154,10 +1247,18 @@ def spans_of(raw_spans):
 # the ones a reviewer may suggest a change to (their field name)
 TODO_FIELDS = (('public', 'Public line'), ('title', 'Title'), ('state', 'State'), ('priority', 'Priority'), ('owner', 'Owner'),
                ('branch', 'Branch'), ('commit', 'Commit'), ('gate', 'Gate'), ('commits', 'Commits'), ('register', 'Bugs named'),
-               ('shipped_in', 'Shipped in'), ('trace', 'Trace'), ('updated', 'Updated'), ('pointed_out', 'Pointed out'),
-               ('file', 'Work list'), ('area', 'Area'))
-TODO_LOCKED = ('branch', 'commit', 'gate', 'commits', 'register', 'shipped_in', 'trace', 'updated', 'pointed_out')
+               ('done_in', 'Done in'), ('shipped_in', 'Shipped in'), ('trace', 'Trace'), ('updated', 'Updated'),
+               ('pointed_out', 'Pointed out'), ('file', 'Work list'), ('area', 'Area'))
+TODO_LOCKED = ('branch', 'commit', 'gate', 'commits', 'register', 'done_in', 'shipped_in', 'trace', 'updated', 'pointed_out')
 TODO_EDITS = {'public': 'title', 'state': 'status', 'priority': 'priority'}
+
+
+def done_in_text(d):
+    """A done_in as its panel shows it: 'v1.2.3-dev4 (commit 0123abc, gate 7, 2026-12-15 21:29 UTC)'."""
+    more = ['commit ' + d['commit'] if d.get('commit') else '', 'gate %s' % d['gate'] if d.get('gate') is not None else '',
+            d['at'] + ' UTC' if d.get('at') else '']
+    more = [x for x in more if x]
+    return d['version'] + (' (%s)' % ', '.join(more) if more else '')
 
 
 def todo_entry(it, links, features=None):
@@ -1170,6 +1271,7 @@ def todo_entry(it, links, features=None):
              'commits': lambda v: '<ul>%s</ul>' % ''.join('<li>%s</li>' % md_inline(x, links) for x in v),
              'register': lambda v: ' '.join(links.anchor(x) or esc(x) for x in v) if links else esc(' '.join(v)),
              'shipped_in': lambda v: esc(', '.join(v)),
+             'done_in': lambda v: esc(done_in_text(done_in_of(row['id'], v))),
              'trace': lambda v: '<br>'.join('%s: %s' % (esc(k), esc('' if x is None else x)) for k, x in v.items()),
              'updated': lambda v: esc(full_stamp(v) if v else 'not recorded'),
              'pointed_out': lambda v: esc(v),

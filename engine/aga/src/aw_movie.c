@@ -27,7 +27,11 @@ static long card_first,card_end;
 static cvar_t intro_text_overlay={"aw_intro_text_overlay","1",true};
 static void playvid(void);
 static void startup_continue(void);
-void AW_MovieInit(void){Cvar_RegisterVariable(&intro_text_overlay);Cmd_AddCommand("playvid",playvid);Cmd_AddCommand("aw_startup_continue",startup_continue);}
+static void title_credits(void);
+void AW_MovieInit(void){
+    Cvar_RegisterVariable(&intro_text_overlay);Cmd_AddCommand("playvid",playvid);Cmd_AddCommand("aw_startup_continue",startup_continue);
+    Cmd_AddCommand("aw_title_credits",title_credits);   /* the title menu's Credits row (aw_menu.c) */
+}
 static FILE *video,*audio;
 static long frames,samples,audio_start,clock_start,shown,pcm_start,pcm_count;
 static int broken,branding,width,height,pixels;
@@ -41,6 +45,12 @@ static double started;
  * WindowManager::playVideo installs no key handler then): no key ends or cancels it, it plays to its end. Every start
  * clears it (start_movie), so the startup logo and the debug video stay skippable. */
 static int script_no_skip;
+/* CUTSCENES-PLAY-73: the catalogue name of the video a script's PlayBink plays now (empty for the other videos), so
+ * its start and its end are each one console line that names it ("PlayBink: video mw_end starts", "... ended"): a
+ * playtest waits for that one video, not for any debug video. Every start clears it (start_movie). */
+static char script_name[32];
+/* The title menu's Credits (branding 3, TITLE-MENU-CREDITS-MISSING-76): where the keys go back to at its end. */
+static int credits_return_dest;
 /* The Fast RAM warning box before the startup logo (draw_ram_warning): up, shown once, its time to go on. */
 static int ram_warning,ram_warning_shown;
 static double ram_warning_until;
@@ -84,6 +94,16 @@ static void finish(const char *why){
         if(debug_music_paused)CDAudio_Pause();else CDAudio_Resume();
         V_UpdatePalette();
         Con_Printf("Debug video ended (%s); returned to the current scene.\n",why);
+        if(script_name[0])Con_Printf("PlayBink: video %s ended (%s); the game goes on.\n",script_name,why);
+        script_name[0]=0;
+        return;
+    }
+    if(branding==3){
+        /* the Credits: the title menu again, its music still on (title_credits) */
+        IN_AWClearButtons();Key_ClearStates();
+        key_dest=credits_return_dest;
+        V_UpdatePalette();
+        Con_Printf("Credits: video mw_credits ended (%s); back to the title menu.\n",why);
         return;
     }
     if(!branding)S_StopAllSounds(true);
@@ -162,7 +182,7 @@ static void draw_memory_notice(void){
 static int start_movie(char *path,int brand){
     byte h[32];long size,audio_size,expected;int i;
     close_movie();
-    script_no_skip=0;
+    script_no_skip=0;script_name[0]=0;
     branding=brand;size=COM_FOpenFile(path,&video);
     if(!video){
         /* A quick test build without videos says so instead (aw_excluded.c). */
@@ -197,7 +217,13 @@ static int start_movie(char *path,int brand){
 invalid:
     close_movie();Con_Printf("Video invalid or unavailable; skipping optional movie.\n");return 0;
 }
-int AW_MovieStart(void){return start_movie("intro/mw_intro.awv",0);}
+/* New Game's intro; its start line names the video as the script videos' and the Credits' do (CUTSCENES-PLAY-73), and
+ * "Intro movie: complete." or "skipped." ends it (finish above). */
+int AW_MovieStart(void){
+    if(!start_movie("intro/mw_intro.awv",0))return 0;
+    Con_Printf("Intro movie: video mw_intro starts (intro/mw_intro.awv; Esc skips).\n");
+    return 1;
+}
 void AW_MovieStartup(void){
     /* Extra Fast RAM: measured once, after config.cfg (chim_world.c); one console line. */
     if(aw_chim_memory)aw_chim_memory(0,NULL,NULL,0);
@@ -228,6 +254,8 @@ void AW_MovieCancel(void){
     if(debug)S_MovieAudioEnd();
     IN_AWClearButtons();Key_ClearStates();
     Con_Printf("Movie: closed for a complete restart.\n");
+    if(script_name[0])Con_Printf("PlayBink: video %s closed for a complete restart.\n",script_name);
+    script_name[0]=0;
 }
 /* dbg restartgame (aw_scene.c): the logo again, then the main menu, as at boot (no Fast RAM box a second time). */
 void AW_MovieRestartLogo(void){
@@ -307,10 +335,30 @@ static void playvid(void){
     if(!start_movie(path,2))return;
     IN_AWClearButtons();Key_ClearStates();key_dest=key_game;
 }
+/* The title menu's Credits row (TITLE-MENU-CREDITS-MISSING-76; aw_menu.c queues aw_title_credits): the original's
+ * Credits button plays mw_credits from the title menu, with no game behind it (OpenMW 0.51 mainmenu.cpp: playVideo
+ * "mw_credits.bik" with skipping allowed, the button shown only with no game). The title music goes on under it: the
+ * video has no sound of its own (docs/MEDIA_MISSING_REFERENCES.md), and OpenMW pauses the other sounds only for a video
+ * with an audio stream. Esc ends it (OpenMW: Escape); at its end, or when it is absent, the title menu is there. */
+static void title_credits(void){
+    char name[]="mw_credits",path[64];
+    if(buffers || ram_warning)return;
+    path[0]=0;
+    if(!catalogue_path(name,path,sizeof(path))){
+        if(!AW_ContentExcludedSay("video",1))Con_Printf("Credits: video mw_credits is absent; the title menu stays.\n");
+        return;
+    }
+    credits_return_dest=key_dest;
+    if(!start_movie(path,3))return;
+    IN_AWClearButtons();Key_ClearStates();
+    Con_Printf("Credits: video mw_credits starts (%s; Esc skips).\n",path);
+}
 /* PlayBink FILE (MWSCRIPT-UNPLACED-ATTACH-62; OpenMW 0.51 miscextensions.cpp OpPlayBink): the video of that catalogue
  * name (the file name less its extension, "mw_end.bik" -> mw_end) plays over the scene as the debug video does, and
  * the scene goes on after it; absent (a build without videos, a name the catalogue lacks): said once, 0. SKIP is the
- * script's second argument: 0 = it plays to its end, no key skips it (MWSCRIPT-PLAYBINK-SKIP-FLAG-68). */
+ * script's second argument: 0 = it plays to its end, no key skips it (MWSCRIPT-PLAYBINK-SKIP-FLAG-68). Its start and
+ * its end are each one line that names the video (CUTSCENES-PLAY-73: "PlayBink: video NAME starts (PATH; Esc
+ * skips)" here, "PlayBink: video NAME ended (WHY); the game goes on." after the debug video's own end line). */
 int AW_MovieScript(const char *file,int skip){
     char name[32],path[64];int i;
     if(!file)return 0;
@@ -323,7 +371,9 @@ int AW_MovieScript(const char *file,int skip){
     debug_return_dest=key_dest;
     if(!start_movie(path,2))return 0;
     script_no_skip=!skip;
+    strcpy(script_name,name);
     IN_AWClearButtons();Key_ClearStates();key_dest=key_game;
+    Con_Printf("PlayBink: video %s starts (%s; %s).\n",name,path,skip?"Esc skips":"plays to its end");
     return 1;
 }
 void AW_MovieUpdate(void){
@@ -339,6 +389,7 @@ void AW_MovieUpdate(void){
         debug_pending=0;Con_Printf(script_no_skip?"Video: %ld frames; plays to its end.\n":"Video: %ld frames; Esc skips.\n",frames);return;
     }
     if(holding)return;
+    if(branding==3)AW_MusicLoadPump();   /* the title music's reads go on (the frame's own CDAudio_Update waits) */
     if(broken){finish("read error");return;}
     position=soundtime-clock_start;if(position<0)position=0;
     if(position>=samples){if(held_screen())hold("complete");else finish("complete");return;}
@@ -354,7 +405,7 @@ void AW_MovieUpdate(void){
 void AW_MoviePaint(portable_samplepair_t *dst,int count,int first_sample){
     long position=first_sample-clock_start,take;int i,gain=(int)(volume.value*256);
     if(!buffers || broken || debug_pending)return;
-    if(branding==1){AW_MusicPaint(dst,count);return;}
+    if(branding==1 || branding==3){AW_MusicPaint(dst,count);return;}   /* the logo, the Credits: the music */
     while(count>0 && position<samples){
         if(position<0){dst++;position++;count--;continue;}
         if(position<pcm_start || position>=pcm_start+pcm_count){
@@ -389,7 +440,9 @@ int AW_MovieKey(int key,int down){
     if(script_no_skip)return 1;   /* a script's PlayBink with 0: no key ends it (MWSCRIPT-PLAYBINK-SKIP-FLAG-68) */
     if(debug_pending && down && key==K_ESCAPE){
         close_movie();IN_AWClearButtons();Key_ClearStates();key_dest=debug_return_dest;V_UpdatePalette();
-        Con_Printf("Debug video cancelled before playback.\n");return 1;
+        Con_Printf("Debug video cancelled before playback.\n");
+        if(script_name[0])Con_Printf("PlayBink: video %s ended (cancelled before playback); the game goes on.\n",script_name);
+        script_name[0]=0;return 1;
     }
     /* M on the startup logo: no extra memory for this start (the notice's key). */
     if(down && branding==1 && (key=='m' || key=='M') && aw_chim_memory && aw_chim_memory(2,NULL,NULL,0))return 1;

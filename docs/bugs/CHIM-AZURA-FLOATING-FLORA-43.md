@@ -20,7 +20,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026 17:25 UTC, in v0.0.43-dev2, a report |
-| Status reason | Not seen or checked since v0.0.43-dev2 (33 releases); the last look: a sighting, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (33 releases); the last look: a sighting, 18 October 2026. Its last fix step: shipped, v0.0.43 (179365daf6), 19 October 2026. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
 | Closed | Not closed |
 | Where | Azura's Coast, cell 16,7 (global 133593 61273 267, local -393 -41 66, looking up) |
@@ -45,6 +45,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.43 (ee947cba46) | 2026-10-18 | commit ee947cba46 of 2026-10-18, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.43 release | v0.0.43 (179365daf6) | 2026-10-19 | the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commits 7233b622ae, 9be871f056, e51cca437a, 42d210266e, 0e91554577, ab3723c28f, 2e245c99d5, 5a9bb926df, 98bb242122, e01dcbe7a8, ee947cba46 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -62,6 +69,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-18: reported in v0.0.43-dev2
+- 2026-10-18: fixed in source: a commit, v0.0.43 (ee947cba46); commit ee947cba46 of 2026-10-18, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43: the commit that carries the fix of this entry (its message names the entry)
 - 2026-10-18 18:10 +0300: seen again in v0.0.43-dev2: maintainer: second spot, cell 16,9 (global 136878 75700 373, frame map vf2303): leaf cards and twig lines in a tree-crown pattern, no trunk drawn
 - 2026-10-18 18:12 +0300: seen again in v0.0.43-dev2: maintainer pinned it: CHIM placement 379487, mesh f/flora_tree_ac_01@s1.85 (model 12410), source ref 137320, cell 16,9; a repeating pattern
 - 2026-10-18 18:14 +0300: seen again in v0.0.43-dev2: maintainer: third spot, cell 18,5, leaf cards under a giant mushroom (pick: f/flora_emp_parasol_02@s1.84, ref 133286); the leaves themselves are not pickable
@@ -70,6 +78,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-18 19:46 +0300: seen again in v0.0.43-dev2: maintainer: a broken rock on CHIM, Bitter Coast cell -4,-6: f/terrain_rocks_ai_02@s1 (model 1750, ref 476548), a rock that takes the flora reducer profile
 - 2026-10-18 20:25 +0300: seen again in v0.0.43-dev2: correction: terrain_rocks_ai_02 (Bitter Coast -4,-6) is not on the flora path and not reduced (393 of 396 faces); its open edges match the one-sided NIF: OpenMW A/B needed
 - 2026-10-19: CHIM-BITTERCOAST-HEAP-SHAPEGUARD-43: two Bitter Coast frames over the heap zone: CHIM-BITTERCOAST-HEAP-SHAPEGUARD-43: the v0.0.43-dev4 build stopped at the CHIM heap gate: frames x-07/y-04 and x-08/y-04 were 113 and 110 KiB (1.9 %) over ...
+- 2026-10-19: shipped: the v0.0.43 release, v0.0.43 (179365daf6); the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commits 7233b622ae, 9be871f056, e51cca437a, 42d210266e, 0e91554577, ab3723c28f, 2e245c99d5, 5a9bb926df, 98bb242122, e01dcbe7a8, ee947cba46 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -387,6 +387,9 @@ void AW_SaveSpawn(void)
         AW_JHistMove(&aw_jhist,&pending_jhist);
         if(!aw_jhist.count)AW_JHistTakeOver(&aw_jhist,&aw_state);
         if(aw_save_markers_loaded)aw_save_markers_loaded();   /* the map markers as saved (MAP-MULTI-MARKERS-66) */
+        /* SAVE-STATE-PARITY-73: the selected spell, the used powers and the breath left, from the list's facts */
+        if(aw_save_cast_loaded)aw_save_cast_loaded();
+        if(aw_save_breath_loaded)aw_save_breath_loaded();
         if(pending_other || remapped){
             /* the actor records and dead counts name another build's actor table rows: read by record id where the
              * save has its ids (the remap closed now, what could not be matched counted), else they go, counted */

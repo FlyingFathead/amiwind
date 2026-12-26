@@ -8,7 +8,8 @@
 #% level: A
 #% shortcuts: character-preset, teleport, god, kill
 #% start: map seyda
-#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64 ref 204678 object "nels llendo"
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4461.6 687.8 134.0 global 6582.4 -68928.8 536.1 ref 204678 object "nels llendo"
 #% expect: loaded; map seyda; dead "nels llendo"; item gold_001 >= 100; item bonemold_cuirass >= 1; health > 0
 #% budget: 1200
 #% last-pass: unrecorded

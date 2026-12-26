@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The Moon-and-Star used with the use key above Azura's hand in the Cavern of the Incarnate: its script's video mw_cavern starts and ends, then the ring is carried and A2_6_Incarnate is 50
+#% title: Moon-and-Star video
+#% feature: quest-main
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: map rib0aae94793
+#% place: map rib0aae94793 interior base cell "Cavern of the Incarnate" local 1.1 100.6 -23.9 ref 251179 object moon_and_star
+#% expect: map rib0aae94793; journal A2_6_Incarnate = 50; item moon_and_star = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# CUTSCENES-PLAY-73: the video 12 of the catalogue (mw_cavern), started as the original starts it: the script
+# MoonAndStar (Morrowind.esm) on the ring (CLOT moon_and_star, reference 251179, above Azura's hand at the Cavern's north
+# end) answers its use with PlayBink "mw_cavern.bik" 1, and once the menus are closed takes the ring (Activate) and
+# sets A2_6_Incarnate 50. The script asks no journal stage first, so the run starts in the Cavern (start: map) instead
+# of from the main quest's save; the main quest's own run of this spot is quests/main/seg_moon_and_star (rung 39,
+# quests/main/from_cavern_orders_to_moon_and_star), unchanged. The ring is walked to over the room's path grid and used
+# with the use key (dbg interact ... walk path: waypoint). The video's lines (aw_movie.c AW_MovieScript and finish):
+# "PlayBink: video mw_cavern starts (intro/video/12.awv; Esc skips)." and, after the debug player's own end line,
+# "PlayBink: video mw_cavern ended (complete); the game goes on." The game holds while it plays (42 s), so the start
+# line is read by the step after the walk's command, the end line right after it, and the walk's done line after both
+# (a wait that is true at once keeps the lines of the step before it in view).
+on death call quests/main/stop_on_event death
+echo video: the Moon-and-Star used above Azura's hand, the video mw_cavern
+waitfor loaded timeout 300
+assert map rib0aae94793
+assert item moon_and_star = 0
+dbg screenshot video-cavern-before
+dbg interact ref 251179 walk path
+waitfor line "PlayBink: video mw_cavern starts (" timeout 300
+waitfor line "PlayBink: video mw_cavern ended (complete); the game goes on." timeout 300
+waitfor line "interact: done" timeout 300
+waitfor item moon_and_star = 1 timeout 600
+dbg screenshot video-cavern-ring-taken
+waitfor journal A2_6_Incarnate = 50 timeout 10
+dbg screenshot video-cavern-journal-50
+assert health > 0

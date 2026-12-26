@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## Reported 7 times before the fix
 
 - Reported with v0.0.33 at 2026-10-09 (time not recorded): first: the register outgrew the 256 KiB release text limit (gate preflight)
 - Reported with v0.0.36-dev5 at 2026-10-11 14:55 +0300: bugs.json 789,008 of 1 MiB passed the 75 % warning again; follow-up TRACKER-REGISTER-SIZE-36 (second archive)
@@ -18,18 +18,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 October 2026, in v0.0.33-dev |
-| Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded). |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:22 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36) |
 | Where | release preflight (tools/release.py), docs/bugs/bugs.json and docs/BUGS.md |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 8 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.33-dev (last seen) |
+| Persists in | fixed in v0.0.57 |
 | Severity | medium: Blocks the release preflight once the register passes 256 KiB; no effect on the game. |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -44,7 +44,10 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (fbe951e647) | 2026-10-20 | commit fbe951e647 of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (named in its own status line) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit fbe951e647 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
 | confirmed by a test | the stale review | v0.0.76-dev4 line (ea09ba170) | 2026-12-24 | with src, tools and tests on the import path: python3 -B -m unittest tests.test_bug_tracker.BugTrackerTest.test_tracker_files_fit_the_release_size_limits tests.test_bug_tracker.BugTrackerTest.test_rotation_into_several_archives_keeps_every_bug_once, and the file sizes against text_limit() of `tools/release.py`. | Both ok. `bugs.json` 5,505,687 of 16,777,216 bytes (32.8 percent), `BUGS.md` 4,171,836 of 16,777,216 (24.9 percent), `CHIM_TRACKER.md` 250,624 of 1,048,576 (23.9 percent), the largest archive 365,123 of 1,048,576 (34.8 percent). |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix fbe951e647: tests/test_bug_tracker.py BugTrackerTest.test_tracker_files_fit_the_release_size_limits, BugTrackerTest.test_rotation_into_several_archives_keeps_every_bug_once (54 tests OK) | A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -59,6 +62,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-18 15:28 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | Journal reached 196,648 B, 40 B past its warning. |
 | 2026-10-20 09:12 +0300 | v0.0.46-dev | seen again | - | - | - | - | - | The 2026-10-20 audit took the one archive to 232,832 B, 89 % of 256 KiB. |
 | 2026-10-25 07:19 +0200 | v0.0.51-dev2 | seen again | - | - | - | - | - | gate 3893: CHIM_TRACKER.md 196,861 of 262,144 bytes (over the 75 % warning); a status moved to its page, 195,727 now, 881 bytes under |
+| 2026-12-25T21:22Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -71,9 +75,12 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-18: TRACKER-REGISTER-SIZE-33: journal rotation: The current journal was 196,648 bytes, 40 bytes past its 196,608-byte warning (75 % of the release text limit), so the tracker test failed.
 - 2026-10-18 15:28 +0300: seen again in v0.0.43-dev2: Journal reached 196,648 B, 40 B past its warning.
 - 2026-10-20: TRACKER-REGISTER-SIZE-33 and TRACKER-REGISTER-SIZE-36: the archive split by version range: TRACKER-REGISTER-SIZE-33 (PERSISTING, reported a fifth time): the register audit of 20 October 2026 took the single bug archive to 232,832 bytes, 89 ...
+- 2026-10-20: fixed in source: a commit, v0.0.57 (fbe951e647); commit fbe951e647 of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (named in its own status line)
 - 2026-10-20 09:12 +0300: seen again in v0.0.46-dev: The 2026-10-20 audit took the one archive to 232,832 B, 89 % of 256 KiB.
 - 2026-10-25 07:19 +0200: seen again in v0.0.51-dev2: gate 3893: CHIM_TRACKER.md 196,861 of 262,144 bytes (over the 75 % warning); a status moved to its page, 195,727 now, 881 bytes under
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit fbe951e647 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
 - 2026-12-24: confirmed by a test: the stale review, v0.0.76-dev4 line (ea09ba170); with src, tools and tests on the import path: python3 -B -m unittest tests.test_bug_tracker.BugTrackerTest.test_tracker_files_fit_the_release_size_limits tests.test_bug_tracker.BugTrackerTest.test_rotation_into_several_archives_keeps_every_bug_once, and the file sizes against text_limit() of `tools/release.py`.: Both ok. `bugs.json` 5,505,687 of 16,777,216 bytes (32.8 percent), `BUGS.md` 4,171,836 of 16,777,216 (24.9 percent), `CHIM_TRACKER.md` 250,624 of 1,048,576 (23.9 percent), the largest archive 365,123 of 1,048,576 (34.8 percent).
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix fbe951e647: tests/test_bug_tracker.py BugTrackerTest.test_tracker_files_fit_the_release_size_limits, BugTrackerTest.test_rotation_into_several_archives_keeps_every_bug_once (54 tests OK): A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -82,7 +89,7 @@ _Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [Reported 7 times before the fix](#reported-7-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)
@@ -281,7 +288,9 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77](DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77.md): With other filters on, the Dev Tracker's status buttons count only the filtered rows and read 0, so the tracked entries look gone
 - [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
+- [DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77](DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77.md): The Dev Tracker's stalemate review is hidden when the page reads the live register, and its record of applied proposals stays empty
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -332,6 +341,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PERF-DB-CHIMPORT-NO-WALL-67](PERF-DB-CHIMPORT-NO-WALL-67.md): The performance database records the master builder's CHIM import runs without their times, so it cannot answer how long such a run takes
 - [PKG-STALE-RUNTIME-32](PKG-STALE-RUNTIME-32.md): The sealed v0.0.31 playtest contains a stale launcher preset folder
 - [PLAYTEST-KNOWN-ISSUES-STALE-54](PLAYTEST-KNOWN-ISSUES-STALE-54.md): The v0.0.54 playtest package's KNOWN-ISSUES list was made from the register of the build commit, older than the release's register
+- [PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77](PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77.md): The automated playthrough's progress is not shown in the tracker, and a batch run's results reach the tries ledger only when filed by hand
 - PREFLIGHT-DISK-FIGURE-53 (no report page): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
 - PREFLIGHT-PERSISTING-PARSE-53 (no report page): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
 - [PROGRESS-NEWEST-BUILD-TIE-WRONG-72](PROGRESS-NEWEST-BUILD-TIE-WRONG-72.md): The CHIM progress page names an older development build as the newest ingested one when several builds reuse the same world
@@ -354,6 +364,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73](REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73.md): Merging the bug register into a development line drops the look-book guards of two entries
 - [REGISTER-REGRESSION-HANDLER-52](REGISTER-REGRESSION-HANDLER-52.md): Requested: a bug that comes back after it was fixed or closed must be found and reopened as a regression, never registered again as new
 - [REGISTER-REPORT-PERSISTS-STALE-64](REGISTER-REPORT-PERSISTS-STALE-64.md): bug_register.py report records a new sighting but leaves the versions the bug persists in unchanged
+- [REGISTER-STALE-HIDES-FIX-STEP-77](REGISTER-STALE-HIDES-FIX-STEP-77.md): An open entry fixed in source or shipped in the newest version still shows as stale when its last check is older than three releases
 - [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
@@ -401,6 +412,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TOOLKIT-MONITOR-BLIND-PHASES-36](TOOLKIT-MONITOR-BLIND-PHASES-36.md): The Toolkit Monitor shows nothing during silent build phases: no activity, no phases, no time since the last log line
 - TOOLKIT-MONITOR-FOLLOW-NOT-DEFAULT-49 (no report page): The Toolkit Monitor did not follow the newest running build on a load or a reload: follow latest started off and the page link pinned the old run
 - TOOLKIT-MONITOR-NO-MEMORY-55 (no report page): Requested: the Toolkit build monitor shows the build's memory: RAM used and available, a memory curve beside the cores, the peak
+- [TOOLKIT-NOW-RUNNING-STALE-RUNS-77](TOOLKIT-NOW-RUNNING-STALE-RUNS-77.md): The Toolkit header's running panel lists builds from weeks ago that ended without a result as still starting
 - [TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73](TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73.md): In a source tree without git history the checks do not judge the Toolkit's own version: a Toolkit change that left its own version at the previous release's passes the test suite
 - [TOOLKIT-PAINT-SEA-CELLS-48](TOOLKIT-PAINT-SEA-CELLS-48.md): Paint and the rectangle select on the World map skip sea cells, so their properties cannot be copied
 - [TOOLKIT-PROGRESS-FILE-REFETCHED-64](TOOLKIT-PROGRESS-FILE-REFETCHED-64.md): The World Map fetches and parses the whole 109 MB tracker file every 10 seconds

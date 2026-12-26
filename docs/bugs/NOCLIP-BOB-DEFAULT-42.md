@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
 | Last checked | 17 October 2026 09:15 UTC, in v0.0.42-dev1, a report |
-| Status reason | Not seen or checked since v0.0.42-dev1 (34 releases); the last look: a sighting, 17 October 2026. |
+| Status reason | Not seen or checked since v0.0.42-dev1 (34 releases); the last look: a sighting, 17 October 2026. Its last fix step: shipped, v0.0.43 (179365daf6), 19 October 2026. |
 | Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42 |
 | Closed | Not closed |
 | Where | engine view bob in noclip (aw_noclipwobble, Quake cl_bob / cl_rollangle) |
@@ -39,6 +39,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.43 (61084e8245) | 2026-10-17 | commit 61084e8245 of 2026-10-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.43 release | v0.0.43 (179365daf6) | 2026-10-19 | the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commits 92e3178fb1, 61084e8245 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -52,7 +59,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-13 00:15 +0300: seen again in v0.0.38: maintainer: noclip wobble default would be 0
 - 2026-10-17: reported in v0.0.42-dev1
+- 2026-10-17: fixed in source: a commit, v0.0.43 (61084e8245); commit 61084e8245 of 2026-10-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43: the commit that carries the fix of this entry (its message names the entry)
 - 2026-10-17 12:15 +0300: seen again in v0.0.42-dev1: maintainer: still head bobbing on by default in noclip
+- 2026-10-19: shipped: the v0.0.43 release, v0.0.43 (179365daf6); the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commits 92e3178fb1, 61084e8245 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

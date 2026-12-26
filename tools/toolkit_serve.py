@@ -64,6 +64,8 @@ The Monitor (amiwind-toolkit/monitor.html), read-only: follow a build as it runs
   --machine-io       with --machine-jobs, also each listed container's read and write rates (file and disk) and its own
                strips: one fixed read-only command inside each container (a grep of its /proc and cgroup counters), at
                most every 15 s per container and only while a page shows the machine view
+  --machine-hwinfo FILE  with --machine-jobs, also the whole computer's CPU use from a HWiNFO sensor log (CSV): the
+               newest row's "Total CPU Usage" with its age; stale after 2 minutes; only the header and the last 16 KB are read
   --bind ADDRESS    the address to listen on (default 127.0.0.1: this machine only). Another address, such as this
                machine's LAN address, lets a phone on your network open the Toolkit; anyone on that network can then
                read what the server serves (the Toolkit, your data, your build logs), so only do it on a network you trust
@@ -139,7 +141,10 @@ docs/AMIWIND_TOOLKIT.md "The header"), always served: GET /api/now, one small do
 sources above that the server was given (the running builds with their stage, progress, start, elapsed and time left;
 the gates with their phase; the open steps of --step-times; the Live Feed's sessions writing now; a running playtest;
 with --maintainer-dir the maintainer's notes not yet answered, for a browser that may read them), at most every few
-seconds while a page asks. A source the server was not given is an empty part.
+seconds while a page asks. A source the server was not given is an empty part. A build counts as running only while
+its progress file was written in the last 20 minutes (three of its own write intervals and 30 s, when longer) or, with
+--machine-jobs, while a container of its own runs; a build of an older release line than this server's version (the
+--follow record's, else VERSION) is never shown as building.
   --now-extra FILE   lines of your own for the panel (a launcher's chains, routes or helpers): one JSON object per line,
                {"kind", "text"} with the optional "detail", "link" (a Toolkit page such as monitor.html), "page" (the page
                button whose dot it lights), "since" and "until" (epoch seconds); read again when it changes; it need not
@@ -162,7 +167,7 @@ Usage:
   toolkit_serve.py [--build DIR] --data DIR [--maps DIR] [--metrics FILE] [--progress DIR|FILE] [--port 8031] [--open]
 Then open http://127.0.0.1:8031/ (printed).
 """
-import argparse, datetime, errno, hmac, json, mimetypes, queue, re, secrets, shlex, signal, struct, subprocess, sys
+import argparse, csv, datetime, errno, hmac, json, mimetypes, queue, re, secrets, shlex, signal, struct, subprocess, sys
 import threading, time, webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -170,6 +175,7 @@ from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import toolkit_supervisor  # noqa: E402  (the start-up helpers and the checkout follower)
+import build_profile  # noqa: E402  (read_host_cpu: the machine view's CPU percent)
 import live_feed  # noqa: E402  (the Live Feed's format and its reader)
 import playtest_folder  # noqa: E402  (the folder the Playtest page and a starter share)
 import dev_tracker  # noqa: E402  (the Dev Tracker's rows: the bug register and the optional work items)
@@ -624,6 +630,64 @@ def machine_jobs(docker='docker', run=subprocess.run):
     except (OSError, subprocess.SubprocessError, ValueError):
         cores = None
     return {'ok': True, 'jobs': jobs, 'cores_used': round(sum(j['cores'] for j in jobs), 2), 'machine_cores': cores}
+
+
+class MachineCpu:
+    """The CPU use of everything the server's own system sees (TOOLKIT-MACHINE-CPU-TOTAL-77): the busy share of the
+    /proc/stat jiffies between this reading and the one before it. In a container that is the whole container VM, every
+    process and container in it; on a plain Linux machine the whole machine. The first reading after the start has
+    nothing to compare with: its answer is None ("measuring"). Needs no second docker call."""
+
+    def __init__(self, reader=build_profile.read_host_cpu):
+        self.reader, self.last, self.lock = reader, None, threading.Lock()
+
+    def percent(self):
+        """The busy percent (0-100, one decimal) since the previous call, or None when there is nothing to compare."""
+        now = self.reader()
+        with self.lock:
+            before, self.last = self.last, (now if now is not None else self.last)
+        if now is None or before is None or now[1] <= before[1]:
+            return None
+        return round(100.0 * max(0.0, min(1.0, (now[0] - before[0]) / (now[1] - before[1]))), 1)
+
+
+HWINFO_STALE = 120.0           # a sensor-log row older than this many seconds is shown as stale, never as current
+HWINFO_TAIL = 16384            # bytes read from the end of the log (the file grows all day)
+HWINFO_COLUMN = 'Total CPU Usage'
+
+
+def hwinfo_cpu(path, now=None):
+    """The newest row's Total CPU Usage from a HWiNFO sensor log (CSV), read from its header line and its last
+    HWINFO_TAIL bytes only: {'percent', 'age_seconds', 'stale'} or {'error': why}. The reading's age is the time since
+    the log was last written (the file's own clock, so a server in another time zone reads it right); a log not written
+    for HWINFO_STALE seconds is marked stale."""
+    now = time.time() if now is None else now
+    try:
+        with open(path, 'rb') as stream:
+            header = stream.readline(65536)
+            size = stream.seek(0, 2)
+            stream.seek(max(0, size - HWINFO_TAIL))
+            tail = stream.read()
+        written = Path(path).stat().st_mtime
+    except OSError:
+        return {'error': 'sensor log not readable'}
+    # HWiNFO writes a legacy code page; a decimal comma or a quoted field is read as it comes
+    head = next(csv.reader([header.decode('latin-1').strip('\r\n')]), [])
+    column = next((i for i, h in enumerate(head) if h.strip().startswith(HWINFO_COLUMN)), None)
+    if column is None:
+        return {'error': 'no "%s" column in the sensor log' % HWINFO_COLUMN}
+    lines = [l for l in tail.decode('latin-1').splitlines() if l.strip()]
+    for line in reversed(lines[1:] if size > HWINFO_TAIL else lines):    # a cut first line of a long file is skipped
+        row = next(csv.reader([line]), [])
+        if len(row) != len(head) or row == head:
+            continue
+        try:
+            value = float(row[column].strip().replace(',', '.'))
+        except ValueError:
+            continue
+        age = max(0.0, now - written)
+        return {'percent': round(value, 1), 'age_seconds': round(age, 1), 'stale': age > HWINFO_STALE}
+    return {'error': 'no readings in the sensor log yet'}
 
 
 # Read and write per container for the machine view (--machine-io, TOOLKIT-DISK-IO-MONITOR-76). One fixed command per
@@ -1489,6 +1553,8 @@ class Handler(SimpleHTTPRequestHandler):
     machine_docker = None   # the docker executable for the Monitor's machine view (--machine-jobs), or None
     machine_cache = (0.0, None)
     machine_io = None   # MachineIo: read and write per container in the machine view (--machine-io), or None
+    machine_cpu = None   # MachineCpu: the CPU percent of everything the server's system sees (set with --machine-jobs)
+    machine_hwinfo = None   # --machine-hwinfo FILE: a HWiNFO sensor log whose newest Total CPU Usage joins the view
     mesh_cache = None   # Mesh Compare: the folder of mesh exports, or None
     mesh_exporter = None   # Mesh Compare: a MeshExporter when --mesh-data-files is given, or None
     chim_worlds = {}   # --chim-world NAME=DIR: CHIM world folders served read-only at /chim-world/NAME/
@@ -1553,10 +1619,22 @@ class Handler(SimpleHTTPRequestHandler):
                 def playtest():
                     folder = Handler.playtest_dir
                     return playtest_folder.status(folder, Handler.live_folder()) if folder is not None else None
+
+                def version():
+                    # the version the pages show (tools/toolkit_stamp.py): the followed record's working_version, else
+                    # this checkout's VERSION; a build run of an older release line is never shown as building
+                    import toolkit_stamp
+                    record = toolkit_stamp.read_record(Handler.follow_record) if Handler.follow_record else None
+                    if record and record.get('version'):
+                        return record['version']
+                    try:
+                        return (ROOT / 'VERSION').read_text(encoding='utf-8').strip() or None
+                    except OSError:
+                        return None
                 Handler.now_board = toolkit_now.NowBoard(
                     builds=Handler.builds, estimates=Handler.build_eta, docker=Handler.machine_docker,
                     steps=Handler.step_times, live=live, playtest=playtest if Handler.playtest_dir is not None else None,
-                    extra=Handler.now_extra)
+                    extra=Handler.now_extra, version=version)
             return Handler.now_board
 
     def now_view(self):
@@ -1841,6 +1919,12 @@ class Handler(SimpleHTTPRequestHandler):
             at, doc = type(self).machine_cache
             if doc is None or time.time() - at > MACHINE_TTL:
                 doc = machine_jobs(self.machine_docker)
+                if doc.get('ok'):
+                    # one more reading of counters the system already keeps; the same refresh as the docker call
+                    if self.machine_cpu is not None:
+                        doc['vm_cpu_percent'] = self.machine_cpu.percent()
+                    if self.machine_hwinfo is not None:
+                        doc['hwinfo'] = hwinfo_cpu(self.machine_hwinfo)
                 type(self).machine_cache = (time.time(), doc)
             if self.machine_io is not None and doc.get('ok'):
                 doc = self.machine_io.update(json.loads(json.dumps(doc)))
@@ -3178,6 +3262,10 @@ def main(argv=None):
                    help='Monitor, with --machine-jobs: also each listed container\'s read and write rates and its own '
                         'strips, read with one fixed grep of its /proc and cgroup counters inside it (docker exec), at most '
                         'every %d s per container and only while a page shows the machine view' % MACHINE_IO_EVERY)
+    p.add_argument('--machine-hwinfo', type=Path, metavar='FILE',
+                   help='Monitor, with --machine-jobs: also the whole computer\'s CPU use from a HWiNFO sensor log (CSV) '
+                        'you give: the newest row\'s "Total CPU Usage" column with its age (a log not written for 2 '
+                        'minutes is shown as stale). Reads only the header line and the last 16 KB of the file; default off')
     p.add_argument('--mesh-cache', type=Path, help='Mesh Compare: a folder of mesh exports (tools/mesh_export.py --out)')
     p.add_argument('--mesh-data-files', type=Path, help='Mesh Compare: your own Data Files, to export meshes into --mesh-cache')
     p.add_argument('--mesh-docker', metavar='IMAGE', help='Mesh Compare: export in a throwaway container of this image')
@@ -3298,6 +3386,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.machine_io and not a.machine_jobs:
         p.error('--machine-io needs --machine-jobs (it reads the containers the machine view lists)')
+    if a.machine_hwinfo and not a.machine_jobs:
+        p.error('--machine-hwinfo needs --machine-jobs (it adds a figure to the machine view)')
     if a.follow_checkout:
         if not a.follow:
             p.error('--follow-checkout needs --follow RECORD')
@@ -3350,6 +3440,8 @@ def main(argv=None):
     monitor = a.builds or a.builds_command or a.monitor_docker or a.results or a.console_logs or a.machine_jobs
     Handler.machine_docker = a.docker if a.machine_jobs else None
     Handler.machine_io = MachineIo(a.docker) if a.machine_io else None
+    Handler.machine_cpu = MachineCpu() if a.machine_jobs else None
+    Handler.machine_hwinfo = a.machine_hwinfo if a.machine_jobs else None
     worlds = {}
     for item in a.chim_world:
         name, sep, folder = item.partition('=')

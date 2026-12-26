@@ -82,8 +82,12 @@ typedef char ledger_pose_fits[(sizeof(aw_ledger_pose_t)<=AW_LEDGER_POSE_BYTES)?1
 AW_RESIDENT_GROWS("poses of objects scripts moved (WORLD-OBJECT-STATE-NOT-SAVED-59)",AW_LEDGER_POSES_MAX,AW_LEDGER_POSE_BYTES);
 #define POSE_STEP 16                    /* the poses grow by this many */
 static int slice9(const aw_ledger_t *l){return l->pose_count;}
+/* SAVE-STATE-PARITY-73: what only the tenth form can hold (a copy's own state in a container) */
+typedef char ledger_cstate_fits[(sizeof(aw_ledger_cstate_t)<=AW_LEDGER_CSTATE_BYTES)?1:-1];
+AW_RESIDENT_GROWS("own states of the copies put into containers (SAVE-STATE-PARITY-73)",AW_LEDGER_CSTATES_MAX,AW_LEDGER_CSTATE_BYTES);
+static int slice10(const aw_ledger_t *l){return l->cstate_count;}
 int AW_LedgerRows(const aw_ledger_t *l){return l->count+l->stolen_count+l->content_count+l->rank_count+slice4(l)+slice5(l)+slice6(l)+
-                                               l->stamp_count+l->item_local_count;}
+                                               l->stamp_count+l->item_local_count+slice10(l);}
 /* the first pose not below KEY */
 static int pose_from(const aw_ledger_t *l,uint32_t key){
     int lo=0,hi=l->pose_count;
@@ -178,6 +182,7 @@ void AW_LedgerClear(aw_ledger_t *l){
     for(i=0;i<l->count;i++)free(l->row[i].extra);
     free(l->row);free(l->place);free(l->stolen);free(l->content);free(l->rank);free(l->fact);free(l->local);free(l->script);
     free(l->actor);free(l->records);free(l->stamp);free(l->ident);free(l->layout);free(l->item_local);free(l->pose);
+    free(l->cstate);
     for(i=0;i<AW_LEDGER_TABLES;i++)free(l->value[i]);
     memset(l,0,sizeof(*l));
 }
@@ -233,7 +238,8 @@ unsigned long AW_LedgerResident(const aw_ledger_t *l){
         (unsigned long)l->stamp_capacity*sizeof(aw_ledger_stamp_t)+(unsigned long)l->ident_capacity*sizeof(aw_ledger_ident_t)+
         (unsigned long)l->layout_capacity*sizeof(aw_ledger_layout_t)+
         (unsigned long)l->item_local_capacity*sizeof(aw_ledger_item_local_t)+
-        (unsigned long)l->pose_capacity*sizeof(aw_ledger_pose_t);
+        (unsigned long)l->pose_capacity*sizeof(aw_ledger_pose_t)+
+        (unsigned long)l->cstate_capacity*sizeof(aw_ledger_cstate_t);
 }
 
 /* --- the stolen pairs (aw_ledger.h) --- */
@@ -799,12 +805,89 @@ int AW_LedgerRespawnPlace(aw_ledger_t *l,int at,int32_t where,float now,int mont
     stamp_set(l,at,where,now);      /* refused (memory): the refill still happens, the next one comes as for a new place */
     return 1;
 }
+static void cstate_drop_key(aw_ledger_t *l,uint32_t key);
 int AW_LedgerContentDrop(aw_ledger_t *l,uint32_t key){
     int first,n=AW_LedgerContentOf(l,key,&first);
+    cstate_drop_key(l,key);   /* SAVE-STATE-PARITY-73: the copies' own states go with the deltas */
     if(n<=0)return 0;
     memmove(&l->content[first],&l->content[first+n],(size_t)(l->content_count-first-n)*sizeof(aw_ledger_content_t));
     l->content_count-=n;
     return n;
+}
+
+/* --- SAVE-STATE-PARITY-73: the copies' own states in a container (aw_ledger.h) --- */
+static int cstate_order(uint32_t key,const char *item,const aw_ledger_cstate_t *c){
+    if(key!=c->key)return key<c->key?-1:1;
+    return strcmp(item,c->item);
+}
+/* the first entry not below (KEY, ITEM); END: the first past it */
+static int cstate_from(const aw_ledger_t *l,uint32_t key,const char *item,int end){
+    int lo=0,hi=l->cstate_count;
+    while(lo<hi){int mid=(lo+hi)/2,o=cstate_order(key,item,&l->cstate[mid]);if(o>0 || (end && !o))lo=mid+1;else hi=mid;}
+    return lo;
+}
+static int cstate_ok(unsigned flags,int32_t count,float condition,float charge){
+    if(!flags || (flags&~3u) || count<1 || count>AW_LEDGER_STOLEN_COUNT)return 0;
+    if((flags&1u)?!(condition>=0 && condition<=1):condition!=0)return 0;
+    return (flags&2u)?charge>=0 && charge<=AW_LEDGER_CSTATE_CHARGE:charge==0;
+}
+static void cstate_cut(aw_ledger_t *l,int at,int n){
+    memmove(&l->cstate[at],&l->cstate[at+n],(size_t)(l->cstate_count-at-n)*sizeof(aw_ledger_cstate_t));
+    l->cstate_count-=n;
+}
+static void cstate_drop_key(aw_ledger_t *l,uint32_t key){
+    int at=cstate_from(l,key,"",0),n=0;
+    while(at+n<l->cstate_count && l->cstate[at+n].key==key)n++;
+    if(n)cstate_cut(l,at,n);
+}
+int AW_LedgerCStateAdd(aw_ledger_t *l,uint32_t key,const char *item,int32_t count,unsigned flags,float condition,float charge){
+    char i[AW_LEDGER_STOLEN_ID+1];int at;aw_ledger_cstate_t *c;
+    if(!content_key_ok(key) || !fold_id(i,item))return 0;
+    if(!(flags&1u))condition=0;
+    if(!(flags&2u))charge=0;
+    if(!cstate_ok(flags,count,condition,charge))return 0;
+    at=cstate_from(l,key,i,1);
+    if(at>0 && !cstate_order(key,i,&l->cstate[at-1]) && l->cstate[at-1].flags==flags &&
+       l->cstate[at-1].condition==condition && l->cstate[at-1].charge==charge){
+        c=&l->cstate[at-1];
+        if(c->count>AW_LEDGER_STOLEN_COUNT-count){l->refused++;return 0;}
+        c->count+=count;return 1;
+    }
+    if(l->cstate_count>=AW_LEDGER_CSTATES_MAX){l->refused++;return 0;}
+    if(l->cstate_count==l->cstate_capacity){
+        int want=l->cstate_capacity+POSE_STEP;aw_ledger_cstate_t *grown;
+        if(want>AW_LEDGER_CSTATES_MAX)want=AW_LEDGER_CSTATES_MAX;
+        if(!(grown=(aw_ledger_cstate_t *)AW_TryRealloc(l->cstate,(unsigned long)want*sizeof(aw_ledger_cstate_t)))){l->refused++;return 0;}
+        l->cstate=grown;l->cstate_capacity=want;
+    }
+    c=&l->cstate[at];
+    memmove(c+1,c,(size_t)(l->cstate_count-at)*sizeof(*c));
+    memset(c,0,sizeof(*c));c->key=key;strcpy(c->item,i);
+    c->flags=(uint8_t)flags;c->count=count;c->condition=condition;c->charge=charge;
+    l->cstate_count++;
+    return 1;
+}
+int32_t AW_LedgerCStateTake(aw_ledger_t *l,uint32_t key,const char *item,int32_t max,aw_ledger_cstate_t *out){
+    char i[AW_LEDGER_STOLEN_ID+1];int at;aw_ledger_cstate_t *c;int32_t n;
+    if(out)memset(out,0,sizeof(*out));
+    if(max<1 || !fold_id(i,item))return 0;
+    at=cstate_from(l,key,i,1)-1;
+    if(at<0 || cstate_order(key,i,&l->cstate[at]))return 0;
+    c=&l->cstate[at];n=c->count<max?c->count:max;
+    if(out){*out=*c;out->count=n;}
+    if(c->count>n)c->count-=n;else cstate_cut(l,at,1);
+    return n;
+}
+int32_t AW_LedgerCStateCopies(const aw_ledger_t *l,uint32_t key,const char *item){
+    char i[AW_LEDGER_STOLEN_ID+1];int at;int32_t n=0;
+    if(!fold_id(i,item))return 0;
+    for(at=cstate_from(l,key,i,0);at<l->cstate_count && !cstate_order(key,i,&l->cstate[at]);at++)n+=l->cstate[at].count;
+    return n;
+}
+int32_t AW_LedgerCStateTrim(aw_ledger_t *l,uint32_t key,const char *item,int32_t now){
+    int32_t over=AW_LedgerCStateCopies(l,key,item)-(now>0?now:0),dropped=0,n;
+    while(over>0 && (n=AW_LedgerCStateTake(l,key,item,over,NULL))>0){over-=n;dropped+=n;}
+    return dropped;
 }
 
 /* --- slice 7: identity (aw_ledger.h) --- */
@@ -966,6 +1049,12 @@ unsigned long AW_LedgerMigrate(aw_ledger_t *l,const aw_ledger_file_t *now,int no
         l->content[k++]=l->content[i];
     }
     l->content_count=k;
+    /* SAVE-STATE-PARITY-73: a copy's own state goes with its container and its item (counted with the containers) */
+    for(i=k=0;i<l->cstate_count;i++){
+        if(!still_there(&m,l->cstate[i].key) || (item_ok && !item_ok(context,l->cstate[i].item))){d.containers++;continue;}
+        l->cstate[k++]=l->cstate[i];
+    }
+    l->cstate_count=k;
     for(i=k=0;i<l->stolen_count;i++){
         if(item_ok && !item_ok(context,l->stolen[i].item)){d.stolen++;continue;}
         l->stolen[k++]=l->stolen[i];
@@ -1221,6 +1310,16 @@ static void stamp_fields(aw_ledger_stamp_t *x,const aw_ledger_stamp_t *previous)
     if(bad)return;
     if(!stamp_ok(x->at,x->where,x->hours) || (previous && stamp_order(x->at,x->where,previous)<=0))bad=1;
 }
+/* SAVE-STATE-PARITY-73: one copy's own state in a container both ways (PREVIOUS: the entry before it; one (key, id)
+ * may follow itself, in its put order) */
+static void cstate_fields(aw_ledger_cstate_t *c,const aw_ledger_cstate_t *previous){
+    uint32_t count=(uint32_t)c->count;
+    u32(&c->key);id_field(c->item);raw(&c->flags,1);u32(&count);c->count=(int32_t)count;
+    f32(&c->condition,0,1);f32(&c->charge,0,AW_LEDGER_CSTATE_CHARGE);
+    if(bad)return;
+    if(!content_key_ok(c->key) || !cstate_ok(c->flags,c->count,c->condition,c->charge) ||
+       (previous && cstate_order(c->key,c->item,previous)<0))bad=1;
+}
 /* WORLD-OBJECT-STATE-NOT-SAVED-59: one pose both ways (PREVIOUS as above) */
 static void pose_fields(aw_ledger_pose_t *x,const aw_ledger_pose_t *previous){
     u32(&x->key);f32(&x->pitch,-720,720);f32(&x->roll,-720,720);f32(&x->scale,0.001f,1000);
@@ -1240,7 +1339,8 @@ int AW_LedgerEncode(const aw_ledger_t *l,unsigned char *out,int capacity){
     if(slice7(l))form=7;                               /* slice 7: the same rule */
     if(slice8(l))form=8;                               /* slice 8: the same rule */
     if(slice9(l))form=9;                               /* WORLD-OBJECT-STATE-NOT-SAVED-59: the same rule */
-    raw((void *)(form==9?"AWL9":form==8?"AWL8":form==7?"AWL7":form==6?"AWL6":form==5?"AWL5":form==4?"AWL4":form==3?"AWL3":
+    if(slice10(l))form=10;                             /* SAVE-STATE-PARITY-73: the same rule */
+    raw((void *)(form==10?"AWLA":form==9?"AWL9":form==8?"AWL8":form==7?"AWL7":form==6?"AWL6":form==5?"AWL5":form==4?"AWL4":form==3?"AWL3":
                  form==2?"AWL2":"AWL1"),4);u32(&n);
     for(i=0;i<l->count && !bad;i++){
         aw_ledger_row_t r=l->row[i];aw_ledger_extra_t x;
@@ -1358,6 +1458,14 @@ int AW_LedgerEncode(const aw_ledger_t *l,unsigned char *out,int capacity){
             pose_fields(&x,i?&l->pose[i-1]:NULL);
         }
     }
+    if(form>=10 && !bad){
+        uint32_t k=(uint32_t)l->cstate_count;
+        u32(&k);
+        for(i=0;i<l->cstate_count && !bad;i++){
+            aw_ledger_cstate_t x=l->cstate[i];
+            cstate_fields(&x,i?&l->cstate[i-1]:NULL);
+        }
+    }
     put_at=NULL;
     return bad?0:pos;
 }
@@ -1368,7 +1476,7 @@ int AW_LedgerDecode(const unsigned char *data,int size,aw_ledger_t *into){
     raw(magic,4);u32(&n);
     form=bad?0:!memcmp(magic,"AWL1",4)?1:!memcmp(magic,"AWL2",4)?2:!memcmp(magic,"AWL3",4)?3:!memcmp(magic,"AWL4",4)?4:
          !memcmp(magic,"AWL5",4)?5:!memcmp(magic,"AWL6",4)?6:!memcmp(magic,"AWL7",4)?7:!memcmp(magic,"AWL8",4)?8:
-         !memcmp(magic,"AWL9",4)?9:0;
+         !memcmp(magic,"AWL9",4)?9:!memcmp(magic,"AWLA",4)?10:0;
     if(!form || (form==1 && n<1) || n>AW_LEDGER_ROWS || (unsigned long)n*12>(unsigned long)size){get_at=NULL;return 0;}
     for(i=0;i<n && !bad;i++){
         aw_ledger_row_t r;aw_ledger_extra_t x,*keep;
@@ -1584,7 +1692,7 @@ int AW_LedgerDecode(const unsigned char *data,int size,aw_ledger_t *into){
         uint32_t k=0;aw_ledger_pose_t lp;
         memset(&lp,0,sizeof(lp));
         u32(&k);
-        if(!bad && (k<1 || k>AW_LEDGER_POSES_MAX || (unsigned long)k*16>(unsigned long)size))bad=1;
+        if(!bad && ((form==9 && k<1) || k>AW_LEDGER_POSES_MAX || (unsigned long)k*16>(unsigned long)size))bad=1;
         for(i=0;i<k && !bad;i++){
             aw_ledger_pose_t x;int r;
             memset(&x,0,sizeof(x));
@@ -1594,6 +1702,21 @@ int AW_LedgerDecode(const unsigned char *data,int size,aw_ledger_t *into){
             if(!into)continue;
             if((r=AW_LedgerFind(&made,x.key))<0 || !(made.row[r].fields&AW_LEDGER_MOVED) ||
                !AW_LedgerPoseSet(&made,x.key,x.pitch,x.roll,x.scale))bad=1;
+        }
+    }
+    if(form>=10 && !bad){
+        /* SAVE-STATE-PARITY-73: the copies' own states in containers; a tenth form holds one at least */
+        uint32_t k=0;aw_ledger_cstate_t lc;
+        memset(&lc,0,sizeof(lc));
+        u32(&k);
+        if(!bad && (k<1 || k>AW_LEDGER_CSTATES_MAX || (unsigned long)k*19>(unsigned long)size))bad=1;
+        for(i=0;i<k && !bad;i++){
+            aw_ledger_cstate_t x;
+            memset(&x,0,sizeof(x));
+            cstate_fields(&x,i?&lc:NULL);
+            if(bad)break;
+            lc=x;
+            if(into && !AW_LedgerCStateAdd(&made,x.key,x.item,x.count,x.flags,x.condition,x.charge))bad=1;
         }
     }
     get_at=NULL;

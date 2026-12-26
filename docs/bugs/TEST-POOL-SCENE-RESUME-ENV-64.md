@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
-| Last checked | 27 November 2026 21:44 UTC, in v0.0.69-dev7, a report |
-| Status reason | Not seen or checked since v0.0.69-dev7 (7 releases); the last look: a sighting, 27 November 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:18 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 16600) |
 | Where | tests.test_stage_key_coverage PoolSceneWriteTests, run outside the gate |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 10 November 2026, in v0.0.64-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | low: a worker running the test by hand gets a false failure |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6) | 2026-12-06 | gate 16600 | The pool scene resume test appends a statement instead of a comment, so it re-runs the scene chain stage in every container. |
 | shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | python3 -B -m unittest test_stage_key_coverage, run on its own outside the gate on the development line at a52ca365c6, which holds the fix 5c3b3079: Ran 18 tests OK, test_a_pool_mode_resume_reruns_a_scene_chain_stage among them | A test environment fault: the test this entry names passes when run on its own outside the gate; the same fault as TEST-POOL-RESUME-SHELL-CONTAINER-58, which is fixed; the game is not involved, so no play check applies. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -43,6 +44,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-10 | v0.0.64-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-11-10 | v0.0.64-dev1 | noticed | v0.0.64-dev1 | - | - | - | test | - |
 | 2026-11-27 23:44 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again on the v0.0.69 dev line: the pool-mode resume test fails when run directly in the shell container on two different branches, unchanged by either branch's change. |
+| 2026-12-25T21:18Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -50,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-27 23:44 +0200: seen again in v0.0.69-dev7: Seen again on the v0.0.69 dev line: the pool-mode resume test fails when run directly in the shell container on two different branches, unchanged by either branch's change.
 - 2026-12-06: fixed in source: a gated commit, v0.0.72-dev7 (5c3b3079, after v0.0.72-dev6); gate 16600: The pool scene resume test appends a statement instead of a comment, so it re-runs the scene chain stage in every container.
 - 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit 5c3b3079 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); python3 -B -m unittest test_stage_key_coverage, run on its own outside the gate on the development line at a52ca365c6, which holds the fix 5c3b3079: Ran 18 tests OK, test_a_pool_mode_resume_reruns_a_scene_chain_stage among them: A test environment fault: the test this entry names passes when run on its own outside the gate; the same fault as TEST-POOL-RESUME-SHELL-CONTAINER-58, which is fixed; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

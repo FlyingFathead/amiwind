@@ -398,7 +398,11 @@ if [ "${REMOTE:-1}" = 0 ]; then
 fi
 # ROUTE-OFF-END
 # BOOT-WAIT-BEGIN
-n=0; while [ ! -s $R/awctl/state.txt ] && [ $n -lt $((${BOOT_WAIT:-300}*K)) ]; do
+# The loop waits for the state file to EXIST, not for its size: the game rewrites it in place twice a second
+# (aw_remote.c write_state: fopen "w" empties it, its lines follow a frame or two later through the emulator's folder
+# drive), so a size look can find it empty at any moment while the remote runs (GATE-SMOKE-NO-REMOTE-CONTROL-60);
+# remote_up below judges what is in it.
+n=0; while [ ! -e $R/awctl/state.txt ] && [ $n -lt $((${BOOT_WAIT:-120}*K)) ]; do
   # Escape first: the start-up logo takes every key, and its memory notice reads M as "not now" (the CHIM cache off
   # for this start): the m of "aw_remote" typed onto the logo failed gate smokes with the zone full
   # (SMOKE-M-KEY-SKIPS-CHIM-CACHE-57). Escape ends the logo before anything is typed.
@@ -411,18 +415,54 @@ n=0; while [ ! -s $R/awctl/state.txt ] && [ $n -lt $((${BOOT_WAIT:-300}*K)) ]; d
   # answers: the play copy's id1/autoexec.cfg turns the remote on, and the remote's state file is the ready signal.
   # No key at all while waiting: gate 6810 showed that an Escape sent before the game runs lands in the AmigaDOS
   # window's start-up preflight ("Starting in 2 s...") as typed input and holds it there, so the game never starts.
-  # BOOT_WAIT (300 s) bounds the wait; no remote by then fails as "no remote control", never by typing onto the screen.
-  alive || finish "FAIL emulator exited during boot"
+  # BOOT_WAIT bounds the wait; no remote by then fails as "no remote control", never by typing onto the screen. 120 s,
+  # from the measured boots (counted 25 December 2026): 1,609 gate smokes and 2,116 scripted sessions logged "boot:
+  # remote up" within 51 s, 99.8 % of them within 30 s (that time includes the 6 s of Escapes below); 120 s is about
+  # 2.3 times the slowest. It was 300 s, so a boot that never answers cost five minutes before it was named.
+  alive || finish "FAIL emulator exited during boot ($(( $(date +%s) - t0 )) s)"
+  # FS-UAE takes a Zorro III Fast RAM size only as a power of two (16, 32, 64, 128 MB and up): any other size it logs
+  # and drops to none, the game's preflight then refuses to start, and the wait ran out with nothing said (a 48 MB
+  # session, v0.0.74-dev7: 320 s). Named at once.
+  grep -q 'Unsupported Zorro III fastmem size' $R/home/Cache/Logs/fs-uae.log.txt 2>/dev/null && finish "FAIL the emulator refused $FASTMB MB of Zorro III Fast RAM (FS-UAE takes a power of two: 16, 32, 64, 128 MB and up) and runs without Fast RAM, so the game does not start ($(( $(date +%s) - t0 )) s)"
   sleep $((2*K)); n=$((n+2*K)); done
 # BOOT-WAIT-END
 # The game runs now (its remote answers): Escape ends a start-up logo that is still up or comes later; Escape never
 # answers the logo's memory notice (only M does), so it is safe at any time after this point.
-# remote_up: the game rewrites state.txt in place, so one look can catch it empty mid-write; a gate smoke failed
-# "no remote control after boot" 15 s in, twice in a row, with the remote already up (GATE-SMOKE-NO-REMOTE-CONTROL-60,
-# 2026-11-05). Look up to 10 times, 0.5 s apart, as st() does, before calling the remote absent.
-remote_up(){ i=0; while [ $i -lt 10 ]; do [ -s $R/awctl/state.txt ] && return 0; sleep 0.5; i=$((i+1)); done; return 1; }
-remote_up && for i in 1 2 3; do key Escape; sleep $((2*K)); done
-remote_up || finish "FAIL no remote control after boot ($(( $(date +%s) - t0 )) s; the play copy's autoexec turns it on, nothing is typed before it answers)"
+# remote_up: the remote answers when a copy of its state file ends with the "end" line (as st() reads it). The game
+# rewrites the file in place once per aw_remote_period (0.5 s by default, rounded up to its frame), and the file is
+# empty for a frame or two of each rewrite. GATE-SMOKE-NO-REMOTE-CONTROL-60: the earlier check looked at the file's
+# size 10 times 0.5 s apart, the same period as the rewrite, so once one look fell into the empty moment the next nine
+# fell there too; gate and session smokes failed "no remote control" at 15, 20 and 22 s while the game ran (its state
+# file read whole by a sampler in the same seconds, its main menu on screen). The looks here are 0.37 s apart, which
+# is no multiple of the rewrite period, so consecutive looks fall at different points of it; 27 looks (about 10 s,
+# two rewrites even at the slowest period, 5 s) before the remote is called absent, and then the failure says which
+# side was silent: no state file at all, a state file never whole, or the emulator gone.
+remote_up(){ REMOTE_LOOKS=0; REMOTE_NONE=0; REMOTE_EMPTY=0; REMOTE_PART=0
+  while :; do REMOTE_LOOKS=$((REMOTE_LOOKS+1))
+    if [ ! -e $R/awctl/state.txt ]; then REMOTE_NONE=$((REMOTE_NONE+1))
+    else cp $R/awctl/state.txt $R/state.read 2>/dev/null || : > $R/state.read
+      [ "$(tail -n 1 $R/state.read 2>/dev/null)" = end ] && return 0
+      if [ -s $R/state.read ]; then REMOTE_PART=$((REMOTE_PART+1)); else REMOTE_EMPTY=$((REMOTE_EMPTY+1)); fi; fi
+    [ $REMOTE_LOOKS -lt $((${REMOTE_TRIES:-27}*K)) ] || return 1
+    alive || return 1
+    sleep 0.37; done; }
+remote_console(){ [ -e $R/awctl/console.log ] || { echo absent; return 0; }
+  echo "$(wc -l < $R/awctl/console.log | tr -d ' ') lines, the last: $(tail -n 1 $R/awctl/console.log | cut -c1-100)"; }
+remote_why(){ alive || { echo "the emulator exited"; return 0; }
+  if [ -e $R/awctl/state.txt ]; then
+    echo "the state file was never whole in $REMOTE_LOOKS looks over about $(( (REMOTE_LOOKS*37+50)/100 )) s ($REMOTE_EMPTY empty, $REMOTE_PART without its end line, $REMOTE_NONE absent): the game started its remote and stopped finishing the file (last written $(date -u -r $R/awctl/state.txt +%T 2>/dev/null) UTC; console log $(remote_console))"
+  else
+    m=no; grep -q "mounted virtual unit [A-Z0-9]* ($R/awctl)" $R/home/Cache/Logs/fs-uae.log.txt 2>/dev/null && m=yes
+    echo "no state file in the remote-console folder after $((${BOOT_WAIT:-120}*K)) s: the game never started its remote (console log $(remote_console); the emulator log shows the folder mounted: $m)"
+  fi; }
+remote_ok(){ [ $REMOTE_LOOKS -gt 1 ] || return 0
+  log "boot: the state file read whole at look $REMOTE_LOOKS ($REMOTE_EMPTY empty, $REMOTE_PART without its end line, $REMOTE_NONE absent before it)"; }
+[ -e $R/awctl/state.txt ] || finish "FAIL no remote control after boot ($(( $(date +%s) - t0 )) s): $(remote_why)"
+remote_up || finish "FAIL no remote control after boot ($(( $(date +%s) - t0 )) s): $(remote_why)"
+remote_ok
+for i in 1 2 3; do key Escape; sleep $((2*K)); done
+remote_up || finish "FAIL no remote control after boot ($(( $(date +%s) - t0 )) s, after the start-up Escapes): $(remote_why)"
+remote_ok
 log "boot: remote up after $(( $(date +%s) - t0 )) s"; shot menu; emucheck
 if [ "${START:-map}" = enter ] || [ "${START:-map}" = auto ]; then  # a MiniWind image starts its own scene; Enter through its quick character pages
   [ "${START:-map}" = auto ] || key Return
@@ -511,12 +551,14 @@ ask(){ askn=$1; shift; aski=0
 # remembered one: the v0.0.66-dev5 journey turned to the door from local 247 9 70, the player then stood at 266 36 70
 # (the restored game had moved it), and the thirteen retries ran round the old turn (yaw 45) while the door lay at 227.7.
 # aim_calc TX TY TZ EX EY EZ prints "yaw pitch" (pitch clamped as the engine allows) and "raw" pitch before the clamp.
+# PLAYER-LOOK-RANGE-ORIGINAL-76: the engine's look range, 89 up and 89 down (engine/aga/src/aw_look.h; 70 up and 80 down
+# until v0.0.76-dev4), here and in the aim's nudges below; tests/test_look_range.py holds them equal.
 aim_calc(){ echo "$1 $2 $3 $4 $5 $6" | awk '{dx=$1-$4; dy=$2-$5; d=sqrt(dx*dx+dy*dy); y=atan2(dy,dx)*57.29578
-    if(y<0)y+=360; if(y>=359.95)y=0; p=atan2($6-$3,d)*57.29578; if(p>80)p=80; if(p<-70)p=-70; printf "%.1f %.1f", y, p}'; }
+    if(y<0)y+=360; if(y>=359.95)y=0; p=atan2($6-$3,d)*57.29578; if(p>89)p=89; if(p<-89)p=-89; printf "%.1f %.1f", y, p}'; }
 # aim_reach TX TY TZ EX EY EZ: "close" when the target is nearer than AIM_MIN_DIST units on the floor plane (default 2) or
-# needs a pitch the view cannot take (more than 80 down or 70 up): the player first steps back from it
+# needs a pitch the view cannot take (more than 89 down or 89 up): the player first steps back from it
 aim_reach(){ echo "$1 $2 $3 $4 $5 $6 ${AIM_MIN_DIST:-2}" | awk '{dx=$1-$4; dy=$2-$5; d=sqrt(dx*dx+dy*dy); p=atan2($6-$3,d)*57.29578
-    if(d<$7 || p>80 || p<-70) print "close"; else print "ok"}'; }
+    if(d<$7 || p>89 || p<-89) print "close"; else print "ok"}'; }
 face(){ AIMX=$1; AIMY=$2; AIMZ=$3; e=$(st local)
   if [ "$(aim_reach $1 $2 $3 $e)" = close ]; then
     # a point 12 units away from the target on the floor plane (straight back along -x when the eye is right under it)
@@ -541,7 +583,7 @@ aimed_run(){ ref=$1; secs=${2:-3}; set -- $(st angles); bp=${1:-0}; by=${2:-0}; 
         log "aimed $ref: the eye moved from ${FACE_EYE:-?} to $e since the turn, aiming again: aw_aim $by $bp"; rc "aw_aim $by $bp"; FACE_EYE=$e; sleep 1; fi
     fi
     if [ "$1" != 0 ] || [ "$2" != 0 ]; then
-      a=$(echo "$bp $by $1 $2" | awk '{p=$1+$3; y=$2+$4; if(y<0)y+=360; if(y>=360)y-=360; if(p>80)p=80; if(p<-70)p=-70
+      a=$(echo "$bp $by $1 $2" | awk '{p=$1+$3; y=$2+$4; if(y<0)y+=360; if(y>=360)y-=360; if(p>89)p=89; if(p<-89)p=-89
         printf "%.1f %.1f", y, p}'); rc "aw_aim $a"; sleep 1; fi
     M0=$(clines); rc "aw_placed aim"; rc "aw_inspect"; s=0; dask=
     while [ $s -lt $((secs*K)) ]; do alive || finish "FAIL emulator exited checking the aim at $ref"

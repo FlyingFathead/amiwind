@@ -230,8 +230,11 @@ class ResidentKey(unittest.TestCase):
 
     def test_the_stored_residents_are_found_while_their_code_is_the_same(self):
         """Among the keys the resident cache looks a unit up under (prepare_area.open_residents:
-        unit_store.bake_keyed_cache, the older key forms and the LEGACY_SOURCES row of the key): the dev3 line's, the
-        v0.0.76-dev2 build's and the v0.0.73-dev6 builds'."""
+        unit_store.bake_keyed_cache, the older key forms and the LEGACY_SOURCES row of the key): the v0.0.76 release
+        line's, under which the v0.0.76-dev4 build stored every resident (2326, the whole set; the release builds took
+        them from there). The keys before it (the dev3 line's, the v0.0.76-dev2 build's, the v0.0.73-dev6 builds') are
+        no longer among them: the LEGACY_SOURCES row is read for the cache's current key only, and their residents
+        are older copies of the same set."""
         import prepare_area
         import unit_store
         scripts = [(str(ROOT / p), f) for p, f in RESIDENT]
@@ -239,9 +242,7 @@ class ResidentKey(unittest.TestCase):
             self.skipTest('the code a resident runs changed since the recorded builds: their residents are made again')
         looked_up = pass_cache.previous_digests(*scripts) + unit_store.legacy_sources(prepare_area.RESIDENT_UNIT,
                                                                                       NEW_RESIDENT_KEY)
-        self.assertIn(DEV3_RESIDENT_KEY, looked_up)
-        self.assertIn(DEV2_RESIDENT_KEY, looked_up)
-        self.assertIn(DEV6_RESIDENT_KEY, looked_up)
+        self.assertIn(RELEASE_RESIDENT_KEY, looked_up)
 
 
 # The resident unit key (the two workers' digests) with the nested code left out, and the keys stored residents carry
@@ -253,8 +254,13 @@ class ResidentKey(unittest.TestCase):
 # for byte). The dev4 line's room roof rows (b8e782474, 735c35fbb) moved it to 2c0e931f5994 through the room roof
 # table, which no resident reads: it counts as its fixed value since build_cache CONSTANT_NAMED_TABLES
 # (RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76), so the key is b9dfc21985b7 again (worked out in the container on the
-# v0.0.76-reskey branch from the dev4 line head e6c7e1d3e5), and its row finds every stored key below.
-NEW_RESIDENT_KEY = 'b9dfc21985b72ba40303e77e463a6c1036b3c97c3911bdf479dfce2d55e3b558'
+# v0.0.76-reskey branch from the dev4 line head e6c7e1d3e5), and its row finds every stored key below. It was the key
+# of the v0.0.76 release builds (RELEASE_RESIDENT_KEY), under which v0.0.76-dev4 stored all 2326 residents. The shared
+# animation table cache's opening code (skeletal_actor.cached_table, UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77), which
+# a resident's bake reaches, moved it to d15866fb4637 (worked out in the container on the v0.0.77-unitkeys branch); the
+# recorded form 'recorded v0.0.76' (build_cache NESTED_KEY_RECORDED) gives the release key among its previous digests.
+NEW_RESIDENT_KEY = '053ae5a5ae36b0f71c8ac65a51fa9031b72e729252e0e0852a6b28d7fe7f0106'
+RELEASE_RESIDENT_KEY = 'b9dfc21985b72ba40303e77e463a6c1036b3c97c3911bdf479dfce2d55e3b558'
 DEV3_RESIDENT_KEY = '20e0249463c764ba258c33a0e209f09cc31dd0763e98da5ab73acae72ecb1927'
 DEV2_RESIDENT_KEY = 'f03dbaa9f39c08d1937ac73afde15c9f457c834baed0ef34b6c32dd1416e1e43'
 DEV6_RESIDENT_KEY = 'b31fe106d276657ac8a6e5ba924b4861c832d43246bbf5168bda068fc67050d3'
@@ -307,13 +313,12 @@ class NoUnitIsMadeAgain(unittest.TestCase):
         self.assertIn(older, pass_cache.previous_digests(*scripts))
         self.check_found(older, pass_cache.previous_digests(*scripts))
 
-    def test_the_dev2_and_dev6_keys(self):
+    def test_the_release_key(self):
+        """The residents the v0.0.76 release builds took from the cache (stored by v0.0.76-dev4 under their key)."""
         scripts = [(str(ROOT / p), f) for p, f in RESIDENT]
         if pass_cache.source_digest(*scripts) != NEW_RESIDENT_KEY:
             self.skipTest('the code a resident runs changed since the recorded builds: their residents are made again')
-        for stored in (DEV2_RESIDENT_KEY, DEV6_RESIDENT_KEY):
-            with self.subTest(stored=stored[:12]):
-                self.check_found(stored, pass_cache.previous_digests(*scripts))
+        self.check_found(RELEASE_RESIDENT_KEY, pass_cache.previous_digests(*scripts))
 
 
 # The unit caches whose keys this guard reads: (cache, its workers as the stage code keys them).
@@ -330,6 +335,10 @@ UNIT_CACHES = {
     'world-scenery-region': (('tools/prepare_world_scenery.py', 'convert_region'),),
     'player-view': (('tools/prepare_player_view.py', 'bake_unit'), ('tools/player_inventory_pose.py', 'bake_body')),
     'npc-scene-actor': (('tools/npc_scene_bake.py', 'bake_actor'),),
+    # keyed on their bake code since UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77 (module paths as scripts before)
+    'player-fp-parts': (('tools/prepare_player_fp_parts.py', '_safe_bake'),),
+    'player-parts': (('tools/prepare_player_parts.py', '_safe_bake'),),
+    'skeletal-table': (('tools/skeletal_actor.py', 'stick_table'),),
 }
 # The reached units that take a repository module whole into a unit key today, as found on the v0.0.76-dev3 line
 # (2026-12-23), each with what takes it. Not narrowed here; listed so that any other whole-module take (the form of
@@ -341,6 +350,15 @@ KNOWN_WHOLE = {
     ('tools/npc_geometry.py', '_bake_once', 'tools/npc_seam_audit.py'),
     # `globals()['np'] = numpy` at import time
     ('tools/scenery_reduce.py', '<top>', 'tools/scenery_reduce.py'),
+    # in the player part and first-person part keys since they hold their bake code (UNIT-CACHE-SCRIPT-KEY-MISSES-
+    # BAKE-CODE-77; 2026-12-25): the reduction method code (seam_methods, outer_hull, outer_reduce), which the NPC
+    # appearance key leaves out by the input-carried rule (build_cache.INPUT_CARRIED_CODE, whose entries the part bakes
+    # are not), imports npc_seam_audit and npc_geometry inside functions under a short name (`import npc_seam_audit as
+    # A`), read as the module taken whole. A whole take counts more than the bake reads, never less: these keys counted
+    # the import-time code of their modules only before.
+    ('tools/outer_hull.py', 'outermost', 'tools/npc_seam_audit.py'),
+    ('tools/outer_reduce.py', '<top>', 'tools/npc_geometry.py'),
+    ('tools/seam_methods.py', 'seamline_parts', 'tools/npc_seam_audit.py'),
 }
 
 

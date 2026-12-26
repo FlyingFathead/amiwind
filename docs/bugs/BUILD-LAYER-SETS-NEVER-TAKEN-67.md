@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (9 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (240dce3a), 6 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 11520) |
 | Where | tools/build.py resolve_chim_regions (the selected expansions' named sets of cells) and check_known_game_data (where the selection is recorded) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
+| Persists in | fixed in v0.0.67 |
 | Severity | high: a build meant to hold an expansion's outdoor cells would have run for hours and held none of them, with no message; found in the first minutes of a test build, from its cell count line, before the outdoor world stage |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | shipped | the v0.0.67 release build | v0.0.67 (a2073565, the release tagged v0.0.67) | 2026-11-20 | the shipped v0.0.67 release is the tree of the gated release head 74c7aceb (gate 11830), which holds fix commit 240dce3a (gate 11520); its release notes list the fix as fixed in source | A shipped release holds the fix; it stays open until a build confirms it. |
 | fixed in source | a gated commit | v0.0.67-dev3 (240dce3a) | 2026-12-06 | gate 11520 | The default cell list takes each selected expansion's named set of cells, Solstheim for Bloodmoon and the Mournhold districts for Tribunal. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 240dce3ad1: tests/test_presented_data_stage.py TheCellLists (35 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.67; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-20: shipped: the v0.0.67 release build, v0.0.67 (a2073565, the release tagged v0.0.67); the shipped v0.0.67 release is the tree of the gated release head 74c7aceb (gate 11830), which holds fix commit 240dce3a (gate 11520); its release notes list the fix as fixed in source: A shipped release holds the fix; it stays open until a build confirms it.
 - 2026-12-06: fixed in source: a gated commit, v0.0.67-dev3 (240dce3a); gate 11520: The default cell list takes each selected expansion's named set of cells, Solstheim for Bloodmoon and the Mournhold districts for Tribunal.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 240dce3ad1: tests/test_presented_data_stage.py TheCellLists (35 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.67; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

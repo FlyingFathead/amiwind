@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: first noticed, 26 November 2026. Its last fix step: fixed in source, v0.0.76-weaponparity (f089387af0), 24 December 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (7 releases); the last look: first noticed, 26 November 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | blows and shots of actors against the player or an actor with that resistance |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.76-weaponparity (f089387af0) | 2026-12-24 | the ordinary weapons block of tests/aga_combat_test.c fails on the base (all three blades lose nothing) and passes; tests/aga_ammo_slot_test.c and tests.test_shots_at_actors fail on the base and pass; macros silver_blade_hurts_ghost and silver_arrow_plain_bow_ghost written, not run | A person or creature striking something that resists normal weapons is now judged by its weapon own silver or magic flags, not always as an ordinary weapon, so a silver blade hurts an ancestor ghost and a plain one does not; a shot counts as ordinary only when both launcher and round are. Not yet seen in play. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit f089387af (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
 - 2026-12-24: fixed in source: developer, v0.0.76-weaponparity (f089387af0); the ordinary weapons block of tests/aga_combat_test.c fails on the base (all three blades lose nothing) and passes; tests/aga_ammo_slot_test.c and tests.test_shots_at_actors fail on the base and pass; macros silver_blade_hurts_ghost and silver_arrow_plain_bow_ghost written, not run: A person or creature striking something that resists normal weapons is now judged by its weapon own silver or magic flags, not always as an ordinary weapon, so a silver blade hurts an ancestor ghost and a plain one does not; a shot counts ...
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit f089387af (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -345,6 +347,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SKEL-TABLE-VIVEC-LAYERED-54](SKEL-TABLE-VIVEC-LAYERED-54.md): Vivec's animation table is layered over the whole humanoid base table: 141 groups, 684 KB
 - [SKEL-VERTEX-LIMIT-52](SKEL-VERTEX-LIMIT-52.md): A skeletal actor with the full-detail head (about 3,000 vertices) cannot be read: the skeletal block is read only by the alias stream, which takes at most 2,000 vertices
 - [SOL-COVENTINA-NO-GROUND-CLASS-68](SOL-COVENTINA-NO-GROUND-CLASS-68.md): A Solstheim cell stops converting because one person placed outdoors there has no grounding class yet
+- [SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77](SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77.md): Several creatures made in front of the player from one standing place appear on the same spot and stay inside one another
 - [SPELL-ABSORPTION-NOT-IN-ENGINE-72](SPELL-ABSORPTION-NOT-IN-ENGINE-72.md): Spell Absorption absorbs nothing: a spell lands in full on a target that carries it, and the target gains no magicka (The Atronach's birth sign included)
 - [SPELL-HIT-CHECKERBOARD-73](SPELL-HIT-CHECKERBOARD-73.md): A black-and-white checkerboard pattern shows around a mudcrab while a Soul Trap spell lands on it
 - [STANDING-NPC-RAPID-SHAKE-73](STANDING-NPC-RAPID-SHAKE-73.md): Guards and other people standing idle sometimes shake rapidly in place
@@ -353,6 +356,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SWIM-BAKED-CLOTHES-60](SWIM-BAKED-CLOTHES-60.md): Swimming in third-person view shows default clothes instead of the player's own
 - [TALK-USE-LOCKOUT-4S-SILENT-74](TALK-USE-LOCKOUT-4S-SILENT-74.md): Talking to someone again right away does nothing
 - [TOMB-NO-CREATURES-60](TOMB-NO-CREATURES-60.md): Samarys Ancestral Tomb has no ghosts, skeletons or other creatures
+- [TOWN-EDGE-CREATURES-NOT-JOINED-77](TOWN-EDGE-CREATURES-NOT-JOINED-77.md): Creatures in the cells on either side of a town's edge are not placed, so the road out of Seyda Neen has fewer creatures near the player than the original
 - [TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69](TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69.md): The street residents of Balmora and Vivec are built by a shorter copy of the resident routine: no handling of people placed dead, ground rules by record only, no part tables
 - [WANDER-DOOR-RULE-66](WANDER-DOOR-RULE-66.md): A wandering resident can stop at a destination right by a door and stand there; the original sends an idle wanderer near a door walking
 - [WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73](WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73.md): Dying in werewolf form shows the player's normal body in the third-person death, overlapping the werewolf

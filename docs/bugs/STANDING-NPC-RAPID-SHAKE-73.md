@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
 | Last checked | 11 December 2026 16:13 UTC, in v0.0.73-dev4, a report |
-| Status reason | Not seen or checked since v0.0.73-dev4 (3 releases); the last look: a sighting, 11 December 2026. Its last fix step: fixed in source, v0.0.76 (6d1dbfaee), 24 December 2026. |
+| Status reason | Not seen or checked since v0.0.73-dev4 (3 releases); the last look: a sighting, 11 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 16:03 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen's guards and the Census and Excise Office clerk, and other places |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76 (6d1dbfaee) | 2026-12-24 | tests/aga_animkit_test.c (the turn read replayed at frame times 1/60, 1/50, 1/30, 1/20 and 1/10 s), tests/aga_nav_test.c (the facing dead band), tests/test_game_reset.py (the clerk's facing line) | Two writers set a standing speaker's facing a fraction of a degree apart in turn: the greeting's whole-degree turn every 0.125 s, and the exact facing of the census clerk and of the opening's speaker every frame. The animation picker read each frame's change as a turn on the spot, so it switched between turning left and right. It now reads a turn from the facing summed over at least 0.125 s, and both exact facings keep a 2 degree dead band. The replay picks no turn for either case at any frame time and still plays the greeting's, the fight's and a slow turn once each. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 6d1dbfaee (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11: reported in v0.0.73-dev4
 - 2026-12-11 18:13 +0200: seen again in v0.0.73-dev4: Also seen on the guards of Skaal Village while they attack the player in werewolf form.
 - 2026-12-24: fixed in source: a gated commit, v0.0.76 (6d1dbfaee); tests/aga_animkit_test.c (the turn read replayed at frame times 1/60, 1/50, 1/30, 1/20 and 1/10 s), tests/aga_nav_test.c (the facing dead band), tests/test_game_reset.py (the clerk's facing line): Two writers set a standing speaker's facing a fraction of a degree apart in turn: the greeting's whole-degree turn every 0.125 s, and the exact facing of the census clerk and of the opening's speaker every frame.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 6d1dbfaee (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -341,6 +343,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SKEL-TABLE-VIVEC-LAYERED-54](SKEL-TABLE-VIVEC-LAYERED-54.md): Vivec's animation table is layered over the whole humanoid base table: 141 groups, 684 KB
 - [SKEL-VERTEX-LIMIT-52](SKEL-VERTEX-LIMIT-52.md): A skeletal actor with the full-detail head (about 3,000 vertices) cannot be read: the skeletal block is read only by the alias stream, which takes at most 2,000 vertices
 - [SOL-COVENTINA-NO-GROUND-CLASS-68](SOL-COVENTINA-NO-GROUND-CLASS-68.md): A Solstheim cell stops converting because one person placed outdoors there has no grounding class yet
+- [SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77](SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77.md): Several creatures made in front of the player from one standing place appear on the same spot and stay inside one another
 - [SPELL-ABSORPTION-NOT-IN-ENGINE-72](SPELL-ABSORPTION-NOT-IN-ENGINE-72.md): Spell Absorption absorbs nothing: a spell lands in full on a target that carries it, and the target gains no magicka (The Atronach's birth sign included)
 - [SPELL-HIT-CHECKERBOARD-73](SPELL-HIT-CHECKERBOARD-73.md): A black-and-white checkerboard pattern shows around a mudcrab while a Soul Trap spell lands on it
 - [SUMMON-SPAWN-FRAME-62](SUMMON-SPAWN-FRAME-62.md): The frame a summoned creature appears in takes about 570 ms: its model files and the actor table are read in that frame
@@ -348,6 +351,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SWIM-BAKED-CLOTHES-60](SWIM-BAKED-CLOTHES-60.md): Swimming in third-person view shows default clothes instead of the player's own
 - [TALK-USE-LOCKOUT-4S-SILENT-74](TALK-USE-LOCKOUT-4S-SILENT-74.md): Talking to someone again right away does nothing
 - [TOMB-NO-CREATURES-60](TOMB-NO-CREATURES-60.md): Samarys Ancestral Tomb has no ghosts, skeletons or other creatures
+- [TOWN-EDGE-CREATURES-NOT-JOINED-77](TOWN-EDGE-CREATURES-NOT-JOINED-77.md): Creatures in the cells on either side of a town's edge are not placed, so the road out of Seyda Neen has fewer creatures near the player than the original
 - [TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69](TOWN-EXTERIOR-RESIDENTS-REDUCED-BAKE-69.md): The street residents of Balmora and Vivec are built by a shorter copy of the resident routine: no handling of people placed dead, ground rules by record only, no part tables
 - [WANDER-DOOR-RULE-66](WANDER-DOOR-RULE-66.md): A wandering resident can stop at a destination right by a door and stand there; the original sends an idle wanderer near a door walking
 - [WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73](WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73.md): Dying in werewolf form shows the player's normal body in the third-person death, overlapping the werewolf

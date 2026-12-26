@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev3 |
 | Last checked | 23 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-centrifugewalk (5f1bc0fca), 23 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 23 December 2026 at 19:33 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | Arkngthand, Hall of Centrifuge: the Dwemer bridge deck (ex_dwrv_bridge10), at the turn toward the door |
@@ -37,11 +37,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-centrifugewalk (5f1bc0fca) | 2026-12-23 | native follow test of the sharp turn: on 735c35fbb held 5.00 units off with the steering point 0.07 away, passes on the branch | the route walk takes the next stretch once it is nearer to it; harness only, not seen in play |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev3
 - 2026-12-23: fixed in source: a worker branch commit, v0.0.76-centrifugewalk (5f1bc0fca); native follow test of the sharp turn: on 735c35fbb held 5.00 units off with the steering point 0.07 away, passes on the branch: the route walk takes the next stretch once it is nearer to it; harness only, not seen in play
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 5f1bc0fca (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

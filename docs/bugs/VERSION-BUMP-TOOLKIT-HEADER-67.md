@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.68-dev1 at 2026-11-20 16:56 +0200: Seen again when v0.0.68 opened: the Toolkit header, the previous-release pin and the size baseline were left at v0.0.67's predecessor and were each caught late, one before the build and two at delivery.
 - Reported with v0.0.69-dev1 at 2026-11-25 12:43 +0200: Opening v0.0.69, the Toolkit header and the previous-release and size-baseline pins were again left on the old release; the checks caught it late, at the Toolkit check and the delivery smoke. The pins should move in the same step as the version, and the early checks should refuse an old pin.
@@ -14,18 +14,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026 02:07 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 5 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By someone not recorded, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:17 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 15183) |
 | Where | tools/version_bump.py; tools/toolkit_version.py; tools/previous-release.json; tools/size-baseline.json; the gate's checks before staging |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 17 November 2026, in v0.0.67-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev2 |
 | Severity | medium: a gated version commit fails its own delivery after the build |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -47,6 +47,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev2 (fdbd745a, after v0.0.72-dev1) | 2026-12-04 | gate 15183 | the version step moves the previous-release pin, the size baseline, the size test's pinned line and the Toolkit header and own version together; the checks before a gate refuse a tree whose pins are not connected to the newest published release below its version; tests/test_release_pins.py checks the pins from the files alone |
 | shipped | a numbered build | v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-05 | the fix commit fdbd745a is an ancestor of the delivered v0.0.72-dev2 build head 15f8132 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build | The delivered v0.0.72-dev2 build holds the fix; it stays open until a check confirms that the version bump moves the Toolkit line. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix fdbd745aba: tests/test_release_pins.py (5 tests OK) | A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -57,6 +58,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-20 16:56 +0200 | v0.0.68-dev1 | seen again | - | - | - | - | - | Seen again when v0.0.68 opened: the Toolkit header, the previous-release pin and the size baseline were left at v0.0.67's predecessor and were each caught late, one before the build and two at delivery. |
 | 2026-11-25 12:43 +0200 | v0.0.69-dev1 | seen again | - | - | - | - | - | Opening v0.0.69, the Toolkit header and the previous-release and size-baseline pins were again left on the old release; the checks caught it late, at the Toolkit check and the delivery smoke. |
 | 2026-12-04 04:07 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again at the v0.0.72 opening: the Toolkit header, the previous-release pin and the size baseline all stayed at the old release and each stopped the dev delivery in turn. |
+| 2026-12-25T21:17Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -66,6 +68,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (fdbd745a, after v0.0.72-dev1); gate 15183: the version step moves the previous-release pin, the size baseline, the size test's pinned line and the Toolkit header and own version together; the checks before a gate refuse a tree whose pins are not connected to the newest published ...
 - 2026-12-04 04:07 +0200: seen again in v0.0.72-dev1: Seen again at the v0.0.72 opening: the Toolkit header, the previous-release pin and the size baseline all stayed at the old release and each stopped the dev delivery in turn.
 - 2026-12-05: shipped: a numbered build, v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the fix commit fdbd745a is an ancestor of the delivered v0.0.72-dev2 build head 15f8132 (git merge-base --is-ancestor, checked 2026-12-05); the master builder passed that build: The delivered v0.0.72-dev2 build holds the fix; it stays open until a check confirms that the version bump moves the Toolkit line.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix fdbd745aba: tests/test_release_pins.py (5 tests OK): A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -74,7 +77,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)

@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.76._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.77-dev1._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -275,7 +275,7 @@ Each kind is set where its command takes effect:
 
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
-| `dbg aim` | - | [YAW PITCH / actor [NAME] / follow [NAME] / follow off] the view set once: YAW 0..359, PITCH -70 (up)..80 (down), the player's whole range; actor: to a person at 3/4 of its height, a creature at its drawn body's middle (NAME: shown name or record id; none: nearest live one); follow: kept on it each frame till follow off, gone or dead; you stay in play |
+| `dbg aim` | - | [YAW PITCH / actor [NAME] / follow [NAME] / follow off] the view set once: YAW 0..359, PITCH -89 (up)..89 (down), the player's whole range; actor: to a person at 3/4 of its height, a creature at its drawn body's middle (NAME: shown name or record id; none: nearest live one); follow: kept on it each frame till follow off, gone or dead; you stay in play |
 | `dbg breath` | - | (no argument) breath under water and drowning (docs/PLAYER_MOVEMENT.md): the breath left of fHoldBreathTime, head under water, Water Breathing, drowning damage taken, what god mode held back (world damage, script and spell losses); the underwater sound and the water's lapping near water (files, volumes, level now) |
 | `dbg dbgmap` | - | [on/off, true/false or 1/0; no argument toggles] the debug map (M), map version 1: its DEBUG / IN-GAME / WORLD / LOCAL buttons, lava colour and legend; off: map version 2, the default (the original's map in the menus' frame, the place in its title); saved as aw_map_version, from the next opening |
 | `dbg door` | `dbg doorlocks` | [status / list / security / pick; none: open or close the hinged door aimed at, locks ignored] hinged doors: status counts them, list prints each (reference, how far open, lock); security: the aimed lock, its trap and owner, what a door's box says, the tool in hand and the chance, refused uses; pick: its attempt on it, as the attack's |
@@ -305,6 +305,7 @@ Each kind is set where its command takes effect:
 | `dbg tp id` | - | <record id> [N] / ref <reference> [god] [vanish] [photo] [use]: to a being or object; several: listed, N picks one; ref: tp-ids.lut, else the map in play; in reach, facing it (an object: its box's nearest point; not a door: where the use key's focus is it); says map, cell, XYZ, facing; god/vanish on arrival; use: the use key, what opened; photo last |
 | `dbg unstuck` | - | (nearest clear standing spot below or beside you; never into a wall or water; leaves noclip) |
 | `dbg vanish` | - | [on/off, true/false or 1/0; no argument toggles] unseen, for clean shots: no damage (as god), flight through walls (as noclip), no NPC or creature sees, greets, chases, reports or attacks you; your blows, shots and spells harm and alert no one; locks open; the HUD shows VANISH (not saved; a load or New Game ends it) |
+| `dbg vanish photo` | - | [on/off, true/false or 1/0; no argument toggles] vanish and photo mode in one switch, for clean shots: unseen and unhurt, a free camera through walls, the whole screen with nothing over it, and no idle orbit camera while it is on; off ends both and puts you back where it began; photo mode's own fog setting, dbg fog beside it (not saved) |
 | `dbg view` | - | x y z yaw pitch |
 | `dbg worldbounds` | - | [on/off, true/false or 1/0; no argument toggles] the sea current along the edge of the open world that turns you back (an AmiWind extension; on in a default build) (not saved) |
 

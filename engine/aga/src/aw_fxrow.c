@@ -213,17 +213,38 @@ static int groups_now(void){
     now_groups=AW_FxGroups(now_e,n,now_g,AW_FX_ENTRIES);
     return now_groups;
 }
-/* draws the icons in WIDTH x HEIGHT at X, the bottom row's top at Y_BOTTOM; rows going up */
-static void draw_grid(int x,int y_bottom,int width,int height,int max_rows){
-    aw_fx_layout_t l;short want[AW_FX_HUD_MAX];int i,px,py,n=groups_now();char more[8];
+/* AIM-BOX-NO-WEIGHT-VALUE-72: the HUD grid's box this frame (left, top, right and bottom, right and bottom one past the
+ * last pixel), for the action row of an aimed item that shares its band (aw_scene.c row_columns) */
+static int hud_box[4];
+static double hud_box_frame=-1;
+static void box_grow(int *b,int x0,int y0,int x1,int y1){
+    if(x0<b[0])b[0]=x0;
+    if(y0<b[1])b[1]=y0;
+    if(x1>b[2])b[2]=x1;
+    if(y1>b[3])b[3]=y1;
+}
+static int hud_box_now(int *box){
+    if(hud_box_frame!=realtime)return 0;
+    memcpy(box,hud_box,sizeof(hud_box));return 1;
+}
+/* draws the icons in WIDTH x HEIGHT at X, the bottom row's top at Y_BOTTOM; rows going up; the box they take into BOX
+ * when it is not NULL */
+static void draw_grid(int x,int y_bottom,int width,int height,int max_rows,int *box){
+    aw_fx_layout_t l;short want[AW_FX_HUD_MAX];int i,px,py,n=groups_now(),w;char more[8];
     if(!n || !AW_FxLayout(n,width,height,AW_FX_HUD_ICON,AW_FX_HUD_STEP,max_rows,AW_FX_HUD_MAX,&l))return;
+    if(box){box[0]=box[1]=1<<14;box[2]=box[3]=-(1<<14);}
     for(i=0;i<l.shown;i++)want[i]=now_g[i].effect;
     pic_fill(want,l.shown);
-    for(i=0;i<l.shown;i++){AW_FxPlace(&l,i,x,y_bottom,AW_FX_HUD_STEP,&px,&py);pic_draw(pic_find(want[i]),px,py,AW_UIColor(150,135,104));}
+    for(i=0;i<l.shown;i++){
+        AW_FxPlace(&l,i,x,y_bottom,AW_FX_HUD_STEP,&px,&py);pic_draw(pic_find(want[i]),px,py,AW_UIColor(150,135,104));
+        if(box)box_grow(box,px,py,px+AW_FX_HUD_ICON,py+AW_FX_HUD_ICON);
+    }
     if(l.more){
         AW_FxPlace(&l,l.shown,x,y_bottom,AW_FX_HUD_STEP,&px,&py);AW_FxMoreText(l.more,more,sizeof(more));
-        AW_SmallStringColor(px,py+3,(int)strlen(more)*4,more,AW_UIColor(223,199,144));
+        w=(int)strlen(more)*4;AW_SmallStringColor(px,py+3,w,more,AW_UIColor(223,199,144));
+        if(box)box_grow(box,px,py,px+(w>AW_FX_HUD_ICON?w:AW_FX_HUD_ICON),py+AW_FX_HUD_ICON);
     }
+    if(box && box[2]>box[0])hud_box_frame=realtime;
     scr_copyeverything=1;
 }
 
@@ -253,17 +274,17 @@ static void hud_draw(void){
         strip_lines(want);
         /* rows under the name line; row 0, the lowest, AW_FX_HUD_STEP above the old strip */
         if(extra_lines && sb_lines>=extra_lines+NAME_LINE)
-            draw_grid(HUD_X,strip_top+NAME_LINE+extra_lines-1-AW_FX_HUD_STEP,width,extra_lines-1,AW_FX_ROWS_MAX);
+            draw_grid(HUD_X,strip_top+NAME_LINE+extra_lines-1-AW_FX_HUD_STEP,width,extra_lines-1,AW_FX_ROWS_MAX,hud_box);
         return;
     }
     strip_lines(0);
     bottom=(int)vid.height-2-lift-AW_FX_HUD_ICON;
     if(sb_lines<=0 || bottom<strip_top+2)return;
-    draw_grid(HUD_X,bottom,width,bottom-strip_top-2+AW_FX_HUD_ICON,AW_FX_ROWS_MAX);
+    draw_grid(HUD_X,bottom,width,bottom-strip_top-2+AW_FX_HUD_ICON,AW_FX_ROWS_MAX,hud_box);
 }
 
 /* ---- the Stats window: the row under the birthsign, and V ---- */
-static void stats_row(int x,int y,int w){if(hud_effects.value)draw_grid(x,y,w,AW_FX_HUD_ICON,1);}
+static void stats_row(int x,int y,int w){if(hud_effects.value)draw_grid(x,y,w,AW_FX_HUD_ICON,1,NULL);}
 
 #define BOX_LINES 320
 #define BOX_GROUPS AW_FX_ENTRIES
@@ -421,10 +442,12 @@ extern int (*aw_stats_effects_open)(void);
 extern void (*aw_stats_effects_draw)(void);
 extern int (*aw_stats_effects_key)(int key,int mouse_x,int mouse_y);
 extern void (*aw_stats_effects_close)(void);
+extern int (*aw_fx_hud_box)(int *box);   /* aw_scene.c */
 void AW_FxRowInit(void){
     Cvar_RegisterVariable(&hud_effects);
     Cmd_AddCommand("aw_effects_status",status);
     aw_hud_effects_draw=hud_draw;aw_fx_strip_lines=strip_extra;
+    aw_fx_hud_box=hud_box_now;   /* AIM-BOX-NO-WEIGHT-VALUE-72 */
     aw_stats_effects_row=stats_row;aw_stats_effects_open=box_open;aw_stats_effects_draw=box_draw;
     aw_stats_effects_key=box_key;aw_stats_effects_close=box_close;
     AW_ResetRegister("active-effect icons",reset_fx,NULL);

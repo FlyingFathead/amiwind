@@ -4,23 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Fixed, since 20 November 2026, in v0.0.67 |
-| Last checked | 19 November 2026, in v0.0.67-dev3, a test, the fault not seen (time not recorded) |
-| Status reason | The fix is confirmed: confirmed by a test, v0.0.67-dev3 (a375b13f), 19 November 2026. |
+| Status | Open, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026 19:22 UTC, in v0.0.76, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.67 and v0.0.76). |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
-| Closed | By someone not recorded, on 20 November 2026, time not recorded, in v0.0.67; the maintainer's approval not recorded; fixed (0541f1d) |
+| Closed | Not closed |
+| Reopened | &bull; 25 December 2026, 19:22 UTC, version v0.0.76 |
 | Where | docs/bugs: the method is one report page per entry, rendered from bugs.json (facts, timeline, the category list; a hand-written part optional), but tools/bug_register.py add does not create the page and check does not fail an entry without one, so entries were added without their page |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 19 November 2026, in v0.0.67-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | fixed in v0.0.67-dev3 |
-| Severity | medium: no effect on the game; a reader of the tracker cannot open half of the entries, the newest most of all, so the links between related bugs do not work |
+| Persists in | v0.0.76 (last seen) |
+| Severity | high: Regressed in v0.0.76 (was medium): no effect on the game; a reader of the tracker cannot open half of the entries, the newest most of all, so the links betwe... |
 | Family | Development tooling, receipts and packaging (`tracker-tooling`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
-| Fix commit | `0541f1d7` |
-| Planning item | `REGISTER-PAGE-EVERY-ENTRY-67` |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.67 (0541f1d) and v0.0.76 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine eb52803 |
 | CHIM engine version | none: legacy engine |
@@ -31,20 +32,28 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
-| Stage | Who | Where | When | How | Why |
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-19 | v0.0.67-dev3 | noticed | source | - | - | - | maintainer | - |
+| 2026-11-20 | v0.0.67 | fixed | 0541f1d | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
+| 2026-12-25T19:22Z | v0.0.76 | came back | not recorded | - | - | - | the developer | Came back between v0.0.67 (0541f1d) and v0.0.76 (commit not recorded). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev3 (0541f1d7) | 2026-11-19 | gate 11787 | bug_register.py add and render make every live entry's report page and list it; check fails an entry without one or an unlisted page; 644 pages backfilled; generated docs rendered again |
-| shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the fix commit 0541f1d7 is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head | the dev3 build holds the register tool making every live entry's report page |
-| confirmed by a test | a test module | v0.0.67-dev3 (a375b13f) | 2026-11-19 | tests/test_bug_register_pages.py (add and render make the page, check names an entry without one, every live entry of the register has its page), run by gate 11787 on 0541f1d7 and gate 11450 on a375b13f; bug_register.py check on this register passes | a register tool fix, so no play check applies |
+| 1 | 25 December 2026, 19:22 UTC | v0.0.76 | Came back between v0.0.67 (0541f1d) and v0.0.76 (commit not recorded) | not recorded | A fixed entry, SKEL-ITEM-TAGS-52, still has no report page: the category lists name it without a page to open. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-19: reported in v0.0.67-dev3
-- 2026-11-19: fixed in source: a gated commit, v0.0.67-dev3 (0541f1d7); gate 11787: bug_register.py add and render make every live entry's report page and list it; check fails an entry without one or an unlisted page; 644 pages backfilled; generated docs rendered again
-- 2026-11-19: shipped: a development build, v0.0.67-dev3 (a375b13f); the fix commit 0541f1d7 is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head: the dev3 build holds the register tool making every live entry's report page
-- 2026-11-19: confirmed by a test: a test module, v0.0.67-dev3 (a375b13f); tests/test_bug_register_pages.py (add and render make the page, check names an entry without one, every live entry of the register has its page), run by gate 11787 on 0541f1d7 and gate 11450 on a375b13f; bug_register.py check on this register passes: a register tool fix, so no play check applies
+- 2026-11-19: Before the regression: fixed in source, v0.0.67-dev3 (0541f1d7) (a gated commit; gate 11787: bug_register.py add and render make every live entry's report page and list it; check fails an entry without one or an unlisted page; 644 pages ...
+- 2026-11-19: Before the regression: shipped, v0.0.67-dev3 (a375b13f) (a development build; the fix commit 0541f1d7 is an ancestor of the delivered dev3 head a375b13f and not of the dev2 head: the dev3 build holds the register tool making every live ...
+- 2026-11-19: Before the regression: confirmed by a test, v0.0.67-dev3 (a375b13f) (a test module; tests/test_bug_register_pages.py (add and render make the page, check names an entry without one, every live entry of the register has its page), run by ...
+- 2026-12-25T19:22Z: came back in v0.0.76 (fixed in v0.0.67 before): A fixed entry, SKEL-ITEM-TAGS-52, still has no report page: the category lists name it without a page to open.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -94,7 +103,9 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
+- [DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77](DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77.md): With other filters on, the Dev Tracker's status buttons count only the filtered rows and read 0, so the tracked entries look gone
 - [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
+- [DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77](DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77.md): The Dev Tracker's stalemate review is hidden when the page reads the live register, and its record of applied proposals stays empty
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -145,6 +156,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PERF-DB-CHIMPORT-NO-WALL-67](PERF-DB-CHIMPORT-NO-WALL-67.md): The performance database records the master builder's CHIM import runs without their times, so it cannot answer how long such a run takes
 - [PKG-STALE-RUNTIME-32](PKG-STALE-RUNTIME-32.md): The sealed v0.0.31 playtest contains a stale launcher preset folder
 - [PLAYTEST-KNOWN-ISSUES-STALE-54](PLAYTEST-KNOWN-ISSUES-STALE-54.md): The v0.0.54 playtest package's KNOWN-ISSUES list was made from the register of the build commit, older than the release's register
+- [PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77](PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77.md): The automated playthrough's progress is not shown in the tracker, and a batch run's results reach the tries ledger only when filed by hand
 - PREFLIGHT-DISK-FIGURE-53 (no report page): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
 - PREFLIGHT-PERSISTING-PARSE-53 (no report page): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
 - [PROGRESS-NEWEST-BUILD-TIE-WRONG-72](PROGRESS-NEWEST-BUILD-TIE-WRONG-72.md): The CHIM progress page names an older development build as the newest ingested one when several builds reuse the same world
@@ -167,6 +179,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73](REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73.md): Merging the bug register into a development line drops the look-book guards of two entries
 - [REGISTER-REGRESSION-HANDLER-52](REGISTER-REGRESSION-HANDLER-52.md): Requested: a bug that comes back after it was fixed or closed must be found and reopened as a regression, never registered again as new
 - [REGISTER-REPORT-PERSISTS-STALE-64](REGISTER-REPORT-PERSISTS-STALE-64.md): bug_register.py report records a new sighting but leaves the versions the bug persists in unchanged
+- [REGISTER-STALE-HIDES-FIX-STEP-77](REGISTER-STALE-HIDES-FIX-STEP-77.md): An open entry fixed in source or shipped in the newest version still shows as stale when its last check is older than three releases
 - [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
@@ -214,6 +227,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TOOLKIT-MONITOR-BLIND-PHASES-36](TOOLKIT-MONITOR-BLIND-PHASES-36.md): The Toolkit Monitor shows nothing during silent build phases: no activity, no phases, no time since the last log line
 - TOOLKIT-MONITOR-FOLLOW-NOT-DEFAULT-49 (no report page): The Toolkit Monitor did not follow the newest running build on a load or a reload: follow latest started off and the page link pinned the old run
 - TOOLKIT-MONITOR-NO-MEMORY-55 (no report page): Requested: the Toolkit build monitor shows the build's memory: RAM used and available, a memory curve beside the cores, the peak
+- [TOOLKIT-NOW-RUNNING-STALE-RUNS-77](TOOLKIT-NOW-RUNNING-STALE-RUNS-77.md): The Toolkit header's running panel lists builds from weeks ago that ended without a result as still starting
 - [TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73](TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73.md): In a source tree without git history the checks do not judge the Toolkit's own version: a Toolkit change that left its own version at the previous release's passes the test suite
 - [TOOLKIT-PAINT-SEA-CELLS-48](TOOLKIT-PAINT-SEA-CELLS-48.md): Paint and the rectangle select on the World map skip sea cells, so their properties cannot be copied
 - [TOOLKIT-PROGRESS-FILE-REFETCHED-64](TOOLKIT-PROGRESS-FILE-REFETCHED-64.md): The World Map fetches and parses the whole 109 MB tracker file every 10 seconds

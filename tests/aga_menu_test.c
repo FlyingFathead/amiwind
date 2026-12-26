@@ -20,6 +20,10 @@ cvar_t volume={"volume","0.7",true,false,.7f},bgmvolume={"bgmvolume","1",true,fa
 cvar_t effectsvolume={"effectsvolume","0.75",true,false,.75f},dialoguevolume={"dialoguevolume","1",true,false,1};
 static int audio_sets;
 static int highlight_y,highlight_w,scroll_top,scroll_total;
+/* TITLE-MENU-SCROLL-LIST-77: the last scrollbar drawn (where, how high, how many rows shown), the scrollbars drawn, the
+ * title box (the box drawn at x 8), the UI font size (aw_ui.c aw_ui_font: 14 by default; 0 the fallback font), the
+ * saved-game browser opened */
+static int scroll_x,scroll_y,scroll_h,scroll_visible,scroll_draws,title_box_y,title_box_w,title_box_h,ui_font_size=14,save_opens;
 static int own_cursor;   /* the menu's own (AmiWind) cursor strokes drawn: AW_UICursor below said no */
 /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c), drawn instead of the menu while the test says so */
 static int travel_box;
@@ -141,8 +145,27 @@ int AW_UIBackground(void){return 1;}int AW_UILogo(int x,int y){assert(x==60 && y
 int AW_UIWidth(const char *s){return strlen(s)*7;}
 int AW_UIColor(int r,int g,int b){return r;}
 void AW_UIFill(int x,int y,int w,int h,int c){if(c==62){highlight_y=y;highlight_w=w;}if(c==210 && w==2 && h==6)own_cursor++;}
-void AW_UIScrollbar(int x,int y,int h,int total,int visible,int top){assert(x>=0 && x+10<=320 && y+h<=200);assert(top>=0 && top+visible<=total);scroll_top=top;scroll_total=total;}
-int AW_UIScrollHit(int mx,int my,int x,int y,int h,int total,int visible,int top){return -1;}
+void AW_UIScrollbar(int x,int y,int h,int total,int visible,int top){assert(x>=0 && x+10<=320 && y+h<=200);assert(top>=0 && top+visible<=total);scroll_top=top;scroll_total=total;
+ scroll_x=x;scroll_y=y;scroll_h=h;scroll_visible=visible;scroll_draws++;}
+/* aw_ui.c's scroll_metrics and AW_UIScrollHit as they are (the arrows 10 lines at each end, the thumb on the rail
+ * between them): the title menu's bar is clicked and dragged through them (TITLE-MENU-SCROLL-LIST-77); the other
+ * lists' bars are never clicked in this file. */
+static void scroll_metrics(int height,int total,int visible,int top,int *start,int *thumb){
+ int rail=height-20,range=total-visible;
+ if(top<0)top=0;
+ if(top>range)top=range;
+ *thumb=rail*visible/total;if(*thumb<8)*thumb=8;if(*thumb>rail)*thumb=rail;
+ *start=10+(range?(rail-*thumb)*top/range:0);
+}
+int AW_UIScrollHit(int mx,int my,int x,int y,int height,int total,int visible,int top){
+ int start,thumb,position,range=total-visible,travel;
+ if(mx<x || mx>=x+10 || my<y || my>=y+height || range<=0 || visible<1 || height<32)return -1;
+ if(my<y+10)return top>0?top-1:0;
+ if(my>=y+height-10)return top<range?top+1:range;
+ scroll_metrics(height,total,visible,top,&start,&thumb);travel=height-20-thumb;
+ position=my-y-10-thumb/2;if(position<0)position=0;if(position>travel)position=travel;
+ return travel?(position*range+travel/2)/travel:0;
+}
 /* What the Options page drew: labels by their start, every tab and box. */
 static char crosshair_label[64],photo_label[64],far_label[64],colour_label[64],shape_label[64],invert_label[64],cursor_label[64],
             best_label[64],plants_label[64],room_fog_label[64],indoor_label[64],outdoor_label[64],fog_auto_label[64],
@@ -197,7 +220,8 @@ void AW_SensitivitySetTenths(int t){assert(t>=1 && t<=200);sens_tenths=t;}
 int AW_PhotoModeActive(void){return photo_on;}
 int AW_PhotoModeAvailable(void){return photo_available;}
 int AW_PhotoModeSet(int on){assert(key_dest==key_game);photo_on=on;photo_sets++;return 1;}
-void AW_UIBox(int x,int y,int w,int h){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);boxes++;if(!x && !y && w==320 && h==200)full_box++;}
+void AW_UIBox(int x,int y,int w,int h){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);boxes++;if(!x && !y && w==320 && h==200)full_box++;
+ if(x==8){title_box_y=y;title_box_w=w;title_box_h=h;}}
 void AW_MusicTitle(void){}
 void AW_MusicTitleAfter(double seconds){(void)seconds;}
 void AW_MenuMouse(int,int);
@@ -445,6 +469,77 @@ static void check_title_options(void){
  AW_MenuMouse(10000,10000);M_Draw();AW_MenuMouse(-10000,-10000);M_Draw(); /* the pointer stays on the screen */
  M_Keydown(K_ESCAPE);
 }
+/* TITLE-MENU-SCROLL-LIST-77: the title menu keeps the v0.0.76 box at every UI font size (the fallback font, 12, 14 the
+ * default, 16): four rows 16 lines high (18 at 16 px) ending at 192, the box 4 lines around them, its top where
+ * v0.0.76 had it (192-4*16-4 = 124, 116 at 16 px). Its five rows scroll inside it with the menus' scrollbar on the
+ * box's right edge. The keys move the selection, wrapping, and the window follows it; the wheel and the bar (its
+ * arrows, its rail, its thumb held and dragged) move the window and never wrap, the selection kept in view (the row
+ * under a shown pointer); a click on a row picks the row shown there; Options closed comes back to Options in view.
+ * Fails on the code before (44aeb136ad): a box of five rows, 16 or 18 lines taller, its top at 108 or 98, no bar. */
+static void check_title_scroll(void){
+ static const int sizes[]={0,12,14,16};
+ int s,h,top,bar,before;
+ sv.active=false;
+ for(s=0;s<4;s++){
+  ui_font_size=sizes[s];h=sizes[s]>=16?18:16;top=192-4*h;   /* v0.0.76: front_top() = 192-4*front_height() */
+  bar=96+6;   /* front_width() is 96 (the widest label, 9 letters of 7, + 16 is less); the bar right of the rows */
+  front();mx=160;my=63;drawn[0]=0;scroll_draws=0;title_box_y=title_box_h=-1;M_Draw();
+  assert(title_box_y==top-4 && title_box_h==4*h+8 && title_box_y+title_box_h==196);   /* the v0.0.76 box, no taller */
+  assert(strstr(drawn,"New game|Load game|Options|Credits|") && !strstr(drawn,"Exit game"));   /* four rows shown */
+  assert(scroll_draws==1 && scroll_x==bar && scroll_y==top && scroll_h==4*h && scroll_total==5 && scroll_visible==4);
+  assert(scroll_top==0 && scroll_x+10+4==8+title_box_w);   /* inside the frame: 4 lines from its right, as the rows from its left */
+  assert(highlight_y==top);   /* New game */
+  /* the keys: Down to Credits, the window stays; Down to Exit game, it scrolls by one; Down wraps to New game and the
+   * window with it; Up wraps back to Exit game; Tab moves as Down */
+  down(3);assert(highlight_y==top+3*h && scroll_top==0);
+  drawn[0]=0;down(1);assert(highlight_y==top+3*h && scroll_top==1);
+  assert(strstr(drawn,"Load game|Options|Credits|Exit game|") && !strstr(drawn,"New game"));
+  down(1);assert(highlight_y==top && scroll_top==0);
+  up(1);assert(highlight_y==top+3*h && scroll_top==1);
+  M_Keydown(K_TAB);M_Draw();assert(highlight_y==top && scroll_top==0);
+  /* the wheel, the pointer hidden (a key hides it): one row at a time, the selection kept in view, no wrap */
+  up(1);
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* Credits: Exit game left the view */
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* the first window: no wrap */
+  M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits stays selected */
+  M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* the last window: no wrap */
+  /* the pointer shown over the first row shown: after the wheel the row under it is the selected one */
+  AW_MenuMouse(40-mx,top+h/2-my);mx=40;my=top+h/2;M_Draw();assert(highlight_y==top && scroll_top==1);   /* Load game */
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top);   /* New game under it now */
+  M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top);   /* Load game again */
+  /* the bar: its upper arrow steps up one row, its lower arrow down one; the rail below the thumb puts the thumb there */
+  click(bar+5,top+4);M_Draw();assert(scroll_top==0);
+  click(bar+5,top+4*h-4);M_Draw();assert(scroll_top==1);
+  click(bar+5,top+4);M_Draw();assert(scroll_top==0);
+  click(bar+5,top+4*h-12);M_Draw();assert(scroll_top==1);
+  /* the thumb held (a press on it does not move it) and dragged up past the bar's top: the first window; down past its
+   * bottom: the last; released, a move scrolls nothing */
+  click(bar+5,top+2*h);M_Draw();assert(scroll_top==1);
+  keydown[K_MOUSE1]=true;
+  AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==0);
+  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==1);
+  keydown[K_MOUSE1]=false;
+  AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==1);
+  /* a click on a row picks the row shown there (the window at 1): the first, Load game, its browser; the third,
+   * Credits, the credits; the last, Exit game, its question, which Escape leaves for Exit game still in view; the
+   * second, Options, whose Escape comes back to Options in view */
+  before=save_opens;click(40,top+1);assert(save_opens==before+1 && AW_MenuFrontEnd());
+  before=changes;click(40,top+2*h+h/2);assert(changes==before+1 && !strcmp(queued,"aw_title_credits\n") && AW_MenuFrontEnd());
+  click(40,top+4*h-1);mx=100;my=144;   /* the question puts the pointer on its Cancel */
+  drawn[0]=0;M_Draw();assert(strstr(drawn,"Exit the game?") && !AW_MenuFrontEnd());
+  M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+3*h);
+  click(40,top+h+2);assert(aw_menu_fullscreen());mx=160;my=100;   /* Options puts the pointer at 160,100 */
+  M_Keydown(K_ESCAPE);M_Draw();assert(!aw_menu_fullscreen() && AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+h);
+  /* no game data for New game (greyed, skipped by the keys): Up from Load game wraps past it to Exit game */
+  intro_missing=1;front();M_Keydown(K_DOWNARROW);M_Keydown(K_UPARROW);M_Draw();assert(scroll_top==1 && highlight_y==top+3*h);
+  intro_missing=0;
+ }
+ ui_font_size=14;
+ /* the pause menu is not this list: its six rows and no bar; the wheel there moves the selection as Down */
+ key_dest=key_game;sv.active=true;M_ToggleMenu_f();scroll_draws=0;M_Draw();assert(!AW_MenuFrontEnd() && !scroll_draws);
+ assert(highlight_y==54);M_Keydown(K_MWHEELDOWN);M_Draw();assert(highlight_y==54+19 && !scroll_draws);
+ M_Keydown(K_ESCAPE);assert(key_dest==key_game);sv.active=false;
+}
 cvar_t aw_drawdistance={"aw_drawdistance","540",true,false,540};
 int main(void){
  vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=pixels;sv.active=true;
@@ -467,6 +562,7 @@ int main(void){
  M_Keydown(K_ENTER);M_Keydown(K_RIGHTARROW);M_Keydown(K_ENTER);
  assert(changes==2 && !strcmp(queued,"disconnect\naw_main_menu\n"));
  front();mx=160;my=63;M_Draw();M_Keydown(K_ESCAPE);assert(key_dest==key_menu);
+ /* the title's rows end at 192 in the v0.0.76 box, four shown of five (TITLE-MENU-SCROLL-LIST-77): 16 high from 128 */
  click(80,148);assert(changes==2); /* Load opens its own browser */
  click(80,132);assert(changes==2);M_Draw(); /* confirm New Game */
  M_Keydown(K_ESCAPE);M_Keydown(K_ENTER);M_Keydown(K_ENTER);
@@ -523,11 +619,28 @@ int main(void){
   assert(strstr(drawn,"Do you want to start a new game and lose your current game?|") && strstr(drawn,"|Yes|"));
   M_Keydown(K_ESCAPE);M_Keydown(K_ESCAPE);assert(key_dest==key_game && changes==before+1);
   sv.active=false;front();drawn[0]=0;logos=0;M_Draw();   /* the title menu: its own rows, no caption */
-  assert(strstr(drawn,"New game") && strstr(drawn,"Exit game") && !strstr(drawn,"Paused") && !strstr(drawn,"Return To Game"));
+  assert(strstr(drawn,"New game|Load game|") && !strstr(drawn,"Paused") && !strstr(drawn,"Return To Game"));   /* four of its rows shown */
   M_Keydown(K_UPARROW);M_Keydown(K_ENTER);drawn[0]=0;M_Draw();   /* Exit game on the title: its own question */
   assert(strstr(drawn,"Exit the game?") && strstr(drawn,"|Cancel|") && !strstr(drawn,"unsaved"));
   M_Keydown(K_ESCAPE);
+  /* TITLE-MENU-CREDITS-MISSING-76: the title menu's rows are the original's (OpenMW 0.51 mainmenu.cpp with no game):
+   * New game, Load game, Options, Credits, Exit game. Enter on Credits, or a click on it, queues the credits video
+   * (aw_movie.c aw_title_credits) and the title menu stays under it, its row still lit; the pause menu above has no
+   * Credits (OpenMW shows the button only with no game). Fails on the code before: four rows, no Credits */
+  front();mx=160;my=63;drawn[0]=0;M_Draw();   /* the title menu's pointer where its opening puts it */
+  assert(strstr(drawn,"New game|Load game|Options|Credits|") && !strstr(drawn,"Exit game"));   /* four of five shown */
+  before=changes;down(3);assert(highlight_y==128+3*16);   /* the fourth row, the last one shown, 16 high from 128 */
+  M_Keydown(K_ENTER);assert(changes==before+1 && !strcmp(queued,"aw_title_credits\n"));
+  assert(key_dest==key_menu && AW_MenuFrontEnd());
+  M_Draw();assert(highlight_y==128+3*16);
+  drawn[0]=0;down(1);assert(highlight_y==128+3*16 && scroll_top==1);   /* Exit game, the last row: the list scrolled */
+  assert(strstr(drawn,"Load game|Options|Credits|Exit game|") && !strstr(drawn,"New game"));
+  click(40,128+2*16+8);assert(changes==before+2 && !strcmp(queued,"aw_title_credits\n") && AW_MenuFrontEnd());   /* now the third row shown */
+  key_dest=key_game;sv.active=true;M_ToggleMenu_f();drawn[0]=0;M_Draw();
+  assert(!AW_MenuFrontEnd() && !strstr(drawn,"Credits"));
+  M_Keydown(K_ESCAPE);sv.active=false;
  }
+ check_title_scroll();
  /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: over the travel box (drawn instead of the menu) the menus' pointer is drawn after
   * the box from its first frame, before any move (as a world window shows its own), where the box's opening put it
   * (AW_MenuPointerPlace); a move moves it alone, never the row of the menu under the box (here the pause menu, opened
@@ -548,10 +661,10 @@ int main(void){
  return 0;
 }
 
-int AW_UIFontSize(void){return 14;}
+int AW_UIFontSize(void){return ui_font_size;}
 int AW_UISetFontSize(int n){return 1;}
 int AW_SaveAllowed(void){return 0;}
-int AW_SaveMenuOpen(int n){return 1;}
+int AW_SaveMenuOpen(int n){save_opens++;return 1;}
 int AW_SaveMenuKey(int key){return 0;}
 int AW_SaveMenuActive(void){return 0;}
 void AW_SaveMenuDraw(void){}

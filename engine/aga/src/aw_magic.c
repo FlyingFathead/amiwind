@@ -1055,4 +1055,7 @@ void AW_MagicInit(void) {
     Cvar_RegisterVariable(&aw_magic_orb);
     aw_view_tint=view_tint;
     Cmd_AddCommand("aw_magicfx",command);
+    /* SAVE-STATE-PARITY-73: a load takes the selected spell and the used powers back (aw_cast.c, the aw_magicfx words'
+     * module); set at the start-up, so the first load after it has them too (AW_CastFrame runs with a game only) */
+    {extern void (*aw_save_cast_loaded)(void);aw_save_cast_loaded=AW_CastLoaded;}
 }

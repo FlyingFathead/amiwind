@@ -1,0 +1,68 @@
+#% macro 1
+#% what: An aimed item's action row in the AmiWind label style carries its weight and value: the census office's crab meat to take, then the plate under it to steal, with and without the debug HUD
+#% title: Aim row weight and value
+#% feature: carry-weight
+#% register: AIM-BOX-NO-WEIGHT-VALUE-72
+#% todo: AIM-BOX-NO-WEIGHT-VALUE-72
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, god, noclip, teleport, force-target
+#% start: map seyda
+#% place: map ri81a77a6289 cell "Seyda Neen, Census and Excise Office" interior base ref 454283 object ingred_crab_meat_01
+#% place: map ri81a77a6289 cell "Seyda Neen, Census and Excise Office" interior base ref 119580 object misc_imp_silverware_plate_01
+#% expect: map census; item ingred_crab_meat_01 = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# AIM-BOX-NO-WEIGHT-VALUE-72: in the AmiWind label style (aw_name_labels 1, the default) the action row of an aimed item
+# carries its weight and value after the action, bottom right, weight first (engine/aga/src/aw_scene.c row_parts).
+# The places are the census office's (Morrowind.esm): the crab meat (ingred_crab_meat_01, reference 454283) on the
+# silverware plate (misc_imp_silverware_plate_01, reference 119580, owned by "a shady smuggler", weight 3, value 17:
+# docs/CENSUS_TRAY_SMOKE.md) on the back room's dining table. The view is the census tray session's
+# (tests/sessions/census_tray.txt: aw_view 145 200 74 270 39 in noclip), where its t1 still aims at the crab meat; the
+# crab meat taken, the same view aims at the plate (its t2 still). The crab meat's record: weight 0.5, value 1 (the
+# reference wiki's ingredient summary; not read from the master here). `aw_placed aim` only reports the frame's focus
+# (the check counts it as an aim, force-target); the view is placed by aw_view, the use is the use key's own.
+# WHAT THE STILLS MUST SHOW (bottom right, the item's name, under it its action row):
+# 1. aim_row_crab_take: "(E: Take)  Weight: 0.5  Value: 1", one row, none of it red.
+# 2. aim_row_plate_steal: "(E: Steal)  Weight: 3.0  Value: 17", "(E: Steal)" alone in red, the weight with one decimal.
+# 3. The _hud stills (dbg hud on, the HUD place rows on them): the same rows; while the active-effect icons share the
+#    row's height (the debug HUD draws them under the name line), the row ends one character right of them and a part
+#    that does not fit is left out whole from the end: with three icons (x 152 to 190) the value is left out,
+#    "(E: Take)  Weight: 0.5" and "(E: Steal)  Weight: 3.0". The action is never cut.
+# A person ("(E: Talk)"), a door and a container show their rows as before (tests/aga_scene_test.c checks those).
+call smoke/hors_new_game
+dbg god on
+dbg tp census
+waitfor loaded timeout 120
+waitfor map census timeout 30
+sleep 2
+dbg noclip on
+aw_view 145 200 74 270 39
+dbg noclip off
+sleep 4
+echo aim row step 1: the crab meat on the plate, to take
+aw_placed aim
+waitfor line "aw_placed aim: focus the item or plant; " timeout 2
+dbg screenshot aim_row_crab_take
+dbg hud on
+sleep 1
+dbg pos
+dbg screenshot aim_row_crab_take_hud
+dbg hud off
+sleep 1
++aw_use
+sleep 0.2
+-aw_use
+waitfor item ingred_crab_meat_01 = 1 timeout 5
+sleep 1
+echo aim row step 2: the plate under it, to steal
+aw_placed aim
+waitfor line "aw_placed aim: focus the item or plant; " timeout 2
+dbg screenshot aim_row_plate_steal
+dbg hud on
+sleep 1
+dbg pos
+dbg screenshot aim_row_plate_steal_hud
+dbg hud off
+assert health > 0

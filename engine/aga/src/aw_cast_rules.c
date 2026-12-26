@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_cast_rules.c: the casting rules, pure (aw_cast.h). No engine headers. */
 #include <math.h>
+#include <string.h>
 #include "aw_cast.h"
 #include "aw_effects.h"
 
@@ -426,4 +427,54 @@ float AW_SpellAiRateMagicItem(const aw_spell_ai_t *c,int type,const aw_spell_eff
         return rate_effects(c,e,m,n)*1.25f;   /* rechargeable items before spells */
     }
     return 0;   /* Cast When Strikes, Constant Effect: never used as an action */
+}
+/* ---- SAVE-STATE-PARITY-73: the selected spell and the used powers as named facts (aw_cast.h aw_cast_keep_t) ---- */
+static const char *const keep_names[AW_CAST_KEEP_FACTS]={
+    "amiwind:castsel","amiwind:castselid",
+    "amiwind:power0","amiwind:powerat0","amiwind:power1","amiwind:powerat1","amiwind:power2","amiwind:powerat2",
+    "amiwind:power3","amiwind:powerat3","amiwind:power4","amiwind:powerat4","amiwind:power5","amiwind:powerat5",
+    "amiwind:power6","amiwind:powerat6","amiwind:power7","amiwind:powerat7"};
+const char *AW_CastKeepFactName(int i){return i>=0 && i<AW_CAST_KEEP_FACTS?keep_names[i]:"";}
+static int32_t float_bits(float f){int32_t v;memcpy(&v,&f,sizeof(v));return v;}
+static float bits_float(int32_t v){float f;memcpy(&f,&v,sizeof(f));return f;}
+void AW_CastKeepPack(const aw_cast_keep_t *k,int32_t v[AW_CAST_KEEP_FACTS]){
+    int i;
+    for(i=0;i<AW_CAST_KEEP_FACTS;i++)v[i]=0;
+    if(!k)return;
+    if((k->kind==AW_CAST_KEEP_SPELL && k->id) || (k->kind==AW_CAST_KEEP_MADE && k->id<=AW_CAST_KEEP_MADE_MAX)){
+        v[0]=k->kind;v[1]=(int32_t)k->id;
+    }
+    for(i=0;i<AW_CAST_KEEP_POWERS;i++)if(k->power[i]){v[2+2*i]=(int32_t)k->power[i];v[3+2*i]=float_bits(k->hours[i]);}
+}
+int AW_CastKeepUnpack(const int32_t v[AW_CAST_KEEP_FACTS],aw_cast_keep_t *k){
+    int i,j,bad=0,any=0;
+    memset(k,0,sizeof(*k));
+    if(v[0]==AW_CAST_KEEP_SPELL && v[1]!=0){k->kind=AW_CAST_KEEP_SPELL;k->id=(uint32_t)v[1];any=1;}
+    else if(v[0]==AW_CAST_KEEP_MADE && v[1]>=0 && v[1]<=AW_CAST_KEEP_MADE_MAX){k->kind=AW_CAST_KEEP_MADE;k->id=(uint32_t)v[1];any=1;}
+    else if(v[0]!=0 || v[1]!=0)bad=1;
+    for(i=0;i<AW_CAST_KEEP_POWERS && !bad;i++){
+        uint32_t power=(uint32_t)v[2+2*i];float hours=bits_float(v[3+2*i]);
+        if(!power){if(v[3+2*i])bad=1;continue;}
+        /* the game's hours since its start: never below 0, never a NaN or beyond any clock (1e9 hours: 114,000 years) */
+        if(!(hours>=0.0f && hours<1.0e9f)){bad=1;break;}
+        for(j=0;j<i && k->power[j]!=power;j++){}
+        if(j<i){bad=1;break;}   /* one slot a power */
+        k->power[i]=power;k->hours[i]=hours;any=1;
+    }
+    if(bad){memset(k,0,sizeof(*k));return -1;}
+    return any;
+}
+int AW_CastKeepPowerReady(const aw_cast_keep_t *k,uint32_t power,float now){
+    int i;
+    if(!k || !power)return 1;
+    for(i=0;i<AW_CAST_KEEP_POWERS;i++)if(k->power[i]==power)return k->hours[i]+24.0f<=now;
+    return 1;
+}
+void AW_CastKeepPowerUse(aw_cast_keep_t *k,uint32_t power,float now){
+    int i,slot=-1;
+    if(!k || !power)return;
+    for(i=0;i<AW_CAST_KEEP_POWERS && slot<0;i++)if(k->power[i]==power)slot=i;
+    for(i=0;i<AW_CAST_KEEP_POWERS && slot<0;i++)if(!k->power[i])slot=i;
+    if(slot<0)for(slot=0,i=1;i<AW_CAST_KEEP_POWERS;i++)if(k->hours[i]<k->hours[slot])slot=i;
+    k->power[slot]=power;k->hours[slot]=now;
 }

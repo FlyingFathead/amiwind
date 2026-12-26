@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "4 open faults found in play (BALMORA-LF5-CACHE-32MB-73, SEYDA-HOUSE-WINDOWS-LOST-IN-REDUCTION-76, TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75, WOLVERINE-BANK-LAND-BAKE-75).",
    "bugs": [
     "BALMORA-LF5-CACHE-32MB-73",
@@ -111,7 +111,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "5 open faults found in play (HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75, OPENING-HATCH-OUT-OF-REACH-DEV1-76, ROOM-ROOF-RULE-MISSES-FOREIGN-DECK-76, ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "HEART-CHAMBER-FLOOR-FALL-THROUGH-75",
@@ -144,7 +144,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -171,7 +171,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -198,7 +198,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (SOL-ACTORS-860-DEFERRED-76).",
    "bugs": [
     "SOL-ACTORS-860-DEFERRED-76"
@@ -227,7 +227,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.76 (5f696ee3) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -279,6 +279,7 @@
     "CHIM-TILT-VARIANTS-SPLIT-33",
     "CHIM-VIEW-FACES-33",
     "CHIM-ZONE-UNSATISFIABLE-EVICT-35",
+    "HARVEST-WORLD-29",
     "HORIZON-HOLES-31",
     "HORIZON-POP-29",
     "INLAND-SHORE-29",
@@ -290,6 +291,7 @@
     "TREE-PILLAR-28",
     "TREE-VIEW-FLOAT-38",
     "VIVEC-DISTANT-BRIDGES-32",
+    "WALK-WEDGED-BALMORA-CAIUS-77",
     "WOLVERINE-STAIRS-FOOT-SOLID-75",
     "WORLD-SHORE-OPEN-GEOMETRY-38"
    ],
@@ -345,7 +347,6 @@
     "INTERIOR-COORDS-31",
     "INTERIOR-HULLS-HEAVY-32",
     "INTERIOR-INLINE-LIMIT-31",
-    "INTERIOR-LIGHT-29",
     "INTERIOR-PLACED-ITEMS-47",
     "INTERIOR-RENDER-WHITE-TEXTURES-54",
     "INTERIOR-SUNLIGHT-COLOUR-51",
@@ -572,7 +573,7 @@
     "CHIM-RED-MOUNTAIN-SOLID-SKY-43",
     "FOG-TOWN-HEAVY-32",
     "HANG-IDLE-DUSK-35",
-    "LAMPS-FLICKER-31",
+    "INTERIOR-LIGHT-29",
     "LAMPS-RANGE-31",
     "NIGHT-0400-DARK-31",
     "NIGHT-EYE-DETECT-NO-EFFECT-71",
@@ -908,7 +909,11 @@
     "SCRIB-NO-ATTACK-65",
     "SMOKE-WILD-STOP-IN-TOWN-71",
     "TOMB-NO-CREATURES-60",
+    "TOWN-EDGE-CREATURES-NOT-JOINED-77",
+    "VERDICT-END-ROW-PATCH-SLIVER-77",
     "VERDICT-LIMITED-IGNORES-MAGNITUDE-72",
+    "VERDICT-REFERENCE-ON-TABLE-SKELETON-77",
+    "VERDICT-WHOLE-MODELS-NEVER-JUDGED-77",
     "VIVEC-HOVER-VERIFY-48",
     "WEST-GASH-DARK-PLANES-AT-MUDCRAB-73"
    ],
@@ -1034,6 +1039,7 @@
     "QUICKLOAD-EMPTY-ROOM-SPAWN-BLOCKED-67",
     "RANDOM-SPAWN-IDLE-63",
     "ROOM-LEVELLED-INTRO-ROOMS-62",
+    "SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77",
     "SUMMON-SPAWN-FRAME-62"
    ],
    "measured": {},
@@ -1306,7 +1312,6 @@
    "evidence": "tests/aga_save_changes_test.c, tests/aga_inventory_save_test.c, tests/test_save_changes.py.",
    "missing": "Taken objects, doors and locks, script variables and the calendar are not all kept (moved and turned world objects, the werewolf form, the forced run and the water breathing are); no default save titles; no import of the original's saves.",
    "bugs": [
-    "AW25-06",
     "EVERY-RESIDENT-SAVED-AS-HURT-74",
     "LOAD-FATAL-ERRORS-67",
     "LOAD-JOINS-READ-OLD-LIST-REROLL-75",
@@ -1323,6 +1328,7 @@
     "SAVE-PACKAGES-LOAD-READS-64-75",
     "SAVE-REFUSED-VALUE-RANGE-NIBANI-75",
     "SAVE-SCRIPT-ROW-HINT-ONLY-65",
+    "SAVE-SELECTED-SPELL-NOT-KEPT-77",
     "SAVE-STATE-FIXED-CAPS-66",
     "SAVE-TELEPORT-CHECKPOINT-38",
     "WORLD-OBJECT-STATE-NOT-SAVED-59"

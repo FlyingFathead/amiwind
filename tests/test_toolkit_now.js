@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // TOOLKIT-HEADER-NOW-RUNNING-76: the Toolkit header's NOW RUNNING panel, its activity dots and its narrow fold (header.js), from
 // /api/now documents: those tests/test_toolkit_now.py makes with tools/toolkit_now.py (the file named on the command line), or
-// the same four written out here when it is run alone. DOM-free: a small stand-in document keeps the elements and listeners.
+// the same written out here when it is run alone. DOM-free: a small stand-in document keeps the elements and listeners.
+// TOOLKIT-NOW-RUNNING-STALE-RUNS-77: the panel's one-line summary, its collapse and hide, kept per viewer (with storage, without
+// it, and with storage that throws), its rows renewed on every answer, and the help panel's way back for a hidden panel.
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const kit = path.join(__dirname, '..', 'amiwind-toolkit'), headerPath = path.join(kit, 'header.js');
 const NOW = 1800000000, RUN = '2026_12_24_v9.9.9-dev3_full-v9.9.9-dev3-try2_abc1234';
@@ -14,7 +16,7 @@ function el(tag) {
     removeAttribute(k) { delete this.attrs[k]; },
     appendChild(c) { c.parent = this; this.children.push(c); return c; },
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(x => x !== this); this.parent = null; },
-    querySelector(sel) { return find(this, sel)[0] || null; }, querySelectorAll(sel) { return find(this, sel); },
+    querySelector(sel) { return find(this, sel)[0] || fromHtml(this, sel); }, querySelectorAll(sel) { return find(this, sel); },
     addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }};
   const names = () => e.className.split(/\s+/).filter(Boolean);
   e.classList = {contains: c => names().includes(c), add: c => { if (!names().includes(c)) e.className = names().concat(c).join(' '); },
@@ -26,6 +28,13 @@ function find(root, sel) {
   const cls = sel.replace(/^\./, ''), out = [];
   (function walk(n) { for (const c of n.children) { if (c.classList.contains(cls)) out.push(c); walk(c); } })(root);
   return out;
+}
+// an element written as markup (innerHTML): one stand-in per class the markup names, kept, so its handlers can be called
+function fromHtml(node, sel) {
+  const cls = sel.replace(/^\./, '');
+  if (!new RegExp('class="(?:[^"]* )?' + cls + '(?: [^"]*)?"').test(node.innerHTML || '')) return null;
+  node.fromHtml = node.fromHtml || {};
+  return node.fromHtml[cls] = node.fromHtml[cls] || el('button');
 }
 const docListeners = {};
 const doc = {head: el('head'), body: el('body'), hidden: false, createElement: el,
@@ -51,10 +60,15 @@ const builtin = {idle: base(), build: Object.assign(base(), {builds: [build]}),
     live: {there: true, writing: 2, stalled: 1, link: 'live.html', sessions: [0, 1].map(i => ({id: 'run-' + i, macro: 'gym/doors-' + i, title: '',
       step: {n: i + 1, of: 9, text: 'open the door'}, age_s: 2, started: NOW - 300}))},
     notes: {there: true, shown: true, awaiting: 3, link: 'tracker.html'}}),
-  missing: Object.assign(base(), {errors: {builds: 'no build volume', playtest: 'the playtest folder cannot be read'}})};
+  missing: Object.assign(base(), {errors: {builds: 'no build volume', playtest: 'the playtest folder cannot be read'}}),
+  // the four build runs of 8 and 9 December that stopped in their start-up, left out by the server
+  stale: Object.assign(base(), {working_line: 'v0.0.72', builds_left_out: [
+    ['2026_12_09_v0.0.72_full-release_d1e2f3a', 'v0.0.72', 'full-release', 402.6], ['2026_12_08_v0.0.72-dev10_full-chamberload-packs-test_a1b2c3d', 'v0.0.72-dev10', 'full-chamberload-packs-test', 404.8],
+    ['2026_12_08_v0.0.72-dev10_full-chamberload-test_b2c3d4e', 'v0.0.72-dev10', 'full-chamberload-test', 406.7], ['2026_12_08_v0.0.72-dev10_full_c3d4e5f', 'v0.0.72-dev10', 'full', 409.0]]
+    .map(([run, version, kind, hours]) => ({run, why: 'silent', version, kind, quiet_s: hours * 3600}))})};
 const given = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) : null;
 const S = given || builtin;
-for (const k of ['idle', 'build', 'busy', 'missing']) assert(S[k] && S[k].format === 'aw-toolkit-now-1', 'sample ' + k);
+for (const k of ['idle', 'build', 'busy', 'missing', 'stale']) assert(S[k] && S[k].format === 'aw-toolkit-now-1', 'sample ' + k);
 
 // ---- times as the Build Monitor writes them ----
 assert.strictEqual(H.nowSpan(3900), '1 h 5 min');
@@ -151,6 +165,36 @@ const hostile = Object.assign(base(), {builds: [Object.assign({}, build, {versio
 html = H.nowPanel(hostile, '');
 assert(!/<img/.test(html) && !/"><x/.test(html), 'markup in a build name or link is escaped: ' + html);
 
+// ---- the one-line summary: each kind counted; its title holds every line and the runs left out ----
+let sum = H.nowSummary(S.idle);
+assert.deepStrictEqual([sum.text, sum.active, sum.warn], ['Idle', false, false]);
+assert(/^Nothing runs now/.test(sum.title));
+assert.strictEqual(H.nowSummary(S.build).text, 'Running: 1 build');
+sum = H.nowSummary(S.busy);
+assert.strictEqual(sum.text, 'Running: 1 build, 1 gate, 1 step, 2 live sessions (1 stalled)');
+assert(sum.active && !sum.warn, 'something runs, no line is amber');
+assert.strictEqual(sum.title.split('\n').length, 4, 'one title line per running thing');
+assert(/^Now building v9\.9\.9-dev3 full/.test(sum.title) && /Gate 4242 running: suite/.test(sum.title));
+sum = H.nowSummary(more);
+assert.strictEqual(sum.text, 'Running: 2 live sessions stalled, 1 playtest, 1 chain, 1 route, 1 note');
+assert(sum.active && sum.warn, 'the stalled sessions are amber, the rest runs');
+sum = H.nowSummary(Object.assign(base(), {live: {there: true, writing: 0, stalled: 1, sessions: []}}));
+assert(!sum.active && sum.warn, 'only a stalled session: amber, no green dot');
+assert.strictEqual(H.nowSummary(S.missing).text, 'Idle');
+for (const bad of [null, {}, {ok: true, format: 'other'}]) assert.strictEqual(H.nowSummary(bad), null);
+// the picture's four runs: not running, so Idle; the title says why they are not shown
+sum = H.nowSummary(S.stale);
+assert.strictEqual(sum.text, 'Idle');
+assert.deepStrictEqual(H.nowLines(S.stale).map(l => l.kind), ['idle']);
+assert(!/Now building/.test(H.nowPanel(S.stale, '')), 'no stale run in the lines');
+const leftOut = H.nowLeftOut(S.stale);
+assert(/^Not shown as running: v0\.0\.72 full-release \(no news within the limit and no container of its own, no news for 402 h 3\d min\);/.test(leftOut), leftOut);
+assert.strictEqual(leftOut.split('; ').length, 4);
+assert(sum.title.endsWith(leftOut));
+assert.strictEqual(H.nowLeftOut(Object.assign(base(), {working_line: 'v0.0.76', builds_left_out: [{run: 'r', version: 'v0.0.72-dev10', kind: 'full', why: 'old line'}]})),
+  'Not shown as running: v0.0.72-dev10 full (older than v0.0.76)');
+assert.strictEqual(H.nowLeftOut(S.busy), '');
+
 // ---- the dots: a title and an aria-label, never colour alone; gone again when nothing is active ----
 const hostMon = el('a'), hostLive = el('a'), hostBare = el('button');
 hostMon.setAttribute('title', 'Build Monitor');
@@ -189,6 +233,8 @@ const answers = [];
 global.fetch = async url => { assert.strictEqual(url, '/api/now'); const a = answers.shift(); if (a instanceof Error) throw a; return a; };
 const ok = d => ({status: 200, ok: true, json: async () => d});
 (async () => {
+  // a window with no storage at all: every access fails, the panel still works (folded at the start)
+  Object.defineProperty(global, 'localStorage', {value: undefined, configurable: true, writable: true});
   global.location = {protocol: 'file:', search: ''};
   H = fresh();
   assert.strictEqual(H.now({bar: el('div')}), null, 'a page opened from a file asks nothing');
@@ -205,10 +251,26 @@ const ok = d => ({status: 200, ok: true, json: async () => d});
   assert(fold.children[0] === c.menu && c.menu.classList.contains('awnowmenu'), 'its copy in the folding menu');
   assert.strictEqual(c.panel.getAttribute('aria-label'), 'Now running');
   assert.strictEqual(timers.length, 1);
+  // no storage in this window (Node keeps none, or it throws): the panel starts folded, and folding still works
+  assert.strictEqual(c.state(), 'collapsed');
   answers.push(ok(S.busy));
   await timers.shift().fn();
-  assert(!c.panel.hidden && /Now building v9\.9\.9-dev3 full/.test(c.panel.innerHTML) && c.menu.innerHTML === c.panel.innerHTML);
-  assert(/&amp;served=1/.test(c.panel.innerHTML), 'its links keep ?served=1');
+  const menuList = c.menuList;
+  assert(!c.panel.hidden && /Now building v9\.9\.9-dev3 full/.test(c.list.innerHTML) && menuList.innerHTML === c.list.innerHTML);
+  assert(/&amp;served=1/.test(c.list.innerHTML), 'its links keep ?served=1');
+  // folded: the summary line only
+  assert(c.list.hidden && menuList.hidden, 'folded to its summary');
+  assert.strictEqual(c.summary.textContent, 'Running: 1 build, 1 gate, 1 step, 2 live sessions (1 stalled)');
+  assert.strictEqual(c.toggle.getAttribute('aria-expanded'), 'false');
+  assert.strictEqual(c.toggle.getAttribute('aria-controls'), c.list.id);
+  assert(/Now building v9\.9\.9-dev3 full/.test(c.toggle.getAttribute('title')), 'its tooltip lists the lines');
+  assert.strictEqual(c.hide.getAttribute('aria-label'), 'Hide the running panel');
+  c.toggle.listeners.click[0]();
+  assert.strictEqual(c.state(), 'open');
+  assert(!c.list.hidden && !menuList.hidden && c.panel.classList.contains('awnowopen') && c.toggle.getAttribute('aria-expanded') === 'true', 'open: the lines show');
+  c.panel.listeners.keydown[0]({key: 'Escape'});
+  assert.strictEqual(c.state(), 'collapsed', 'Escape folds it');
+  c.toggle.listeners.click[0]();
   assert(tabs.monitor.querySelector('.awdot') && tabs.live.querySelector('.awdot') && tabs.tracker.querySelector('.awdot') && !tabs.playtest.querySelector('.awdot'));
   assert(/^now active: .*gate 4242.*2 sessions writing.*3 maintainer notes/.test(burgerBtn.querySelector('.awdot').getAttribute('aria-label')), 'the menu button carries every dot');
   assert.deepStrictEqual(timers.map(t => t.ms), [H.NOW_MS]);
@@ -229,7 +291,10 @@ const ok = d => ({status: 200, ok: true, json: async () => d});
   answers.push(ok(S.idle));
   doc.hidden = true;
   await timers.shift().fn();
-  assert(!c.panel.classList.contains('awnowstale') && /Idle/.test(c.panel.innerHTML));
+  assert(!c.panel.classList.contains('awnowstale') && /Idle/.test(c.list.innerHTML) && c.summary.textContent === 'Idle');
+  assert(!/Now building|Gate 4242/.test(c.list.innerHTML), 'the lines of what ended are gone');
+  assert(c.panel.classList.contains('awnowquiet') && c.panel.querySelector('.awnowlive').hidden, 'Idle is quiet, no green dot');
+  assert(!c.list.hidden, 'still open, as chosen');
   assert(!tabs.monitor.querySelector('.awdot') && !burgerBtn.querySelector('.awdot'), 'the dots go when nothing is active');
   assert.deepStrictEqual(timers.map(t => t.ms), [H.NOW_HIDDEN_MS]);
   doc.hidden = false;
@@ -240,7 +305,7 @@ const ok = d => ({status: 200, ok: true, json: async () => d});
   await timers.shift().fn();
   answers.push({status: 404, ok: false, json: async () => ({})});
   await timers.shift().fn();
-  assert(c.panel.hidden && c.panel.innerHTML === '' && c.menu.hidden, 'gone on a 404');
+  assert(c.panel.hidden && c.list.innerHTML === '' && c.summary.textContent === '' && c.menu.hidden, 'gone on a 404');
   assert(!tabs.monitor.querySelector('.awdot') && !burgerBtn.querySelector('.awdot'));
   assert.strictEqual(timers.length, 0, 'no more asks');
   // an answer that is not this Toolkit's: the same
@@ -249,7 +314,82 @@ const ok = d => ({status: 200, ok: true, json: async () => d});
   answers.push(ok({ok: true, format: 'something-else'}));
   await timers.shift().fn();
   assert(c2.panel.hidden && timers.length === 0);
+
+  // ---- collapse and hide, kept per viewer: storage that keeps, storage that throws ----
+  const kept = {};
+  const store = {getItem: k => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = String(v); }};
+  Object.defineProperty(global, 'localStorage', {value: store, configurable: true, writable: true});
+  H = fresh();
+  const bar3 = el('div'), fold3 = el('nav'), tabs3 = {monitor: el('button')};
+  let sized = 0;
+  const c3 = H.now({bar: bar3, fold: fold3, dotFor: k => tabs3[k] || null, onSize: () => { sized += 1; }});
+  assert.strictEqual(c3.state(), 'collapsed', 'nothing kept: folded');
+  answers.push(ok(S.build));
+  await timers.shift().fn();
+  assert(!c3.panel.hidden && c3.list.hidden && c3.summary.textContent === 'Running: 1 build' && !c3.panel.querySelector('.awnowlive').hidden);
+  c3.toggle.listeners.click[0]();
+  assert.strictEqual(kept[H.NOW_STATE_KEY], 'open', 'the choice is kept');
+  const before = sized;
+  c3.hide.listeners.click[0]();
+  assert.strictEqual(c3.state(), 'hidden');
+  assert(c3.panel.hidden && c3.menu.hidden, 'hidden: no panel in the row or the menu');
+  assert.strictEqual(kept[H.NOW_STATE_KEY], 'hidden');
+  assert(sized > before, 'the header is told its size changed');
+  assert(tabs3.monitor.querySelector('.awdot'), 'the dots stay on');
+  answers.push(ok(S.busy));
+  await timers.shift().fn();
+  assert(c3.panel.hidden, 'a new answer keeps it hidden');
+  assert(/Gate 4242/.test(c3.list.innerHTML), 'its lines are still renewed');
+  assert.deepStrictEqual(timers.map(t => t.ms), [H.NOW_MS], 'and it keeps asking');
+  // the help panel brings it back
+  const anchor = el('button');
+  let help = H.help('monitor', anchor);
+  const show = help.querySelector('.awnowshow');
+  assert(show && /Show the running panel/.test(help.innerHTML), 'the help panel offers it back');
+  show.onclick();
+  assert.strictEqual(c3.state(), 'collapsed');
+  assert(!c3.panel.hidden && c3.list.hidden && kept[H.NOW_STATE_KEY] === 'collapsed');
+  assert(!doc.body.children.includes(help), 'the help panel closes');
+  help = H.help('monitor', anchor);
+  assert(!/awnowshow/.test(help.innerHTML), 'nothing to bring back while it shows');
+  H.help('monitor', anchor);
+  c3.stop();
+  // a page opened later in the same browser starts as it was left
+  kept[H.NOW_STATE_KEY] = 'hidden';
+  H = fresh();
+  const c4 = H.now({bar: el('div')});
+  answers.push(ok(S.busy));
+  await timers.shift().fn();
+  assert(c4.state() === 'hidden' && c4.panel.hidden, 'kept hidden');
+  c4.stop();
+  kept[H.NOW_STATE_KEY] = 'something else';
+  H = fresh();
+  const c45 = H.now({bar: el('div')});
+  assert.strictEqual(c45.state(), 'collapsed', 'a value of another form: folded');
+  c45.stop();
+  assert.strictEqual(timers.length, 0);
+  // storage that throws on every access (blocked site data): folded, and the choice works for this page
+  Object.defineProperty(global, 'localStorage', {get() { throw new Error('blocked'); }, configurable: true});
+  H = fresh();
+  const c5 = H.now({bar: el('div')});
+  assert.strictEqual(c5.state(), 'collapsed');
+  answers.push(ok(S.stale));
+  await timers.shift().fn();
+  assert(!c5.panel.hidden && c5.summary.textContent === 'Idle', 'the four stale runs: Idle');
+  assert(/Not shown as running: v0\.0\.72 full-release/.test(c5.toggle.getAttribute('title')), 'its tooltip says which runs are not counted');
+  c5.hide.listeners.click[0]();
+  assert(c5.state() === 'hidden' && c5.panel.hidden, 'hidden without storage');
+  c5.toggle.listeners.click[0]();
+  assert.strictEqual(c5.state(), 'open');
+  c5.stop();
+  delete global.localStorage;
   global.setTimeout = realSet; global.clearTimeout = realClear;
+
+  // ---- the CSS of the summary and its box: one line in the row, the box over the page, the box inside the narrow menu ----
+  assert(/\.awnow \.awnowlist\{position:absolute;[^}]*z-index:1000;[^}]*width:min\(600px,calc\(100vw - 32px\)\)/.test(css), 'the open lines lie over the page');
+  assert(css.includes('.awnowmenu .awnowlist{position:static;'), 'in the narrow menu they are part of it');
+  assert(/\.awnow \.awnowtoggle\{[^}]*white-space:nowrap/.test(css) && /\.awnow \.awnowsum\{[^}]*text-overflow:ellipsis/.test(css), 'the summary stays one line');
+  assert(css.includes('.awnow .awnowlist[hidden]{display:none!important}'));
 
   // ---- the wiring: the header starts it for a page opened on its own; the main page for its own buttons; nobody else asks ----
   const header = fs.readFileSync(headerPath, 'utf8'), index = fs.readFileSync(path.join(kit, 'index.html'), 'utf8');

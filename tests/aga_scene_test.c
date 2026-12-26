@@ -141,6 +141,9 @@ void AW_UIFocusBox(const char *name,const char *line2,const char *line3,int owne
  * aw_inventory.c's AW_PlacedFocus gives a container and its AW_PlacedFocusState (tests/aga_focus_pickup_test.c checks
  * the real ones, and the status line's words); the quill's weight and value lines */
 static int box_state,box_flags;
+/* AIM-BOX-NO-WEIGHT-VALUE-72: the quill's lines in the words AW_PlacedFocus writes ("%s: %s" of the weight as
+ * aw_inventory.c weight_text gives it, "%s: %d" of the value), and whether taking it is theft */
+static const char *item_weight="Weight: 0.1",*item_value="Value: 1";static int item_steal;
 int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){
  box_flags=0;
  if(!focus_kind && !tk_item_aimed())return 0;   /* TELEKINESIS-EFFECT-73: the quill at range */
@@ -149,7 +152,7 @@ int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line
   if(box_state&1)snprintf(weight_line,line_size,"Lock Level: 50");
   if(box_state&2)snprintf(value_line,line_size,"Trapped");
   box_flags=box_state&3;
- }else if(box_state&4){snprintf(weight_line,line_size,"Weight: 0.1");snprintf(value_line,line_size,"Value: 1");}
+ }else if(box_state&4){snprintf(weight_line,line_size,"%s",item_weight);snprintf(value_line,line_size,"%s",item_value);}
  return 1;
 }
 int AW_PlacedFocusState(int *level){*level=box_flags&1?50:0;return box_flags;}
@@ -162,7 +165,7 @@ int AW_FocusStateLine(int flags,int level,char *line,int size){
  * container_prompt; its words in tests/aga_focus_pickup_test.c) */
 int AW_ItemPrompt(char *line,int size,int *steal){
  if(!focus_kind && !tk_item_aimed())return 0;
- strcpy(line,focus_kind!=2?"E: Take":"E: Open");*steal=0;return 1;
+ strcpy(line,focus_kind==2?"E: Open":item_steal?"E: Steal":"E: Take");*steal=focus_kind!=2 && item_steal;return 1;
 }
 /* LOCK-TRAP-PROMPT-WORDS-75: aw_security.c's action line of a lock (its rules in tests/aga_security_test.c, the readied
  * tool and the keys as bound in tests/aga_security_glue_test.c): LOCK_TOOL the tool readied (1 a lockpick, 2 a probe) */
@@ -198,9 +201,16 @@ static int door_hint(const char **name,const char **action){
 extern float (*aw_hinged_aim)(void);
 static float door_aim_at(void){return hinged_door?30:-1;}
 int AW_ConsoleCharHeight(void){return 8;}
-int AW_ConsoleCharWidth(void){return 8;}
-static int hint_x[80],hint_y[80];   /* where each character of HINT was drawn */
-void AW_ConsoleCharacter(int x,int y,int c){int n=strlen(hint);assert(n<79);hint_x[n]=x;hint_y[n]=y;hint[n]=c;hint[n+1]=0;}
+/* AIM-BOX-NO-WEIGHT-VALUE-72: the console font's width, 8 (aw_console_size normal) or 4 (the small font, the default) */
+static int console_cw=8;
+int AW_ConsoleCharWidth(void){return console_cw;}
+static int hint_x[80],hint_y[80],hint_red[80];   /* where each character of HINT was drawn, and whether in red */
+void AW_ConsoleCharacter(int x,int y,int c){int n=strlen(hint);assert(n<79);hint_x[n]=x;hint_y[n]=y;hint_red[n]=0;hint[n]=c;hint[n+1]=0;}
+void AW_ConsoleCharacterRed(int x,int y,int c,int red){(void)red;AW_ConsoleCharacter(x,y,c);hint_red[strlen(hint)-1]=1;}
+/* and the active-effect icons' box this frame (aw_fxrow.c): FX_BOX when FX_BOX_ON */
+extern int (*aw_fx_hud_box)(int *box);
+static int fx_box[4],fx_box_on;
+static int fx_box_now(int *box){if(!fx_box_on)return 0;memcpy(box,fx_box,sizeof(fx_box));return 1;}
 int AW_UIMode(void){return 2;}
 int AW_UIColor(int r,int g,int b){return (r+g+b)%256;}
 void AW_UIFill(int x,int y,int w,int h,int c){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);}
@@ -1421,10 +1431,62 @@ int main(void){
    /* under the view only the room for the action line (28 pixels): the action line alone */
    r_refdef.vrect.height=200-28;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Open)"));
    r_refdef.vrect.height=height;
-   /* an item's weight and value lines: the box's alone, nothing below its action line */
-   hinged_door=tk_flags=0;focus_kind=1;box_state=4;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Take)"));
-   labels_option->value=0;box_calls=0;AW_SceneDraw();
-   assert(box_calls==1 && !strcmp(box_line2,"Weight: 0.1") && !strcmp(box_line3,"Value: 1"));labels_option->value=1;
+   /* AIM-BOX-NO-WEIGHT-VALUE-72: an item's weight and value follow its action on the action row, weight first, the
+    * weight with at least one decimal, a 0 left out, the action alone red when taking is theft; the row stays right
+    * of the weapon and magic boxes (x 144) and of the active-effect icons in its band, a part that does not fit left
+    * out whole from the end. Fails on the code before: the row was the action alone, "(E: Take)". */
+   {
+    static const struct {const char *weight,*value;int steal;const char *row;} rows[]={
+     {"Weight: 0.1","Value: 1",0,"(E: Take)  Weight: 0.1  Value: 1"},
+     {"Weight: 0.1","Value: 1",1,"(E: Steal)  Weight: 0.1  Value: 1"},
+     {"Weight: 2","Value: 120",0,"(E: Take)  Weight: 2.0  Value: 120"},     /* a whole weight: one decimal */
+     {"Weight: 0.25","Value: 3",0,"(E: Take)  Weight: 0.25  Value: 3"},     /* never rounded */
+     {"Weight: 0","Value: 5",0,"(E: Take)  Value: 5"},                      /* a 0 left out, as the tooltip */
+     {"Weight: 1.5","Value: 0",1,"(E: Steal)  Weight: 1.5"},
+     {"Weight: 0","Value: 0",0,"(E: Take)"},
+     {"","",0,"(E: Take)"}};                                                 /* no catalogue lines */
+    int r,n;
+    hinged_door=tk_flags=0;focus_kind=1;box_state=4;console_cw=4;aw_fx_hud_box=fx_box_now;fx_box_on=0;
+    for(r=0;r<(int)(sizeof(rows)/sizeof(rows[0]));r++){
+     item_weight=rows[r].weight;item_value=rows[r].value;item_steal=rows[r].steal;
+     hint[0]=0;AW_SceneDraw();
+     if(strcmp(hint,rows[r].row))fprintf(stderr,"item row %d: %s\n",r,hint),assert(0);
+     n=strlen(hint);
+     for(j=0;j<n;j++){
+      assert(hint_y[j]==152+19 && hint_x[j]==320-6-4*(n-j));   /* one row, right-aligned at 6 pixels in */
+      assert(hint_red[j]==(rows[r].steal && j<10));             /* "(E: Steal)" red, its weight and value not */
+     }
+    }
+    /* the Morrowind style's box is as before: the same lines, nothing below the view */
+    item_weight="Weight: 0.1";item_value="Value: 1";item_steal=0;
+    labels_option->value=0;box_calls=0;hint[0]=0;AW_SceneDraw();
+    assert(box_calls==1 && !strcmp(box_line2,"Weight: 0.1") && !strcmp(box_line3,"Value: 1") && !hint[0]);
+    labels_option->value=1;
+    /* the active-effect icons in the row's band (the debug HUD's three of the maintainer's still of 4 December 2026,
+     * x 152 to 190): the row ends a character right of them, 30 characters: the value left out, whole */
+    fx_box[0]=152;fx_box[1]=152+12;fx_box[2]=190;fx_box[3]=152+24;fx_box_on=1;
+    hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Take)  Weight: 0.1"));
+    /* the icons below the band (one row at the strip's bottom, y 186 to 197): the whole row */
+    fx_box[1]=186;fx_box[3]=198;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Take)  Weight: 0.1  Value: 1"));
+    /* the band full of icons to the right edge: the action alone, as before */
+    fx_box[1]=152+12;fx_box[2]=307;fx_box[3]=152+24;item_steal=1;hint[0]=0;AW_SceneDraw();
+    assert(!strcmp(hint,"(E: Steal)") && hint_red[0] && hint_red[9]);
+    fx_box_on=0;item_steal=0;
+    /* the narrowest row: the console's 8-pixel font holds 21 characters between x 144 and the margin, and
+     * "(E: Take)  Weight: 0.1" is 22: the action alone, its weight and value whole in the box */
+    console_cw=8;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Take)"));
+    item_steal=1;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Steal)") && hint_red[0] && hint_red[9]);
+    item_steal=0;console_cw=4;
+    /* a container's lines are its lock and trap, never a weight or a value: its rows as before, in the small font */
+    focus_kind=2;
+    for(r=1;r<=3;r++){
+     static const char *want_small[]={"","(E: Open)(Locked, level 50)","(E: Open)(Trapped)","(E: Open)(Locked, level 50, trapped)"};
+     box_state=r;hint[0]=0;AW_SceneDraw();
+     if(strcmp(hint,want_small[r]))fprintf(stderr,"container %d: %s\n",r,hint),assert(0);
+    }
+    box_state=0;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Open)"));
+    focus_kind=1;box_state=4;console_cw=8;aw_fx_hud_box=NULL;
+   }
    /* without a container's lines (neither locked nor trapped): its action line alone, as before */
    focus_kind=2;box_state=0;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Open)"));
    focus_kind=box_state=0;aw_door_focus=NULL;

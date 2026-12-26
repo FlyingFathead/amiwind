@@ -1,6 +1,6 @@
 # Missing media references and separate video soundtracks
 
-_Last updated with AmiWind v0.0.29-dev4 (6 October 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 Status: investigation open, 5 October 2026. This supplements
 [complete media import](MEDIA_IMPORT.md). It records source references and
@@ -68,7 +68,7 @@ no-stream fallback.
 
 | Original video | Stable video ID | Converted relative payload | Open investigation |
 |---|---:|---|---|
-| `mw_credits.bik` | 13 | `intro/video/13.awv` | Identify the credits entry point and any separately selected music. |
+| `mw_credits.bik` | 13 | `intro/video/13.awv` | Entry point wired in v0.0.76: the title menu's Credits row, the title music kept under it (see below). Whether the original selects a separate credits track is still open. |
 | `mw_logo.bik` | 16 | `intro/video/16.awv` | Identify the startup/logo sequence and whether music begins before, during or after it. |
 | `mw_menu.bik` | 17 | `intro/video/17.awv` | Identify the menu-background loop and its separate soundtrack lifecycle. |
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev3 |
 | Last checked | 24 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-gateflake (fc0cc2f82), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 24 December 2026 at 05:04 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | tests/test_build_profile.py, the measured stage wrapper test |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76-gateflake (fc0cc2f82) | 2026-12-24 | tests/test_build_profile.py MeasuredStageTests.test_wrapper_costs_little_wall_time, run in a 4-CPU sandbox. Under 8 busy loops it passed 6 of 6 (51 to 94 ms measured, wall up to 202 ms). Under 24 busy loops it passed 6 of 6 (75 to 259 ms, wall up to 1.7 s). A copy with the wrapper slowed by 0.5 s of sleep failed 6 of 6: 2 idle, 2 under 8 loops, 2 under 24 (559 to 601 ms). A copy slowed by 0.5 s of CPU failed 6 of 6 (580 to 606 ms). The base test, which measures wall time, failed 3 of 6 under 24 busy loops (0.50 to 1.01 s). | The test compared wall times. On a busy machine the time the wrapper waited for a CPU filled the 0.5 s bound, not the wrapper itself. Each run's wall time is now taken without the waits for a CPU that the kernel counts for the started process and for the test itself. What is left is the wrapper's CPU time and any sleep or block in it, against the same 0.5 s bound. A wrapper that burns CPU or sleeps still fails, and load can only make the wrapper look slower, never faster. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit fc0cc2f82 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a gated commit, v0.0.76-gateflake (fc0cc2f82); tests/test_build_profile.py MeasuredStageTests.test_wrapper_costs_little_wall_time, run in a 4-CPU sandbox. Under 8 busy loops it passed 6 of 6 (51 to 94 ms measured, wall up to 202 ms). Under 24 busy loops it passed 6 of 6 (75 to 259 ms, wall up to 1.7 s). A copy with the wrapper slowed by 0.5 s of sleep failed 6 of 6: 2 idle, 2 under 8 loops, 2 under 24 (559 to 601 ms). A copy slowed by 0.5 s of CPU failed 6 of 6 (580 to 606 ms). The base test, which measures wall time, failed 3 of 6 under 24 busy loops (0.50 to 1.01 s).: The test compared wall times.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit fc0cc2f82 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

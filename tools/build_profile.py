@@ -738,6 +738,34 @@ PHASES = {
     ('build_aga image', 'intervention_markers:image_step'): 'Image: intervention markers',
     ('build_aga image', 'actor_spec_check:stage'): 'Image: actor spec check',
     ('build_aga image', 'actor_spec_check:records_report'): 'Image: actor record audit',
+    # the steps of finalize_image the v0.0.76 final still ran with no phase named (BUILD-IMAGE-FINALIZE-UNDERUSED-48):
+    # the 82 s from the frame-map heap check to the optimizer's rebind (the expansions' stores, their palette sets,
+    # the door check, the effect links), and the person recipes, gallery catalogue, creature census and effect-link
+    # check after it
+    ('build_aga image', 'chim.layer_stores:install'): 'Image: CHIM layer stores',
+    # one per store of frames, inside the stores' phase (chim.layer_stores.install installs each through it)
+    ('build_aga image', 'chim.sol_test:install'): 'Image: CHIM store of frames',
+    ('build_aga image', 'palette_sets:install'): 'Image: palette sets',
+    ('build_aga image', 'write_door_check'): 'Image: door check',
+    ('build_aga image', 'effect_links:stage'): 'Image: effect links',
+    ('build_aga image', 'npc_body_recipes:image_step'): 'Image: person recipes',
+    ('build_aga image', 'gallery_v2:catalogue_step'): 'Image: gallery catalogue',
+    ('build_aga image', 'creature_census:stage'): 'Image: creature census',
+    ('build_aga image', 'effect_links:check_image'): 'Image: effect links check',
+    # the room batches stage (BUILD-ROOM-BATCHES-UNDERUSED-54): its log times the preflight, the room units and the
+    # residents as a whole (139.4 s of its 208 s in the v0.0.76 final, 76.6 s of it the residents' cache lookup);
+    # these name the parts of the residents and the tail, so the next build's sections file times each
+    ('chim-room-batches', 'unclassified_residents'): 'Room batches: grounding preflight',
+    ('chim-room-batches', 'convert'): 'Room batches: room units',
+    ('chim-room-batches', 'prepare_area:populate'): 'Room batches: residents',
+    ('chim-room-batches', 'prepare_area:open_residents'): 'Room batches: resident cache open',
+    ('chim-room-batches', 'npc_recipes:write_tables'): 'Room batches: resident recipes',
+    ('chim-room-batches', 'npc_lod:publish'): 'Room batches: resident near/far models',
+    ('chim-room-batches', 'resident_share:share'): 'Room batches: resident files shared',
+    ('chim-room-batches', 'resident_share:rewrite_maps'): 'Room batches: maps pointed at shared files',
+    ('chim-room-batches', 'room_levelled:write'): 'Room batches: levelled creatures',
+    ('chim-room-batches', 'room_banks'): 'Room batches: door banks',
+    ('chim-room-batches', 'mwad.paths:copy_tree'): 'Room batches: output copy',
     ('world-terrain', 'plan'): 'World terrain: plan',
     ('world-terrain', 'terrain_wad'): 'World terrain: texture WAD',
     ('world-terrain', 'region_directory'): 'World terrain: region directory',
@@ -817,6 +845,10 @@ INSTRUMENT = {
         'write_room_batch_links', 'write_world_doors', 'tp_places_lut:image_rooms', 'path_grid_lut:image_step',
         'town_interiors:door_mesh_bounds', 'world_doors:apply', 'prepare_travel:write',
         'intervention_markers:image_step', 'actor_spec_check:stage', 'actor_spec_check:records_report',
+        # the finalize steps of the v0.0.76 final with no phase (BUILD-IMAGE-FINALIZE-UNDERUSED-48, PHASES above)
+        'chim.layer_stores:install', 'chim.sol_test:install', 'palette_sets:install', 'write_door_check',
+        'effect_links:stage', 'npc_body_recipes:image_step', 'gallery_v2:catalogue_step', 'creature_census:stage',
+        'effect_links:check_image',
         'build_parallel:ordered_map', 'build_parallel:completed_map',
         # the script browser's catalogue and the library files it ships (DBG-SCRIPT-MENU-PLAYTHROUGH-76)
         'stage_script_catalogue'),
@@ -845,6 +877,12 @@ INSTRUMENT = {
                       'frozen_maps'),
     'media': ('discover', 'lookups', 'prepare_video:prepare_video'),
     'chim-town': ('import_town:residents', 'import_town:ordered_map', 'ground_actors', 'chim.frame_map:frame_world'),
+    # BUILD-ROOM-BATCHES-UNDERUSED-54: the residents' parts and the stage's tail (PHASES above); the parallel maps of
+    # the residents (the shared animation tables, the creature bakes) as sections
+    'chim-room-batches': ('unclassified_residents', 'convert', 'prepare_area:populate', 'prepare_area:open_residents',
+                          'npc_recipes:write_tables', 'npc_lod:publish', 'resident_share:share',
+                          'resident_share:rewrite_maps', 'room_levelled:write', 'room_banks', 'mwad.paths:copy_tree',
+                          'prepare_area:ordered_map'),
 }
 # The stage script that owns each table's plain names (for the consistency test).
 INSTRUMENT_SCRIPTS = {'build_aga image': 'build_aga', 'build_aga census': 'build_aga',
@@ -852,7 +890,8 @@ INSTRUMENT_SCRIPTS = {'build_aga image': 'build_aga', 'build_aga census': 'build
                       'census': 'prepare_census', 'bsp': 'prepare_mesh_bsp', 'interior': 'prepare_interior',
                       'area': 'prepare_area', 'balmora': 'prepare_balmora', 'town': 'import_town',
                       'balmora-interiors': 'prepare_balmora_interiors', 'actor-contact': 'check_scene_actors',
-                      'media': 'prepare_media_assets', 'chim-town': 'chim_town'}
+                      'media': 'prepare_media_assets', 'chim-town': 'chim_town',
+                      'chim-room-batches': 'chim_room_batches'}
 MAP_FUNCTIONS = ('ordered_map', 'completed_map')
 
 

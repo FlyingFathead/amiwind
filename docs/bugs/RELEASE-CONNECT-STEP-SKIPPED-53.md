@@ -32,7 +32,7 @@
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Probable variant of the same fault: [VERSION-BUMP-TOOLKIT-HEADER-67](VERSION-BUMP-TOOLKIT-HEADER-67.md) (open): A version opening leaves the Toolkit header, the previous-release pin and the size baseline at the old release, and the gate checks none of them. Why: the same step skipped after a release: the previous-release pin and the size baseline left at an older release; the version step now moves them and the checks before a gate refuse it
+- Probable variant of the same fault: [VERSION-BUMP-TOOLKIT-HEADER-67](VERSION-BUMP-TOOLKIT-HEADER-67.md) (fixed in v0.0.72-dev2): A version opening leaves the Toolkit header, the previous-release pin and the size baseline at the old release, and the gate checks none of them. Why: the same step skipped after a release: the previous-release pin and the size baseline left at an older release; the version step now moves them and the checks before a gate refuse it
 
 ## Bugs in the same category
 

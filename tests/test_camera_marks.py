@@ -76,7 +76,7 @@ class Format(unittest.TestCase):
             'm|global|1  2|0 0|1200|off|540|': 'position',
             'm|global|1 2e3|0 0|1200|off|540|': 'position',
             'm|global|1 2|360 0|1200|off|540|': 'view',
-            'm|global|1 2|0 81|1200|off|540|': 'view',
+            'm|global|1 2|0 89.5|1200|off|540|': 'view',   # past the look range (aw_look.h)
             'm|global|1 2|0 0|2400|off|540|': 'time',
             'm|global|1 2|0 0|1200|maybe|540|': 'headlamp',
             'm|global|1 2|0 0|1200|off|99|': 'fog',
@@ -164,7 +164,7 @@ class RegisterMarks(unittest.TestCase):
             'no heading': place_entry(heading=None),
             'no pitch': place_entry(pitch=None),
             'no local_xyz': place_entry(local_xyz=None),
-            'past the -80..80': place_entry(pitch=85),
+            'past the -89..89': place_entry(pitch=90),
             'outside': place_entry(local_xyz=[10, 40000, 30]),
         }
         for want, entry in cases.items():

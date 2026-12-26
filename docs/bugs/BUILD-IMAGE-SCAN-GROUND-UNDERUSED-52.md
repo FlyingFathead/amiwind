@@ -22,9 +22,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 5 December 2026 07:25 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (4 releases); the last look: a sighting, 5 December 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
+| Status | Open, since 25 October 2026, in v0.0.52-dev1 |
+| Last checked | 25 December 2026, in v0.0.76, a build, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | tools/build_aga.py image step: parallel map _scan_map, actor ground check |
@@ -56,6 +56,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev5 (bb0388e6, after v0.0.72-dev4) | 2026-12-05 | gate 15960 | The contact check of placed people now finds each actor's owning map on the map workers and hands its measurements out largest first, results in map order. On the inputs of the v0.0.72-dev4 check it took 34 s instead of 53-58 s, with the same report byte for byte. A build has not measured it in place yet. |
 | shipped | the v0.0.72-dev5 snapshot build | v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8) | 2026-12-05 17:18 +0200 | the delivered build's commit ea483f8a5 holds the fix commit bb0388e6 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a build | the v0.0.76 release build | v0.0.76 (42f582c) | 2026-12-25 | the image stage's sections file (profile/sections/54-image.jsonl) of the build | the actor ground check ran 27.4 s at 19.59 cores (27.8 s in the second release build 5f696ee); its target measurement 22.6-22.9 s on 22 cores (62 s at 8.89 cores before the fix, 70.4 s at 9.4 when the entry was seen again); the owned-placement scan 4.5 s at 6-7 cores |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -92,6 +93,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05 09:25 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: the contact check of the placed people ran 70.4 s on 9.4 of the 24 cores.
 - 2026-12-05 17:18 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit bb0388e6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (42f582c); the image stage's sections file (profile/sections/54-image.jsonl) of the build: the actor ground check ran 27.4 s at 19.59 cores (27.8 s in the second release build 5f696ee); its target measurement 22.6-22.9 s on 22 cores (62 s at 8.89 cores before the fix, 70.4 s at 9.4 when the entry was seen again); the ...
 
 <!-- END GENERATED TIMELINE -->
 

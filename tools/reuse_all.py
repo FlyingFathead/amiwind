@@ -416,14 +416,16 @@ def _module_constant(root, node):
 def unit_cache_openers(root=ROOT):
     """[{'module', 'function', 'name', 'scripts'}] of every unit cache the tools open with a literal key: the cache
     name and the code its key hashes (UnitCache.open(name, options, *scripts), unit_store.bake_keyed_cache(name,
-    options, source_digest(*scripts), ...)). 'scripts' is None when an argument cannot be read statically."""
+    options, source_digest(*scripts), ...), UnitCache(name, options, source_digest(*scripts), ...)). 'scripts' is
+    None when an argument cannot be read statically."""
     found = []
     for path in sorted((Path(root) / 'tools').rglob('*.py')):
         try:
             text = path.read_text(encoding='utf-8')
         except (OSError, UnicodeDecodeError):
             continue
-        if 'UnitCache.open(' not in text and 'bake_keyed_cache(' not in text and 'open_cache(' not in text:
+        if 'UnitCache.open(' not in text and 'bake_keyed_cache(' not in text and 'open_cache(' not in text \
+                and 'UnitCache(' not in text:
             continue
         try:
             tree = ast.parse(text)
@@ -445,7 +447,14 @@ def unit_cache_openers(root=ROOT):
                         # cache, and v0.0.64-dev4 fitted its 2,342 placements again with no stop
                         # (BUILD-ROOM-ACTOR-KEY-SWITCH-64)
                         else 'keyed' if (getattr(callee, 'id', None) == 'open_cache'
-                                         or getattr(callee, 'attr', None) == 'open_cache') else None)
+                                         or getattr(callee, 'attr', None) == 'open_cache')
+                        # pass_cache.UnitCache(NAME, options, source_digest(...), root, ...): the shared animation
+                        # table (skeletal_actor.cached_table), keyed on a function's reach with no setting; only
+                        # with a literal source_digest call, so the openers that hand their digest on (actor_units,
+                        # unit_store) and the CHIM unit stores stay out (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77)
+                        else 'keyed' if (isinstance(callee, ast.Name) and callee.id == 'UnitCache'
+                                         and len(call.args) > 2 and isinstance(call.args[2], ast.Call)
+                                         and getattr(call.args[2].func, 'id', None) == 'source_digest') else None)
                 if kind is None:
                     continue
                 first = call.args[0]

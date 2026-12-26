@@ -112,7 +112,7 @@ ROWS = {
     'noweight': 'state-set', 'recall': 'mark-recall', 'recover': 'teleport', 'reset location': 'teleport',
     'scene': 'teleport', 'scene change': 'teleport', 'superspeed': 'set-stats', 'tp': 'teleport', 'tp id': 'teleport',
     'tp map': 'teleport', 'tp menu': 'teleport', 'unburdened': 'state-set', 'unstuck': 'teleport', 'vanish': 'vanish',
-    'view': 'noclip', 'worldbounds': 'state-set',
+    'vanish photo': 'vanish', 'view': 'noclip', 'worldbounds': 'state-set',
     # SKY / LIGHTING
     '24hrcycle': 'time-set', 'cloudcontrol': 'display', 'clouds': 'display', 'cloudtype': 'display', 'date': 'read',
     'dayclouds': 'display', 'daynight': 'time-set', 'daynightcycle': 'time-set', 'daytimecycle': 'time-set',
@@ -347,6 +347,8 @@ LINES = {
     'unstuck': [('dbg unstuck', T), ('aw_unstuck', T)],
     'vanish': [('dbg vanish', V), ('dbg vanish on', V), ('aw_godmode vanish', V), ('aw_godmode vanish on', V),
                ('dbg vanish off', NONE)],
+    'vanish photo': [('dbg vanish photo', V), ('dbg vanish photo on', V), ('aw_godmode vanish photo', V),
+                     ('aw_godmode vanish photo on', V), ('dbg vanish photo off', NONE)],
     'view': [('dbg view 100 200 64 90 0', N), ('aw_view 100 200 64 90 0', N), ('dbg view walk 256 -158', W),
              ('aw_view walk 256 -158', W)],
     '24hrcycle': [('dbg 24hrcycle', TS), ('dbg 24hrcycle 2', TS), ('aw_24hrcycle 2', TS), ('dbg 24hrcycle off', NONE)],

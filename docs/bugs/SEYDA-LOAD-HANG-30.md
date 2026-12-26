@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 2 November 2026 13:23 UTC, in v0.0.59-dev4, a report |
-| Status reason | Not seen or checked since v0.0.59-dev4 (17 releases); the last look: a sighting, 2 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev4 (17 releases); the last look: a sighting, 2 November 2026. Its last fix step: shipped, v0.0.59 (c07f0a7a92), 3 November 2026. |
 | Filed | By a build check, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Seyda Neen region load, music stream read (aw_music refill) |
@@ -41,6 +41,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.59 (94773a6e1f) | 2026-11-02 | commit 94773a6e1f of 2026-11-02, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.59 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.59 release | v0.0.59 (c07f0a7a92) | 2026-11-03 | the pushed v0.0.59 release is the tree of c07f0a7a92, which holds the fix commit 94773a6e1f (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -61,7 +68,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-02: seen again in v0.0.59-dev4: Gate boot smoke 5665 at 2026-11-02 12:57 +0200 / 2026-11-02 10:57 UTC (worker branch v0.0.59-cellchanges2, FS-UAE, 32 MB Fast): the second Seyda Neen load after Balmora stopped after the title line and the smoke timed out; the same commit ...
 - 2026-11-02: seen again in v0.0.59-dev5: Gate 5863 (v0.0.59-preview 28cea448) boot smoke: the third seyda load stopped at signon 3; the suite passed and gate 5864 on the same commit passed unchanged.
 - 2026-11-02: seen again in v0.0.59-dev5
+- 2026-11-02: fixed in source: a commit, v0.0.59 (94773a6e1f); commit 94773a6e1f of 2026-11-02, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.59: the commit that carries the fix of this entry (its message names the entry)
 - 2026-11-02 15:23 +0200: seen again in v0.0.59-dev4: Gate 5735 boot smoke on integ 80a1aed8 (a register-only commit): seyda was not in play (screen game, signon 0, world leaves 0, map none); the other five gate parts passed; rerun as gate 5736.
+- 2026-11-03: shipped: the v0.0.59 release, v0.0.59 (c07f0a7a92); the pushed v0.0.59 release is the tree of c07f0a7a92, which holds the fix commit 94773a6e1f (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 - 2026-11-07: Register and work list synchronised: three entries fixed, the rest linked to open work: An audit of the register against the work list found entries that disagreed with it.
 
 <!-- END GENERATED TIMELINE -->

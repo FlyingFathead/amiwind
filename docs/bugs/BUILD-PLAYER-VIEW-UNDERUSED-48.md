@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.62 at 2026-11-08 17:57 +0000: Every player body was made again in each run of the v0.0.62 release build: no player view unit had been stored since 5 November, because the units were stored only when the whole map ended (UNIT-STORED-AT-MAP-END-62).
 - Reported with v0.0.62 at 2026-11-08 18:18 +0000: Release build 7011540: the player view used all 24 cores for about 15 minutes, 11 to 12 cores from about 37 minutes in and 7 cores after 63 minutes. Each of the about 20 body units runs its whole fitting search on one core, so the cores of finished units stay idle, and the torch bodies run in a second map after every body.
 - Reported with v0.0.68 at 2026-11-28 17:52 +0200: Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the v0.0.62 release build that the fix was measured against.
 - Reported with v0.0.76-dev4 at 2026-12-25 00:46 +0200: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait.
+- Reported with v0.0.76 at 2026-12-25 22:11 +0200: Seen again in a v0.0.76 development build that rebuilt it: the player view stage averages about 11 of 24 cores over 97 minutes; near its end the torch views wait for their body's fitting, the slowest body taking about 30 minutes. The release builds reuse it.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,7 +17,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev4 |
-| Last checked | 24 December 2026 22:46 UTC, in v0.0.76-dev4, a report |
+| Last checked | 25 December 2026 20:11 UTC, in v0.0.76, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.66-dev2 and v0.0.76-dev4). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
@@ -57,6 +58,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-28 17:52 +0200 | v0.0.68 | seen again | - | - | - | - | - | Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the ... |
 | 2026-12-25 00:46 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait. |
 | 2026-12-24T22:46Z | v0.0.76-dev4 | came back | 2026_12_24_v0.0.76-dev4_full-v0.0.76-dev4_4c818dd | - | - | - | a build check | Came back between v0.0.66-dev2 (dc44081) and v0.0.76-dev4 (4c818dd). |
+| 2026-12-25 22:11 +0200 | v0.0.76 | seen again | - | - | - | - | - | Seen again in a v0.0.76 development build that rebuilt it: the player view stage averages about 11 of 24 cores over 97 minutes; near its end the torch views wait for their body's fitting, the slowest body taking about 30 minutes. |
 | unknown | v0.0.48-dev2 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -79,6 +81,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-24T22:46Z: came back in v0.0.76-dev4 (closed internally in v0.0.66-dev2 before): Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait.
 - 2026-12-25 00:46 +0200: seen again in v0.0.76-dev4: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other cores wait.
 - 2026-12-25 00:46 +0200: v0.0.76-dev4: Came back in v0.0.76-dev4 after its fix (v0.0.63, v0.0.66-dev2, closed internally) did not hold: Seen again in v0.0.76-dev4: when the player view is baked whole, its last unit runs alone on one core for several minutes while the other ...
+- 2026-12-25 22:11 +0200: seen again in v0.0.76: Seen again in a v0.0.76 development build that rebuilt it: the player view stage averages about 11 of 24 cores over 97 minutes; near its end the torch views wait for their body's fitting, the slowest body taking about 30 minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -87,7 +90,7 @@ _Last updated with AmiWind v0.0.48-dev2 (22 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 22 October 2026](#status-22-october-2026)
 - [Symptom](#symptom)

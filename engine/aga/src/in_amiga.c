@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "aw_character.h"
+#include "aw_look.h"   /* the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 // Mouse globals set by sys_amiga.c
 extern int mouseX;
@@ -148,10 +149,8 @@ void IN_Move (usercmd_t *cmd) {
 
   if ((in_mlook.state & 1) && !(in_strafe.state & 1)) {
     cl.viewangles[PITCH] += m_pitch.value * mouse_y;
-    if (cl.viewangles[PITCH] > 80)
-      cl.viewangles[PITCH] = 80;
-    if (cl.viewangles[PITCH] < -70)
-      cl.viewangles[PITCH] = -70;
+    /* PLAYER-LOOK-RANGE-ORIGINAL-76: the keys' range (cl_input.c), from the one place (aw_look.h) */
+    cl.viewangles[PITCH] = AW_LOOK_CLAMP(cl.viewangles[PITCH]);
   } else {
     if ((in_strafe.state & 1) && noclip_anglehack)
       cmd->upmove -= m_forward.value * mouse_y;

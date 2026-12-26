@@ -20,7 +20,14 @@
  * near (OpenMW 0.51 mechanicsmanagerimp.cpp awarenessCheck: a fully invisible player is never noticed; actorutil.cpp
  * isTargetMagicallyHidden in aicombat.cpp, aipursue.cpp and the greeting; read, not copied).
  * Not saved: a load (aw_save.c) or New Game and dbg restartgame (aw_reset.h) end it with a line; a map change of any
- * kind keeps it. No sound. */
+ * kind keeps it. No sound.
+ * v0.0.76 (DBG-VANISH-PHOTO-MODE-72): dbg vanish photo [on/off] (aw_godmode vanish photo; the word order of dbg tp id
+ * ... vanish photo), one switch for clean shots: vanish and photo mode (aw_photo.c: the whole screen with nothing over
+ * it, its free camera, its own fog setting), and while both are on the idle orbit camera does not start (aw_view.c
+ * AW_ViewFrame asks AW_VanishPhotoHeld; a running one ends; dbg vanitycamera on still orbits). Each part is switched by
+ * its own code: on is vanish's own on, then photo mode's own on; off is photo mode's own off first (its settings back,
+ * the player at its start point), then vanish's own off (its refusal inside solid kept). Either one's own off (dbg
+ * vanish off, dbg photomode off), a load or New Game ends the hold; the other stays as its own switch left it. */
 #include "quakedef.h"
 #include "aw_vanish.h"
 #include "aw_reset.h"
@@ -32,6 +39,7 @@ extern void (*aw_save_load_started)(void);                                  /* a
 extern int con_notify_quiet;                                                /* console.c */
 
 static int vanish_on;
+static int photo_held;   /* dbg vanish photo turned both on: no idle orbit camera while vanish and photo mode last */
 /* the game program's global aw_player (world.qc: the actors' greeting, idle line and turn to face read it): its slot in
  * the globals of the program loaded (looked up again when another one is: its address or its checksum), and the value
  * the game gave it (PutClientInServer), -1 unknown */
@@ -73,7 +81,7 @@ static void leave(edict_t *p) {
         VectorCopy(p->v.origin,p->v.oldorigin);
     }
     restore_player();
-    vanish_on=0;
+    vanish_on=photo_held=0;
 }
 static void enter(void) {
     int *g=player_global(),ended;
@@ -85,25 +93,63 @@ static void enter(void) {
     if(ended)Con_Printf("; %d fight%s on you ended",ended,ended==1?"":"s");
     Con_Printf("\n");
 }
-int AW_VanishCommand(void) {
-    int word;edict_t *p;
-    if(Cmd_Argc()<2 || Q_strcasecmp(Cmd_Argv(1),(char *)"vanish"))return 0;
-    word=AW_VanishWord(Cmd_Argc()-2,Cmd_Argc()>2?Cmd_Argv(2):NULL);
-    if(word==-2){Con_Printf("Usage: dbg vanish [on/off, true/false or 1/0]; no argument toggles (not saved).\n");return 1;}
-    if(!sv.active || !svs.clients || svs.maxclients<1 || !(p=svs.clients[0].edict)){
-        Con_Printf("Vanish needs a running game.\n");return 1;
-    }
-    if(word<0)word=!vanish_on;
-    if(word==vanish_on){Con_Printf("vanish %s\n",word?"ON":"OFF");return 1;}
-    if(word){enter();return 1;}
-    /* inside a wall the flight cannot end there: vanish stays (noclip's own rule, Host_Noclip_f) */
+/* vanish's own off; 0 when refused: inside a wall the flight cannot end there, vanish stays (noclip's own rule,
+ * Host_Noclip_f) */
+static int off(edict_t *p) {
     if(AW_VanishMovetype(p)==MOVETYPE_NOCLIP && (int)p->v.movetype!=MOVETYPE_NOCLIP && SV_TestEntityPosition(p)){
         Con_Printf("Still inside solid: vanish stays on; fly clear first, or dbg unstuck moves you to the nearest clear "
                    "spot.\n");
-        return 1;
+        return 0;
     }
     leave(p);
-    Con_Printf("vanish OFF\n");
+    return 1;
+}
+/* 1 while dbg vanish photo holds the view (aw_view.c: no idle orbit camera); photo mode's own end ends the hold too */
+int AW_VanishPhotoHeld(void) {
+    if(photo_held && !AW_PhotoModeActive())photo_held=0;
+    return photo_held;
+}
+/* dbg vanish photo WORD (1 on, 0 off, -1 the toggle): vanish's and photo mode's own switches, in that order on and in
+ * the other order off */
+static void vanish_photo(edict_t *p,int word) {
+    int photo;
+    if(word<0)word=!AW_VanishPhotoHeld();
+    if(word){
+        if(AW_VanishPhotoHeld()){Con_Printf("vanish photo ON\n");return;}
+        if(!AW_PhotoModeAvailable()){Con_Printf("vanish photo: photo mode needs the local scene; nothing changed.\n");return;}
+        if(!vanish_on)enter();
+        if(!AW_PhotoModeActive())AW_PhotoModeSet(1);
+        photo_held=AW_PhotoModeActive();
+        if(photo_held)Con_Printf("vanish photo ON: vanish and photo mode, no idle orbit camera (dbg vanish photo off "
+                                 "ends both)\n");
+        return;
+    }
+    photo=AW_PhotoModeActive();
+    if(!vanish_on && !photo){Con_Printf("vanish photo OFF\n");return;}
+    photo_held=0;
+    if(photo)AW_PhotoModeSet(0);       /* its settings back, the player at its start point */
+    if(vanish_on && !off(p))return;    /* there inside a wall: vanish stays, said */
+    Con_Printf("vanish photo OFF\n");
+}
+int AW_VanishCommand(void) {
+    int word,photo;edict_t *p;
+    if(Cmd_Argc()<2 || Q_strcasecmp(Cmd_Argv(1),(char *)"vanish"))return 0;
+    photo=Cmd_Argc()>2 && !Q_strcasecmp(Cmd_Argv(2),(char *)"photo");
+    word=AW_VanishWord(Cmd_Argc()-2-photo,Cmd_Argc()>2+photo?Cmd_Argv(2+photo):NULL);
+    if(word==-2){
+        if(photo)Con_Printf("Usage: dbg vanish photo [on/off, true/false or 1/0]; no argument toggles: vanish and photo "
+                            "mode together, no idle orbit camera (not saved).\n");
+        else Con_Printf("Usage: dbg vanish [on/off, true/false or 1/0]; no argument toggles (not saved).\n");
+        return 1;
+    }
+    if(!sv.active || !svs.clients || svs.maxclients<1 || !(p=svs.clients[0].edict)){
+        Con_Printf("Vanish needs a running game.\n");return 1;
+    }
+    if(photo){vanish_photo(p,word);return 1;}
+    if(word<0)word=!vanish_on;
+    if(word==vanish_on){Con_Printf("vanish %s\n",word?"ON":"OFF");return 1;}
+    if(word){enter();return 1;}
+    if(off(p))Con_Printf("vanish OFF\n");
     return 1;
 }
 void AW_VanishEnd(const char *why) {
@@ -125,7 +171,9 @@ static void vanish_reset(int new_game) {
     AW_VanishEnd(new_game?"New Game":"the game restarts");
     kept_player=-1;
 }
-static unsigned long vanish_digest(void) {return AW_ResetHash(AW_RESET_SEED,&vanish_on,sizeof(vanish_on));}
+static unsigned long vanish_digest(void) {
+    return AW_ResetHash(AW_ResetHash(AW_RESET_SEED,&vanish_on,sizeof(vanish_on)),&photo_held,sizeof(photo_held));
+}
 
 /* The HUD's VANISH mark (aw_ui.c AW_UIHud, so hidden with the HUD: photo mode, dbg killhud, Ctrl+Alt+H, the vanity
  * camera's full view, the dialogue backdrop). With the debug coordinates strip on, the strip's own cheat marks show it

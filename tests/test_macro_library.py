@@ -194,13 +194,148 @@ class InteriorPlaceRuleTests(unittest.TestCase):
         self.assertIn('c.awdbg:1 ref 99999999: not in place-refs.json', bad[1])
 
     def test_the_fixture_names_its_masters_and_holds_only_rows_of_the_library(self):
-        self.assertEqual(self.doc['format'], 'AmiWind place refs 1')
-        # the masters its rows' references come from (Tribunal.esm too since the Tribunal ladder's rooms)
-        self.assertEqual(set(self.doc['game_data']),
-                         {self.pr.MASTERS[pl.get('game', 'base')] for _, _, pl in self.pr.interior_rows()})
-        self.assertIn('Morrowind.esm', self.doc['game_data'])
+        self.assertEqual(self.doc['format'], 'AmiWind place refs 2')
+        # the masters its interior rows' references come from (Tribunal.esm too since the Tribunal ladder's rooms),
+        # and all three for the exterior rows' references, read from the merged masters
+        self.assertLessEqual({self.pr.MASTERS[pl.get('game', 'base')] for _, _, pl in self.pr.interior_rows()},
+                             set(self.doc['game_data']))
+        self.assertEqual(set(self.doc['game_data']), {'Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm'})
         used = {'%d %s' % (pl['ref'], pl['cell']) for _, _, pl in self.pr.interior_rows()}
         self.assertEqual(set(self.entries), used)
+
+
+class ExteriorPlaceRuleTests(unittest.TestCase):
+    """An exterior place row's local is in the game's own units too, by the engine's one rule for every outdoor map
+    (engine/aga/src/aw_world.c AW_RegionSourceToWorld): its point at a quarter, less its map's origin, z included. Its
+    point is its reference's position when it names one (where the masters place it; a door placed in a room: its
+    destination outside), else its global. tools/place_refs.py; tests/macros/place-refs.json holds the masters'
+    positions and the maps' origins: a town's centre at a quarter, an open-world frame's row of the image's world
+    directory (MACRO-PLACE-EXTERIOR-LOCAL-Z-75: rows written in the cell's own frame or with the global's z)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import place_refs
+        cls.pr = place_refs
+        cls.doc = json.loads(place_refs.OUT.read_text(encoding='utf-8'))
+        cls.rows = place_refs.exterior_rows()
+        cls.refs = {e['ref']: e for e in cls.doc.get('exterior', [])}
+        cls.origins = {m['map']: m['origin'] for m in cls.doc.get('maps', {}).get('origins', [])}
+
+    def test_every_exterior_row_keeps_its_maps_rule(self):
+        self.assertGreater(len(self.rows), 1500)
+        # every entry of the library: a macro, a session file, a stack
+        self.assertEqual({Path(f).suffix for f, _, _ in self.rows}, {'.awdbg', '.session', '.stack'})
+        self.assertEqual(self.pr.outdoor_off(self.rows, self.doc), [])
+
+    def test_selvils_row_is_in_balmoras_frame_not_the_cells(self):
+        # Morrowind.esm places Selvil Sareloth (270749) at -21226.6 -18292.2 1097.3 in Balmora (cell -3,-3). Balmora's
+        # origin is its centre -20480 -12288 at a quarter, so his local is -186.6 -1501.1 274.3; his rows had
+        # 3349.4 6283.8 1097.3, the cell's own frame and the global's z
+        e = self.refs[270749]
+        self.assertEqual((e['position'], e['from'], e['cell']), ([-21226.6, -18292.2, 1097.3], 'placed', '-3,-3'))
+        self.assertEqual(self.origins['balmora'], [-5120.0, -3072.0, 0.0])
+        want = self.pr.outdoor_local(e['position'], self.origins['balmora'])
+        for got, value in zip(want, (-186.65, -1501.05, 274.325)):
+            self.assertAlmostEqual(got, value, places=6)
+        rows = {f: pl for f, _, pl in self.rows if pl.get('ref') == 270749 and pl.get('local') is not None}
+        self.assertIn('tests/macros/mechanics/travel/striders_own_rows.awdbg', rows)
+        self.assertIn('tests/macros/mechanics/spell-effects/mark_recall_outside.awdbg', rows)
+        for pl in rows.values():
+            for got, value in zip(pl['local'], want):
+                self.assertLessEqual(abs(got - value), 0.06)   # written to a tenth
+            self.assertNotEqual(pl['local'][2], pl['global'][2])
+
+    def test_a_doors_row_is_its_destination_at_a_quarter(self):
+        # the Census and Excise Office's exit door (119659, placed in the room) brings the player out to -10198.9
+        # -71534.2 232.0, its destination; Seyda Neen's origin is its centre -11264 -71680 at a quarter, so the rows'
+        # local is 266.3 36.5 58.0 (they had z 74.9, the arrival's origin 16.875 above that point)
+        e = self.refs[119659]
+        self.assertEqual((e['from'], e['position'], e['cell']),
+                         ('door', [-10198.9, -71534.2, 232.0], 'Seyda Neen, Census and Excise Office'))
+        self.assertEqual(self.origins['seyda'], [-2816.0, -17920.0, 0.0])
+        rows = [pl for _, _, pl in self.rows if pl.get('ref') == 119659 and pl.get('local') is not None]
+        self.assertGreaterEqual(len(rows), 14)
+        for pl in rows:
+            self.assertEqual(pl['local'], [266.3, 36.5, 58.0])
+
+    def test_an_open_world_row_is_in_its_frame(self):
+        # Red Mountain at global 21662 43999 3366 (cell 2,5) in vf1185, origin 5120 11264 0: local 295.5 -264.2 841.5;
+        # the row had 295 1783 841, the frame of vf1184 (cell 2,4, origin 5120 9216 0)
+        self.assertEqual(self.origins['vf1185'], [5120.0, 11264.0, 0.0])
+        self.assertEqual(self.origins['vf1184'], [5120.0, 9216.0, 0.0])
+        rows = [pl for f, _, pl in self.rows
+                if f.endswith('weather/red_mountain_blight_kept.awdbg') and pl.get('map') == 'vf1185']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]['global'], rows[0]['local']), ([21662, 43999, 3366], [295.5, -264.2, 841.5]))
+
+    def test_a_spot_near_its_reference_and_the_reference_are_two_rows(self):
+        # Nels Llendo's sighting spot (global 6700 -68667 695) is not where Morrowind.esm places him (204678, at 6582.4
+        # -68928.8 536.1): the spot names no ref, and the reference's own row, from the master, follows it
+        f = 'tests/macros/mechanics/death-corpses/dispose_corpse_gold_carrier.awdbg'
+        mine = [pl for g, _, pl in self.rows if g == f]
+        spot = [pl for pl in mine if pl.get('global') == [6700, -68667, 695]]
+        own = [pl for pl in mine if pl.get('ref') == 204678]
+        self.assertEqual(len(spot), 1)
+        self.assertNotIn('ref', spot[0])
+        self.assertEqual(len(own), 1)
+        self.assertEqual((own[0]['global'], own[0]['local']), ([6582.4, -68928.8, 536.1], [4461.6, 687.8, 134.0]))
+
+    def test_the_town_origins_are_their_configs_and_the_frames_the_directorys(self):
+        self.assertEqual(self.pr.town_origins_off(self.doc), [])
+        self.assertEqual(self.pr.town_origins()['vivec_city'], [8192.0, -23040.0, 0.0])
+        towns = {m['map'] for m in self.doc['maps']['origins'] if m['from'] == 'town'}
+        self.assertLessEqual({'seyda', 'balmora', 'vivec_city'}, towns)
+        directory = self.doc['maps']['directory']
+        self.assertEqual(len(directory['sha256']), 64)
+        self.assertGreater(directory['rows'], 3000)
+        for m in self.doc['maps']['origins']:
+            if m['from'] != 'town':
+                self.assertEqual(m['from'], 'world directory')
+                self.assertRegex(m['map'], r'^vf\d{4}$')
+                self.assertLess(int(m['map'][2:]), directory['rows'])
+                self.assertEqual(m['origin'][2], 0.0)   # the CHIM frames' z (tools/chim/frame_map.py)
+
+    def test_the_check_refuses_the_cells_frame_the_globals_z_a_spot_a_wrong_cell_and_what_it_does_not_hold(self):
+        g = [-21226.6, -18292.2, 1097.3]
+        rows = [('a.awdbg', 1, {'map': 'balmora', 'cell': '-3,-3', 'local': [3349.4, 6283.8, 1097.3], 'global': g,
+                                'ref': 270749}),
+                ('b.awdbg', 1, {'map': 'balmora', 'local': [-186.6, -1501.1, 1097.3], 'global': g}),
+                ('c.awdbg', 1, {'map': 'balmora', 'global': [-21000.0, -18292.2, 1097.3], 'ref': 270749}),
+                ('d.awdbg', 1, {'map': 'balmora', 'cell': '-2,-2', 'local': [-186.6, -1501.1, 274.3], 'global': g}),
+                ('e.awdbg', 1, {'map': 'nowhere', 'local': [0, 0, 0], 'global': [0, 0, 0]}),
+                ('f.awdbg', 1, {'ref': 99999999, 'global': [0, 0, 0]}),
+                ('g.awdbg', 1, {'map': 'balmora', 'cell': '-3,-3', 'local': [-186.6, -1501.1, 274.3], 'global': g,
+                                'ref': 270749})]
+        bad = self.pr.outdoor_off(rows, self.doc)
+        self.assertEqual(len(bad), 6, bad)
+        self.assertIn('a.awdbg:1 ref 270749 selvil sareloth, map balmora: local 3349.4 6283.8 1097.3, the rule '
+                      '-186.6 -1501.1 274.3', bad[0])
+        self.assertIn('b.awdbg:1 map balmora: local -186.6 -1501.1 1097.3, the rule -186.6 -1501.1 274.3', bad[1])
+        self.assertIn('c.awdbg:1 ref 270749 selvil sareloth: global -21000.0 -18292.2 1097.3, its reference -21226.6 '
+                      '-18292.2 1097.3', bad[2])
+        self.assertIn('d.awdbg:1: cell "-2,-2", its point -21226.6 -18292.2 1097.3 lies in "-3,-3"', bad[3])
+        self.assertIn('e.awdbg:1 map nowhere: no origin in place-refs.json', bad[4])
+        self.assertIn('f.awdbg:1 ref 99999999: not in place-refs.json', bad[5])
+
+    def test_the_fixture_holds_every_exterior_rows_reference_and_map(self):
+        self.assertEqual(self.doc['format'], self.pr.FORMAT)
+        self.assertEqual(set(self.refs), {self.pr.game_ref(pl) for _, _, pl in self.rows if pl.get('ref') is not None})
+        self.assertEqual(set(self.origins),
+                         {pl['map'] for _, _, pl in self.rows if pl.get('map') and pl.get('local') is not None})
+        # an expansion's reference by the game's number: Apelles Matius, 7294 of Tribunal.esm, is the game's 4201598
+        self.assertEqual(self.pr.game_ref({'ref': 7294, 'game': 'tribunal'}), 4201598)
+        self.assertEqual(self.pr.game_ref({'ref': 8420845, 'game': 'bloodmoon'}), 8420845)
+        # and by its stable id (tools/ref_identity.py): Erlendr's stone, 13916 of Bloodmoon.esm, is 2111068 there
+        self.assertEqual(self.pr.game_ref({'ref': 2111068, 'game': 'bloodmoon'}), 8402524)
+        self.assertEqual(self.refs[8402524]['object'], 'Act_BM_stone_erlendr')
+        self.assertEqual(self.pr.game_ref({'ref': 270749, 'game': 'base'}), 270749)
+        self.assertEqual(self.refs[4201598]['master'], 'Tribunal.esm')
+        self.assertEqual(self.refs[8420845]['master'], 'Bloodmoon.esm')
+
+    def test_a_recorded_macros_rows_are_left_to_its_recording(self):
+        left = {f for f, _, _ in self.pr.recorded_rows()}
+        self.assertIn(SAMPLE.relative_to(ROOT).as_posix(), left)
+        self.assertFalse(left & {f for f, _, _ in self.rows})
 
 
 class RefusalTests(unittest.TestCase):

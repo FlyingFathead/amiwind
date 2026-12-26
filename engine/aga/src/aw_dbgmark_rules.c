@@ -14,6 +14,7 @@
 #include <string.h>
 #include "aw_format.h"
 #include "aw_dbgmark.h"
+#include "aw_look.h"   /* a mark's pitch: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 static int lower(int c){return c>='A' && c<='Z'?c-'A'+'a':c;}
 static int same_name(const char *a,const char *b) {
@@ -96,7 +97,8 @@ int AW_DbgMarkParse(const char *text,aw_dbgmark_t *m) {
     if(!valid_map(field[2]))return -1;
     strcpy(m->map,field[2]);
     if(numbers(field[3],m->point,3,AW_DBGMARK_LOCAL_BOUND)!=3)return -1;
-    if(numbers(field[4],view,2,360)!=2 || !(view[0]>=0 && view[0]<360) || !(view[1]>=-80 && view[1]<=80))return -1;
+    /* the pitch: the player's look range (aw_look.h, PLAYER-LOOK-RANGE-ORIGINAL-76; -80..80 before, still read) */
+    if(numbers(field[4],view,2,360)!=2 || !(view[0]>=0 && view[0]<360) || !AW_LOOK_WITHIN(view[1]))return -1;
     m->yaw=view[0];m->pitch=view[1];
     if(strcmp(field[5],"-")){
         if(numbers(field[5],m->ground,3,AW_DBGMARK_GLOBAL_BOUND)!=3)return -1;

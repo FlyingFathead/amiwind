@@ -283,6 +283,13 @@ static void check_take(aw_savecheck_t *c,const char *what,int print)
         sum2+=rounded(x,l->pose[i].scale,0.001f);
     }
     h=AW_SaveCheckInt(AW_SaveCheckInt(h,(long)sum),(long)sum2);
+    /* SAVE-STATE-PARITY-73: the copies' own states in containers, in their order (folded in only when there are any, so
+     * a game without them keeps its digest) */
+    for(i=0;i<l->cstate_count;i++){
+        x=AW_SaveCheckText(AW_SaveCheckInt(h,(long)l->cstate[i].key),l->cstate[i].item);
+        x=AW_SaveCheckInt(AW_SaveCheckInt(x,(long)l->cstate[i].count),(long)l->cstate[i].flags);
+        h=rounded(rounded(x,l->cstate[i].condition,0.01f),l->cstate[i].charge,0.1f);
+    }
     /* the harvested plants (the state block's placement facts) */
     h=AW_SaveCheckInt(h,(long)aw_state.harvest.slots);
     h=AW_SaveCheckBytes(h,aw_state.harvest.facts,sizeof(aw_state.harvest.facts));
@@ -290,6 +297,10 @@ static void check_take(aw_savecheck_t *c,const char *what,int print)
     snprintf(text,sizeof(text),"%d changed, %d stolen marks, %d container changes, %d locals, %d item locals, %d poses, "
              "%lu harvest slots",l->count,l->stolen_count,l->content_count,l->local_count,l->item_local_count,
              l->pose_count,(unsigned long)aw_state.harvest.slots);
+    if(l->cstate_count){
+        size_t used=strlen(text);
+        snprintf(text+used,sizeof(text)-used,", %d own states in containers",l->cstate_count);
+    }
     check_line(print,AW_SAVECHECK_OBJECTS,h,text);
     /* actors: the ones the list keeps (any order); never the facing or the hours (they move on). Only the rows the
      * list's form writes (aw_ledger.h AW_LedgerActorSaved): a row with no field left (a respawn, a placed actor
@@ -606,6 +617,14 @@ static LIST_APART void check_list(const char *label,unsigned long parts)
         for(i=0;i<l->content_count;i++){
             snprintf(key,sizeof(key),"content:%lu:%.60s",(unsigned long)l->content[i].key,l->content[i].item);
             snprintf(f,sizeof(f),"count=%ld",(long)l->content[i].count);
+            list_put("objects",key,f);
+        }
+        for(i=0;i<l->cstate_count;i++){   /* SAVE-STATE-PARITY-73: PLACE the entry's among its (key, item)'s */
+            int place=0,j;
+            for(j=i-1;j>=0 && l->cstate[j].key==l->cstate[i].key && !strcmp(l->cstate[j].item,l->cstate[i].item);j--)place++;
+            snprintf(key,sizeof(key),"cstate:%lu:%.60s:%d",(unsigned long)l->cstate[i].key,l->cstate[i].item,place);
+            snprintf(f,sizeof(f),"count=%ld flags=%d cond=%ld charge=%ld",(long)l->cstate[i].count,(int)l->cstate[i].flags,
+                     AW_SaveCheckRound(l->cstate[i].condition,0.01f),AW_SaveCheckRound(l->cstate[i].charge,0.1f));
             list_put("objects",key,f);
         }
         for(i=0;i<l->pose_count;i++){

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 7 December 2026 18:13 UTC, in v0.0.72-dev7, a report |
-| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a worker, on 6 December 2026 at 23:38 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 16985) |
 | Where | the world parity census (tools/world_parity.py), effect rows of rooms; seen on the steam in Berandas, Underground |
 | Map | `ri8c254946a1` (interior, the base game; map file `maps/ri8c254946a1.chim`) |
 | Coordinates | local -1080 1220 -400; facing NE 039, tilt P:54; cell Berandas, Underground; from a picture's debug HUD |
@@ -16,7 +16,7 @@
 | First noticed | 6 December 2026, in v0.0.72-dev6 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev6 (last seen) |
+| Persists in | fixed in v0.0.72-dev8 |
 | Severity | low: The census reports an effect as present while it is not seen, so a missing effect is not caught |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (b662e7292, branch v0.0.72-effects2; the fix dd8a2a724) | 2026-12-07 | gate 16985 passed (all six parts; tests/test_world_parity.py, tests/test_world_effects.py) | the census carries a reference by an effect route only when that route's rows draw pixels over the life a row emits, read from the image's own frames (world/efx.dat designs, world/smoke.spr frames 0 to 3, world/glow.spr), and matches the smoke table at each smoke or steam emitter of the model placed as the table places it; counted again on the v0.0.72-dev7 run: every frame holds pixels, all 531 smoke rows matched by one emitter each |
 | shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commits b662e7292, dd8a2a724 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b662e72924, dd8a2a724b: tests/test_room_effects.py RoomMapTests.test_the_room_map_carries_the_rows_and_the_census_reads_them (27 tests OK); tests/test_world_parity.py RunReaderTests.test_the_effect_tables_of_the_image, EffectDrawTests (40 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -46,6 +47,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 | v0.0.72-dev6 | noticed | v0.0.72-dev6 | `ri8c254946a1` (interior, the base game; map file `maps/ri8c254946a1.chim`) | local -1080 1220 -400; facing NE 039, tilt P:54; cell Berandas, Underground; from a picture's debug HUD | worldspawn / unnamed; entity 0 / collision pick | audit | - |
 | 2026-12-06T23:38Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
 | 2026-12-07 20:13 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | audit | Seen again on v0.0.72-dev7: the census also counts objects whose particle effects no table draws as wholly in the build by their model, and matches a smoke row only at the object's own origin while the smoke table places the row at the ... |
+| 2026-12-25T21:16Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -53,6 +55,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07: fixed in source: a gated commit, v0.0.72 (b662e7292, branch v0.0.72-effects2; the fix dd8a2a724); gate 16985 passed (all six parts; tests/test_world_parity.py, tests/test_world_effects.py): the census carries a reference by an effect route only when that route's rows draw pixels over the life a row emits, read from the image's own frames (world/efx.dat designs, world/smoke.spr frames 0 to 3, world/glow.spr), and matches the ...
 - 2026-12-07 20:13 +0200: seen again in v0.0.72-dev7: Seen again on v0.0.72-dev7: the census also counts objects whose particle effects no table draws as wholly in the build by their model, and matches a smoke row only at the object's own origin while the smoke table places the row at the ...
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits b662e7292, dd8a2a724 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix b662e72924, dd8a2a724b: tests/test_room_effects.py RoomMapTests.test_the_room_map_carries_the_rows_and_the_census_reads_them (27 tests OK); tests/test_world_parity.py RunReaderTests.test_the_effect_tables_of_the_image, EffectDrawTests (40 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

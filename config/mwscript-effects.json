@@ -167,7 +167,8 @@
    ],
    "checked": {
     "MWSCRIPT-CELLCHANGED-ON-LOAD-75": "confirmed in play: v0.0.76-dev2 (84e7854)",
-    "MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68": "shipped: v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947)"
+    "MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68": "shipped: v0.0.76-dev1 (d1be9475e, build 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947)",
+    "MWSCRIPT-CELLCHANGED-VOLATILE-54": "shipped: v0.0.57 (a6f1fdde62)"
    }
   },
   "changeweather": {
@@ -1603,7 +1604,7 @@
   },
   "move": {
    "effect": "part",
-   "missing": "Outdoor scenery without its own entity moves along its own axes, carrying who stands on it, only when it is the script's own object or a scripted mover (a placement of a room always); another such object a script names does not move. Only the player is carried along when standing on a moved object. A moved object with its own entity keeps its place over map loads and saved games (fixed in source, not yet seen in play).",
+   "missing": "Outdoor scenery without its own entity moves along its own axes, carrying who stands on it, only when it is the script's own object or a scripted mover (a placement of a room always); another such object a script names does not move. Only the player is carried along when standing on a moved object. A moved object with its own entity keeps its place over map loads and saved games (shipped in v0.0.76, not yet seen in play).",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
@@ -1613,12 +1614,12 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "moveworld": {
    "effect": "part",
-   "missing": "Only the player is carried along when standing on a moved object. Outdoor scenery without its own entity moves only when it is the script's own object or a scripted mover (its script reacts to its use or to the water, or another script's line names it); a placement of a room always moves, carrying who stands on it. A moved object with its own entity keeps its place over map loads and saved games (fixed in source, not yet seen in play).",
+   "missing": "Only the player is carried along when standing on a moved object. Outdoor scenery without its own entity moves only when it is the script's own object or a scripted mover (its script reacts to its use or to the water, or another script's line names it); a placement of a room always moves, carrying who stands on it. A moved object with its own entity keeps its place over map loads and saved games (shipped in v0.0.76, not yet seen in play).",
    "register": [
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
@@ -1627,7 +1628,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "onactivate": {
@@ -1651,7 +1652,7 @@
    "basis": "test",
    "in_play": [],
    "checked": {
-    "MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76": "fixed in source: v0.0.76-dev4 (5e913c57d5)"
+    "MWSCRIPT-ONDEATH-AGAIN-AFTER-LOAD-76": "shipped: v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee)"
    }
   },
   "onknockout": {
@@ -1670,7 +1671,9 @@
    ],
    "basis": "test",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "CRIME-SAVE-PURSUERS-62": "shipped: v0.0.76 (dc3173656d)"
+   }
   },
   "payfine": {
    "effect": "part",
@@ -1700,14 +1703,16 @@
   },
   "pcexpell": {
    "effect": "part",
-   "missing": "The player is marked expelled, but the message that tells him he was expelled from the faction is not shown.",
+   "missing": "The player is marked expelled, but the message that tells him he was expelled from the faction is not shown (an expulsion by a crime shows it).",
    "register": [
     "FACTION-EXPEL-MESSAGE-64",
     "MWSCRIPT-SMALL-DIFFERENCES-68"
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "FACTION-EXPEL-MESSAGE-64": "shipped: v0.0.66 (8c6bbc2ac2)"
+   }
   },
   "pcexpelled": {
    "effect": "full",
@@ -1860,7 +1865,7 @@
   },
   "position": {
    "effect": "part",
-   "missing": "The rotation argument is not applied to anyone. The player is always moved to the outdoor point, also when he is inside a room (the original moves him within that room). Another object moves only within the map it is in now. Scenery drawn without its own entity is not moved. A moved object with its own entity keeps its place over map loads and saved games (fixed in source, not yet seen in play).",
+   "missing": "The rotation argument is not applied to anyone. The player is always moved to the outdoor point, also when he is inside a room (the original moves him within that room). Another object moves only within the map it is in now. Scenery drawn without its own entity is not moved. A moved object with its own entity keeps its place over map loads and saved games (shipped in v0.0.76, not yet seen in play).",
    "register": [
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
     "MWSCRIPT-POSITION-ROOM-ROTATION-68",
@@ -1870,7 +1875,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "positioncell": {
@@ -1940,7 +1945,7 @@
   },
   "rotate": {
    "effect": "part",
-   "missing": "Outdoor scenery without its own entity turns about its own axes only when it is the script's own object (the swinging signs and lanterns, the bobbing crates) or a scripted mover (a placement of a room always: the bar counter flaps among them); another such object a script names does not turn. A turned object with its own entity keeps its angle over map loads and saved games (fixed in source, not yet seen in play on this snapshot). A drawn placed item a script turns (the ring of Azura in the Facility Cavern) turns by Rotate (fixed in source, not yet seen in play).",
+   "missing": "Outdoor scenery without its own entity turns about its own axes only when it is the script's own object (the swinging signs and lanterns, the bobbing crates) or a scripted mover (a placement of a room always: the bar counter flaps among them); another such object a script names does not turn. A turned object with its own entity keeps its angle over map loads and saved games (shipped in v0.0.76, not yet seen in play). A drawn placed item a script turns (the ring of Azura in the Facility Cavern) turns by Rotate (fixed in source, not yet seen in play).",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "MWSCRIPT-ROTATE-PLACED-ITEM-72",
@@ -1957,12 +1962,12 @@
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
     "MWSCRIPT-ROTATE-PLACED-ITEM-72": "fixed in source: v0.0.72-dev6 (bad0d3c0f)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "rotateworld": {
    "effect": "part",
-   "missing": "About x and y a placement turns about its own axes, exact only for one not turned about z (the game's one use turns about z). Outdoor scenery without its own entity turns only when it is the script's own object or a scripted mover, and a turned object with its own entity keeps its angle over map loads and saved games (fixed in source, not yet seen in play).",
+   "missing": "About x and y a placement turns about its own axes, exact only for one not turned about z (the game's one use turns about z). Outdoor scenery without its own entity turns only when it is the script's own object or a scripted mover, and a turned object with its own entity keeps its angle over map loads and saved games (shipped in v0.0.76, not yet seen in play).",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "WORLD-OBJECT-STATE-NOT-SAVED-59"
@@ -1971,7 +1976,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "say": {
@@ -2035,7 +2040,7 @@
   },
   "setangle": {
    "effect": "part",
-   "missing": "On the player the angle about z is set 90 degrees off from the original's. Outdoor scenery without its own entity turns only when it is the script's own object or a scripted mover (a placement of a room always). A changed angle of an object with its own entity is kept over map loads and saved games (fixed in source, not yet seen in play).",
+   "missing": "On the player the angle about z is set 90 degrees off from the original's. Outdoor scenery without its own entity turns only when it is the script's own object or a scripted mover (a placement of a room always). A changed angle of an object with its own entity is kept over map loads and saved games (shipped in v0.0.76, not yet seen in play).",
    "register": [
     "GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67",
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
@@ -2045,7 +2050,7 @@
    "in_play": [],
    "checked": {
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "setarmorer": {
@@ -2290,7 +2295,7 @@
   },
   "setpos": {
    "effect": "part",
-   "missing": "Outdoor scenery without an entity moves only when it is the script's own object or a scripted mover (a placement of a room always). A changed place of an object with its own entity is kept over map loads and saved games (fixed in source, not yet seen in play).",
+   "missing": "Outdoor scenery without an entity moves only when it is the script's own object or a scripted mover (a placement of a room always). A changed place of an object with its own entity is kept over map loads and saved games (shipped in v0.0.76, not yet seen in play).",
    "register": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59",
     "WORLD-OBJECT-STATE-NOT-SAVED-59",
@@ -2301,7 +2306,7 @@
    "checked": {
     "SETPOS-MOVER-NO-ENTITY-68": "shipped: v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6)",
     "MWSCRIPT-ROTATE-NO-ENTITY-59": "shipped: v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7)",
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "setrestoration": {
@@ -2314,14 +2319,14 @@
   },
   "setscale": {
    "effect": "part",
-   "missing": "An object without its own entity is not scaled. Collision keeps its size. The new size of an object with its own entity is kept over map loads and saved games (fixed in source, not yet seen in play).",
+   "missing": "An object without its own entity is not scaled. Collision keeps its size. The new size of an object with its own entity is kept over map loads and saved games (shipped in v0.0.76, not yet seen in play).",
    "register": [
     "WORLD-OBJECT-STATE-NOT-SAVED-59"
    ],
    "basis": "source",
    "in_play": [],
    "checked": {
-    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2)"
+    "WORLD-OBJECT-STATE-NOT-SAVED-59": "shipped: v0.0.76 (dc3173656d)"
    }
   },
   "setspear": {
@@ -2441,7 +2446,9 @@
    ],
    "basis": "source",
    "in_play": [],
-   "checked": {}
+   "checked": {
+    "MWSCRIPT-STOPCOMBAT-UNWIRED-62": "shipped: v0.0.63 (e1fd058533)"
+   }
   },
   "stopscript": {
    "effect": "full",

@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (25 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -153,8 +153,12 @@ by itself, so each one has to be chosen.
 Every Toolkit page starts with the same header: the AmiWind logo, "Toolkit" with "Last updated with AmiWind vX" under
 it, the **?** help button, the page's own name, and the page buttons (on the main page, its tabs).
 
-**Now running.** When `tools/toolkit_serve.py` serves the Toolkit, the right end of the logo row says what runs now, one
-line per running thing, each a link to its page:
+**Now running.** When `tools/toolkit_serve.py` serves the Toolkit, the right end of the logo row says what runs now. It
+is one line, a button with a summary: **Running: 2 builds, 1 gate** (each kind counted: builds, gates, steps, live
+sessions, a playtest, lines of your own), or **Idle** when nothing runs, with a green dot while something does. Its
+tooltip lists every running thing. Click it (or press Enter on it) to open the lines; click again, or press Escape, to
+fold them back. The lines open as a box under the summary, over the page, so neither opening them nor their changing
+moves the page. One line per running thing, each a link to its page:
 
 - a build: `Now building v0.0.76-dev3 full: stage 5 of 12 (world: 340 of 1200 cells), 4 of 12 stages done, 41 %`, and
   under it when it started (a full stamp: your local time and zone, then UTC), how long it has run and the time left
@@ -166,10 +170,26 @@ line per running thing, each a link to its page:
 - a [playtest](#playtest): what plays, on which build, its step and when it started;
 - lines of your own (`--now-extra`, below).
 
-With nothing running the panel shows one quiet line, **Idle**. A line too long for the room is cut; its tooltip has all
-of it. The header asks the server every 5 seconds (every 30 while the browser tab is hidden); when the server does not
-answer, the last lines stay, dimmed, until it does. Only the header asks: the pages inside the main page's tabs ask
-nothing of their own. Opened from a file, or from a server without this endpoint, the header shows no panel.
+**Which builds count as running.** A build writes its progress file every few seconds while it lives (every 5 seconds
+while it starts, every 10 while its stages run). The panel shows a build only while that file was written in the last
+20 minutes (the builder's own stall line; a file that names a longer write interval of its own gets three of those
+intervals and 30 seconds) or, when the server was started with `--machine-jobs`, while a container of that build's own
+runs (the master builder names them `aw-STEP-RUN`). A build that stopped without writing a result, such as one that
+ended during its start-up, therefore leaves the panel at most 20 minutes after its last write, however its files were
+left. A build with no time of any write at all is not counted as running. A build of an older release line than the one
+the server serves (the followed record's version with `--follow`, else the checkout's `VERSION`) is never shown as
+building. The builds left out are named in the summary's tooltip ("Not shown as running: ...").
+
+**Collapse and hide.** The panel starts folded to its summary. The small **x** beside it hides the panel; the **?** help
+panel then has a **Show the running panel** button that brings it back. Folded, open or hidden is remembered for this
+browser (in its local storage, under `amiwind-toolkit-now-panel`) and applies on every Toolkit page and tab; a browser
+that keeps no storage starts folded each time. Hiding the panel leaves the activity dots on.
+
+A line too long for the room is cut; its tooltip has all of it. The header asks the server every 5 seconds (every 30
+while the browser tab is hidden), renews the summary and the lines on every answer and drops the lines of what has
+ended; when the server does not answer, the last summary and lines stay, dimmed, until it does. Only the header asks:
+the pages inside the main page's tabs ask nothing of their own. Opened from a file, or from a server without this
+endpoint, the header shows no panel.
 
 **Activity dots.** A green dot on a page button says something is active there: **Build Monitor** while a build or a
 gate runs, **Live Feed** while a session writes to the live folder, **Playtest** while one runs, and **Dev Tracker**
@@ -178,7 +198,8 @@ line of your own can light any page's button. The dot is never the only sign: it
 what is active ("now active: gate 18240 running (suite)"), and so does the button's own tooltip.
 
 **In a narrow window** (760 pixels or less) the panel leaves the logo row and shows at the end of the folded page menu
-when it is opened; the three-line menu button carries a dot while anything is active.
+when it is opened, with the same summary, folding and hiding; there its lines open inside the menu. The three-line menu
+button carries a dot while anything is active.
 
 **The endpoint.** `GET /api/now` answers one small JSON document (format `aw-toolkit-now-1`) made from what the server
 was started with. A source it was not given is an empty part; a source that fails says why under `errors`, and the rest
@@ -186,7 +207,9 @@ is answered as usual.
 
 | Part | From | Holds |
 |---|---|---|
-| `builds` | `--builds`, `--builds-command` or `--monitor-docker`; `--build-eta-history` | each running build: run, version, kind, stages done of total, the running stage with its units, percent, started, elapsed, time left |
+| `builds` | `--builds`, `--builds-command` or `--monitor-docker`; `--build-eta-history`; `--machine-jobs` (the build's own containers) | each running build: run, version, kind, stages done of total, the running stage with its units, percent, started, elapsed, time left, seconds since its progress was written |
+| `builds_left_out` | the same | the builds not counted as running, at most 8: run, version, kind, why (`silent`: not written within its limit and no container of its own; `unmeasured`: no time of any write; `old line`), seconds since the last write |
+| `working_line` | `--follow` or `VERSION` | the release line served (`v0.0.76`); builds of an older line are left out |
 | `gates` | `--machine-jobs` (the gate's containers) and `--step-times` | each running gate: number, phase, elapsed |
 | `steps` | `--step-times` | the other open steps, with elapsed and their kind's usual time |
 | `live` | `--live` or the settings file | the sessions writing now, the stalled ones |
@@ -194,7 +217,8 @@ is answered as usual.
 | `notes` | `--maintainer-dir` | the notes not yet answered, counted only for a browser that may read them |
 | `extra` | `--now-extra` | your own lines |
 
-The document is made at most once every 4 seconds for every page that asks, and only while a page asks. The step-time
+The document is made at most once every 4 seconds for every page that asks, and only while a page asks; with
+`--machine-jobs` it lists the running containers once (`docker ps`, nothing else) for both the gates and the builds. The step-time
 ledger is read once, then only what was added to it; an open step far past its kind's usual time (four times its 90th
 percentile, at least 15 minutes, at most 12 hours) is taken as ended without its end line and not shown.
 
@@ -962,7 +986,18 @@ The **Monitor** tab (`amiwind-toolkit/monitor.html`) follows a build as it runs,
 - **Machine:** with `--machine-jobs`, every job using the machine and not only builds: gates, test sessions,
   pregates and master builder jobs (containers named `amiwind-gate-*`, `aw-*` and `aw-pregate-*`), each with its kind,
   cores in use and memory, and the total against the machine's cores, so the core count matches the machine's real
-  load. One `docker stats --no-stream` call, read-only, repeated at most every few seconds. With `--machine-io` as
+  load. One `docker stats --no-stream` call, read-only, repeated at most every few seconds. The note above the table
+  gives the jobs' share as a percent of the machine's cores ("9 jobs using 11.1 cores of 24 on the machine (46 %)") and,
+  beside it, **the machine: N % CPU**, the busy share of all processors between two readings of the server's own
+  `/proc/stat` (one reading per refresh, no further docker call). It counts every process the system the server runs
+  in can see: in a container that is the whole container system with all its jobs, on a plain Linux machine the whole
+  machine; it does not include other processes of a host that runs the container system in a virtual machine. The
+  first reading after the server starts has nothing to compare with and says "measuring". With `--machine-hwinfo FILE`
+  (default off) the note adds **the computer: N % CPU**, the newest row's `Total CPU Usage` of a HWiNFO sensor log
+  (a CSV) that you point the option at, with the reading's age (the time since the log was last written). A log not
+  written for 2 minutes is reported as stale, with its last value and age, and never as current. Only the header line
+  and the last 16 KB of the file are read, so a log that grows all day stays cheap; a log the server cannot read, or
+  one without that column, is named in the note. With `--machine-io` as
   well (v0.0.76), each job also gets its **read** and **write** rates: the file rate (every byte its processes read or
   wrote, a file share included) and after it the disk rate (its block devices). Click a job's row for its own strips
   (Cores used, Memory and the four read and write strips over the time this server has been reading it), so a job
@@ -994,7 +1029,7 @@ The **Monitor** tab (`amiwind-toolkit/monitor.html`) follows a build as it runs,
 Start it with the Toolkit server:
 
 ```bash
-python3 tools/toolkit_serve.py --builds BUILDS_DIR [--results DIR] [--console-logs DIR] [--step-times FILE] [--build-eta-history FILE] [--machine-jobs [--machine-io]] --open
+python3 tools/toolkit_serve.py --builds BUILDS_DIR [--results DIR] [--console-logs DIR] [--step-times FILE] [--build-eta-history FILE] [--machine-jobs [--machine-io] [--machine-hwinfo FILE]] --open
 ```
 
 `BUILDS_DIR` is the folder holding your build runs. **Docker builds** (`tools/run_docker.py`,
@@ -1020,7 +1055,8 @@ Read-only by construction:
 - the `/monitor/` endpoints answer GET only; nothing starts, stops or writes anything (only with `--machine-jobs` the
   server runs two fixed, read-only calls, `docker stats --no-stream` and `docker info`, that no page request can change;
   with `--machine-io` also the one fixed counter reading per listed job, whose container name comes from that list,
-  never from a page: `/monitor/machine/NAME.json` answers only for a job the list holds);
+  never from a page: `/monitor/machine/NAME.json` answers only for a job the list holds; with `--machine-hwinfo` also
+  reads the end of the one sensor log you name, read only);
 - every request names a run and a log (or a stage trace) by a strict name pattern, checked by the server and again by the reader, and
   must resolve inside the builds folder (no `..`, no path separators, no symbolic links); logs are read in capped byte
   ranges; `build-state.json` is summarised (stage names, status, times), never sent whole; a failed run's
@@ -1213,8 +1249,8 @@ repository's register, read only.
   `--line-version-file`, `--stamp-zone`, `--review-contract`: [DEV_TRACKER.md](DEV_TRACKER.md#the-maintainers-notes)).
 - The stalemate review: the stalemate hunter's results, the register's own `stalemate.json` (`docs/bugs/stalemate.json`,
   schema `docs/bugs/stalemate.schema.json`), read again whenever it changes, public as the register is: a plain clone
-  shows all of it, read-only without the maintainer's notes (`--stalemate-file FILE` reads another file). A ⚙ column
-  at the left puts a badge on each assessed Stale row (the verdict, outdated, likely fixed, part of bigger, still live
+  shows all of it, read-only without the maintainer's notes (`--stalemate-file FILE` reads another file). A ⚙ mark
+  under the row's Type chip (no column of its own) puts a badge on each assessed Stale row (the verdict, outdated, likely fixed, part of bigger, still live
   or needs a look, and its leading score; the pointer shows all four scores; "affected by N" where another entry's
   fault touches it, and "age?" where its age may be overstated; "answered" where the maintainer answered it already;
   a quiet "hunted" on a judged row that is no longer stale). Every judged entry carries its stalemate-hunted mark (on

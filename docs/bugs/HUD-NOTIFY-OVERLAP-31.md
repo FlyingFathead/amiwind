@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
 | Last checked | 17 October 2026 08:50 UTC, in v0.0.42-dev1, a report |
-| Status reason | Not seen or checked since v0.0.42-dev1 (34 releases); the last look: a sighting, 17 October 2026. |
+| Status reason | Not seen or checked since v0.0.42-dev1 (34 releases); the last look: a sighting, 17 October 2026. Its last fix step: shipped, v0.0.43 (179365daf6), 19 October 2026. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | Top of screen: console notify lines over the debug title |
@@ -26,6 +26,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.43 (562d991ae4) | 2026-10-17 | commit 562d991ae4 of 2026-10-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43 | the commit that carries the fix of this entry (named by the stale review as its evidence) |
+| shipped | the v0.0.43 release | v0.0.43 (179365daf6) | 2026-10-19 | the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commit 562d991ae4 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -38,7 +45,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-10-07: reported
 - 2026-10-07: SEYDA-BLOCK-31 and PLACE-NAMES-INTERIOR-31: dev3 playtest: The maintainer: an invisible obstacle on a Seyda Neen slope stops the walk toward an NPC; interiors show no town or building name.
+- 2026-10-17: fixed in source: a commit, v0.0.43 (562d991ae4); commit 562d991ae4 of 2026-10-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43: the commit that carries the fix of this entry (named by the stale review as its evidence)
 - 2026-10-17 11:50 +0300: seen again in v0.0.42-dev1: maintainer frame, Vivec city: the debug title drawn over the inspect pin's notify lines at the top left, unreadable
+- 2026-10-19: shipped: the v0.0.43 release, v0.0.43 (179365daf6); the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commit 562d991ae4 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -22,7 +22,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 00:55 UTC, in v0.0.72-dev4, a report |
-| Status reason | Not seen or checked since v0.0.72-dev4 (4 releases); the last look: a sighting, 5 December 2026. Came back 1 time; last between v0.0.61-dev1 and v0.0.64-dev3. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (4 releases); the last look: a sighting, 5 December 2026. Its last fix step: shipped, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec), 26 December 2026. Came back 1 time; last between v0.0.61-dev1 and v0.0.64-dev3. |
 | Filed | By the maintainer, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Reopened | &bull; 10 November 2026, 10:52 UTC, version v0.0.64-dev3 |
@@ -50,6 +50,13 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.77-dev1 (f261667be7) | 2026-12-25 | tests/test_engine_smoke.py RemoteUpPhaseTests: the boot check under a fake clock against a state file the game empties for 60 ms of every rewrite; gate 18282 passed, its boot smoke included | The old check fails there as the gate and session logs did (ten empty looks in a row, no remote control after 20 s) and passes when the rewrite period drifts; the new check reads the file and needs its end line, 27 looks 0.37 s apart, and its failures name the silent side (no state file, a file never whole, a refused Fast RAM size). The boot wait is 120 s from 3,725 measured boots, all within 51 s. |
+| shipped | the v0.0.77-dev1 snapshot build | v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec) | 2026-12-26 06:20 +0200 | the delivered build's commit 67909ecac holds the fix commit f261667be (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -90,6 +97,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 23:12 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 delivery: the boot smoke at 16 MB Fast, below the game's 32 MB requirement, got no remote control after boot, as in the v0.0.72-dev2 and dev3 deliveries; at 16 MB it now happens every time.
 - 2026-12-05 02:55 +0200: seen again in v0.0.72-dev4: Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before.
 - 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-25: fixed in source: a gated commit, v0.0.77-dev1 (f261667be7); tests/test_engine_smoke.py RemoteUpPhaseTests: the boot check under a fake clock against a state file the game empties for 60 ms of every rewrite; gate 18282 passed, its boot smoke included: The old check fails there as the gate and session logs did (ten empty looks in a row, no remote control after 20 s) and passes when the rewrite period drifts; the new check reads the file and needs its end line, 27 looks 0.37 s apart, and ...
+- 2026-12-26 06:20 +0200: shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commit f261667be (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

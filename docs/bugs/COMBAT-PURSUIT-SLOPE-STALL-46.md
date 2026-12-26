@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
 | Last checked | 21 October 2026, in v0.0.46, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.46 (30 releases); the last look: first noticed, 21 October 2026. |
+| Status reason | Not seen or checked since v0.0.46 (30 releases); the last look: first noticed, 21 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By a build check, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | aw_walk.c AW_ActorStep: the height test of an actor trial step on slopes |
@@ -32,10 +32,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (c0458f86c7) | 2026-10-21 | commit c0458f86c7 of 2026-10-21, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits ef239addd6, c0458f86c7 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-21: reported in v0.0.46
 - 2026-10-21: COMBAT-PURSUIT-SLOPE-STALL-46 fixed on a branch: actor steps follow walkable slopes: COMBAT-PURSUIT-SLOPE-STALL-46: an actor's trial step was refused when it moved more than a stair height (8.75 units); on a walkable 0.90 slope a full step ...
+- 2026-10-21: fixed in source: a commit, v0.0.57 (c0458f86c7); commit c0458f86c7 of 2026-10-21, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits ef239addd6, c0458f86c7 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

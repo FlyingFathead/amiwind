@@ -136,8 +136,11 @@ class ActorStateWiringTests(unittest.TestCase):
         # v0.0.75 (LOAD-JOINS-READ-OLD-LIST-REROLL-75): but at a save's load the points come back as the save left them:
         # no respawn, and an empty pick stays empty (as OpenMW's load, which changes cell with no respawn)
         kept_pick = 'if (c && (c->pick > 1 || (c->pick == 1 && (!reroll_on || at_load))))'
-        self.assertLess(join.index('if (!at_load)\n\t\t\t\tRespawned (c);'), join.index(kept_pick))
-        self.assertLess(join.index('int at_load = AW_SaveLoadPending ();'), join.index(kept_pick))
+        # v0.0.77 (OUTDOOR-CREATURES-MISSING-66, the town seam): outdoors an empty point the map before joined, carried
+        # across the level change between a town and the wild, keeps its nothing at its first join (NoneCarried)
+        join_kept = 'if (c && (c->pick > 1 || (c->pick == 1 && (!reroll_on || at_load || NoneCarried (r.key)))))'
+        self.assertLess(join.index('if (!at_load)\n\t\t\t\tRespawned (c);'), join.index(join_kept))
+        self.assertLess(join.index('int at_load = AW_SaveLoadPending ();'), join.index(join_kept))
         levelled = body(actors, 'static void LevelledEntity (edict_t *ent)')
         self.assertIn('Respawned (c);', levelled)
         self.assertIn(kept_pick, levelled)

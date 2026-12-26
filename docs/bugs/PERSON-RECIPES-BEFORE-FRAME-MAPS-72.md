@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev2 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 15146) |
 | Where | the image step's person recipes (tools/npc_body_recipes.py, run from the Wander tables' step of the image finalize) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | high: a full build stops in its image step; no game drawing depends on the missing recipes under the default body method |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev1 (bb0229e96) | 2026-12-04 | gate 15146, tests/test_npc_body_recipes.py StagesResidentsAtFinalizeTests | the person recipes are written once the image holds its CHIM frame maps and actor table (build_aga finalize_image, after the stores and before the guard torches); a stages' resident without a person recipe is named in the report and keeps its fused model, the image goes on; under the default method only npc-parts.awa changes |
 | shipped | the v0.0.72-dev1 snapshot build | v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 06:52 +0200 | the delivered build's commit d47fca208 holds the fix commit bb0229e96 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix bb0229e960: tests/test_npc_body_recipes.py StagesResidentsAtFinalizeTests, WiringTests.test_the_image_step_writes_the_person_pack_and_the_method (15 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev1 (bb0229e96); gate 15146, tests/test_npc_body_recipes.py StagesResidentsAtFinalizeTests: the person recipes are written once the image holds its CHIM frame maps and actor table (build_aga finalize_image, after the stores and before the guard torches); a stages' resident without a person recipe is named in the report and keeps ...
 - 2026-12-04 06:52 +0200: shipped: the v0.0.72-dev1 snapshot build, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit d47fca208 holds the fix commit bb0229e96 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix bb0229e960: tests/test_npc_body_recipes.py StagesResidentsAtFinalizeTests, WiringTests.test_the_image_step_writes_the_person_pack_and_the_method (15 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

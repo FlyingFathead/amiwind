@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
-| Last checked | 17 October 2026, in v0.0.42-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.42-dev1 (34 releases); the last look: first noticed, 17 October 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:17 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36) |
 | Where | tools/miniwind_plan.py scopes; tools/build.py rooms stage; tools/chim_rooms.py |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 17 October 2026, in v0.0.42-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.42-dev1 (last seen) |
+| Persists in | fixed in v0.0.43 |
 | Severity | medium: a one-room sandbox spent its time on the whole town rooms, the island-wide seam audit and the tracker data |
 | Family | Build speed (`build-speed`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -27,11 +27,33 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.43 (4060a99e21) | 2026-10-17 | commit 4060a99e21 of 2026-10-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43 | the commit that carries the fix of this entry (named by the stale review as its evidence) |
+| shipped | the v0.0.43 release | v0.0.43 (179365daf6) | 2026-10-19 | the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commit 4060a99e21 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 4060a99e21: tests/test_build_recipe.py Presets.test_every_preset_is_its_recipe, Presets.test_every_preset_gives_the_options_its_table_row_gave (54 tests OK); tests/test_direct_start.py StartFollowsContent.test_the_arena_pit_preset_starts_inside_the_pit (33 tests OK) | A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.43; the game is not involved, so no play check applies. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-10-17: reported in v0.0.42-dev1
+- 2026-10-17: fixed in source: a commit, v0.0.43 (4060a99e21); commit 4060a99e21 of 2026-10-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.43: the commit that carries the fix of this entry (named by the stale review as its evidence)
+- 2026-10-19: shipped: the v0.0.43 release, v0.0.43 (179365daf6); the pushed v0.0.43 release is the tree of 179365daf6, which holds the fix commit 4060a99e21 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 4060a99e21: tests/test_build_recipe.py Presets.test_every_preset_is_its_recipe, Presets.test_every_preset_gives_the_options_its_table_row_gave (54 tests OK); tests/test_direct_start.py StartFollowsContent.test_the_arena_pit_preset_starts_inside_the_pit (33 tests OK): A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.43; the game is not involved, so no play check applies.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.45 (19 October 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Symptom](#symptom)
 - [Where](#where)
 - [How it happened](#how-it-happened)

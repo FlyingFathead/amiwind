@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026 04:16 UTC, in v0.0.62-dev1, a report |
-| Status reason | Not seen or checked since v0.0.62-dev1 (14 releases); the last look: a sighting, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (14 releases); the last look: a sighting, 7 November 2026. Its last fix step: shipped, v0.0.63 (e1fd058533), 9 November 2026. |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | aw_scene.c teleport_command, aw_world.c AW_WorldMapTarget (world/regions.awr) |
@@ -39,6 +39,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.63 (f00cef79aa) | 2026-11-07 | commit f00cef79aa of 2026-11-07, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.63 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.63 release | v0.0.63 (e1fd058533) | 2026-11-09 | the pushed v0.0.63 release is the tree of e1fd058533, which holds the fix commits 2a0d3cf09a, f00cef79aa (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -54,7 +61,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-11: reported in v0.0.36-dev4
 - 2026-10-11: seen again in v0.0.36-dev5: The same fault was also filed apart as MINIWIND-CITY-COORD-TP-36; that entry is merged into this one.
 - 2026-10-30 07:07 +0200: seen again in v0.0.57-dev1: Balmora exterior MiniWind 2a3284a: every dbg tp X Y unavailable, also beside the player; the new settlement list (dbg tp, TP-PICKER-57) therefore takes you nowhere on a MiniWind; full dev1 image works
+- 2026-11-07: fixed in source: a commit, v0.0.63 (f00cef79aa); commit f00cef79aa of 2026-11-07, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.63: the commit that carries the fix of this entry (its message names the entry)
 - 2026-11-07 06:16 +0200: seen again in v0.0.62-dev1: Seyda Neen CHIM MiniWind b3bf27ea: dbg tp X Y refused (no map on this disk holds that point); scripted checks moved with noclip + aw_view
+- 2026-11-09: shipped: the v0.0.63 release, v0.0.63 (e1fd058533); the pushed v0.0.63 release is the tree of e1fd058533, which holds the fix commits 2a0d3cf09a, f00cef79aa (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -229,6 +238,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75](GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75.md): The automated flight to the Ministry of Truth's top entrance finds no open route from the Temple canton after the Levitation potion is drunk
 - [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GOTO-POINT-COUNTED-WHILE-BLOCKED-75](GOTO-POINT-COUNTED-WHILE-BLOCKED-75.md): The automated walk can count a route point as reached after a one-second stall within its reach, even when the player is blocked below it in the water
+- [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill

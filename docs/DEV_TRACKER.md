@@ -1,6 +1,6 @@
 # Dev Tracker: the bug register as one table
 
-_Last updated with AmiWind v0.0.76-dev3 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (25 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -66,8 +66,8 @@ page.
 | Type | Bug, or Regression when the entry came back after a fix (it has a reopening); a work item is "TODO, fault" when it names register entries, else "TODO, work" |
 | ID | The entry's id, a link to its report page when it has one; in a narrow typewriter font, two lines at most (it breaks only at a hyphen) |
 | Title | The entry's title (a work item: its public line) |
-| Status | Open, Unknown (judged), Stale (an open entry the register counts as stale: unseen for too long), Fixed in source, Fix shipped, Fixed or Closed; the pointer shows since when and why (the register's Status row). An open entry reported two times or more (the register's own line) carries a warning triangle and the word **Persisting**. When the newest closure step is newer than the status, it follows in small text: "fixed in source in v0.0.76-dev3 (commit), date". A finished entry has one small dim line under its status: the version it was done or fixed in ("v0.0.75-dev13"; a work item: the first delivered build that holds it, from its shipped_in), "in source" while no delivered build holds it yet, or why it was closed ("dup of ID", "superseded by ID", "not a bug", "outdated"). Its pointer shows the done or closing time in full, the commit, a check in play when one is recorded and the builds that carried it; with the maintainer's notes on, also the whole commit id and the gate. An entry with a fix inbound carries the yellow **Fix inbound** badge and under it a very small arrow to where the fix lands, "→ v0.0.76-dev3" ("→ in progress" while a worker still has it) ([Fixes inbound](#fixes-inbound)) |
-| Priority | P0 to P3; a bug's severity: critical is P0, high P1, medium P2, low P3. Red (a P0) and amber (a P1) only while the entry is open, in progress, waiting or came back. A finished entry (Done, Fixed, Closed) shows its priority as dim grey text with the word under it, "P0" over "(Done)", and its whole row is greyed out, the status pill kept at reduced colour; the entry panel's header the same. A fix that waits for its check in play (Fixed in source, Fix shipped) shows its priority as plain text with where the fix is under it: "in source", or the version it shipped in. A reopened entry is open again and red again. A sort by priority is the same; an equal priority lists the open entry first |
+| Status | Open, Unknown (judged), Stale (an open entry the register counts as stale: unseen for too long), Fixed in source, Fix shipped, Fixed or Closed; the pointer shows since when and why (the register's Status row). An open entry reported two times or more (the register's own line) carries a warning triangle and the word **Persisting**. When the newest closure step is newer than the status, it follows in small text: "fixed in source in v0.0.76-dev3 (commit), date", unless the lines below already say it. An entry that is finished or fixed (Done, Fixed, Closed as fixed, Fixed in source, Fix shipped) has two small dim lines under its status: where the work was made, "in source v0.0.74-dev6" (a bug: its newest fixed-in-source step; a work item: its `done_in`), and where it shipped, "shipped in v0.0.74" (the first version that carried it, and the first release among them when that is a later one; a bug: its shipped steps, a fixed bug its fixed-in version; a work item: its `shipped_in`), or "not shipped yet". A fact that is not recorded reads "version not recorded" ("in source, version not recorded"), never "in source" alone; so a done work item reads "Done, in source v0.0.74-dev6, shipped in v0.0.74". An entry closed without a fix shows instead why it was closed ("dup of ID", "superseded by ID", "not a bug", "outdated"). The pointer of these lines shows the done or closing time in full, where it was made with its date and commit, every version that carried it, and a check in play when one is recorded; with the maintainer's notes on, also the whole commit ids and the gates. A **Closed** entry has a grey lock before its pill, on the row and at the top of its panel; its pointer says "Closed: a new sighting reopens it". An entry with a fix inbound carries the yellow **Fix inbound** badge and under it a very small arrow to where the fix lands, "→ v0.0.76-dev3" ("→ in progress" while a worker still has it) ([Fixes inbound](#fixes-inbound)); a fix is inbound until it ships, and once shipped the entry is Fix shipped with the arrow to that version alone, never the badge too ([Once it ships](#once-it-ships)). With the maintainer's notes on, an entry he marked closed that the register has not closed yet shows **Close requested** under its status, with the note's id and since when ([The maintainer's notes](#the-maintainers-notes)) |
+| Priority | P0 to P3; a bug's severity: critical is P0, high P1, medium P2, low P3. Red (a P0) and amber (a P1) only while the entry is open, in progress, waiting or came back. A finished entry (Done, Fixed, Closed) shows its priority as dim grey text with the word under it, "P0" over "(Done)", and its whole row is greyed out, the status pill kept at reduced colour; the entry panel's header the same. A fix that waits for its check in play (Fixed in source, Fix shipped) shows its priority as plain text with where the fix is under it: "in source v0.0.76-dev3" (or "in source, version not recorded"), or the first version it shipped in. A reopened entry is open again and red again. A sort by priority is the same; an equal priority lists the open entry first |
 | Area | The feature of the game the entry names (`docs/complete-game.json`) |
 | Last updated | How long ago the entry's newest dated step was: its first notice, a sighting, a return, a check, a closure step, its Closed record, a judgement of its status or a history line. Shown as "1h1min ago", "1d12h ago", "10d12h ago", "a month ago" (two units at most; past 30 days in months); the pointer shows the full stamp, the local time first, "2026-12-23 04:30 +0200 / 2026-12-23 02:30 UTC", and what the step was |
 | Open for | Days since it was first noticed, counted when it is served; a fixed or closed bug shows how long it was open |
@@ -77,7 +77,7 @@ page.
 | Last seen | How long ago the fault was last seen (hidden at first; the pointer shows the full stamp) |
 | Came back | How often it came back after a fix (hidden at first) |
 | Owner, Pointed out, Bugs named, Work list | Work items only: who has it and whether that worker is running, how often it was asked for, the bug entries it names, the work list it comes from |
-| Fix inbound | How far a fix of the entry got ([Fixes inbound](#fixes-inbound); hidden at first; the Status column shows the same badge) |
+| Fix inbound | How far a fix on its way got ([Fixes inbound](#fixes-inbound); hidden at first; the Status column shows the same badge; empty once the fix has shipped, which is Fix shipped) |
 
 A time without a time zone (an older row that holds a date only) counts as that day; it shows as "Nd ago" or "today".
 An entry with no dated step shows nothing and sorts last.
@@ -94,7 +94,7 @@ The view buttons above the table sort and filter at once:
 - **By area**: grouped by area.
 - **Came back after a fix**: only the regressions.
 - **Fixes inbound** (only when there is one): the entries with a fix inbound, grouped by how far it got, the newest
-  first, each group with its count.
+  first, each group with its count. A fix that has shipped is Fix shipped and not in it.
 - **Flagged first** (with the maintainer's notes on, only when an entry is flagged): the flagged entries, the strongest
   flag first, then by priority ([The maintainer's notes](#the-maintainers-notes)).
 - **Commented first** (with the maintainer's notes on, only when an entry has his notes): the entries he wrote on, those
@@ -105,12 +105,21 @@ The view buttons above the table sort and filter at once:
   answer first. The panel's filters hold the same two ("Your notes") and "Has your tag": the entries with one of his
   tags, listed or his own, each with its count.
 
-**The status chips** right above the table hold one chip per status with its count (under the other filters): a click
-shows or hides that status, and a hidden status shows as a dimmed, struck-through chip. Closed is hidden at first. The
+**The status chips** right above the table hold one chip per status with its whole count: a click shows or hides that
+status, and a hidden status shows as a dimmed, struck-through chip. Closed is hidden at first. When another filter or
+the search leaves fewer entries of a status, that count follows in small text, "Open 1781 (0 shown)" (a hidden status:
+"Closed 176 (2 match)"), so a status with entries never reads 0 because of another filter. The
 chips work by keyboard too (Tab to a chip, then Space or Enter). When there are fixes inbound, a **Fix inbound** chip
-follows them: a click shows only the entries with a fix inbound, a second click shows every entry again. The maintainer
+follows them, counting the fixes not shipped yet: a click shows only the entries with a fix inbound, a second click
+shows every entry again. The maintainer
 confirmed these chips as they are, and a test keeps their look, order and counts
 ([look book](LOOKBOOK.md)).
+
+**The filters on.** While a filter or the search narrows the table beyond the default view, a line under the chips
+names every filter that is on ("Filters on: only fixes inbound · only commented; and as by default: hidden: Closed"),
+with one **Show everything** button: every status shown, no filter, no search, nothing left out, the columns and the
+sort kept. Filters kept in the browser from an earlier visit are said so when the page opens ("Kept from your last
+visit: only fixes inbound · only commented"), never applied without a word.
 
 **Sorting by two columns.** Under each heading are two small chips, **1** and **2**: 1 makes the column the primary
 sort, 2 the secondary sort (the order of the rows that tie on the primary). The chosen chips are lit and show the
@@ -188,10 +197,13 @@ folder for a reviewer, who answers it.
   it, one line of at most 40 characters; typing a listed tag's name picks that tag). A comment needs its text or a tag; a
   status tag (Stale, Fixed, Closed, Open, Reopen, Park) needs the reason in the text. Stale and Fixed together ask
   "both?"; saving works either way.
-- **OK** (or Ctrl+Enter) asks once more on one line, "Save this comment on ID?", and **Save** writes it; OK stays
-  disabled until there is something to save, and Enter alone never saves. **Cancel** (or Esc) folds the box and keeps
-  the draft in this browser only; **Clear all** empties the box and saves nothing. After a save the box folds, the note
-  shows in the list and the row's count changes.
+- **OK** (or Ctrl+Enter) asks once more: the question, "Save this comment on ID?" (a request: "Save this request on
+  ID?", an addition: "Save this addition on ID?"), stands on its own line in a highlighted box, rimmed and tinted apart
+  from the comment box around it, and under it **Save** and **Back** side by side, Save first. Save takes the focus
+  and writes it; **Back** (or Esc) goes back to the text. OK stays disabled until there is something to save, and Enter
+  alone in the text never saves. **Cancel** (or Esc) folds the box and keeps the draft in this browser only; **Clear
+  all** empties the box and saves nothing. After a save the box folds, the note shows in the list and the row's count
+  changes.
 - **On a finished entry** (Done, Fixed, Closed) OK first opens a warning: "This is already Fixed", since when and in
   which version. **Cancel** is the default (Esc); **Comment anyway** saves the comment with that warning recorded;
   **Report it seen again (reopen)** (a work item: **Reopen**) sends the text as the reason to look at it again, and needs
@@ -204,14 +216,26 @@ folder for a reviewer, who answers it.
 - **The Comments chip** after the status chips (after Flagged) counts the entries he wrote anything on (a comment, a
   request, a flag, a reaction) and how many of them still await an answer: "Comments 3 (1 awaiting)". A click shows
   only those entries, a second click every entry again; the line above the table then says "only commented".
-- **Marked closed**: an entry he tagged **Closed** or **Accept the closing** (or with his own tag "closed") is left out
-  of the table from then on, before the register closes it. His newest note that says closed or open decides: a later
-  note tagged **Open**, **Reopen** or **Still seen**, or a reopening asked for, brings it back (a withdrawn note does
-  not count). It also stays in when an answer since his closing note rejects it, and while an answer asks him a
-  question. The **Marked closed** chip after Comments counts the ones left out, "Marked closed 4 (hidden)"; a
-  click shows them, a second click leaves them out again. The panel's "Your notes" filters hold the same as a
-  checkbox, "Leave out the entries you marked closed" (on at first, and the choice is kept), and the line above the
-  table says "without the 4 you marked closed". Choosing Closed or Accept the closing under "Has your tag" shows them.
+- **Finished or marked closed**: an entry he tagged **Closed** or **Accept the closing** (or with his own tag "closed")
+  is left out of the table from then on, before the register closes it. His newest note that says closed or open
+  decides: a later note tagged **Open**, **Reopen** or **Still seen**, or a reopening asked for, brings it back (a
+  withdrawn note does not count). It also stays in when an answer since his closing note rejects it, and while an
+  answer asks him a question. A finished entry (Done, Fixed, Closed) that he wrote on is left out the same way once
+  every note of his on it is answered and no answer asks him a question: nothing waits on it. An entry with a note of
+  his still awaiting an answer always stays in sight. The **Finished or marked closed** chip after Comments counts the
+  ones left out, "Finished or marked closed 4 (hidden)"; a click shows them, a second click leaves them out again;
+  they stay out of the other views too, "Needs your review" included, while they are hidden. The panel's "Your notes"
+  filters hold the same as a checkbox, "Leave out the finished entries and those you marked closed" (on at first, and
+  the choice is kept), and the line above the table says "without the 4 finished or marked closed". Choosing Closed
+  or Accept the closing under "Has your tag" shows them.
+- **Close requested**: while his closing note stands (the rule above: no later Open, Reopen or Still seen note or
+  reopening asked for, no answer since that rejects it) and the register has not finished the entry, the entry is
+  marked as asked for and not yet done. Its row shows **Close requested** under its status, with the note's id and
+  since when ("MN-20261224-003, since 2026-12-24 16:15 +0200"; the pointer gives the full stamp and the register's
+  status, and a click opens the entry at its notes), and the top of its panel shows the same with the full stamp. It
+  shows wherever the entry shows: when he shows the ones he marked closed, after a question back to him, under "Has
+  your tag". The search finds them by "close requested". Once the register closes the entry (Fixed, Closed, Done or
+  Moved) only the register's status shows.
 - **File a new issue**: the parchment with a brass cog and a plus, beside the eye at the top (only where he may write
   notes), opens a form over the page. First what it is, one click: **Bug**, **Regression**, **TODO**, **Comment** or
   **Question**. Then a title (one line) and the text, both needed (an entry id in the text becomes a link); a priority
@@ -220,7 +244,8 @@ folder for a reviewer, who answers it.
   optional (map id, interior or exterior, cell or room, global and local XYZ, the camera's facing and tilt, and what was
   clicked in the debug HUD); his own tags; attachments. For a bug or a regression without the map id, XYZ, facing and
   tilt the form reminds him that they tell where, and files it all the same. **File it** (or Ctrl+Enter in the text)
-  asks once more, "File this bug: TITLE?"; **Cancel** (or Esc) closes it with the draft kept in this browser; **Clear
+  asks once more in the same highlighted box as the comment box, "File this bug: TITLE?", with **File it** (it takes
+  the focus) and **Back** (or Esc) under it; **Cancel** (or Esc) closes it with the draft kept in this browser; **Clear
   all** empties it. A filed issue gets its id and stamp like a note and waits for a reviewer, who files it into the
   trackers and answers it there.
 - **Filed from here**, under the form: every issue filed from the page, newest first, each folded to one line (its id,
@@ -321,7 +346,7 @@ triage pass over the stale entries that runs apart from the page and writes that
 `/tracker/stalemate.json`, read again whenever the file changes. It is public as the register is: every browser sees
 the whole review, a plain clone included, with or without the maintainer's notes. Without `--maintainer-dir`, or on a
 browser that may not write the notes, the review is read-only: every card, count and history is there, and no button
-to answer, tick or run. Without the file the page has no ⚙ column, no ⚙ button and no review, and works as before.
+to answer, tick or run. Without the file the page has no ⚙ marks, no ⚙ button and no review, and works as before.
 `--stalemate-file FILE` reads another file instead of the register's.
 
 - **The head** of the review: the rule that makes an entry stale ("open, no look in the last 3 final releases", with
@@ -330,7 +355,8 @@ to answer, tick or run. Without the file the page has no ⚙ column, no ⚙ butt
   run; and when the file was made, by what, on which version and at which commit.
 - **The ⚙ Stalemate review button**, in the header bar beside the page's name, opens the review at the cards not
   answered yet.
-- **The ⚙ column**, the first at the left of the table: on a Stale row the review has assessed, a badge with the gear,
+- **The ⚙ mark**, under the row's Type chip (no column of its own; with the Type column not shown it goes under the
+  status, and with neither in the first column shown): on a Stale row the review has assessed, a badge with the gear,
   the verdict, **outdated**, **likely fixed**, **part of bigger**, **still live** or **needs a look**, and its leading
   score (the verdict's own score; for still live and needs a look the highest of the four). The pointer shows all four
   scores, Stale, Outdated, Likely fixed and Bigger picture, the suggestion and the stalemate-hunted mark; a click opens
@@ -395,9 +421,15 @@ to answer, tick or run. Without the file the page has no ⚙ column, no ⚙ butt
 - **Release record**, the fourth tab: the finals, release candidates and dev snapshots the release notes and the
   CHANGELOG know, the versions in the CHANGELOG without a release note, the release notes without a CHANGELOG line, and
   every version with its date, kind and both marks.
-- **Filters and sorts**: by verdict, suggestion, area, nebula, and answered or not (at first the cards not answered
-  yet); sorted by the leading score, any of the four or the id; grouped by verdict, suggestion or nebula, or not at all.
-  An answered card shows his answer and the reviewer's answer to it, and leaves the cards not answered yet.
+- **Filters and sorts**: by verdict, suggestion, area, nebula, and answered or decided or not (at first the cards not
+  decided yet); sorted by the leading score, any of the four or the id; grouped by verdict, suggestion or nebula, or not
+  at all. A card is decided by his answer on the page or by the decision its stalemate-hunted mark records (several
+  proposals agreed at once). An answered card shows his answer and the reviewer's answer to it, and leaves the cards
+  not answered yet.
+- **The review's line**, beside its heading: how many assessments; how many are decided, the decisions the file
+  records said apart from his answers on the page ("1448 decided (1448 agreed together on 2026-12-24, 0 one by one)");
+  how many entries he had answered before the review, the file's own count ("28 answered earlier"); when the file was
+  made, on which version and commit; what was left out.
 - **The runs**: every run of the stalemate hunter the file records, newest first, with when, the version and commit it
   ran on, its scope and its counts; the newest is "The last run". With the notes: the scope, the stale entries not
   assessed yet (at first), every stale entry again, or the cards ticked, and **Request a run**, written as a note. A
@@ -479,7 +511,11 @@ An entry may carry its own stalemate-hunted mark, written by the hunter: `"hunte
 "commit"}, "run" (the `at` of the run that judged it), "verdict", "proposal": {"kind", "target", "check"}, "decision"
 (null while none is recorded, else {"status", "asks", "note"})}`. `applied` grows by one row each time a proposal is
 carried out; `what` is merged, parked, check-added, check-passed-closed, check-failed-kept, rehomed, linked,
-closed-outdated or kept-stale (another word is shown as written). A version and commit are read from `line` or, in an
+closed-outdated or kept-stale (another word is shown as written). `tools/stale_hunter.py applied --from-register DIR`
+adds the rows the register's own records show, each once: for every proposal with a decision, the closings, the
+passing steps of its checks and their sightings written after the file, each with its record's own time (the day
+alone when the record holds only the day), version and the entry it names; a closing that is not the proposal, and a
+link (the register keeps no time for one), are said and left out. A version and commit are read from `line` or, in an
 older file, from `version` and `commit` beside it.
 
 The four scores are 0 to 100. `verdict` is outdated, likely-fixed, part-of-bigger, still-live, needs-a-look or
@@ -495,7 +531,10 @@ log; a name in `signals.code.vanished` is shown as removed from this code, one i
 code. No planning id is shown or linked: the work is its public line and its state. The finals, release candidates and
 dev snapshots are given apart everywhere; `activity.commits` is counted from the history of the code. A row without
 its four scores, its verdict, its suggestion, its rationale or its judged stamp is left out, as is a nebula of fewer
-than two members, and the review's line says how many and why; an entry not judged yet (`judgment` null) is counted
+than two members or one under a key that is no nebula id (`NEB-` and letters, digits or -, at most 43 characters: the
+hunter puts `NEB-` before a name the review gives, in `nebulae` and in each judgment's `nebula`, and its check refuses
+any other key; `tools/stale_hunter.py nebula-ids` does that to a file written before), and the review's line says how
+many and why; an entry not judged yet (`judgment` null) is counted
 and keeps its marks on its row. `entries` may also be a list of rows, each with its `id`. A run record may name the
 request note it took up (`request`).
 
@@ -538,18 +577,25 @@ available".
             "state": "in_progress", "priority": "P0", "owner": "a-worker", "running": true, "updated": 1797768000,
             "pointed_out": 3, "register": ["BUG-ID-01"], "file": "plan.json", "area": "doors-travel",
             "next": "The next step", "branch": "v0.0.76-a-fix", "commit": "0123abc", "commits": ["0123abc gate 7"],
-            "gate": 7, "shipped_in": ["v0.0.76-dev1"], "trace": {"head": "0123abc"}}]}
+            "gate": 7, "shipped_in": ["v0.0.76-dev1"], "trace": {"head": "0123abc"},
+            "done_in": {"version": "v0.0.76-dev1", "commit": "0123abc", "gate": 7, "at": 1797768000}}]}
 ```
 
 `state` is open, in_progress, waiting, done or moved; `priority` P0 to P3 (none: P2); `updated` and `written` are
 seconds since 1970 (`updated` is the item's Last updated); `register` names the bug entries it is about (an item that
-names one is "TODO, fault"); `next`, `branch`, `commit`, `commits`, `gate`, `shipped_in` and `trace` are shown only in
-the item's entry panel; every field but `id`, `public` and `state` is optional. An item that does not fit is left out,
+names one is "TODO, fault"); `next`, `branch`, `commit`, `commits`, `gate`, `done_in`, `shipped_in` and `trace` are
+shown only in the item's entry panel; every field but `id`, `public` and `state` is optional. `done_in` says where the
+work was made: `version` (needed, a version such as v0.0.76-dev1), and the `commit`, the `gate` that passed it and
+`at` (seconds since 1970), each optional; no other key. With `shipped_in` it gives a done item its two lines under
+the status, "in source v0.0.76-dev1, shipped in v0.0.76-dev2". An item that does not fit is left out,
 and the page says how many were left out and why (`tools/dev_tracker.py` holds the full rules).
 
 ### Fixes inbound
 
-A fix inbound is a recorded fix that is in no release yet. Two sources feed it, and nothing is typed on the page:
+**A fix is inbound until it ships; once shipped it is Fix shipped, never both.** A fix inbound is a recorded fix on its
+way: in a worker's sandbox, in the development line or in a build of it. Once it ships in a published development
+snapshot (not in a release yet) it is no longer a fix inbound anywhere on the page: see [Once it ships](#once-it-ships).
+Two sources feed the fixes, and nothing is typed on the page:
 
 - the register's own closure steps: an open entry fixed in source, or shipped, in a development version that no
   release note names yet (from the version and commit its closure step records);
@@ -563,11 +609,22 @@ A fix inbound is a recorded fix that is in no release yet. Two sources feed it, 
 `entry` is a bug or work-item id; `stage` how far the fix got: `sandbox` (a worker has it, not merged yet), `line` (in
 the development line `version`), `build` (in a build of that line; `building` true while it is being made) or `shipped`
 (in a published development snapshot `version`, not in a release yet). Every field but `entry` and `stage` is optional,
-and `version` is needed past `sandbox`. The row's Status shows the furthest fix of the entry: the yellow badge **Fix
-inbound** (a lighter yellow while a worker has it, a darker one from the development line on) and under it a very
-small arrow to where it lands, "→ v0.0.76-dev3", or "→ in progress" while a worker still has it. The Fix inbound column
-says where it is: "in a worker's sandbox", "in the v0.0.76-dev3 line", "in the v0.0.76-dev2 build (building now)" or
-"shipped in v0.0.76-dev1, not in a release yet".
+and `version` is needed past `sandbox`. The row's Status shows the furthest fix of the entry: while it is inbound, the
+yellow badge **Fix inbound** (a lighter yellow while a worker has it, a darker one from the development line on) and
+under it a very small arrow to where it lands, "→ v0.0.76-dev3", or "→ in progress" while a worker still has it. The
+Fix inbound column says where it is: "in a worker's sandbox", "in the v0.0.76-dev3 line" or "in the v0.0.76-dev2 build
+(building now)".
+
+#### Once it ships
+
+When the furthest fix of an entry is `shipped`, or the register's own status of the entry is **Fix shipped**, the
+entry is Fix shipped and not a fix inbound: no Fix inbound badge in its Status cell or its Fix inbound column, not
+counted on the Fix inbound chip, not in the Fixes inbound view, its groups or its sort, and the search finds it by "fix
+shipped", not by "fix inbound". Under its status stays the very small arrow to the version it shipped in, "→
+v0.0.76-dev3", made from its shipped fix record; its pointer says "Fix shipped: shipped in v0.0.76-dev3, not in a
+release yet". Nothing of it is set by hand: when a snapshot is pushed, the register's shipped step of the entry turns
+its status into Fix shipped and its fix into the shipped one, and the page draws it so by itself. A fix in a worker's
+sandbox, in the line or in a build keeps its badge and its count.
 
 Of two fixes in the same place, the earlier version shows (in the dev2 and the dev3 line: dev2). The pointer on the
 arrow lists every fix of the entry, the furthest first. Read only, it says where each fix is and in which version;

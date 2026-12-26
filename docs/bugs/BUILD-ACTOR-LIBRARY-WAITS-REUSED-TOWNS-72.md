@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev7 (4 releases); the last look: first noticed, 7 December 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By the developer, on 7 December 2026 at 00:46 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 16721) |
 | Where | the builder: the actor-library stage and the reused town stages (chim-town-balmora, chim-town-seyda, chim-town-vivec_city) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 7 December 2026, in v0.0.72-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | medium: the build's longest real bake, and the stage most likely to stop the build, starts late, so a stop or a finished build comes later than it needs to |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev7 (ccf42ecb) | 2026-12-07 | gate 16721 | The actor library starts once the census has passed, on checked copies of the reused towns' resident lists; its creature checks stop the build at once, and it is released, or run again, when each town's real list is compared; in the dev7 plan it starts at 125 s instead of 1724 s |
 | shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit ccf42ecb (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix ccf42ecb6d: tests/test_build_early_reads.py (12 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev7 (ccf42ecb); gate 16721: The actor library starts once the census has passed, on checked copies of the reused towns' resident lists; its creature checks stop the build at once, and it is released, or run again, when each town's real list is compared; in the dev7 ...
 - 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit ccf42ecb (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix ccf42ecb6d: tests/test_build_early_reads.py (12 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -58,6 +58,7 @@
 
 #include <stdio.h>
 #include "aw_ownmagic.h"   /* what a run may use of the player's own magic (DBG-INTERACT-FIND-LADDER-75) */
+#include "aw_look.h"       /* the player's look range, the view's below (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 /* how the player gets there (the command's last word; walk when none) */
 enum {AW_IX_WALK,AW_IX_RUN,AW_IX_TP,AW_IX_AUTO,AW_IX_FLY,AW_IX_HOWS};
@@ -186,11 +187,12 @@ int AW_InteractMovedTarget(int being,int moved,long room,long here,int alive);
  * bottom; race height 1, scale 1: 24.9 up), AW_AIMPOINT_CREATURE (2) the middle of its box, AW_AIMPOINT_OBJECT (0) the
  * middle of its box; ZMIN..ZMAX its box above ORIGIN (under one unit high: the residents' standing box, 0 to 33.25). */
 void AW_InteractAimPoint(const float origin[3],float zmin,float zmax,int being,float out[3]);
-/* The player's own view range (cl_input.c CL_AdjustAngles and in_amiga.c, the keys and the mouse: 80 down, 70 up):
- * every automated aim and stand uses all of it, never a narrower limit of its own (DBG-INTERACT-PLACE-POINT-CROUCH-74:
- * a target high above, a flying creature in a fight, a shelf over the head) */
-#define AW_IX_VIEW_DOWN 80
-#define AW_IX_VIEW_UP 70
+/* The player's own view range (aw_look.h, the one place: cl_input.c CL_AdjustAngles and in_amiga.c IN_Move, the keys
+ * and the mouse; 89 down and 89 up, the original's almost straight up and down, PLAYER-LOOK-RANGE-ORIGINAL-76; Quake's
+ * 80 down and 70 up until v0.0.76-dev4): every automated aim and stand uses all of it, never a narrower limit of its
+ * own (DBG-INTERACT-PLACE-POINT-CROUCH-74: a target high above, a flying creature in a fight, a shelf over the head) */
+#define AW_IX_VIEW_DOWN AW_LOOK_DOWN
+#define AW_IX_VIEW_UP AW_LOOK_UP
 /* The view from EYE to AT: *YAW 0..<360 (left as given straight above or below), *PITCH positive looks down, within
  * the view's range (-AW_IX_VIEW_UP..AW_IX_VIEW_DOWN). The distance. */
 float AW_InteractView(const float eye[3],const float at[3],float *yaw,float *pitch);
@@ -211,7 +213,7 @@ int AW_InteractJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double 
 /* ---- the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) ----
  * A levitating player flies along the view (aw_move.c air: OpenMW movementsolver.cpp, the move turned by the view's
  * pitch and yaw), so a leg is flown with the view turned and tilted at its end point and the forward key held. The
- * view tilts at most 70 up and 80 down (the player's own range, AW_IX_VIEW_UP/DOWN); a leg steeper than that would be
+ * view tilts at most 89 up and 89 down (the player's own range, AW_IX_VIEW_UP/DOWN); a leg steeper than that would be
  * flown at the limit and pass under or over its point, so every leg keeps within AW_IX_FLY_UP up and AW_IX_FLY_DOWN
  * down. The route: straight to the aim point when that line is open (the player's box traced along it) and within the
  * tilt; else up and across by one point beside it: AW_IX_FLY_RADII distances out from it (x the stop distance) in
@@ -225,7 +227,7 @@ int AW_InteractJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double 
  * every leg of the routes before it starts down into the floor or crosses the rim below its top. Tried after the 49
  * routes above, so a flight one of those flies keeps its route.
  * FLY-PLANNER-NO-SHAFT-CLIMB-75: a plumb leg (within AW_IX_FLY_PLUMB of the vertical through its start) keeps within the
- * tilt too: the view at its limit (70 up, 80 down) and turned toward the line each frame, the player rises or sinks
+ * tilt too: the view at its limit (89 up, 89 down) and turned toward the line each frame, the player rises or sinks
  * along it and swings round it by a step at most (aw_move.c air: the flight along the view, no inertia), as a player in
  * a shaft looks up and flies against its wall. So, very last, straight up (or down) first from the start to one of
  * AW_IX_FLY_PLUMBS heights (an eighth, a quarter, a half and one stop distance over the aim's, then its own: the lowest
@@ -236,10 +238,13 @@ int AW_InteractJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double 
  * once the eye is at its point's height (AW_InteractFlyLegFlown), never the frame or two short of it another leg may
  * end, so the leg across never starts under the rim it was traced over. The straight line to a point right above or
  * below him is such a leg too. */
-#define AW_IX_FLY_UP 65                 /* degrees: the steepest leg up (the view's 70, less a margin) */
-#define AW_IX_FLY_DOWN 75               /* the steepest leg down (the view's 80, less a margin) */
-#define AW_IX_FLY_UP_TAN 2.1445069f     /* tan(65 degrees) */
-#define AW_IX_FLY_DOWN_TAN 3.7320508f   /* tan(75 degrees) */
+/* PLAYER-LOOK-RANGE-ORIGINAL-76: the same 5 degrees under the view's range as before (65 up and 75 down under Quake's
+ * 70 and 80 until v0.0.76-dev4) */
+#define AW_IX_FLY_MARGIN 5              /* degrees under the view's range */
+#define AW_IX_FLY_UP (AW_IX_VIEW_UP-AW_IX_FLY_MARGIN)       /* degrees: the steepest leg up (84) */
+#define AW_IX_FLY_DOWN (AW_IX_VIEW_DOWN-AW_IX_FLY_MARGIN)   /* the steepest leg down (84) */
+#define AW_IX_FLY_UP_TAN 9.5143645f     /* tan(84 degrees): no tangent call (mathlib.c's FPU-safe trig only) */
+#define AW_IX_FLY_DOWN_TAN 9.5143645f   /* tan(84 degrees) */
 #define AW_IX_FLY_LEGS 2                /* points of a route at most: the one beside it, then the aim point */
 #define AW_IX_FLY_TURNS 8               /* ways round the aim point (or the start), 45 degrees apart */
 #define AW_IX_FLY_RADII 3               /* distances out from it: 2, 4 and 8 stop distances */
@@ -355,8 +360,8 @@ const char *AW_InteractGroundWords(int kind);
 #define AW_IX_REACH_MARGIN 8.0f
 #define AW_IX_TILT_DOWN AW_IX_VIEW_DOWN
 #define AW_IX_TILT_UP AW_IX_VIEW_UP
-#define AW_IX_TILT_DOWN_TAN 5.6712818f   /* tan(80 degrees): no tangent call (mathlib.c's FPU-safe trig only) */
-#define AW_IX_TILT_UP_TAN 2.7474774f     /* tan(70 degrees) */
+#define AW_IX_TILT_DOWN_TAN AW_LOOK_DOWN_TAN   /* tan(89 degrees): no tangent call (mathlib.c's FPU-safe trig only) */
+#define AW_IX_TILT_UP_TAN AW_LOOK_UP_TAN       /* tan(89 degrees); 80 and 70 until v0.0.76-dev4 */
 enum {AW_IX_STAND_NEARER,AW_IX_STAND_OK,AW_IX_STAND_BACK,AW_IX_STAND_OUT};
 int AW_InteractStand(float flat,float half,float dz,float reach,float stop);
 /* The good band on the level of the same rule: *LEAST to *MOST from the aim point (FLAT within it: OK). 0 when there is

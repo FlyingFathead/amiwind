@@ -859,12 +859,30 @@ function resultStatusCell(r) {
 }
 // The machine view: every job using the machine (gates, test sessions, pregates, master builder jobs) with its cores,
 // from /monitor/machine.json (the server started with --machine-jobs).
+// The machine's own CPU use beside the jobs' share (TOOLKIT-MACHINE-CPU-TOTAL-77): vm_cpu_percent is the server's
+// /proc/stat reading (every process the server's system sees; null on the first reading: "measuring"), hwinfo the
+// optional sensor log (--machine-hwinfo): the whole computer, a stale reading said so and never shown as current.
+function machineCpuNote(m) {
+  let s = '';
+  if ('vm_cpu_percent' in m) {
+    s += m.vm_cpu_percent == null ? ' The machine: measuring CPU.' :
+      ' The machine: ' + Math.round(m.vm_cpu_percent) + ' % CPU (every process the server\'s system sees).';
+  }
+  const h = m.hwinfo;
+  if (h) {
+    if (h.error) s += ' The computer (sensor log): ' + h.error + '.';
+    else if (h.stale) s += ' The computer (sensor log): no current reading, the last one (' + Math.round(h.percent) + ' % CPU) is ' + fmtS(h.age_seconds) + ' old.';
+    else s += ' The computer: ' + Math.round(h.percent) + ' % CPU (Total CPU Usage from the sensor log, ' + Math.round(h.age_seconds) + ' s ago).';
+  }
+  return s;
+}
 function renderMachine(m) {
   const box = $('machine');
   if (!m || !m.ok) { box.hidden = true; return; }
   box.hidden = false;
   $('machinenote').textContent = m.jobs.length + ' job' + (m.jobs.length === 1 ? '' : 's') + ' using ' + m.cores_used.toFixed(1) + ' cores' +
-    (m.machine_cores ? ' of ' + m.machine_cores + ' on the machine' : '') + '.' +
+    (m.machine_cores ? ' of ' + m.machine_cores + ' on the machine (' + Math.round(100 * m.cores_used / m.machine_cores) + ' %)' : '') + '.' +
+    machineCpuNote(m) +
     (m.io && m.io_cost && m.io_cost.seconds_per_read != null ? ' Read and write: one reading per job every ' + (m.io_every || 15) +
       ' s, ' + Math.round(1000 * m.io_cost.seconds_per_read) + ' ms each (' + m.io_cost.reads + ' so far).' : '');
   const table = el('table'), head = el('tr');

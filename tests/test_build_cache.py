@@ -1715,6 +1715,100 @@ class WriteAttributionTests(unittest.TestCase):
             self.assertNotIn('scene/mine/empty', batches['directories'])
             self.assertIn('batches', batches['directories'])
 
+    def beside(self, run, overlap):
+        """CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76, the v0.0.76 final's case: a short stage (area, reused: its reuse
+        step links its files) writes into the scene folder while the long room stage, whose roots hold that folder,
+        runs (OVERLAP), or before it starts. Both have finished; the build has not ended (no close)."""
+        steps = [('area', [sys.executable, 'tools/x.py', '--scene', str(run / 'scene')]),
+                 ('batches', [sys.executable, 'tools/y.py', '--scene', str(run / 'scene'), '--out', str(run / 'batches')])]
+        (run / 'scene').mkdir(parents=True)
+        recorder = build_cache.Recorder(run, steps, {})
+        recorder.traced = True
+        traces = {name: run.parent / f'{run.name}-{name}.txt' for name in ('area', 'batches')}
+        traces['area'].write_text('>scene/area-work/room.bin\ntools/x.py\n')
+        traces['batches'].write_text('>batches/room-batches.json\ntools/y.py\n')
+        import time
+
+        def area():
+            recorder.before('area', steps[0][1])
+            time.sleep(0.01)      # windows are kept in milliseconds
+            (run / 'scene' / 'area-work').mkdir()
+            (run / 'scene' / 'area-work' / 'room.bin').write_bytes(b'room')
+            time.sleep(0.01)
+            recorder.after('area', {}, traces['area'])
+        if not overlap:
+            area()
+            time.sleep(0.01)
+        recorder.before('batches', steps[1][1])
+        time.sleep(0.01)
+        if overlap:
+            area()
+        (run / 'batches').mkdir()
+        (run / 'batches' / 'room-batches.json').write_text('{}')
+        time.sleep(0.01)
+        recorder.after('batches', {}, traces['batches'])
+        return recorder
+
+    def test_a_record_is_settled_when_its_stage_finishes_not_when_the_build_ends(self):
+        """The record a later stage's reuse step reads in the same run (apply_stage: same_outputs, output_delta) is
+        the settled one: the v0.0.76 final's room stage record still held the 1,506 files eight reused stages linked
+        into intro-scene beside it when chim-interiors was decided, and chim-interiors was refused as '1506 added'."""
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / 'run'
+            recorder = self.beside(run, overlap=True)
+            batches = build_cache.load_manifest(run, 'batches')      # on disk, before the build's end
+            self.assertNotIn('scene/area-work/room.bin', batches['files'])
+            self.assertNotIn('scene/area-work', batches['directories'])
+            self.assertIn('batches/room-batches.json', batches['files'])
+            self.assertEqual([row['stage'] for row in batches.get('attributed', [])], ['area'])
+            self.assertTrue(batches['reusable'], batches['reasons'])
+            self.assertIn('scene/area-work/room.bin', build_cache.load_manifest(run, 'area')['files'])
+            recorder.close({'status': 'passed'})
+            closed = build_cache.load_manifest(run, 'batches')
+            self.assertEqual(closed['files'], batches['files'])                 # close() settles it no further
+            self.assertEqual(len(closed['attributed']), 1)
+
+    def test_a_later_reuse_step_finds_the_same_outputs_as_a_run_without_the_overlap(self):
+        with tempfile.TemporaryDirectory() as temp:
+            old = Path(temp) / 'old'
+            self.beside(old, overlap=False).close({'status': 'passed'})
+            self.assertNotIn('scene/area-work/room.bin', build_cache.load_manifest(old, 'batches')['files'])
+            new = Path(temp) / 'new'
+            self.beside(new, overlap=True)                                      # not closed: mid-build
+            self.assertTrue(build_cache.same_outputs(new, old, 'batches'))
+            self.assertEqual(build_cache.output_delta(build_cache.load_manifest(new, 'batches'),
+                                                      build_cache.ran_manifest(old, 'batches')), ([], None))
+
+    def test_an_unattributable_pair_is_still_judged_at_the_end(self):
+        """Settling at a stage's end leaves a pair no trace can give to either stage to close(): both refused."""
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / 'run'
+            steps = [('area', [sys.executable, 'tools/x.py', '--scene', str(run / 'scene')]),
+                     ('batches', [sys.executable, 'tools/y.py', '--scene', str(run / 'scene'), '--out',
+                                  str(run / 'batches')])]
+            (run / 'scene').mkdir(parents=True)
+            recorder = build_cache.Recorder(run, steps, {})
+            recorder.traced = True
+            import time
+            recorder.before('batches', steps[1][1])
+            recorder.before('area', steps[0][1])
+            time.sleep(0.01)
+            (run / 'scene' / 'room.bin').write_bytes(b'room')
+            (run / 'batches').mkdir()
+            (run / 'batches' / 'room-batches.json').write_text('{}')
+            time.sleep(0.01)
+            for name in ('area', 'batches'):
+                trace = Path(temp) / f'{name}.txt'
+                trace.write_text('tools/x.py\n')                                  # traced, no write named
+                recorder.after(name, {}, trace)
+            # mid-build both still hold the shared file (nothing could settle it)
+            self.assertIn('scene/room.bin', build_cache.load_manifest(run, 'batches')['files'])
+            recorder.close({'status': 'passed'})
+            for name in ('area', 'batches'):
+                manifest = build_cache.load_manifest(run, name)
+                self.assertFalse(manifest['reusable'], name)
+                self.assertIn('outputs cannot be attributed', manifest['reasons'][-1])
+
     def test_foreign_directories(self):
         found = build_cache.foreign_directories(
             ['scene/area-work', 'scene/area-work/room', 'scene/area-work/room/source', 'batches', 'scene/own'],

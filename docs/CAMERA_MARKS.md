@@ -1,6 +1,6 @@
 # Camera marks
 
-_Last updated with AmiWind v0.0.76 (23 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -83,7 +83,8 @@ vivec-palace|vpi015|0 -64.7 -83.9|90 0|1200|off|-|Palace of Vivec
   15) for that map's local units.
 - `position`: `X Y` or `X Y Z` for `global` (as `dbg tp`), `X Y Z` for a map; numbers with at most two decimals,
   separated by single spaces.
-- `yaw pitch`: yaw 0 up to 360 (not included), pitch -80 to 80, as `aw_aim` and `aw_view` take them.
+- `yaw pitch`: yaw 0 up to 360 (not included), pitch -89 to 89 (the player's look range, almost straight up to almost
+  straight down), as `aw_aim` and `aw_view` take them. Files written before v0.0.76 (-80 to 80) read the same.
 - `time`: `HHMM` (0000 to 2359), or `-` to leave the clock alone.
 - `headlamp`: `on`, `off` or `-`.
 - `fog`: the fog/draw distance 100 to 4096 local units, or `-`. A number is set as your own fog distance (Fog
@@ -349,7 +350,7 @@ AWDM1
 
 - The first line is `AWDM1`; lines starting with `#` and empty lines are comments. At most 383 characters a line.
 - The fields: the number (1 to 9999), the name or `-`, the map, the player's position in the map's own units, the
-  yaw (0 up to 360, not included) and pitch (-80 to 80), the original position of the feet or `-` in a room, the place
+  yaw (0 up to 360, not included) and pitch (-89 to 89), the original position of the feet or `-` in a room, the place
   as the HUD names it, and a note (the game version and the game's own date and time when the mark was set). The
   place and the note are free printable text without `|`, at most 95 characters each.
 - The engine reads and writes this format (`engine/aga/src/aw_dbgmark_rules.c`); a file it cannot read is left as it

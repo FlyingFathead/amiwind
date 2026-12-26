@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev2 |
 | Last checked | 23 December 2026, in v0.0.76-dev2, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-barterwin (63e477308d), 23 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 23 December 2026 at 21:09 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | the engine's actor table (id1/mwscript.awm); seen in Seyda Neen, Arrille's Tradehouse, in a conversation with Arrille (reference 331473); reproduced by the automated run of the macro mechanics/barter/barter_open_cost (tests/macros/mechanics/barter/barter_open_cost.session, the step at line 1; page docs/MACROS.md) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-barterwin (63e477308d) | 2026-12-23 | tests/test_actorstate.py EngineTests.test_an_ask_about_the_same_base_list_reads_nothing_again, which fails on the base | The actor table keeps the player base spell list and the last other short one it read, so a second ask reads nothing; a changed spell list still answers from the change, and another actor reads its own list. Not seen in play: the in-play numbers come with the dev4 run of mechanics/barter/barter_open_cost. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 63e477308 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-23: reported in v0.0.76-dev2
 - 2026-12-23: fixed in source: a worker branch commit, v0.0.76-barterwin (63e477308d); tests/test_actorstate.py EngineTests.test_an_ask_about_the_same_base_list_reads_nothing_again, which fails on the base: The actor table keeps the player base spell list and the last other short one it read, so a second ask reads nothing; a changed spell list still answers from the change, and another actor reads its own list.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 63e477308 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -39,9 +39,11 @@ FORMAT = 'AmiWind partition cache 1'
 NAME = 'partitions'
 KEEP = 2
 ROOT = Path(__file__).resolve().parents[1]
-# the code a partition is made with, hashed whole (a change anywhere in these files is a new key)
+# the code a partition is made with, hashed whole (a change anywhere in these files is a new key); the CHIM world
+# volume's readback, whose receipt a stored entry gives back, moved out of chim/disk.py into ffs_readback.py
 CODE = ('tools/ffs_write.py', 'tools/ffs_chains.py', 'tools/amiga_fs.py', 'tools/world_volumes.py',
-        'tools/chim/disk.py', 'tools/chim/format.py', 'tools/build_windows_xdftool.py', 'tools/partition_cache.py')
+        'tools/chim/disk.py', 'tools/chim/format.py', 'tools/build_windows_xdftool.py', 'tools/partition_cache.py',
+        'tools/ffs_readback.py')
 SETTINGS = ('AMIWIND_CHAIN_ORDER', 'AMIWIND_PARTITION_WRITER')
 COPY_CHUNK = 8 << 20
 

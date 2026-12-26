@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev3 |
 | Last checked | 24 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-deathbox (38673a623), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 24 December 2026 at 10:42 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | the main quest run macros, the handler for the character's death; reproduced by the automated run of the macro quests/main/chain_to_puzzle_box (tests/macros/quests/main/chain_to_puzzle_box.awdbg, the step at line 180; page docs/macros/quest-main.md); macro quests/main/stop_on_event (tests/macros/quests/main/stop_on_event.awdbg, the step at line 23; page docs/macros/quest-main.md) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76-deathbox (38673a623) | 2026-12-24 | tests/test_quest_ladder_death.py (16 new tests) replays the death handler's steps against the engine's timing: each body's fall of 1.042, 1.5 and 1.667 s at frame times from 1/60 s to 1.76 s. The handler now waits for the death box every time, where the earlier steps looked at the game before it was drawn. The tests also pin the verdict's three outcomes and keep the verdict line unchanged for failures that are not deaths; 3 of them fail on the base. Gate 18265. | The quest macros' death handler read the screen one second after the death. The game draws the death box only once the body's fall has run, which is 1.667 s for the assembled body, so the report read the game with no box. The handler now waits at most 30 s for the box. Its comment gives where the bound comes from: the fall counts game time, at most 0.1 s a frame, and the wait counts real time, so 30 s covers frames of up to 1.76 s. The run's verdict now names what happened: the box up with its buttons, no box within the bound with the screen read, or a screen read with no wait. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 38673a623 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a gated commit, v0.0.76-deathbox (38673a623); tests/test_quest_ladder_death.py (16 new tests) replays the death handler's steps against the engine's timing: each body's fall of 1.042, 1.5 and 1.667 s at frame times from 1/60 s to 1.76 s. The handler now waits for the death box every time, where the earlier steps looked at the game before it was drawn. The tests also pin the verdict's three outcomes and keep the verdict line unchanged for failures that are not deaths; 3 of them fail on the base. Gate 18265.: The quest macros' death handler read the screen one second after the death.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 38673a623 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -154,6 +156,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75](GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75.md): The automated flight to the Ministry of Truth's top entrance finds no open route from the Temple canton after the Levitation potion is drunk
 - [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GOTO-POINT-COUNTED-WHILE-BLOCKED-75](GOTO-POINT-COUNTED-WHILE-BLOCKED-75.md): The automated walk can count a route point as reached after a one-second stall within its reach, even when the player is blocked below it in the water
+- [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill

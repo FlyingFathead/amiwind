@@ -241,6 +241,9 @@ class TodoTests(unittest.TestCase):
         self.assertEqual(doc['fixes_left_out'], 1)
         self.assertEqual(doc['fix_errors'], ["fix for FIXTURE-LAMP-STALE-03: stage 'merged' is not one of sandbox, line, build, shipped"])
         self.assertEqual([s[0] for s in doc['fix_stages']], ['sandbox', 'line', 'build', 'shipped'])
+        # a fix is inbound until it ships: the first three are a fix inbound, a shipped one is Fix shipped
+        self.assertEqual([s[1] for s in doc['fix_stages']], ['Fix inbound', 'Fix inbound', 'Fix inbound', 'Fix shipped'])
+        self.assertEqual(dev_tracker.FIX_INBOUND, tuple(s[0] for s in dev_tracker.FIX_STAGES if s[1] == 'Fix inbound'))
 
     def test_a_fix_that_does_not_fit_is_left_out(self):
         good = {'entry': 'SOME-BUG-01', 'stage': 'line', 'version': 'v1.2.3-dev4'}
@@ -797,23 +800,74 @@ class FinishTests(unittest.TestCase):
                  {'stage': 'confirmed in play', 'when': '2026-12-19', 'where': 'v0.0.75-dev2 a session'}]
         got = dev_tracker.finish_of({'state': 'fixed', 'fixed_in': 'v0.0.74', 'closed': closed, 'closure': steps})
         self.assertEqual(got, {'kind': 'fixed', 'version': 'v0.0.74', 'of': None, 'at': '2026-12-17 12:00', 'commit': 'feedbead12',
-                               'gate': 18111, 'play': 'v0.0.75-dev2', 'builds': ['v0.0.74-dev9', 'v0.0.74']})
+                               'gate': 18111, 'play': 'v0.0.75-dev2', 'builds': ['v0.0.74-dev9', 'v0.0.74'],
+                               'source': {'version': 'v0.0.74-dev8', 'commit': 'feedbead12', 'gate': None, 'at': '2026-12-10'}})
         dup = dev_tracker.finish_of({'state': 'closed', 'closed': dict(closed, why={'kind': 'duplicate', 'of': 'AW-20260928-02'},
                                                                        commit=None, gate=True)})
         self.assertEqual((dup['kind'], dup['of'], dup['version'], dup['commit'], dup['gate'], dup['builds']),
                          ('duplicate', 'AW-20260928-02', 'v0.0.74-dev9', None, None, []))
         self.assertIsNone(dev_tracker.finish_of({'state': 'open', 'closed': closed}))
         bare = dev_tracker.finish_of({'state': 'closed'})
-        self.assertEqual((bare['kind'], bare['version'], bare['at']), (br.NOT_RECORDED, None, None))
+        self.assertEqual((bare['kind'], bare['version'], bare['at'], bare['source']), (br.NOT_RECORDED, None, None, None))
+
+    def test_where_a_register_fix_was_made_and_shipped(self):
+        # DEV-TRACKER-FINISHED-WHERE-77: the newest fixed-in-source step names where the fix was made (its version, the
+        # first commit in brackets, a gate in its where or how, its date); the shipped steps where it shipped, and a
+        # fixed entry with none shipped in its fixed_in (the register's own rule); a waiting fix carries the same as made
+        old = {'stage': 'fixed in source', 'when': '2026-12-01', 'where': 'v0.0.72-dev2 (0badc0de) the first try'}
+        new = {'stage': 'fixed in source', 'when': '2026-12-05T10:30Z', 'where': 'v0.0.72-dev5 (3dbf7902, after v0.0.72-dev4)',
+               'how': 'gate 15741'}
+        got = dev_tracker.source_step({'closure': [old, new]})
+        self.assertEqual(got, {'version': 'v0.0.72-dev5', 'commit': '3dbf7902', 'gate': 15741, 'at': '2026-12-05 10:30'})
+        self.assertEqual(dev_tracker.source_step({'closure': [{'stage': 'fixed in source', 'where': 'a branch, no version'}]}),
+                         {'version': None, 'commit': None, 'gate': None, 'at': None})
+        self.assertIsNone(dev_tracker.source_step({'closure': [{'stage': 'shipped', 'where': 'v0.0.72-dev5'}]}))
+        self.assertIsNone(dev_tracker.source_step({}))
+        fixed = dev_tracker.finish_of({'state': 'fixed', 'fixed_in': 'v0.0.58', 'closed': {'why': {'kind': 'fixed'}}})
+        self.assertEqual((fixed['builds'], fixed['source']), (['v0.0.58'], None))          # shipped in fixed_in
+        made = dev_tracker.made_of({'closure': [new, {'stage': 'shipped', 'when': '2026-12-06', 'where': 'v0.0.72-dev5 the build'}]}, 'fix-shipped')
+        self.assertEqual(made, {'source': got, 'builds': ['v0.0.72-dev5']})
+        self.assertEqual(dev_tracker.made_of({'closure': [new]}, 'fixed-in-source'), {'source': got, 'builds': []})
+        for status in ('open', 'stale', 'fixed', 'closed'):
+            self.assertIsNone(dev_tracker.made_of({'closure': [new]}, status), status)
+        # a row of the made-up register: fixed in source in v9.9.3 (abc1234def), shipped nowhere yet
+        rows = {r['id']: r for r in bugs_doc()['rows']}
+        self.assertEqual(rows['FIXTURE-SIGN-SOURCE-05']['made'], {'source': {'version': 'v9.9.3', 'commit': 'abc1234def', 'gate': None,
+                                                                             'at': '2026-12-11'}, 'builds': []})
+        self.assertIsNone(rows['FIXTURE-DOOR-OPEN-01']['made'])
 
     def test_a_work_item(self):
         base = {'id': 'FIXTURE-DONE-01', 'public': 'A made-up item', 'state': 'done', 'updated': 1797760000,
                 'commit': '0123456789abcdef', 'gate': 7, 'shipped_in': ['v9.9.4-dev1', 'v9.9.4-dev2']}
         self.assertEqual(dev_tracker.todo_row(base)['finish'], {'kind': 'done', 'builds': ['v9.9.4-dev1', 'v9.9.4-dev2'],
-                                                                 'at': '2026-12-20 09:46', 'commit': '0123456789', 'gate': 7})
+                                                                 'at': '2026-12-20 09:46', 'commit': '0123456789', 'gate': 7, 'source': None})
         none = dev_tracker.todo_row({k: v for k, v in base.items() if k != 'shipped_in'})['finish']
         self.assertEqual(none['builds'], [])
         self.assertIsNone(dev_tracker.todo_row(dict(base, state='open'))['finish'])
+
+    def test_a_work_item_done_in(self):
+        # DEV-TRACKER-FINISHED-WHERE-77: done_in says where a work item was made (the version needed; the commit, the
+        # gate and when optional); it arrives as its finish's source, and its page shows it locked
+        base = {'id': 'FIXTURE-DONE-01', 'public': 'A made-up item', 'state': 'done', 'updated': 1797760000, 'commit': '3be10ff50',
+                'gate': '18041', 'done_in': {'version': 'v0.0.74-dev6', 'commit': '3be10ff50', 'gate': 18041, 'at': 1797362940}}
+        self.assertEqual(dev_tracker.todo_row(base)['finish']['source'],
+                         {'version': 'v0.0.74-dev6', 'commit': '3be10ff50', 'gate': 18041, 'at': '2026-12-15 19:29'})
+        self.assertEqual(dev_tracker.todo_row(dict(base, done_in={'version': 'v0.0.74-dev6'}))['finish']['source'],
+                         {'version': 'v0.0.74-dev6', 'commit': None, 'gate': None, 'at': None})
+        self.assertIsNone(dev_tracker.todo_row(dict(base, state='open'))['finish'])          # shown only once it is done
+        for bad, why in (({'commit': '3be10ff50'}, 'names the version'), ({'version': '0.0.74'}, 'names the version'),
+                         ({'version': 'v0.0.74-dev6', 'commit': 'nothex'}, 'commit is a commit'),
+                         ({'version': 'v0.0.74-dev6', 'gate': True}, 'gate is'), ({'version': 'v0.0.74-dev6', 'at': -1}, 'at is seconds'),
+                         ({'version': 'v0.0.74-dev6', 'versoin': 'x'}, 'done_in is {'), ('v0.0.74-dev6', 'done_in is {')):
+            with self.assertRaises(ValueError) as e:
+                dev_tracker.todo_row(dict(base, done_in=bad))
+            self.assertIn(why, str(e.exception), bad)
+        doc = dev_tracker.todo_entry(base, None)
+        facts = {f['label']: f for f in doc['facts']}
+        self.assertEqual(facts['Done in']['html'], 'v0.0.74-dev6 (commit 3be10ff50, gate 18041, 2026-12-15 19:29 UTC)')
+        self.assertTrue(facts['Done in']['lock'])
+        self.assertEqual([f['label'] for f in doc['facts']].index('Done in'), [f['label'] for f in doc['facts']].index('Gate') + 1)
+        self.assertIn('"done_in"', dev_tracker.__doc__)                                     # the format says so
 
 
 class PageTests(unittest.TestCase):
@@ -849,6 +903,67 @@ class PageTests(unittest.TestCase):
     def page_part(self):
         return self.html[self.html.index("// ---- the page's own text"):self.html.index("// ---- end of the page's own text")]
 
+    def test_the_chips_count_everything_under_filters(self):
+        # DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77: with two filters kept in the browser (only fixes inbound, only commented)
+        # the status chips counted only the one row the filters left, and every status read 0. A chip shows its whole
+        # count, and beside it how many the other filters leave; a line names every filter on beyond the default view
+        # with one button that clears them all; filters kept from the last visit are said so when the page opens
+        got = self.node(self.page_part() + r'''
+const note = {notes: 1, awaiting: 0, question: false, last: 1, tags: [], free_tags: [], flags: [], answers: 1, his: 1, closing: null};
+const fix = {entry: 'X', stage: 'sandbox', worker: 'w', version: null, at: null};
+const bug = (id, status, extra) => Object.assign({id, kind: 'bug', type: 'bug', title: 't ' + id, status, prio: 1, prio_text: 'high', reported: 1}, extra || {});
+const rows = [bug('OPEN-1', 'open'), bug('OPEN-2', 'open'), bug('OPEN-3', 'open', {notes: note}), bug('STALE-1', 'stale'), bug('STALE-2', 'stale'),
+  bug('WORK-1', 'in-progress', {kind: 'todo', type: 'todo-work', fix, notes: note}), bug('FIXED-1', 'fixed'), bug('CLOSED-1', 'closed'), bug('CLOSED-2', 'closed')];
+const r = ranks({statuses: [['open', 'Open'], ['in-progress', 'In progress'], ['waiting', 'Waiting'], ['stale', 'Stale'], ['fixed', 'Fixed'], ['closed', 'Closed']]});
+const two = setFilter(setFilter(defaults(), 'fix', true), 'talk', true);
+const chips = statusChips(rows, two, r), html = quickHtml(chips);
+const kept = load({getItem: () => JSON.stringify(two)}), keptKey = keptFrom(kept);
+const all = everything(two);
+console.log(JSON.stringify({chips, html, plain: quickHtml(statusChips(rows, defaults(), r)), shown: visible(rows, two, r).map(x => x.id),
+  line: filtersOnHtml(two, r, {}, [], 0, false), none: filtersOnHtml(defaults(), r, {}, [], 3, false),
+  search: filtersOnHtml(setFilter(defaults(), 'text', 'door'), r, {}, [], 3, false),
+  kept: [keptKey !== null, filtersOnHtml(kept, r, {}, [], 0, stillKept(keptKey, kept)), stillKept(keptKey, setFilter(kept, 'fix', false)),
+         keptFrom(defaults())],
+  everything: [all.filters, visible(rows, all, r).length, rows.length, filtersOnHtml(all, r, {}, [], 0, false), all.sort, two.sort]}));
+''')
+        # the one row the two filters leave, and every status still counted whole
+        self.assertEqual(got['shown'], ['WORK-1'])
+        self.assertEqual([c[:5] for c in got['chips']], [['open', 'Open', 0, True, 3], ['in-progress', 'In progress', 1, True, 1], ['stale', 'Stale', 0, True, 2],
+                                                         ['fixed', 'Fixed', 0, True, 1], ['closed', 'Closed', 0, False, 2]])
+        html = got['html']
+        for words in ('Open <b>3</b> <span class="qw">(0 shown)</span></button>', 'In progress <b>1</b></button>',
+                      'Stale <b>2</b> <span class="qw">(0 shown)</span></button>', 'Closed <b>2</b> <span class="qw">(0 match)</span></button>',
+                      'title="Open: 3, 0 shown with the other filters; a click hides them"', 'title="In progress: 1 shown; a click hides them"',
+                      'title="Closed: 2, 0 of them match the other filters; a click shows them"'):
+            self.assertIn(words, html)
+        self.assertNotIn('<b>0</b>', html)                                     # a status with rows never reads 0
+        # no filter: the chips as confirmed (the whole count alone)
+        self.assertIn('Open <b>3</b></button>', got['plain'])
+        self.assertNotIn('class="qw"', got['plain'])
+        # the line of the filters on, with the one button; none at the default view
+        self.assertEqual(got['line'], '<span class="fo-words">Filters on: only fixes inbound · only commented; and as by default: hidden: Closed</span> '
+                                      '<button type="button" data-act="everything" title="Every status shown, no filter, no search; the sort stays">Show everything</button>')
+        self.assertEqual(got['none'], '')
+        self.assertIn('Filters on: search: door; and as by default: hidden: Closed · the 3 finished or marked closed left out</span>', got['search'])
+        # kept from the last visit: said so when the page opens, until they change
+        has_kept, kept_line, after_change, default_kept = got['kept']
+        self.assertTrue(has_kept)
+        self.assertTrue(kept_line.startswith('<span class="fo-words">Kept from your last visit: only fixes inbound · only commented; '), kept_line)
+        self.assertIn('data-act="everything"', kept_line)
+        self.assertFalse(after_change)
+        self.assertIsNone(default_kept)
+        # "Show everything": every status, no filter, no search, nothing left out; the sort stays; then no line
+        filters, n, total, line, sort_after, sort_before = got['everything']
+        self.assertEqual(filters, {'hidden': [], 'type': [], 'prio': [], 'area': '', 'text': '', 'fix': False, 'flag': False, 'talk': False, 'note': '',
+                                   'mtag': '', 'hidemine': False})
+        self.assertEqual(n, total)
+        self.assertEqual(line, '')
+        self.assertEqual(sort_after, sort_before)
+        # the page draws the line under the chips and clears the filters from its button
+        self.assertIn('<div id="filters-on" role="status" hidden></div>', self.html)
+        self.assertIn("$('filters-on').addEventListener('click', e => { if (e.target.closest('[data-act=\"everything\"]')) change(everything(S.st)); });", self.html)
+        self.assertIn('S.kept = keptFrom(S.st);', self.html)
+
     def test_entries_marked_closed_are_left_out_by_default(self):
         # TRACKER-HIDE-MARKED-CLOSED-76: an entry whose newest closing-or-opening note of the maintainer's says closed
         # (the server's index 'closing') is left out until he asks to see it; a later reopening, a veto since, or an
@@ -866,14 +981,27 @@ const rows = [
   {id: 'OLD-VETO-01', kind: 'bug', title: 'closed again after a veto', status: 'open', prio: 1, type: 'bug', notes: note(['closed'], {closing: shut(3), answers: 1, review: {outcome: 'reject', epoch: 2}})},
   {id: 'ASKED-01', kind: 'bug', title: 'a question back', status: 'open', prio: 1, type: 'bug', notes: note(['closed'], {closing: shut(1), answers: 1, question: true, review: {outcome: 'question', epoch: 2}})},
   {id: 'STALE-ONLY-01', kind: 'bug', title: 'only stale', status: 'open', prio: 1, type: 'bug', notes: note(['stale'])},
-  {id: 'GONE-01', kind: 'bug', title: 'already closed', status: 'closed', prio: 1, type: 'bug', notes: note(['closed'], {closing: shut(1)})}];
+  {id: 'GONE-01', kind: 'bug', title: 'already closed', status: 'closed', prio: 1, type: 'bug', notes: note(['closed'], {closing: shut(1)})},
+  // DEV-TRACKER-FINISHED-WHERE-77: a finished entry (Done, Fixed, Closed) with every note of his answered is left out
+  // with them; one still owing him an answer, with a question back to him, or asked open again stays in sight
+  {id: 'FIXED-ANSWERED-01', kind: 'bug', title: 'fixed, his note answered', status: 'fixed', prio: 1, type: 'bug', notes: note(['stale', 'fixed'], {answers: 1, review: {outcome: 'answer', epoch: 2}})},
+  {id: 'DONE-ANSWERED-01', kind: 'todo', title: 'done, answered', status: 'done', prio: 1, type: 'todo-work', notes: note([], {answers: 1})},
+  {id: 'OUTDATED-ANSWERED-01', kind: 'bug', title: 'closed as outdated, answered', status: 'closed', prio: 1, type: 'bug', notes: note(['stale', 'fixed'], {answers: 1})},
+  {id: 'FIXED-AWAITING-01', kind: 'bug', title: 'fixed, a note awaiting', status: 'fixed', prio: 1, type: 'bug', notes: note(['stale'], {awaiting: 1, notes: 2, answers: 1})},
+  {id: 'FIXED-ASKED-01', kind: 'bug', title: 'fixed, a question back', status: 'fixed', prio: 1, type: 'bug', notes: note([], {answers: 1, question: true, review: {outcome: 'question', epoch: 2}})},
+  {id: 'FIXED-REOPEN-01', kind: 'bug', title: 'fixed, asked open', status: 'fixed', prio: 1, type: 'bug', notes: note(['reopen'], {answers: 1, closing: {said: 'open', epoch: 3}})},
+  {id: 'FIXED-BARE-01', kind: 'bug', title: 'fixed, no notes', status: 'fixed', prio: 1, type: 'bug'},
+  {id: 'OPEN-ANSWERED-01', kind: 'bug', title: 'open, answered', status: 'open', prio: 1, type: 'bug', notes: note(['stale'], {answers: 1})}];
 const r = {full: true, label: {}, tags: [], still: new Set(['open']), status: {}, type: {}};
 const ids = list => list.map(x => x.id).sort(), st = defaults(), off = setFilter(st, 'hidemine', false);
+const every = s => Object.assign({}, s, {filters: Object.assign({}, s.filters, {hidden: []})});   // the Closed ones shown too
 console.log(JSON.stringify({
-  marked: rows.filter(markedClosed).map(x => x.id).sort(),
+  marked: rows.filter(markedClosed).map(x => x.id).sort(), answered: rows.filter(finishedAnswered).map(x => x.id).sort(),
   shown: ids(visible(rows, st, r)), all: ids(visible(rows, off, r)),
+  closedToo: [ids(visible(rows, every(st), r)), ids(visible(rows, every(off), r)), leftOutCount(rows, every(st).filters)],
   chosenTag: ids(visible(rows, setFilter(st, 'mtag', 'closed'), r)),
-  count: markedClosedCount(rows, st.filters),
+  review: [ids(visible(rows, useView(st, 'review'), r)), ids(visible(rows, setFilter(useView(st, 'review'), 'hidemine', false), r))],
+  count: leftOutCount(rows, st.filters),
   defaults: [st.filters.hidemine, normalize({v: 2, filters: {}}).filters.hidemine, normalize({v: 2, filters: {hidemine: false}}).filters.hidemine,
              useView(off, 'recent').filters.hidemine, useView(st, 'recent').filters.hidemine],
   chip: [closedChip(st.filters, 3), closedChip(off.filters, 3), closedChip(st.filters, 0)],
@@ -882,22 +1010,268 @@ console.log(JSON.stringify({
           noteFilterWords('Showing 3 of 9 · sorted by x', st.filters, [], 0)]}));
 ''')
         self.assertEqual(got['marked'], ['ACCEPTED-01', 'GONE-01', 'OLD-VETO-01', 'OWN-TAG-01', 'SAID-CLOSED-01'])
-        self.assertEqual(got['shown'], ['ASKED-01', 'PLAIN-01', 'REOPENED-01', 'STALE-ONLY-01', 'VETOED-01'])     # closed status: hidden as before
-        self.assertEqual(got['all'], ['ACCEPTED-01', 'ASKED-01', 'OLD-VETO-01', 'OWN-TAG-01', 'PLAIN-01', 'REOPENED-01', 'SAID-CLOSED-01',
-                                      'STALE-ONLY-01', 'VETOED-01'])
+        self.assertEqual(got['answered'], ['ACCEPTED-01', 'DONE-ANSWERED-01', 'FIXED-ANSWERED-01', 'GONE-01', 'OUTDATED-ANSWERED-01'])
+        self.assertEqual(got['shown'], ['ASKED-01', 'FIXED-ASKED-01', 'FIXED-AWAITING-01', 'FIXED-BARE-01', 'FIXED-REOPEN-01', 'OPEN-ANSWERED-01',
+                                        'PLAIN-01', 'REOPENED-01', 'STALE-ONLY-01', 'VETOED-01'])                  # closed status: hidden as before
+        self.assertEqual(got['all'], ['ACCEPTED-01', 'ASKED-01', 'DONE-ANSWERED-01', 'FIXED-ANSWERED-01', 'FIXED-ASKED-01', 'FIXED-AWAITING-01',
+                                      'FIXED-BARE-01', 'FIXED-REOPEN-01', 'OLD-VETO-01', 'OPEN-ANSWERED-01', 'OWN-TAG-01', 'PLAIN-01', 'REOPENED-01',
+                                      'SAID-CLOSED-01', 'STALE-ONLY-01', 'VETOED-01'])
+        # with the Closed ones shown: the one closed as outdated with his notes answered is still left out, and counted
+        shown_closed, all_closed, count_closed = got['closedToo']
+        self.assertEqual(shown_closed, got['shown'])
+        self.assertEqual(all_closed, sorted(got['all'] + ['GONE-01', 'OUTDATED-ANSWERED-01']))
+        self.assertEqual(count_closed, 8)
         self.assertEqual(got['chosenTag'], ['ASKED-01', 'OLD-VETO-01', 'OWN-TAG-01', 'REOPENED-01', 'SAID-CLOSED-01', 'VETOED-01'])  # picked: shown
-        self.assertEqual(got['count'], 4)                                                                           # not the one already closed
+        # "Needs your review": the finished one whose answer waits for his look is left out there too while they are hidden
+        review_on, review_off = got['review']
+        self.assertNotIn('FIXED-ANSWERED-01', review_on)
+        self.assertIn('FIXED-ANSWERED-01', review_off)
+        self.assertIn('FIXED-ASKED-01', review_on)                                                                # a question back: in sight
+        self.assertEqual(got['count'], 6)                                                                          # not the ones already closed
         self.assertEqual(got['defaults'], [True, True, False, False, True])                                        # on unless he turned it off
         on, off_, none = got['chip']
         self.assertIn('data-quick="hidemine" aria-pressed="false"', on)
-        self.assertIn('Marked closed <b>3</b> <span class="qw">(hidden)</span>', on)
+        self.assertIn('Finished or marked closed <b>3</b> <span class="qw">(hidden)</span>', on)
+        self.assertIn('title="Finished with every note answered, or marked closed by you: 3, left out; a click shows them"', on)
         self.assertIn('aria-pressed="true"', off_)
         self.assertNotIn('(hidden)', off_)
         self.assertEqual(none, '')
-        self.assertIn('<input type="checkbox" data-filter="hidemine" checked> Leave out the entries you marked closed <span class="small">4</span>', got['box'])  # as the chip counts
+        self.assertIn('<input type="checkbox" data-filter="hidemine" checked> Leave out the finished entries and those you marked closed '
+                      '<span class="small">6</span>', got['box'])                                                 # as the chip counts
         self.assertIn('<input type="checkbox" data-filter="hidemine"> Leave out', got['boxOff'])
-        self.assertEqual(got['words'], ['Showing 3 of 9 · without the 3 you marked closed · sorted by x', 'Showing 3 of 9 · sorted by x',
+        self.assertEqual(got['words'], ['Showing 3 of 9 · without the 3 finished or marked closed · sorted by x', 'Showing 3 of 9 · sorted by x',
                                         'Showing 3 of 9 · sorted by x'])
+
+    def test_close_requested(self):
+        # DEV-TRACKER-NOTES-CONFIRM-BOX-AND-SHIPPED-BADGE-76: an entry he marked closed that the register has not closed
+        # yet reads as asked for and not yet done: "Close requested" with the note's id and since when, under its status
+        # on the row (a click opens its notes) and at the top of its panel; a later reopening note or a rejecting answer
+        # ends it, and once the register finishes the entry its status is the register's alone
+        got = self.node(self.page_part() + r'''
+const STAMP = '2026-12-24 16:15 +0200 / 2026-12-24 14:15 UTC';
+const shut = (epoch) => ({said: 'closed', epoch: epoch, stamp: STAMP, id: 'MN-20261224-003'});
+const note = (tags, extra) => Object.assign({notes: 1, awaiting: 0, question: false, last: 1, last_stamp: STAMP, last_who: 'maintainer', tags: tags, free_tags: [],
+  flags: [], answers: 0, his: 1, closing: null}, extra || {});
+const bug = (id, status, notes) => ({id, kind: 'bug', title: 't ' + id, status, prio: 1, type: 'bug', notes});
+const rows = [
+  bug('SAID-CLOSED-01', 'open', note(['closed'], {closing: shut(1)})),
+  bug('SHIPPED-01', 'fix-shipped', note(['accept-closing'], {closing: shut(1)})),
+  bug('ASKED-01', 'open', note(['closed'], {closing: shut(1), answers: 1, question: true, review: {outcome: 'question', epoch: 2}})),
+  bug('REOPENED-01', 'open', note(['closed', 'reopen'], {closing: {said: 'open', epoch: 3, stamp: STAMP, id: 'MN-20261224-004'}})),
+  bug('VETOED-01', 'open', note(['closed'], {closing: shut(1), answers: 1, review: {outcome: 'reject', epoch: 2}})),
+  bug('FIXED-01', 'fixed', note(['accept-closing'], {closing: shut(1)})),
+  bug('GONE-01', 'closed', note(['closed'], {closing: shut(1)})),
+  Object.assign(bug('DONE-01', 'done', note(['closed'], {closing: shut(1)})), {kind: 'todo', type: 'todo-work'}),
+  Object.assign(bug('MOVED-01', 'moved', note(['closed'], {closing: shut(1)})), {kind: 'todo', type: 'todo-work'}),
+  bug('PLAIN-01', 'open', null)];
+const label = {open: 'Open', 'fix-shipped': 'Fix shipped', fixed: 'Fixed', closed: 'Closed', done: 'Done', moved: 'Moved'};
+const full = {full: true, label, tags: [], still: new Set(['open']), status: {}, type: {}}, ro = Object.assign({}, full, {full: false});
+const by = Object.fromEntries(rows.map(x => [x.id, x])), ids = list => list.map(x => x.id).sort();
+const off = setFilter(defaults(), 'hidemine', false);
+// the same entry later: a note that asks for it open, an answer that rejects the closing, the register closing it
+const later = [Object.assign({}, by['SAID-CLOSED-01'], {notes: note(['open'], {closing: {said: 'open', epoch: 5, stamp: STAMP, id: 'MN-20261224-009'}})}),
+  Object.assign({}, by['SAID-CLOSED-01'], {notes: note(['closed'], {closing: shut(1), answers: 1, review: {outcome: 'reject', epoch: 6}})}),
+  Object.assign({}, by['SAID-CLOSED-01'], {status: 'closed'})];
+const doc = {kind: 'bug', id: 'SAID-CLOSED-01', title: 'the title'};
+console.log(JSON.stringify({
+  asked: ids(rows.filter(closeRequested)), marked: ids(rows.filter(markedClosed)),
+  cell: cell(by['SAID-CLOSED-01'], 'status', full, null), shipped: cell(by['SHIPPED-01'], 'status', full, null)[0],
+  readOnly: cell(by['SAID-CLOSED-01'], 'status', ro, null)[0], asking: cell(by['ASKED-01'], 'status', full, null)[0],
+  none: ['REOPENED-01', 'VETOED-01', 'FIXED-01', 'GONE-01', 'DONE-01', 'MOVED-01', 'PLAIN-01'].map(i => cell(by[i], 'status', full, null)[0]),
+  later: later.map(x => [!!closeRequested(x), cell(x, 'status', full, null)[0]]),
+  head: [entryTitle(doc, by['SAID-CLOSED-01'], full, true), entryTitle(doc, by['SAID-CLOSED-01'], full, false), entryTitle(doc, later[2], full, true)],
+  search: ids(visible(rows, setFilter(off, 'text', 'close requested'), full)),
+  shown: ids(visible(rows, defaults(), full))}));
+''')
+        # asked for: an open entry, one whose fix is shipped, and one with a question back (the request stands; the row
+        # only stays in sight); not: reopened, the closing rejected, the register's finished ones, one with no note
+        self.assertEqual(got['asked'], ['ASKED-01', 'SAID-CLOSED-01', 'SHIPPED-01'])
+        self.assertEqual(got['marked'], ['DONE-01', 'FIXED-01', 'GONE-01', 'MOVED-01', 'SAID-CLOSED-01', 'SHIPPED-01'])   # as before
+        html, tip = got['cell']
+        self.assertIn('<span class="st st-open">Open</span><button type="button" class="creq" data-open="bug/SAID-CLOSED-01" data-notes="1" '
+                      'title="Close requested by the maintainer in MN-20261224-003, 2026-12-24 16:15 +0200 / 2026-12-24 14:15 UTC. The register has not '
+                      'closed it yet: it is Open. Opens the notes"', html)
+        self.assertIn('<use href="#dw-tick"/></svg>Close requested</button><span class="creqat">MN-20261224-003, since 2026-12-24 16:15 +0200</span>', html)
+        self.assertIn('Close requested by the maintainer in MN-20261224-003, 2026-12-24 16:15 +0200 / 2026-12-24 14:15 UTC. The register has not closed it '
+                      'yet: it is Open', tip)
+        self.assertIn('it is Fix shipped', got['shipped'])
+        self.assertIn('class="creq"', got['asking'])
+        self.assertNotIn('creq', got['readOnly'])                                       # read only: no notes, no request
+        for html in got['none']:
+            self.assertNotIn('creq', html)
+        self.assertEqual([x[0] for x in got['later']], [False, False, False])           # reopened, rejected, closed by the register
+        for _asked, html in got['later']:
+            self.assertNotIn('Close requested', html)
+        self.assertIn('<span class="st st-closed">Closed</span>', got['later'][2][1])
+        on, off, closed = got['head']
+        self.assertIn('<span class="hs"><span class="st st-open">Open</span><span class="creq" title="Close requested by the maintainer in MN-20261224-003, '
+                      '2026-12-24 16:15 +0200 / 2026-12-24 14:15 UTC. The register has not closed it yet: it is Open">', on)
+        self.assertIn('<span class="creqat">MN-20261224-003, since 2026-12-24 16:15 +0200 / 2026-12-24 14:15 UTC</span></span><span class="hp">', on)
+        self.assertNotIn('creq', off + closed)
+        self.assertTrue(on.startswith('the title <span class="hb">'), on)
+        self.assertEqual(got['search'], ['ASKED-01', 'SAID-CLOSED-01', 'SHIPPED-01'])
+        self.assertEqual(got['shown'], ['ASKED-01', 'PLAIN-01', 'REOPENED-01', 'VETOED-01'])   # the leave-out rule unchanged
+        # the open panel's title is drawn again with the rows (a note saved, an answer in, the register moved)
+        self.assertIn("const head = entryTitle(E.doc, rowOf(E.ref), S.r, !!(S.bugs && S.bugs.maintainer));\n"
+                      "    if (E.head !== head) { E.head = head; $('entry-h').innerHTML = head; }", self.html)
+        self.assertIn("E.head = h.title; $('entry-h').innerHTML = h.title;", self.html)
+        # its look: the page's own tokens only, so the light colours give it too
+        rules = re.findall(r'^(?:button)?\.creq[^{]*\{[^}]*\}', self.html, re.M)
+        self.assertTrue(rules)
+        self.assertFalse([x for x in rules if re.search(r'#[0-9a-fA-F]{3}', x)], rules)
+
+    def test_the_confirm_box(self):
+        # DEV-TRACKER-NOTES-CONFIRM-BOX-AND-SHIPPED-BADGE-76: the last question before a save stands on its own line in a
+        # highlighted panel, with Save and Back side by side under it (not inside the question's line), Save first; the
+        # same for a comment, a request and an addition, and for a new issue's "File this ..." question
+        got = self.node(self.page_part() + r'''
+const tags = [{id: 'stale', label: 'Stale', status: true}];
+const d = x => Object.assign(emptyDraft(), x);
+const ui = {open: true, stage: 'confirm', id: 'X-<1>'};
+const issue = Object.assign(emptyIssue(), {type: 'bug', title: 'The <gate>', text: 'shut'});
+console.log(JSON.stringify({comment: noteBoxHtml(d({text: 'a'}), tags, ui), request: noteBoxHtml(d({kind: 'request', text: 'a'}), tags, ui),
+  addition: noteBoxHtml(d({adds_to: 'MN-1', text: 'a'}), tags, ui), edit: noteBoxHtml(d({text: 'a'}), tags, Object.assign({}, ui, {stage: 'edit'})),
+  issue: issueBoxHtml(issue, [], {stage: 'confirm', said: ''}, {}, tags), issueEdit: issueBoxHtml(issue, [], {stage: 'edit', said: ''}, {}, tags)}));
+''')
+        box = re.compile(r'<div class="ncf" role="group" aria-labelledby="(?P<q>[a-z]-cq)"><p class="ncq" id="(?P=q)">(?P<ask>[^<]*)</p>'
+                         r'<div class="ncb">(?P<save><button [^>]*>[^<]*</button>)(?P<back><button [^>]*>Back</button>)</div></div>')
+        for key, ask in (('comment', 'Save this comment on X-&lt;1&gt;?'), ('request', 'Save this request on X-&lt;1&gt;?'),
+                         ('addition', 'Save this addition on X-&lt;1&gt;?'), ('issue', 'File this bug: The &lt;gate&gt;?')):
+            m = box.search(got[key])
+            self.assertIsNotNone(m, got[key])
+            self.assertEqual(m.group('ask'), ask)
+            note = key != 'issue'
+            self.assertEqual(m.group('save'), '<button type="button" data-%s="save" id="%s-save" aria-describedby="%s-cq">%s</button>'
+                             % ('nb' if note else 'ib', 'n' if note else 'i', 'n' if note else 'i', 'Save' if note else 'File it'))
+            self.assertIn('data-%s="back" id="%s-back"' % (('nb', 'n') if note else ('ib', 'i')), m.group('back'))
+            self.assertNotIn('class="nacts"', got[key])                                      # the old one-line row is gone
+        for key in ('edit', 'issueEdit'):                                                    # before the question: the row as it was
+            self.assertIn('<div class="nacts"><button type="button" data-%s="ok"' % ('nb' if key == 'edit' else 'ib'), got[key])
+            self.assertNotIn('class="ncf"', got[key])
+        # Save (File it) takes the focus when the question opens; Esc on Save or Back is Back; Enter alone in the text never saves
+        self.assertIn("N.stage = 'confirm';\n    return drawNotes('n-save');", self.html)
+        self.assertIn("F.stage = 'confirm'; F.said = ''; return drawFile('i-save');", self.html)
+        self.assertIn("if (!['n-text', 'n-free', 'n-key', 'n-save', 'n-back'].includes(id)) return;", self.html)
+        self.assertIn("if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (id !== 'n-key') boxAct(N.stage === 'confirm' ? 'back' : 'cancel'); return; }", self.html)
+        self.assertIn("if ((e.ctrlKey || e.metaKey) && id === 'n-text') { e.preventDefault(); boxAct(N.stage === 'confirm' ? 'save' : 'ok'); }", self.html)
+        # the panel: rimmed, tinted, in the page's own tokens (dark and light alike), the buttons in a row of their own
+        rules = re.findall(r'^\.ncf[^{]*\{[^}]*\}', self.html, re.M)
+        self.assertIn('.ncf{margin-top:6px;padding:8px 10px;border:1px solid var(--accent);border-left-width:4px;border-radius:6px;background:var(--quiet);'
+                      'color:var(--ink)}', rules)
+        self.assertIn('.ncf .ncb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}', rules)
+        self.assertFalse([x for x in rules if re.search(r'#[0-9a-fA-F]{3}', x)], rules)
+        light = self.html[self.html.index(':root[data-theme="light"]{'):]
+        for token in ('accent', 'quiet', 'ink'):
+            self.assertRegex(light[:light.index('}')], r'--%s:#' % token)
+
+    def test_a_fix_is_inbound_until_it_ships(self):
+        # DEV-TRACKER-NOTES-CONFIRM-BOX-AND-SHIPPED-BADGE-76: a fix is inbound until it ships; once shipped it is Fix
+        # shipped, never both. A shipped fix (the register's Fix shipped, or a shipped fix of the work-item file) shows
+        # only the arrow to the version it shipped in under the status: no Fix inbound badge (Status cell or column), not
+        # counted on the chip, not in the Fixes inbound view, its groups or its sort, not found as "fix inbound"; a fix in
+        # a worker's sandbox, the line or a build keeps its badge, its count and its place in the view
+        got = self.node(self.page_part() + r'''
+const reg = (id, stage, version) => ({entry: id, stage, version, workers: [], branch: null, head: '0123456789', at: '2026-12-24 10:00', building: false, source: 'register'});
+const fix = (id, stage, version) => ({entry: id, stage, version: version || null, workers: stage === 'sandbox' ? ['worker-alpha'] : []});
+const bug = (id, status, extra) => Object.assign({id, kind: 'bug', type: 'bug', title: 't', status, prio: 1}, extra || {});
+const rows = attachFixes([
+  bug('SHIP-01', 'fix-shipped', {register_fix: reg('SHIP-01', 'shipped', 'v0.0.76-dev3'), step: {stage: 'shipped', version: 'v0.0.76-dev3', commit: null, at: '2026-12-24'}}),
+  bug('LINE-01', 'fixed-in-source', {register_fix: reg('LINE-01', 'line', 'v0.0.76-dev4')}),
+  bug('BUILD-01', 'open'), bug('SANDBOX-01', 'open'),
+  // the same fix recorded as it moved on, the line and then the snapshot: the furthest, shipped, is what it is
+  Object.assign(bug('WORK-SHIP-01', 'in-progress'), {kind: 'todo', type: 'todo-work'}),
+  // the register says Fix shipped and only a line fix is on record: no fix inbound, and no arrow from the line record
+  bug('SAID-SHIPPED-01', 'fix-shipped')],
+  {'BUILD-01': [fix('BUILD-01', 'build', 'v0.0.76-dev4')], 'SANDBOX-01': [fix('SANDBOX-01', 'sandbox')],
+   'WORK-SHIP-01': [fix('WORK-SHIP-01', 'shipped', 'v0.0.76-dev3'), fix('WORK-SHIP-01', 'line', 'v0.0.76-dev2')],
+   'SAID-SHIPPED-01': [fix('SAID-SHIPPED-01', 'line', 'v0.0.76-dev2')]});
+const r = Object.assign(ranks(null), {label: {'fix-shipped': 'Fix shipped', 'fixed-in-source': 'Fixed in source', open: 'Open', 'in-progress': 'In progress'}});
+const out = {}, ids = list => list.map(x => x.id).sort();
+for (const x of rows) out[x.id] = [cell(x, 'status', r, null), cell(x, 'fix', r, null)[0], x.fix && x.fix.stage, x.shipped && x.shipped.stage, sortValue(x, 'fix', r)];
+const st = useView(defaults(), 'fixes'), shown = visible(rows, st, r);
+out.count = rows.filter(x => x.fix).length; out.chip = fixChip(defaults().filters, out.count);
+out.view = ids(shown);
+out.groups = [...rowsHtml(shown, ['status'], r, new Set(), st.sort, 250).matchAll(/<tr class="grp"><td colspan="2">([^<]*) <span class="small">(\d+)<\/span>/g)].map(m => m[1]);
+out.search = [ids(visible(rows, setFilter(defaults(), 'text', 'fix inbound'), r)), ids(visible(rows, setFilter(defaults(), 'text', 'fix shipped'), r))];
+out.stages = [FIX_STAGES, FIX_INBOUND];
+console.log(JSON.stringify(out));
+''')
+        # the page's stages are the server's, and so is the line between inbound and shipped
+        self.assertEqual(got['stages'], [[list(s) for s in dev_tracker.FIX_STAGES], list(dev_tracker.FIX_INBOUND)])
+        self.assertEqual(dev_tracker.FIX_INBOUND, ('sandbox', 'line', 'build'))
+        for key, version in (('SHIP-01', 'v0.0.76-dev3'), ('WORK-SHIP-01', 'v0.0.76-dev3')):
+            (status, tip), column, inbound, shipped, sort = got[key]
+            self.assertEqual((inbound, shipped, sort, column), (None, 'shipped', None, ''), key)
+            self.assertNotIn('class="fx ', status)                                                 # no Fix inbound badge
+            self.assertNotIn('Fix inbound', status + tip)
+            self.assertIn('<span class="fxto" title="Fix shipped: shipped in %s, not in a release yet">\u2192 %s</span>' % (version, version), status)
+            self.assertIn('Fix shipped: shipped in %s, not in a release yet' % version, tip)
+        # a row of an older server (no made): where it was made is not recorded; the arrow says where it shipped
+        self.assertTrue(got['SHIP-01'][0][0].startswith('<span class="st st-fix-shipped">Fix shipped</span><span class="pver" title="Fix shipped\nin source, '
+                                                        'version not recorded\nshipped, version not recorded">in source, version not recorded</span> '
+                                                        '<span class="small">shipped in v0.0.76-dev3, 2026-12-24</span><span class="fxto"'), got['SHIP-01'][0][0])
+        (status, tip), column, inbound, shipped, sort = got['SAID-SHIPPED-01']
+        self.assertEqual((inbound, shipped, sort, column), (None, None, None, ''))
+        self.assertNotIn('class="fx', status)
+        for key, stage, arrow in (('LINE-01', 'line', 'v0.0.76-dev4'), ('BUILD-01', 'build', 'v0.0.76-dev4'), ('SANDBOX-01', 'sandbox', 'in progress')):
+            (status, tip), column, inbound, shipped, sort = got[key]
+            self.assertEqual((inbound, shipped), (stage, None), key)
+            self.assertIsNotNone(sort)
+            self.assertIn('<span class="fx fx-%s">' % stage, status)
+            self.assertIn('Fix inbound</span><span class="fxto"', status)
+            self.assertIn('\u2192 %s</span>' % arrow, status)
+            self.assertIn('<span class="fx fx-%s">' % stage, column)
+        self.assertEqual(got['count'], 3)
+        self.assertIn('Fix inbound <b>3</b>', got['chip'])
+        self.assertEqual(got['view'], ['BUILD-01', 'LINE-01', 'SANDBOX-01'])
+        self.assertFalse([g for g in got['groups'] if 'hipped' in g], got['groups'])
+        self.assertEqual(got['search'], [['BUILD-01', 'LINE-01', 'SANDBOX-01'], ['SHIP-01', 'WORK-SHIP-01']])
+
+    def test_the_shipped_step_alone_makes_it_fix_shipped(self):
+        # DEV-TRACKER-NOTES-CONFIRM-BOX-AND-SHIPPED-BADGE-76: nothing is set by hand. The same register entry, fixed in
+        # source, is a fix inbound; with a shipped step added to its record (as a pushed snapshot writes it) the server
+        # says Fix shipped and the page draws it so by itself: the arrow to the version it shipped in, and no Fix inbound
+        # badge, count or row in the Fixes inbound view
+        entry = 'FIXTURE-SIGN-SOURCE-05'
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / 'bugs'
+            shutil.copytree(FIX / 'bugs', folder)
+            before = bugs_doc(folder, todo=True)
+            data = json.loads((folder / 'bugs.json').read_text(encoding='utf-8'))
+            [b for b in data if b['id'] == entry][0]['closure'].append(
+                {'stage': 'shipped', 'when': '2026-12-12', 'where': 'v9.9.4-dev1 (abc1234def) the snapshot'})
+            (folder / 'bugs.json').write_text(json.dumps(data, indent=1), encoding='utf-8')
+            after = bugs_doc(folder, todo=True)
+            f = Path(tmp) / 'docs.json'
+            f.write_text(json.dumps({'before': before, 'after': after, 'todo': dev_tracker.TodoFile(FIX / 'todo.json').answer()[0]}), encoding='utf-8')
+            got = self.node(self.page_part() + r'''
+const docs = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')), ID = 'FIXTURE-SIGN-SOURCE-05', out = {};
+for (const k of ['before', 'after']) {
+  const rows = attachFixes(docs[k].rows.concat(docs.todo.rows), docs.todo.fixes), r = ranks(docs[k]), row = rows.find(x => x.id === ID);
+  const st = useView(defaults(), 'fixes'), shown = visible(rows, st, r), n = rows.filter(x => x.fix).length;
+  out[k] = {status: row.status, fix: row.fix && [row.fix.stage, row.fix.version], shipped: row.shipped && [row.shipped.stage, row.shipped.version],
+    cell: cell(row, 'status', r, null)[0], column: cell(row, 'fix', r, null)[0], count: n, chip: fixChip(defaults().filters, n), view: shown.map(x => x.id),
+    groups: [...rowsHtml(shown, ['id'], r, new Set(), st.sort, 250).matchAll(/<tr class="grp"><td colspan="2">([^<]*) <span/g)].map(m => m[1])};
+}
+console.log(JSON.stringify(out));
+''', f)
+        before, after = got['before'], got['after']
+        self.assertEqual((before['status'], before['fix'], before['shipped']), ('fixed-in-source', ['line', 'v9.9.3'], None))
+        self.assertIn('<span class="fx fx-line">', before['cell'])
+        self.assertIn('Fix inbound</span><span class="fxto" title="Fix inbound: in the v9.9.3 line">\u2192 v9.9.3</span>', before['cell'])
+        self.assertIn('<span class="fx fx-line">', before['column'])
+        self.assertIn(entry, before['view'])
+        self.assertIn('In the v9.9.3 line', before['groups'])
+        self.assertEqual((after['status'], after['fix'], after['shipped']), ('fix-shipped', None, ['shipped', 'v9.9.4-dev1']))
+        self.assertTrue(after['cell'].startswith('<span class="st st-fix-shipped">Fix shipped</span>'), after['cell'])
+        self.assertIn('<span class="fxto" title="Fix shipped: shipped in v9.9.4-dev1, not in a release yet">\u2192 v9.9.4-dev1</span>', after['cell'])
+        self.assertNotIn('class="fx ', after['cell'])
+        self.assertNotIn('Fix inbound', after['cell'])
+        self.assertEqual(after['column'], '')
+        self.assertEqual(after['count'], before['count'] - 1)
+        self.assertIn('Fix inbound <b>%d</b>' % after['count'], after['chip'])
+        self.assertEqual(set(before['view']) - set(after['view']), {entry})
+        self.assertFalse([g for g in before['groups'] + after['groups'] if 'hipped' in g], before['groups'] + after['groups'])
 
     def test_the_page_functions(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1028,10 +1402,12 @@ console.log(JSON.stringify(out));
                                           ['FIXTURE-WORK-ONE-01', 'FIXTURE-DOOR-OPEN-01', 'FIXTURE-LAMP-BACK-04'],
                                           ['FIXTURE-WORK-ONE-01', 'FIXTURE-WORK-TWO-02'], ['FIXTURE-WORK-ONE-01'], ['FIXTURE-DOOR-OPEN-01'],
                                           ['FIXTURE-LAMP-BACK-04']])
-        self.assertEqual(got['status_chips'], [['open', 'Open', 3, True], ['in-progress', 'In progress', 1, True], ['waiting', 'Waiting', 1, True],
-                                               ['stale', 'Stale', 1, True], ['fixed-in-source', 'Fixed in source', 1, True], ['fixed', 'Fixed', 1, True],
-                                               ['closed', 'Closed', 1, False]])
-        # the counts follow the other filters: "lamp" finds two lamps and the work item that names the stale lamp
+        # [status, label, what the other filters leave, shown, the whole count]
+        self.assertEqual(got['status_chips'], [['open', 'Open', 3, True, 3], ['in-progress', 'In progress', 1, True, 1], ['waiting', 'Waiting', 1, True, 1],
+                                               ['stale', 'Stale', 1, True, 1], ['fixed-in-source', 'Fixed in source', 1, True, 1], ['fixed', 'Fixed', 1, True, 1],
+                                               ['closed', 'Closed', 1, False, 1]])
+        # what the other filters leave: "lamp" finds two lamps and the work item that names the stale lamp (the chips
+        # still show the whole count, with this one beside it)
         self.assertEqual(got['status_lamp'], [['open', 1], ['in-progress', 1], ['waiting', 0], ['stale', 1], ['fixed-in-source', 0], ['fixed', 0], ['closed', 0]])
         for s, (n, shown, hidden, back) in got['status_each'].items():
             self.assertEqual((shown, hidden, back), (n, 0, False), s)                    # each chip hides and shows its rows
@@ -1062,7 +1438,10 @@ console.log(JSON.stringify(out));
         self.assertIn('<path class="tri"', cells['persisting'][0])                                    # the warning triangle
         self.assertTrue(cells['persisting'][0].endswith('Persisting</span>'))
         self.assertEqual(cells['once'], '<span class="st st-open">Open</span>')                       # reported once: not persisting
-        self.assertEqual(cells['step'][0], '<span class="st st-fixed-in-source">Fixed in source</span> <span class="small">fixed in source in v9.9.3 (abc1234def), 2026-12-11</span>')
+        # the newest step says what the lines under the status say (fixed in source in v9.9.3): said once, by the lines
+        self.assertEqual(cells['step'][0], '<span class="st st-fixed-in-source">Fixed in source</span>' + ''.join(
+            '<span class="pver" title="Fixed in source\nin source v9.9.3, 2026-12-11, commit abc1234\nnot shipped yet">%s</span>' % w
+            for w in ('in source v9.9.3', 'not shipped yet')))
         self.assertIn('Newest step: fixed in source in v9.9.3 (abc1234def), 2026-12-11', cells['step'][1])
         self.assertEqual(cells['prio'], '<span class="prio-0">P0</span> <span class="small">critical</span>')
         self.assertEqual(cells['age'], ['5 d', 'was open 5 days, until 2026-11-25'])
@@ -1145,6 +1524,7 @@ const rows = attachFixes(docs.bugs.rows.concat(docs.todo.rows), docs.todo.fixes)
 r.now = Date.UTC(2026, 11, 20, 12, 0);
 const by = Object.fromEntries(rows.map(x => [x.id, x])), out = {};
 out.fix = Object.fromEntries(rows.filter(x => x.fix).map(x => [x.id, [x.fix.stage, x.fix.version, x.fix.workers, fixLabel(x.fix), fixWhere(x.fix)]]));
+out.shipped = Object.fromEntries(rows.filter(x => x.shipped).map(x => [x.id, [x.shipped.stage, x.shipped.version, fixLabel(x.shipped), fixWhere(x.shipped)]]));
 out.none = ['FIXTURE-DOOR-FIXED-02', 'FIXTURE-LAMP-STALE-03', 'FIXTURE-WORK-ONE-01'].map(i => by[i].fix);
 const st = useView(defaults(), 'fixes'), shown = visible(rows, st, r);
 out.view = [activeView(st), ids(shown), summary(shown.length, rows.length, st, r, {}, statusChips(rows, st, r))];
@@ -1169,19 +1549,19 @@ console.log(JSON.stringify(out));
             'FIXTURE-DOOR-OPEN-01': ['line', 'v9.9.4-dev2', ['worker-alpha', 'worker-gamma'], 'Fix inbound', 'in the v9.9.4-dev2 line'],
             'FIXTURE-GATE-ONCE-07': ['sandbox', None, ['worker-alpha', 'worker-beta'], 'Fix inbound', 'in the sandboxes of worker-alpha, worker-beta'],
             'FIXTURE-LAMP-BACK-04': ['build', 'v9.9.4-dev2', ['worker-beta'], 'Fix inbound', 'in the v9.9.4-dev2 build (building now)'],
-            'FIXTURE-WORK-TWO-02': ['shipped', 'v9.9.4-dev1', ['worker-beta'], 'Fix inbound', 'shipped in v9.9.4-dev1, not in a release yet'],
             # the register's own closure step: fixed in source in v9.9.3, which no release note names yet
             'FIXTURE-SIGN-SOURCE-05': ['line', 'v9.9.3', [], 'Fix inbound', 'in the v9.9.3 line']})
+        # a fix is inbound until it ships: the work item whose fix shipped in a development snapshot is Fix shipped instead
+        self.assertEqual(got['shipped'], {'FIXTURE-WORK-TWO-02': ['shipped', 'v9.9.4-dev1', 'Fix shipped', 'shipped in v9.9.4-dev1, not in a release yet']})
         # a fixed entry shows no fix inbound (never a stale claim), nor one whose fix did not fit, nor one without
         self.assertEqual(got['none'], [None, None, None])
         view, shown, summary = got['view']
         # still with a worker first, then the newest version, and in one version the build before the line
-        self.assertEqual((view, shown), ('fixes', ['FIXTURE-GATE-ONCE-07', 'FIXTURE-LAMP-BACK-04', 'FIXTURE-DOOR-OPEN-01', 'FIXTURE-WORK-TWO-02',
-                                                   'FIXTURE-SIGN-SOURCE-05']))
-        self.assertEqual(summary, 'Showing 5 of 9 · hidden: Closed (0) · only fixes inbound · sorted by "Fix inbound" (descending), then "Priority" (ascending)')
-        # grouped by where they got to, the newest first, with their counts
+        self.assertEqual((view, shown), ('fixes', ['FIXTURE-GATE-ONCE-07', 'FIXTURE-LAMP-BACK-04', 'FIXTURE-DOOR-OPEN-01', 'FIXTURE-SIGN-SOURCE-05']))
+        self.assertEqual(summary, 'Showing 4 of 9 · hidden: Closed (0) · only fixes inbound · sorted by "Fix inbound" (descending), then "Priority" (ascending)')
+        # grouped by where they got to, the newest first, with their counts (a shipped one is in none of them)
         self.assertEqual(got['groups'], [['In a worker&#39;s sandbox', 1], ['In the v9.9.4-dev2 build', 1], ['In the v9.9.4-dev2 line', 1],
-                                         ['Shipped in v9.9.4-dev1, not in a release yet', 1], ['In the v9.9.3 line', 1]])
+                                         ['In the v9.9.3 line', 1]])
         self.assertFalse(got['plain'])                                                      # other sorts: no groups
         # the Status cell: the yellow pill, and under it a very small arrow to where the fix lands, its hover the rest;
         # read only (no maintainer's notes): the place and the version, no worker
@@ -1253,7 +1633,7 @@ console.log(JSON.stringify(out));
         self.assertEqual(got['prio']['done'], '<span class="prio-done">P0</span><span class="pdone">(Done)</span>')
         self.assertEqual(got['prio']['fixed'], '<span class="prio-done">P0</span> <span class="small prio-done">critical</span><span class="pdone">(Fixed)</span>')
         self.assertEqual(got['prio']['closed'], '<span class="prio-done">P3</span> <span class="small prio-done">low</span><span class="pdone">(Closed)</span>')
-        self.assertEqual(got['prio']['source'], '<span class="prio-fix">P0</span> <span class="small">critical</span><span class="pver">in source</span>')
+        self.assertEqual(got['prio']['source'], '<span class="prio-fix">P0</span> <span class="small">critical</span><span class="pver">in source, version not recorded</span>')
         self.assertEqual(got['prio']['shipped'], '<span class="prio-fix">P0</span> <span class="small">critical</span><span class="pver">v9.9.4-dev2</span>')
         self.assertEqual(got['prio']['shipped_bare'], '<span class="prio-fix">P1</span> <span class="small">high</span><span class="pver">shipped</span>')
         for k in ('done', 'fixed', 'closed'):                       # a finished row: greyed out, no red anywhere in it
@@ -1273,7 +1653,7 @@ console.log(JSON.stringify(out));
             self.assertIn('<span class="pdone">(', fixture[i])
         self.assertIn('<span class="prio-0">P0</span>', fixture['FIXTURE-WORK-ONE-01'])               # in progress: red
         self.assertIn('<span class="prio-0">P0</span>', fixture['FIXTURE-DOOR-OPEN-01'])              # open: red
-        self.assertIn('<span class="pver">in source</span>', fixture['FIXTURE-SIGN-SOURCE-05'])
+        self.assertIn('<span class="pver">in source v9.9.3</span>', fixture['FIXTURE-SIGN-SOURCE-05'])            # its step's version
         self.assertFalse(fixture['FIXTURE-SIGN-SOURCE-05'].startswith('<tr class="fin">'))
         self.assertEqual(got['tie'], [['B-1', 'A-1', 'C-1', 'A-2'], ['C-1', 'A-2', 'B-1', 'A-1']])
         self.assertEqual(got['values'], [0, 0, 1, 1])
@@ -1289,18 +1669,30 @@ console.log(JSON.stringify(out));
         self.assertLess(self.html.index('.prio-1{'), self.html.index('.prio-done{'))
 
     def test_the_version_under_a_finished_status(self):
-        # under a finished entry's status, a small dim line: the version it was done or fixed in (a work item: the first
-        # delivered build that holds it), "in source" while none holds it, or why it was closed; the rest in its hover
+        # DEV-TRACKER-FINISHED-WHERE-77: under a finished or fixed status (Done, Fixed, Closed as fixed, Fixed in source,
+        # Fix shipped), two small dim lines: where it was made ("in source v0.0.74-dev6") and where it shipped ("shipped in
+        # v0.0.74", the first build and the first release among them) or "not shipped yet"; a fact not recorded is said
+        # so, never "in source" alone; a closing that was no fix: why it was closed; the rest in its hover
         with tempfile.TemporaryDirectory() as tmp:
             got = self.node(self.page_part() + r'''
 const docs = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'));
 const rows = docs.bugs.rows.concat(docs.todo.rows), r = ranks(docs.bugs), by = Object.fromEntries(rows.map(x => [x.id, x]));
 const todo = (status, finish) => ({kind: 'todo', type: 'todo-work', id: 'T-1', title: 't', status, prio: 0, prio_text: 'P0', finish});
-const bug = (status, finish) => ({kind: 'bug', type: 'bug', id: 'B-1', title: 't', status, prio: 1, prio_text: 'high', finish});
+const bug = (status, finish, made) => ({kind: 'bug', type: 'bug', id: 'B-1', title: 't', status, prio: 1, prio_text: 'high', finish, made});
 const cases = {
-  shipped: todo('done', {kind: 'done', builds: ['v0.0.75-dev13', 'v0.0.75-dev14', 'v0.0.75'], at: '2026-12-20 10:30', commit: '0123456789', gate: 18134}),
-  source: todo('done', {kind: 'done', builds: [], at: '2026-12-21 08:00', commit: 'abcdef0123', gate: 18140}),
-  fixed: bug('fixed', {kind: 'fixed', version: 'v0.0.74', at: '2026-12-17 12:00', commit: 'feedbead12', gate: 18111, play: 'v0.0.75-dev2', builds: ['v0.0.74-dev9', 'v0.0.74']}),
+  shipped: todo('done', {kind: 'done', builds: ['v0.0.75-dev13', 'v0.0.75-dev14', 'v0.0.75'], at: '2026-12-20 10:30', commit: '0123456789', gate: 18134, source: null}),
+  source: todo('done', {kind: 'done', builds: [], at: '2026-12-21 08:00', commit: 'abcdef0123', gate: 18140, source: null}),
+  made: todo('done', {kind: 'done', builds: [], at: '2026-12-21 08:00', commit: 'abcdef0123', gate: 18140,
+                      source: {version: 'v0.0.77-dev1', commit: 'abcdef0123', gate: 18140, at: '2026-12-21 07:40'}}),
+  fixed: bug('fixed', {kind: 'fixed', version: 'v0.0.74', at: '2026-12-17 12:00', commit: 'feedbead12', gate: 18111, play: 'v0.0.75-dev2', builds: ['v0.0.74-dev9', 'v0.0.74'],
+                       source: {version: 'v0.0.74-dev8', commit: 'feedbead12', gate: null, at: '2026-12-10'}}),
+  fixed_bare: bug('fixed', {kind: 'fixed', version: 'v0.0.58', at: null, commit: null, gate: null, play: null, builds: ['v0.0.58'], source: null}),
+  closed_fixed: bug('closed', {kind: 'fixed', version: 'v0.0.70', at: null, commit: null, gate: null, play: null, builds: ['v0.0.70-dev2', 'v0.0.70'],
+                               source: {version: 'v0.0.70-dev1', commit: null, gate: 15000, at: null}}),
+  waiting: bug('fixed-in-source', null, {source: {version: 'v9.9.3', commit: 'abc1234def', gate: 9, at: '2026-12-11'}, builds: []}),
+  waiting_bare: bug('fixed-in-source', null, {source: {version: null, commit: null, gate: null, at: null}, builds: []}),
+  fix_shipped: bug('fix-shipped', null, {source: null, builds: ['v9.9.4-dev2']}),
+  older_server: bug('fix-shipped', null),
   dup: bug('closed', {kind: 'duplicate', of: 'AW-20260928-02', version: 'v0.0.70', at: '2026-11-30 09:00', commit: null, gate: null, play: null, builds: []}),
   dup_bare: bug('closed', {kind: 'duplicate', of: null, version: 'v0.0.70', at: null, commit: null, gate: null, play: null, builds: []}),
   superseded: bug('closed', {kind: 'superseded', of: 'GATE-NEW-73', version: 'v0.0.73', at: null, commit: null, gate: null, play: null, builds: []}),
@@ -1316,29 +1708,96 @@ out.fixture = ['FIXTURE-DOOR-FIXED-02', 'FIXTURE-SIGN-CLOSED-06', 'FIXTURE-DOOR-
 console.log(JSON.stringify(out));
 ''', self.rows_file(tmp))
         t = got['text']
-        self.assertEqual(t, {'shipped': 'v0.0.75-dev13', 'source': 'in source', 'fixed': 'v0.0.74', 'dup': 'dup of AW-20260928-02', 'dup_bare': 'a duplicate',
+        self.assertEqual(t, {'shipped': 'in source, version not recorded, shipped in v0.0.75-dev13, v0.0.75',
+                             'source': 'in source, version not recorded, not shipped yet', 'made': 'in source v0.0.77-dev1, not shipped yet',
+                             'fixed': 'in source v0.0.74-dev8, shipped in v0.0.74-dev9, v0.0.74', 'fixed_bare': 'in source, version not recorded, shipped in v0.0.58',
+                             'closed_fixed': 'in source v0.0.70-dev1, shipped in v0.0.70-dev2, v0.0.70',
+                             'waiting': 'in source v9.9.3, not shipped yet', 'waiting_bare': 'in source, version not recorded, not shipped yet',
+                             'fix_shipped': 'in source, version not recorded, shipped in v9.9.4-dev2',
+                             'older_server': 'in source, version not recorded, shipped, version not recorded',
+                             'dup': 'dup of AW-20260928-02', 'dup_bare': 'a duplicate',
                              'superseded': 'superseded by GATE-NEW-73', 'notabug': 'not a bug', 'outdated': 'outdated', 'open': '', 'stray': ''})
-        # under the pill, nothing else on its line; an open entry has none
-        self.assertTrue(got['cell']['shipped'].startswith('<span class="st st-done">Done</span><span class="pver" title="Done, delivered first in v0.0.75-dev13, '
-                                                          '2026-12-20 10:30 +0000 / 2026-12-20 10:30 UTC'), got['cell']['shipped'])
-        self.assertIn('">v0.0.75-dev13</span>', got['cell']['shipped'])
+        for k, words in t.items():                                   # never "in source" alone
+            self.assertNotRegex(words, r'in source(,? (?!v|version not recorded)|$)', k)
+        # under the pill, each line its own; an open entry has none
+        self.assertTrue(got['cell']['made'].startswith('<span class="st st-done">Done</span><span class="pver" title="Done, 2026-12-21 08:00 +0000 / '
+                                                       '2026-12-21 08:00 UTC\nin source v0.0.77-dev1, 2026-12-21 07:40 +0000 / 2026-12-21 07:40 UTC, commit abcdef0'
+                                                       '\nnot shipped yet">in source v0.0.77-dev1</span><span class="pver" title="'), got['cell']['made'])
+        self.assertIn('">not shipped yet</span>', got['cell']['made'])
         self.assertNotIn('pver', got['cell']['open'])
-        # the hover: the stamp, the commit; with the maintainer's notes on also the whole commit id, the gate, every build
-        self.assertEqual(got['pub']['shipped'], 'Done, delivered first in v0.0.75-dev13, 2026-12-20 10:30 +0000 / 2026-12-20 10:30 UTC\ncommit 0123456\n'
-                                                'builds: v0.0.75-dev13, v0.0.75-dev14, v0.0.75')
-        self.assertEqual(got['full']['shipped'], 'Done, delivered first in v0.0.75-dev13, 2026-12-20 10:30 +0000 / 2026-12-20 10:30 UTC\n'
-                                                 'commit 0123456789, gate 18134\nevery build that carried it: v0.0.75-dev13, v0.0.75-dev14, v0.0.75')
-        self.assertEqual(got['pub']['source'], 'Done in source, in no delivered build yet, 2026-12-21 08:00 +0000 / 2026-12-21 08:00 UTC\ncommit abcdef0')
-        self.assertEqual(got['full']['fixed'], 'Fixed in v0.0.74, 2026-12-17 12:00 +0000 / 2026-12-17 12:00 UTC\nseen in play in v0.0.75-dev2\n'
-                                               'commit feedbead12, gate 18111\nevery build that carried it: v0.0.74-dev9, v0.0.74')
+        self.assertNotIn('pver', got['cell']['stray'])
+        self.assertIn('<span class="st st-fixed-in-source">Fixed in source</span><span class="pver" title="Fixed in source\nin source v9.9.3, 2026-12-11, '
+                      'commit abc1234\nnot shipped yet">in source v9.9.3</span>', got['cell']['waiting'])
+        # the hover: the stamps, the commits, where it shipped; with the maintainer's notes on also the whole commit ids and
+        # the gates; a closing commit that is the one the fix was made at is named once, with its gate
+        self.assertEqual(got['pub']['shipped'], 'Done, 2026-12-20 10:30 +0000 / 2026-12-20 10:30 UTC\nin source, version not recorded\n'
+                                                'shipped in v0.0.75-dev13, v0.0.75-dev14, v0.0.75\ncommit 0123456')
+        self.assertEqual(got['full']['shipped'], 'Done, 2026-12-20 10:30 +0000 / 2026-12-20 10:30 UTC\nin source, version not recorded\n'
+                                                 'shipped in v0.0.75-dev13, v0.0.75-dev14, v0.0.75\ncommit 0123456789, gate 18134')
+        self.assertEqual(got['pub']['source'], 'Done, 2026-12-21 08:00 +0000 / 2026-12-21 08:00 UTC\nin source, version not recorded\nnot shipped yet\ncommit abcdef0')
+        self.assertEqual(got['full']['made'], 'Done, 2026-12-21 08:00 +0000 / 2026-12-21 08:00 UTC\nin source v0.0.77-dev1, 2026-12-21 07:40 +0000 / '
+                                              '2026-12-21 07:40 UTC, commit abcdef0123, gate 18140\nnot shipped yet')
+        self.assertEqual(got['full']['fixed'], 'Fixed in v0.0.74, 2026-12-17 12:00 +0000 / 2026-12-17 12:00 UTC\nin source v0.0.74-dev8, 2026-12-10, '
+                                               'commit feedbead12, gate 18111\nshipped in v0.0.74-dev9, v0.0.74\nseen in play in v0.0.75-dev2')
         self.assertNotIn('gate', got['pub']['fixed'])
+        self.assertEqual(got['full']['closed_fixed'], 'Closed as fixed in v0.0.70\nin source v0.0.70-dev1, gate 15000\nshipped in v0.0.70-dev2, v0.0.70')
+        self.assertEqual(got['pub']['fix_shipped'], 'Fix shipped\nin source, version not recorded\nshipped in v9.9.4-dev2')
         self.assertEqual(got['pub']['dup'], 'Closed: dup of AW-20260928-02, 2026-11-30 09:00 +0000 / 2026-11-30 09:00 UTC')
-        # the made-up register: the fixed entry's version from its Closed record, the closed duplicate without its original
+        # the made-up register: the fixed entry's closing version in its hover, the closed duplicate without its original
         fixed, closed, opened = got['fixture']
         self.assertEqual(fixed[0]['kind'], 'fixed')
-        self.assertEqual((fixed[0]['version'], fixed[1]), ('v9.9.1', 'v9.9.1'))
+        self.assertEqual((fixed[0]['version'], fixed[1]), ('v9.9.1', 'in source, version not recorded, shipped, version not recorded'))
         self.assertEqual((closed[0]['kind'], closed[1]), ('duplicate', 'a duplicate'))
         self.assertEqual(opened, [None, ''])
+
+    def test_where_it_was_made_and_shipped(self):
+        # DEV-TRACKER-FINISHED-WHERE-77, from recorded rows as the server makes them: the maintainer's example, a work item
+        # done in v0.0.74-dev6 and shipped in v0.0.74; one without done_in; a register entry fixed in source with a
+        # step version (the step line is not said twice); a Closed entry with its grey lock on the row and at the top of
+        # its panel, and none on a Fixed or Done one
+        item = {'id': 'DIVINE-ALMSIVI-INTERVENTION-74', 'public': 'Divine and Almsivi Intervention', 'state': 'done', 'updated': 1797760000, 'commit': '3be10ff50', 'gate': '18041', 'shipped_in': ['v0.0.74'],
+                'done_in': {'version': 'v0.0.74-dev6', 'commit': '3be10ff50', 'gate': 18041, 'at': 1797362940}}
+        bare = dict({k: v for k, v in item.items() if k != 'done_in'}, id='FIXTURE-DONE-BARE-01', shipped_in=[])
+        extra = [dev_tracker.todo_row(item), dev_tracker.todo_row(bare)]
+        with tempfile.TemporaryDirectory() as tmp:
+            more = Path(tmp) / 'more.json'
+            more.write_text(json.dumps(extra), encoding='utf-8')
+            got = self.node(self.page_part() + r'''
+const fs = require('fs');
+const docs = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')), more = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const rows = docs.bugs.rows.concat(docs.todo.rows, more), r = Object.assign(ranks(docs.bugs), {full: false}), by = Object.fromEntries(rows.map(x => [x.id, x]));
+r.label = Object.assign({}, r.label, {done: 'Done', fixed: 'Fixed', closed: 'Closed', 'fixed-in-source': 'Fixed in source'});
+const out = {};
+for (const id of ['DIVINE-ALMSIVI-INTERVENTION-74', 'FIXTURE-DONE-BARE-01', 'FIXTURE-SIGN-SOURCE-05', 'FIXTURE-SIGN-CLOSED-06', 'FIXTURE-DOOR-FIXED-02']) {
+  const row = by[id];
+  out[id] = {said: (r.label[row.status] || row.status) + ', ' + finishText(row), cell: cell(row, 'status', r, new Set())[0],
+             head: entryTitle({kind: row.kind, id, title: row.title}, row, r, true)};
+}
+console.log(JSON.stringify(out));
+''', self.rows_file(tmp), str(more))
+        divine = got['DIVINE-ALMSIVI-INTERVENTION-74']
+        self.assertEqual(divine['said'], 'Done, in source v0.0.74-dev6, shipped in v0.0.74')       # his example
+        self.assertIn('<span class="pver" title="Done, 2026-12-20 09:46 +0000 / 2026-12-20 09:46 UTC\nin source v0.0.74-dev6, 2026-12-15 19:29 +0000 / '
+                      '2026-12-15 19:29 UTC, commit 3be10ff\nshipped in v0.0.74">in source v0.0.74-dev6</span>', divine['cell'])
+        self.assertIn('">shipped in v0.0.74</span>', divine['cell'])
+        self.assertIn('commit 3be10ff50, gate 18041', divine['head'])                               # his notes on: the gate too
+        self.assertEqual(got['FIXTURE-DONE-BARE-01']['said'], 'Done, in source, version not recorded, not shipped yet')
+        source = got['FIXTURE-SIGN-SOURCE-05']
+        self.assertEqual(source['said'], 'Fixed in source, in source v9.9.3, not shipped yet')
+        self.assertNotIn('<span class="small">fixed in source in v9.9.3', source['cell'])           # said once, by the lines
+        # the lock: before the Closed pill only, on the row and in the panel head, grey, with its words for a screen reader
+        lock = ('<span class="clk" title="Closed: a new sighting reopens it"><svg ')
+        closed = got['FIXTURE-SIGN-CLOSED-06']
+        self.assertTrue(closed['cell'].startswith(lock), closed['cell'])
+        self.assertIn('<span class="sr">Closed: a new sighting reopens it</span></span><span class="st st-closed">Closed</span>', closed['cell'])
+        self.assertIn('<span class="hst">' + lock, closed['head'])
+        self.assertIn('</span></span><span class="st st-closed">Closed</span></span>', closed['head'])
+        for i in ('DIVINE-ALMSIVI-INTERVENTION-74', 'FIXTURE-SIGN-SOURCE-05', 'FIXTURE-DOOR-FIXED-02'):
+            self.assertNotIn('class="clk"', got[i]['cell'] + got[i]['head'], i)
+        self.assertIn('<path class="shackle" d="M5.2 7.2V5A2.8 2.8 0 0 1 10.8 5V7.2"/>', closed['cell'])   # the page's own lock icon
+        for rule in ('.clk{display:inline-block;margin-right:4px;color:var(--muted);vertical-align:-2px;line-height:0}',
+                     '.clk .body,.clk .shackle{fill:none;stroke:currentColor;stroke-width:1.5}'):
+            self.assertIn(rule, self.html)
 
     STAND_IN = r'''
 const fs = require('fs');
@@ -1449,7 +1908,8 @@ const chipOf = s => (all.quick.innerHTML.match(new RegExp('data-status="' + s + 
             got = self.node(self.STAND_IN, KIT / 'tracker.html', self.rows_file(tmp))
         rows, view, type_, status, active, closed, open_ = got['first']
         self.assertEqual((rows, view, type_), (8, 'updated', True))                  # closed hidden at first
-        self.assertEqual(status, '7 bugs from the register in bugs and 2 work items (5 with a fix inbound), counted on 2026-12-20. '
+        # 4 with a fix inbound: the work item whose fix shipped in a development snapshot is Fix shipped, not inbound
+        self.assertEqual(status, '7 bugs from the register in bugs and 2 work items (4 with a fix inbound), counted on 2026-12-20. '
                                  "2 work items left out: id 'bad id': capital letters, digits and - only; FIXTURE-WORK-ONE-01: listed twice. "
                                  "1 fix left out: fix for FIXTURE-LAMP-STALE-03: stage 'merged' is not one of sandbox, line, build, shipped")
         self.assertEqual(active, 'Showing 8 of 9 · h')
@@ -1465,6 +1925,44 @@ const chipOf = s => (all.quick.innerHTML.match(new RegExp('data-status="' + s + 
         self.assertEqual(got['again'], [True, False, 2, True])
         self.assertEqual(got['reset'], [False, 'updated', 8, True, ['false', '1']])
         self.assertEqual(got['nothing_kept'], [6, 'p0'])
+
+    def test_filters_kept_from_the_last_visit_on_the_page(self):
+        # DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77, the page as it runs: two filters kept in the browser from an earlier
+        # visit are said so when it opens, the chips still count every status whole, and Show everything clears them all
+        harness = self.STAND_IN[:self.STAND_IN.index('(async () => {')]
+        with tempfile.TemporaryDirectory() as tmp:
+            got = self.node(harness + r'''
+(async () => {
+  const out = {}, words = () => all['filters-on'].innerHTML.replace(/ <button[\s\S]*$/, '');
+  await open();
+  out.plain = [all['filters-on'].hidden, all['filters-on'].innerHTML];
+  kept[KEY] = JSON.stringify(withFilters(S.st, {fix: true, talk: true}));
+  await open();
+  out.kept = [all['filters-on'].hidden, words(), chipOf('open'), all.quick.innerHTML.includes('Open <b>3</b> <span class="qw">(0 shown)</span>'),
+              all['filters-on'].innerHTML.includes('<button type="button" data-act="everything"')];
+  all.quick.listeners.click({target: on('[data-quick="fix"]', {})});
+  out.changed = words();
+  all['filters-on'].listeners.click({target: on('[data-act="everything"]', {act: 'everything'})});
+  out.everything = [all['filters-on'].hidden, rowCount(), JSON.parse(kept[KEY]).filters, chipOf('closed')];
+  await open();
+  out.after = [all['filters-on'].hidden, rowCount()];
+  console.log(JSON.stringify(out));
+})().catch(e => { console.error(e); process.exit(1); });
+''', KIT / 'tracker.html', self.rows_file(tmp))
+        self.assertEqual(got['plain'], [True, ''])                                   # the default view: no line
+        hidden, words, open_chip, whole, button = got['kept']
+        self.assertFalse(hidden)
+        self.assertEqual(words, '<span class="fo-words">Kept from your last visit: only fixes inbound · only commented; and as by default: '
+                                'hidden: Closed</span>')
+        self.assertEqual(open_chip, ['true', '3'])                                   # Open counts its 3, not the 0 the filters leave
+        self.assertTrue(whole and button)
+        self.assertEqual(got['changed'], '<span class="fo-words">Filters on: only commented; and as by default: hidden: Closed</span>')
+        line_hidden, rows, filters, closed = got['everything']
+        self.assertTrue(line_hidden)
+        self.assertEqual(rows, 9)                                                    # every entry, Closed too
+        self.assertEqual((filters['fix'], filters['talk'], filters['hidden'], filters['hidemine']), (False, False, [], False))
+        self.assertEqual(closed, ['true', '1'])
+        self.assertEqual(got['after'], [True, 9])                                     # opened again: nothing to announce
 
     def test_the_entry_panel_on_the_page(self):
         page = (KIT / 'tracker.html').read_bytes()
@@ -1594,6 +2092,7 @@ out.talks = {ids: rows.filter(commented).map(x => x.id).sort(),
   older: [commented({notes: {notes: 1}}), commented({notes: {notes: 0, flags: [urgent]}}), commented({notes: {notes: 0, flags: []}}), commented({})],
   chip: [talkChip(noFilters(), 3, 2), talkChip(talkOn, 3, 0), talkChip(noFilters(), 0, 0), talkChip(talkOn, 0, 0)],
   shown: rows.filter(x => chosen(x, talkOn)).map(x => x.id).sort(),
+  shownAll: rows.filter(x => chosen(x, Object.assign({}, talkOn, {hidemine: false}))).map(x => x.id).sort(),
   sorted: rows.slice().sort((a, b) => compare(a, b, useView(defaults(), 'commented').sort, r)).slice(0, 4).map(x => x.id),
   view: activeView(useView(defaults(), 'commented')), viewFilters: useView(defaults(), 'commented').filters.talk,
   norm: [normalize({v: 2, filters: {talk: true}}).filters.talk, normalize({v: 2, filters: {talk: 1}}).filters.talk],
@@ -1636,8 +2135,9 @@ console.log(JSON.stringify(out));
         self.assertEqual(got['free'], [['wrong room'], ['stale'], ['a'], 40, []])
         fixed, closed, open_, done = got['warn']
         self.assertEqual((fixed['state'], fixed['title'], fixed['reopen']), ('Fixed', 'This is already Fixed', 'Report it seen again (reopen)'))
-        self.assertEqual(fixed['text'], 'It is fixed since 2026-11-25 (no time recorded), in v9.9.1. A comment on it is kept with that said; '
-                                        'to have it looked at again, report it seen again.')
+        self.assertEqual(fixed['text'], 'It is fixed since 2026-11-25 (no time recorded), in source, version not recorded; shipped, version not '
+                                        'recorded. A comment on it is kept with that said; to have it looked at again, report it seen again.')
+        self.assertIn(', in v9.9.2. A comment', closed['text'])                   # a closing that was no fix: its version
         self.assertEqual(closed['state'], 'Closed')
         self.assertIsNone(open_)
         self.assertEqual((done['state'], done['reopen']), ('Done', 'Reopen'))
@@ -1667,7 +2167,9 @@ console.log(JSON.stringify(out));
         for word in ('data-nb="cancel"', 'data-nb="clear"', '>Clear all<', '>Cancel<'):
             self.assertIn(word, box)
         self.assertIn('id="n-ok" disabled', got['box_off'])
-        self.assertIn('Save this comment on X-1? <button type="button" data-nb="save" id="n-save">Save</button>', got['box_confirm'].replace('</span> ', ' '))
+        # the question in its highlighted panel, Save and Back under it (ConfirmBoxTests has the rest)
+        self.assertIn('<p class="ncq" id="n-cq">Save this comment on X-1?</p><div class="ncb"><button type="button" data-nb="save" id="n-save" '
+                      'aria-describedby="n-cq">Save</button>', got['box_confirm'])
         kept, empty = got['box_folded']
         self.assertIn('a draft is kept in this browser', kept)
         self.assertIn('Saved as MN-1.', kept)
@@ -1723,7 +2225,9 @@ console.log(JSON.stringify(out));
         self.assertTrue(pressed.endswith('Comments <b>3</b></button>'))
         self.assertEqual(none, '')
         self.assertIn('Comments <b>0</b>', kept)                       # pressed with none left: still there to undo
-        self.assertEqual(t['shown'], t['ids'])
+        # the fixed one with every note answered is left out with the finished or marked closed ones; shown with them
+        self.assertEqual(t['shown'], [i for i in t['ids'] if i != 'FIXTURE-DOOR-FIXED-02'])
+        self.assertEqual(t['shownAll'], t['ids'])
         self.assertEqual(t['sorted'], ['FIXTURE-DOOR-OPEN-01', 'FIXTURE-LAMP-STALE-03', 'FIXTURE-DOOR-FIXED-02', t['sorted'][3]])
         self.assertNotIn(t['sorted'][3], t['ids'])
         self.assertEqual((t['view'], t['viewFilters']), ('commented', False))   # it sorts; it hides nothing
@@ -1902,7 +2406,8 @@ console.log(JSON.stringify(out));
                      'id="i-files" multiple hidden accept="image/png', 'up to 10, 200 MB each', 'id="i-filelist"', 'id="i-ok" disabled',
                      'Wait until the attachments are sent.'):
             self.assertIn(part, form)
-        self.assertIn('<span>File this TODO item: The gate?</span> <button type="button" data-ib="save" id="i-save">File it</button>', got['confirm'])
+        self.assertIn('<p class="ncq" id="i-cq">File this TODO item: The gate?</p><div class="ncb"><button type="button" data-ib="save" id="i-save" '
+                      'aria-describedby="i-cq">File it</button><button type="button" data-ib="back" id="i-back"', got['confirm'])
         self.assertIn('said', got['confirm'])
         self.assertIn('<details class="fplace">', got['todoForm'])
         self.assertIn('id="i-ok" disabled', got['todoForm'])
@@ -2302,9 +2807,10 @@ console.log(JSON.stringify(out));
         self.assertIn('<h4>The report and its closing</h4><div class="tw"><table class="ab">', h['nopage']['left'])
         self.assertIn('<td class="warn">', h['nopage']['left'])
         # the header follows the table: greyed (fin), the version line under the pill, the priority grey with "(Fixed)"
-        self.assertIn(' <span class="hb fin"><span class="hs"><span class="st st-fixed">Fixed</span><span class="pver" title="Fixed in v9.9.1, 2026-11-25 '
-                      '(no time recorded)">v9.9.1</span></span><span class="hp"><span class="prio-done">P1</span> <span class="small prio-done">high</span>'
-                      '<span class="pdone">(Fixed)</span></span></span>', h['nopage']['title'])
+        tip = 'Fixed in v9.9.1, 2026-11-25 (no time recorded)\nin source, version not recorded\nshipped, version not recorded'
+        self.assertIn(' <span class="hb fin"><span class="hs"><span class="st st-fixed">Fixed</span><span class="pver" title="%s">in source, version not '
+                      'recorded</span><span class="pver" title="%s">shipped, version not recorded</span></span><span class="hp"><span class="prio-done">P1</span> '
+                      '<span class="small prio-done">high</span><span class="pdone">(Fixed)</span></span></span>' % (tip, tip), h['nopage']['title'])
         self.assertIn('#entry .ehead .hb.fin .st{filter:saturate(.35);opacity:.8}', self.html)
         # a work item: its fields, the next step, Copy and Save as .json
         self.assertEqual(h['item']['acts'], '<button type="button" data-act="copy-json">Copy .json</button><button type="button" data-act="save-json">Save .json</button>')
@@ -2325,7 +2831,7 @@ console.log(JSON.stringify(out));
         self.assertEqual(prio[1], '<span class="prio-done">P1</span> <span class="small prio-done">high</span><span class="pdone">(Fixed)</span>')
         self.assertEqual(prio[2], '<span class="prio-done">P3</span> <span class="small prio-done">low</span><span class="pdone">(Closed)</span>')
         self.assertNotIn('prio-done', prio[3] + prio[4] + prio[6] + prio[7])                  # fixed in source, stale, in progress, fix shipped
-        self.assertEqual(prio[3], '<span class="prio-fix">not set</span> <span class="small">not set</span><span class="pver">in source</span>')
+        self.assertEqual(prio[3], '<span class="prio-fix">not set</span> <span class="small">not set</span><span class="pver">in source v9.9.3</span>')
         self.assertEqual(prio[5], '<span class="prio-done">P0</span><span class="pdone">(Done)</span>')
         self.assertEqual(prio[6], '<span class="prio-0">P0</span>')
         self.assertTrue(prio[7].startswith('<span class="prio-fix">P0</span>'))

@@ -107,6 +107,9 @@ void AW_ViewOrbitHold(aw_view_t *v,float view[3],float anchor[3],int entered,int
  * fight: the orbit's full view skips the playground's drawing, which also runs its clock (the sounds mode went
  * silent after 30 s without input, CREATURE-SOUNDS-CLIFFRACER-SILENT-58). */
 int AW_ViewVanityAllowed(int enabled,int body,int arena);
+/* Is the vanity orbit switched on (AW_ViewVanityAllowed's ENABLED): AUTOMATIC (aw_view_vanity) unless HELD (dbg vanish
+ * photo holds the view: DBG-VANISH-PHOTO-MODE-72), or FORCED (started by hand: dbg vanitycamera on / now) */
+int AW_ViewVanityEnabled(int automatic,int forced,int held);
 /* PLAYER-VANITY-WALK-STUCK-67: what the player body's animation state lives through besides the body itself: the view
  * mode (first, third, the Toggle POV orbit, the vanity orbit, death), the movement type (walking, noclip), swimming,
  * whether play has the keys (a menu, the dialogue window or the console over it), whether the body is drawn. After

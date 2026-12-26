@@ -69,6 +69,7 @@ FORMS = {
                 'rank': ('v',)},
     'objects': {'ref': ('fields', 'at', 'lock', 'last', 'where', 'x', 'y', 'z', 'yaw', 'cond', 'count', 'item'),
                 'stolen': ('count',), 'content': ('count',), 'pose': ('pitch', 'roll', 'scale'),
+                'cstate': ('count', 'flags', 'cond', 'charge'),
                 'harvest': ('slots', 'fnv')},
     'actors': {'row': ('dead', 'moved', 'fight', 'follow', 'pick', 'cleared', 'room', 'x', 'y', 'z', 'health', 'died'),
                'saved': ('fields', 'x', 'y', 'z', 'yaw', 'health', 'hello', 'manual', 'done'),

@@ -4,24 +4,24 @@
   "npc_gallery": true,
   "partial_area": null
  },
- "drive_bytes": 3670474752,
+ "drive_bytes": 3863494656,
  "drives": [
   {
-   "bytes": 3670474752,
-   "file": "AmiWind-v0.0.75.hdf"
+   "bytes": 3863494656,
+   "file": "AmiWind-v0.0.76.hdf"
   }
  ],
  "groups": {
   "actors": {
-   "bytes": 489748943,
+   "bytes": 489695335,
    "files": 6037
   },
   "chim-world": {
-   "bytes": 1179696810,
+   "bytes": 1355169950,
    "files": 55465
   },
   "classic-maps": {
-   "bytes": 8530801,
+   "bytes": 8547505,
    "files": 1192
   },
   "music": {
@@ -29,16 +29,16 @@
    "files": 21
   },
   "npc-gallery": {
-   "bytes": 1688107,
+   "bytes": 1708614,
    "files": 1
   },
   "other": {
-   "bytes": 903355321,
-   "files": 20627
+   "bytes": 908305154,
+   "files": 21451
   },
   "progs": {
-   "bytes": 364625395,
-   "files": 7437
+   "bytes": 373940485,
+   "files": 7552
   },
   "sound": {
    "bytes": 204468836,
@@ -51,9 +51,9 @@
  },
  "labels": [],
  "note": "",
- "payload_bytes": 3345525454,
- "run": "2026_12_22_v0.0.75_full-v0.0.75-release_d4aa564",
+ "payload_bytes": 3535247120,
+ "run": "2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee",
  "schema": "amiwind-size-ledger-v1",
  "status": "complete",
- "version": "0.0.75"
+ "version": "0.0.76"
 }

@@ -205,6 +205,9 @@ void AW_ViewPOVTap(aw_view_t *v,const aw_view_rules_t *r) {
     AW_ViewPOV(v,r,1,.001f);AW_ViewPOV(v,r,0,0);
 }
 int AW_ViewVanityAllowed(int enabled,int body,int arena) {return enabled && body && !arena;}
+/* DBG-VANISH-PHOTO-MODE-72: the idle orbit on: the automatic one (aw_view_vanity) unless dbg vanish photo holds the view,
+ * or one started by hand (dbg vanitycamera on / now) whatever holds it */
+int AW_ViewVanityEnabled(int automatic,int forced,int held) {return forced || (automatic && !held);}
 void AW_ViewIdle(aw_view_t *v,const aw_view_rules_t *r,int input,int allowed,float dt) {
     if(v->mode==AW_VIEW_DEATH)return;
     if(view_held(v)){

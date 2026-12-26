@@ -1,12 +1,22 @@
 # ACTOR-BAKE-GATE-WARN-ONLY-72: A normal build only warns about actor models with openings, broken joins or thinned limbs, so they reach the game unchecked
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.76-dev4 at 2026-12-24 09:46 +0200: Seen again on the v0.0.76-dev4 line: the shipped bake defaults still set the seam stop and the body check to warn for every build (`tools/build.py` line 3727) and the hull stop has no default (`tools/actor_hull_check.py` line 79); no end-to-end demonstration of a rejected damaged model and an accepted repaired one exists, so the entry stays unresolved.
+- Reported with v0.0.76 at 2026-12-25 18:02 +0200: Seen again on the v0.0.76 release source: it holds no actor shape verdict, and with the verdict merged the stopping mode is refused for creatures, so a stopped model would be baked again with the older fallback; the shipped guar fails the verdict with 307 rows.
+- Reported with v0.0.76 at 2026-12-26 00:26 +0200: At the v0.0.77 demonstration branch the creature bake in enforce mode stops both old damaged guars with their verdict records and does not bake them again by another method. A repaired guar is not accepted yet: the coupled reduction found no clean candidate up to the engine limit of 2,048 triangles on either grid. Deliberately broken versions (a tail thinned to half and to three quarters of its width or depth, an opened seam) are all stopped, and the width and depth line takes effect at its value after the encoding. The issue stays unresolved.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev5 |
-| Last checked | 24 December 2026 07:46 UTC, in v0.0.76-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
+| Last checked | 25 December 2026 22:26 UTC, in v0.0.76, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.76. |
 | Filed | By the maintainer, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
 | Closed | Not closed |
 | Where | tools/build.py (the builder's bake defaults), tools/npc_geometry.py, tools/actor_hull_check.py |
@@ -38,13 +48,26 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 | v0.0.72-dev5 | filed | - | - | - | - | the maintainer | - |
 | 2026-12-05 | v0.0.72-dev5 | noticed | v0.0.72-dev5 line (the source) | - | - | - | maintainer | - |
 | 2026-12-24 09:46 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | test | Seen again on the v0.0.76-dev4 line: the shipped bake defaults still set the seam stop and the body check to warn for every build (`tools/build.py` line 3727) and the hull stop has no default (`tools/actor_hull_check.py` line 79); no ... |
+| 2026-12-25 18:02 +0200 | v0.0.76 | seen again | - | - | - | - | review | Seen again on the v0.0.76 release source: it holds no actor shape verdict, and with the verdict merged the stopping mode is refused for creatures, so a stopped model would be baked again with the older fallback; the shipped guar fails the ... |
+| 2026-12-26 00:26 +0200 | v0.0.76 | seen again | v0.0.77-actordemo 10d79e558e | - | - | - | build | At the v0.0.77 demonstration branch the creature bake in enforce mode stops both old damaged guars with their verdict records and does not bake them again by another method. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev5
 - 2026-12-24 09:46 +0200: seen again in v0.0.76-dev4: Seen again on the v0.0.76-dev4 line: the shipped bake defaults still set the seam stop and the body check to warn for every build (`tools/build.py` line 3727) and the hull stop has no default (`tools/actor_hull_check.py` line 79); no ...
+- 2026-12-25 18:02 +0200: seen again in v0.0.76: Seen again on the v0.0.76 release source: it holds no actor shape verdict, and with the verdict merged the stopping mode is refused for creatures, so a stopped model would be baked again with the older fallback; the shipped guar fails the ...
+- 2026-12-26 00:26 +0200: seen again in v0.0.76: At the v0.0.77 demonstration branch the creature bake in enforce mode stops both old damaged guars with their verdict records and does not bake them again by another method.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -54,6 +77,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 
 - [ACTOR-BAKE-NO-SEAM-STOP-68](ACTOR-BAKE-NO-SEAM-STOP-68.md): The creature library's default bake route and the residents' bake run no seam check, so models with open seams and thinned limbs reach the image unjudged
 - [ACTOR-BYTE-GRID-SMALL-PART-FLOOR-72](ACTOR-BYTE-GRID-SMALL-PART-FLOOR-72.md): Creature models: each drawn vertex is rounded to one step of the model's whole pose box (about 0.17 to 0.25 units on the black bear), so a part less than five steps across cannot keep four fifths of its width or depth in every pose, even unreduced
+- [ACTOR-ENCODING-IDENTITY-FAILS-VERDICT-77](ACTOR-ENCODING-IDENTITY-FAILS-VERDICT-77.md): The unreduced guar, put through the 8-bit pose encoding alone, already fails the actor shape check on its hands, forearm and upper arm
 - [ACTOR-HULL-CHECK-UNREAD-PASSES-72](ACTOR-HULL-CHECK-UNREAD-PASSES-72.md): The actor model check after a stage lets a model it cannot read through even in its strictest mode, and by default does not measure a model that has no recorded baseline
 - [ACTOR-MODELS-WORSE-THAN-V067-72](ACTOR-MODELS-WORSE-THAN-V067-72.md): 60 reduced actor models measure worse in the outer-hull check than in v0.0.67: more open edges, more of their joins open, thinner limbs or a changed extent
 - [ACTOR-VERDICT-END-OTHER-SURFACE-72](ACTOR-VERDICT-END-OTHER-SURFACE-72.md): The whole-model check can count another surface near a part as that part's end, and pass a shortened part in one pose
@@ -136,12 +160,16 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [TOWN-PAVEMENT-WEDGE-62](TOWN-PAVEMENT-WEDGE-62.md): A wedge of pavement sticks up from the street in Suran, the same kind of fault as once seen in Balmora
 - [VERDICT-EMBEDDED-LIMB-BODY-RING-72](VERDICT-EMBEDDED-LIMB-BODY-RING-72.md): The actor verdict's width and depth at a cut measure the body's ring, not the limb's, where the limb's faces are a patch of one closed skin
 - [VERDICT-END-LIMIT-ABSOLUTE-72](VERDICT-END-LIMIT-ABSOLUTE-72.md): Actor geometry verdict: a part's end may fall up to 1.0 unit short whatever the part's length, so a small claw can lose a fifth of its length and pass
+- [VERDICT-END-ROW-PATCH-SLIVER-77](VERDICT-END-ROW-PATCH-SLIVER-77.md): The actor check can report a limb's end as too short when its own labelled faces end in a thin sliver inside a neighbouring part, though the surface there is intact
 - [VERDICT-FLAT-LIMB-GIRTH-UNJUDGED-72](VERDICT-FLAT-LIMB-GIRTH-UNJUDGED-72.md): Actor geometry verdict: a limb part whose every cut reads flat on both cross axes has no width or depth judged, and the verdict still counts it as passing
 - [VERDICT-IDENTITY-OWN-POSE-BOX-72](VERDICT-IDENTITY-OWN-POSE-BOX-72.md): Model checks: the identity calibration rounds the unreduced source on its own vertex grid, not on the model's, so a thin part can read thinned on the model and kept on the identity by rounding alone
 - [VERDICT-INPUTS-UNREAD-MODELS-72](VERDICT-INPUTS-UNREAD-MODELS-72.md): Actor geometry verdict: 51 of a build's actor models cannot be read and stay unverified (33 creatures with an appended humanoid animation table, 13 corpse death poses, a creature without a keyframe file, three residents without a standard skeleton, a person whose hair has no geometry)
 - [VERDICT-LIMITED-IGNORES-MAGNITUDE-72](VERDICT-LIMITED-IGNORES-MAGNITUDE-72.md): Whole-model check: a failure the identity calibration also fails at the same measure is called encoding-limited however far below the identity the model is, so a part that is gone reads as the encoding's limit
+- [VERDICT-NEIGHBOUR-LOOP-IN-MODEL-RING-77](VERDICT-NEIGHBOUR-LOOP-IN-MODEL-RING-77.md): The actor geometry check counted a neighbouring part's surface into a part's ring, so a thinned torso could pass beside an attached arm
 - [VERDICT-RATIO-ROUNDED-BEFORE-LINE-72](VERDICT-RATIO-ROUNDED-BEFORE-LINE-72.md): Actor geometry verdict: a part kept at 79.96 to 79.99 % of the original's width or depth passes the 80 % line, because the share is rounded to three decimals before the comparison
+- [VERDICT-REFERENCE-ON-TABLE-SKELETON-77](VERDICT-REFERENCE-ON-TABLE-SKELETON-77.md): The actor check compares a reduced creature with its source posed on the reduced skeleton, so changes from the skeleton reduction are never judged
 - [VERDICT-RING-SELECTION-DROPS-SMALL-PART-72](VERDICT-RING-SELECTION-DROPS-SMALL-PART-72.md): Actor geometry verdict: at a cut through a part under about two grid steps across, the drawn outline selection drops segments the encoder's rounding moved toward a neighbouring surface, so the unreduced model fails its own measure there
+- [VERDICT-WHOLE-MODELS-NEVER-JUDGED-77](VERDICT-WHOLE-MODELS-NEVER-JUDGED-77.md): Creature models kept whole are never judged by the actor check at the end of the creature bake
 - [VERDICT-WINDOW-PLANE-PICKED-BY-CANDIDATE-72](VERDICT-WINDOW-PLANE-PICKED-BY-CANDIDATE-72.md): Actor geometry verdict: each candidate's cut is compared with the original at whichever of nine nearby planes suits it best, so a thinned cut on a tapering part can pass
 - [WEREWOLF-FP-CLAWS-CUT-BACK-74](WEREWOLF-FP-CLAWS-CUT-BACK-74.md): In werewolf form the first-person model has nine of its ten claws cut back to the fingertips, and the reduction check passes it
 - [WEREWOLF-HEAD-NOT-REDUCED-68](WEREWOLF-HEAD-NOT-REDUCED-68.md): The outer-measures reduction leaves the werewolf's head whole at every target and reports that as a pass

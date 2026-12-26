@@ -149,10 +149,17 @@ every `--clean` build does the same. `--allow-release-reuse` is still accepted
    room stage, not left unknown, when a town stage that names the same scene folder
    runs beside it (BUILD-REUSE-INTRO-CENSUS-REPLACED-48: both were refused, and
    with them intro, census, actor-library, door-audio, character, reading and
-   opening-references).
+   opening-references). A stage's record is credited this way the moment it
+   finishes, against every stage that has finished and ran beside it, and again at
+   the build's end; a later stage's reuse step in the same run reads the credited
+   record (CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76: the room stage's record still
+   held the 1,506 files eight reused stages linked into the scene folder beside it,
+   and the CHIM interiors stage after it was refused as "1506 added").
 4. **Diagnostics are not compared; a read of one is a hashed input.** Tool logs
    (`*.log`) and the reports `chim-stats.json`, `chim-timing.json`,
-   `gallery-cache.json` and `world-terrain-cache.json` carry timings; a rerun stage
+   `gallery-cache.json`, `world-terrain-cache.json` and the room stage's
+   `room-batches-units.json` (which rooms were made, which came from the unit
+   cache, the seconds) carry timings; a rerun stage
    whose outputs differ only in these still "wrote the same outputs" for the stages
    after it. A stage that reads another stage's diagnostic (the tracker data reads
    `chim-stats.json`) records the file's SHA-256 as an input and is reused only when

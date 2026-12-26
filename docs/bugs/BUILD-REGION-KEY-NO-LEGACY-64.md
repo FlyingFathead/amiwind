@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 17:55 UTC, in v0.0.72-dev8, a report |
-| Status reason | Not seen or checked since v0.0.72-dev8 (4 releases); the last look: a sighting, 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev8 (4 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.66 (8c6bbc2ac2), 17 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tools/unit_store.py LEGACY_SOURCES; tools/prepare_world_flora.py; tools/prepare_world_scenery.py |
@@ -32,6 +32,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.66 (dbe3869bc9) | 2026-11-10 | commit dbe3869bc9 of 2026-11-10, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.66 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.66 release | v0.0.66 (8c6bbc2ac2) | 2026-11-17 | the pushed v0.0.66 release is the tree of 8c6bbc2ac2, which holds the fix commit dbe3869bc9 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -43,6 +50,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-10: reported in v0.0.64-dev4
+- 2026-11-10: fixed in source: a commit, v0.0.66 (dbe3869bc9); commit dbe3869bc9 of 2026-11-10, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.66: the commit that carries the fix of this entry (its message names the entry)
+- 2026-11-17: shipped: the v0.0.66 release, v0.0.66 (8c6bbc2ac2); the pushed v0.0.66 release is the tree of 8c6bbc2ac2, which holds the fix commit dbe3869bc9 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
 - 2026-12-07 19:55 +0200: seen again in v0.0.72-dev8: Seen again on the v0.0.72 dev8 line: under today's keys the world flora and scenery region stores find none of their 1,174 stored regions; the newest stored region dates from mid-October.
 
 <!-- END GENERATED TIMELINE -->

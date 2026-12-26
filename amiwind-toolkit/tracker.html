@@ -76,6 +76,11 @@ button:disabled{opacity:.45;cursor:default}
 #quick .q-fix svg{width:13px;height:13px}
 #quick .qsep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
 #active{padding:2px 16px 8px;overflow-wrap:anywhere}
+/* the filters on beyond the default view, in plain words, with the one button that clears them all */
+#filters-on{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 16px 8px;padding:4px 10px;border:1px solid var(--line);
+  border-left:4px solid var(--waitedge);border-radius:6px;background:var(--rowalt);color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+#filters-on[hidden]{display:none}
+#filters-on button{font-size:12px;padding:1px 10px}
 #panel{margin:4px 16px 12px}
 #panel .phead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:8px}
 #panel .phead .small{margin-right:auto}
@@ -167,6 +172,11 @@ tr.grp td{background:var(--panel);color:var(--accent);font-weight:600;font-size:
 .prio-fix{color:var(--ink);font-weight:400}
 .prio-done{color:var(--muted);font-weight:400}
 .pdone,.pver{display:block;color:var(--muted);font-size:.72em;font-weight:400;line-height:1.3;margin-top:1px}
+/* a Closed entry: a grey lock before its pill (a new sighting reopens it), on the row and at the top of its panel */
+.clk{display:inline-block;margin-right:4px;color:var(--muted);vertical-align:-2px;line-height:0}
+.clk svg{width:13px;height:13px}
+.clk .body,.clk .shackle{fill:none;stroke:currentColor;stroke-width:1.5}
+#entry .ehead .hst{white-space:nowrap}
 tr.fin td,tr.fin td a,tr.fin td .small{color:var(--muted)}
 tr.fin .st,tr.fin .ty,tr.fin .run{filter:saturate(.35);opacity:.8}
 #entry .ehead .hb{display:inline-flex;align-items:flex-start;gap:8px;margin-left:6px;font-size:13px;font-weight:400;vertical-align:top}
@@ -224,7 +234,8 @@ svg.dw{display:inline-block;flex:none}
 #quick .q-talk[aria-pressed="true"] svg{--dwl:var(--badge);--dwf:transparent;--dwi:var(--badge)}
 #quick .qw{font-size:11px;color:var(--waitedge);font-weight:600}
 #quick .q-talk[aria-pressed="true"] .qw{color:inherit}
-/* the entries he marked closed (TRACKER-HIDE-MARKED-CLOSED-76): plain while they are left out, filled while shown */
+/* the entries he marked closed (TRACKER-HIDE-MARKED-CLOSED-76) and the finished ones with every note answered
+   (DEV-TRACKER-FINISHED-WHERE-77): plain while they are left out, filled while shown */
 #quick .q-mine{border-color:var(--quietedge)}
 #quick .q-mine[aria-pressed="false"]{opacity:1;text-decoration:none;border-style:solid}
 #quick .q-mine[aria-pressed="true"]{background:var(--wait);color:var(--badge)}
@@ -272,6 +283,21 @@ svg.dw{display:inline-block;flex:none}
 #entry #n-free{font-size:12px;padding:1px 8px;flex:1 1 12em;min-width:0}
 #entry .nhint{min-height:1.2em;margin-top:4px}
 #entry .nacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
+/* the last question before a save (the comment box, the new issue's form): the question in a highlighted panel, rimmed
+   and tinted so it stands out from the box around it, and under it Save (or File it) and Back side by side, full size */
+.ncf{margin-top:6px;padding:8px 10px;border:1px solid var(--accent);border-left-width:4px;border-radius:6px;background:var(--quiet);color:var(--ink)}
+.ncf .ncq{margin:0;font-weight:600;overflow-wrap:anywhere}
+.ncf .ncb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ncf .ncb button{padding:4px 16px;font-size:13px;min-width:6em}
+.ncf .ncb button:first-child{border-color:var(--accent);font-weight:600}
+/* an entry the maintainer marked closed that the register has not closed yet: "Close requested", under the status on
+   its row (a click opens its notes) and at the top of its panel, with the note and since when */
+.creq{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:0 6px;border-radius:4px;font-size:12px;font-weight:600;line-height:1.45;
+  white-space:nowrap;color:var(--ink);background:var(--quiet);border:1px dashed var(--quietedge);--dwl:var(--brass)}
+button.creq{cursor:pointer}
+button.creq:hover,button.creq:focus-visible{border-color:var(--fieldline);--dwl:var(--brasshi)}
+.creq svg{width:11px;height:11px}
+.creqat{display:block;color:var(--muted);font-size:11px;line-height:1.3;margin-top:1px;overflow-wrap:anywhere}
 #entry .lnk{border:0;background:none;padding:0;color:var(--link);font-size:12px;font-weight:400;text-decoration:underline}
 #entry .nsoon{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
 #entry .nsrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0}
@@ -418,12 +444,12 @@ svg.dw{display:inline-block;flex:none}
 #entry .gm .gmr{display:block;margin-top:2px}
 #entry .hist .mnh{color:var(--muted)}
 @media (max-width:900px){#entry .ecols{grid-template-columns:minmax(0,1fr)}#entry .eright{border-left:0;border-top:1px solid var(--line)}}
-/* THE STALEMATE REVIEW (the server's --stalemate-file): the gear column at the very left of the table (a stale row's
-   verdict and its leading score), the gear button beside the parchment, and the review over the page: a card per
-   assessment, a card per nebula, the run of the stalemate hunter. The verdicts keep their colours everywhere: outdated
-   grey, likely fixed green, part of a bigger item violet, still live red, needs a look amber */
-th.c-sm,td.c-sm{width:1%;padding:3px 3px 3px 5px;text-align:center;white-space:nowrap}
-th.c-sm{font-size:15px;color:var(--brass)}
+/* THE STALEMATE REVIEW (the server's --stalemate-file): the gear mark under a row's Type chip (a stale row's verdict
+   and its leading score; no column of its own), the gear button beside the parchment, and the review over the page: a
+   card per assessment, a card per nebula, the run of the stalemate hunter. The verdicts keep their colours everywhere:
+   outdated grey, likely fixed green, part of a bigger item violet, still live red, needs a look amber */
+.tsm{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:4px}
+.tsm .saff{margin-left:0}
 .smb{display:inline-block;white-space:nowrap;border-radius:4px;padding:0 5px;font-size:11px;line-height:1.5;font-weight:600;color:var(--badge);
   border:1px solid var(--quietedge);background:var(--quiet)}
 button.smb{cursor:pointer}
@@ -564,6 +590,7 @@ button.smb:hover,button.smb:focus-visible{box-shadow:0 0 0 1px var(--accent)}
 </div>
 <div id="quick" role="group" aria-label="Show or hide a status"></div>
 <div id="active" class="small" role="status"></div>
+<div id="filters-on" role="status" hidden></div>
 <section class="box" id="panel" hidden aria-labelledby="panel-h">
   <div class="phead"><h3 id="panel-h">What to show</h3><span class="small">Kept in this browser for the next visit.</span>
     <button type="button" id="reset">Reset to default</button> <button type="button" id="close">Close</button></div>
@@ -632,7 +659,7 @@ const COLUMNS = [{key: 'type', label: 'Type'}, {key: 'id', label: 'ID'}, {key: '
   {key: 'reopened', label: 'Came back', dir: -1}, {key: 'owner', label: 'Owner', todo: true},
   {key: 'pointed', label: 'Pointed out', dir: -1, todo: true}, {key: 'links', label: 'Bugs named', todo: true},
   {key: 'file', label: 'Work list', todo: true},
-  {key: 'fix', label: 'Fix inbound', dir: -1, tip: 'a recorded fix that is in no release yet, and how far it got'}];
+  {key: 'fix', label: 'Fix inbound', dir: -1, tip: 'a recorded fix on its way, and how far it got: a worker\'s sandbox, the development line or a build (once shipped it is Fix shipped)'}];
 const SORT_ONLY = [{key: 'live', label: 'Still to do first'}, {key: 'flag', label: 'Flag level', dir: -1},
   {key: 'wait', label: 'Awaiting an answer', dir: -1}, {key: 'noted', label: 'Newest note', dir: -1}];
 const SHOWN = ['type', 'id', 'title', 'status', 'prio', 'area', 'updated', 'age', 'reported', 'owner'];
@@ -663,9 +690,12 @@ const VIEWS = [
   {id: 'review', label: 'Needs your review', sort: [['noted', -1]], filters: {note: 'review', hidden: []}, reviews: true},
   {id: 'questions', label: 'Questions for you', sort: [['noted', -1]], filters: {note: 'question', hidden: []}, questions: true},
   {id: 'timeline', label: 'Maintainer timeline', sort: [['noted', -1]], filters: {talk: true, hidden: []}, talks: true}];
-// how far a fix inbound got, in rank order (the server's fix_stages): its badge and the words of its place
+// how far a fix got, in rank order (the server's fix_stages): its label and the words of its place. A FIX IS INBOUND
+// UNTIL IT SHIPS (FIX_INBOUND, the server's too): in a worker's sandbox, the development line or a build; once shipped
+// in a development snapshot it is Fix shipped, never both (no Fix inbound badge, count, view or sort; only its arrow)
 const FIX_STAGES = [['sandbox', 'Fix inbound', "in a worker's sandbox"], ['line', 'Fix inbound', 'in the development line'],
-  ['build', 'Fix inbound', 'in a build of the development line'], ['shipped', 'Fix inbound', 'shipped in a development snapshot, not in a release yet']];
+  ['build', 'Fix inbound', 'in a build of the development line'], ['shipped', 'Fix shipped', 'shipped in a development snapshot, not in a release yet']];
+const FIX_INBOUND = ['sandbox', 'line', 'build'];
 // the statuses a fix on its way is no longer shown on: the entry is finished
 const FIX_DONE = ['fixed', 'done', 'closed', 'moved'];
 const PRIO_LABELS = ['P0', 'P1', 'P2', 'P3', 'not set'];
@@ -675,7 +705,13 @@ const PRIO_LABELS = ['P0', 'P1', 'P2', 'P3', 'not set'];
 const FINISHED = {done: 'Done', fixed: 'Fixed', closed: 'Closed'};
 const FIX_WAITING = ['fixed-in-source', 'fix-shipped'];
 function finished(row) { return Object.prototype.hasOwnProperty.call(FINISHED, row.status); }
-function fixWaitWhere(row) { return row.status === 'fixed-in-source' ? 'in source' : (row.step && row.step.version) || 'shipped'; }
+// under the priority of a fix that waits for its check in play: where it was made ("in source v0.0.77-dev1", or "in
+// source, version not recorded"), or the first version it shipped in
+function fixWaitWhere(row) {
+  const made = madeOf(row) || {};
+  if (row.status === 'fixed-in-source') return sourceText(made);
+  return (made.builds || [])[0] || (row.step && row.step.version) || 'shipped';
+}
 function prioHtml(row) {
   const label = esc(PRIO_LABELS[row.prio] || 'not set'), sev = row.kind === 'bug' && row.prio_text ? esc(row.prio_text) : '';
   if (finished(row)) return '<span class="prio-done">' + label + '</span>' + (sev ? ' <span class="small prio-done">' + sev + '</span>' : '') +
@@ -684,39 +720,86 @@ function prioHtml(row) {
     '<span class="pver">' + esc(fixWaitWhere(row)) + '</span>';
   return '<span class="prio-' + esc(row.prio) + '">' + label + '</span>' + (sev ? ' <span class="small">' + sev + '</span>' : '');
 }
-// the small dim line under a finished entry's status (row.finish, from its own records): the version it was done or
-// fixed in (a work item: the first delivered build that holds it), "in source" while no delivered build holds it, or
-// why it was closed; the rest (the stamp, the commit, the gate, every build) is in its hover
+// THE SMALL DIM LINES UNDER A FINISHED OR FIXED STATUS (Done, Fixed, Closed as fixed, Fixed in source, Fix shipped;
+// DEV-TRACKER-FINISHED-WHERE-77), from the row's own records: where the work was made, "in source v0.0.74-dev6" (a
+// register entry: its newest fixed-in-source step; a work item: its done_in), then where it shipped, "shipped in
+// v0.0.74" (the first build, and the first release among them when that is a later one; a register entry: its shipped
+// steps; a work item: its shipped_in), or "not shipped yet". A fact that is not recorded is said so ("in source,
+// version not recorded"), never "in source" alone. A closed entry that was not fixed shows why it was closed instead;
+// the rest (the stamps, the commit, the gate, every build) is in the hover
 const CLOSE_WORDS = {duplicate: ['dup of', 'a duplicate'], superseded: ['superseded by', 'superseded'], 'not-a-bug': ['', 'not a bug'],
   outdated: ['', 'outdated']};
-function finishText(row) {
-  const f = row.finish;
-  if (!finished(row) || !f) return '';
-  const words = CLOSE_WORDS[f.kind];
-  if (words) return f.of && words[0] ? words[0] + ' ' + f.of : words[1];
-  if (row.kind === 'todo') return (f.builds || [])[0] || 'in source';
-  return row.status === 'closed' && f.kind !== 'fixed' ? '' : f.version || 'in source';
+const WAIT_WORDS = {'fixed-in-source': 'Fixed in source', 'fix-shipped': 'Fix shipped'};
+const RELEASE_RE = /^v\d+\.\d+\.\d+$/;
+// the records of where it was made and where it shipped ({source, builds}): a Done, Fixed or Closed-as-fixed row's
+// finish, a Fixed in source or Fix shipped row's made (an older server sends none: nothing recorded); else null
+function madeOf(row) {
+  if (finished(row)) {
+    const f = row.finish;
+    return f && !CLOSE_WORDS[f.kind] && (row.status !== 'closed' || f.kind === 'fixed') ? f : null;
+  }
+  return FIX_WAITING.includes(row.status) ? row.made || {source: null, builds: []} : null;
 }
-// its hover: FULL (the maintainer's notes are on) adds the whole commit id, the gate and every build that carried it
+function sourceText(made) { const s = made && made.source; return s && s.version ? 'in source ' + s.version : 'in source, version not recorded'; }
+function shippedText(row, made) {
+  const builds = (made && made.builds) || [], first = builds[0], release = builds.find(v => RELEASE_RE.test(v));
+  if (first) return 'shipped in ' + first + (release && release !== first ? ', ' + release : '');
+  // Fix shipped and Fixed say it shipped (the register's Fixed is a fix shipped and checked), only not where
+  return row.status === 'fix-shipped' || row.status === 'fixed' ? 'shipped, version not recorded' : 'not shipped yet';
+}
+// the lines, [] for an entry that is neither finished nor fixed
+function finishLines(row) {
+  const f = row.finish, words = finished(row) && f ? CLOSE_WORDS[f.kind] : null;
+  if (words) return [f.of && words[0] ? words[0] + ' ' + f.of : words[1]];
+  const made = madeOf(row);
+  return made ? [sourceText(made), shippedText(row, made)] : [];
+}
+function finishText(row) { return finishLines(row).join(', '); }
+// a register or work-item time in the hover: the full stamp, or the date alone when only a date is recorded
+function whenText(at) { const w = when(at); return !w ? '' : w.timed ? fullStamp(at) : String(at).slice(0, 10); }
+// its hover: FULL (the maintainer's notes are on) gives the whole commit ids and the gates
 function finishTip(row, full) {
-  const f = row.finish;
-  if (!finished(row) || !f) return '';
-  const builds = f.builds || [], commit = f.commit ? (full ? f.commit : String(f.commit).slice(0, 7)) : '';
-  const head = row.kind === 'todo' ? (builds.length ? 'Done, delivered first in ' + builds[0] : 'Done in source, in no delivered build yet') :
-    CLOSE_WORDS[f.kind] ? 'Closed: ' + finishText(row) : (row.status === 'fixed' ? 'Fixed' : 'Closed as fixed') + (f.version ? ' in ' + f.version : '');
-  return [head + (f.at ? ', ' + fullStamp(f.at) : ''), f.play ? 'seen in play in ' + f.play : '',
-    commit ? 'commit ' + commit + (full && f.gate != null ? ', gate ' + f.gate : '') : '',
-    builds.length > (row.kind === 'todo' ? 1 : 0) ? (full ? 'every build that carried it: ' + builds.join(', ') : 'builds: ' + builds.join(', ')) : ''].filter(Boolean).join('\n');
+  const f = finished(row) ? row.finish : null, made = madeOf(row);
+  if (!f && !made) return '';
+  const short = c => full ? String(c) : String(c).slice(0, 7), src = made && made.source, builds = (f || made).builds || [];
+  const at = f && f.at ? ', ' + fullStamp(f.at) : '';
+  const head = !f ? WAIT_WORDS[row.status] : row.kind === 'todo' ? 'Done' + at : CLOSE_WORDS[f.kind] ? 'Closed: ' + finishText(row) + at :
+    (row.status === 'fixed' ? 'Fixed' : 'Closed as fixed') + (f.version ? ' in ' + f.version : '') + at;
+  // the closing's (or done item's) commit when it is the one the fix was made at: named once, with its gate
+  const same = !!(f && f.commit && src && src.commit && String(src.commit).slice(0, 7) === String(f.commit).slice(0, 7));
+  const gate = src && src.gate != null ? src.gate : same && f.gate != null ? f.gate : null;
+  const where = made ? sourceText(made) + (src && src.at ? ', ' + whenText(src.at) : '') + (src && src.commit ? ', commit ' + short(src.commit) : '') +
+    (full && gate != null ? ', gate ' + gate : '') : '';
+  const commit = f && f.commit && !same ? 'commit ' + short(f.commit) + (full && f.gate != null ? ', gate ' + f.gate : '') : '';
+  return [head, where, builds.length ? 'shipped in ' + builds.join(', ') : made ? shippedText(row, made) : '',
+    f && f.play ? 'seen in play in ' + f.play : '', commit].filter(Boolean).join('\n');
 }
+// the lines as drawn: under a Fix shipped status whose arrow to the shipped version is drawn, the arrow is its
+// shipped line
 function finishHtml(row, full) {
-  const t = finishText(row);
-  return t ? '<span class="pver" title="' + esc(finishTip(row, full)) + '">' + esc(t) + '</span>' : '';
+  const lines = finishLines(row), tip = esc(finishTip(row, full));
+  if (row.status === 'fix-shipped' && row.shipped && lines.length === 2) lines.pop();
+  return lines.map(t => '<span class="pver" title="' + tip + '">' + esc(t) + '</span>').join('');
+}
+// a newest closure step that says what the lines under the status already say (where it was made or shipped) is left
+// out of the cell (its hover keeps it)
+function stepSaid(row) {
+  const s = row.step, made = madeOf(row);
+  if (!s || !made) return false;
+  return s.stage === 'fixed in source' ? !!(made.source && made.source.version && made.source.version === s.version)
+    : s.stage === 'shipped' && (made.builds || []).includes(s.version);
+}
+// CLOSED: a grey lock before the Closed pill, on the row and at the top of its panel
+const CLOSED_TIP = 'Closed: a new sighting reopens it';
+function closedLock(row) {
+  return row.status === 'closed' ? '<span class="clk" title="' + esc(CLOSED_TIP) + '">' + ICONS.lock + '<span class="sr">' + esc(CLOSED_TIP) + '</span></span>' : '';
 }
 const RANKS = ['Primary', 'Secondary'];
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])); }
 function column(key) { return COLUMNS.find(c => c.key === key) || SORT_ONLY.find(c => c.key === key) || null; }
 function firstDir(key) { const c = column(key); return c && c.dir ? c.dir : 1; }
-// hidemine (on by default): the entries the maintainer marked closed are left out (markedClosed)
+// hidemine (on by default): the entries the maintainer marked closed, and the finished ones with every note of his
+// answered, are left out (leftOut)
 function noFilters() { return {hidden: HIDDEN.slice(), type: [], prio: [], area: '', text: '', fix: false, flag: false, talk: false, note: '', mtag: '', hidemine: true}; }
 // the maintainer's notes filter: '' (any), 'review' (an answer to him waits for his look), 'question' (an answer asks him)
 const NOTE_FILTERS = ['review', 'question'];
@@ -849,7 +932,8 @@ function ranks(doc) {
 function hay(row) {
   if (!row._hay) row._hay = [row.id, row.title, row.detail, row.area, row.area_text, row.family_text, row.owner,
     (row.links || []).join(' '), row.status_text, row.prio_text, row.type, row.persisting ? 'persisting' : '',
-    row.fix ? fixLabel(row.fix) + ' ' + fixWhere(row.fix) : ''].filter(Boolean).join(' ').toLowerCase();
+    row.fix || row.shipped ? fixLabel(row.fix || row.shipped) + ' ' + fixWhere(row.fix || row.shipped) : '', closeRequested(row) ? 'close requested' : '']
+    .filter(Boolean).join(' ').toLowerCase();
   return row._hay;
 }
 // every filter but the statuses shown
@@ -859,7 +943,7 @@ function chosen(row, f) {
   if (f.talk && !commented(row)) return false;
   if (f.note === 'review' && !reviewWaits(row) || f.note === 'question' && !questionWaits(row)) return false;
   if (f.mtag && !hasMtag(row, f.mtag)) return false;
-  if (f.hidemine && !CLOSING_TAGS.includes(f.mtag) && markedClosed(row)) return false;   // his closing tag chosen: shown
+  if (f.hidemine && !CLOSING_TAGS.includes(f.mtag) && leftOut(row)) return false;   // his closing tag chosen: shown
   if (f.type.length && !f.type.includes(row.type)) return false;
   if (f.prio.length && !f.prio.includes(row.prio)) return false;
   if (f.area && (f.area.startsWith('family:') ? row.family !== f.area.slice(7) : row.area !== f.area)) return false;
@@ -867,15 +951,19 @@ function chosen(row, f) {
   return !words.length || words.every(w => hay(row).includes(w));
 }
 function matches(row, f) { return !f.hidden.includes(row.status) && chosen(row, f); }
-// the status chips: [status, its label, how many rows of it the other filters let through, shown], in the server's
-// order; a status no row has is left out unless it is hidden
+// the status chips: [status, its label, how many rows of it the other filters let through, shown, how many rows of it
+// there are in all], in the server's order; a status no row has is left out unless it is hidden. The chip shows the
+// whole count, and beside it the count the other filters leave when that is fewer (DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77:
+// a status with rows never reads 0 because of another filter)
 // LOOKBOOK DEV-TRACKER-STATUS-CHIPS: confirmed by the maintainer 2026-12-23 on v0.0.76-dev3; a change here must pass this page
 function statusChips(rows, st, r) {
-  const n = {};
-  for (const x of rows) if (chosen(x, st.filters)) n[x.status] = (n[x.status] || 0) + 1;
-  const there = new Set(rows.map(x => x.status));
-  return (r.statuses || []).filter(s => there.has(s[0]) || st.filters.hidden.includes(s[0]))
-    .map(s => [s[0], s[1], n[s[0]] || 0, !st.filters.hidden.includes(s[0])]);
+  const n = {}, all = {};
+  for (const x of rows) {
+    all[x.status] = (all[x.status] || 0) + 1;
+    if (chosen(x, st.filters)) n[x.status] = (n[x.status] || 0) + 1;
+  }
+  return (r.statuses || []).filter(s => all[s[0]] || st.filters.hidden.includes(s[0]))
+    .map(s => [s[0], s[1], n[s[0]] || 0, !st.filters.hidden.includes(s[0]), all[s[0]] || 0]);
 }
 // LOOKBOOK DEV-TRACKER-STATUS-CHIPS end
 // a register or work-item time ('YYYY-MM-DD HH:MM' UTC, or a date alone) as {t: milliseconds, timed}, or null
@@ -910,9 +998,9 @@ function fullStamp(at, offset) {
   return local + ' / ' + String(at).slice(0, 16) + ' UTC';
 }
 function stamp(at) { return fullStamp(at); }
-// A FIX INBOUND: a recorded fix in no release yet, from the server's work-item file ("fixes": {entry: [fix, ...] the
+// A FIX OF AN ENTRY: a recorded fix in no release yet, from the server's work-item file ("fixes": {entry: [fix, ...] the
 // furthest first}) and from the register's own closure steps (a row's register_fix); the furthest one, with every
-// worker that has one for the entry; none on an entry that is finished
+// worker that has one for the entry; none on an entry that is finished. Inbound or shipped: attachFixes
 function bestFix(list, status) {
   if (!Array.isArray(list) || !list.length || FIX_DONE.includes(status)) return null;
   const top = list[0], workers = [];
@@ -924,7 +1012,14 @@ function attachFixes(rows, fixes) {
   for (const row of rows) {
     const list = ((fixes || {})[row.id] || []).concat(row.register_fix ? [row.register_fix] : []);
     list.sort((a, b) => stageRank(b.stage) - stageRank(a.stage));
-    row.fix = bestFix(list, row.status); delete row._hay;
+    // a fix is inbound until it ships, from the records alone: once the furthest one is shipped (the register's own
+    // shipped step, or a shipped fix of the work-item file), or the register says Fix shipped, ROW.fix (the fix
+    // inbound) is none and ROW.shipped keeps the shipped fix for the arrow under the status, its hover its shipped
+    // records only
+    const best = bestFix(list, row.status);
+    row.shipped = best && !FIX_INBOUND.includes(best.stage) ? Object.assign({}, best, {all: best.all.filter(f => !FIX_INBOUND.includes(f.stage))}) : null;
+    row.fix = best && !row.shipped && row.status !== 'fix-shipped' ? best : null;
+    delete row._hay;
   }
   return rows;
 }
@@ -1054,10 +1149,14 @@ function cell(row, key, r, pages) {
     case 'status': {
       const persisting = row.persisting ? 'Persisting: reported ' + row.reported + ' times while open (the register marks an open entry reported ' +
         (r.persistingMin || 2) + ' times or more)' : '';
-      return ['<span class="st st-' + esc(row.status) + '">' + esc((r.label || {})[row.status] || row.status) + '</span>' + finishHtml(row, r.full) +
-        (row.persisting ? ' <span class="pers" title="' + esc(persisting) + '">' + ICONS.persisting + 'Persisting</span>' : '') + small(stepText(row.step)) +
-        (row.fix ? ' ' + fixBadge(row.fix) + fixArrowHtml(row.fix, r.full) : '') + (r.full ? talkHtml(row) + flagsHtml(row) + dupHtml(row) : ''),
-        [row.status_text, row.reason, row.step ? 'Newest step: ' + stepText(row.step) : '', persisting, row.fix ? fixTip(row.fix, r.full) : ''].filter(Boolean).join('. ')];
+      // the fix: inbound (its yellow badge and the arrow) or shipped (the arrow alone, under Fix shipped)
+      const label = (r.label || {})[row.status] || row.status, asked = r.full ? closeReqHtml(row, label) : '', fx = row.fix || row.shipped;
+      return [closedLock(row) + '<span class="st st-' + esc(row.status) + '">' + esc(label) + '</span>' + finishHtml(row, r.full) + asked +
+        (row.persisting ? ' <span class="pers" title="' + esc(persisting) + '">' + ICONS.persisting + 'Persisting</span>' : '') +
+        (stepSaid(row) ? '' : small(stepText(row.step))) +
+        (row.fix ? ' ' + fixBadge(row.fix) : '') + (fx ? fixArrowHtml(fx, r.full) : '') + (r.full ? talkHtml(row) + flagsHtml(row) + dupHtml(row) : ''),
+        [row.status_text, row.reason, asked ? closeReqTip(closeRequested(row), label).replace(/\. Opens the notes$/, '') : '',
+          row.step ? 'Newest step: ' + stepText(row.step) : '', persisting, fx ? fixTip(fx, r.full) : ''].filter(Boolean).join('. ')];
     }
     case 'prio': return [prioHtml(row) + (r.full ? propHtml(row) : ''), (row.kind === 'bug' ? 'severity ' + row.prio_text + ' (P0 critical, P1 high, P2 medium, P3 low)' : 'priority ' + row.prio_text) +
       (finished(row) ? '; ' + FINISHED[row.status].toLowerCase() + ', so in grey' : FIX_WAITING.includes(row.status) ? '; the fix waits for its check in play: ' + fixWaitWhere(row) : '')];
@@ -1087,14 +1186,20 @@ function entryRef(row) { return (row.kind === 'todo' ? 'todo' : 'bug') + '/' + r
 // a row: the eye (the entry and its notes) above the clipboard (the ticket line), both in the first cell, then the
 // chosen columns; a finished one greyed out
 function rowHtml(row, keys, r, pages) {
-  return '<tr' + (finished(row) ? ' class="fin"' : '') + '>' + (r.stale ? '<td class="c-sm">' + staleCell(row, r.stale) + '</td>' : '') + '<td class="c-act"><div class="acts"><button type="button" class="ey" data-open="' + esc(entryRef(row)) +
+  const home = r.stale ? staleHome(keys) : null, sm = home ? staleCell(row, r.stale) : '';
+  return '<tr' + (finished(row) ? ' class="fin"' : '') + '><td class="c-act"><div class="acts"><button type="button" class="ey" data-open="' + esc(entryRef(row)) +
     '" title="Open the entry and your notes" aria-label="Open the entry and your notes: ' + esc(row.id) + '">' + ICONS.eye + noteBadge(row) + '</button>' +
     (r.full ? '<button type="button" class="wr" data-open="' + esc(entryRef(row)) + '" data-wrench="1" title="Your actions on this entry: comment, tags, flags, priority, duplicate, the closing" aria-label="Your actions on ' +
       esc(row.id) + '">' + ICONS.wrench + '</button>' : '') +
     '<button type="button" class="cp" data-copy="' + esc(row.id) + '" title="Copy the ticket line (Shift: every row shown)" aria-label="Copy the ticket line of ' +
     esc(row.id) + '">' + ICONS.copy + '</button></div></td>' +
-    keys.map(k => { const [html, tip] = cell(row, k, r, pages); return '<td class="c-' + k + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + html + '</td>'; }).join('') + '</tr>';
+    keys.map(k => { const [html, tip] = cell(row, k, r, pages); return '<td class="c-' + k + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + html +
+      (k === home && sm ? '<div class="tsm">' + sm + '</div>' : '') + '</td>'; }).join('') + '</tr>';
 }
+// where a row carries its stalemate mark (the badge of its card, "hunted", "answered", "affected by N"): no column of its
+// own (the maintainer, 2026-12-25), but under the Type chip; with the Type column not shown, under the status; with
+// neither, in the first column shown
+function staleHome(keys) { return keys.includes('type') ? 'type' : keys.includes('status') ? 'status' : keys[0]; }
 // the quick chip of the fixes inbound, after the status chips: N entries; pressed (F.fix) = only those are shown.
 // None while no fix is inbound and the filter is off.
 function fixChip(f, n) {
@@ -1111,7 +1216,7 @@ function rowsHtml(list, keys, r, pages, sort, limit) {
   let last = null, out = '';
   for (const x of list.slice(0, limit)) {
     const g = group ? group(x) : null;
-    if (group && g !== last) { out += '<tr class="grp"><td colspan="' + (keys.length + (r.stale ? 2 : 1)) + '">' + esc(g) + ' <span class="small">' + counts[g] + '</span></td></tr>'; last = g; }
+    if (group && g !== last) { out += '<tr class="grp"><td colspan="' + (keys.length + 1) + '">' + esc(g) + ' <span class="small">' + counts[g] + '</span></td></tr>'; last = g; }
     out += rowHtml(x, keys, r, pages);
   }
   return out;
@@ -1119,11 +1224,9 @@ function rowsHtml(list, keys, r, pages, sort, limit) {
 function dirWords(key, dir) {
   return key === 'updated' || key === 'last' || key === 'first' ? (dir === 1 ? 'oldest first' : 'newest first') : dir === 1 ? 'ascending' : 'descending';
 }
-// each heading: its name (a click: the primary sort) and the chips 1 and 2 (the primary and the secondary sort); STALE:
-// the gear column of the stalemate review first, at the very left
-function headHtml(keys, sort, stale) {
-  return (stale ? '<th class="c-sm" title="' + esc(STALE_HEAD_TIP) + '"><span aria-hidden="true">' + GEAR + '</span><span class="sr">The stalemate review</span></th>' : '') +
-    '<th class="c-act"><span class="sr">Open or copy</span></th>' + keys.map(k => {
+// each heading: its name (a click: the primary sort) and the chips 1 and 2 (the primary and the secondary sort)
+function headHtml(keys, sort) {
+  return '<th class="c-act"><span class="sr">Open or copy</span></th>' + keys.map(k => {
     const c = column(k), at = sort.findIndex(s => s[0] === k);
     const chips = [0, 1].map(rank => {
       const on = !!(sort[rank] && sort[rank][0] === k), dir = on ? sort[rank][1] : 0;
@@ -1138,8 +1241,15 @@ function headHtml(keys, sort, stale) {
 }
 // LOOKBOOK DEV-TRACKER-STATUS-CHIPS: confirmed by the maintainer 2026-12-23 on v0.0.76-dev3; a change here must pass this page
 function quickHtml(chips) {
-  return chips.map(([s, label, n, shown]) => '<button type="button" class="qs q-' + esc(s) + '" data-status="' + esc(s) + '" aria-pressed="' + shown + '" title="' +
-    esc(label + ': ' + n + (shown ? ' shown; a click hides them' : ' hidden; a click shows them')) + '">' + esc(label) + ' <b>' + n + '</b></button>').join('');
+  // ALL (the whole count) in bold; when the other filters or the search leave fewer, that count beside it: "Open 1781
+  // (0 shown)", a hidden status "Closed 176 (2 match)"
+  return chips.map(([s, label, n, shown, all]) => {
+    const whole = all == null ? n : all, part = n < whole;
+    return '<button type="button" class="qs q-' + esc(s) + '" data-status="' + esc(s) + '" aria-pressed="' + shown + '" title="' +
+      esc(label + ': ' + (part ? whole + ', ' + n + (shown ? ' shown with the other filters' : ' of them match the other filters') : n) +
+        (shown ? (part ? '' : ' shown') + '; a click hides them' : (part ? '' : ' hidden') + '; a click shows them')) + '">' + esc(label) + ' <b>' + whole + '</b>' +
+      (part ? ' <span class="qw">(' + n + (shown ? ' shown' : ' match') + ')</span>' : '') + '</button>';
+  }).join('');
 }
 // "Showing 415 of 3045 · hidden: Closed (12) · type: Regression · priority: P0 · ..."
 function summary(n, total, st, r, areas, chips) {
@@ -1163,8 +1273,45 @@ function summary(n, total, st, r, areas, chips) {
 function noteFilterWords(line, f, tags, closedN) {
   const extra = [f.flag ? 'only flagged' : '', f.talk ? 'only commented' : '', f.note === 'review' ? 'only those that need your review' : '',
     f.note === 'question' ? 'only those with a question for you' : '', f.mtag ? 'your tag: ' + tagLabel(tags, f.mtag) : '',
-    f.hidemine && closedN && !CLOSING_TAGS.includes(f.mtag) ? 'without the ' + closedN + ' you marked closed' : ''].filter(Boolean), at = line.lastIndexOf(' · ');
+    f.hidemine && closedN && !CLOSING_TAGS.includes(f.mtag) ? 'without the ' + closedN + ' finished or marked closed' : ''].filter(Boolean), at = line.lastIndexOf(' · ');
   return extra.length && at > 0 ? line.slice(0, at) + ' · ' + extra.join(' · ') + line.slice(at) : line;
+}
+// THE FILTERS ON (DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77): while a filter or the search narrows the table beyond the
+// default view (Closed hidden, the finished or marked closed left out), a plain line under the chips names every filter
+// that is on, the default ones too, with one button that clears them all ("Show everything"); filters kept in this
+// browser from an earlier visit are said so when the page opens ("Kept from your last visit: ..."), never applied
+// silently. narrowed: a filter beyond the default view is on
+function narrowed(f) {
+  return !!(f.fix || f.flag || f.talk || f.note || f.mtag || f.area || f.text.trim() || f.type.length || f.prio.length ||
+    f.hidden.some(s => !HIDDEN.includes(s)));
+}
+// every filter on, in words: [the ones beyond the default view, the default view's own (a status hidden by default,
+// the finished or marked closed left out)]; LEFT: how many the finished-or-marked-closed rule leaves out
+function filterWords(f, r, areas, tags, left) {
+  const label = s => ((r.statuses || []).find(x => x[0] === s) || [s, s])[1];
+  const more = f.hidden.filter(s => !HIDDEN.includes(s)), usual = f.hidden.filter(s => HIDDEN.includes(s));
+  return [[more.length ? 'hidden: ' + more.map(label).join(', ') : '', f.type.length ? 'type: ' + f.type.map(t => (r.typeLabel || {})[t] || t).join(', ') : '',
+    f.prio.length ? 'priority: ' + f.prio.slice().sort().map(p => PRIO_LABELS[p]).join(', ') : '', f.area ? 'area: ' + ((areas || {})[f.area] || f.area) : '',
+    f.fix ? 'only fixes inbound' : '', f.flag ? 'only flagged' : '', f.talk ? 'only commented' : '',
+    f.note === 'review' ? 'only those that need your review' : '', f.note === 'question' ? 'only those with a question for you' : '',
+    f.mtag ? 'your tag: ' + tagLabel(tags, f.mtag) : '', f.text.trim() ? 'search: ' + f.text.trim() : ''].filter(Boolean),
+    [usual.length ? 'hidden: ' + usual.map(label).join(', ') : '',
+     f.hidemine && left && !CLOSING_TAGS.includes(f.mtag) ? 'the ' + left + ' finished or marked closed left out' : ''].filter(Boolean)];
+}
+// the line ('' while nothing beyond the default view narrows it); KEPT: these are the filters kept from the last visit
+function filtersOnHtml(st, r, areas, tags, left, kept) {
+  if (!narrowed(st.filters)) return '';
+  const [more, usual] = filterWords(st.filters, r, areas, tags, left);
+  return '<span class="fo-words">' + esc((kept ? 'Kept from your last visit: ' : 'Filters on: ') + more.join(' · ') +
+    (usual.length ? '; and as by default: ' + usual.join(' · ') : '')) +
+    '</span> <button type="button" data-act="everything" title="Every status shown, no filter, no search; the sort stays">Show everything</button>';
+}
+// the filters of ST as kept from the last visit (null: nothing beyond the default view), and whether ST still has them
+function keptFrom(st) { return narrowed(st.filters) ? JSON.stringify(st.filters) : null; }
+function stillKept(kept, st) { return kept !== null && kept === JSON.stringify(st.filters); }
+// "Show everything": every status shown, no filter, no search, nothing left out; the columns and the sort stay
+function everything(st) {
+  return {v: 2, columns: st.columns.slice(), sort: copySort(st.sort), filters: Object.assign(noFilters(), {hidden: [], hidemine: false})};
 }
 // under the heading: read only (the server has no maintainer's notes folder, or is older than this page), or the
 // maintainer's notes on; quiet, the count's grey
@@ -1265,10 +1412,18 @@ function entryHtml(doc, maintainer, row, r) {
     left += (doc.next ? '<h4>Next step' + (fields.includes('next') ? sugHtml('next', 'the next step') : '') + '</h4><div class="etext">' + doc.next + '</div>' : '') + extra;
   }
   const right = maintainer ? notesHtml(null) : null;
-  const badges = row ? ' <span class="hb' + (finished(row) ? ' fin' : '') + '"><span class="hs"><span class="st st-' + esc(row.status) + '">' +
-    esc(((r || {}).label || {})[row.status] || row.status) + '</span>' + finishHtml(row, maintainer) + '</span>' +
+  return {title: entryTitle(doc, row, r, maintainer), acts, left, right};
+}
+// the panel's title: the entry's title, and with its ROW its status (with the maintainer's notes on, a close he asked
+// for and the register has not made yet under it) and its priority as the table shows them; drawn again when the
+// notes change (draw), so a Close requested shows at once
+function entryTitle(doc, row, r, maintainer) {
+  const label = row ? ((r || {}).label || {})[row.status] || row.status : '';
+  const pill = '<span class="st st-' + esc(row ? row.status : '') + '">' + esc(label) + '</span>';    // a Closed one with its lock, on one line
+  const badges = row ? ' <span class="hb' + (finished(row) ? ' fin' : '') + '"><span class="hs">' + (row.status === 'closed' ? '<span class="hst">' + closedLock(row) + pill + '</span>' : pill) +
+    finishHtml(row, maintainer) + (maintainer ? closeReqHtml(row, label, true) : '') + '</span>' +
     '<span class="hp">' + prioHtml(row) + '</span></span>' : '';
-  return {title: esc(doc.title || doc.id) + badges, acts, left, right};
+  return esc(doc.title || doc.id) + badges;
 }
 // a page's bytes as text, exactly (a byte-order mark kept), for Copy .md
 function exactText(buffer) { return new TextDecoder('utf-8', {ignoreBOM: true}).decode(buffer); }
@@ -1398,9 +1553,10 @@ function rowTagsHtml(row, tags) { return row.notes ? tagsHtml(row.notes.tags, ro
 function finishedWarning(row) {
   if (!row || !finished(row)) return null;
   const f = row.finish || {}, state = FINISHED[row.status];
-  const version = row.kind === 'todo' ? (f.builds || [])[0] || 'no delivered build yet' : f.version || 'a version not recorded';
+  // where it was made and where it shipped, as the lines under its status say it; a closing that was no fix: its version
+  const where = madeOf(row) ? finishLines(row).join('; ') : 'in ' + (f.version || 'a version not recorded');
   return {state, title: 'This is already ' + state,
-    text: 'It is ' + state.toLowerCase() + ' since ' + (f.at ? fullStamp(f.at) : 'a time not recorded') + ', in ' + version +
+    text: 'It is ' + state.toLowerCase() + ' since ' + (f.at ? fullStamp(f.at) : 'a time not recorded') + ', ' + where +
       '. A comment on it is kept with that said; to have it looked at again, report it seen again.',
     reopen: row.kind === 'bug' ? 'Report it seen again (reopen)' : 'Reopen'};
 }
@@ -1504,7 +1660,8 @@ function addFree(d, text, tags) {
   return d.free.some(x => x.toLowerCase() === t.toLowerCase()) || d.free.length >= 10 ? d : Object.assign({}, d, {free: d.free.concat([t])});
 }
 // the comment box: the text, the tag chips (pressed: chosen), his own tags, OK / Cancel / Clear all; STAGE 'confirm':
-// the one line that asks before it is saved; OPEN false: the box folded to one button (a draft stays kept)
+// the question that asks before it is saved, in its highlighted panel, Save and Back under it (confirmHtml); OPEN
+// false: the box folded to one button (a draft stays kept)
 function noteBoxHtml(d, tags, ui) {
   if (!ui.open) return '<div class="nbox"><button type="button" data-nb="write">Write a comment</button>' +
     (d.text.trim() || d.tags.length || d.free.length ? ' <span class="small">a draft is kept in this browser</span>' : '') +
@@ -1526,10 +1683,17 @@ function noteBoxHtml(d, tags, ui) {
       (ui.ask && ui.ask.kind === 'mention' ? '<div class="nask npick">' + pickHtml('Mention which entry?', ui.ask.q, ui.found) +
         '<button type="button" data-ak="back">Done</button></div>' : '') + '</div>' +
     '<div class="small nhint" id="n-hint" role="status">' + esc(hint) + '</div>' +
-    '<div class="nacts">' + (ui.stage === 'confirm' ? '<span>Save this ' + what + ' on ' + esc(ui.id) + '?</span> <button type="button" data-nb="save" id="n-save">Save</button><button type="button" data-nb="back">Back</button>'
-      : '<button type="button" data-nb="ok" id="n-ok"' + (ready ? '' : ' disabled') + ' title="Save (Ctrl+Enter)">OK</button><button type="button" data-nb="cancel" title="Fold the box, the draft kept (Esc)">Cancel</button>' +
-        '<button type="button" data-nb="clear" title="Empty the box; nothing is saved">Clear all</button>') + '</div>' +
+    (ui.stage === 'confirm' ? confirmHtml('n-cq', 'Save this ' + what + ' on ' + esc(ui.id) + '?',
+      ['<button type="button" data-nb="save" id="n-save" aria-describedby="n-cq">Save</button>', '<button type="button" data-nb="back" id="n-back" title="Back to the comment (Esc)">Back</button>'])
+      : '<div class="nacts"><button type="button" data-nb="ok" id="n-ok"' + (ready ? '' : ' disabled') + ' title="Save (Ctrl+Enter)">OK</button><button type="button" data-nb="cancel" title="Fold the box, the draft kept (Esc)">Cancel</button>' +
+        '<button type="button" data-nb="clear" title="Empty the box; nothing is saved">Clear all</button></div>') +
     (ui.said ? '<div class="small nsaid" role="status">' + esc(ui.said) + '</div>' : '') + '</div>';
+}
+// the last question before a save, in the comment box and in the new issue's form: QUESTION (its markup, escaped
+// already) on its own line in a highlighted panel (its id QID), and under it the BUTTONS side by side, the first one
+// (Save, File it) the one that takes the focus
+function confirmHtml(qid, question, buttons) {
+  return '<div class="ncf" role="group" aria-labelledby="' + qid + '"><p class="ncq" id="' + qid + '">' + question + '</p><div class="ncb">' + buttons.join('') + '</div></div>';
 }
 // the right column of the entry panel with the notes on: the access key asked for, or the threads and the box
 function notesHtml(state, thread, d, ui) {
@@ -1682,21 +1846,53 @@ function questionWaits(row) { return !!(row.notes && row.notes.question); }
 // Still seen tag or a reopening asked for) says closed, and no answer since vetoes it, and no question to him is still
 // open (those he has to see). Such entries are left out while hidemine is on.
 const CLOSING_TAGS = ['closed', 'accept-closing'];
-function markedClosed(row) {
+// his closing note that stands: the newest closed-or-open note says closed and no answer since rejects it ({said, epoch,
+// stamp, id}), else null
+function closeAsked(row) {
   const n = row.notes, c = n && n.closing;
-  if (!c || c.said !== 'closed') return false;
-  if (n.review && n.review.outcome === 'reject' && n.review.epoch >= c.epoch) return false;
-  return !questionWaits(row);
+  if (!c || c.said !== 'closed') return null;
+  if (n.review && n.review.outcome === 'reject' && n.review.epoch >= c.epoch) return null;
+  return c;
 }
-// how many entries markedClosed leaves out: those the status filter would show
-function markedClosedCount(rows, f) { return (rows || []).filter(x => markedClosed(x) && !f.hidden.includes(x.status)).length; }
-// the quick chip of the entries he marked closed, after the commented one: "Marked closed 4 (hidden)"; pressed = they
-// are shown, a click hides them again
+function markedClosed(row) { return !!closeAsked(row) && !questionWaits(row); }
+// FINISHED AND ANSWERED (DEV-TRACKER-FINISHED-WHERE-77): a finished entry (Done, Fixed, Closed) he wrote on, with no
+// note of his still awaiting an answer, no question back to him, and no newest closed-or-open note of his that asks for
+// it open: nothing waits on it on either side. It is left out with the ones he marked closed (hidemine); an entry with
+// a note still owing an answer never is
+function finishedAnswered(row) {
+  const n = row.notes;
+  return finished(row) && commented(row) && !n.awaiting && !questionWaits(row) && !(n.closing && n.closing.said === 'open');
+}
+// what hidemine leaves out: the entries he marked closed and the finished ones with every note answered
+function leftOut(row) { return markedClosed(row) || finishedAnswered(row); }
+// CLOSE REQUESTED: his closing note stands and the register has not finished the entry yet (fixed, done, closed, moved:
+// then its status is the register's alone); a question back to him keeps the request (the row only stays in sight)
+function closeRequested(row) { return FIX_DONE.includes(row.status) ? null : closeAsked(row); }
+// the local half of a full stamp ('2026-12-24 16:15 +0200 / 2026-12-24 14:15 UTC' -> '2026-12-24 16:15 +0200')
+function localStamp(stamp) { return String(stamp || '').split(' / ')[0]; }
+function closeReqTip(c, status) {
+  return 'Close requested by the maintainer in ' + (c.id || 'a note') + (c.stamp ? ', ' + c.stamp : '') + '. The register has not closed it yet: it is ' +
+    status + '. Opens the notes';
+}
+// under a row's status (a click opens the entry at its notes) or at the top of its panel (HEAD true: the full stamp, no
+// button): "Close requested" with the note and since when; STATUS the register's status in words; '' when none is asked
+function closeReqHtml(row, status, head) {
+  const c = closeRequested(row);
+  if (!c) return '';
+  const label = ICONS.tick + 'Close requested', tip = closeReqTip(c, status || row.status);
+  const at = '<span class="creqat">' + esc((c.id || '') + (c.stamp ? (c.id ? ', ' : '') + 'since ' + (head ? c.stamp : localStamp(c.stamp)) : '')) + '</span>';
+  return (head ? '<span class="creq" title="' + esc(tip.replace(/\. Opens the notes$/, '')) + '">' + label + '</span>'
+    : '<button type="button" class="creq" data-open="' + esc(entryRef(row)) + '" data-notes="1" title="' + esc(tip) + '" aria-label="' + esc(row.id + ': ' + tip) + '">' + label + '</button>') + at;
+}
+// how many entries hidemine leaves out (leftOut): those the status filter would show
+function leftOutCount(rows, f) { return (rows || []).filter(x => leftOut(x) && !f.hidden.includes(x.status)).length; }
+// the quick chip of the entries he marked closed and the finished ones with every note answered, after the commented
+// one: "Finished or marked closed 4 (hidden)"; pressed = they are shown, a click hides them again
 function closedChip(f, n) {
   if (!n) return '';
   return '<span class="qsep" aria-hidden="true"></span><button type="button" class="qs q-mine" data-quick="hidemine" aria-pressed="' + !f.hidemine +
-    '" title="' + esc('Marked closed by you: ' + n + (f.hidemine ? ', left out; a click shows them' : ', shown; a click leaves them out again')) + '">' +
-    ICONS.tick + 'Marked closed <b>' + n + '</b>' + (f.hidemine ? ' <span class="qw">(hidden)</span>' : '') + '</button>';
+    '" title="' + esc('Finished with every note answered, or marked closed by you: ' + n + (f.hidemine ? ', left out; a click shows them' : ', shown; a click leaves them out again')) + '">' +
+    ICONS.tick + 'Finished or marked closed <b>' + n + '</b>' + (f.hidemine ? ' <span class="qw">(hidden)</span>' : '') + '</button>';
 }
 // a maintainer's tag on a row: one of the listed tags (its id) or one of his own (as typed)
 function hasMtag(row, tag) { const n = row.notes; return !!(n && tag && ((n.tags || []).includes(tag) || (n.free_tags || []).includes(tag))); }
@@ -1715,8 +1911,8 @@ function notesFilterHtml(f, rows, tags) {
     '<option value="question"' + (f.note === 'question' ? ' selected' : '') + '>A question for you (' + asked + ')</option></select>' +
     '<label for="f-mtag">Has your tag</label><select id="f-mtag" data-filter="mtag"><option value="">Any or none</option>' +
     used.map(([t, label, n]) => '<option value="' + esc(t) + '"' + (f.mtag === t ? ' selected' : '') + '>' + esc(label) + ' (' + n + ')</option>').join('') + '</select>' +
-    '<label class="hidemine"><input type="checkbox" data-filter="hidemine"' + (f.hidemine ? ' checked' : '') + '> Leave out the entries you marked closed <span class="small">' +
-    markedClosedCount(rows, f) + '</span></label>';
+    '<label class="hidemine"><input type="checkbox" data-filter="hidemine"' + (f.hidemine ? ' checked' : '') + '> Leave out the finished entries and those you marked closed <span class="small">' +
+    leftOutCount(rows, f) + '</span></label>';
 }
 // ATTACHMENTS: a picture, a clip or a text file, checked here as the server checks it (its kind by its first bytes,
 // never by its name, but a text file's), then sent at once; the server keeps it until the note that takes it is saved
@@ -1854,9 +2050,10 @@ function issueBoxHtml(d, files, ui, areas, tags) {
       '<input id="i-free" maxlength="40" placeholder="A tag, Enter adds it" aria-label="A tag" autocomplete="off"></div>' +
     attachHtml('issue', files, ui.attach) +
     '<div class="small nhint" id="i-hint" role="status">' + esc(issueHint(d, files)) + '</div>' +
-    '<div class="nacts">' + (ui.stage === 'confirm' ? '<span>File this ' + esc(kind[3]) + ': ' + esc(String(d.title).trim()) + '?</span> <button type="button" data-ib="save" id="i-save">File it</button><button type="button" data-ib="back">Back</button>'
-      : '<button type="button" data-ib="ok" id="i-ok"' + (ready ? '' : ' disabled') + ' title="File it (Ctrl+Enter)">File it</button><button type="button" data-ib="close" title="Close; the draft is kept (Esc)">Cancel</button>' +
-        '<button type="button" data-ib="clear" title="Empty the form; nothing is filed">Clear all</button>') + '</div>' +
+    (ui.stage === 'confirm' ? confirmHtml('i-cq', 'File this ' + esc(kind[3]) + ': ' + esc(String(d.title).trim()) + '?',
+      ['<button type="button" data-ib="save" id="i-save" aria-describedby="i-cq">File it</button>', '<button type="button" data-ib="back" id="i-back" title="Back to the form (Esc)">Back</button>'])
+      : '<div class="nacts"><button type="button" data-ib="ok" id="i-ok"' + (ready ? '' : ' disabled') + ' title="File it (Ctrl+Enter)">File it</button><button type="button" data-ib="close" title="Close; the draft is kept (Esc)">Cancel</button>' +
+        '<button type="button" data-ib="clear" title="Empty the form; nothing is filed">Clear all</button></div>') +
     (ui.said ? '<div class="small nsaid" role="status">' + esc(ui.said) + '</div>' : '');
 }
 // what was filed from here, newest first: each folded to one line (its id, what it is, its title, when, awaiting or the
@@ -1883,11 +2080,10 @@ function filedHtml(doc, files, tags) {
     }).join('') : '<p class="small">Nothing filed from here yet.</p>');
 }
 // ---- THE STALEMATE REVIEW (the server's --stalemate-file; docs/DEV_TRACKER.md "The stalemate review"): what the
-// stalemate hunter suggests for each stale entry, as the gear column of the table (a verdict badge with its leading
-// score) and as cards, one per assessment and one per nebula (a cluster of entries), each answered by the maintainer as
+// stalemate hunter suggests for each stale entry, as a gear mark under the row's Type chip (a verdict badge with its
+// leading score) and as cards, one per assessment and one per nebula (a cluster of entries), each answered by the maintainer as
 // a note through the same route as every other note; the run of the hunter asked for the same way ----
 const GEAR = '\u2699\ufe0e';
-const STALE_HEAD_TIP = 'The stalemate review: on a stale entry, the verdict of the stalemate hunter and its leading score (the pointer on a badge shows all four; a click opens its card)';
 // the verdicts (the server names them: stalemate.json "verdicts"): its id, the badge's words, the card's words, what it
 // says, the score that leads it (null: the highest of the four)
 const STALE_VERDICTS = [['outdated', 'outdated', 'Outdated', 'the system it describes was replaced or rewritten', 'outdated'],
@@ -1964,7 +2160,7 @@ function affectedChip(list, notes) {
   return (list || []).length ? '<span class="saff" title="' + esc('Affected by ' + list.join(', ') + (notes || []).map(n => '. ' + n.entry + ': ' + n.note).join('')) + '">affected by ' +
     list.length + ((notes || []).length ? ' \u00b7 age?' : '') + '</span>' : '';
 }
-// the gear column's cell of ROW, on a row the file names: on a stale row the badge of its card, on a row that is no
+// the stalemate mark of ROW (under its Type chip, staleHome), on a row the file names: on a stale row the badge of its card, on a row that is no
 // longer stale the quiet "hunted" mark of its card (with the entry's status now on the pointer), a quiet "answered" when
 // the maintainer answered it already; and on a stale row what it is affected by; else empty
 function staleCell(row, doc) {
@@ -1994,21 +2190,24 @@ function staleUnassessed(doc, rows) {
 }
 // what changes when the stalemate file is made again: when it was made and how many cards it has
 function staleKey(doc) { return doc && doc.ok ? (doc.generated && doc.generated.at || '') + ':' + doc.count : ''; }
-// the cards: every assessment of DOC with its row of the table (null: the table does not have it) and his answer,
-// filtered by F (verdict, action, area, nebula ('-': in none), answered: 'unanswered', 'answered' or 'all') and sorted
-// by F.sort: a score, largest first ('lead': the verdict's own), ties by id; or by the id
+// the cards: every assessment of DOC with its row of the table (null: the table does not have it), his answer on the
+// card, and the decision the file records on its stalemate-hunted mark when he has not answered the card (DECISION:
+// several proposals agreed at once); a card is decided by either. Filtered by F (verdict, action, area, nebula ('-':
+// in none), answered: 'unanswered' (not decided), 'answered' (decided) or 'all') and sorted by F.sort: a score,
+// largest first ('lead': the verdict's own), ties by id; or by the id
 function staleCards(doc, rows, st, f) {
   if (!doc || !doc.entries) return [];
   const byId = new Map((rows || []).map(x => [x.id, x])), out = [];
   for (const a of Object.values(doc.entries)) {
     const row = byId.get(a.id) || null, answer = answerOf(st, a);
+    const decision = answer ? null : (a.hunted && a.hunted.decision && a.hunted.decision.status ? a.hunted.decision : null);
     if (f.verdict && a.verdict !== f.verdict) continue;
     if (f.action && a.action.kind !== f.action) continue;
     if (f.area && (!row || row.area !== f.area)) continue;
     if (f.nebula && (f.nebula === '-' ? a.nebula : a.nebula !== f.nebula)) continue;
-    if (f.answered === 'unanswered' && answer) continue;
-    if (f.answered === 'answered' && !answer) continue;
-    out.push({a, row, answer});
+    if (f.answered === 'unanswered' && (answer || decision)) continue;
+    if (f.answered === 'answered' && !(answer || decision)) continue;
+    out.push({a, row, answer, decision});
   }
   const key = f.sort || 'lead', val = c => key === 'lead' ? c.a.lead[1] : c.a.scores[key] || 0;
   out.sort((x, y) => key === 'id' ? x.a.id.localeCompare(y.a.id) : (val(y) - val(x)) || x.a.id.localeCompare(y.a.id));
@@ -2430,20 +2629,27 @@ function staleFiltersHtml(f, doc, rows, st) {
   const sel = (key, label, opts) => '<label>' + esc(label) + ' <select data-sf="' + key + '">' + opts.map(([v, w]) => '<option value="' + esc(v) + '"' + (f[key] === v ? ' selected' : '') + '>' + esc(w) + '</option>').join('') + '</select></label>';
   const areas = Array.from(new Set(all.filter(c => c.row && c.row.area).map(c => c.row.area))).sort().map(x => [x, (all.find(c => c.row && c.row.area === x).row.area_text || x) + ' (' + count(c => c.row && c.row.area, x) + ')']);
   const nebs = Object.keys(doc.nebulae || {}).sort().map(x => [x, x + ': ' + doc.nebulae[x].title + ' (' + count(c => c.a.nebula, x) + ')']);
-  const answered = all.filter(c => c.answer).length;
+  const answered = all.filter(c => c.answer || c.decision).length;
   return '<div class="sfilt">' + sel('verdict', 'Verdict', [['', 'every verdict']].concat(((doc && doc.verdicts) || STALE_VERDICTS).map(v => [v[0], v[2] + ' (' + count(c => c.a.verdict, v[0]) + ')']))) +
     sel('action', 'Suggestion', [['', 'every suggestion']].concat(STALE_ACTIONS.map(x => [x[0], x[1] + ' (' + count(c => c.a.action.kind, x[0]) + ')']))) +
     sel('area', 'Area', [['', 'every area']].concat(areas)) + sel('nebula', 'Nebula', [['', 'any'], ['-', 'in no nebula']].concat(nebs)) +
-    sel('answered', 'Answered', [['unanswered', 'not yet (' + (all.length - answered) + ')'], ['answered', 'answered (' + answered + ')'], ['all', 'both (' + all.length + ')']]) +
+    sel('answered', 'Answered', [['unanswered', 'not yet (' + (all.length - answered) + ')'], ['answered', 'answered or decided (' + answered + ')'], ['all', 'both (' + all.length + ')']]) +
     sel('sort', 'Sort by', STALE_SORTS) + sel('group', 'Group by', STALE_GROUPS) + '</div>';
 }
-// the review's line beside its heading: how many assessments, how many he answered, when they were written, what was
-// left out
+// the review's line beside its heading: how many assessments, how many are decided, apart: those the file records a
+// decision on together (by its kind, with the day or days) and those he answered one by one on the page; how many
+// entries he had answered before the review (the file's own count); when they were written, what was left out
 function staleSummary(doc, rows, st) {
   if (!doc || !doc.ok) return '';
-  const all = staleCards(doc, rows, st, {answered: 'all'}), answered = all.filter(c => c.answer).length, n = staleUnassessed(doc, rows).length;
+  const all = staleCards(doc, rows, st, {answered: 'all'}), one = all.filter(c => c.answer).length, n = staleUnassessed(doc, rows).length;
+  const together = ['agreed', 'disagreed', 'changed'].map(s => {
+    const l = all.filter(c => c.decision && c.decision.status === s), days = Array.from(new Set(l.map(c => String(c.decision.at || '').slice(0, 10)).filter(x => x))).sort();
+    return l.length ? l.length + ' ' + s + ' together' + (days.length === 1 ? ' on ' + days[0] : days.length ? ' from ' + days[0] + ' to ' + days[days.length - 1] : '') : '';
+  }).filter(x => x);
+  const decided = one + all.filter(c => c.decision).length, c0 = doc.counts || {}, earlier = Number.isInteger(c0.answered) ? c0.answered : null;
   const g = doc.generated || {};
-  return all.length + (all.length === 1 ? ' assessment' : ' assessments') + ', ' + answered + ' answered' + (g.at ? '; made ' + g.at : '') +
+  return all.length + (all.length === 1 ? ' assessment' : ' assessments') + ', ' + decided + ' decided (' + together.concat([one + ' one by one']).join(', ') + ')' +
+    (earlier !== null ? '; ' + earlier + ' answered earlier' : '') + (g.at ? '; made ' + g.at : '') +
     (g.version ? ' on ' + g.version : '') + (g.commit ? ' at ' + g.commit.slice(0, 10) : '') + (n ? '; ' + n + ' stale ' + (n === 1 ? 'entry' : 'entries') + ' not assessed yet' : '') +
     (doc.left_out ? '; ' + doc.left_out + ' left out: ' + (doc.errors || []).slice(0, 2).join('; ') : '');
 }
@@ -2534,6 +2740,8 @@ const THEME = new URLSearchParams(location.search).get('theme');
 if (THEME === 'light' || THEME === 'dark') document.documentElement.dataset.theme = THEME;
 function store() { try { return window.localStorage; } catch (_) { return null; } }
 const S = {st: load(store()), bugs: null, todo: null, rows: [], r: ranks(null), pages: new Set(), areas: {}, fixes: 0, limit: PAGE_ROWS, key: null, typing: null};
+// the filters kept from the last visit, as they were loaded (said so on the line of the filters on until they change)
+S.kept = keptFrom(S.st);
 function keep() { save(store(), S.st); }
 function hasTodo() { return S.rows.some(x => x.kind === 'todo'); }
 function change(st) { if (st === S.st) return; S.st = st; S.limit = PAGE_ROWS; keep(); draw(); }
@@ -2576,8 +2784,10 @@ function drawPanel() {
         (s[1] === -1 ? ' selected' : '') + '>Descending (Z to A, largest or newest first)</option></select>' : '') + '</div>';
   }).join('');
   const f = S.st.filters, types = new Set(S.rows.map(x => x.type));
-  $('f-status').innerHTML = statusChips(S.rows, S.st, S.r).map(([s, label, n, shown]) => '<label><input type="checkbox" data-filter="status" value="' +
-    esc(s) + '"' + (shown ? ' checked' : '') + '> ' + esc(label) + ' <span class="small">' + n + '</span></label>').join('');
+  // the whole count, as the chips show it, and what the other filters leave beside it when that is fewer
+  $('f-status').innerHTML = statusChips(S.rows, S.st, S.r).map(([s, label, n, shown, all]) => '<label><input type="checkbox" data-filter="status" value="' +
+    esc(s) + '"' + (shown ? ' checked' : '') + '> ' + esc(label) + ' <span class="small">' + all + (n < all ? ' (' + n + (shown ? ' shown' : ' match') + ')' : '') +
+    '</span></label>').join('');
   $('f-type').innerHTML = (S.bugs && S.bugs.types ? S.bugs.types : TYPES).filter(t => types.has(t[0]) || f.type.includes(t[0])).map(t => '<label title="' + esc(t[2] || '') +
     '"><input type="checkbox" data-filter="type" value="' + esc(t[0]) + '"' + (f.type.includes(t[0]) ? ' checked' : '') + '> ' + esc(t[1]) + '</label>').join('');
   $('f-prio').innerHTML = PRIO_LABELS.map((p, n) => '<label><input type="checkbox" data-filter="prio" value="' + n + '"' + (f.prio.includes(n) ? ' checked' : '') + '> ' + esc(p) + '</label>').join('');
@@ -2615,13 +2825,13 @@ function draw() {
   $('status').textContent = statusLine();
   $('mode').innerHTML = modeHtml(S.bugs); $('mode').hidden = false;
   const chips = statusChips(S.rows, S.st, S.r);
-  const closedN = markedClosedCount(S.rows, S.st.filters);
+  const closedN = leftOutCount(S.rows, S.st.filters);
   $('quick').innerHTML = quickHtml(chips) + fixChip(S.st.filters, S.fixes) + flagChip(S.st.filters, flagged) + talkChip(S.st.filters, talked.length, waiting) +
     closedChip(S.st.filters, closedN);
   if (focused.status) refocus($('quick'), '[data-status="' + focused.status + '"]');
   if (focused.quick) refocus($('quick'), '[data-quick="' + focused.quick + '"]');
   const keys = shownColumns(S.st, hasTodo()), shown = visible(S.rows, S.st, S.r);
-  $('head').innerHTML = headHtml(keys, S.st.sort, !!S.r.stale);
+  $('head').innerHTML = headHtml(keys, S.st.sort);
   $('table').style.setProperty('--idn', idWidth(shown.slice(0, S.limit).map(x => x.id)));
   if (focused.chip) refocus($('head'), '[data-chip="' + focused.chip + '"][data-rank="' + focused.rank + '"]');
   $('rows').innerHTML = shown.length ? rowsHtml(shown, keys, S.r, S.pages, S.st.sort, S.limit)
@@ -2629,10 +2839,19 @@ function draw() {
   if (focused.copy) refocus($('rows'), '[data-copy="' + focused.copy + '"]');
   if (focused.open) refocus($('rows'), '[data-open="' + focused.open + '"]');
   $('active').textContent = noteFilterWords(summary(shown.length, S.rows.length, S.st, S.r, S.areas, chips), S.st.filters, S.r.tags, closedN);
+  const on = filtersOnHtml(S.st, S.r, S.areas, S.r.tags, closedN, stillKept(S.kept, S.st));
+  if (!stillKept(S.kept, S.st)) S.kept = null;                                // changed since: no longer "kept"
+  $('filters-on').innerHTML = on; $('filters-on').hidden = !on;
+  if (focused.act === 'everything' && !on) refocus($('quick'), 'button');
   const more = shown.length - S.limit;
   $('more').hidden = more <= 0;
   $('more-one').textContent = 'Show ' + Math.min(PAGE_ROWS, Math.max(more, 0)) + ' more'; $('more-all').textContent = 'Show all ' + shown.length;
   if (!$('panel').hidden) drawPanel();
+  // the open entry's title with its status as the rows have it now (a note saved, an answer in, the register moved)
+  if (entryShown() && E.doc) {
+    const head = entryTitle(E.doc, rowOf(E.ref), S.r, !!(S.bugs && S.bugs.maintainer));
+    if (E.head !== head) { E.head = head; $('entry-h').innerHTML = head; }
+  }
 }
 function openPanel(open) {
   $('panel').hidden = !open; $('eye').setAttribute('aria-expanded', String(open));
@@ -2655,7 +2874,7 @@ $('file-new').innerHTML = ICONS.file;
 $('stale-open').innerHTML = '<span class="gear" aria-hidden="true">' + GEAR + '</span><span>Stalemate review</span>';
 // THE ENTRY PANEL: opened by a row's eye or by the address (#entry=KIND/ID), closed by its x, Esc, a click beside it
 // or Back; the focus goes back to the eye it was opened from
-const E = {ref: null, doc: null, from: null, asked: 0};
+const E = {ref: null, doc: null, from: null, asked: 0, head: null};
 function entryShown() { return !$('entry').hidden; }
 // THE MAINTAINER'S NOTES on the page: the server's state (whether this browser may write, the token, the tags, every
 // entry's summary), the open entry's threads, the drafts (kept in this browser only), what was said last
@@ -3005,7 +3224,8 @@ $('entry-cols').addEventListener('input', e => {
   if (ok) ok.disabled = !boxReady(d, tags);
   if (hint) hint.textContent = boxHint(d, tags);
 });
-// in the box: Esc = Cancel (the panel stays), Ctrl+Enter = OK; Enter alone never saves (in "your own tag": adds it)
+// in the box: Esc = Cancel (the panel stays; in the question before the save, on Save or Back too: Back), Ctrl+Enter =
+// OK; Enter alone in the text never saves (in "your own tag": adds it)
 $('entry-cols').addEventListener('keydown', e => {
   const id = e.target && e.target.id;
   if (id === 'n-fwhy' || id === 'n-fgo') {                 // the flag's line: Enter sets it, Esc takes the question back
@@ -3028,7 +3248,7 @@ $('entry-cols').addEventListener('keydown', e => {
     if (e.key === 'Enter' && (id === 'n-awhy' || id === 'n-ato' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); sendAsk(); }
     return;
   }
-  if (!['n-text', 'n-free', 'n-key', 'n-save'].includes(id)) return;
+  if (!['n-text', 'n-free', 'n-key', 'n-save', 'n-back'].includes(id)) return;
   if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (id !== 'n-key') boxAct(N.stage === 'confirm' ? 'back' : 'cancel'); return; }
   if (e.key !== 'Enter') return;
   if (id === 'n-key') { e.preventDefault(); useKey(); return; }
@@ -3185,7 +3405,7 @@ async function openEntry(e) {
   if (!doc.ok) { $('entry-cols').innerHTML = '<div class="eleft"><p>' + esc(doc.error === 'no such entry' ? 'No such entry: ' + e.id + '.' : 'The entry cannot be shown: ' + doc.error + '.') + '</p></div>'; return; }
   E.doc = doc;
   const h = entryHtml(doc, !!(S.bugs && S.bugs.maintainer), S.rows.find(x => entryRef(x) === ref), S.r);
-  $('entry-h').innerHTML = h.title; $('entry-acts').innerHTML = h.acts;
+  E.head = h.title; $('entry-h').innerHTML = h.title; $('entry-acts').innerHTML = h.acts;
   $('entry-cols').className = 'ecols' + (h.right == null ? ' one' : '');
   $('entry-cols').innerHTML = '<div class="eleft" id="entry-left">' + h.left + '</div>' + (h.right == null ? '' : '<aside class="eright" id="entry-right" aria-label="Maintainer notes">' + h.right + '</aside>');
   $('entry-cols').scrollTop = 0;
@@ -3433,7 +3653,7 @@ $('entry').addEventListener('keydown', e => {
   else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
 });
 $('rows').addEventListener('click', async e => {
-  const sm = e.target.closest('[data-stale]');                // a badge of the gear column: its card in the review
+  const sm = e.target.closest('[data-stale]');                // a stalemate badge under a Type chip: its card in the review
   if (sm) return openStale(sm.dataset.stale);
   const o = e.target.closest('[data-open]');
   if (o) {
@@ -3459,6 +3679,7 @@ $('quick').addEventListener('click', e => {
   if (e.target.closest('[data-quick="flag"]')) change(setFilter(S.st, 'flag', !S.st.filters.flag));
   if (e.target.closest('[data-quick="talk"]')) change(setFilter(S.st, 'talk', !S.st.filters.talk));
 });
+$('filters-on').addEventListener('click', e => { if (e.target.closest('[data-act="everything"]')) change(everything(S.st)); });
 $('head').addEventListener('click', e => {
   const chip = e.target.closest('[data-chip]');
   if (chip) return change(rankSort(S.st, chip.dataset.chip, Number(chip.dataset.rank)));
@@ -3512,7 +3733,7 @@ async function refresh() {
   if (key !== S.key) { S.key = key; take(bugs, todo); }
   const was = staleKey(R.doc);
   if (bugs.stalemate) { try { [R.doc] = await ask('/tracker/stalemate.json'); } catch (_) { R.doc = {ok: false, error: 'the Toolkit server does not answer'}; } }
-  else R.doc = null;                                    // the stalemate review: its column, button and cards only with it
+  else R.doc = null;                                    // the stalemate review: its marks, button and cards only with it
   S.r.stale = R.doc && R.doc.ok ? R.doc : null;
   const answers = staleSt() ? JSON.stringify(staleSt()) : '';
   await notesState();                                   // the maintainer's notes: their badges and tags on the rows

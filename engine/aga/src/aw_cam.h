@@ -20,7 +20,7 @@ typedef struct {
     char map[AW_CAM_MAP];     /* global 0: the map, coordinates in its local units */
     float point[3];
     int has_z;                /* global: 0 = X Y (on the ground there), 1 = X Y Z (first floor at or below Z) */
-    float yaw,pitch;          /* yaw 0..<360, pitch -80..80 (as aw_aim / aw_view) */
+    float yaw,pitch;          /* yaw 0..<360, pitch -89..89, the look range (aw_look.h; as aw_aim / aw_view) */
     int time;                 /* HHMM 0000..2359, -1 = left as it is */
     int headlamp;             /* 0 off, 1 on, -1 left as it is */
     int fog;                  /* fog/draw distance 100..4096, -1 left as it is */

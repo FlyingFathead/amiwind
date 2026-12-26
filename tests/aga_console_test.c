@@ -609,6 +609,7 @@ static void every_entry_translates(void){
        (!strcmp(bar1+1,"give money") || !strcmp(bar1+1,"give coin") || !strcmp(bar1+1,"give rich"))?" give money":
        (!strcmp(bar1+1,"noburden") || !strcmp(bar1+1,"unburdened") || !strcmp(bar1+1,"noweight"))?" noburden":
        !strcmp(bar1+1,"vanish")?" vanish":   /* DBG-VANISH-72: the god command's vanish word */
+       !strcmp(bar1+1,"vanish photo")?" vanish photo":   /* DBG-VANISH-PHOTO-MODE-72: with photo mode */
        !strcmp(bar1+1,"quietconsole")?" silent":   /* DEBUG-TEXT-STREAM-SWITCH-73: dbg consolestream silent */
        (!strcmp(bar1+1,"setlvl") || !strcmp(bar1+1,"setlevel"))?" setlevel":
        (!strcmp(bar1+1,"maxstats") || !strcmp(bar1+1,"maxstat"))?" max":
@@ -1301,6 +1302,13 @@ int main(int count,char **values){
    v[2]="off";assert(AW_DebugTranslate(3,v,output,sizeof(output))==1 && !strcmp(output,"aw_godmode vanish off\n"));
    {char *g[]={"dbg","god","on"};   /* dbg god stays as it was */
     assert(AW_DebugTranslate(3,g,output,sizeof(output))==1 && !strcmp(output,"aw_godmode on\n"));}
+   /* DBG-VANISH-PHOTO-MODE-72: dbg vanish photo [on/off], the longer row, the same one switch word at most; before
+    * its row dbg vanish photo on was refused (two words after vanish) */
+   {char *vp[]={"dbg","vanish","photo","on","more"};
+    assert(AW_DebugTranslate(3,vp,output,sizeof(output))==1 && !strcmp(output,"aw_godmode vanish photo\n"));
+    assert(AW_DebugTranslate(4,vp,output,sizeof(output))==1 && !strcmp(output,"aw_godmode vanish photo on\n"));
+    assert(!AW_DebugTranslate(5,vp,output,sizeof(output)));
+    vp[3]="off";assert(AW_DebugTranslate(4,vp,output,sizeof(output))==1 && !strcmp(output,"aw_godmode vanish photo off\n"));}
   }
   { /* DEBUG-TEXT-STREAM-SWITCH-73: dbg consolestream on/off/silent/status/bench, its aliases dbg verbose, dbg consoleout
      * and dbg consolelog the same command; dbg quietconsole is dbg consolestream silent and takes no word */

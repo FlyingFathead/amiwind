@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 15 November 2026 04:12 UTC, in v0.0.66-dev3, a report |
-| Status reason | Not seen or checked since v0.0.66-dev3 (10 releases); the last look: a sighting, 15 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev3 (10 releases); the last look: a sighting, 15 November 2026. Its last fix step: shipped, v0.0.67 (74c7acebc9), 20 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | tools/room_actor_bake.py (the room-actor unit cache key) and tools/reuse_all.py unit_cache_openers |
@@ -29,6 +29,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.67 (bcf23be760) | 2026-11-18 | commit bcf23be760 of 2026-11-18, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.67 | the commit that carries the fix of this entry (named by the stale review as its evidence) |
+| shipped | the v0.0.67 release | v0.0.67 (74c7acebc9) | 2026-11-20 | the pushed v0.0.67 release is the tree of 74c7acebc9, which holds the fix commit bcf23be760 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -41,7 +48,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-10: reported in v0.0.64-dev4
 - 2026-11-15 06:12 +0200: seen again in v0.0.66-dev3: Seen again in the v0.0.66-dev3 build (2026_11_15_v0.0.66-dev3_full-v0.0.66-dev3-try2_ed4676d, source ed4676dc): the image step's CHIM room actor bake fitted all 2,594 room residents again, about 10 min, where the v0.0.66-dev2 run of ...
+- 2026-11-18: fixed in source: a commit, v0.0.67 (bcf23be760); commit bcf23be760 of 2026-11-18, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.67: the commit that carries the fix of this entry (named by the stale review as its evidence)
 - 2026-11-18 15:05 +0200: v0.0.67-dev2: Seen again on 18 November 2026 in a build with the expansions selected: the check before the build listed, for the image step, "room-actor: 2342 of 2342 units from the cache"; the image step then reported 2,594 placements, 61 from the unit ...
+- 2026-11-20: shipped: the v0.0.67 release, v0.0.67 (74c7acebc9); the pushed v0.0.67 release is the tree of 74c7acebc9, which holds the fix commit bcf23be760 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

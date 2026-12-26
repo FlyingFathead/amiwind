@@ -8,7 +8,7 @@
 #% level: A
 #% shortcuts: character-preset, waypoint
 #% start: map seyda
-#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -10352 -18864 620
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -12176 -18864 414
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -13904 -18960 306

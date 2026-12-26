@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026 01:53 UTC, in v0.0.51-dev2, a report |
-| Status reason | Not seen or checked since v0.0.51-dev2 (25 releases); the last look: a sighting, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.51-dev2 (25 releases); the last look: a sighting, 25 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Music mixer during heavy loads (ship hull to deck, entering Census office) |
@@ -34,6 +34,13 @@
 <!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
 
 ## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (9ba12f9edf) | 2026-10-25 | commit 9ba12f9edf of 2026-10-25, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits a0e27aec42, f35218255c, 5ffd556d44, 646190fae2, 9ba12f9edf (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -58,8 +65,10 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-07: v0.0.30-rc1: CENSUS-ENTITIES-30: maintainer-accepted in v0.0.30-rc1: The maintainer WinUAE playtest of v0.0.30-rc1: the Census and Excise Office interiors work.
 - 2026-10-07: AUDIO-NEWGAME-30: rc1 playtest audio reports: v0.0.30-rc1 WinUAE playtest by the maintainer: music crackles when confirming New Game (new, report (AUDIO-NEWGAME-30)); crackles as the game fades in after the intro (AUDIO-03); a split-second ...
 - 2026-10-09: AUDIO-HOST-LOAD-33: crackle on a saturated host: AUDIO-HOST-LOAD-33: the maintainer heard music and sound crackle and snap throughout CHIM Preview 1 played on a PC whose CPU was at 100 % with build jobs; the same build was clean on a ...
+- 2026-10-25: fixed in source: a commit, v0.0.57 (9ba12f9edf); commit 9ba12f9edf of 2026-10-25, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
 - 2026-10-25 01:16 +0300: seen again in v0.0.51-dev1: v0.0.51-dev1 image, FS-UAE 32 MB, same five loads: longest gaps 44-121 ms after the first load (319 ms), 0 late in every load; the first load printed 'music ran dry 1 times'.
 - 2026-10-25 03:53 +0200: seen again in v0.0.51-dev2: dev2, FS-UAE 32 MB: first load of a session 310 ms, music ran dry 3 times (311 ms, 2 on the chamber run; dev1 319 ms, 1); later loads 39-129 ms, 0 late
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits a0e27aec42, f35218255c, 5ffd556d44, 646190fae2, 9ba12f9edf (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

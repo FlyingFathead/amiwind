@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 19 December 2026, in v0.0.75-dev5 |
 | Last checked | 19 December 2026, in v0.0.75-dev5, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-dev4 line, branch v0.0.76-placerows (a014c2f96), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec), 26 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 19 December 2026 at 13:27 UTC, in v0.0.75-dev5 |
 | Closed | Not closed |
 | Where | the test macros' table of places, its outdoor rows on the town maps, most of them in Vivec; reproduced by the automated run of the macro quests/main/from_caius_recalled_to_ministry_key (tests/macros/quests/main/from_caius_recalled_to_ministry_key.awdbg, the step at line 15; page docs/MACROS.md); macro quests/main/seg_wisdom_out_south (tests/macros/quests/main/seg_wisdom_out_south.awdbg, the step at line 11; page docs/MACROS.md) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76-dev4 line, branch v0.0.76-placerows (a014c2f96) | 2026-12-24 | tests/test_macro_library.py ExteriorPlaceRuleTests and tools/place_refs.py --check (gate 18268) | Every exterior place row of the macro library (1875 rows in macros, session files and stacks) follows the engine's rule for outdoor maps: the point is a quarter of the world position less its map's origin, z included, taken from its reference where it names one, and its grid cell is the cell holding that point. The rows the rule refused were rewritten from the masters, and 9 spot rows were split from their references. The test fails on the earlier rows (25 off in the macros, 28 with the session files) and passes now. |
+| shipped | the v0.0.77-dev1 snapshot build | v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec) | 2026-12-26 06:20 +0200 | the delivered build's commit 67909ecac holds the fix commit a014c2f96 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-19: reported in v0.0.75-dev5
 - 2026-12-24: fixed in source: a gated commit, v0.0.76-dev4 line, branch v0.0.76-placerows (a014c2f96); tests/test_macro_library.py ExteriorPlaceRuleTests and tools/place_refs.py --check (gate 18268): Every exterior place row of the macro library (1875 rows in macros, session files and stacks) follows the engine's rule for outdoor maps: the point is a quarter of the world position less its map's origin, z included, taken from its ...
+- 2026-12-26 06:20 +0200: shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commit a014c2f96 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -137,6 +139,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75](GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75.md): The automated flight to the Ministry of Truth's top entrance finds no open route from the Temple canton after the Levitation potion is drunk
 - [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GOTO-POINT-COUNTED-WHILE-BLOCKED-75](GOTO-POINT-COUNTED-WHILE-BLOCKED-75.md): The automated walk can count a route point as reached after a one-second stall within its reach, even when the player is blocked below it in the water
+- [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill

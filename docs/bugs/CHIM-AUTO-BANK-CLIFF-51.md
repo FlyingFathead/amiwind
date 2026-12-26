@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 3 November 2026 05:01 UTC, in v0.0.59-dev5, a report |
-| Status reason | Not seen or checked since v0.0.59-dev5 (17 releases); the last look: a sighting, 3 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev5 (17 releases); the last look: a sighting, 3 November 2026. Its last fix step: shipped, v0.0.59 (c07f0a7a92), 3 November 2026. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | engine/aga/src/chim/chim_zone.h CHIM_AUTO_FIRST; Chim_MemoryStart at start-up |
@@ -41,6 +41,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.59 (1743ccc6d5) | 2026-11-03 | commit 1743ccc6d5 of 2026-11-03, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.59 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.59 release | v0.0.59 (c07f0a7a92) | 2026-11-03 | the pushed v0.0.59 release is the tree of c07f0a7a92, which holds the fix commit 1743ccc6d5 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -54,6 +61,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-24: reported in v0.0.50
+- 2026-11-03: fixed in source: a commit, v0.0.59 (1743ccc6d5); commit 1743ccc6d5 of 2026-11-03, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.59: the commit that carries the fix of this entry (its message names the entry)
+- 2026-11-03: shipped: the v0.0.59 release, v0.0.59 (c07f0a7a92); the pushed v0.0.59 release is the tree of c07f0a7a92, which holds the fix commit 1743ccc6d5 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 - 2026-11-03 05:17 +0200: seen again in v0.0.59-dev5: Gate boot smoke at 32 MB Fast failed on CHIM zone full 174 and 99 times (gates 6201, 6202) while the same engine passed with none in gates 6200 and 6203: the zone budget at 32 MB sits close enough to its limit that it fails only some of ...
 - 2026-11-03 05:52 +0200: seen again in v0.0.59-dev5: Third intermittent gate-smoke failure on CHIM zone full at 32 MB (gate 6222, 71 times, on the chimtail branch right after merging 2c6c590c); the unchanged rerun passed.
 - 2026-11-03 07:01 +0200: seen again in v0.0.59-dev5: Correction: the gate-smoke CHIM zone full failures reported here earlier today (gates 6201, 6202, 6222) were not this bug.

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev4 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76 line, branch v0.0.76-cutscenes (44aeb136a), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec), 26 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 24 December 2026 at 17:26 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | The title menu, before any game is loaded |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76 line, branch v0.0.76-cutscenes (44aeb136a) | 2026-12-24 | tests/aga_menu_test.c (the five title rows, Enter and a click on Credits queue aw_title_credits, the pause menu has no Credits row) and tests/aga_movie_test.c (the credits start, its music kept, Esc only, the end and the keys back to the title menu, the absent video), both failing on the base, in tests.test_aga_native_source; gate 18268 | the title menu lists New game, Load game, Options, Credits and Exit game, and Credits plays catalogue video 13 with the title music under it |
+| shipped | the v0.0.77-dev1 snapshot build | v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec) | 2026-12-26 06:20 +0200 | the delivered build's commit 67909ecac holds the fix commit 44aeb136a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev4
 - 2026-12-24: fixed in source: a gated commit, v0.0.76 line, branch v0.0.76-cutscenes (44aeb136a); tests/aga_menu_test.c (the five title rows, Enter and a click on Credits queue aw_title_credits, the pause menu has no Credits row) and tests/aga_movie_test.c (the credits start, its music kept, Esc only, the end and the keys back to the title menu, the absent video), both failing on the base, in tests.test_aga_native_source; gate 18268: the title menu lists New game, Load game, Options, Credits and Exit game, and Credits plays catalogue video 13 with the title music under it
+- 2026-12-26 06:20 +0200: shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commit 44aeb136a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

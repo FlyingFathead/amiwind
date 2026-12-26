@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Open, since 19 December 2026, in v0.0.75-dev3 |
 | Last checked | 19 December 2026 01:08 UTC, in v0.0.75-dev3, a report |
-| Status reason | Fixed in source in v0.0.76-dbgplay (020e2ef39), 24 December 2026; not in a release yet. Came back 1 time; last between v0.0.75-dev3 and v0.0.75-dev3. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.75-dev3 and v0.0.75-dev3. |
 | Filed | By the developer, on 16 December 2026 at 03:16 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Reopened | &bull; 19 December 2026, 01:08 UTC, version v0.0.75-dev3 |
@@ -48,6 +48,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker branch commit | v0.0.76-dbgplay (020e2ef39) | 2026-12-24 | tests/test_fight_frames_cache.py and tests/aga_fight_frames_cache_test.c on the real model cache: a frame after the deaths performs no model file lookup at the default setting (0 lookups in frames 2-40; the old engine 858), seventeen models in room for sixteen read two a frame instead of seventeen, and the Classic setting keeps the same cache byte for byte | The fight posed every fighter's held set each frame, the fallen ones' too, and each pose loaded the fighter's model to read its animation table, making unseen models the newest in the cache and reading them from disk again once evicted; with the view's models this exceeded the cache at 32 MB and every model was read again each frame. The pose now reads the table of a model in memory without promoting it, else the table it was posed on last, and the cache keeps each frame's models apart from the previous frame's so only the overflow is read again. Not yet seen in play. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 020e2ef39 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -77,6 +78,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-19 03:08 +0200: v0.0.75-dev3: Came back in v0.0.75-dev3 after its fix (v0.0.75-dev3, closed internally) did not hold: Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this ...
 - 2026-12-19T01:08Z: came back in v0.0.75-dev3 (closed internally in v0.0.75-dev3 before): Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this case is in the next development snapshot.
 - 2026-12-24: fixed in source: a worker branch commit, v0.0.76-dbgplay (020e2ef39); tests/test_fight_frames_cache.py and tests/aga_fight_frames_cache_test.c on the real model cache: a frame after the deaths performs no model file lookup at the default setting (0 lookups in frames 2-40; the old engine 858), seventeen models in room for sixteen read two a frame instead of seventeen, and the Classic setting keeps the same cache byte for byte: The fight posed every fighter's held set each frame, the fallen ones' too, and each pose loaded the fighter's model to read its animation table, making unseen models the newest in the cache and reading them from disk again once evicted ...
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 020e2ef39 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

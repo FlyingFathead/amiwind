@@ -52,8 +52,8 @@ class DefaultFastRamTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('bash'), 'bash needed')
     def test_late_logo_gets_no_typed_key_before_ready(self):
-        # Simulated loaded host: the logo shows at 100 s and 200 s of the wait (past the old 90 s fallback) and the
-        # remote answers at 240 s. Every input the loop sends is logged; nothing may reach the screen before ready.
+        # Simulated loaded host: the remote answers at 110 s of the wait (past the old 90 s fallback, inside BOOT_WAIT's
+        # 120 s). Every input the loop sends is logged; nothing may reach the screen before ready.
         a = engine_smoke.PROBE.index('# BOOT-WAIT-BEGIN')
         boot = engine_smoke.PROBE[a:engine_smoke.PROBE.index('# BOOT-WAIT-END')]
         with tempfile.TemporaryDirectory() as d:
@@ -61,7 +61,7 @@ class DefaultFastRamTests(unittest.TestCase):
 R=%s; K=1; T=0; mkdir -p $R/awctl
 alive(){ return 0; }
 finish(){ echo "FINISH $1" >> $R/sent; exit 0; }
-sleep(){ T=$((T+$1)); [ $T -ge 240 ] && echo up > $R/awctl/state.txt; return 0; }
+sleep(){ T=$((T+$1)); [ $T -ge 110 ] && echo up > $R/awctl/state.txt; return 0; }
 key(){ echo "key $1 at $T" >> $R/sent; }
 con(){ echo "con $1 at $T" >> $R/sent; }
 rc(){ echo "rc $1 at $T" >> $R/sent; }
@@ -71,7 +71,7 @@ rc(){ echo "rc $1 at $T" >> $R/sent; }
             subprocess.run(['bash', '-c', script], check=True, timeout=30)
             sent = (Path(d) / 'sent').read_text().splitlines()
         self.assertEqual(len(sent), 1, sent)
-        self.assertTrue(int(sent[0].split()[-1]) >= 240, sent)
+        self.assertTrue(int(sent[0].split()[-1]) >= 110, sent)
         self.assertTrue(sent[0].startswith('READY at '), sent)
 
     def test_zone_full_names_a_skipped_cache(self):
@@ -82,6 +82,162 @@ rc(){ echo "rc $1 at $T" >> $R/sent; }
         """ENTITY-SWEEP-AB: dbg sweep's SWEEP RESULT line in the smoke; --sweep fail makes a FAIL result fatal."""
         self.assertIn('rc "aw_sweep"', engine_smoke.PROBE)
         self.assertIn('FAIL dbg sweep', engine_smoke.PROBE)
+
+
+# GATE-SMOKE-NO-REMOTE-CONTROL-60: the game rewrites its state file in place once per aw_remote_period (0.5 s by
+# default), empty for a frame or two each time. The boot check up to v0.0.77-dev1 looked at the file's size 10 times
+# 0.5 s apart: the same period, so once one look fell into the empty moment the next nine fell there too. It is kept
+# here word for word to show that lock-in next to the probe's own boot code, under the same fake clock.
+OLD_REMOTE_UP = r'''remote_up(){ i=0; while [ $i -lt 10 ]; do [ -s $R/awctl/state.txt ] && return 0; sleep 0.5; i=$((i+1)); done; return 1; }
+remote_up && for i in 1 2 3; do key Escape; sleep $((2*K)); done
+remote_up || finish "FAIL no remote control after boot ($(( $(date +%s) - t0 )) s; the play copy's autoexec turns it on, nothing is typed before it answers)"
+log "boot: remote up after $(( $(date +%s) - t0 )) s"; shot menu; emucheck
+'''
+
+# The fake world: T is the clock in ms (t0 = 0, so "date +%s" is T/1000); the game rewrites the state file every P ms
+# and it is empty while T mod P is under W ms (MODE cycle), always without its end line (MODE part) or never there
+# (MODE none). sleep and the emulator's key presses (40 ms each, as xdotool takes) move the clock; after each move the
+# file is set as the game would have left it, and each sleep's argument and the state it left are logged.
+FAKE_BOOT = r'''R=@DIR@; K=1; t0=0; T=@T@; P=@P@; W=@W@; MODE=@MODE@; FASTMB=@FASTMB@; mkdir -p $R/awctl
+put(){ s=none; [ $MODE = none ] && return 0
+  if [ $MODE = part ]; then printf 'commands 1\nrealtime 9.00\n' > $R/awctl/state.txt; s=part
+  elif [ $((T % P)) -lt $W ]; then : > $R/awctl/state.txt; s=empty
+  else printf 'commands 1\nrealtime 9.00\nscreen menu\nend\n' > $R/awctl/state.txt; s=whole; fi; }
+sleep(){ T=$(awk -v t=$T -v s=$1 'BEGIN{printf "%d", t + s*1000 + 0.5}'); put; echo "$1 $s" >> $R/sleeps; return 0; }
+date(){ if [ "$1" = +%s ]; then echo $((T/1000)); else command date "$@"; fi; }
+alive(){ return 0; }
+key(){ T=$((T+40)); put; echo "key $1 at $T" >> $R/sent; }
+log(){ echo "LOG $*" >> $R/sent; }
+finish(){ echo "FINISH $1" >> $R/sent; exit 0; }
+shot(){ :; }
+emucheck(){ :; }
+put
+@CODE@
+'''
+
+SHELLS = [s for s in ('sh', 'bash') if shutil.which(s)]
+
+
+@unittest.skipUnless(SHELLS and shutil.which('awk'), 'a shell and awk needed')
+class RemoteUpPhaseTests(unittest.TestCase):
+    """GATE-SMOKE-NO-REMOTE-CONTROL-60: the boot check must not lock onto the game's rewrite of its state file, and a
+    failure must say which side was silent."""
+
+    @staticmethod
+    def region():
+        """The probe's own boot check: from remote_up's definition to the "boot: remote up" log line."""
+        a = engine_smoke.PROBE.index('remote_up(){')
+        b = engine_smoke.PROBE.index('\n', engine_smoke.PROBE.index('log "boot: remote up after', a))
+        return engine_smoke.PROBE[a:b + 1]
+
+    @staticmethod
+    def boot_and_region():
+        """The boot loop and the check after it."""
+        a = engine_smoke.PROBE.index('# BOOT-WAIT-BEGIN')
+        b = engine_smoke.PROBE.index('\n', engine_smoke.PROBE.index('log "boot: remote up after', a))
+        return engine_smoke.PROBE[a:b + 1]
+
+    def run_fake(self, code, shell, t=9400, p=500, w=60, mode='cycle', fastmb=32, emulog=None):
+        with tempfile.TemporaryDirectory() as d:
+            if emulog is not None:
+                Path(d, 'home/Cache/Logs').mkdir(parents=True)
+                Path(d, 'home/Cache/Logs/fs-uae.log.txt').write_text(emulog)
+            script = FAKE_BOOT
+            for key, value in (('@DIR@', d), ('@T@', str(t)), ('@P@', str(p)), ('@W@', str(w)), ('@MODE@', mode),
+                               ('@FASTMB@', str(fastmb)), ('@CODE@', code)):
+                script = script.replace(key, value)
+            subprocess.run([shell, '-c', script], check=True, timeout=60)
+            sent = Path(d, 'sent').read_text().splitlines() if Path(d, 'sent').exists() else []
+            sleeps = [l.split() for l in Path(d, 'sleeps').read_text().splitlines()] if Path(d, 'sleeps').exists() else []
+        return sent, sleeps
+
+    def test_old_check_locks_onto_the_rewrite_as_the_logs_showed(self):
+        # The lock: the game rewrites every 500 ms; the first look falls at 400 ms of the cycle (whole), the three
+        # Escapes move the clock by 6.12 s, to 20 ms of it, inside the 60 ms empty moment, and every look 0.5 s later
+        # falls at 20 ms again: 10 empty looks in a row, "no remote control after boot (20 s" as gate 9722 and the
+        # MiniWind effects session reported it while their game ran.
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                sent, sleeps = self.run_fake(OLD_REMOTE_UP, shell)
+                self.assertTrue(sent[-1].startswith('FINISH FAIL no remote control after boot (20 s; the play copy'), sent)
+                looks = [s for a, s in sleeps if a == '2'][-1:] + [s for a, s in sleeps if a == '0.5'][:9]
+                self.assertEqual(looks, ['empty'] * 10, sleeps)
+                self.assertEqual(len([a for a, s in sleeps if a == '0.5']), 10, sleeps)
+
+    def test_old_check_passes_when_the_rewrite_drifts(self):
+        # Not an empty file as such: with the game's period at 520 ms (0.5 s rounded up to 26 frames of 20 ms) the
+        # same 0.5 s looks drift 20 ms a look and leave the empty moment after three looks.
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                sent, sleeps = self.run_fake(OLD_REMOTE_UP, shell, t=9520, p=520)
+                self.assertFalse([l for l in sent if l.startswith('FINISH')], sent)
+                self.assertIn('LOG boot: remote up after 17 s', sent)
+                self.assertEqual([s for a, s in sleeps if a == '0.5'], ['empty', 'empty', 'whole'], sleeps)
+
+    def test_probe_check_does_not_lock_onto_the_rewrite(self):
+        for shell in SHELLS:
+            with self.subTest(shell=shell, world='locked, 500 ms'):
+                sent, _ = self.run_fake(self.region(), shell)
+                self.assertFalse([l for l in sent if l.startswith('FINISH')], sent)
+                self.assertIn('LOG boot: remote up after 15 s', sent)
+                self.assertIn('LOG boot: the state file read whole at look 2 (1 empty, 0 without its end line, '
+                              '0 absent before it)', sent)
+            with self.subTest(shell=shell, world='drifting, 520 ms'):
+                sent, _ = self.run_fake(self.region(), shell, t=9520, p=520)
+                self.assertFalse([l for l in sent if l.startswith('FINISH')], sent)
+                self.assertTrue([l for l in sent if l.startswith('LOG boot: remote up after ')], sent)
+            with self.subTest(shell=shell, world='empty 300 of every 500 ms'):
+                sent, _ = self.run_fake(self.region(), shell, w=300)
+                self.assertFalse([l for l in sent if l.startswith('FINISH')], sent)
+
+    def test_probe_check_judges_the_content_not_the_size(self):
+        region = self.region()
+        boot = engine_smoke.PROBE[engine_smoke.PROBE.index('# BOOT-WAIT-BEGIN'):engine_smoke.PROBE.index('# BOOT-WAIT-END')]
+        self.assertNotIn('-s $R/awctl/state.txt', region)
+        self.assertNotIn('-s $R/awctl/state.txt', boot)
+        self.assertIn('= end ]', region)
+        self.assertIn('sleep 0.37', region)
+        self.assertNotIn('sleep 0.5', region)
+
+    def test_a_state_file_never_whole_is_named(self):
+        for shell in SHELLS:
+            with self.subTest(shell=shell, mode='always empty'):
+                sent, _ = self.run_fake(self.region(), shell, w=500)
+                self.assertEqual(len([l for l in sent if l.startswith('FINISH')]), 1, sent)
+                self.assertIn('FINISH FAIL no remote control after boot (19 s): the state file was never whole in 27 '
+                              'looks over about 10 s (27 empty, 0 without its end line, 0 absent): the game started its '
+                              'remote and stopped finishing the file', sent[-1])
+            with self.subTest(shell=shell, mode='never its end line'):
+                sent, _ = self.run_fake(self.region(), shell, mode='part')
+                self.assertIn('(0 empty, 27 without its end line, 0 absent)', sent[-1])
+
+    def test_no_state_file_is_named_after_the_boot_wait(self):
+        # 120 s (BOOT_WAIT, from the measured boots) after the first look at 9 s; no further looks once it ran out
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                sent, sleeps = self.run_fake(self.boot_and_region(), shell, t=9000, mode='none')
+                self.assertEqual(sent, ['FINISH FAIL no remote control after boot (129 s): no state file in the '
+                                        'remote-console folder after 120 s: the game never started its remote (console '
+                                        'log absent; the emulator log shows the folder mounted: no)'])
+                self.assertEqual({a for a, _ in sleeps}, {'2'})
+        self.assertIn('${BOOT_WAIT:-120}', engine_smoke.PROBE)
+        self.assertIn('1,609 gate smokes and 2,116 scripted sessions', engine_smoke.PROBE)
+
+    def test_a_refused_fast_ram_size_fails_at_once(self):
+        # A 48 MB session (v0.0.74-dev7): FS-UAE logged the size as unsupported and ran without Fast RAM; the wait ran
+        # its whole 300 s. Now the first look names it.
+        log = ('set option "z3mem_size" to "48" (result: 1)\n'
+               'Unsupported Zorro III fastmem size 50331648 (0x3000000).\n')
+        for shell in SHELLS:
+            with self.subTest(shell=shell):
+                sent, sleeps = self.run_fake(self.boot_and_region(), shell, t=9000, mode='none', fastmb=48, emulog=log)
+                self.assertEqual(sent, ['FINISH FAIL the emulator refused 48 MB of Zorro III Fast RAM (FS-UAE takes a '
+                                        'power of two: 16, 32, 64, 128 MB and up) and runs without Fast RAM, so the '
+                                        'game does not start (9 s)'])
+                self.assertEqual(sleeps, [])
+                sent, _ = self.run_fake(self.boot_and_region(), shell, t=9000, fastmb=32,
+                                        emulog='set option "z3mem_size" to "32" (result: 1)\n')
+                self.assertIn('LOG boot: remote up after 15 s', sent)
 
 
 class EngineSmokeTests(unittest.TestCase):
@@ -2341,14 +2497,16 @@ class WalkerStepTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_face_steps_back_from_a_point_too_close_or_too_steep(self):
-        # JOURNEY-AIM-RETRY-YAW-66: a target straight above the eye cannot be aimed at (pitch is clamped to 70 up): the
-        # player first steps back 12 units on the floor plane (here straight along -x, the eye being right under it),
-        # the engine says it arrived, and the turn is computed from where the eye stands then
+        # JOURNEY-AIM-RETRY-YAW-66: a target straight above the eye cannot be aimed at (pitch is clamped to 89 up, the
+        # look range of PLAYER-LOOK-RANGE-ORIGINAL-76; 70 before): the player first steps back 12 units on the floor
+        # plane (here straight along -x, the eye being right under it), the engine says it arrived, and the turn is
+        # computed from where the eye stands then (the stub's eye stays at 10 20 30: still straight under it, so the
+        # turn is the range's end)
         with tempfile.TemporaryDirectory() as tmp:
             sleep = 'sleep(){ N=$((N+1)); [ $N = 1 ] && echo "Walk to: reached." >> $R/awctl/console.log; :; }\n'
             lines = self.run_sh(tmp, 'face 10 20 90', sleep)
         self.assertIn('rc aw_view walk -2.0 20.0', lines)
-        self.assertEqual([l for l in lines if l.startswith('rc aw_aim')], ['rc aw_aim 0.0 -70.0'])
+        self.assertEqual([l for l in lines if l.startswith('rc aw_aim')], ['rc aw_aim 0.0 -89.0'])
         self.assertTrue(any('stepping back to -2.0 20.0' in l for l in lines), lines)
         # a target 1 unit away on the floor plane and 4 below the eye is too close as well
         with tempfile.TemporaryDirectory() as tmp:

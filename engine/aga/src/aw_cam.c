@@ -35,6 +35,7 @@
 #include "aw_inspect.h"
 #include "aw_tryalloc.h"
 #include "aw_debuguse.h"
+#include "aw_look.h"   /* a mark's pitch: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 extern cvar_t aw_drawdistance;
 extern void AW_SetDrawDistance(int value);
@@ -163,7 +164,7 @@ static int current_shot(edict_t *p,const char *name,aw_cam_mark_t *m) {
     VectorCopy(p->v.origin,m->point);m->has_z=1;
     yaw=cl.viewangles[1]-360.0f*(float)floor(cl.viewangles[1]/360.0f);
     yaw=(float)floor(yaw*100.0f+.5f)/100.0f;if(yaw>=360)yaw=0;
-    pitch=cl.viewangles[0];if(pitch>80)pitch=80;if(pitch<-80)pitch=-80;
+    pitch=AW_LOOK_CLAMP(cl.viewangles[0]);   /* the look range (aw_look.h; 80 before, a view past it was cut) */
     m->yaw=yaw;m->pitch=pitch;
     if(AW_ClockEnsure()){AW_ClockDate(&year,&month,&day,&hour,&minute);m->time=hour*100+minute;}else m->time=-1;
     m->headlamp=Cvar_VariableValue("aw_headlamp")!=0;

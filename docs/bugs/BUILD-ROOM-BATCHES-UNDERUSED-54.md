@@ -2,13 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.59-dev5 at 2026-11-02 (time not recorded): v0.0.59-dev5 full build at 2026-11-02 16:02 +0200 / 2026-11-02 14:02 UTC (f08583e0, reuse dev4, lease 44 GiB): the resource plan throttles chim-room-batches to 8 of 24 workers (about 894 MiB a worker beside 26.9 GiB the other stages held), wall about 2 min; chim-rooms-vivec_city 10 of 24.
 - Reported with v0.0.62 at 2026-11-08 (time not recorded): Seen again in the v0.0.62 release build: the Vivec rooms stage ran at about 4 of 24 cores for a while.
 - Reported with v0.0.66 at 2026-11-17 (time not recorded): Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores, 628 minutes): five underuse warnings for chim-room-batches: 2.2 of 5 cores for 142 s with 3 units queued and none running; 1.0 of 7 cores for 61 s with 1,701 queued and 1 running (slowest unit 796 s); 2.5 of 10 cores for 60 s with 1,156 queued and 2 running (598 s); 1.0 of 7 cores for 60 s with 549 queued and 1 running (458 s); 2.1 of 7 cores for 136 s with 549 queued and none running.
 - Reported with v0.0.69-dev6 at 2026-11-28 19:27 +0200: Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and none running, 2.7 of 8 with 1,946 queued and none running, and 5 to 8 of 24 cores with 23 running and about 560 queued while the slowest unit ran 550 to 750 s.
 - Reported with v0.0.73-dev6 at 2026-12-22 02:49 +0200: Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued. Later builds reused the stage.
+- Reported with v0.0.76 at 2026-12-25 22:12 +0200: Seen again in the v0.0.76 release build: the room batches stage averages about 1.2 cores over 208 s; most of it is the residents' cache lookup and restore, which is bound by disk reads and writes rather than by cores.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,9 +17,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 December 2026, in v0.0.76 |
-| Last checked | 22 December 2026 00:49 UTC, in v0.0.73-dev6, a report |
-| Status reason | Not seen or checked since v0.0.73-dev6 (3 releases); the last look: a sighting, 22 December 2026. |
+| Status | Open, since 28 October 2026, in v0.0.54-dev2 |
+| Last checked | 25 December 2026 20:12 UTC, in v0.0.76, a report |
+| Status reason | Seen within the last 3 releases: last seen 25 December 2026, in v0.0.76. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.55-dev1 |
 | Closed | Not closed |
 | Where | the chim-room-batches stage |
@@ -54,6 +55,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-17 | v0.0.66 | seen again | - | - | - | - | - | Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores, 628 minutes): five underuse warnings for chim-room-batches: 2.2 of 5 cores for 142 s with 3 units queued and none running; 1.0 of 7 cores for 61 s with 1,701 queued ... |
 | 2026-11-28 19:27 +0200 | v0.0.69-dev6 | seen again | - | - | - | - | - | Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and ... |
 | 2026-12-22 02:49 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued. |
+| 2026-12-25 22:12 +0200 | v0.0.76 | seen again | - | - | - | - | - | Seen again in the v0.0.76 release build: the room batches stage averages about 1.2 cores over 208 s; most of it is the residents' cache lookup and restore, which is bound by disk reads and writes rather than by cores. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -64,6 +66,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28 19:27 +0200: seen again in v0.0.69-dev6: Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and ...
 - 2026-12-22 02:49 +0200: seen again in v0.0.73-dev6: Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued.
 - 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-25 22:12 +0200: seen again in v0.0.76: Seen again in the v0.0.76 release build: the room batches stage averages about 1.2 cores over 208 s; most of it is the residents' cache lookup and restore, which is bound by disk reads and writes rather than by cores.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -72,7 +75,7 @@ _Last updated with AmiWind v0.0.62 (8 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 8 November 2026](#status-8-november-2026)
 - [Symptom](#symptom)

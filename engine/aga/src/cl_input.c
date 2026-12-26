@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "aw_story.h"
+#include "aw_look.h"   /* the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 /*
 ===============================================================================
@@ -322,10 +323,9 @@ void CL_AdjustAngles (void)
 	if (up || down)
 		V_StopPitchDrift ();
 
-	if (cl.viewangles[PITCH] > 80)
-		cl.viewangles[PITCH] = 80;
-	if (cl.viewangles[PITCH] < -70)
-		cl.viewangles[PITCH] = -70;
+	/* PLAYER-LOOK-RANGE-ORIGINAL-76: the original's range, almost straight up and down (aw_look.h; Quake's was 80
+	 * down and 70 up) */
+	cl.viewangles[PITCH] = AW_LOOK_CLAMP(cl.viewangles[PITCH]);
 
 	if (cl.viewangles[ROLL] > 50)
 		cl.viewangles[ROLL] = 50;

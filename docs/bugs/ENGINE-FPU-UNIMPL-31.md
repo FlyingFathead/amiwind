@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
 | Last checked | 14 October 2026, in v0.0.40-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.40-dev1 (36 releases); the last look: a sighting, 14 October 2026. |
+| Status reason | Not seen or checked since v0.0.40-dev1 (36 releases); the last look: a sighting, 14 October 2026. Its last fix step: shipped, v0.0.74 (e927c9b5bc), 17 December 2026. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | engine maths (rotation, AngleVectors, libm trig) |
@@ -30,6 +30,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.74 (795e4fb2fc) | 2026-12-17 | commit 795e4fb2fc of 2026-12-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.74 | the commit that carries the fix of this entry (named by the stale review as its evidence) |
+| shipped | the v0.0.74 release | v0.0.74 (e927c9b5bc) | 2026-12-17 | the pushed v0.0.74 release is the tree of e927c9b5bc, which holds the fix commit 795e4fb2fc (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -45,6 +52,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-14: seen again in v0.0.40-dev1: Target FPU gate recurrence in block orientation; safe-math repair and focused pose checks pass, linked target/native gates pending.
 - 2026-10-14: ENGINE-FPU-UNIMPL-31: target pass and native inventory limits: ENGINE-FPU-UNIMPL-31: subsequent dev1 Amiga target and linked68040 gate pass without allowlist expansion.
 - 2026-10-14: ENGINE-FPU-UNIMPL-31: blocking recurrence: ENGINE-FPU-UNIMPL-31/COMBAT-BLOCKING-36: initial dev1 linked target fails68040 reachability via block library trig.
+- 2026-12-17: fixed in source: a commit, v0.0.74 (795e4fb2fc); commit 795e4fb2fc of 2026-12-17, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.74: the commit that carries the fix of this entry (named by the stale review as its evidence)
+- 2026-12-17: shipped: the v0.0.74 release, v0.0.74 (e927c9b5bc); the pushed v0.0.74 release is the tree of e927c9b5bc, which holds the fix commit 795e4fb2fc (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -59,7 +59,7 @@ static void refused(void) {
     assert(parse("m|global|3000000 0|0 0|1200|off|540|")<0);            /* global range, as dbg tp */
     assert(parse("m|global|1  2|0 0|1200|off|540|")<0);                 /* single spaces */
     assert(parse("m|global|1 2e3|0 0|1200|off|540|")<0);                /* digits, sign and point only */
-    assert(parse("m|global|1 2|360 0|1200|off|540|")<0 && parse("m|global|1 2|0 81|1200|off|540|")<0);
+    assert(parse("m|global|1 2|360 0|1200|off|540|")<0 && parse("m|global|1 2|0 89.5|1200|off|540|")<0);   /* the look range */
     assert(parse("m|global|1 2|0 0|2400|off|540|")<0 && parse("m|global|1 2|0 0|1260|off|540|")<0);
     assert(parse("m|global|1 2|0 0|120|off|540|")<0);
     assert(parse("m|global|1 2|0 0|1200|maybe|540|")<0);

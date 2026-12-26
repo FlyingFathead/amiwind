@@ -16,9 +16,9 @@
 | Reproduction | always |
 | Duplicate of | no |
 | Persists in | v0.0.28, v0.0.29-rc2 (last seen) |
-| Severity | medium: Interiors look bleak with no convincing local light sources; cause not yet audited. |
+| Severity | low: Lowered by the maintainer on 2026-12-24: within what AGA hardware can show, interior lighting is close to the best it can be; the light sources across maps are followed by the light source parity sweep. |
 | Family | Lighting, lamps and night (`lighting-night`) |
-| Feature | Interiors (`interiors`) |
+| Feature | Day, night and sky (`day-night`) |
 
 <!-- END GENERATED FACTS -->
 

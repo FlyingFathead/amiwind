@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 13 November 2026 04:42 UTC, in v0.0.65, a report |
-| Status reason | Not seen or checked since v0.0.65 (11 releases); the last look: a sighting, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (11 releases); the last look: a sighting, 13 November 2026. Its last fix step: shipped, v0.0.66 (8c6bbc2ac2), 17 November 2026. |
 | Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The opening: the prison ship's hold (prison.bsp, the shell in_prison_ship) |
@@ -30,6 +30,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.66 (4545d14201) | 2026-11-13 | commit 4545d14201 of 2026-11-13, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.66 | the commit that carries the fix of this entry (named by the stale review as its evidence) |
+| shipped | the v0.0.66 release | v0.0.66 (8c6bbc2ac2) | 2026-11-17 | the pushed v0.0.66 release is the tree of 8c6bbc2ac2, which holds the fix commits bc2576c2d4, 4545d14201 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -41,7 +48,9 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
+- 2026-11-13: fixed in source: a commit, v0.0.66 (4545d14201); commit 4545d14201 of 2026-11-13, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.66: the commit that carries the fix of this entry (named by the stale review as its evidence)
 - 2026-11-13 06:42 +0200: seen again in v0.0.65: the same on the Seyda Neen deck: the ship ex_de_ship (3,690 faces, one CHIM model) is in view at every heading from its deck, and the silt strider (3,219 faces) at two; --chim-draw-tiles on (off by default) stores both as the large-model ...
+- 2026-11-17: shipped: the v0.0.66 release, v0.0.66 (8c6bbc2ac2); the pushed v0.0.66 release is the tree of 8c6bbc2ac2, which holds the fix commits bc2576c2d4, 4545d14201 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

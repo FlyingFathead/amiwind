@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "r_local.h"
 #include "aw_hand_models.h"
 #include "aw_vanish.h"
+#include "aw_look.h"   /* the player's look range: the drawn view's too (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 /* aw_view.c (docs/THIRD_PERSON.md): the player's view mode, once per frame before the view is
  * set up, and its camera in place of Chase_Update while it owns the chase camera. NULL in
@@ -1365,6 +1366,11 @@ void V_CalcRefdef (void)
 
 // set up the refresh position
     VectorAdd (r_refdef.viewangles, cl.punchangle, r_refdef.viewangles);
+    /* PLAYER-LOOK-RANGE-ORIGINAL-76: the damage kick (V_CalcViewRoll), the idle sway (V_AddIdle) and the punch (a
+     * shield block's -4, aw_combat.c) are added to a pitch already at the look range's end; past 90 the drawn view
+     * would tip over the top (its forward behind the eye, its up upside down). It stops at the range's end, as
+     * OpenMW's camera never passes its limit (camera.cpp setPitch). */
+    r_refdef.viewangles[PITCH] = AW_LOOK_CLAMP(r_refdef.viewangles[PITCH]);
 
 // smooth out stair step ups
     if (cl.onground && ent->origin[2] - oldz > 0)

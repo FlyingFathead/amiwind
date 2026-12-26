@@ -24,6 +24,7 @@
 #include <proto/dos.h>
 #endif
 #include "chim/chim.h"
+#include "chim/chim_local.h"   /* the window's slots and the frame's grid, read for the town seam (seam_slot_ground) */
 #include "aw_miniwind.h"
 #include "aw_quickchar.h"
 #include "aw_testbox.h"
@@ -49,6 +50,7 @@
 #include "aw_levelup.h"
 #include "aw_reset.h"
 #include "aw_aimat.h"         /* aw_aim actor / follow: the view to an actor (PARADE-CAMERA-FACES-FIGHTER-69) */
+#include "aw_look.h"          /* aw_aim's and aw_view's pitch: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 #include "aw_corpse_rest.h"   /* a dead body rests on the ground where it lies (CORPSE-SINKS-INTO-GROUND-70) */
 #include "aw_vanish.h"
 #include "aw_facetrack.h"   /* dbg facetrack (DBG-FACETRACK-73) */        /* dbg vanish, through aw_godmode vanish (DBG-VANISH-72) */
@@ -108,7 +110,7 @@ static void view(void) {
         Con_Printf("Enable noclip, then aw_view x y z yaw pitch\n");return;
     }
     for(i=0;i<5;i++){v[i]=Q_atof(Cmd_Argv(i+1));if(v[i]<-32768 || v[i]>32768)return;}
-    if(v[4]<-80 || v[4]>80)return;
+    if(!AW_LOOK_WITHIN(v[4]))return;   /* the player's look range (aw_look.h, PLAYER-LOOK-RANGE-ORIGINAL-76; 80 before) */
     for(i=0;i<3;i++)p->v.origin[i]=v[i];
     AW_DebugUse(AW_DEBUG_USE_TELEPORT);   /* SAVE-ANCESTRY-75: the debug-use mark */
     VectorCopy(vec3_origin,p->v.velocity);p->v.angles[0]=v[4];p->v.angles[1]=v[3];p->v.angles[2]=0;
@@ -124,11 +126,13 @@ static void aim(void) {
     edict_t *p=player();float yaw,pitch,before[3];if(!p)return;
     if(AW_AimAtCommand())return;
     if(Cmd_Argc()!=3){Con_Printf("Usage: aw_aim yaw pitch | actor [NAME] | follow [NAME] | follow off (yaw 0..359; "
-                                 "pitch -70 up to 80 down, the player's own view range)\n");return;}
+                                 "pitch -%d up to %d down, the player's own view range)\n",AW_LOOK_UP,AW_LOOK_DOWN);return;}
     yaw=Q_atof(Cmd_Argv(1));pitch=Q_atof(Cmd_Argv(2));
-    /* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the player's own range (cl_input.c, in_amiga.c), said, never a silent no */
-    if(!(yaw>=0 && yaw<360 && pitch>=-70 && pitch<=80)){
-        Con_Printf("aw_aim: not turned: yaw 0..359 and pitch -70 (up) to 80 (down), the player's own view range\n");
+    /* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the player's own range (aw_look.h: cl_input.c, in_amiga.c; 89 up and down
+     * since PLAYER-LOOK-RANGE-ORIGINAL-76), said, never a silent no */
+    if(!(yaw>=0 && yaw<360 && AW_LOOK_WITHIN(pitch))){
+        Con_Printf("aw_aim: not turned: yaw 0..359 and pitch -%d (up) to %d (down), the player's own view range\n",
+                   AW_LOOK_UP,AW_LOOK_DOWN);
         return;
     }
     VectorCopy(cl.viewangles,before);
@@ -423,6 +427,46 @@ static const char *talk_record(int entity) {
     if(d->free || !(id=GetEdictFieldValue(d,"aw_source_id")) || !id->string)return NULL;
     return pr_strings+id->string;
 }
+/* THE TOWN SEAM (OUTDOOR-CREATURES-MISSING-66; aw_actors.c BandJoin, TownBand, SeamHeld): the ground the CHIM window's
+ * slots and a town's frame show, read from their chunk grids as chim_chunks.c reads them (Layout, ChimChunks_Frozen).
+ * Here and not in chim_chunks.c: that file is an input of the CHIM world's build stages, and reading its state changes
+ * nothing in the world. A slot's ground is its cell and the band around it (tools/chim/regions.py TERRAIN_MARGIN), a
+ * town frame's its core and its terrain margin (config/<town>.json); a grid cell without a chunk is no ground. */
+static int seam_slot_has(const chim_slot_t *w,const float *origin){
+    float g=(float)w->frame.grain;int lx,ly;
+    if(g<=0 || !w->grid)return 0;
+    lx=(int)floor((origin[0]-w->offset[0]-w->frame.low[0])/g);
+    ly=(int)floor((origin[1]-w->offset[1]-w->frame.low[1])/g);
+    return lx>=0 && ly>=0 && lx<w->frame.nx && ly<w->frame.ny && w->grid[ly*w->frame.nx+lx]>=0;
+}
+/* the window's slot of frame CX CY (joined, not leaving) has its own ground at ORIGIN (session coordinates) */
+static int seam_slot_ground(int cx,int cy,const float *origin){
+    int s;
+    if(!chim_frame.window)return 0;
+    for(s=0;s<CHIM_WINDOW_SLOTS;s++){
+        const chim_slot_t *w=&chim_frame.slot[s];
+        if(w->used && !w->leaving && w->cx==cx && w->cy==cy)return seam_slot_has(w,origin);
+    }
+    return 0;
+}
+/* a slot of the window other than frame CX CY's (joined, not leaving) has its ground at ORIGIN */
+static int seam_held_ground(const float *origin,int cx,int cy){
+    int s;
+    if(!chim_frame.window)return 0;
+    for(s=0;s<CHIM_WINDOW_SLOTS;s++){
+        const chim_slot_t *w=&chim_frame.slot[s];
+        if(w->used && !w->leaving && (w->cx!=cx || w->cy!=cy) && seam_slot_has(w,origin))return 1;
+    }
+    return 0;
+}
+/* the running frame of a map without a window (a town's) has its ground at ORIGIN (the map's coordinates) */
+static int seam_frame_ground(const float *origin){
+    float g=(float)chim_frame.frame.grain;
+    if(chim_frame.window || !chim_frame.count || g<=0 || origin[0]<chim_frame.frame.low[0] ||
+       origin[1]<chim_frame.frame.low[1])return 0;
+    return ChimChunks_CellEntry((int)((origin[0]-chim_frame.frame.low[0])/g),
+                                (int)((origin[1]-chim_frame.frame.low[1])/g))>=0;
+}
 void AW_DebugInit(void) {
     AW_InspectInit();
     Cvar_RegisterVariable(&aw_speech_envelope);Cmd_AddCommand("aw_speech_status",speech_status);   /* NPC-TALK-MOUTH-STILL-69 */
@@ -463,6 +507,11 @@ void AW_DebugInit(void) {
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}
     /* OUTDOOR-CREATURES-MISSING-66: a town map's own cells take their creatures from the actor table. */
     {extern int (*aw_town_frame)(const char *,float *,float *);aw_town_frame=AW_TownFrame;}
+    /* the town seam (OUTDOOR-CREATURES-MISSING-66): the creatures on the ground beside a town's core and a frame's cell */
+    {extern int (*aw_actors_cell_map)(int,int,char *,int);extern int (*aw_actors_slot_ground)(int,int,const float *);
+     extern int (*aw_actors_held_ground)(const float *,int,int);extern int (*aw_actors_frame_ground)(const float *);
+     aw_actors_cell_map=AW_CellMap;aw_actors_slot_ground=seam_slot_ground;aw_actors_held_ground=seam_held_ground;
+     aw_actors_frame_ground=seam_frame_ground;}
     {extern int (*aw_chim_window_slot)(int,int *,int *,float *);extern int (*aw_chim_map_frame)(const char *,int *,int *);
      extern char *(*aw_frame_map_entities)(int,int);   /* FIREPIT-FLAMES-62: every frame's flames (aw_guard_torch.c) */
      aw_chim_window_slot=Chim_WindowSlot;aw_chim_map_frame=Chim_MapFrame;aw_frame_map_entities=frame_map_entities;}

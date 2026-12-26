@@ -60,7 +60,6 @@ static int cast_on=1;              /* dbg cast casting on|off */
 #define BOLT_SPEED_DEFAULT 1000.0f /* fTargetSpellMaxSpeed of the masters, original units a second, when no table */
 #define BOLT_SECONDS 6.0f          /* a bolt that hits nothing goes after this */
 #define BOLTS 4
-#define POWERS 8
 /* the magic ready flag is the hands' (aw_hands.c aw_magic_readied: F and R are exclusive stances there) */
 #define ready aw_magic_readied
 static int held,light_set,sel_kind=-1,sel_index=-1;
@@ -68,6 +67,7 @@ static float last_burden,last_feather;
 /* the selected spell, read once */
 static struct {
     int valid,type,cost,n,school,always;char name[32];
+    uint32_t hash;   /* SAVE-STATE-PARITY-73: a table spell's record id name hash (0 a made spell or no id) */
     aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
 } spell;
 static char item_seen[64];         /* the magic item selection last seen (a new one deselects the spell) */
@@ -82,7 +82,10 @@ typedef struct {
     aw_spell_effect_t e[AW_MADE_EFFECTS];uint32_t flags[AW_MADE_EFFECTS];   /* its own spell: a later selection does not change it */
 } bolt_t;
 static bolt_t bolts[BOLTS];
-static struct {int spell;float hours;} powers[POWERS];   /* the powers used and the game hour of their use */
+/* SAVE-STATE-PARITY-73 (aw_cast.h aw_cast_keep_t): the powers used and the game hours of their use, by record id, and
+ * the selection as it was last kept; their named facts are the saved game's (keep_store, AW_CastLoaded) */
+static aw_cast_keep_t keep;
+static unsigned long keep_refused,keep_damaged,keep_unknown;
 static unsigned long casts,fails,refused,landed;
 static unsigned long vanish_held;   /* DBG-VANISH-72: the vanished player's touch and target casts that landed on no one */
 static unsigned long paralysed_refused;   /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: the scrolls a paralysed player did not use */
@@ -98,6 +101,26 @@ float AW_CastMagickaShort(void){
     return (float)spell.cost-p->dyn_cur[1];
 }
 int AW_CastSelected(int *kind){if(kind)*kind=sel_kind;return sel_index;}
+/* SAVE-STATE-PARITY-73: a table spell's record id name hash (one ASPT row read), 0 without one */
+static uint32_t row_hash(int row){
+    char id[40];
+    return row>=0 && AW_ActorSpellId(row,id,sizeof(id)) && id[0]?AW_LedgerNameHash(id):0;
+}
+/* the selection and the powers into their named facts, each only when it changed (a fact of 0 that is not there is
+ * not made); a fact the list cannot hold is counted (dbg cast spell list says so) */
+static void keep_store(void){
+    int32_t v[AW_CAST_KEEP_FACTS],old;int i;const char *id;
+    keep.kind=sel_index<0?AW_CAST_KEEP_NONE:sel_kind==1?AW_CAST_KEEP_MADE:spell.hash?AW_CAST_KEEP_SPELL:AW_CAST_KEEP_NONE;
+    keep.id=keep.kind==AW_CAST_KEEP_MADE?(uint32_t)sel_index:keep.kind==AW_CAST_KEEP_SPELL?spell.hash:0;
+    if(!aw_state_fact_get || !aw_state_fact_set)return;
+    AW_CastKeepPack(&keep,v);
+    for(i=0;i<AW_CAST_KEEP_FACTS;i++){
+        id=AW_CastKeepFactName(i);
+        if(!aw_state_fact_get(id,&old)){if(!v[i])continue;}
+        else if(old==v[i])continue;
+        if(!aw_state_fact_set(id,v[i]))keep_refused++;
+    }
+}
 
 static int load_spell(void){
     int i;
@@ -105,6 +128,7 @@ static int load_spell(void){
     if(sel_index<0)return 0;
     if(sel_kind==0){
         if(!AW_ActorSpellInfo(sel_index,&spell.type,spell.name,sizeof(spell.name),&spell.cost))return 0;
+        spell.hash=row_hash(sel_index);
         spell.n=AW_ActorSpellEffects(sel_index,spell.e,AW_MADE_EFFECTS);
         spell.always=(AW_ActorSpellFlags(sel_index)&AW_SPELL_ALWAYS)!=0;   /* SPDT "always succeeds" */
     }else{
@@ -128,16 +152,29 @@ void AW_CastSelect(int kind,int index){
     if(index>=0 && !load_spell()){Con_Printf("Magic: spell %d has no effects in this build.\n",index);sel_index=-1;}
     /* a spell or a magic item is selected, never both (OpenMW InventoryStore: selecting a spell clears the item) */
     if(sel_index>=0){AW_MagicClear(&aw_state);item_seen[0]=0;}
+    keep_store();   /* SAVE-STATE-PARITY-73: the selection is the saved game's */
 }
-static int power_ready(int row){
-    int i;float now=AW_LedgerGameHours();
-    for(i=0;i<POWERS;i++)if(powers[i].spell==row+1 && now-powers[i].hours<24)return 0;
-    return 1;
-}
-static void power_used(int row){
-    int i,k=0;float now=AW_LedgerGameHours();
-    for(i=0;i<POWERS;i++){if(powers[i].spell==row+1){k=i;break;}if(powers[i].hours<powers[k].hours)k=i;}
-    powers[k].spell=row+1;powers[k].hours=now;
+/* a power by its record id (the selected one's read with it, any other's from its row) */
+static uint32_t power_hash(int row){return sel_kind==0 && row==sel_index && spell.valid?spell.hash:row_hash(row);}
+static int power_ready(int row){return AW_CastKeepPowerReady(&keep,power_hash(row),AW_LedgerGameHours());}
+static void power_used(int row){AW_CastKeepPowerUse(&keep,power_hash(row),AW_LedgerGameHours());keep_store();}
+/* SAVE-STATE-PARITY-73 (aw_cast.h): the loaded game's selection and powers from its facts, after the load has made
+ * its world change list, its player record and its made spells the session's (aw_save.c AW_SaveSpawn) */
+void AW_CastLoaded(void){
+    int32_t v[AW_CAST_KEEP_FACTS];aw_cast_keep_t k;int i,n,known[64];aw_actor_t *p;
+    for(i=0;i<AW_CAST_KEEP_FACTS;i++)if(!aw_state_fact_get || !aw_state_fact_get(AW_CastKeepFactName(i),&v[i]))v[i]=0;
+    if(AW_CastKeepUnpack(v,&k)<0)keep_damaged++;   /* read as none, as an older save */
+    keep=k;
+    sel_kind=-1;sel_index=-1;memset(&spell,0,sizeof(spell));
+    if(k.kind==AW_CAST_KEEP_MADE && (int)k.id<AW_MadeSpellCount())AW_CastSelect(1,(int)k.id);
+    else if(k.kind==AW_CAST_KEEP_SPELL && (p=AW_ActorPlayer())!=NULL){
+        /* the player's own list only (at most 64 rows, as dbg cast spell's search; never the whole table) */
+        n=AW_ActorSpells(p,known,64);
+        for(i=0;i<n && row_hash(known[i])!=k.id;i++){}
+        if(i<n)AW_CastSelect(0,known[i]);
+    }
+    if(k.kind!=AW_CAST_KEEP_NONE && sel_index<0)keep_unknown++;   /* no longer known, or no effects in this build */
+    keep_store();
 }
 /* the chance now, 0..100 (the Magic window shows it too) */
 float AW_CastChanceNow(void){
@@ -1106,6 +1143,7 @@ static void window_select(int kind,int index){
         if(index<0 || index>=AW_ItemCount(&aw_state) || !AW_InventoryRead(AW_ITEM_ID(&aw_state,index),&it) ||
            !AW_MagicSelect(&aw_state,&it)){say("Cannot select that item.");return;}
         sel_kind=-1;sel_index=-1;memset(&spell,0,sizeof(spell));   /* an item or a spell, never both */
+        keep_store();   /* SAVE-STATE-PARITY-73: no spell selected, in the saved game too */
         Q_strncpy(item_seen,aw_state.magic.selected,sizeof(item_seen)-1);item_seen[sizeof(item_seen)-1]=0;
         return;
     }
@@ -1123,7 +1161,10 @@ static int window_status(char *out,int size){
     return 1;
 }
 static void ready_reset(int new_game){(void)new_game;ready=0;held=0;pending=0;release_at=0;memset(looks,0,sizeof(looks));aw_magic_cast_range=AW_RANGE_TARGET;
-    memset(bolts,0,sizeof(bolts));}   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: no bolt (nor the lock it flies at) outlives New Game */
+    memset(bolts,0,sizeof(bolts));   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: no bolt (nor the lock it flies at) outlives New Game */
+    /* SAVE-STATE-PARITY-73 (POWER-COOLDOWN-NOT-SAVED-66): no spell selected and no power used, as a fresh boot; the
+     * world change list's own reset empties their facts */
+    sel_kind=-1;sel_index=-1;memset(&spell,0,sizeof(spell));memset(&keep,0,sizeof(keep));keep_store();}
 /* HANDS-STATE-LOST-THROUGH-DOORS-67: P is the player entity a spawned client plays (not a map's entity still waiting
  * for the client during a load) */
 static int player_spawned(const edict_t *p){
@@ -1160,7 +1201,7 @@ void AW_CastFrame(void){
     /* a magic item newly selected (aw_magic select ID) deselects the spell */
     if(strcmp(item_seen,aw_state.magic.selected)){
         Q_strncpy(item_seen,aw_state.magic.selected,sizeof(item_seen)-1);item_seen[sizeof(item_seen)-1]=0;
-        if(item_seen[0] && sel_index>=0){sel_kind=-1;sel_index=-1;memset(&spell,0,sizeof(spell));}
+        if(item_seen[0] && sel_index>=0){sel_kind=-1;sel_index=-1;memset(&spell,0,sizeof(spell));keep_store();}
     }
     AW_ResetRegister("cast ready",ready_reset,NULL);   /* idempotent: New Game lowers the magic */
     if(cast_on){worn_frame();bound_frame();}
@@ -1240,6 +1281,14 @@ static void spell_command(int A){
         for(i=0;i<AW_MadeSpellCount();i++)Con_Printf(" m%d %s (made)%s\n",i,AW_MadeSpellAt(i)->name,sel_kind==1 && sel_index==i?" *":"");
         if(spell.valid)Con_Printf("Selected: %s, cost %d, chance %.0f %%; %lu cast, %lu failed, %lu refused, %lu landed\n",
                                   spell.name,spell.cost,AW_CastChanceNow(),casts,fails,refused,landed);
+        {   /* SAVE-STATE-PARITY-73: what the saved game keeps of the selection and the powers */
+            int used=0;float now=AW_LedgerGameHours();
+            for(i=0;i<AW_CAST_KEEP_POWERS;i++)if(keep.power[i] && keep.hours[i]+24.0f>now)used++;
+            Con_Printf("Kept in the save: %s; %d powers used in the last 24 hours; %lu facts refused, %lu damaged loads, "
+                       "%lu loaded selections no longer known\n",keep.kind==AW_CAST_KEEP_SPELL?"the selected spell":
+                       keep.kind==AW_CAST_KEEP_MADE?"the selected made spell":"no selection",used,keep_refused,
+                       keep_damaged,keep_unknown);
+        }
         {aw_inventory_item_t it;
          if(AW_MagicSelectedItem(&it))Con_Printf("Selected item: %s, charge %.1f of %.0f\n",it.name,AW_MagicCharge(&aw_state,&it),it.charge_max);
          if(AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) && it.enchant_kind!=AW_ENCH_NONE)

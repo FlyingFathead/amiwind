@@ -319,6 +319,80 @@ class Reuse(unittest.TestCase):
                                              b'shell ' + e['map'].encode())
 
 
+class RecordOfContentOnly(unittest.TestCase):
+    """CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76: the stage's record (room-batches.json) says what the rooms are, never
+    how this run got them. In the v0.0.76 final it differed from the fresh v0.0.76-dev4 one in 1,125 values (which
+    rooms were made or came from the unit cache, the seconds), so the CHIM interiors stage after it saw other outputs
+    and was not reused. Made-or-cached, the seconds and the workers go to the diagnostic room-batches-units.json."""
+
+    def stage(self, out, made, seconds, jobs):
+        """The stage's prepare() with its collaborators stubbed: two rooms, converted fresh (MADE) or from the unit
+        cache, each conversion's report carrying SECONDS."""
+        import contextlib
+        import io
+        import chim_room_batches as S
+        rooms = [{'room': name, 'build_map': R.room_map(name), 'batch': 1} for name in ('Room A', 'Room B')]
+
+        def convert(data, work, entries, timings, jobs_, refresh=None):
+            results = {}
+            for entry in entries:
+                folder = Path(work) / 'area-work' / entry['map']
+                folder.mkdir(parents=True)
+                (folder / 'room.bsp').write_bytes(b'room ' + entry['map'].encode())
+                results[entry['map']] = ('ok', ({'map': entry['map'], 'placements': 3, 'seconds': seconds},
+                                                {'name': entry['cell'], 'refs': []}), made)
+            return results
+        levelled = {'maps': {}, 'mode': 'table', 'placed': 0, 'placed_mode': 'table', 'creatures': 0, 'left_out': []}
+        stubs = [patch('mwad.paths.resolve_data_files', lambda data: data),
+                 patch.object(R, 'load', lambda root=None: {'batches': [{'batch': 1}]}),
+                 patch.object(R, 'parse_selection', lambda text, doc=None, masters=None: [1]),
+                 patch.object(R, 'plan', lambda doc, chosen, held=(), root=None: (rooms, {'Room C': 'interior'}, {})),
+                 patch.object(S, 'exterior_like_rooms', lambda data, rows: (rows, [])),
+                 patch('hand_metadata.scene_timings', lambda scene: ''),
+                 patch.object(S, 'unclassified_residents',
+                              lambda data, entries: ({}, {e['map']: {'refs': []} for e in entries})),
+                 patch.object(S, 'empty_rooms', lambda entries, cells: (entries, {})),
+                 patch.object(S, 'convert', convert),
+                 patch('interior_plants.install_room_files', lambda work, name, report: None),
+                 patch('prepare_area.populate', lambda *a, **k: None),
+                 patch('resident_share.share', lambda id1, models, how: {'paths': {}, 'models': {}, 'voices': {}}),
+                 patch('room_levelled.write', lambda maps, converted, master: levelled),
+                 patch('mwad.masters.master_path', lambda data, *a, **k: Path('master')),
+                 patch.object(S, 'room_banks', lambda data, work, converted: {})]
+        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(io.StringIO()):
+            for stub in stubs:
+                stack.enter_context(stub)
+            S.prepare('all', 'data', out.parent / 'scene', out, jobs=jobs)
+        units = out / getattr(S, 'UNITS_RECORD', 'room-batches-units.json')
+        return (out / 'room-batches.json').read_bytes(), json.loads(units.read_text()) if units.is_file() else None
+
+    def test_a_conversion_from_the_unit_cache_writes_the_record_of_a_fresh_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / 'scene').mkdir()
+            fresh, fresh_units = self.stage(tmp / 'fresh', True, 731.5, 4)
+            cached, cached_units = self.stage(tmp / 'cached', False, 12.25, 2)
+            self.assertEqual(fresh, cached)
+            record = json.loads(fresh)
+            self.assertEqual([r['room'] for r in record['rooms']], ['Room A', 'Room B'])
+            for row in record['rooms']:
+                self.assertEqual(set(row), {'room', 'map', 'batch', 'placements'})
+            for key in ('units', 'seconds', 'jobs'):
+                self.assertNotIn(key, record)
+            # the run's own account, in the diagnostic beside it
+            self.assertEqual((fresh_units['made'], fresh_units['from_cache']), (2, 0))
+            self.assertEqual((cached_units['made'], cached_units['from_cache']), (0, 2))
+            self.assertIn('jobs', cached_units)
+            self.assertIn('total', cached_units['seconds'])
+            self.assertEqual([r['made'] for r in cached_units['rooms']], [False, False])
+
+    def test_the_units_record_is_a_diagnostic(self):
+        import build_cache
+        import chim_room_batches as S
+        self.assertTrue(build_cache.diagnostic('chim-room-batches/' + S.UNITS_RECORD))
+        self.assertFalse(build_cache.diagnostic('chim-room-batches/' + R.RECORD))
+
+
 class Cores(unittest.TestCase):
     """ROOM-BATCH-CORES-49: the unit cache opened once per stage (the same keys as one open per room), and the tail's
     free cores offered to the rooms still to start, never more cores in flight than the stage holds."""

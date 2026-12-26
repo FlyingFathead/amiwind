@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.36-dev3 at 2026-10-11 02:12 +0300: diagnostic engine build of c8bf614 with -Wextra -Wuninitialized -Wmaybe-uninitialized -Wmissing-field-initializers -Wshadow -Wunused: 482 distinct warnings
 - Reported with v0.0.46 at 2026-10-20 23:29 +0300: outside review of v0.0.46 (registered 2026-10-20 20:29 UTC): gate still -Wall -Wno-unused; 451 warnings at -Wall -Wextra, 35 printf mismatches
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
-| Last checked | 20 October 2026 20:29 UTC, in v0.0.46, a report |
-| Status reason | Not seen or checked since v0.0.46 (30 releases); the last look: a sighting, 20 October 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:18 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36) |
 | Where | engine/aga/Makefile WARN_FLAGS; engine/aga/src (printf-like functions, aw_ui.c, sv_move.c, ...) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 11 October 2026, in v0.0.36-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.36-dev3, v0.0.46 (last seen) |
+| Persists in | fixed in v0.0.57 |
 | Severity | medium: uninitialised, shadowed and unused code can hide real faults that the gate cannot see |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -38,6 +38,14 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (67a8797fdc) | 2026-10-20 | commit 67a8797fdc of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits a4e4d5720d, 1d79a5ffd4, c532b51061, 67a8797fdc (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a test or a build confirms it. |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix a4e4d5720d, 1d79a5ffd4, c532b51061, 67a8797fdc: tests/test_engine_warnings.py FoundFaultTests (8 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -46,13 +54,17 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-11 | v0.0.36 | filed | - | - | - | - | a build check | - |
 | 2026-10-11 | v0.0.36-dev3 | noticed | v0.0.36-dev3 | - | - | - | test | - |
 | 2026-10-20 23:29 +0300 | v0.0.46 | seen again | - | - | - | - | - | outside review of v0.0.46 (registered 2026-10-20 20:29 UTC): gate still -Wall -Wno-unused; 451 warnings at -Wall -Wextra, 35 printf mismatches |
+| 2026-12-25T21:18Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-11: reported in v0.0.36-dev3
 - 2026-10-11: ENGINE-MUSIC-NO-OFF-SWITCH-36 and ENGINE-STRICT-WARNINGS-36: ENGINE-MUSIC-NO-OFF-SWITCH-36: while isolating CHIM-DEV3-MAPLOAD-CRASH-36 the soundtrack could only be turned off by deleting music/playlist.txt; there is no cvar, option or ...
 - 2026-10-11 02:12 +0300: seen again in v0.0.36-dev3: diagnostic engine build of c8bf614 with -Wextra -Wuninitialized -Wmaybe-uninitialized -Wmissing-field-initializers -Wshadow -Wunused: 482 distinct warnings
+- 2026-10-20: fixed in source: a commit, v0.0.57 (67a8797fdc); commit 67a8797fdc of 2026-10-20, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (its message names the entry)
 - 2026-10-20 23:29 +0300: seen again in v0.0.46: outside review of v0.0.46 (registered 2026-10-20 20:29 UTC): gate still -Wall -Wno-unused; 451 warnings at -Wall -Wextra, 35 printf mismatches
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commits a4e4d5720d, 1d79a5ffd4, c532b51061, 67a8797fdc (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a test or a build confirms it.
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix a4e4d5720d, 1d79a5ffd4, c532b51061, 67a8797fdc: tests/test_engine_warnings.py FoundFaultTests (8 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.57; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +73,7 @@ _Last updated with AmiWind v0.0.46 (20 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 20 October 2026](#status-20-october-2026)
   - [Measured on v0.0.46 (20 October 2026)](#measured-on-v0046-20-october-2026)

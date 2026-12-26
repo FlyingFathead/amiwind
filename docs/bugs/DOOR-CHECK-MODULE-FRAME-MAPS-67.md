@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 06:13 UTC, in v0.0.68-dev3, a report |
-| Status reason | Not seen or checked since v0.0.68-dev3 (8 releases); the last look: a sighting, 21 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (8 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.69 (d70955cf99), 28 November 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/door_engine_check.py neighbour_walks and job_lines, called by the image step's last part (tools/build_aga.py write_door_check) |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps) | 2026-11-18 14:05 +0200 | a door in a frame outside the walked directory gets a row with its reason; the first-minute check builds the image's last tables from the module's frame map names; tests/test_presented_data_stage.py holds both, and the fault as the build met it | a table the image builds last must be tried on a new kind of map before the stages run |
+| shipped | the v0.0.69 release | v0.0.69 (d70955cf99) | 2026-11-28 | the pushed v0.0.69 release is the tree of d70955cf99, which holds the fix commits d063bde682, d5d06ffe56 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18 14:05 +0200: fixed in source: developer, v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps); a door in a frame outside the walked directory gets a row with its reason; the first-minute check builds the image's last tables from the module's frame map names; tests/test_presented_data_stage.py holds both, and the fault as the build met it: a table the image builds last must be tried on a new kind of map before the stages run
 - 2026-11-21 08:13 +0200: seen again in v0.0.68-dev3: Seen again in v0.0.68-dev3: with Solstheim's cells in the image the door audit reports all 95 Solstheim entrances and Mournhold's 28 as not usable, because it runs before the expansions' stores and frame maps are installed and the engine ...
+- 2026-11-28: shipped: the v0.0.69 release, v0.0.69 (d70955cf99); the pushed v0.0.69 release is the tree of d70955cf99, which holds the fix commits d063bde682, d5d06ffe56 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

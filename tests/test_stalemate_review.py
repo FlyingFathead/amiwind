@@ -3,10 +3,12 @@
 register's own stalemate.json (schema aw-stalemate-public-1), as tools/dev_tracker.py serves them (the verdicts, the
 leading scores, the drafts, the evidence, the signals, the lineage of each entry and the history of each nebula, the
 merges, the runs, the head and the release record), the notes his answers are written as (tools/tracker_notes.py), the
-endpoints of tools/toolkit_serve.py, and the review on the page amiwind-toolkit/tracker.html: the gear column's badge,
-the cards, their groups and filters, the note each button writes, the duplicates, the launch of a run, the nebula
+endpoints of tools/toolkit_serve.py, and the review on the page amiwind-toolkit/tracker.html: the gear badge under a row's
+Type chip, the cards, their groups and filters, the note each button writes, the duplicates, the launch of a run, the nebula
 answer, the page as it was without the file, and the review from the public file alone, without the maintainer's notes.
-The file here (tests/dev_tracker/stalemate/stalemate.json) is made up."""
+The file here (tests/dev_tracker/stalemate/stalemate.json) is made up; the register's own file is read as it is, to
+show that nothing of it is left out."""
+import collections
 import datetime
 import http.client
 import io
@@ -33,6 +35,7 @@ import tracker_notes as tn  # noqa: E402
 KIT = ROOT / 'amiwind-toolkit'
 FIX = ROOT / 'tests' / 'dev_tracker'
 STALE = FIX / 'stalemate' / 'stalemate.json'
+REAL = ROOT / 'docs' / 'bugs' / 'stalemate.json'
 TAGS = {t[0] for t in tn.DEFAULT_TAGS}
 DAY = datetime.datetime(2026, 12, 24, 2, 30, tzinfo=datetime.timezone.utc).timestamp()
 OPEN = {'kind': 'bug', 'status': 'open', 'label': 'Open', 'priority': 'P1', 'severity': 'high', 'finished': None}
@@ -333,6 +336,32 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(states, {'MN-20261224-002': 'done', 'MN-20261220-001': 'requested'})
         self.assertEqual(merged['open']['request'], 'MN-20261220-001')
         self.assertIsNone(dev_tracker.stale_runs(asked[:1], runs)['open'])
+
+
+class TheRegisterFileTests(unittest.TestCase):
+    """The register's own stalemate file (docs/bugs/stalemate.json), as /tracker/stalemate.json serves it: no entry and
+    no nebula of it is left out (its nebulae are keyed by their ids, the form the reader takes), and its counts are the
+    file's own."""
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = json.loads(REAL.read_text(encoding='utf-8'))
+        cls.doc = stale_doc(REAL)
+
+    def test_nothing_of_it_is_left_out(self):
+        self.assertTrue(self.doc['ok'])
+        self.assertEqual((self.doc['left_out'], self.doc['errors'][:3]), (0, []))
+        self.assertTrue(self.raw['nebulae'])
+        self.assertEqual(sorted(self.doc['nebulae']), sorted(self.raw['nebulae']))
+        named = [e['nebula'] for e in self.doc['entries'].values() if e['nebula']]
+        self.assertTrue(named)
+        self.assertTrue(set(named) <= set(self.doc['nebulae']))
+
+    def test_its_counts_are_the_file_s(self):
+        answered = sorted(i for i, e in self.raw['entries'].items() if e['answered'])
+        self.assertEqual(self.doc['counts']['answered'], self.raw['counts']['answered'])
+        self.assertEqual(self.raw['counts']['answered'], len(answered))
+        self.assertEqual(sorted(i for i, o in self.doc['others'].items() if o.get('answered')), answered)
+        self.assertEqual(self.doc['count'], self.raw['counts']['judged'])
 
 
 class NoteTests(unittest.TestCase):
@@ -653,11 +682,12 @@ class PageTests(unittest.TestCase):
             dev_tracker.TodoFile(FIX / 'todo.json').answer()[0]['rows']
         cls.tags = [{'id': t[0], 'label': t[1], 'description': t[2], 'status': t[3]} for t in tn.DEFAULT_TAGS]
 
-    def page(self, code):
+    def page(self, code, doc=None, rows=None):
         part = self.html[self.html.index("// ---- the page's own text"):self.html.index("// ---- end of the page's own text")]
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / 'in.json'
-            f.write_text(json.dumps({'doc': self.doc, 'rows': self.rows, 'tags': self.tags}), encoding='utf-8')
+            f.write_text(json.dumps({'doc': self.doc if doc is None else doc, 'rows': self.rows if rows is None else rows,
+                                     'tags': self.tags}), encoding='utf-8')
             return run_node(self, part + "\nconst IN = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'));\n"
                             "const D = IN.doc, ROWS = IN.rows, TAGS = IN.tags, E = D.entries;\n" + code, f)
 
@@ -678,9 +708,15 @@ console.log(JSON.stringify({
           huntedText({}, null), huntedText(null, null)],
   panel: ['FIXTURE-DOOR-OPEN-01', 'FIXTURE-SIGN-CLOSED-06'].map(id => entryHtml({kind: 'bug', id, title: 'T', facts: []}, false, row(id), r).left)
     .concat([entryHtml({kind: 'bug', id: 'FIXTURE-DOOR-OPEN-01', title: 'T', facts: []}, false, row('FIXTURE-DOOR-OPEN-01'), Object.assign({}, r, {stale: null})).left]),
-  head: [headHtml(['id'], [], true).slice(0, 60), headHtml(['id'], [], false).includes('c-sm'), STALE_HEAD_TIP],
-  row: [rowHtml(row('FIXTURE-LAMP-STALE-03'), ['id'], r, new Set()).includes('<td class="c-sm"><button'),
-        rowHtml(row('FIXTURE-LAMP-STALE-03'), ['id'], Object.assign({}, r, {stale: null}), new Set()).includes('c-sm')],
+  head: [headHtml(['type', 'id', 'status'], []).includes('c-sm'), headHtml(['type', 'id', 'status'], []).includes(GEAR)],
+  // the mark's cell in a row: under the Type chip; with no Type column, under the status; with neither, the first column
+  home: [['type', 'id', 'status'], ['id', 'status'], ['id', 'title']].map(keys => {
+    const h = rowHtml(row('FIXTURE-LAMP-STALE-03'), keys, r, new Set());
+    return [keys.filter(k => (h.match(new RegExp('<td class="c-' + k + '"[^>]*>([\\s\\S]*?)</td>')) || ['', ''])[1].includes('data-stale=')), h.includes('c-sm'),
+            (h.match(/<td class="c-([a-z]+)"[^>]*>(?:(?!<\/td>)[\s\S])*?<div class="tsm"><button type="button" class="smb smb-outdated"/) || [])[1] || null];
+  }),
+  type_cell: (rowHtml(row('FIXTURE-LAMP-STALE-03'), ['type', 'id'], r, new Set()).match(/<td class="c-type"[^>]*>([\s\S]*?)<\/td>/) || [])[1],
+  off: rowHtml(row('FIXTURE-LAMP-STALE-03'), ['type', 'id'], Object.assign({}, r, {stale: null}), new Set()).includes('tsm'),
   group: rowsHtml([row('FIXTURE-LAMP-STALE-03')], ['id'], r, new Set(), [['fix', 1]], 10).match(/colspan="(\d+)"/)[1],
 }));''')
         self.assertIn('class="smb smb-outdated" data-stale="FIXTURE-LAMP-STALE-03"', got['badge'])
@@ -724,10 +760,16 @@ console.log(JSON.stringify({
         self.assertEqual(self.html.count('id="stale-open"'), 1)
         self.assertIn('''$('stale-open').innerHTML = '<span class="gear" aria-hidden="true">' + GEAR + '</span><span>Stalemate review</span>';''', self.html)
         self.assertTrue(got['unjudged'].startswith('<span class="saff"'))
-        self.assertTrue(got['head'][0].startswith('<th class="c-sm" title="The stalemate review: '))
-        self.assertFalse(got['head'][1])
-        self.assertEqual(got['row'], [True, False])
-        self.assertEqual(got['group'], '3')                                              # the gear column counted
+        # no column of its own (the maintainer, 2026-12-25): no gear heading, the mark under the row's Type chip, with
+        # what affects it below it; the click on it is the table's own (data-stale), so it opens the card as before
+        self.assertEqual(got['head'], [False, False])
+        self.assertEqual(got['home'], [[['type'], False, 'type'], [['status'], False, 'status'], [['id'], False, 'id']])
+        self.assertTrue(got['type_cell'].startswith('<span class="ty ty-'))                # the Type chip first, the mark under it
+        self.assertIn('</span><div class="tsm"><button type="button" class="smb smb-outdated" data-stale="FIXTURE-LAMP-STALE-03"', got['type_cell'])
+        self.assertIn('<span class="saff"', got['type_cell'])
+        self.assertTrue(got['type_cell'].endswith('</div>'))
+        self.assertFalse(got['off'])                                                     # without the file: nothing under the chip
+        self.assertEqual(got['group'], '2')                                              # the heading row spans the eye and the columns
 
     def test_the_history_of_what_was_applied(self):
         got = self.page(r'''
@@ -818,11 +860,49 @@ console.log(JSON.stringify({
         self.assertEqual(got['groups'], [['Outdated', 1], ['Likely fixed', 2], ['Part of a bigger item', 1], ['Still live', 1], ['Needs a look', 2]])
         self.assertEqual(got['by_action'], ['merge-with', 'close-outdated', 'close-fixed-after-check', 'keep-stale', 'recheck'])
         self.assertEqual(got['by_nebula'], ['NEB-1: The made-up lamp and door of the test register', 'In no nebula'])
-        self.assertTrue(got['summary'].startswith('7 assessments, 1 answered; made 2026-12-23T20:10:00Z on v0.0.76-dev3 at 0123abc456; 2 left out: '), got['summary'])
+        self.assertTrue(got['summary'].startswith('7 assessments, 1 decided (1 one by one); 1 answered earlier; made 2026-12-23T20:10:00Z on v0.0.76-dev3 at 0123abc456; '
+                                                  '2 left out: '), got['summary'])
         self.assertEqual(got['unassessed'], [['FIXTURE-NOT-JUDGED-97']])               # an answered one is not "not assessed"
         self.assertIn('<option value="outdated" selected>Outdated (1)</option>', got['filters'])
         self.assertIn('both (7)', got['filters'])
         self.assertEqual(got['key'], '2026-12-23T20:10:00Z:7')
+
+    def test_the_line_counts_the_decisions_the_file_records(self):
+        """A card is decided by his answer on the page or by the decision its stalemate-hunted mark records (several
+        proposals agreed at once); the line says both apart, and the entries answered before the review come from the
+        file's own count, never from his page notes. On a made-up decision and on the register's own file."""
+        code = r'''
+const st = {entries: {}, nebulae: {}};
+console.log(JSON.stringify({
+  summary: staleSummary(D, ROWS, st),
+  not_yet: staleCards(D, ROWS, st, Object.assign(staleFilters(), {answered: 'unanswered'})).length,
+  decided: staleCards(D, ROWS, st, Object.assign(staleFilters(), {answered: 'answered'})).map(c => [c.a.id, !!c.answer, c.decision && c.decision.status]),
+  filters: staleFiltersHtml(staleFilters(), D, ROWS, st),
+}));'''
+        doc = json.loads(json.dumps(self.doc))
+        doc['entries']['FIXTURE-GATE-ONCE-07']['hunted']['decision'] = {'status': 'agreed', 'asks': None, 'note': None,
+                                                                         'at': '2026-12-24T03:20Z'}
+        got = self.page(code, doc)
+        self.assertTrue(got['summary'].startswith('7 assessments, 1 decided (1 agreed together on 2026-12-24, 0 one by one); '
+                                                  '1 answered earlier; made 2026-12-23T20:10:00Z'), got['summary'])
+        self.assertEqual((got['not_yet'], got['decided']), (6, [['FIXTURE-GATE-ONCE-07', False, 'agreed']]))
+        self.assertIn('answered or decided (1)', got['filters'])
+        raw = json.loads(REAL.read_text(encoding='utf-8'))
+        real = stale_doc(REAL)
+        decisions = [e['hunted']['decision'] for e in raw['entries'].values() if e.get('hunted') and e['hunted'].get('decision')]
+        n, days = collections.Counter(d['status'] for d in decisions), {}
+        for d in decisions:
+            days.setdefault(d['status'], set()).add(d['at'][:10])
+        together = ', '.join('%d %s together %s' % (n[s], s, 'on ' + min(days[s]) if len(days[s]) == 1 else
+                                                    'from %s to %s' % (min(days[s]), max(days[s])))
+                             for s in ('agreed', 'disagreed', 'changed') if n[s])
+        got = self.page(code, real, [])
+        self.assertTrue(decisions)
+        self.assertTrue(got['summary'].startswith('%d assessments, %d decided (%s, 0 one by one); %d answered earlier; made %s' % (
+            real['count'], len(decisions), together, raw['counts']['answered'], raw['generated']['at'])), got['summary'])
+        self.assertNotIn('left out', got['summary'])
+        self.assertEqual(got['not_yet'], real['count'] - len(decisions))
+        self.assertIn('answered or decided (%d)' % len(decisions), got['filters'])
 
     def test_the_note_each_button_writes(self):
         got = self.page(r'''
@@ -1087,7 +1167,9 @@ const click = async m => { await all.stale.listeners.click({target: at(m)}); awa
 (async () => {
   const out = {};
   await open();
-  out.first = {button: all['stale-open'].hidden, column: all.head.innerHTML.includes('class="c-sm"'), badges: (all.rows.innerHTML.match(/data-stale="[^"]+"/g) || []).sort(),
+  // column: the marks sit in the Type cells (no gear column of their own: no c-sm anywhere)
+  out.first = {button: all['stale-open'].hidden, column: /<td class="c-type"[^>]*>(?:(?!<\/td>)[\s\S])*?data-stale=/.test(all.rows.innerHTML) &&
+    !(all.head.innerHTML + all.rows.innerHTML).includes('c-sm'), badges: (all.rows.innerHTML.match(/data-stale="[^"]+"/g) || []).sort(),
     review: all.stale.hidden};
   out.label = all['stale-open'].innerHTML;
   out.marks = (all.rows.innerHTML.match(/class="smb smb-[a-z-]+" data-stale="[^"]+" title="[^"]*"/g) || []).sort();
@@ -1172,7 +1254,7 @@ class LiveTests(Served):
         self.assertFalse(got['opened']['hidden'])
         self.assertEqual(len(got['opened']['cards']), 7)
         self.assertEqual(got['opened']['at'], '[data-card="FIXTURE-LAMP-STALE-03"]')
-        self.assertTrue(got['opened']['summary'].startswith('7 assessments, 0 answered; made 2026-12-23T20:10:00Z'))
+        self.assertTrue(got['opened']['summary'].startswith('7 assessments, 0 decided (0 one by one); 1 answered earlier; made 2026-12-23T20:10:00Z'))
         self.assertIn('>Same as FIXTURE-DOOR-FIXED-02</button>', got['dup'])
         self.assertRegex(got['after_agree']['said'], r'^Saved as MN-\d{8}-001, .* It waits for the reviewer\.$')
         self.assertTrue(got['after_agree']['answered'])                               # his answer on the card
@@ -1253,7 +1335,7 @@ class LivePublicTests(Served):
         self.assertIn('value="lamp-back"', got['history_q'])
         self.assertEqual(got['opened']['hidden'], False)
         self.assertEqual(len(got['opened']['cards']), 7)
-        self.assertTrue(got['opened']['summary'].startswith('7 assessments, 0 answered; made 2026-12-23T20:10:00Z on v0.0.76-dev3 at 0123abc456'))
+        self.assertTrue(got['opened']['summary'].startswith('7 assessments, 0 decided (0 one by one); 1 answered earlier; made 2026-12-23T20:10:00Z on v0.0.76-dev3 at 0123abc456'))
         b = got['body']
         # the head: the rule, the counts, when and from which commit, the last run
         self.assertIn('<strong>Stale:</strong> open, no look in the last 3 final releases', b)

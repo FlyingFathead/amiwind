@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 8 November 2026, in v0.0.62, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.62 (14 releases); the last look: first noticed, 8 November 2026. |
+| Status reason | Not seen or checked since v0.0.62 (14 releases); the last look: first noticed, 8 November 2026. Its last fix step: shipped, v0.0.63 (e1fd058533), 9 November 2026. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | tools/prepare_player_view.py: the player body fitting of the image step |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (a build-process finding, not seen in game) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.63 (bce9b76108) | 2026-11-08 | commit bce9b76108 of 2026-11-08, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.63 | the commit that carries the fix of this entry (named in its own status line) |
+| shipped | the v0.0.63 release | v0.0.63 (e1fd058533) | 2026-11-09 | the pushed v0.0.63 release is the tree of e1fd058533, which holds the fix commit bce9b76108 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-08: reported in v0.0.62
+- 2026-11-08: fixed in source: a commit, v0.0.63 (bce9b76108); commit bce9b76108 of 2026-11-08, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.63: the commit that carries the fix of this entry (named in its own status line)
+- 2026-11-09: shipped: the v0.0.63 release, v0.0.63 (e1fd058533); the pushed v0.0.63 release is the tree of e1fd058533, which holds the fix commit bce9b76108 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

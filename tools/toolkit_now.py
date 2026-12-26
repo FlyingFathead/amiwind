@@ -8,10 +8,15 @@ docs/AMIWIND_TOOLKIT.md "The header"), from what the server already reads, each 
   builds    the build runs the Monitor lists whose live numbers say running or starting (tools/monitor_read.py runs),
             each with its build-progress.json: the version and kind from the run's name, stages done of total, the
             running stage with its position and its units done of total, percent, started at, elapsed, time left; and
-            the build estimate's time left where there is one (--build-eta-history, tools/build_eta.py)
+            the build estimate's time left where there is one (--build-eta-history, tools/build_eta.py). A run counts
+            as running only while its progress file was written within quiet_bound() (QUIET_MAX_S, below) or, where
+            the server sees containers (--machine-jobs), while one of the run's own containers (aw-STEP-RUN) runs; a
+            run of an older release line than the server's version (working_line) is never shown as building; a run
+            with no measure at all is not running. The runs left out are named under "builds_left_out" with why
+            (TOOLKIT-NOW-RUNNING-STALE-RUNS-77: runs that died in their start-up stayed "starting" for weeks)
   gates     the gates that run: their containers as the machine view sees them (--machine-jobs: one `docker ps` of the
-            containers named amiwind-gate-PART-N) and the gate steps the step-time ledger has open (--step-times),
-            each with its number, its phase and its elapsed time
+            running containers, the gate's named amiwind-gate-PART-N) and the gate steps the step-time ledger has open
+            (--step-times), each with its number, its phase and its elapsed time
   steps     the other steps the step-time ledger has open (a pregate, a mirror update), with their elapsed time
   live      the Live Feed's sessions: how many write to the live folder now, how many have stalled (tools/live_feed.py)
   playtest  whether a playtest runs (tools/playtest_folder.py status): its play, build, step and start
@@ -43,9 +48,23 @@ STEPS_MAX = 6
 LIVE_SHOWN = 6               # the writing sessions named
 ACTIVE = ('running', 'starting')
 DONE = ('passed', 'reused', 'skipped')
+# How long a run's progress may go unwritten and the run still count as running (TOOLKIT-NOW-RUNNING-STALE-RUNS-77).
+# A live build rewrites its build-progress.json on a timer, also while a stage prints nothing: every 5 s in its start-up
+# (tools/build_stall.py StartupWatch) and every `interval` seconds after (tools/build_progress.py, 10 s by default; the
+# file says its own). So the longest silent stretch of a live build's file is a few of its intervals, and the builder's
+# own rule calls a running build "stopped writing" past 3 intervals + 30 s (build_progress.stale_seconds); how long its
+# stages take does not bear on it. The panel's bound is wider, the builder's own stall line (tools/build_stall.py
+# STALL_S, 20 minutes: no progress for that long is a stalled build), so a slow read, a busy machine or a paused
+# container never takes a live build off the panel; a file whose own interval is longer gets 3 of them + 30 s instead.
+# tests/test_toolkit_now.py checks that QUIET_MAX_S stays equal to build_stall.STALL_S.
+QUIET_MAX_S = 20 * 60.0
+QUIET_INTERVALS = 3
+QUIET_SLACK_S = 30.0
+LEFT_OUT_MAX = 8             # the runs left out that the document names (builds_left_out)
 # a build run's name (docs/BUILD_NAMES: YYYY_MM_DD_vX.Y.Z[-suffix]_<purpose>[-tryN]_<gitshort>)
 RUN_NAME = re.compile(r'^\d{4}_\d{2}_\d{2}_(v\d+\.\d+\.\d+(?:-[A-Za-z0-9]+)?)_(.+)_([0-9a-f]{6,40})$')
 TRY = re.compile(r'-try(\d+)$')
+VERSION_LINE = re.compile(r'^v?(\d+)\.(\d+)\.(\d+)(?![0-9])')    # the release line of a version: v0.0.76-dev3 -> 0.0.76
 # the gate's containers (the gate's own names: amiwind-gate-pre-N, -engine-N, -suite-N, -smoke-N, -stage-N-NAME)
 GATE_CONTAINER = re.compile(r'^amiwind-gate-(?:stage-(\d{1,7})-([A-Za-z0-9_.-]{1,60})|([a-z]{2,20})-(\d{1,7}))$')
 GATE_NUMBER = re.compile(r'(?:^|[^A-Za-z0-9])gate[-_ ]?(\d{1,7})(?![0-9])')     # a gate step's name: gate-18240
@@ -109,7 +128,42 @@ def run_label(name):
     return {'version': version, 'kind': kind, 'try': int(tried.group(1)) if tried else None}
 
 
+def version_line(text):
+    """The release line (major, minor, patch) of a version or of a run's version ('v0.0.76-dev3', '0.0.76'), or None."""
+    m = VERSION_LINE.match(text.strip()) if isinstance(text, str) else None
+    return tuple(int(g) for g in m.groups()) if m else None
+
+
+def line_text(line):
+    return 'v%d.%d.%d' % tuple(line) if line else None
+
+
 # ---- builds ----
+def quiet_bound(progress):
+    """The longest a run's progress file may go unwritten while the run still counts as running: QUIET_MAX_S, or
+    QUIET_INTERVALS of the file's own write interval and QUIET_SLACK_S when that is longer."""
+    interval = number(progress.get('interval')) if isinstance(progress, dict) else None
+    return max(QUIET_MAX_S, QUIET_INTERVALS * interval + QUIET_SLACK_S) if interval and interval > 0 else QUIET_MAX_S
+
+
+def last_written(run, progress):
+    """When the run's progress was last written (epoch seconds), the newest of: its build-progress.json's updated_epoch,
+    the runs list's written_epoch (its heartbeat) and the runs list's modification time of its progress file; None when
+    nothing measured it."""
+    p = progress if isinstance(progress, dict) else {}
+    live = run.get('live') if isinstance(run.get('live'), dict) else {}
+    times = [float(v) for v in (p.get('updated_epoch'), live.get('written_epoch'), run.get('mtime'))
+             if number(v) is not None and v > 0]
+    return max(times) if times else None
+
+
+def own_containers(names, run):
+    """The running containers of build run RUN among the container NAMES: the master builder names a build's
+    containers PREFIX-STEP-RUN (tools/aw_service.py: aw-check-RUN, aw-build-RUN, aw-summary-RUN, ...)."""
+    tail = '-' + run
+    return [n for n in names if isinstance(n, str) and n.endswith(tail)]
+
+
 def build_item(run, progress, estimate, now):
     """One running build for the panel, from its runs-list row RUN, its build-progress.json PROGRESS (or None) and its build
     estimate row ESTIMATE (or None); None when the progress says it is no longer running."""
@@ -159,56 +213,103 @@ def build_item(run, progress, estimate, now):
     return item
 
 
-def builds_part(source, estimates, now):
+def builds_part(source, estimates, now, containers=None, line=None, left_out=None):
     """The running builds: the runs list of SOURCE (the Monitor's build source: ask(request)), the newest BUILDS_MAX that
-    are running or starting, each with its progress; and the running builds of the build estimates ESTIMATES (doc())
-    that the runs list does not hold (a server with console logs and no build source)."""
+    run, each with its progress; and the running builds of the build estimates ESTIMATES (doc()) that the runs list does
+    not hold (a server with console logs and no build source).
+
+    CONTAINERS: the names of the running containers, or None when the server does not see them; LINE: the server's
+    release line (version_line), or None. A run of the runs list is looked at when its live numbers say running or
+    starting, when it is starting, or when a container of its own runs; it is shown when its progress was written within
+    its quiet_bound or a container of its own runs (a run without any time of a write: when the build estimate says it
+    runs), and never when its release line is older than LINE. LEFT_OUT (a list) gets the runs left out (at most
+    LEFT_OUT_MAX), each {run, version, kind, why, quiet_s}: why 'silent' (unwritten past its bound, no container of its
+    own), 'unmeasured' (no time of any write, no container, no estimate) or 'old line'."""
     rows = {}
     if estimates is not None:
         est = estimates.doc()
         if est.get('ok'):
             rows = {r.get('run'): r for r in est.get('builds') or () if isinstance(r, dict) and r.get('state') == 'running'}
-    out, seen = [], set()
+    left = left_out if left_out is not None else []
+
+    def leave(name, why, quiet=None):
+        if len(left) >= LEFT_OUT_MAX:
+            return
+        entry = {'run': name, 'why': why}
+        label = run_label(name)
+        for key in ('version', 'kind'):
+            if label.get(key):
+                entry[key] = label[key]
+        if quiet is not None:
+            entry['quiet_s'] = round(max(0.0, quiet), 1)
+        left.append(entry)
+
+    def older(name):
+        own = version_line(run_label(name).get('version'))
+        return line is not None and own is not None and own < tuple(line)
+
+    out, known = [], set()
     if source is not None:
         runs = source.ask({'op': 'runs'})
         if not runs.get('ok'):
             raise RuntimeError(clean_text(runs.get('error')) or 'the build source did not answer')
-        for r in runs.get('runs') or ():
+        listed = [r for r in runs.get('runs') or () if isinstance(r, dict) and isinstance(r.get('run'), str)]
+        known = {r['run'] for r in listed}          # the estimates never bring back a run the runs list holds
+        for r in listed:
             if len(out) >= BUILDS_MAX:
                 break
-            if not isinstance(r, dict) or not isinstance(r.get('run'), str):
+            name, live = r['run'], r.get('live') if isinstance(r.get('live'), dict) else {}
+            mine = own_containers(containers, name) if containers is not None else []
+            if live.get('status') not in ACTIVE and not r.get('starting') and not mine:
                 continue
-            live = r.get('live') or {}
-            if live.get('status') not in ACTIVE and not r.get('starting'):
+            if older(name):
+                written = last_written(r, None)
+                leave(name, 'old line', now - written if written is not None else None)
                 continue
-            answer = source.ask({'op': 'progress', 'run': r['run']}) if r.get('progress') else {}
+            answer = source.ask({'op': 'progress', 'run': name}) if r.get('progress') else {}
             progress = answer.get('progress') if answer.get('ok') else None
-            item = build_item(r, progress, rows.get(r['run']), now)
-            if item:
-                out.append(item)
-                seen.add(r['run'])
+            item = build_item(r, progress, rows.get(name), now)
+            if not item:
+                continue                            # its progress says it ended
+            written = last_written(r, progress)
+            quiet = now - written if written is not None else None
+            if not mine:
+                if quiet is None and name not in rows:
+                    leave(name, 'unmeasured')
+                    continue
+                if quiet is not None and quiet > quiet_bound(progress):
+                    leave(name, 'silent', quiet)
+                    continue
+            if quiet is not None and 'quiet_s' not in item:
+                item['quiet_s'] = round(max(0.0, quiet), 1)
+            if mine:
+                item['containers'] = len(mine)
+            out.append(item)
     for name, row in rows.items():
-        if name not in seen and isinstance(name, str) and len(out) < BUILDS_MAX:
-            item = build_item({'run': name, 'live': {'status': 'running'}}, None, row, now)
-            if item:
-                out.append(item)
+        if name in known or not isinstance(name, str) or len(out) >= BUILDS_MAX:
+            continue
+        if older(name):
+            leave(name, 'old line')
+            continue
+        item = build_item({'run': name, 'live': {'status': 'running'}}, None, row, now)
+        if item:
+            out.append(item)
     return out
 
 
 # ---- gates and the step-time ledger ----
-def gate_containers(docker, run=subprocess.run, timeout=DOCKER_TIMEOUT):
-    """[(gate number, part, created epoch or None)] of the running gate containers: one `docker ps` that only lists."""
-    out = run([docker, 'ps', '--filter', 'name=amiwind-gate-', '--format', '{{.Names}}|{{.CreatedAt}}'],
+def running_containers(docker, run=subprocess.run, timeout=DOCKER_TIMEOUT):
+    """[(name, created epoch or None)] of the running containers: one `docker ps` that only lists. The gates' part reads
+    the gate containers from it (gates_of) and the builds' part the containers of each build run (own_containers)."""
+    out = run([docker, 'ps', '--format', '{{.Names}}|{{.CreatedAt}}'],
               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     if out.returncode != 0:
         raise RuntimeError('docker ps failed (exit %s)' % out.returncode)
     found = []
     for line in (out.stdout or '').splitlines():
         name, _, created = line.strip().partition('|')
-        m = GATE_CONTAINER.match(name)
-        if not m:
+        if not name:
             continue
-        number_, part = (m.group(1), 'stage ' + m.group(2)) if m.group(1) else (m.group(4), m.group(3))
         at = None
         c = CREATED.match(created.strip())
         if c:
@@ -216,8 +317,25 @@ def gate_containers(docker, run=subprocess.run, timeout=DOCKER_TIMEOUT):
                 at = datetime.strptime(c.group(1) + ' ' + c.group(2), '%Y-%m-%d %H:%M:%S %z').timestamp()
             except ValueError:
                 at = None
+        found.append((name, at))
+    return found
+
+
+def gates_of(containers):
+    """[(gate number, part, created epoch or None)] of the gate containers among CONTAINERS [(name, created)]."""
+    found = []
+    for name, at in containers:
+        m = GATE_CONTAINER.match(name)
+        if not m:
+            continue
+        number_, part = (m.group(1), 'stage ' + m.group(2)) if m.group(1) else (m.group(4), m.group(3))
         found.append((int(number_), part, at))
     return found
+
+
+def gate_containers(docker, run=subprocess.run, timeout=DOCKER_TIMEOUT):
+    """[(gate number, part, created epoch or None)] of the running gate containers: one `docker ps` that only lists."""
+    return gates_of(running_containers(docker, run, timeout))
 
 
 def p90(values):
@@ -502,11 +620,14 @@ class NowBoard:
     """The /api/now document, made at most once per TTL seconds. BUILDS: the Monitor's build source (ask), ESTIMATES: the
     build estimates (doc), DOCKER: the docker executable the machine view may use, STEPS: the step-time ledger's path,
     LIVE: a function giving the Live Feed listing or None (no live folder now), PLAYTEST: a function giving the Playtest
-    status or None, EXTRA: the --now-extra file's path. Each may be None: that part is then empty."""
+    status or None, EXTRA: the --now-extra file's path, VERSION: a function giving the server's AmiWind version (the
+    followed record's working_version or the VERSION file), whose release line no build run of an older line is shown
+    against. Each may be None: that part is then empty (without VERSION, no run is left out for its line)."""
 
     def __init__(self, builds=None, estimates=None, docker=None, steps=None, live=None, playtest=None, extra=None,
-                 ttl=TTL, clock=time.time, run=subprocess.run):
+                 ttl=TTL, clock=time.time, run=subprocess.run, version=None):
         self.builds, self.estimates, self.docker, self.live, self.playtest = builds, estimates, docker, live, playtest
+        self.version = version
         self.ledger = OpenSteps(steps) if steps else None
         self.extra = ExtraLines(extra) if extra else None
         self.ttl, self.clock, self.run = ttl, clock, run
@@ -530,18 +651,37 @@ class NowBoard:
             except Exception as e:  # noqa: BLE001 - one source failing never fails the answer
                 doc['errors'][name] = clean_text(str(e), 200) or type(e).__name__
 
+        # the running containers, listed once for the gates and the builds; None when the server sees none or the
+        # listing failed (its reason under errors.gates): the builds then go by their progress alone
+        listed = []
+        if self.docker is not None:
+            listed = None
+
+            def containers():
+                nonlocal listed
+                listed = running_containers(self.docker, self.run)
+            part('gates', containers)
+        line = None
+        if self.version is not None:
+            try:
+                line = version_line(self.version())
+            except Exception:  # noqa: BLE001 - no version read: no run is left out for its line
+                line = None
+        doc['working_line'] = line_text(line)
+        doc['builds_left_out'] = []
         if self.builds is not None or self.estimates is not None:
-            part('builds', lambda: doc.__setitem__('builds', builds_part(self.builds, self.estimates, now)))
+            names = [n for n, _ in listed] if listed is not None and self.docker is not None else None
+            part('builds', lambda: doc.__setitem__('builds', builds_part(self.builds, self.estimates, now, names, line,
+                                                                         doc['builds_left_out'])))
         steps = []
         if self.ledger is not None:
             def ledger():
                 steps.extend(self.ledger.now_open(now))
             part('steps', ledger)
             doc['steps'] = steps_part(steps)
-        if self.docker is not None or steps:
+        if (self.docker is not None and listed is not None) or (self.docker is None and steps):
             def gates():
-                containers = gate_containers(self.docker, self.run) if self.docker is not None else []
-                doc['gates'] = gates_part(containers, steps, now)
+                doc['gates'] = gates_part(gates_of(listed or []), steps, now)
             part('gates', gates)
         if self.live is not None:
             def live():

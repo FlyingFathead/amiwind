@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -82,6 +82,34 @@ The detail of v0.0.76: the [v0.0.76 release notes](docs/releases/notes/RELEASE-v
 snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.76-FS-UAE.fs-uae` and
 `AmiWind-v0.0.76-WinUAE.uae`, both with 32 MB of Fast RAM. After v0.0.77: the main quest played through end to end by
 script and a world built again from nothing ([the roadmap](docs/ROADMAP.md)).
+
+## Current development version
+
+**v0.0.77-dev1**, the first snapshot of v0.0.77 ([its notes](docs/releases/notes/RELEASE-v0.0.77-dev1.md)):
+the next part of save parity with the original (the selected spell, the powers used, the breath left and a stored
+item's condition and charge, from a field-by-field comparison with OpenMW's save); creatures
+on both sides of a town's edge are joined; the title menu's Credits row plays the credits video; the look range is the
+original's; and a build reuses more. Its emulator presets are `AmiWind-v0.0.77-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.77-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Nothing of it is seen in play yet.
+
+**What v0.0.77 is for.** Full save parity with the original: everything the original game and OpenMW keep in a save,
+kept by AmiWind too, field by field, without a save that grows without end; the creature and character models
+repaired so that they keep the original's shape; and the main quest played to its end by the automated playthrough.
+
+**New in v0.0.77 so far**, snapshot by snapshot:
+- v0.0.77-dev1: the save keeps the selected spell, the powers used and when, the breath left under water and a stored
+  item's own condition and charge; the creatures on both sides of a town's edge are joined, each placement once; the
+  look range is the original's, 89 degrees up and 89 down; the aim row shows an aimed item's weight and value; the title
+  menu shows four rows at a time in a box as high as before, with a scrollbar for the rest, and its Credits row plays the
+  credits video; `dbg vanish photo` turns vanish and photo mode on in one switch; the image
+  stage of a build uses the free cores and the unit caches are keyed by the code their units run.
+
+**Seen working in play**: nothing of this version yet. The changes are made and tested by the native and Python tests.
+
+**Being worked on now:** the rest of the save parity comparison, with a public table of every field; the creature and
+character models; a map in the Toolkit with a path editor for the automated playthrough's routes; recorded routes that
+the automated playthrough follows; a failure clip made by itself when a run fails; an AmiWind credits page; a choice of title
+menu styles.
 
 ## Earlier releases
 
@@ -162,7 +190,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The newest version is v0.0.76**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.77**, in development as the snapshot v0.0.77-dev1; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

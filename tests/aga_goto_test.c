@@ -180,9 +180,10 @@ static void facing_checks(void){
     at[0]=100;at[1]=0;at[2]=0;d=AW_InteractView(eye,at,&yaw,&pitch);
     assert(near(pitch,(float)(atan2(40,100)*180/3.14159265358979),.01f) && pitch>0 && near(d,(float)sqrt(100*100+40*40),.01f));
     at[2]=80;AW_InteractView(eye,at,&yaw,&pitch);assert(pitch<0);
-    /* straight below: the yaw as it was, the pitch within the view's range */
-    at[0]=0;at[1]=0;at[2]=-100;yaw=123;AW_InteractView(eye,at,&yaw,&pitch);assert(yaw==123 && pitch==80);
-    at[2]=200;AW_InteractView(eye,at,&yaw,&pitch);assert(yaw==123 && pitch==-70);
+    /* straight below: the yaw as it was, the pitch within the view's range (the look range's 89 either way since
+     * PLAYER-LOOK-RANGE-ORIGINAL-76; 80 down and 70 up before) */
+    at[0]=0;at[1]=0;at[2]=-100;yaw=123;AW_InteractView(eye,at,&yaw,&pitch);assert(yaw==123 && pitch==89);
+    at[2]=200;AW_InteractView(eye,at,&yaw,&pitch);assert(yaw==123 && pitch==-89);
 }
 
 /* ---- the straight walk ---- */
@@ -389,11 +390,14 @@ static int fly_sim(float *eye,const float *aim,const fly_box_t *b,int n,float le
 static void fly_checks(void){
     float eye[3]={0,0,0},to[3],legs[AW_IX_FLY_LEGS][3],aim[3],start[3];int count,k;double took;char words[128];
     aw_ix_walk_t w;
-    /* the tilt: 65 up and 75 down at most (the view's 70 and 80 less a margin), level and no length both fine */
-    to[0]=100;to[1]=0;to[2]=100*2.14f;assert(AW_InteractFlyTilt(eye,to));
-    to[2]=100*2.15f;assert(!AW_InteractFlyTilt(eye,to));
-    to[2]=-100*3.73f;assert(AW_InteractFlyTilt(eye,to));
-    to[2]=-100*3.74f;assert(!AW_InteractFlyTilt(eye,to));
+    /* the tilt: 84 up and 84 down at most (the view's 89 either way less a margin of 5; 65 and 75 under Quake's 70 and
+     * 80 until PLAYER-LOOK-RANGE-ORIGINAL-76), level and no length both fine */
+    assert(AW_IX_FLY_UP==AW_IX_VIEW_UP-5 && AW_IX_FLY_DOWN==AW_IX_VIEW_DOWN-5);
+    assert(near(AW_IX_FLY_UP_TAN,(float)tan(84*3.14159265358979/180),.0001f) && AW_IX_FLY_DOWN_TAN==AW_IX_FLY_UP_TAN);
+    to[0]=100;to[1]=0;to[2]=100*9.51f;assert(AW_InteractFlyTilt(eye,to));
+    to[2]=100*9.52f;assert(!AW_InteractFlyTilt(eye,to));
+    to[2]=-100*9.51f;assert(AW_InteractFlyTilt(eye,to));
+    to[2]=-100*9.52f;assert(!AW_InteractFlyTilt(eye,to));
     /* FLY-PLANNER-NO-SHAFT-CLIMB-75: straight up or down (plumb, within 1 unit of the line) is flown at the view's limit
      * turned round the line each frame; just off it is past the tilt */
     to[0]=0;to[2]=50;assert(AW_InteractFlyTilt(eye,to));
@@ -539,7 +543,7 @@ static void fly_checks(void){
      memcpy(eye,start,sizeof(eye));
      assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,0,legs)==1);
      assert(!fly_sim(eye,aim,&rock,1,legs,1,42,0,&took));}
-    /* straight above, 400 up: the straight line is plumb (FLY-PLANNER-NO-SHAFT-CLIMB-75), flown at the view's 70 up
+    /* straight above, 400 up: the straight line is plumb (FLY-PLANNER-NO-SHAFT-CLIMB-75), flown at the view's 89 up
      * turned round its line each frame; it arrives, the swing under a unit either way */
     {fly_box_t none={{9000,9000,9000},{9001,9001,9001}};
      eye[0]=eye[1]=0;eye[2]=FLY_EYE;aim[0]=0;aim[1]=0;aim[2]=FLY_EYE+400;
@@ -648,19 +652,22 @@ static void stand_checks(void){
     assert(stand_at(tp_eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
     AW_InteractView(tp_eye,book,&yaw,&pitch);assert(pitch>50 && pitch<60);
     /* the old verdict, the eye's distance against the stop, walked on from there (37.5 past 32): within 32 of an eye 31.4
-     * over the book is within 6 of it on the level, over it, the view clamped at 80 */
+     * over the book is within 6 of it on the level, over it; the view there tilts 81 down (clamped at 80, past the
+     * book, until PLAYER-LOOK-RANGE-ORIGINAL-76; within the look range's 89 since) */
     AW_InteractWalkStart(&w,0);
     assert(AW_TpReach(tp_eye,book,0)>32 && AW_InteractWalkJudge(&w,AW_TpReach(tp_eye,book,0),THING_STOP,1,0)==AW_IX_GOING);
     eye[0]=book[0]-5;eye[1]=book[1];eye[2]=tp_eye[2];
     AW_InteractWalkStart(&w,0);assert(AW_InteractWalkJudge(&w,AW_TpReach(eye,book,0),THING_STOP,1,0)==AW_IX_ARRIVED);
-    AW_InteractView(eye,book,&yaw,&pitch);assert(pitch==80);
-    /* there the new verdict steps back, and on the bench (the eye 40.35 over the book, past the reach less the margin)
-     * no place on that level is good: never arrived over it, the top-down aim */
-    assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    AW_InteractView(eye,book,&yaw,&pitch);assert(near(pitch,80.96f,.05f) && pitch<AW_IX_VIEW_DOWN);
+    /* there the verdict is good now (the view reaches it; a step back while it tilted past 80), and on the bench (the eye
+     * 40.35 over the book, past the reach less the margin) no place on that level is good: never arrived over it, the
+     * top-down aim */
+    assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
     assert(stand_at(bench_eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
     /* walking to it on the floor: nearer while past the level distance the reach less the margin allows (24.8 from an
-     * eye 31.4 over it), good from there in to where the view tilts 80 degrees down, the player's own limit (5.5; until
-     * DBG-INTERACT-PLACE-POINT-CROUCH-74 70 degrees, 11.4), a step back nearer still */
+     * eye 31.4 over it), good from there in to where the view tilts 89 degrees down, the player's own limit (0.55; 80
+     * degrees and 5.5 until PLAYER-LOOK-RANGE-ORIGINAL-76; until DBG-INTERACT-PLACE-POINT-CROUCH-74 70 degrees, 11.4), a
+     * step back nearer still */
     eye[2]=tp_eye[2];eye[1]=book[1];
     eye[0]=book[0]-30;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
     eye[0]=book[0]-25.5f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
@@ -669,7 +676,10 @@ static void stand_checks(void){
     eye[0]=book[0]-11.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
     eye[0]=book[0]-6.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
     AW_InteractView(eye,book,&yaw,&pitch);assert(pitch<=AW_IX_TILT_DOWN && pitch>75);
-    eye[0]=book[0]-5.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    eye[0]=book[0]-5.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=book[0]-0.6f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    AW_InteractView(eye,book,&yaw,&pitch);assert(pitch>88.8f && pitch<=AW_IX_TILT_DOWN);
+    eye[0]=book[0]-0.5f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);   /* past 89 */
     eye[0]=book[0];assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);   /* straight over it */
     /* its measured box (the focus box, half width 6.9): the level distance counts from its side */
     eye[0]=book[0]-31.0f;assert(stand_at(eye,book,6.9f,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
@@ -677,11 +687,13 @@ static void stand_checks(void){
     /* Balmora, Meldor: Armorer (map bmmeldor): the bar's flap (Active_De_Bar_Door 2 of 11, reference 41661), its
      * measured middle local 38 72 17, half width 23.9; dbg tp id set the player at HUD local 70 104 33 facing SW 225
      * P:35, the flap 38.5 from the eye: good, no walk. The run walked 56 units over it to local 37 72 34 facing NE 044
-     * P:80: there a step back */
-    {static const float flap[3]={38,72,17},flap_tp[3]={70,104,49},flap_over[3]={37,72,50};
+     * P:80: there a step back while the view stopped at 80; with the look range's 89 (PLAYER-LOOK-RANGE-ORIGINAL-76) the
+     * view tilts onto its middle from there (88.3 down), so good there too; right over its middle still a step back */
+    {static const float flap[3]={38,72,17},flap_tp[3]={70,104,49},flap_over[3]={37,72,50},flap_top[3]={38,72.5f,50};
      assert(fabs(AW_TpReach(flap_tp,flap,23.9f)-38.5f)<.5f);
      assert(stand_at(flap_tp,flap,23.9f,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
-     assert(stand_at(flap_over,flap,23.9f,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);}
+     assert(stand_at(flap_over,flap,23.9f,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+     assert(stand_at(flap_top,flap,23.9f,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);}
     /* at eye height nothing changed: good within the stop of its box (the old verdict's distance), nearer past it */
     at[0]=100;at[1]=0;at[2]=0;eye[0]=eye[1]=eye[2]=0;
     eye[0]=100-32;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
@@ -690,20 +702,24 @@ static void stand_checks(void){
     eye[0]=100;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);       /* inside it: no tilt */
     eye[0]=100-48;assert(stand_at(eye,at,0,TALK_REACH,TALK_STOP)==AW_IX_STAND_OK);     /* a person's stop */
     eye[0]=100-49;assert(stand_at(eye,at,0,TALK_REACH,TALK_STOP)==AW_IX_STAND_NEARER);
-    /* above the eye (a high shelf, 30 up): good between 10.9 (70 degrees up, the player's own limit; until
-     * DBG-INTERACT-PLACE-POINT-CROUCH-74 60 degrees, 17.3) and 26.5 on the level */
+    /* above the eye (a high shelf, 30 up): good between 0.52 (89 degrees up, the player's own limit; 70 degrees and
+     * 10.9 until PLAYER-LOOK-RANGE-ORIGINAL-76; until DBG-INTERACT-PLACE-POINT-CROUCH-74 60 degrees, 17.3) and 26.5 on
+     * the level */
     at[2]=30;
     eye[0]=100-20;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
     eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
     eye[0]=100-11;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
-    eye[0]=100-10;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    eye[0]=100-10;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=100-.6f;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=100-.5f;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
     eye[0]=100-28;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
-    /* far below (a lower floor, 45 down): no good place on this level; nearer until the view would tilt past 80 (7.9
-     * on the level), then not usable from here, never walked onto */
+    /* far below (a lower floor, 45 down): no good place on this level; nearer until the view would tilt past 89 (0.79
+     * on the level; 80 and 7.9 until PLAYER-LOOK-RANGE-ORIGINAL-76), then not usable from here, never walked onto */
     at[2]=-45;
     eye[0]=100-30;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
     eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
-    eye[0]=100-7;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
+    eye[0]=100-7;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    eye[0]=100-.7f;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
     eye[0]=100;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
     /* a bad distance reads as none */
     assert(AW_InteractStand(-1,-1,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
@@ -1157,22 +1173,26 @@ static void orbit_case_checks(void){
     assert(!sim_blocked(&nook,r.at));
 }
 /* a target far above the eye (a flying creature 300 up, 140 off on the level: 65 degrees up): the views of the
- * automated aims reach it, as the player's own view does (70 up); the stand rule takes the player's whole range (until
- * DBG-INTERACT-PLACE-POINT-CROUCH-74 60 up: a step back where the player looks at it) */
+ * automated aims reach it, as the player's own view does (89 up since PLAYER-LOOK-RANGE-ORIGINAL-76, 70 before); the
+ * stand rule takes the player's whole range (until DBG-INTERACT-PLACE-POINT-CROUCH-74 60 up: a step back where the
+ * player looks at it) */
 static void high_target_checks(void){
     static const float eye[3]={0,0,40},racer[3]={140,0,340},overhead[3]={.001f,0,340},below[3]={.001f,0,-300};
     float yaw=0,pitch,want=(float)(-atan2(300,140)*180/3.14159265358979);
     AW_InteractView(eye,racer,&yaw,&pitch);assert(near(pitch,want,.05f) && pitch<-60);
     assert(near(AW_TpPitch(eye,racer),want,.05f));
-    AW_InteractView(eye,overhead,&yaw,&pitch);assert(pitch==-AW_IX_VIEW_UP && pitch==-70);
-    AW_InteractView(eye,below,&yaw,&pitch);assert(pitch==AW_IX_VIEW_DOWN && pitch==80);
+    AW_InteractView(eye,overhead,&yaw,&pitch);assert(pitch==-AW_IX_VIEW_UP && pitch==-89);
+    AW_InteractView(eye,below,&yaw,&pitch);assert(pitch==AW_IX_VIEW_DOWN && pitch==89);
     assert(AW_TpPitch(eye,overhead)==-AW_IX_VIEW_UP && AW_TpPitch(eye,below)==AW_IX_VIEW_DOWN);
     assert(AW_IX_TILT_UP==AW_IX_VIEW_UP && AW_IX_TILT_DOWN==AW_IX_VIEW_DOWN);
-    assert(near(AW_IX_TILT_UP_TAN,(float)tan(70*3.14159265358979/180),.0001f));
-    assert(near(AW_IX_TILT_DOWN_TAN,(float)tan(80*3.14159265358979/180),.0001f));
-    /* within a reach that long (a spell's, 400) the place 140 off is good, not a step back */
+    assert(near(AW_IX_TILT_UP_TAN,(float)tan(89*3.14159265358979/180),.0001f));
+    assert(near(AW_IX_TILT_DOWN_TAN,(float)tan(89*3.14159265358979/180),.0001f));
+    /* within a reach that long (a spell's, 400) the place 140 off is good, not a step back; so is 100 off (71.6 up,
+     * past Quake's 70 before PLAYER-LOOK-RANGE-ORIGINAL-76); 5 off is past 89 up (5.24 the least) */
     assert(AW_InteractStand(140,0,300,400,300)==AW_IX_STAND_OK);
-    assert(AW_InteractStand(100,0,300,400,300)==AW_IX_STAND_BACK);       /* 71.6 up: past the player's own view */
+    assert(AW_InteractStand(100,0,300,400,300)==AW_IX_STAND_OK);
+    assert(AW_InteractStand(5.3f,0,300,400,300)==AW_IX_STAND_OK);
+    assert(AW_InteractStand(5,0,300,400,300)==AW_IX_STAND_BACK);         /* 89.05 up: past the player's own view */
 }
 /* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the prison ship's hatch (chargen_shipdoor, reference 397569, a load door: the use
  * reach 56, the walk's stop 32), placed at map prison, Interior, cell "Imperial Prison Ship", local 20 -7 84. The start
@@ -1190,13 +1210,16 @@ static void high_target_checks(void){
 static void hatch_floor_checks(void){
     static const float landing_eye[3]={42,8,64+15.06f};
     float least,most,yaw=0,pitch,at[3],up=(float)(10*3.14159265358979/180);char words[256];
-    /* on the hold's floor no place is good: 78 over the eye is past the reach 56 less its margin 8. Where the run stood
-     * (80 from the eye, 17.9 on the level: nearer than the 70 degrees up allow, 28.4) and right under it: not usable
-     * from this floor; further off on it, "nearer" (the ground may change), never a good place */
+    /* on the hold's floor no place is good: 78 over the eye is past the reach 56 less its margin 8, at any tilt. Right
+     * under it (nearer than the 89 degrees up allow, 1.4): not usable from this floor; further off on it, "nearer" (the
+     * ground may change), never a good place. Where the run stood (80 from the eye, 17.9 on the level) was "not usable"
+     * too while the view stopped at 70 up (28.4 the least) until PLAYER-LOOK-RANGE-ORIGINAL-76; the grid route is kept
+     * all the same (AW_InteractGridToFloor below: the reach decides it, not the tilt) */
     assert(!AW_InteractStandBand(0,78,AW_IX_DOOR_REACH,32,&least,&most));
     assert(!AW_InteractStandBand(0,79,AW_IX_DOOR_REACH,32,&least,&most));
     assert(AW_InteractStand(0,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_OUT);
-    assert(AW_InteractStand(17.9f,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_OUT);
+    assert(AW_InteractStand(1.3f,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_OUT);
+    assert(AW_InteractStand(17.9f,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_NEARER);
     assert(AW_InteractStand(29.4f,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_NEARER);
     /* on the landing it is: 14 from the eye, the view 10 degrees up (dz 2.4, 13.8 on the level) */
     at[0]=landing_eye[0]-13.8f*(float)cos(up);at[1]=landing_eye[1];at[2]=landing_eye[2]+14*(float)sin(up);
@@ -1217,24 +1240,29 @@ static void hatch_floor_checks(void){
     assert(AW_InteractGridToFloor(0,78,0,-90,AW_IX_DOOR_REACH,32)==0);
     /* below as above: a trapdoor 90 under the eye, the grid's last point on the floor under it (20 below the eye there) */
     assert(AW_InteractGridToFloor(0,-90,0,-20,THING_REACH,THING_STOP)==1);
-    /* the line: the reach less its margin (48 for a door) is the most height any place on a floor can use; 47 up is
-     * closed by the tilt (70 up from 17.1 on the level, the reach ends at 9.7) unless the box's half width reaches */
+    /* the line: the reach less its margin (48 for a door) is the most height any place on a floor can use; 47 up is open
+     * (89 up from 0.8 on the level, the reach ends at 9.7; closed by the tilt while it stopped at 70 up, 17.1, until
+     * PLAYER-LOOK-RANGE-ORIGINAL-76); 47.999 up is closed by the tilt (0.84 against the reach's 0.31) unless the box's
+     * half width reaches */
     assert(AW_InteractGridToFloor(0,48,0,5,AW_IX_DOOR_REACH,32)==1);
     assert(AW_InteractGridToFloor(8,48,0,5,AW_IX_DOOR_REACH,32)==1);
-    assert(AW_InteractGridToFloor(0,47,0,5,AW_IX_DOOR_REACH,32)==1);
-    assert(AW_InteractGridToFloor(8,47,0,5,AW_IX_DOOR_REACH,32)==0);
+    assert(AW_InteractGridToFloor(0,47,0,5,AW_IX_DOOR_REACH,32)==0);
+    assert(AW_InteractGridToFloor(0,47.999f,0,5,AW_IX_DOOR_REACH,32)==1);
+    assert(AW_InteractGridToFloor(8,47.999f,0,5,AW_IX_DOOR_REACH,32)==0);
     /* the words of the end, so a refusal says why no place on this floor fits */
     AW_InteractBandWords(0,78,AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
     assert(!strcmp(words,"the stand band on this floor is empty: its aim point 78 above the eye is past the use reach 56 "
                          "less its margin 8"));
+    AW_InteractBandWords(0,47.999f,AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
+    assert(!strcmp(words,"the stand band on this floor is empty: the view tilts to its aim point 48 above the eye only "
+                         "from 1 away on the level (89 up at most), and the use reach 56 less its margin 8 ends at 0"));
     AW_InteractBandWords(0,47,AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
-    assert(!strcmp(words,"the stand band on this floor is empty: the view tilts to its aim point 47 above the eye only "
-                         "from 17 away on the level (70 up at most), and the use reach 56 less its margin 8 ends at 10"));
+    assert(!strcmp(words,"the stand band on this floor: 1 to 10 from it on the level"));
     AW_InteractBandWords(0,-45,THING_REACH,THING_STOP,words,(int)sizeof(words));
     assert(!strcmp(words,"the stand band on this floor is empty: its aim point 45 below the eye is past the use reach 48 "
                          "less its margin 8"));
     AW_InteractBandWords(0,at[2]-landing_eye[2],AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
-    assert(!strcmp(words,"the stand band on this floor: 1 to 32 from it on the level"));
+    assert(!strcmp(words,"the stand band on this floor: 0 to 32 from it on the level"));   /* 2.4 up: 0.04 at 89 up */
     assert(AW_InteractBandWords(0,78,AW_IX_DOOR_REACH,32,words,8)==7 && strlen(words)==7);
 }
 /* INTERACT-WAISTWORKS-DOOR-NO-WAY-76, the main quest's walk to the Lower Waistworks door of Vivec's Foreign Quarter
@@ -1306,7 +1334,9 @@ static void drop_checks(void){
     assert(AW_InteractDropWindow(0,box_lo,box_hi,AW_IX_DOOR_REACH,32,&lo,&hi));
     printf("aga_goto_test: the Hall of Fyr's door is used from an eye at %.2f to %.2f (the box's middle %.2f to %.2f)\n",
            lo,hi,lo-over,hi-over);
-    assert(near(lo,3537.42f,.05f) && near(hi,3660.75f,.05f));
+    /* the most height used: 47.99 at the look range's 89 (PLAYER-LOOK-RANGE-ORIGINAL-76; 45.1 up and 47.3 down at 70 and
+     * 80 before: 3537.42 to 3660.75) */
+    assert(near(lo,3534.53f,.05f) && near(hi,3661.47f,.05f));
     assert(AW_InteractStandBand(0,box_lo-(lo+0.05f),AW_IX_DOOR_REACH,32,&least,&most));
     assert(!AW_InteractStandBand(0,box_lo-(lo-0.05f),AW_IX_DOOR_REACH,32,&least,&most));
     assert(AW_InteractStandBand(0,box_hi-(hi-0.05f),AW_IX_DOOR_REACH,32,&least,&most));
@@ -2174,17 +2204,17 @@ static void ladder_checks(void){
     assert(strstr(out,"; not in view (the line from the eye meets a glass pane 12 short of it)") &&
            !strstr(out,"tilt past"));
     AW_InteractHeightWords(200,150,72,0,NULL,0,out,(int)sizeof(out));
-    assert(strstr(out,"; not in view (the view would tilt past its range, 70 up and 80 down)"));
+    assert(strstr(out,"; not in view (the view would tilt past its range, 89 up and 89 down)"));
     AW_InteractHeightWords(200,150,72,0,"the guard",20,out,(int)sizeof(out));
-    assert(strstr(out,"; not in view (the view would tilt past its range, 70 up and 80 down; the line from the eye meets "
+    assert(strstr(out,"; not in view (the view would tilt past its range, 89 up and 89 down; the line from the eye meets "
                       "the guard 20 short of it)"));
     /* never past its buffer, always ended */
     memset(small,'x',sizeof(small));
     assert(AW_InteractHeightWords(41,60,72,1,NULL,0,small,(int)sizeof(small))==(int)sizeof(small)-1 &&
            small[sizeof(small)-1]==0);
-    /* the view's own range: 80 down, 70 up, and no more */
-    assert(AW_InteractTiltOk(80) && !AW_InteractTiltOk(80.5f) && AW_InteractTiltOk(-70) && !AW_InteractTiltOk(-70.5f) &&
-           AW_InteractTiltOk(0));
+    /* the view's own range: 89 down, 89 up, and no more (the look range, PLAYER-LOOK-RANGE-ORIGINAL-76; 80 and 70 before) */
+    assert(AW_InteractTiltOk(89) && !AW_InteractTiltOk(89.5f) && AW_InteractTiltOk(-89) && !AW_InteractTiltOk(-89.5f) &&
+           AW_InteractTiltOk(0) && AW_InteractTiltOk(80.5f) && AW_InteractTiltOk(-70.5f));
     /* the ladder: the orbit ran round the coin under the table, crouched */
     memset(&l,0,sizeof(l));
     l.measured=1;l.aims=5;l.orbit=AW_IX_LADDER_ORBIT_RAN;l.rings=3;l.stands=36;l.positions=324;l.crouched=1;

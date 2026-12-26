@@ -1,11 +1,921 @@
 {
- "about": "The reference of every interior place row of tests/macros that names a ref and a local, read from the masters by tools/place_refs.py: its position where the master places it, or where a PositionCell moves it into the row's room. An interior row's local is this position less its room's recentre, divided by 4 (tests/test_macro_library.py).",
- "format": "AmiWind place refs 1",
+ "about": "The references and maps of the place rows of tests/macros, read from the masters by tools/place_refs.py. refs: every interior row's reference, where the master places it or where a PositionCell moves it into the row's room; an interior row's local is that position less its room's recentre, divided by 4. exterior: every exterior row's reference, where the masters place it outdoors or, for a door placed in a room, its destination outside (numbered as the merged masters number it). maps: the origin of every map an exterior row's local is in, a town's centre at a quarter or its row of the image's world directory; an exterior row's local is its point at a quarter less that origin (tests/test_macro_library.py).",
+ "format": "AmiWind place refs 2",
  "game_data": {
+  "Bloodmoon.esm": "bd27090d0e6ad4c1bf1abc83f1a2dac56fcc82cae7bfe8263c413fb301801357",
   "Morrowind.esm": "5c3c8c2cbd20e25901b59b3ece33d36b7ef0e3d60ad8d11828bcc61a5ead1647",
+  "Bloodmoon.esm": "bd27090d0e6ad4c1bf1abc83f1a2dac56fcc82cae7bfe8263c413fb301801357",
   "Tribunal.esm": "2ace511f23cc2a9ddd5f3aa59c7919789b9378cf4b17c8ae3375dd6b782f3f2b"
  },
- "generator": "tools/place_refs.py --data-files DIR --write",
+ "generator": "tools/place_refs.py --data-files DIR --regions WORLD/regions.awr --write",
+ "maps": {
+  "directory": {
+   "sha256": "0c7f3219c89036b9bf9e9fa2ffe6a7de8d4f8c85cb25345b6a83d50e8684701a",
+   "rows": 3136
+  },
+  "origins": [
+   {
+    "map": "balmora",
+    "origin": [
+     -5120.0,
+     -3072.0,
+     0.0
+    ],
+    "from": "town"
+   },
+   {
+    "map": "seyda",
+    "origin": [
+     -2816.0,
+     -17920.0,
+     0.0
+    ],
+    "from": "town"
+   },
+   {
+    "map": "vf0133",
+    "origin": [
+     -21504.0,
+     21504.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0141",
+    "origin": [
+     -21504.0,
+     25600.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0146",
+    "origin": [
+     -21504.0,
+     29696.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0147",
+    "origin": [
+     -21504.0,
+     31744.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0267",
+    "origin": [
+     -17408.0,
+     33792.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0271",
+    "origin": [
+     -17408.0,
+     35840.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0427",
+    "origin": [
+     -13312.0,
+     5120.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0747",
+    "origin": [
+     -7168.0,
+     37888.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0801",
+    "origin": [
+     -5120.0,
+     13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0822",
+    "origin": [
+     -5120.0,
+     37888.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0865",
+    "origin": [
+     -3072.0,
+     1024.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0870",
+    "origin": [
+     -3072.0,
+     5120.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0876",
+    "origin": [
+     -3072.0,
+     11264.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0877",
+    "origin": [
+     -3072.0,
+     13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0881",
+    "origin": [
+     -3072.0,
+     15360.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0894",
+    "origin": [
+     -3072.0,
+     35840.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0930",
+    "origin": [
+     -1024.0,
+     -13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0939",
+    "origin": [
+     -1024.0,
+     -7168.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0940",
+    "origin": [
+     -1024.0,
+     -5120.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0949",
+    "origin": [
+     -1024.0,
+     1024.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0966",
+    "origin": [
+     -1024.0,
+     17408.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0967",
+    "origin": [
+     -1024.0,
+     19456.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0968",
+    "origin": [
+     -1024.0,
+     21504.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0977",
+    "origin": [
+     -1024.0,
+     33792.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf0978",
+    "origin": [
+     -1024.0,
+     35840.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1017",
+    "origin": [
+     1024.0,
+     -13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1025",
+    "origin": [
+     1024.0,
+     -3072.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1028",
+    "origin": [
+     1024.0,
+     3072.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1041",
+    "origin": [
+     1024.0,
+     17408.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1043",
+    "origin": [
+     1024.0,
+     21504.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1050",
+    "origin": [
+     1024.0,
+     29696.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1051",
+    "origin": [
+     1024.0,
+     31744.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1089",
+    "origin": [
+     3072.0,
+     -13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1107",
+    "origin": [
+     3072.0,
+     5120.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1108",
+    "origin": [
+     3072.0,
+     7168.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1112",
+    "origin": [
+     3072.0,
+     15360.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1114",
+    "origin": [
+     3072.0,
+     19456.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1115",
+    "origin": [
+     3072.0,
+     21504.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1124",
+    "origin": [
+     3072.0,
+     33792.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1160",
+    "origin": [
+     5120.0,
+     -15360.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1164",
+    "origin": [
+     5120.0,
+     -13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1184",
+    "origin": [
+     5120.0,
+     9216.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1185",
+    "origin": [
+     5120.0,
+     11264.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1186",
+    "origin": [
+     5120.0,
+     13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1187",
+    "origin": [
+     5120.0,
+     15360.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1188",
+    "origin": [
+     5120.0,
+     17408.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1189",
+    "origin": [
+     5120.0,
+     19456.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1206",
+    "origin": [
+     5120.0,
+     35840.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1264",
+    "origin": [
+     7168.0,
+     15360.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1267",
+    "origin": [
+     7168.0,
+     21504.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1268",
+    "origin": [
+     7168.0,
+     23552.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1279",
+    "origin": [
+     7168.0,
+     33792.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1342",
+    "origin": [
+     9216.0,
+     17408.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1345",
+    "origin": [
+     9216.0,
+     23552.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1349",
+    "origin": [
+     9216.0,
+     31744.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1383",
+    "origin": [
+     11264.0,
+     -13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1405",
+    "origin": [
+     11264.0,
+     19456.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1406",
+    "origin": [
+     11264.0,
+     21504.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1411",
+    "origin": [
+     11264.0,
+     31744.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1468",
+    "origin": [
+     13312.0,
+     25600.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1469",
+    "origin": [
+     13312.0,
+     27648.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1471",
+    "origin": [
+     13312.0,
+     31744.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1493",
+    "origin": [
+     15360.0,
+     -23552.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1530",
+    "origin": [
+     15360.0,
+     27648.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1531",
+    "origin": [
+     15360.0,
+     29696.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1532",
+    "origin": [
+     15360.0,
+     31744.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1539",
+    "origin": [
+     15360.0,
+     46080.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1622",
+    "origin": [
+     17408.0,
+     29696.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1649",
+    "origin": [
+     19456.0,
+     -19456.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1738",
+    "origin": [
+     19456.0,
+     21504.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1758",
+    "origin": [
+     19456.0,
+     25600.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1854",
+    "origin": [
+     21504.0,
+     25600.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1859",
+    "origin": [
+     21504.0,
+     29696.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1982",
+    "origin": [
+     23552.0,
+     29696.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1990",
+    "origin": [
+     23552.0,
+     33792.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1994",
+    "origin": [
+     23552.0,
+     35840.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf1997",
+    "origin": [
+     23552.0,
+     41984.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2010",
+    "origin": [
+     25600.0,
+     -15360.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2052",
+    "origin": [
+     25600.0,
+     27648.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2080",
+    "origin": [
+     27648.0,
+     -15360.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2081",
+    "origin": [
+     27648.0,
+     -13312.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2085",
+    "origin": [
+     27648.0,
+     -11264.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2089",
+    "origin": [
+     27648.0,
+     -9216.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2090",
+    "origin": [
+     27648.0,
+     -7168.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2091",
+    "origin": [
+     27648.0,
+     -5120.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2095",
+    "origin": [
+     27648.0,
+     -3072.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2099",
+    "origin": [
+     27648.0,
+     -1024.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2141",
+    "origin": [
+     27648.0,
+     29696.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2154",
+    "origin": [
+     29696.0,
+     -25600.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2218",
+    "origin": [
+     31744.0,
+     -25600.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2251",
+    "origin": [
+     31744.0,
+     11264.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2332",
+    "origin": [
+     35840.0,
+     9216.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2348",
+    "origin": [
+     35840.0,
+     11264.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2380",
+    "origin": [
+     37888.0,
+     7168.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2384",
+    "origin": [
+     37888.0,
+     9216.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2419",
+    "origin": [
+     39936.0,
+     -9216.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vf2420",
+    "origin": [
+     39936.0,
+     -7168.0,
+     0.0
+    ],
+    "from": "world directory"
+   },
+   {
+    "map": "vivec_city",
+    "origin": [
+     8192.0,
+     -23040.0,
+     0.0
+    ],
+    "from": "town"
+   }
+  ]
+ },
  "refs": [
   {
    "ref": 7404,
@@ -457,6 +1367,17 @@
    ],
    "from": "placed",
    "master": "Morrowind.esm"
+  },
+  {
+   "ref": 32240,
+   "cell": "Solstheim, Mortrag Glacier: Huntsman's Hall",
+   "position": [
+    -363.7,
+    6159.7,
+    -752.9
+   ],
+   "from": "placed",
+   "master": "Bloodmoon.esm"
   },
   {
    "ref": 40383,
@@ -4912,6 +5833,2768 @@
    ],
    "from": "placed",
    "master": "Morrowind.esm"
+  }
+ ],
+ "exterior": [
+  {
+   "ref": 3374,
+   "object": "ex_common_door_01",
+   "master": "Morrowind.esm",
+   "cell": "0,-7",
+   "position": [
+    2380.3,
+    -56031.8,
+    1584.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 3376,
+   "object": "ex_common_door_01",
+   "master": "Morrowind.esm",
+   "cell": "0,-7",
+   "position": [
+    2829.2,
+    -56960.0,
+    1644.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 3450,
+   "object": "crate_01_random_pos",
+   "master": "Morrowind.esm",
+   "cell": "0,-7",
+   "position": [
+    4754.0,
+    -56531.0,
+    1704.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 4609,
+   "object": "Ex_redoran_hut_01_a",
+   "master": "Morrowind.esm",
+   "cell": "-2,6",
+   "position": [
+    -11853.5,
+    53648.2,
+    2453.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 6130,
+   "object": "active_sign_balmora_01",
+   "master": "Morrowind.esm",
+   "cell": "-1,-7",
+   "position": [
+    -1740.8,
+    -57208.0,
+    1297.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8155,
+   "object": "Ex_redoran_hut_01_a",
+   "master": "Morrowind.esm",
+   "cell": "-2,6",
+   "position": [
+    -14452.0,
+    56031.8,
+    2403.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8161,
+   "object": "navam veran",
+   "master": "Morrowind.esm",
+   "cell": "-3,6",
+   "position": [
+    -17654.6,
+    54770.1,
+    2774.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8827,
+   "object": "ex_t_door_02",
+   "master": "Morrowind.esm",
+   "cell": "18,4",
+   "position": [
+    148556.2,
+    39971.2,
+    1411.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8829,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "18,4",
+   "position": [
+    148740.4,
+    36092.4,
+    1565.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8894,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "17,5",
+   "position": [
+    144736.5,
+    42370.9,
+    946.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 9313,
+   "object": "ex_t_menhir_01",
+   "master": "Morrowind.esm",
+   "cell": "18,4",
+   "position": [
+    148113.0,
+    36379.7,
+    1375.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 10072,
+   "object": "Ex_redoran_hut_01_a",
+   "master": "Morrowind.esm",
+   "cell": "-2,6",
+   "position": [
+    -13216.3,
+    56720.3,
+    2653.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 13359,
+   "object": "ex_t_door_02",
+   "master": "Morrowind.esm",
+   "cell": "18,4",
+   "position": [
+    147703.7,
+    34047.0,
+    840.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 15979,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "18,4",
+   "position": [
+    149347.9,
+    36076.6,
+    3503.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 16266,
+   "object": "in_ar_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,7",
+   "position": [
+    -12366.3,
+    57825.0,
+    2749.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 32637,
+   "object": "hlaalu_loaddoor_ 02",
+   "master": "Morrowind.esm",
+   "cell": "-2,-2",
+   "position": [
+    -15259.1,
+    -12649.1,
+    564.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 32809,
+   "object": "hlaalu_loaddoor_ 02",
+   "master": "Morrowind.esm",
+   "cell": "-3,-2",
+   "position": [
+    -21884.8,
+    -13718.5,
+    660.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 32812,
+   "object": "hlaalu_loaddoor_ 02",
+   "master": "Morrowind.esm",
+   "cell": "-3,-2",
+   "position": [
+    -21619.7,
+    -12081.5,
+    634.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 32815,
+   "object": "hlaalu_loaddoor_ 02",
+   "master": "Morrowind.esm",
+   "cell": "-3,-2",
+   "position": [
+    -22752.1,
+    -12099.9,
+    640.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 40126,
+   "object": "gindrala hleran",
+   "master": "Morrowind.esm",
+   "cell": "-2,6",
+   "position": [
+    -11937.3,
+    54293.2,
+    2382.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 41147,
+   "object": "hlaalu_loaddoor_ 02",
+   "master": "Morrowind.esm",
+   "cell": "-3,-2",
+   "position": [
+    -21879.8,
+    -14022.9,
+    643.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 41148,
+   "object": "hlaalu_loaddoor_ 02",
+   "master": "Morrowind.esm",
+   "cell": "-3,-2",
+   "position": [
+    -22211.6,
+    -15206.2,
+    656.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 41424,
+   "object": "crate_02_food",
+   "master": "Morrowind.esm",
+   "cell": "-3,-2",
+   "position": [
+    -18233.7,
+    -13805.9,
+    200.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 41612,
+   "object": "dralcea arethi",
+   "master": "Morrowind.esm",
+   "cell": "-2,-2",
+   "position": [
+    -15560.6,
+    -13774.8,
+    408.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 47976,
+   "object": "Ex_imp_loaddoor_02",
+   "master": "Morrowind.esm",
+   "cell": "18,3",
+   "position": [
+    148880.0,
+    28360.0,
+    1464.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 47977,
+   "object": "Ex_imp_loaddoor_02",
+   "master": "Morrowind.esm",
+   "cell": "18,3",
+   "position": [
+    148992.0,
+    27624.0,
+    704.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 48001,
+   "object": "ex_common_door_01",
+   "master": "Morrowind.esm",
+   "cell": "18,3",
+   "position": [
+    152398.8,
+    29790.6,
+    665.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 48797,
+   "object": "light_de_streetlight_01",
+   "master": "Morrowind.esm",
+   "cell": "18,4",
+   "position": [
+    148795.0,
+    36328.4,
+    3451.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 59955,
+   "object": "Ex_redoran_hut_01_a",
+   "master": "Morrowind.esm",
+   "cell": "-11,15",
+   "position": [
+    -84059.7,
+    124228.8,
+    1463.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 67597,
+   "object": "dranas dradas",
+   "master": "Morrowind.esm",
+   "cell": "-3,-3",
+   "position": [
+    -21230.4,
+    -16632.9,
+    846.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 67931,
+   "object": "Ex_De_Shack_Door",
+   "master": "Morrowind.esm",
+   "cell": "-8,3",
+   "position": [
+    -60666.6,
+    27532.8,
+    439.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 75808,
+   "object": "hlaal_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "5,-7",
+   "position": [
+    45732.4,
+    -49486.2,
+    1096.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 78500,
+   "object": "ex_cave_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-3,16",
+   "position": [
+    -21641.4,
+    136255.1,
+    863.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 83130,
+   "object": "door_dwrv_double00",
+   "master": "Morrowind.esm",
+   "cell": "0,-2",
+   "position": [
+    3360.0,
+    -15807.0,
+    3746.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 83166,
+   "object": "door_cavern_doors10",
+   "master": "Morrowind.esm",
+   "cell": "-9,4",
+   "position": [
+    -68330.4,
+    34736.5,
+    321.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 86260,
+   "object": "ex_imp_loaddoor_03",
+   "master": "Morrowind.esm",
+   "cell": "-2,5",
+   "position": [
+    -13688.1,
+    43070.4,
+    2693.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 102895,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "15,1",
+   "position": [
+    124387.8,
+    15688.7,
+    491.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 105992,
+   "object": "flora_wickwheat_04",
+   "master": "Morrowind.esm",
+   "cell": "10,12",
+   "position": [
+    84347.8,
+    100024.7,
+    911.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 107274,
+   "object": "flora_wickwheat_01",
+   "master": "Morrowind.esm",
+   "cell": "9,12",
+   "position": [
+    74194.6,
+    100853.1,
+    1045.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113833,
+   "object": "chargendoorjournal",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -10275.1,
+    -71635.6,
+    260.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113836,
+   "object": "ex_nord_door_01-back",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -11748.7,
+    -70101.5,
+    333.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113855,
+   "object": "ex_nord_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -10934.6,
+    -70251.8,
+    393.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113864,
+   "object": "ex_nord_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -10956.7,
+    -72364.2,
+    282.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113870,
+   "object": "ex_nord_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -11007.3,
+    -67859.5,
+    426.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113888,
+   "object": "ex_nord_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -10582.2,
+    -70725.5,
+    356.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113889,
+   "object": "chargen door captain",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -10659.2,
+    -71944.8,
+    272.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113893,
+   "object": "chargen customs door",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -9977.9,
+    -72344.3,
+    248.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113954,
+   "object": "Ex_De_Shack_Door",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -13538.2,
+    -71932.9,
+    161.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113957,
+   "object": "Ex_De_Shack_Door",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -12890.6,
+    -70649.5,
+    112.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 113973,
+   "object": "ex_common_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -12295.5,
+    -70033.1,
+    444.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 114036,
+   "object": "Ex_De_Shack_Door",
+   "master": "Morrowind.esm",
+   "cell": "-2,-10",
+   "position": [
+    -12194.2,
+    -74208.8,
+    911.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 114038,
+   "object": "Ex_De_Shack_Door",
+   "master": "Morrowind.esm",
+   "cell": "-2,-10",
+   "position": [
+    -12182.1,
+    -74450.5,
+    369.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 117166,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "4,-13",
+   "position": [
+    33462.1,
+    -99823.7,
+    1149.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 117172,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "4,-12",
+   "position": [
+    33855.3,
+    -97710.6,
+    670.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 117196,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "4,-13",
+   "position": [
+    33874.2,
+    -102991.2,
+    669.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 117273,
+   "object": "ex_velothi_loaddoor_02",
+   "master": "Morrowind.esm",
+   "cell": "3,-13",
+   "position": [
+    30510.6,
+    -99577.8,
+    3632.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 119659,
+   "object": "CharGen Exit Door",
+   "master": "Morrowind.esm",
+   "cell": "Seyda Neen, Census and Excise Office",
+   "position": [
+    -10198.9,
+    -71534.2,
+    232.0
+   ],
+   "from": "door"
+  },
+  {
+   "ref": 123900,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "13,-1",
+   "position": [
+    108958.4,
+    -2549.6,
+    636.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 123904,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "13,-1",
+   "position": [
+    108756.0,
+    -3058.3,
+    636.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 123908,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "13,-1",
+   "position": [
+    109501.9,
+    -2466.4,
+    637.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 123910,
+   "object": "ex_ashl_door_01",
+   "master": "Morrowind.esm",
+   "cell": "13,-1",
+   "position": [
+    110175.5,
+    -3999.9,
+    672.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 123962,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "13,-1",
+   "position": [
+    109108.8,
+    -3480.3,
+    636.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 124013,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "11,16",
+   "position": [
+    95264.1,
+    135972.6,
+    1052.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 124019,
+   "object": "ex_ashl_door_01",
+   "master": "Morrowind.esm",
+   "cell": "11,16",
+   "position": [
+    93958.6,
+    135269.0,
+    997.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 124156,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "9,10",
+   "position": [
+    76566.4,
+    83458.5,
+    880.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 124204,
+   "object": "ex_ashl_door_01",
+   "master": "Morrowind.esm",
+   "cell": "9,10",
+   "position": [
+    78605.3,
+    84838.2,
+    916.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 124311,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "-4,18",
+   "position": [
+    -27201.6,
+    149236.5,
+    795.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 124319,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "-4,18",
+   "position": [
+    -27739.7,
+    149349.3,
+    796.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 125670,
+   "object": "ex_imp_loaddoor_03",
+   "master": "Morrowind.esm",
+   "cell": "1,-13",
+   "position": [
+    10150.8,
+    -100633.9,
+    1477.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 128962,
+   "object": "vodunius nuccius",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -11178.3,
+    -70688.5,
+    262.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 128964,
+   "object": "fargoth",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -10510.8,
+    -71218.2,
+    196.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 128965,
+   "object": "Imperial Guard",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -11369.3,
+    -70013.5,
+    257.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 128967,
+   "object": "Imperial Guard",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -11212.6,
+    -71256.5,
+    226.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 129310,
+   "object": "in_strong_vaultdoor00",
+   "master": "Morrowind.esm",
+   "cell": "0,14",
+   "position": [
+    6170.0,
+    119806.0,
+    1472.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 129312,
+   "object": "in_strong_vaultdoor00",
+   "master": "Morrowind.esm",
+   "cell": "0,14",
+   "position": [
+    3448.0,
+    120000.0,
+    1472.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 129902,
+   "object": "ex_ashl_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-4,18",
+   "position": [
+    -26992.4,
+    151767.9,
+    834.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 129977,
+   "object": "tramaroot_02",
+   "master": "Morrowind.esm",
+   "cell": "-4,18",
+   "position": [
+    -24752.3,
+    148393.1,
+    1227.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 130270,
+   "object": "in_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "Urshilaku Camp, Ashkhan's Yurt",
+   "position": [
+    -27304.6,
+    149539.6,
+    791.2
+   ],
+   "from": "door"
+  },
+  {
+   "ref": 132723,
+   "object": "ex_common_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,2",
+   "position": [
+    -10705.0,
+    18841.4,
+    1458.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 137082,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "4,-12",
+   "position": [
+    36544.8,
+    -91926.1,
+    1887.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 137153,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "4,-14",
+   "position": [
+    32862.6,
+    -107009.2,
+    2051.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 140783,
+   "object": "ex_nord_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,2",
+   "position": [
+    -13284.4,
+    19563.8,
+    1673.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 148757,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "-1,-9",
+   "position": [
+    -897.6,
+    -66312.1,
+    705.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 160479,
+   "object": "ex_dae_door_load_oval",
+   "master": "Morrowind.esm",
+   "cell": "11,20",
+   "position": [
+    94552.5,
+    167771.1,
+    1163.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 160497,
+   "object": "drores arvel",
+   "master": "Morrowind.esm",
+   "cell": "11,20",
+   "position": [
+    94146.2,
+    168353.0,
+    1127.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162509,
+   "object": "ex_t_gateway_great",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    125395.4,
+    46546.6,
+    1809.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162519,
+   "object": "ex_t_spiralramp",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    126198.1,
+    46230.4,
+    1289.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162565,
+   "object": "ex_t_door_02",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    126222.8,
+    47857.2,
+    1042.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162590,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    126067.2,
+    45670.4,
+    2144.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162606,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    126303.6,
+    46040.3,
+    3788.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162631,
+   "object": "ex_t_door_02",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    125008.3,
+    46126.0,
+    1723.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162634,
+   "object": "ex_t_door_stone_large",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    123157.5,
+    45382.7,
+    944.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162747,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "15,-13",
+   "position": [
+    126881.5,
+    -101840.5,
+    2402.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162881,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "13,14",
+   "position": [
+    107520.3,
+    119064.0,
+    1921.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162885,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "13,14",
+   "position": [
+    108291.7,
+    119462.2,
+    740.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 162888,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "13,14",
+   "position": [
+    108299.9,
+    118318.9,
+    1587.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 171585,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "5,-11",
+   "position": [
+    42049.1,
+    -84348.3,
+    1887.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 171689,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "4,-11",
+   "position": [
+    36544.9,
+    -85502.5,
+    1887.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 171876,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "3,-10",
+   "position": [
+    29951.0,
+    -81137.0,
+    1887.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 172851,
+   "object": "chargen barrel fatigue",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -10781.1,
+    -71863.1,
+    185.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 175647,
+   "object": "savile imayn",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    123964.1,
+    48096.7,
+    742.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 175650,
+   "object": "ex_t_door_stone_large",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    123712.7,
+    48033.5,
+    962.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 177215,
+   "object": "ex_t_door_02",
+   "master": "Morrowind.esm",
+   "cell": "13,14",
+   "position": [
+    109225.8,
+    116456.0,
+    635.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 177226,
+   "object": "ex_t_door_02",
+   "master": "Morrowind.esm",
+   "cell": "13,14",
+   "position": [
+    109074.1,
+    118650.5,
+    597.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 177472,
+   "object": "Ex_imp_loaddoor_02",
+   "master": "Morrowind.esm",
+   "cell": "10,14",
+   "position": [
+    85353.2,
+    117920.1,
+    4643.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 177500,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "10,14",
+   "position": [
+    85640.5,
+    118049.9,
+    5127.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 178904,
+   "object": "hlaal_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "2,-7",
+   "position": [
+    22958.0,
+    -55734.3,
+    1097.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 182778,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,6",
+   "position": [
+    -8315.3,
+    55148.1,
+    2849.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 185885,
+   "object": "ex_holamayan_cover_01",
+   "master": "Morrowind.esm",
+   "cell": "19,-4",
+   "position": [
+    159104.0,
+    -29632.0,
+    1984.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 185886,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "19,-4",
+   "position": [
+    159105.8,
+    -30298.3,
+    2077.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 185901,
+   "object": "flora_kreshweed_01",
+   "master": "Morrowind.esm",
+   "cell": "19,-4",
+   "position": [
+    158952.6,
+    -31630.3,
+    2077.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 185922,
+   "object": "flora_saltrice_01",
+   "master": "Morrowind.esm",
+   "cell": "19,-5",
+   "position": [
+    156686.2,
+    -35029.4,
+    26.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 186202,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "13,-8",
+   "position": [
+    108166.3,
+    -61185.6,
+    1885.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 186213,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "13,-8",
+   "position": [
+    112149.6,
+    -62510.3,
+    2143.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 186512,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "3,-10",
+   "position": [
+    32343.9,
+    -80134.4,
+    1887.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 192881,
+   "object": "falura llervu",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    124223.2,
+    48024.4,
+    827.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 196423,
+   "object": "Ex_imp_loaddoor_02",
+   "master": "Morrowind.esm",
+   "cell": "10,14",
+   "position": [
+    85386.6,
+    117539.1,
+    3555.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 196528,
+   "object": "ex_nord_door_01",
+   "master": "Morrowind.esm",
+   "cell": "7,22",
+   "position": [
+    60514.5,
+    180597.7,
+    683.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 204678,
+   "object": "nels llendo",
+   "master": "Morrowind.esm",
+   "cell": "0,-9",
+   "position": [
+    6582.4,
+    -68928.8,
+    536.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 210892,
+   "object": "door_dwrv_load00",
+   "master": "Morrowind.esm",
+   "cell": "2,8",
+   "position": [
+    19019.6,
+    70381.9,
+    11877.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 210893,
+   "object": "dagoth_door00",
+   "master": "Morrowind.esm",
+   "cell": "2,8",
+   "position": [
+    19157.0,
+    70382.0,
+    11900.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 210894,
+   "object": "dagoth_door01",
+   "master": "Morrowind.esm",
+   "cell": "2,8",
+   "position": [
+    19157.0,
+    70382.0,
+    11900.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 210945,
+   "object": "ex_dwrv_crank_dagoth",
+   "master": "Morrowind.esm",
+   "cell": "2,8",
+   "position": [
+    19403.8,
+    69113.1,
+    11772.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 210972,
+   "object": "in_dwrv_crank_arkn",
+   "master": "Morrowind.esm",
+   "cell": "0,-2",
+   "position": [
+    3184.0,
+    -14484.0,
+    3564.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 232610,
+   "object": "in_ci_door_01",
+   "master": "Morrowind.esm",
+   "cell": "6,13",
+   "position": [
+    52060.4,
+    109546.2,
+    6262.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 238092,
+   "object": "tramaroot_06",
+   "master": "Morrowind.esm",
+   "cell": "4,15",
+   "position": [
+    40409.1,
+    130414.9,
+    1106.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 238278,
+   "object": "contain_trama_shrub_05",
+   "master": "Morrowind.esm",
+   "cell": "3,16",
+   "position": [
+    31903.4,
+    133075.6,
+    1462.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 239338,
+   "object": "tramaroot_03",
+   "master": "Morrowind.esm",
+   "cell": "0,15",
+   "position": [
+    6602.7,
+    129934.0,
+    1219.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 243962,
+   "object": "door_dwrv_load00",
+   "master": "Morrowind.esm",
+   "cell": "3,7",
+   "position": [
+    26300.1,
+    60943.2,
+    11267.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 246407,
+   "object": "tramaroot_03",
+   "master": "Morrowind.esm",
+   "cell": "7,15",
+   "position": [
+    58795.6,
+    129274.1,
+    694.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 246442,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "7,14",
+   "position": [
+    60019.3,
+    116526.2,
+    1013.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 246458,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "7,14",
+   "position": [
+    59116.6,
+    121964.0,
+    998.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 246502,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "7,13",
+   "position": [
+    58278.6,
+    108267.7,
+    2674.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 247048,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "6,15",
+   "position": [
+    54295.0,
+    128908.2,
+    918.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 247282,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "6,13",
+   "position": [
+    49450.3,
+    107046.5,
+    5721.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 247289,
+   "object": "flora_bittergreen_05",
+   "master": "Morrowind.esm",
+   "cell": "6,13",
+   "position": [
+    52062.6,
+    108622.9,
+    6024.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 247372,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "6,12",
+   "position": [
+    52977.0,
+    105878.6,
+    5135.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 247612,
+   "object": "contain_trama_shrub_05",
+   "master": "Morrowind.esm",
+   "cell": "5,15",
+   "position": [
+    49108.1,
+    128364.2,
+    880.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 248212,
+   "object": "ex_gg_01",
+   "master": "Morrowind.esm",
+   "cell": "2,4",
+   "position": [
+    20736.0,
+    40064.0,
+    2048.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 248225,
+   "object": "ex_gg_portcullis_02",
+   "master": "Morrowind.esm",
+   "cell": "2,4",
+   "position": [
+    20736.1,
+    40737.3,
+    1408.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 248226,
+   "object": "ex_gg_portcullis_01",
+   "master": "Morrowind.esm",
+   "cell": "2,4",
+   "position": [
+    20736.1,
+    39380.2,
+    1408.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 248708,
+   "object": "door_dwrv_load00",
+   "master": "Morrowind.esm",
+   "cell": "0,10",
+   "position": [
+    3411.7,
+    87635.3,
+    9369.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 262172,
+   "object": "gals arethi",
+   "master": "Morrowind.esm",
+   "cell": "17,4",
+   "position": [
+    142120.3,
+    39365.6,
+    278.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 262176,
+   "object": "sedyni veran",
+   "master": "Morrowind.esm",
+   "cell": "12,13",
+   "position": [
+    100770.7,
+    114190.0,
+    136.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 262179,
+   "object": "haema farseer",
+   "master": "Morrowind.esm",
+   "cell": "7,22",
+   "position": [
+    62333.0,
+    184190.2,
+    85.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 265533,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "2,4",
+   "position": [
+    21761.8,
+    38947.0,
+    1315.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 268210,
+   "object": "rawia ashirbibi",
+   "master": "Morrowind.esm",
+   "cell": "-11,14",
+   "position": [
+    -88045.0,
+    119187.2,
+    1594.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 268211,
+   "object": "kund assarnibani",
+   "master": "Morrowind.esm",
+   "cell": "-11,14",
+   "position": [
+    -87950.0,
+    118579.1,
+    1616.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 268213,
+   "object": "ex_ashl_door_02",
+   "master": "Morrowind.esm",
+   "cell": "-11,14",
+   "position": [
+    -87736.5,
+    118891.7,
+    1677.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 268734,
+   "object": "light_logpile10",
+   "master": "Morrowind.esm",
+   "cell": "-2,-10",
+   "position": [
+    -12390.6,
+    -74374.9,
+    1153.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 270565,
+   "object": "danso indules",
+   "master": "Morrowind.esm",
+   "cell": "4,-13",
+   "position": [
+    32874.0,
+    -99485.0,
+    1091.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 270723,
+   "object": "DivineMarker",
+   "master": "Morrowind.esm",
+   "cell": "18,3",
+   "position": [
+    148881.7,
+    28453.8,
+    1495.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 270726,
+   "object": "DivineMarker",
+   "master": "Morrowind.esm",
+   "cell": "1,-13",
+   "position": [
+    8703.1,
+    -100602.0,
+    1383.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 270748,
+   "object": "darvame hleran",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -8604.4,
+    -70205.1,
+    831.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 270749,
+   "object": "selvil sareloth",
+   "master": "Morrowind.esm",
+   "cell": "-3,-3",
+   "position": [
+    -21226.6,
+    -18292.2,
+    1097.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 270750,
+   "object": "valveli arelas",
+   "master": "Morrowind.esm",
+   "cell": "-8,3",
+   "position": [
+    -58163.0,
+    26616.5,
+    18.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 273853,
+   "object": "ex_t_door_02",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    126156.8,
+    45843.4,
+    3298.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 273856,
+   "object": "rindral dralor",
+   "master": "Morrowind.esm",
+   "cell": "13,-8",
+   "position": [
+    113844.7,
+    -61405.8,
+    585.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 273857,
+   "object": "dilami androm",
+   "master": "Morrowind.esm",
+   "cell": "12,-8",
+   "position": [
+    103458.6,
+    -58515.4,
+    1452.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 275011,
+   "object": "hlaal_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "7,-12",
+   "position": [
+    58814.6,
+    -92702.8,
+    800.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 279033,
+   "object": "flora_kreshweed_01",
+   "master": "Morrowind.esm",
+   "cell": "11,20",
+   "position": [
+    94037.7,
+    164984.4,
+    871.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 287787,
+   "object": "ordinator_high fane",
+   "master": "Morrowind.esm",
+   "cell": "4,-13",
+   "position": [
+    33641.6,
+    -99719.6,
+    1082.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 287920,
+   "object": "ex_cave_door_01",
+   "master": "Morrowind.esm",
+   "cell": "-7,2",
+   "position": [
+    -52455.3,
+    22839.5,
+    108.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 288336,
+   "object": "flora_stoneflower_01",
+   "master": "Morrowind.esm",
+   "cell": "19,-4",
+   "position": [
+    158038.4,
+    -31560.9,
+    1717.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 294907,
+   "object": "Blatta Hateria",
+   "master": "Morrowind.esm",
+   "cell": "2,-13",
+   "position": [
+    20570.1,
+    -101315.1,
+    86.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 295108,
+   "object": "Furn_shrine_Vivec_cure_03",
+   "master": "Morrowind.esm",
+   "cell": "2,5",
+   "position": [
+    24438.9,
+    45302.9,
+    4574.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 295992,
+   "object": "vevrana aryon",
+   "master": "Morrowind.esm",
+   "cell": "19,-5",
+   "position": [
+    160323.5,
+    -35965.5,
+    99.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 295994,
+   "object": "alvela saram",
+   "master": "Morrowind.esm",
+   "cell": "3,-13",
+   "position": [
+    31763.9,
+    -101349.3,
+    3323.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296004,
+   "object": "ex_gg_gateswitch_02",
+   "master": "Morrowind.esm",
+   "cell": "2,5",
+   "position": [
+    20726.5,
+    41238.8,
+    1366.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296005,
+   "object": "ex_gg_gateswitch_01",
+   "master": "Morrowind.esm",
+   "cell": "2,4",
+   "position": [
+    20736.0,
+    38817.0,
+    1326.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296007,
+   "object": "ex_gg_gateswitch_01",
+   "master": "Morrowind.esm",
+   "cell": "2,4",
+   "position": [
+    20847.5,
+    39860.4,
+    1351.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296398,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "3,16",
+   "position": [
+    25213.7,
+    136394.4,
+    1012.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296445,
+   "object": "flora_rm_scathecraw_02",
+   "master": "Morrowind.esm",
+   "cell": "2,17",
+   "position": [
+    17559.9,
+    139776.8,
+    826.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296624,
+   "object": "tramaroot_02",
+   "master": "Morrowind.esm",
+   "cell": "1,16",
+   "position": [
+    11437.7,
+    135039.1,
+    1968.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296718,
+   "object": "flora_rm_scathecraw_02",
+   "master": "Morrowind.esm",
+   "cell": "0,15",
+   "position": [
+    5609.5,
+    127590.1,
+    1376.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296791,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "-1,17",
+   "position": [
+    -3906.5,
+    139560.7,
+    1039.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296823,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "-1,16",
+   "position": [
+    -1921.5,
+    135258.3,
+    1208.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 296836,
+   "object": "tramaroot_05",
+   "master": "Morrowind.esm",
+   "cell": "-1,16",
+   "position": [
+    -1309.0,
+    136881.8,
+    1042.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 297031,
+   "object": "tramaroot_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,17",
+   "position": [
+    -10561.9,
+    145182.4,
+    819.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 297142,
+   "object": "flora_rm_scathecraw_01",
+   "master": "Morrowind.esm",
+   "cell": "-3,18",
+   "position": [
+    -19827.6,
+    148165.5,
+    961.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 297837,
+   "object": "Dreamer_Talker04",
+   "master": "Morrowind.esm",
+   "cell": "0,-9",
+   "position": [
+    1437.6,
+    -66455.2,
+    576.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 297838,
+   "object": "Dreamer_Talker03",
+   "master": "Morrowind.esm",
+   "cell": "-2,5",
+   "position": [
+    -14458.9,
+    47657.6,
+    1579.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 297839,
+   "object": "Dreamer_Talker01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-3",
+   "position": [
+    -10886.1,
+    -18574.4,
+    619.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 297840,
+   "object": "Dreamer_Talker05",
+   "master": "Morrowind.esm",
+   "cell": "-2,-8",
+   "position": [
+    -13796.1,
+    -64929.0,
+    410.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 315091,
+   "object": "ex_t_door_01",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    126257.2,
+    46799.5,
+    904.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 323901,
+   "object": "active_sign_balmora_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-3",
+   "position": [
+    -10194.8,
+    -18828.8,
+    843.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 341046,
+   "object": "mudcrab",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -15217.7,
+    -67712.4,
+    94.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 341492,
+   "object": "active_sign_balmora_02",
+   "master": "Morrowind.esm",
+   "cell": "0,-9",
+   "position": [
+    1867.1,
+    -67343.4,
+    737.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 341563,
+   "object": "active_sign_balmora_02",
+   "master": "Morrowind.esm",
+   "cell": "-1,-4",
+   "position": [
+    -5822.9,
+    -26072.5,
+    636.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 363253,
+   "object": "active_sign_balmora_01",
+   "master": "Morrowind.esm",
+   "cell": "-1,-3",
+   "position": [
+    -7137.9,
+    -18972.9,
+    971.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 363340,
+   "object": "Adondasi Sadalvel",
+   "master": "Morrowind.esm",
+   "cell": "3,-9",
+   "position": [
+    32319.0,
+    -72129.9,
+    927.4
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 363568,
+   "object": "active_sign_balmora_02",
+   "master": "Morrowind.esm",
+   "cell": "-1,-7",
+   "position": [
+    -4652.8,
+    -52319.5,
+    970.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 363600,
+   "object": "active_sign_balmora_02",
+   "master": "Morrowind.esm",
+   "cell": "-1,-9",
+   "position": [
+    -1944.0,
+    -69915.5,
+    1057.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 363698,
+   "object": "active_sign_balmora_01",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -11425.5,
+    -67150.6,
+    283.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 384449,
+   "object": "active_sign_Vos_01",
+   "master": "Morrowind.esm",
+   "cell": "11,14",
+   "position": [
+    92099.4,
+    117108.1,
+    1777.1
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 385984,
+   "object": "terrain_rock_ma_5a",
+   "master": "Morrowind.esm",
+   "cell": "13,-5",
+   "position": [
+    108827.0,
+    -34614.2,
+    549.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 385995,
+   "object": "flora_ashtree_05",
+   "master": "Morrowind.esm",
+   "cell": "13,-5",
+   "position": [
+    109343.8,
+    -37686.9,
+    1086.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 389066,
+   "object": "terrain_rock_ma_5a",
+   "master": "Morrowind.esm",
+   "cell": "13,-2",
+   "position": [
+    107287.0,
+    -12110.4,
+    1739.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 389125,
+   "object": "terrain_rock_ma_55",
+   "master": "Morrowind.esm",
+   "cell": "13,-3",
+   "position": [
+    108392.1,
+    -18085.7,
+    805.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 389203,
+   "object": "terrain_rock_ma_54",
+   "master": "Morrowind.esm",
+   "cell": "13,-4",
+   "position": [
+    109572.9,
+    -25811.5,
+    1637.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 392667,
+   "object": "flora_ashtree_04",
+   "master": "Morrowind.esm",
+   "cell": "13,-6",
+   "position": [
+    110317.1,
+    -45083.1,
+    2903.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 392798,
+   "object": "terrain_rock_ma_54",
+   "master": "Morrowind.esm",
+   "cell": "13,-7",
+   "position": [
+    108710.4,
+    -53558.9,
+    2425.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 392893,
+   "object": "ex_de_docks_steps_01",
+   "master": "Morrowind.esm",
+   "cell": "2,-13",
+   "position": [
+    20130.2,
+    -102193.3,
+    25.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 399159,
+   "object": "tarvyn faren",
+   "master": "Morrowind.esm",
+   "cell": "3,-9",
+   "position": [
+    29671.9,
+    -73238.2,
+    465.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 404059,
+   "object": "ex_t_door_slavepod_01",
+   "master": "Morrowind.esm",
+   "cell": "15,5",
+   "position": [
+    124234.4,
+    48056.6,
+    1037.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 404164,
+   "object": "Daynas Darys",
+   "master": "Morrowind.esm",
+   "cell": "15,4",
+   "position": [
+    123181.6,
+    40787.1,
+    77.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 404350,
+   "object": "mudcrab_unique",
+   "master": "Morrowind.esm",
+   "cell": "9,-10",
+   "position": [
+    75201.4,
+    -77474.0,
+    189.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 408177,
+   "object": "tonas telvani",
+   "master": "Morrowind.esm",
+   "cell": "13,14",
+   "position": [
+    107069.7,
+    117142.4,
+    191.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 434551,
+   "object": "flora_kreshweed_02",
+   "master": "Morrowind.esm",
+   "cell": "11,17",
+   "position": [
+    93421.3,
+    142006.9,
+    193.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 437378,
+   "object": "arangaer",
+   "master": "Morrowind.esm",
+   "cell": "17,4",
+   "position": [
+    146800.2,
+    39323.4,
+    632.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 437401,
+   "object": "chest_01_v_potion_al_02",
+   "master": "Morrowind.esm",
+   "cell": "17,4",
+   "position": [
+    146811.3,
+    39447.4,
+    637.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 437731,
+   "object": "ex_gg_gateswitch_02",
+   "master": "Morrowind.esm",
+   "cell": "2,4",
+   "position": [
+    20848.8,
+    39831.5,
+    1351.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 466149,
+   "object": "ex_velothi_loaddoor_01",
+   "master": "Morrowind.esm",
+   "cell": "8,14",
+   "position": [
+    72653.9,
+    117488.4,
+    872.8
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 466161,
+   "object": "Ex_V_cantondoor_01",
+   "master": "Morrowind.esm",
+   "cell": "4,-12",
+   "position": [
+    34760.7,
+    -93312.0,
+    2235.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 466163,
+   "object": "Ex_V_cantondoor_01",
+   "master": "Morrowind.esm",
+   "cell": "3,-10",
+   "position": [
+    28416.0,
+    -79744.0,
+    3451.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 466171,
+   "object": "Ex_V_cantondoor_01",
+   "master": "Morrowind.esm",
+   "cell": "2,-11",
+   "position": [
+    22207.8,
+    -82556.8,
+    2233.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 469728,
+   "object": "ac_shrine_stopmoon",
+   "master": "Morrowind.esm",
+   "cell": "3,-13",
+   "position": [
+    31856.0,
+    -102288.0,
+    1096.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 470780,
+   "object": "nireli farys",
+   "master": "Morrowind.esm",
+   "cell": "14,-13",
+   "position": [
+    119242.7,
+    -102108.4,
+    57.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 470781,
+   "object": "ano andaram",
+   "master": "Morrowind.esm",
+   "cell": "4,-10",
+   "position": [
+    35692.9,
+    -74335.9,
+    101.2
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 470782,
+   "object": "talmeni drethan",
+   "master": "Morrowind.esm",
+   "cell": "-9,17",
+   "position": [
+    -69561.2,
+    142137.6,
+    94.0
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 470783,
+   "object": "seldus nerendus",
+   "master": "Morrowind.esm",
+   "cell": "-9,16",
+   "position": [
+    -65939.2,
+    135592.0,
+    974.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 471821,
+   "object": "ex_de_docks_steps_01",
+   "master": "Morrowind.esm",
+   "cell": "2,-13",
+   "position": [
+    19983.3,
+    -102199.1,
+    -49.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 476746,
+   "object": "bk_falljournal_unique",
+   "master": "Morrowind.esm",
+   "cell": "-3,-8",
+   "position": [
+    -16751.5,
+    -58556.5,
+    667.9
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 478266,
+   "object": "flora_gold_kanet_02",
+   "master": "Morrowind.esm",
+   "cell": "2,-11",
+   "position": [
+    17670.5,
+    -86000.1,
+    320.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 478311,
+   "object": "flora_willow_flower_01",
+   "master": "Morrowind.esm",
+   "cell": "2,-12",
+   "position": [
+    19291.2,
+    -96163.7,
+    499.6
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 479183,
+   "object": "flora_treestump_unique",
+   "master": "Morrowind.esm",
+   "cell": "-2,-9",
+   "position": [
+    -12744.6,
+    -70973.7,
+    -211.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 4201598,
+   "object": "apelles matius",
+   "master": "Tribunal.esm",
+   "cell": "1,-13",
+   "position": [
+    13612.8,
+    -100424.0,
+    1187.7
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8402524,
+   "object": "Act_BM_stone_erlendr",
+   "master": "Bloodmoon.esm",
+   "cell": "-23,20",
+   "position": [
+    -184065.4,
+    168678.1,
+    1264.3
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8420566,
+   "object": "BM_KA_door_dark_SG",
+   "master": "Bloodmoon.esm",
+   "cell": "-27,26",
+   "position": [
+    -219541.6,
+    217412.2,
+    -2099.5
+   ],
+   "from": "placed"
+  },
+  {
+   "ref": 8420845,
+   "object": "BM_horker_swim_UNIQUE",
+   "master": "Bloodmoon.esm",
+   "cell": "-27,24",
+   "position": [
+    -216162.7,
+    200699.9,
+    173.6
+   ],
+   "from": "placed"
   }
  ]
 }

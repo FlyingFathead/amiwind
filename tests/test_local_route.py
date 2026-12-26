@@ -300,13 +300,13 @@ class OverheadTarget(unittest.TestCase):
     def test_the_rows_and_the_page_say_it(self):
         rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
         aim = [l for l in rows.splitlines() if l.startswith('WORLD / TRAVEL|aim|aw_aim|')][0]
-        self.assertIn('PITCH -70 (up)..80 (down), the player\'s whole range', aim)
+        self.assertIn('PITCH -89 (up)..89 (down), the player\'s whole range', aim)
         use = [l for l in rows.splitlines() if l.startswith('PLAYTESTING|interact|aw_goto_use|')][0]
         self.assertIn('; aimed as dbg aim on a floor in reach;', use)
         for row in (aim, use):   # the game's catalogue line (tools/console_commands_doc.py LINE_MAX)
             self.assertLessEqual(len(row.encode('utf-8')), 382)
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
-        self.assertIn('PITCH -70 (up)..80 (down), the player\'s whole range', page)
+        self.assertIn('PITCH -89 (up)..89 (down), the player\'s whole range', page)
         self.assertIn('; aimed as dbg aim on a floor in reach;', page)
         doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
         self.assertIn('the grid route is kept and no local route is weighed against it', doc)
@@ -317,9 +317,11 @@ class OverheadTarget(unittest.TestCase):
         self.assertIn('the grid route to that floor (up the stairs), never a local route on the floor under it', usage)
         self.assertIn('AW_IX_TILT_UP,\n               AW_IX_TILT_DOWN);', usage)
         aim = function(uncommented(code('aw_debug.c')), 'static void aim(void) {')
-        self.assertIn('pitch -70 up to 80 down, the player\'s own view range)\\n"', aim)
-        self.assertIn('"aw_aim: not turned: yaw 0..359 and pitch -70 (up) to 80 (down), the player\'s own view range\\n"',
-                      aim)
+        # PLAYER-LOOK-RANGE-ORIGINAL-76: the numbers from the look range's one place (aw_look.h)
+        self.assertIn('pitch -%d up to %d down, the player\'s own view range)\\n",AW_LOOK_UP,AW_LOOK_DOWN);', aim)
+        self.assertIn('"aw_aim: not turned: yaw 0..359 and pitch -%d (up) to %d (down), the player\'s own view range\\n",'
+                      '\n                   AW_LOOK_UP,AW_LOOK_DOWN);', aim)
+        self.assertIn('AW_LOOK_WITHIN(pitch)', aim)
 
 
 class UseBoxBehindItsDoorway(unittest.TestCase):

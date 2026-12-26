@@ -897,7 +897,8 @@ static void tp_id_checks(void){
     tp_id_report();
     assert(count("dbg tp id: used container chest_small_01 (reference 7003): now the game, no window, map bmcaius; "
                  "the focus an item, plant or object (Small Chest)\n")==1);
-    assert(!strcmp(queued,"aw_photomode on\n"));
+    /* photo with vanish: the one switch of both, dbg vanish photo (no idle orbit camera, one off; DBG-VANISH-PHOTO-MODE-72) */
+    assert(!strcmp(queued,"aw_godmode vanish photo on\n"));
     queued[0]=0;realtime=110;tick(0);tp_id_report();assert(!queued[0]);   /* done: nothing more */
     /* a view that never reaches the client: the use is not run, said so */
     console[0]=0;queued[0]=0;elsewhere();realtime=200;

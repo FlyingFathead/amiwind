@@ -1,0 +1,36 @@
+#% macro 1
+#% what: One night of a werewolf player: the clock set to 22:00, the change dream video VIDEO that WereChangeScript plays starts and ends, then the player is in the werewolf form
+#% feature: quest-bloodmoon-main
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: time-set
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 420
+#% last-pass: unrecorded
+#% args: VIDEO
+#% end
+# CUTSCENES-PLAY-73: call quests/bloodmoon/seg_were_night VIDEO (quests/bloodmoon/video_werewolf_dreams). Bloodmoon's
+# WereChangeScript, while PCWerewolf is 1, takes the controls at night (GameHour 21 or later, or 6 or earlier) when the
+# player is not in the werewolf form, fades the screen out over 5 s, then plays the night's dream video by its journal
+# stages (PlayBink "VIDEO.bik" 1), and in the same pass makes the werewolf (BecomeWerewolf), fades in and gives the
+# controls back. The clock is set to 22:00 by the console (dbg time: time-set) where a player would wait for the
+# night. The video's lines (aw_movie.c): "PlayBink: video VIDEO starts (...)" and "PlayBink: video VIDEO ended
+# (complete); the game goes on."; the game holds while it plays, so the start line is read by the step right after the
+# clock's command and the end line right after it. The form is read back by dbg werewolf ("Werewolf form: ..."), and
+# the controls until they are on again (the script gives them back the frame after the change).
+echo video: night, the dream video $1
+dbg screenshot vid-$1-before
+dbg time 2200
+waitfor line "PlayBink: video $1 starts (" timeout 120
+waitfor line "PlayBink: video $1 ended (complete); the game goes on." timeout 300
+dbg werewolf
+waitfor line "Werewolf form: the player is a werewolf;" timeout 10
+until line "getplayercontrolsdisabled: done, reads 0 (on)" tries 10
+sleep 1
+aw_mwscript_status call getplayercontrolsdisabled
+end
+dbg screenshot vid-$1-after

@@ -58,6 +58,12 @@ int (*aw_combat_guard_marker)(void);
 void (*aw_hud_vanish_draw)(int view_bottom,int lift,int guard_w);
 int (*aw_fxrow_vanish_reserve)(void);
 void (*aw_save_load_started)(void);
+/* photo mode for dbg vanish photo (DBG-VANISH-PHOTO-MODE-72): a stand-in here; tests/aga_vanish_photo_test.c links the
+ * real aw_photo.c with vanish */
+static int photo_mode;
+int AW_PhotoModeActive(void){return photo_mode;}
+int AW_PhotoModeAvailable(void){return 1;}
+int AW_PhotoModeSet(int on){photo_mode=on;return 1;}
 
 #define GLOBAL_OFS 28
 static void game(void){

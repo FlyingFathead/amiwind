@@ -42,14 +42,19 @@ int main(void){
     at[1]=-100;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);assert(near(yaw,270,.01f) && yaw<360);
     /* a diagonal behind to the left: 225 */
     at[0]=-50;at[1]=-50;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);assert(near(yaw,225,.01f));
-    /* above: the view looks up (negative pitch), and never past aw_aim's -70 */
+    /* above: the view looks up (negative pitch), and never past aw_aim's -89, the player's look range (aw_look.h,
+     * PLAYER-LOOK-RANGE-ORIGINAL-76; -70 before: 87 up, 10 off and 195 over the eye, was cut there) */
     at[0]=50;at[1]=0;at[2]=100;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);
     assert(pitch<0 && near(pitch,(float)(-atan2(100+chest-30,50)*180/3.14159265358979),.01f));
-    at[0]=10;at[2]=200;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);assert(near(pitch,AW_AIMAT_PITCH_MIN,.001f));
-    /* below: down (positive), never past 80 */
+    at[0]=10;at[2]=200;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);
+    assert(near(pitch,(float)(-atan2(200+chest-30,10)*180/3.14159265358979),.01f) && pitch<-87);
+    at[0]=2;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);assert(near(pitch,AW_AIMAT_PITCH_MIN,.001f) && pitch==-89);
+    /* below: down (positive), never past 89 (80 before) */
     at[0]=50;at[2]=-100;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);
     assert(pitch>0 && near(pitch,(float)(atan2(30-(-100+chest),50)*180/3.14159265358979),.01f));
-    at[0]=5;at[2]=-200;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);assert(near(pitch,AW_AIMAT_PITCH_MAX,.001f));
+    at[0]=5;at[2]=-200;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);
+    assert(near(pitch,(float)(atan2(30-(-200+chest),5)*180/3.14159265358979),.01f) && pitch>88);
+    at[0]=2;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);assert(near(pitch,AW_AIMAT_PITCH_MAX,.001f) && pitch==89);
     /* straight above the eye: no direction to turn to, the yaw is left as it was */
     at[0]=0;at[1]=0;at[2]=300;yaw=42;AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);
     assert(near(yaw,42,.001f) && near(pitch,AW_AIMAT_PITCH_MIN,.001f));

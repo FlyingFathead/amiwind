@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 24 December 2026, in v0.0.76-dev3 |
 | Last checked | 24 December 2026, in v0.0.76-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76 (75788db6a8 and 9310be3e3d on v0.0.76-verdicts), 24 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 24 December 2026 at 12:33 UTC, in v0.0.76-dev3 |
 | Closed | Not closed |
 | Where | tools/quest_ladder.py, the fight stages of rungs 35, 37, 54 and 58; reproduced by the automated run of the macro quests/main/from_kogoruhn_orders_to_kogoruhn_cup (tests/macros/quests/main/from_kogoruhn_orders_to_kogoruhn_cup.awdbg, the step at line 75; page docs/macros/quest-main.md); macro quests/main/from_kogoruhn_key_to_shadow_shield (tests/macros/quests/main/from_kogoruhn_key_to_shadow_shield.awdbg, the step at line 62; page docs/macros/quest-main.md); macro quests/main/from_zainab_task_to_zainab_bride_asked (tests/macros/quests/main/from_zainab_task_to_zainab_bride_asked.awdbg, the step at line 79; page docs/macros/quest-main.md); macro quests/main/from_erabenimsun_task_to_war_lovers_dead (tests/macros/quests/main/from_erabenimsun_task_to_war_lovers_dead.awdbg, the step at line 69; page docs/macros/quest-main.md) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker commit (verdicts76), to be gated | v0.0.76 (75788db6a8 and 9310be3e3d on v0.0.76-verdicts) | 2026-12-24 | The debug events now print, after each death the player caused, a line with the foe's id and reference, from the hook the combat already calls at each of the player's kills (blow, shot, harmful spell); off by default, 260 bytes of code and 4 of state. The fight stages of tools/quest_ladder.py read that line. Tests: tests/aga_events_lines_test.c, tests/test_events.py and the ladder fixtures; the engine precheck (10 units x 4 variants) passed. Gate 18265. | A fight stage of the quest runs now passes only when the engine names the player's own kill of each foe by its reference. A foe killed by another hand (a summon, a guard, a fall, a script) fails the stage, and the verdict names the foe. Not yet checked in play: the kill line in a real run is held by the engine test and the ladder fixtures only, and two allies who fight beside the player could land the last blow. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commits 75788db6a, 9310be3e3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-24: reported in v0.0.76-dev3
 - 2026-12-24: fixed in source: a worker commit (verdicts76), to be gated, v0.0.76 (75788db6a8 and 9310be3e3d on v0.0.76-verdicts); The debug events now print, after each death the player caused, a line with the foe's id and reference, from the hook the combat already calls at each of the player's kills (blow, shot, harmful spell); off by default, 260 bytes of code and 4 of state. The fight stages of tools/quest_ladder.py read that line. Tests: tests/aga_events_lines_test.c, tests/test_events.py and the ladder fixtures; the engine precheck (10 units x 4 variants) passed. Gate 18265.: A fight stage of the quest runs now passes only when the engine names the player's own kill of each foe by its reference.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commits 75788db6a, 9310be3e3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -10,7 +10,7 @@
 #% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 facing 90 tilt 35 ref 481184 object "ring of azura"
 #% expect: in-play
 #% budget: 1500
-#% last-pass: unrecorded
+#% last-pass: v0.0.76-dev2 84e7854aea46e5b4e4503327c32033167a9fed00 2026-12-23 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854
 #% saves: ringreload
 #% end
 # MWSCRIPT-CELLCHANGED-ON-LOAD-75 in play. The ring (ring of azura, reference 481184, Morrowind.esm at 4039.3 5281.6

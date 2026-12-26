@@ -52,7 +52,23 @@ static void fog_key(int key){
 static int scene_picker,scene_available[AW_MAP_COUNT],scene_top,graphics,intro_available;
 static keydest_t picker_return;
 static int colours[4],ready;
-static const char *front_items[]={"New game","Load game","Options","Exit game"};
+/* TITLE-MENU-CREDITS-MISSING-76: the original's title menu has Credits between Options and Exit (OpenMW 0.51
+ * mainmenu.cpp: the credits button, shown only with no game); it plays the credits video (aw_movie.c
+ * aw_title_credits) and the title menu is back after it. The pause menu has none, as OpenMW's.
+ * TITLE-MENU-SCROLL-LIST-77: the rows are one table and a list that scrolls inside a box of the v0.0.76 height (four
+ * rows, its top where v0.0.76 had it at every UI font size, so it never reaches further up toward the title art), with
+ * the menus' scrollbar (aw_ui.c AW_UIScrollbar) on its right edge. A row is one entry here: its label, what it does
+ * and, for FRONT_COMMAND, the console command it queues (the title menu stays under it). */
+enum{FRONT_NEW,FRONT_LOAD,FRONT_OPTIONS,FRONT_COMMAND,FRONT_EXIT};
+typedef struct{const char *name;unsigned char action;const char *command;} front_row_t;
+static const front_row_t front_items[]={
+    {"New game",FRONT_NEW,NULL},{"Load game",FRONT_LOAD,NULL},{"Options",FRONT_OPTIONS,NULL},
+    {"Credits",FRONT_COMMAND,"aw_title_credits\n"},{"Exit game",FRONT_EXIT,NULL}};
+#define FRONT_ROWS ((int)(sizeof(front_items)/sizeof(front_items[0])))
+#define FRONT_VISIBLE 4   /* the v0.0.76 box: four rows */
+#define FRONT_SHOWN (FRONT_ROWS<FRONT_VISIBLE?FRONT_ROWS:FRONT_VISIBLE)
+#define FRONT_BAR (FRONT_ROWS>FRONT_VISIBLE?12:0)   /* the scrollbar's 10 columns and a 2 column gap before it */
+static int front_scroll;   /* the first row shown */
 /* PAUSE-MENU-CONTINUE-CONFIRM-68: the menu Escape opens in play is the original's (OpenMW apps/openmw/mwgui/mainmenu.cpp
  * in a running game): Return To Game, New Game, Save Game, Load Game, Options Menu, Exit Game, its labels the game's own
  * settings (sReturnToGame, sNewGame, sSaveGame, sLoadGame, sOptions, sExitGame) and its questions while a game runs the
@@ -385,8 +401,19 @@ static const char *const far_names[4]={"Full","Light","Strong","Strong + small f
 static int far_index(void){int i,v=(int)Cvar_VariableValue("aw_cull")&AW_CULL_TEST;for(i=0;i<4;i++)if(far_values[i]==v)return i;return -1;}
 static void far_step(int direction){int i=far_index();i=i<0?0:(i+direction+4)%4;Cvar_SetValue("aw_cull",far_values[i]|((int)Cvar_VariableValue("aw_cull")&~AW_CULL_TEST));}
 static int front_height(void){int size=AW_UIFontSize();return size>=16?18:16;}
-static int front_top(void){return 192-4*front_height();}
-static int front_width(void){int i,w=96,n;for(i=0;i<4;i++){n=AW_UIWidth(front_items[i])+16;if(n>w)w=n;}return w;}
+/* the box's rows end at 192 as in v0.0.76: its top is v0.0.76's (four rows), whatever the number of rows */
+static int front_top(void){return 192-FRONT_SHOWN*front_height();}
+static int front_width(void){int i,w=96,n;for(i=0;i<FRONT_ROWS;i++){n=AW_UIWidth(front_items[i].name)+16;if(n>w)w=n;}return w;}
+static int front_bar_x(void){return front_width()+6;}   /* right of the rows (12 .. front_width()+4), 4 inside the frame */
+static int front_ready(int row){return front_items[row].action!=FRONT_NEW || intro_available;}
+static int front_row_of(int action){int i;for(i=0;i<FRONT_ROWS;i++)if(front_items[i].action==action)return i;return 0;}
+/* the window keeps the selected row in view (the keys, Options closed) */
+static void front_view(void){
+    if(front_scroll>FRONT_ROWS-FRONT_SHOWN)front_scroll=FRONT_ROWS-FRONT_SHOWN;
+    if(front_scroll<0)front_scroll=0;
+    if(selection<front_scroll)front_scroll=selection;
+    if(selection>=front_scroll+FRONT_SHOWN)front_scroll=selection-FRONT_SHOWN+1;
+}
 static void font_step(int direction){
     int sizes[4]={0,12,14,16},i,current=AW_UIFontSize();
     for(i=0;i<4;i++)if(sizes[i]==current)break;
@@ -441,7 +468,8 @@ static void options_open(void){
 }
 static void options_close(void){
     brightness_reset();
-    graphics=fog_slider=audio_drag=sens_drag=controls_capture=scroll_drag=0;selection=frontend?2:4;mouse_visible=0;
+    graphics=fog_slider=audio_drag=sens_drag=controls_capture=scroll_drag=0;mouse_visible=0;
+    if(frontend){selection=front_row_of(FRONT_OPTIONS);front_view();}else selection=4;
     if(!AW_PhotoModeActive() && settings_print()!=settings_seen){
         Host_WriteConfiguration();Con_DPrintf("Options: changed settings saved to config.cfg\n");
     }
@@ -588,7 +616,7 @@ static void close_menu(void){
 void M_Menu_Main_f(void){
     FILE *f=NULL;intro_available=COM_FOpenFile("intro/chargenname1.txt",&f)>0 && f!=NULL;if(f)fclose(f);
     brightness_reset();
-    IN_AWClearButtons();key_dest=key_menu;selection=confirming=scene_picker=graphics=fog_slider=audio_drag=sens_drag=controls_capture=mouse_visible=graphics_top=scroll_drag=0;
+    IN_AWClearButtons();key_dest=key_menu;selection=confirming=scene_picker=graphics=fog_slider=audio_drag=sens_drag=controls_capture=mouse_visible=graphics_top=scroll_drag=front_scroll=0;
     mouse_x=160;mouse_y=ROW_Y+ROW_H/2;
     menu_texts();   /* the game's own labels and questions (read at the first opening only, never in a frame) */
 }
@@ -628,9 +656,35 @@ static int mouse_row(void){
 #endif
     if(confirming){if(inside(48,132,106,25))return 0;if(inside(166,132,106,25))return 1;return -1;}
     if(scene_picker){for(i=0;i<6 && scene_top+i<=AW_MAP_COUNT;i++)if(inside(44,55+i*19,230,19))return scene_top+i;return -1;}
-    if(frontend){for(i=0;i<4;i++)if(inside(12,front_top()+i*front_height(),front_width()-8,front_height()))return i;return -1;}
+    if(frontend){for(i=0;i<FRONT_SHOWN;i++)if(inside(12,front_top()+i*front_height(),front_width()-8,front_height()))return front_scroll+i;return -1;}
     for(i=0;i<6;i++)if(inside(44,ROW_Y+i*ROW_H,232,ROW_H))return i;
     return -1;
+}
+/* TITLE-MENU-SCROLL-LIST-77: the title menu's list takes the wheel and its scrollbar (not under Options, a question or
+ * the scene picker) */
+static int front_list(void){return frontend && !graphics && !confirming && !scene_picker;}
+/* the wheel and the bar move the window, never past its ends (no wrap); the selection is the row now under a shown
+ * pointer, else the nearest row in view */
+static void front_scroll_to(int first){
+    int row;
+    if(first>FRONT_ROWS-FRONT_SHOWN)first=FRONT_ROWS-FRONT_SHOWN;
+    if(first<0)first=0;
+    front_scroll=first;
+    if(mouse_visible && (row=mouse_row())>=0)selection=row;
+    else if(selection<first)selection=first;
+    else if(selection>=first+FRONT_SHOWN)selection=first+FRONT_SHOWN-1;
+}
+static int front_bar_hit(int x,int y){
+    return AW_UIScrollHit(x,y,front_bar_x(),front_top(),FRONT_SHOWN*front_height(),FRONT_ROWS,FRONT_SHOWN,front_scroll);
+}
+static void front_pick(int row){
+    switch(front_items[row].action){
+    case FRONT_NEW:if(intro_available)confirm(3);break;
+    case FRONT_LOAD:AW_SaveMenuOpen(1);break;
+    case FRONT_OPTIONS:options_open();break;
+    case FRONT_COMMAND:IN_AWClearButtons();Cbuf_AddText((char *)front_items[row].command);break;   /* the title menu stays */
+    case FRONT_EXIT:confirm(1);break;
+    }
 }
 /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c) has the menus' pointer, this one, never one of its own:
  * where it is (1 when shown since its last move), and where the box's opening puts it (the conversation's pointer) */
@@ -674,6 +728,13 @@ void AW_MenuMouse(int dx,int dy){
         row=AW_UIScrollHit(280,mouse_y<55?55:mouse_y>=54+6*19?53+6*19:mouse_y,276,54,6*19,AW_MAP_COUNT+1,6,scene_top);
         if(row>=0){scene_top=row;selection=row;}return;
     }
+    /* the title menu's thumb follows the pointer held on it, past the bar's ends too (kept on the rail between them) */
+    if(scroll_drag && front_list()){
+        int first=front_top()+10,last=front_top()+FRONT_SHOWN*front_height()-11;
+        row=front_bar_hit(front_bar_x(),mouse_y<first?first:mouse_y>last?last:mouse_y);
+        if(row>=0)front_scroll_to(row);
+        return;
+    }
     row=mouse_row();if(row>=0)selection=row;
 }
 void M_Keydown(int key){
@@ -681,6 +742,8 @@ void M_Keydown(int key){
     if(AW_SaveMenuKey(key)){if(key_dest==key_game){frontend=0;graphics=0;}return;}
     /* Capture the raw key before W/A/S/D and wheel are normalized below. */
     if(graphics && tab==TAB_CONTROLS && controls_capture){control_capture(key);return;}
+    /* TITLE-MENU-SCROLL-LIST-77: on the title menu the wheel scrolls the list (below it is Up and Down) */
+    if(front_list() && (key==K_MWHEELUP || key==K_MWHEELDOWN)){front_scroll_to(front_scroll+(key==K_MWHEELUP?-1:1));return;}
     if(key=='a' || key=='A')key=K_LEFTARROW;
     if(key=='d' || key=='D')key=K_RIGHTARROW;
     if(key=='w' || key=='W')key=K_UPARROW;
@@ -693,6 +756,11 @@ void M_Keydown(int key){
         if(scene_picker){
             row=AW_UIScrollHit(mouse_x,mouse_y,276,54,114,AW_MAP_COUNT+1,6,scene_top);
             if(row>=0){scene_top=row;selection=row;scroll_drag=mouse_y>=64 && mouse_y<54+114-10;return;}
+        }
+        /* the title menu's bar: an arrow steps one row, the rail puts the thumb there, a press on the rail drags it */
+        if(front_list() && (row=front_bar_hit(mouse_x,mouse_y))>=0){
+            front_scroll_to(row);
+            scroll_drag=mouse_y>=front_top()+10 && mouse_y<front_top()+FRONT_SHOWN*front_height()-10;return;
         }
         row=mouse_row();if(row<0)return;selection=row;
     }
@@ -736,13 +804,12 @@ void M_Keydown(int key){
         return;
     }
     if(frontend){
-        if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB){do{selection=(selection+(key==K_UPARROW?3:1))%4;}while(selection==0 && !intro_available);}
-        if(key==K_ENTER || key==K_MOUSE1){
-            if(selection==0 && intro_available)confirm(3);
-            else if(selection==1)AW_SaveMenuOpen(1);
-            else if(selection==2)options_open();
-            else if(selection==3)confirm(1);
+        /* the selection wraps from the last row to the first and back; the window scrolls to keep it in view */
+        if(key==K_UPARROW || key==K_DOWNARROW || key==K_TAB){
+            do{selection=(selection+(key==K_UPARROW?FRONT_ROWS-1:1))%FRONT_ROWS;}while(!front_ready(selection));
+            front_view();
         }
+        if(key==K_ENTER || key==K_MOUSE1)front_pick(selection);
         return;
     }
     if(key==K_ESCAPE){close_menu();return;}
@@ -894,7 +961,7 @@ static void options_draw(void){
     button(BACK_X,BACK_Y,BACK_W,BACK_H,"Back",1,focus==FOCUS_BACK);
 }
 void M_Draw(void){
-    int i,xx,yy,w;char line[64];
+    int i,xx,yy,w,row;char line[64];
     /* A queued console/menu command may have changed destination without a
      * key event. Let the on-demand panels release their state in that case. */
     if(AW_WorldUIDraw())return;
@@ -909,8 +976,14 @@ void M_Draw(void){
     if(AW_MenuFrontEnd()){
         if(!AW_UIBackground())AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));
         header();
-        AW_UIBox(8,front_top()-4,front_width(),front_height()*4+8);
-        for(i=0;i<4;i++)label(12,front_top()+i*front_height(),front_width()-8,front_height(),front_items[i],i!=0 || intro_available,i==selection);
+        /* TITLE-MENU-SCROLL-LIST-77: the v0.0.76 box (four rows high, its top where it was), wider by the bar */
+        front_view();
+        AW_UIBox(8,front_top()-4,front_width()+FRONT_BAR,front_height()*FRONT_SHOWN+8);
+        for(i=0;i<FRONT_SHOWN;i++){
+            row=front_scroll+i;
+            label(12,front_top()+i*front_height(),front_width()-8,front_height(),front_items[row].name,front_ready(row),row==selection);
+        }
+        AW_UIScrollbar(front_bar_x(),front_top(),FRONT_SHOWN*front_height(),FRONT_ROWS,FRONT_SHOWN,front_scroll);
         strcpy(line,"AmiWind v" AMIWIND_VERSION);w=AW_UIWidth(line);
         AW_UIFill(vid.width-w-10,180,w+8,20,AW_UIColor(0,0,0));
         AW_UITextBox(vid.width-w-6,180,w,20,line,colours[1]);cursor();return;

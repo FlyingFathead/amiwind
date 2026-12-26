@@ -1,0 +1,59 @@
+#% macro 1
+#% what: The selected spell, a power used, a worn copy in a container, a quest stage and a topic, each changed first, then compared entry by entry around a save and its load
+#% title: Save parity round trip
+#% feature: saves
+#% register: POWER-COOLDOWN-NOT-SAVED-66, CONTAINER-ITEM-OWN-STATE-LOST-72
+#% todo: SAVE-STATE-PARITY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, state-set, force-cast, give-items, journal-set
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# SAVE-STATE-PARITY-73: what OpenMW 0.53 writes into its save and the engine kept for the session only, each changed
+# first, then judged by tools/save_equivalence.py (a session written with --equiv straight and one with --equiv reload:
+# tools/macro_library.py session mechanics/saves/save_state_parity_round_trip --equiv straight|reload; FAIL lines name
+# the part, the entry and the field). The place: the New Game start of smoke/hors_new_game (map seyda, exterior, base
+# game, Bitter Coast Region, cell -2,-9, local 0 0 64, facing 0, tilt 0; as mechanics/saves/save_load_all_parts).
+# The selected spell's entry is SAVE-SELECTED-SPELL-NOT-KEPT-77 (filed after this branch's base, so not named in the
+# register row above). Step 1, the power (spellstate.cpp USED/TIME; spells.cpp canUsePower 200-205): the Nord's Thunder Fist selected and
+# cast; its use is the fact pair amiwind:power0 / amiwind:powerat0 in the globals part. Step 2, the selected spell
+# (spellstate.cpp SLCT): a spell given and selected; amiwind:castsel 1 and amiwind:castselid in the globals part, and
+# after the load "dbg cast spell list" names it selected again. Step 3, a worn copy put into a container
+# (containerstate.hpp 13-26, cellref.cpp 205-223): an iron dagger given, its condition set to 40 %, put into the nearest
+# container; the objects part lists it as cstate:KEY:iron dagger:0 with flags=1 cond=40 (before this change the
+# container kept only the count, and the dagger came back new). Step 4, a quest stage and a topic: Journal and AddTopic
+# from the console; the journal part's stage and the globals part's topic. Then the equivalence point. Not yet run in
+# play (the worker that wrote it cannot run the emulator); the charge of an enchanted item stored the same way is the
+# same field (flags=2 charge=N) and is covered natively (tests/aga_ledger_cstate_test.c), not here.
+call smoke/hors_new_game
+waitfor loaded timeout 300
+echo save parity round trip step 1: a power used
+dbg cast spell "thunder fist"
+waitfor line "Selected" timeout 30
+dbg cast now
+sleep 3
+dbg cast spell list
+waitfor line "Kept in the save:" timeout 30
+echo save parity round trip step 2: a spell given and selected
+dbg give spell "fireball"
+dbg cast spell "fireball"
+waitfor line "Selected" timeout 30
+echo save parity round trip step 3: a worn dagger put into the nearest container
+dbg give iron dagger 1
+dbg condition "iron dagger" 40
+aw_placed container put "iron dagger" 1
+waitfor line "Put 1 iron dagger into" timeout 30
+aw_placed container all
+waitfor line "Own states of copies put in: 1" timeout 30
+echo save parity round trip step 4: a quest stage moved and a topic learned
+journal "A1_1_FindSpymaster" 1
+addtopic "Morag Tong"
+echo save parity round trip step 5: the equivalence point
+call mechanics/saves/equiv_point parity
+call mechanics/saves/equiv_final parity
+assert map seyda
+assert health > 0

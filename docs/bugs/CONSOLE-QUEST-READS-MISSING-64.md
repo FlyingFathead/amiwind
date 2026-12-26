@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 11 November 2026, in v0.0.64-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev4 (12 releases); the last look: first noticed, 11 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev4 (12 releases); the last look: first noticed, 11 November 2026. Its last fix step: shipped, v0.0.66 (8c6bbc2ac2), 17 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | the console command table and the dbg mwscript call list |
@@ -25,6 +25,25 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.66 (b685ca0ee4) | 2026-11-11 | commit b685ca0ee4 of 2026-11-11, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.66 | the commit that carries the fix of this entry (its message names the entry) |
+| shipped | the v0.0.66 release | v0.0.66 (8c6bbc2ac2) | 2026-11-17 | the pushed v0.0.66 release is the tree of 8c6bbc2ac2, which holds the fix commit b685ca0ee4 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-11: reported in v0.0.64-dev4
+- 2026-11-11: fixed in source: a commit, v0.0.66 (b685ca0ee4); commit b685ca0ee4 of 2026-11-11, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.66: the commit that carries the fix of this entry (its message names the entry)
+- 2026-11-17: shipped: the v0.0.66 release, v0.0.66 (8c6bbc2ac2); the pushed v0.0.66 release is the tree of 8c6bbc2ac2, which holds the fix commit b685ca0ee4 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

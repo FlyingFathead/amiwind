@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.68-dev4 at 2026-11-21 16:52 +0200: Seen again in a full re-bake of v0.0.68-dev4: the memory plan runs the outdoor world stage on 5 of 22 workers.
 - Reported with v0.0.72-dev1 at 2026-12-04 00:27 +0200: The build's memory plan still counts the outdoor world stage's old 25 GB main process after that stage was changed to use far less, and runs it on fewer workers than it could.
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 3 December 2026 22:27 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: a sighting, 3 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 15045) |
 | Where | the build's memory plan, the outdoor world stage (chim) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 20 November 2026, in v0.0.68-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev2 (last seen) |
+| Persists in | fixed in v0.0.72-dev1 |
 | Severity | medium: a build that changes the outdoor world takes about half an hour longer |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -46,6 +46,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev1 (38ca2ef7f) | 2026-12-04 | gate 15045; tests/test_memory_plan_source_change.py; the plan's model of the outdoor world stage on the build workspace's real history, before and after | The build's memory plan counted a stage's measurements of older source: after the outdoor world stage was changed to hold 6.7 GB, a whole-world build still planned it with the 25.3 GB main process of its older runs. A measurement now counts only while the stage's source files are the ones it was measured with; when the source changed since every measurement, the plan takes the newest figure, the newest run's or the shipped reference figure when that is as new. On the workspace's real history the stage's planned main process went from 24.9 GB to 6.9 GB. |
 | shipped | the v0.0.72-dev1 snapshot build | v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 06:52 +0200 | the delivered build's commit d47fca208 holds the fix commit 38ca2ef7f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 38ca2ef7f1: tests/test_memory_need.py BuildFolderRowsTests (33 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -55,6 +56,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-21 | v0.0.68-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-11-21 16:52 +0200 | v0.0.68-dev4 | seen again | - | - | - | - | - | Seen again in a full re-bake of v0.0.68-dev4: the memory plan runs the outdoor world stage on 5 of 22 workers. |
 | 2026-12-04 00:27 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | The build's memory plan still counts the outdoor world stage's old 25 GB main process after that stage was changed to use far less, and runs it on fewer workers than it could. |
+| 2026-12-25T21:16Z | v0.0.76 | fixed | a52ca36 | - | - | - | a worker | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -63,13 +65,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev1 (38ca2ef7f); gate 15045; tests/test_memory_plan_source_change.py; the plan's model of the outdoor world stage on the build workspace's real history, before and after: The build's memory plan counted a stage's measurements of older source: after the outdoor world stage was changed to hold 6.7 GB, a whole-world build still planned it with the 25.3 GB main process of its older runs.
 - 2026-12-04 00:27 +0200: seen again in v0.0.72-dev1: The build's memory plan still counts the outdoor world stage's old 25 GB main process after that stage was changed to use far less, and runs it on fewer workers than it could.
 - 2026-12-04 06:52 +0200: shipped: the v0.0.72-dev1 snapshot build, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit d47fca208 holds the fix commit 38ca2ef7f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 38ca2ef7f1: tests/test_memory_need.py BuildFolderRowsTests (33 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

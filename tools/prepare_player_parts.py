@@ -1010,8 +1010,9 @@ def unit_inputs(task):
     data, palette, skeleton, part, cap = task
     import werewolf_parts
     if skeleton == werewolf_parts.SKELETON:
-        # the werewolf's body (WEREWOLF-BODY-63): also its method and the code that bakes it, which this cache's own
-        # key does not hold (it keys the import code of the modules it names only)
+        # the werewolf's body (WEREWOLF-BODY-63): also its method and the code that bakes it (written here while this
+        # cache's key held the import code of the modules it named only; the key holds that code too since
+        # UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77)
         return {'entry': {'name': 'part %s %d %s' % (werewolf_parts.LETTER, part['slot'], part['id'])},
                 'skeleton': skeleton, 'part': part, 'cap': cap, 'palette_sha256': hashlib.sha256(palette).hexdigest(),
                 'head_from': werewolf_parts.HEAD_FROM, 'reducer': werewolf_parts.REDUCER,
@@ -1021,13 +1022,17 @@ def unit_inputs(task):
 
 
 def _unit_cache():
-    from pass_cache import UnitCache, game_data_digest
-    game = game_data_digest()
-    if game is None:
-        return None
-    import skeletal_actor
-    import npc_geometry
-    return UnitCache.open(UNIT_CACHE, {'game_data': game}, __file__, skeletal_actor.__file__, npc_geometry.__file__)
+    """The unit cache of the parts, or None: keyed on the code a part's bake runs (_safe_bake: bake_part, the
+    werewolf's body and everything they reach), the settings that code reads and the game data
+    (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77: keyed on three modules as scripts, the key held their import-time code
+    only, never bake_part or the bake code it runs in other modules, and no setting)."""
+    import actor_units
+    import pass_cache
+    # the digest's script written out: the stage key and the reuse check read it from the source
+    return actor_units.open_cache(UNIT_CACHE, ((__file__, '_safe_bake'),),
+                                  pass_cache.source_digest((__file__, '_safe_bake')),
+                                  pass_cache.previous_digests((__file__, '_safe_bake')),
+                                  pass_cache.covered_lines((__file__, '_safe_bake')))
 
 
 def write_same(path, raw):

@@ -421,6 +421,87 @@ class ActorsNativeTests(unittest.TestCase):
         kept = re.findall(r"kept empty at a save's load (\d+)", out)
         self.assertTrue(kept and int(kept[-1]) >= 12, out)                    # 21 at each of the twelve loads
 
+    def test_the_town_seam_joins_each_point_once_on_both_sides(self):
+        """OUTDOOR-CREATURES-MISSING-66, the town seam (v0.0.77): a town map joined only the cells of its core, and a
+        town's cells have no frame in the world, so in the window nothing joined them: the creatures within a cell of
+        the town's edge were missing on both sides of it (Seyda Neen's road: 37 levelled points of the town's cells on
+        the wild frames' bands and 31 of the wild cells on the town's band, in the v0.0.76 table). Cell 0 0 is a town's
+        cell here (tests/aga_actors_test.c seam_case). The town map joins its core and the points of cell 1 0 on its
+        ground beside the core (21, 25 units past the edge, and 22); the window joins the town cell's points with the
+        frame that owns each (12 and 14 the home frame south of it, 11 the west frame), each once, with the town's
+        picks, and no empty point rolls again across the level change (the original keeps the cells beside the player
+        loaded). A frame leaving while another holds the point's ground keeps it, the same frame joining again spawns
+        nothing twice, and with no frame holding its ground it goes; a save and its load give the same place; an empty
+        point rolls again once its cell unloaded (a leave, a room), as since v0.0.71. The engine before has none of
+        this: the town map has no 21, the window none of 11, 12 and 14."""
+        import re
+        outer = next(b['list'] for b in self.bases if b.get('kind') == self.A.KINDS['LEVC'] and
+                     b['hash'] == self.A.fnv('outer'))
+        seeds = {}
+        for s in range(500):
+            pick = self.A.levelled_pick(self.lists, outer, 1, self.A.rng_seed(21, s))[0]
+            seeds.setdefault('none' if pick == self.A.PICK_NONE else 'creature', (s, pick))
+            if len(seeds) == 2:
+                break
+
+        def model(pick):
+            return re.search(r'"model" "([^"]+)"', self.bases[pick]['text']).group(1)
+
+        def number(text, pattern):
+            m = re.search(pattern, text)
+            return int(m.group(1)) if m else -1                                 # -1: an engine without the field
+        rat, crab = 'progs/c_rat.mdl', 'progs/c_crab.mdl'
+        for kind, (seed, pick21) in sorted(seeds.items()):
+            out = self.run_check('seam', seed)
+            self.assertIn('seam passed', out)
+            lines = out.splitlines()
+            places, tables = {}, {}
+            for i, line in enumerate(lines):
+                m = re.match(r'^seam ([a-z ]+):((?: \d+=\S+)*)$', line)
+                if m:
+                    places[m.group(1)] = dict(w.split('=') for w in m.group(2).split())
+                    tables[m.group(1)] = lines[i + 1]
+            again = {k: number(t, r'empty points rolled again (\d+)') for k, t in tables.items()}
+            carried = {k: number(t, r'(\d+) empty points kept across a level change') for k, t in tables.items()}
+            town = {'11': rat, '12': rat, '14': crab}
+            if kind == 'creature':
+                town['21'] = model(pick21)
+            self.assertEqual(places['town'], town, (kind, out))                # the core and, beside it, 21
+            self.assertIn("2 points in 1 cells on a town map's ground", tables['town'])
+            self.assertEqual(places['window'], town, kind)                     # out of the town: the same, once
+            self.assertIn("3 points in 2 cells on a window frame's ground", tables['window'])
+            self.assertEqual(again['window'], 0, kind)                         # no empty point rolled again
+            self.assertEqual(carried['window'], 2 if kind == 'none' else 1)   # 22 (and 21) kept empty
+            self.assertEqual(places['south left'], town)                       # the west frame holds their ground
+            self.assertIn('3 actors kept on another frame', tables['south left'])
+            self.assertEqual(places['south again'], town)                      # joined again: nothing twice
+            self.assertIn("5 points in 3 cells on a window frame's ground", tables['south again'])
+            self.assertEqual(places['both left'], {k: v for k, v in town.items() if k == '21'})
+            self.assertEqual(places['joined again'], town)
+            self.assertIn('seam load: as at the save', out)
+            self.assertEqual(places['after a load'], town)
+            self.assertEqual(again['after a load'], 0)                         # the load rolls no empty point
+            self.assertEqual(places['town again'], town)
+            self.assertEqual(places['window again'], town)
+            self.assertEqual(again['window again'], 0)
+            self.assertEqual(carried['window again'], 3 * carried['window'])   # kept at each of the 3 level changes
+            # a leave unloads the cell: its empty points roll again at its next join (22, and 21 while empty)
+            self.assertEqual(again['east again'], 1 + (kind == 'none'))
+            east = places['east again']
+            self.assertEqual({k: v for k, v in east.items() if k != '21'}, {k: v for k, v in town.items() if k != '21'})
+            if kind == 'creature':
+                self.assertEqual(east.get('21'), town['21'])                   # a creature is kept
+            else:
+                self.assertIn(east.get('21', rat), (rat, crab))
+            # a room unloads the open world: on the way out they roll again
+            self.assertEqual(again['window after a room'],
+                             again['east again'] + 1 + (kind == 'none' and '21' not in east))
+            self.assertNotIn('no town seam hooks', out)
+        src = (SRC / 'aw_debug.c').read_text(encoding='latin-1')
+        for hook in ('aw_actors_cell_map=AW_CellMap', 'aw_actors_slot_ground=seam_slot_ground',
+                     'aw_actors_held_ground=seam_held_ground', 'aw_actors_frame_ground=seam_frame_ground'):
+            self.assertIn(hook, src)                                            # the engine sets the hooks
+
     def test_an_arrival_reads_only_the_worldspawn_for_the_room_number(self):
         """CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to
         the map's own residents, two room-number lookups for every moved row, and each lookup read the whole map text

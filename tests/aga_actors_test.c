@@ -396,7 +396,10 @@ void AW_CompanionKillCrime (void) {}	/* dbg kill crime (CRIME-59) */
 void AW_CompanionDespawnMode (void) {}	/* dbg despawn (DBG-SPAWN-MENU-67) */
 void AW_SpawnCommand (const char *id, const char *how) {(void)id; (void)how;}
 void AW_MwscriptDespawnAll (void) {}
-int ChimChunks_OriginCell (int *cx, int *cy) {*cx = *cy = 0; return 1;}
+/* the town seam test (seam_case): a town map has no window; the window's home cell (the session's origin) may be
+ * another than 0 0 */
+static int seam_town_map, seam_home[2];
+int ChimChunks_OriginCell (int *cx, int *cy) {*cx = seam_home[0]; *cy = seam_home[1]; return 1;}
 /* the residents' recipe tables (aw_npc_parts.c, BUILD-NPC-RECIPES-PER-CELL-59): in with a join, out with a leave */
 static int parts_cells_in, parts_cells_out, parts_rooms;
 void AW_NpcPartsCell (int cx, int cy, int in) {if (in) parts_cells_in++; else parts_cells_out++;}
@@ -408,11 +411,13 @@ static int leaving_cx, leaving_cy;
 static int grid_mode, held_cells[4][2], nheld;
 int ChimChunks_WindowCell (const vec3_t origin, int *cx, int *cy, int *held)
 {
+	if (seam_town_map)
+		return 0;				/* a town map: no window */
 	if (grid_mode)
 	{
 		int k;
-		*cx = (int)floor ((origin[0] + 1024) / 2048);
-		*cy = (int)floor ((origin[1] + 1024) / 2048);
+		*cx = seam_home[0] + (int)floor ((origin[0] + 1024) / 2048);
+		*cy = seam_home[1] + (int)floor ((origin[1] + 1024) / 2048);
 		for (*held=0, k=0 ; k<nheld ; k++)
 			*held |= held_cells[k][0] == *cx && held_cells[k][1] == *cy;
 		return 1;
@@ -1752,6 +1757,251 @@ static void load_join (unsigned seed, unsigned pick)
 	puts ("load join passed");
 }
 
+/* OUTDOOR-CREATURES-MISSING-66, THE TOWN SEAM (v0.0.77): cell 0 0 is a town's cell (no map of its own: seam_cell_map),
+ * its core the town map "town" (seam_town: the cell, its centre the map's origin) with 768 units of ground around it
+ * (seam_frame_ground); a frame of the window shows its cell and 896 units around it (seam_slot_ground, while the
+ * window holds it). The fixture's cell 0 0 holds the levelled points 11 and 12 (a rat at level 1 each), the villager 13
+ * and the crab 14 near its south-west corner; cell 1 0 the levelled points 21 ('outer': a rat, a crab or nothing) 25
+ * units east of the town's edge and 22 ('late': nothing at level 1). The town map joins its core and, on its ground
+ * beside it, 21 and 22; the window (home frame 0 -1, south of the town; then the west frame -1 0 and the east frame
+ * 1 0) joins 12 and 14 with the home frame (the framed cell nearest to each: 12 is 12.5 units from its edge, 14 ties
+ * south and west) and 11 with the west frame. Every step prints the place ("seam STEP: ref=model ...", each reference
+ * at most once: asserted) and the table line; the Python side compares them with the builder's roll for SEED. The
+ * hooks are weak: against an engine without the seam the check runs and its places show what is missing. */
+extern int (*aw_actors_cell_map)(int cx, int cy, char *name, int size) __attribute__((weak));
+extern int (*aw_actors_slot_ground)(int cx, int cy, const float *origin) __attribute__((weak));
+extern int (*aw_actors_held_ground)(const float *origin, int cx, int cy) __attribute__((weak));
+extern int (*aw_actors_frame_ground)(const float *origin) __attribute__((weak));
+extern int (*aw_town_frame)(const char *map, float *origin, float *core);
+void AW_ActorsRoomTick (void);
+static int seam_cell_map (int cx, int cy, char *name, int size)
+{
+	if (!cx && !cy)
+		return 0;				/* the town's cell */
+	snprintf (name, (size_t)size, "frame");
+	return 1;
+}
+static int seam_on_ground (int cx, int cy, const float *p)
+{
+	return fabs (p[0] - (cx - seam_home[0]) * 2048.0) <= 1920 && fabs (p[1] - (cy - seam_home[1]) * 2048.0) <= 1920;
+}
+static int seam_held (int cx, int cy)
+{
+	int k;
+	for (k=0 ; k<nheld ; k++)
+		if (held_cells[k][0] == cx && held_cells[k][1] == cy)
+			return 1;
+	return 0;
+}
+static int seam_slot_ground (int cx, int cy, const float *p)
+{
+	return !seam_town_map && seam_held (cx, cy) && seam_on_ground (cx, cy, p);
+}
+static int seam_held_ground (const float *p, int cx, int cy)
+{
+	int k;
+	for (k=0 ; !seam_town_map && k<nheld ; k++)
+		if ((held_cells[k][0] != cx || held_cells[k][1] != cy) && seam_on_ground (held_cells[k][0], held_cells[k][1], p))
+			return 1;
+	return 0;
+}
+static int seam_frame_ground (const float *p)
+{
+	return seam_town_map && fabs (p[0]) <= 1024 + 768 && fabs (p[1]) <= 1024 + 768;
+}
+static int seam_town (const char *map, float *origin, float *core)
+{
+	if (!seam_town_map || strcmp (map, "town"))
+		return 0;
+	origin[0] = origin[1] = 1024;		/* cell 0 0's centre in local units: the map's origin */
+	origin[2] = 0;
+	core[0] = core[1] = -1024;
+	core[2] = core[3] = 1024;
+	return 1;
+}
+/* a frame joins the window: held from now on (chim_chunks.c SlotJoin joins its actors once the slot is set up) */
+static void seam_join (int cx, int cy)
+{
+	float offset[2];
+	assert (nheld < 4 && !seam_held (cx, cy));
+	held_cells[nheld][0] = cx;
+	held_cells[nheld][1] = cy;
+	nheld++;
+	offset[0] = (float)((cx - seam_home[0]) * 2048);
+	offset[1] = (float)((cy - seam_home[1]) * 2048);
+	chim_actors_join (cx, cy, "frame", offset);
+}
+/* a frame leaves: its actors leave while it is still held (chim_chunks.c SlotLeave), then it is gone */
+static void seam_leave (int cx, int cy)
+{
+	int k;
+	chim_actors_leave (cx, cy);
+	for (k=0 ; k<nheld ; k++)
+		if (held_cells[k][0] == cx && held_cells[k][1] == cy)
+		{
+			held_cells[k][0] = held_cells[nheld-1][0];
+			held_cells[k][1] = held_cells[nheld-1][1];
+			nheld--;
+			break;
+		}
+}
+static void seam_ticks (int n)
+{
+	while (n-- > 0)
+		chim_actors_tick ();
+}
+static place_t seam_now;
+static void seam_place (const char *what)
+{
+	int i;
+	place_take (&seam_now);
+	printf ("seam %s:", what);
+	for (i=0 ; i<seam_now.n ; i++)
+	{
+		printf (" %.0f=%s", seam_now.ref[i], seam_now.model[i]);
+		assert (!i || seam_now.ref[i] != seam_now.ref[i-1]);		/* never twice */
+	}
+	printf ("\n");
+	command ("table", NULL);
+}
+/* a level change into the town map (the map before goes with its edicts) */
+static void seam_enter_town (void)
+{
+	reset_level ();
+	seam_town_map = 1;
+	grid_mode = 0;
+	nheld = 0;
+	strcpy (sv.name, "town");
+	AW_ActorsServerReset ();
+	seam_ticks (4);
+}
+/* a level change out of the town into the window: the home frame south of it, then the west and the east frame join;
+ * TICKS ticks after (none while a save's load waits for its spawn) */
+static void seam_enter_window (int ticks)
+{
+	reset_level ();
+	seam_town_map = 0;
+	grid_mode = 1;
+	seam_home[0] = 0;
+	seam_home[1] = -1;
+	nheld = 1;
+	held_cells[0][0] = 0;
+	held_cells[0][1] = -1;
+	strcpy (sv.name, "region");
+	AW_ActorsServerReset ();
+	chim_actors_tick ();			/* the new map's first tick: the home frame's join */
+	seam_join (-1, 0);
+	seam_join (1, 0);
+	seam_ticks (ticks);
+}
+static void seam_case (unsigned seed)
+{
+	static unsigned char bytes[65536];
+	static aw_changes_t saved;
+	static place_t at_save, now;
+	static model_t room;
+	char s[16];
+	int k;
+	reset_level ();
+	command ("clear", NULL);
+	command ("table", "1");
+	command ("budget", "0");
+	snprintf (s, sizeof(s), "%u", seed);
+	command ("seed", s);
+	if (&aw_actors_cell_map && &aw_actors_slot_ground && &aw_actors_held_ground && &aw_actors_frame_ground)
+	{
+		aw_actors_cell_map = seam_cell_map;
+		aw_actors_slot_ground = seam_slot_ground;
+		aw_actors_held_ground = seam_held_ground;
+		aw_actors_frame_ground = seam_frame_ground;
+	}
+	else
+		puts ("seam: this engine has no town seam hooks");
+	aw_town_frame = seam_town;
+	/* 1. the town map: its core's creatures, and cell 1 0's on its ground beside the core */
+	seam_enter_town ();
+	seam_place ("town");
+	/* 2. out of the town into the window: every point once, the town's picks, no empty point rolled again */
+	seam_enter_window (4);
+	seam_place ("window");
+	/* 3. the home frame leaves (the player far away): 11, 12 and 14 stand on the west frame's ground too and stay;
+	 * it joins again: none of them is spawned a second time; both leave: no frame holds their ground, they go */
+	ents[1].v.origin[0] = 100000;
+	seam_leave (0, -1);
+	seam_ticks (20);
+	seam_place ("south left");
+	seam_join (0, -1);
+	seam_ticks (4);
+	seam_place ("south again");
+	seam_leave (-1, 0);
+	seam_leave (0, -1);
+	seam_ticks (20);
+	seam_place ("both left");
+	seam_join (0, -1);
+	seam_join (-1, 0);
+	ents[1].v.origin[0] = 0;
+	seam_ticks (4);
+	seam_place ("joined again");
+	/* 4. a save here and its load (the engine's order: the map's tick and the window's joins while the load waits for
+	 * its spawn, then the save's entries and list): the same place, each point once, no empty point rolled again */
+	place_take (&at_save);
+	k = AW_LedgerEncode (&aw_ledger, bytes, sizeof(bytes));
+	assert (k > 0);
+	saved.count = 0;
+	aw_save_changes_export (&saved);
+	AW_LedgerClear (&test_load_list);
+	assert (AW_LedgerDecode (bytes, k, &test_load_list));
+	test_loading = 1;
+	seam_enter_window (0);
+	saved.ledger = &test_load_list;
+	aw_save_changes_import (&saved);
+	AW_LedgerMove (&aw_ledger, &test_load_list);
+	saved.ledger = NULL;
+	test_loading = 0;
+	seam_ticks (4);
+	seam_place ("after a load");
+	place_take (&now);
+	printf ("seam load: %s\n", place_same (&now, &at_save) ? "as at the save" : "NOT as at the save");
+	/* 5. into the town again and out again: the same creatures, once */
+	seam_enter_town ();
+	seam_place ("town again");
+	seam_enter_window (4);
+	seam_place ("window again");
+	/* 6. an empty point is carried once: the east frame leaves and joins again in this map (its cell unloaded): its
+	 * empty points roll again, as since v0.0.71 */
+	ents[1].v.origin[0] = 100000;
+	seam_leave (1, 0);
+	seam_ticks (20);
+	ents[1].v.origin[0] = 0;
+	seam_join (1, 0);
+	seam_ticks (4);
+	seam_place ("east again");
+	/* 7. a room in between unloads the open world: on the way out the empty points roll again */
+	reset_level ();
+	seam_town_map = 0;
+	grid_mode = 0;
+	nheld = 0;
+	strcpy (sv.name, "room");
+	room.entities = "{\n\"classname\" \"worldspawn\"\n\"_aw_cell_int\" \"77\"\n}\n";
+	sv.worldmodel = &room;
+	AW_ActorsServerReset ();
+	AW_ActorsRoomTick ();
+	sv.worldmodel = NULL;
+	seam_enter_window (4);
+	seam_place ("window after a room");
+	AW_SaveChangesClear (&saved);
+	if (&aw_actors_cell_map && &aw_actors_slot_ground && &aw_actors_held_ground && &aw_actors_frame_ground)
+		aw_actors_cell_map = NULL, aw_actors_slot_ground = NULL, aw_actors_held_ground = NULL,
+			aw_actors_frame_ground = NULL;
+	aw_town_frame = NULL;
+	seam_home[0] = seam_home[1] = 0;
+	grid_mode = 0;
+	nheld = 0;
+	sv.name[0] = 0;
+	command ("budget", "1");
+	puts ("seam passed");
+}
+
 /* CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to the
  * map's own residents (ApplyLoaded), two room-number lookups for every moved row. Each lookup read the whole map text
  * (Seyda Neen's town map: 231,449 bytes, no "_aw_cell_int" anywhere), so 15 to 17 rows made the long frame of every
@@ -2045,6 +2295,8 @@ int main (int argc, char **argv)
 		hash_rows ();
 	else if (!strcmp (argv[1], "loadjoin"))
 		load_join ((unsigned)atoi (argv[4]), argc > 6 ? (unsigned)atoi (argv[6]) : 0);
+	else if (!strcmp (argv[1], "seam"))
+		seam_case ((unsigned)atoi (argv[4]));
 	else if (!strcmp (argv[1], "reroll"))
 	{
 		reroll_passes ((unsigned)atoi (argv[4]), "1");

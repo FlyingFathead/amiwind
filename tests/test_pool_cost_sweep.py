@@ -53,6 +53,8 @@ REASONS = {
     'tools/build_parallel.py:governed_map': 'the fallback of governed_map itself: it passes its caller\'s cost on',
     'tools/build_costs.py:costed_map': 'the cost history wrapper itself (passes cost=)',
     'tools/cell_numbers.py:stamp_staged_cells': UNIFORM,
+    # the CHIM world volume's readback: consecutive slices of equal file count, two per worker (SLICES_PER_WORKER)
+    'tools/ffs_readback.py:read_back': SMALL,
     'tools/particle_emitters.py:sweep': GATE,   # a read-only survey tool, one NIF per unit, never a build stage
     # the map reads (with each actor's owner, milliseconds a map); its contact measurements go out largest first
     # (_measure_cost, BUILD-IMAGE-QUEUE-STALL-62)

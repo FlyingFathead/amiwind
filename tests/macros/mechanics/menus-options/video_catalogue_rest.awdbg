@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The three catalogue videos no game event plays (the Bethesda logo, mw_logo and mw_menu) played by the debug video player, each to its end, the game going on after each
+#% title: Videos with no game trigger
+#% feature: menus-options
+#% register: none
+#% todo: CUTSCENES-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: none
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region"
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# CUTSCENES-PLAY-73: the videos 1 (bethesda_logo), 16 (mw_logo) and 17 (mw_menu) of the catalogue (intro/videos.awl).
+# No script of the three masters plays them. The original shows the Bethesda logo when the game starts; AmiWind shows
+# its own logo there instead, by the maintainer's decision of 6 October 2026 (docs/INTRO_VIDEO.md). OpenMW plays
+# neither mw_logo nor mw_menu. So the only way they play is the debug video player (dbg playvid N), which holds the
+# game while it plays and goes back to the scene after it: this entry shows each converted file plays to its end
+# (16.0 s, 16.4 s and 29.5 s at 10 pictures a second) and the game goes on. The place is wherever the harness's map
+# start on seyda puts the player; nothing here moves him. The player's video lines are aw_movie.c's: "Debug video ended
+# (complete); returned to the current scene."
+waitfor loaded timeout 300
+echo video: 1, bethesda_logo, by the debug video player
+dbg screenshot video-1-before
+dbg playvid 1
+waitfor line "Debug video ended (complete); returned to the current scene." timeout 300
+waitfor loaded timeout 60
+dbg screenshot video-1-after
+echo video: 16, mw_logo, by the debug video player
+dbg screenshot video-16-before
+dbg playvid 16
+waitfor line "Debug video ended (complete); returned to the current scene." timeout 300
+waitfor loaded timeout 60
+dbg screenshot video-16-after
+echo video: 17, mw_menu, by the debug video player
+dbg screenshot video-17-before
+dbg playvid 17
+waitfor line "Debug video ended (complete); returned to the current scene." timeout 300
+waitfor loaded timeout 60
+assert map seyda
+dbg screenshot video-17-after
+assert health > 0

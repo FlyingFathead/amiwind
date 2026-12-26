@@ -18,8 +18,11 @@ from exactly those rows, so a spot is never typed again or taken from memory: NA
 NAME=ID@N the place of its Nth sighting ("reports", counted from 1). The HUD shows the compass heading
 anglemod(90 - yaw) (engine aw_hud.c compass_heading), so the mark's yaw is (90 - heading) mod 360; its pitch is the
 HUD's P: (the view's pitch, cl.viewangles); its point is the local position, the player's origin the HUD prints. A row
-that is missing (no map, no local position, no heading or no tilt) or that a mark cannot hold (a tilt past 80 degrees,
+that is missing (no map, no local position, no heading or no tilt) or that a mark cannot hold (a tilt past 89 degrees,
 a map id a mark cannot name) is refused with the reason: an unrecorded spot is never guessed or clamped.
+A mark's pitch is the player's look range, 89 up to 89 down (engine/aga/src/aw_look.h, PLAYER-LOOK-RANGE-ORIGINAL-76;
+-80..80 until v0.0.76-dev4, so older files read the same); tests/test_look_range.py holds LOOK_UP and LOOK_DOWN equal to
+the header's.
 """
 import argparse
 import json
@@ -40,6 +43,8 @@ MAP = re.compile(r'[a-z0-9_]{1,15}\Z')
 NUMBER = re.compile(r'[0-9+.-]{1,23}\Z')
 GLOBAL_BOUND = 2000000.0
 LOCAL_BOUND = 32768.0
+LOOK_UP = 89                # degrees up at most, a pitch of -89 (aw_look.h AW_LOOK_UP)
+LOOK_DOWN = 89              # degrees down at most (aw_look.h AW_LOOK_DOWN)
 FIELDS = ('name', 'place', 'position', 'view', 'time', 'headlamp', 'fog', 'note')
 
 
@@ -94,8 +99,8 @@ def parse_line(line):
             raise MarkError(f'position: X Y Z for a map mark: {position!r}')
         mark.update(place=place, point=point)
     angles = _numbers(view, 2, 360, 'view')
-    if len(angles) != 2 or not 0 <= angles[0] < 360 or not -80 <= angles[1] <= 80:
-        raise MarkError(f'view: YAW 0..<360 PITCH -80..80: {view!r}')
+    if len(angles) != 2 or not 0 <= angles[0] < 360 or not -LOOK_UP <= angles[1] <= LOOK_DOWN:
+        raise MarkError(f'view: YAW 0..<360 PITCH -{LOOK_UP}..{LOOK_DOWN}: {view!r}')
     mark.update(yaw=angles[0], pitch=angles[1])
     if time == '-':
         mark['time'] = None
@@ -233,8 +238,9 @@ def mark_line(name, place_map, coords, label):
                         % where)
     if not _whole(pitch, -90, 90):
         raise MarkError('%s: no pitch (the tilt P: of the debug HUD, -90..90): the view was not recorded' % where)
-    if not -80 <= pitch <= 80:
-        raise MarkError('%s: tilt P:%d is past the -80..80 a mark holds; never clamped' % (where, pitch))
+    if not -LOOK_UP <= pitch <= LOOK_DOWN:
+        raise MarkError('%s: tilt P:%d is past the -%d..%d a mark holds; never clamped' % (where, pitch, LOOK_UP,
+                                                                                            LOOK_DOWN))
     heading, pitch = int(heading), int(pitch)
     yaw = yaw_from_heading(heading)
     note = '%s: local %s, facing %s %03d, tilt P:%d (%s)' % (

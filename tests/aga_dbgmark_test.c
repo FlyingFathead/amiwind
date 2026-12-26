@@ -33,7 +33,7 @@ static void fields(void) {
     assert(!strcmp(out,"2|vault|ric5e9a38a4d|0 12.3 -84|359.9 0|-|INT Seyda Neen, Census and Excise Office|AmiWind v0.0.73-dev2"));
     assert(AW_DbgMarkFormat(&m,out,10)==0);                                 /* does not fit */
     m.yaw=360;assert(AW_DbgMarkFormat(&m,out,sizeof(out))==0);            /* yaw 0..<360 */
-    m.yaw=0;m.pitch=81;assert(AW_DbgMarkFormat(&m,out,sizeof(out))==0);   /* pitch -80..80 */
+    m.yaw=0;m.pitch=89.5f;assert(AW_DbgMarkFormat(&m,out,sizeof(out))==0);   /* pitch -89..89, the look range */
 }
 static void names_and_numbers(void) {
     aw_dbgmark_t m;
@@ -70,7 +70,7 @@ static void refused(void) {
     assert(parse("3|a|seyda|1 2 3 |0 0|-|p|n")<0);
     assert(parse("3|a|seyda|1 2 x|0 0|-|p|n")<0);
     assert(parse("3|a|seyda|1 2 3|360 0|-|p|n")<0);               /* yaw 0..<360 */
-    assert(parse("3|a|seyda|1 2 3|0 -81|-|p|n")<0);               /* pitch -80..80 */
+    assert(parse("3|a|seyda|1 2 3|0 -89.5|-|p|n")<0);             /* pitch -89..89, the look range */
     assert(parse("3|a|seyda|1 2 3|0|-|p|n")<0);
     assert(parse("3|a|seyda|1 2 3|0 0|1 2|p|n")<0);               /* the feet: X Y Z or - */
     assert(parse("3|a|seyda|1 2 3|0 0|1 2 3000000|p|n")<0);       /* as dbg tp's range */

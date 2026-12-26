@@ -9,7 +9,7 @@
 #% shortcuts: teleport, god, force-target
 #% start: map vf1184
 #% place: map vf1184 exterior base region "Ashlands Region" global 23034 37761 2075 local 638 224 518 facing 192 tilt 74
-#% place: map vf1185 exterior base region "Red Mountain Region" global 21662 43999 3366 local 295 1783 841 facing 142 tilt 27
+#% place: map vf1185 exterior base region "Red Mountain Region" global 21662 43999 3366 local 295.5 -264.2 841.5 facing 142 tilt 27
 #% expect: loaded; health > 0
 #% budget: 900
 #% last-pass: unrecorded

@@ -29,6 +29,8 @@ int (*aw_save_markers_encode)(unsigned char *out,int capacity);
 int (*aw_save_markers_decode)(const unsigned char *p,int n,int commit);
 void (*aw_save_markers_loaded)(void);
 void (*aw_save_markers_reset)(void);
+void (*aw_save_cast_loaded)(void);     /* SAVE-STATE-PARITY-73 (aw_save.h) */
+void (*aw_save_breath_loaded)(void);
 /* AWS4 feature bit 16: the actor record's block, u32 length then its bytes (checked by aw_actorstate.c's import);
  * read straight into the caller's buffer (its contents count only when the decode succeeds) */
 static int actor_scratch_bytes;

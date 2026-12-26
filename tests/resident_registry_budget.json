@@ -14,8 +14,8 @@
  },
  "totals": {
   "commands": {
-   "count": 387,
-   "hunk_bytes": 12384
+   "count": 388,
+   "hunk_bytes": 12416
   },
   "cvars": {
    "count": 463,
@@ -27,8 +27,8 @@
    "bytes": 3212
   },
   "growing": {
-   "count": 47,
-   "worst_bytes": 14433376
+   "count": 48,
+   "worst_bytes": 14486624
   }
  },
  "reasons": [
@@ -145,7 +145,8 @@
   "2026-12-18: with the line above, the totals re-counted from the v0.0.75-dev3 engine with tools/resident_registry.py: under the caps, no raise, the 18 console commands (576 hunk bytes) and 3 console variables (72 structure bytes, 96 zone bytes) that the v0.0.73 and v0.0.74 lines added under the caps without recording them here, now in the entries list",
   "2026-12-24: approved by the maintainer 2026-12-24: one growing pool for the journal topic pages' entries as said (JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67, OpenMW journalentry.cpp keeps an entry's text filled when it is said): 65,536 bytes at most, nothing until the first entry whose text has a define is heard, the oldest copy giving way at the bound; the three masters' 1,927 Topic answers with a define would want about 371 KB, a game hears far fewer; growing count 46 -> 47. Raised on the worker branch v0.0.76-dialogue.",
   "2026-12-24: +1 static name table, engine/aga/src/aw_debuguse.c families (1,772 bytes; tables 1440 -> 3212): the debug-use mark kept in every save names which family of debug commands stood in for play (SAVE-ANCESTRY-75); small resident growth within what the earlier optimizations saved, approved by the maintainer's standing decision of 2026-12-24",
-  "2026-12-24: two console variables for the inventory's style 2 (INVENTORY-ITEM-INFO-STYLE2-66, INVENTORY-HOVER-NO-ITEM-INFO-73): aw_inventory_style (the style, 2 by default) and aw_key_inv_close (style 2's close key, Q), 48 structure bytes and 64 zone bytes, under the cvars cap, so no raise; the item tip itself is heap only while it is shown. With them the cvars totals re-counted from the v0.0.76-dev4 line's engine with tools/resident_registry.py: 443 -> 463 (the other 18 added under the cap by earlier lines without being recorded here), every one now in the entries list; the other groups unchanged."
+  "2026-12-24: two console variables for the inventory's style 2 (INVENTORY-ITEM-INFO-STYLE2-66, INVENTORY-HOVER-NO-ITEM-INFO-73): aw_inventory_style (the style, 2 by default) and aw_key_inv_close (style 2's close key, Q), 48 structure bytes and 64 zone bytes, under the cvars cap, so no raise; the item tip itself is heap only while it is shown. With them the cvars totals re-counted from the v0.0.76-dev4 line's engine with tools/resident_registry.py: 443 -> 463 (the other 18 added under the cap by earlier lines without being recorded here), every one now in the entries list; the other groups unchanged.",
+  "2026-12-25: one growing pool for a stored copy's own condition, charge and enchantment charge in the save (SAVE-STATE-PARITY-73, CONTAINER-ITEM-OWN-STATE-LOST-72; OpenMW keeps an item's own state with the container's reference): 52 bytes an entry, grown 16 at a time and only when a copy with its own state is put into a container, 1,024 at most as a damaged-file guard (53,248 bytes worst; a game stores tens, under 2 KB); growing count 47 -> 48. Small resident growth within what the earlier optimizations saved (v0.0.76-dev1: 59,392 bytes of renderer tables and start buffer), by the maintainer's standing decision of 2026-12-24"
  ],
  "entries": {
   "commands": [
@@ -407,6 +408,7 @@
    "aw_test_write",
    "aw_text_box",
    "aw_timeofday",
+   "aw_title_credits",
    "aw_topic_colours",
    "aw_torch",
    "aw_torch_flame_set",
@@ -1032,6 +1034,7 @@
    "loaded models past 256 (ENGINE-MODEL-TABLE-58)",
    "made spells (Spellmaking)",
    "merchants' gold (TRANSACTIONS-AS-ORIGINAL-75)",
+   "own states of the copies put into containers (SAVE-STATE-PARITY-73)",
    "placed items (WORLD-OBJECT-PLACEMENT-59)",
    "places revealed by ShowMap",
    "places' container refill times (CELL-CHANGES-59 slice 7)",

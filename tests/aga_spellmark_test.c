@@ -38,7 +38,8 @@ static void facts(void) {
     m.kind=AW_SPELLMARK_ROOM;strcpy(m.map,"Seyda");assert(AW_SpellMarkPack(&m,v)==0);
     strcpy(m.map,"");assert(AW_SpellMarkPack(&m,v)==0);
     strcpy(m.map,"rid1");m.point[0]=40000;assert(AW_SpellMarkPack(&m,v)==0);
-    m.point[0]=0;m.pitch=81;assert(AW_SpellMarkPack(&m,v)==0);
+    m.point[0]=0;m.pitch=89.1f;assert(AW_SpellMarkPack(&m,v)==0);   /* past the look range (aw_look.h) */
+    m.pitch=-89.1f;assert(AW_SpellMarkPack(&m,v)==0);
     m.pitch=0;m.yaw=-1;assert(AW_SpellMarkPack(&m,v)==0);
     m.yaw=0;m.point[2]=zero/zero;assert(AW_SpellMarkPack(&m,v)==0);   /* not a number */
     m.kind=AW_SPELLMARK_OUTDOORS;m.point[2]=40000;assert(AW_SpellMarkPack(&m,v)==1);   /* outdoors: the world's range */

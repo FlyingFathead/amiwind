@@ -8,7 +8,8 @@
 #% level: A
 #% shortcuts: character-preset, teleport, vanish, waypoint
 #% start: map seyda
-#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64 ref 204678 object "nels llendo"
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4461.6 687.8 134.0 global 6582.4 -68928.8 536.1 ref 204678 object "nels llendo"
 #% expect: in-play
 #% budget: 480
 #% last-pass: unrecorded

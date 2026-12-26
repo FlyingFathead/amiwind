@@ -27,6 +27,7 @@
 #include "aw_maps.h"
 #include "aw_testbox.h"
 #include "aw_tryalloc.h"
+#include "aw_look.h"   /* a mark's pitch: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 #define USAGE_MARK "Usage: dbg mark [NAME] / dbg mark list / dbg mark del N|NAME / dbg mark clear [yes] / dbg mark spell\n"
 #define USAGE_RECALL "Usage: dbg recall N|NAME (dbg mark list shows the marks)\n"
@@ -113,7 +114,7 @@ int AW_DbgMarkPlace(edict_t *p,aw_dbgmark_t *m) {
     VectorCopy(p->v.origin,m->point);
     yaw=cl.viewangles[1]-360.0f*(float)floor(cl.viewangles[1]/360.0f);
     yaw=(float)floor(yaw*10.0f+.5f)/10.0f;if(yaw>=360)yaw=0;
-    pitch=cl.viewangles[0];if(pitch>80)pitch=80;if(pitch<-80)pitch=-80;
+    pitch=AW_LOOK_CLAMP(cl.viewangles[0]);   /* the look range (aw_look.h; 80 before, a view past it was cut) */
     m->yaw=yaw;m->pitch=pitch;
     /* outdoors: the original coordinates of the feet (dbg tp X Y Z names the floor), by the shared conversion (the
      * region table, then the loaded CHIM frame of this map; a room has none), and only when the map the coordinate

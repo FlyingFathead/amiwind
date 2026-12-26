@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev5 (4 releases); the last look: first noticed, 5 December 2026. Its last fix step: fixed in source, v0.0.76-dev3 (9ac4727), 23 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev5 (4 releases); the last look: first noticed, 5 December 2026. Its last fix step: shipped, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee), 25 December 2026. |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
 | Closed | Not closed |
 | Where | the builder, the performance guard |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the v0.0.76-resbake branch, not yet gated | v0.0.76-dev3 (9ac4727) | 2026-12-23 | tests/test_perf_guard.py: the newest comparable record of the same work is the time baseline, not a quiet median of old runs; the town resident timings of v0.0.72-dev2 to v0.0.76-dev2 with the fixed bake pass and the old cost coming back fails | The time baseline is now one record: of the three newest runs of the same work, the newest measured under the same load as this run, else the newest. A slowdown is measured against the work as it was last built, not against runs weeks and many bake changes old. |
+| shipped | the v0.0.76 release build | v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee) | 2026-12-25 06:03 +0200 | the delivered build's commit 5f696ee31 holds the fix commit 9ac4727 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev5
 - 2026-12-23: fixed in source: a commit on the v0.0.76-resbake branch, not yet gated, v0.0.76-dev3 (9ac4727); tests/test_perf_guard.py: the newest comparable record of the same work is the time baseline, not a quiet median of old runs; the town resident timings of v0.0.72-dev2 to v0.0.76-dev2 with the fixed bake pass and the old cost coming back fails: The time baseline is now one record: of the three newest runs of the same work, the newest measured under the same load as this run, else the newest.
+- 2026-12-25 06:03 +0200: shipped: the v0.0.76 release build, v0.0.76 (5f696ee31, build 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee); the delivered build's commit 5f696ee31 holds the fix commit 9ac4727 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

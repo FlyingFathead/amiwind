@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2), 4 December 2026. |
+| Status | Fixed, since 25 December 2026, in v0.0.76 |
+| Last checked | 25 December 2026, in v0.0.77-dev1, a test, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by a test, v0.0.77-dev1 line (a52ca365c6), 25 December 2026. |
 | Filed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2 |
-| Closed | Not closed |
+| Closed | By a worker, on 25 December 2026 at 21:16 UTC, in v0.0.76; approved by the maintainer; fixed (a52ca36, gate 15245) |
 | Where | the world parity census (tools/world_parity.py), outdoor effect activators |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev3 |
 | Severity | low: a report error: 330 placements the game draws (or carries behind a switch) were listed as missing, which misdirects the parity work |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | The builder, its caches and the gates (`builder`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev3 (abb05222b) | 2026-12-04 | tests/test_world_parity.py (2 new tests, fail on the old code); gate 15245; the census rerun on the v0.0.72-dev1 build | the census reads the image's smoke and glow tables as routes: 330 placements move into the build (197 by the smoke table, 133 by the glow table, not usable while the glow is off); activators missing 1,348 to 1,018 |
 | shipped | the v0.0.72-dev3 snapshot build | v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2) | 2026-12-04 21:29 +0200 | the delivered build's commit 613d3e2c5 holds the fix commit abb05222b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a test | a test module | v0.0.77-dev1 line (a52ca365c6) | 2026-12-25 | with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix abb05222b0: tests/test_world_parity.py JudgeTests.test_the_engines_effect_tables_carry_their_emitters, RunReaderTests.test_the_effect_tables_of_the_image (40 tests OK) | A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev3 (abb05222b); tests/test_world_parity.py (2 new tests, fail on the old code); gate 15245; the census rerun on the v0.0.72-dev1 build: the census reads the image's smoke and glow tables as routes: 330 placements move into the build (197 by the smoke table, 133 by the glow table, not usable while the glow is off); activators missing 1,348 to 1,018
 - 2026-12-04 21:29 +0200: shipped: the v0.0.72-dev3 snapshot build, v0.0.72-dev3 (613d3e2c5, build 2026_12_04_v0.0.72-dev3_full-v0.0.72-dev3_613d3e2); the delivered build's commit 613d3e2c5 holds the fix commit abb05222b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix abb05222b0: tests/test_world_parity.py JudgeTests.test_the_engines_effect_tables_carry_their_emitters, RunReaderTests.test_the_effect_tables_of_the_image (40 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
 
 <!-- END GENERATED TIMELINE -->
 

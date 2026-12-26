@@ -37,6 +37,7 @@
 #include "aw_mapmarks.h"
 #include "aw_loaderr.h"
 #include "aw_landing.h"    /* what a load asked for, recorded for dbg landing (LANDING-SANITY-75) */
+#include "aw_look.h"       /* a mushroom spot's view: the player's look range (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 /* STATS-GYM-73 (aw_gym.c sets it; NULL elsewhere): the gym's arrival and the return from it, after the gallery's */
 void (*aw_gym_spawn)(edict_t *p);
 /* Ordinary hinged doors (aw_hinged_door.c sets these; NULL: none). */
@@ -2163,10 +2164,53 @@ static const char *load_door_line(unsigned reference,int locked) {
 /* PROMPT-KEYS-BOUND-75: a use prompt of WORD into the frame's buffer LINE ("E: Pick", "E: Talk": the bound use key),
  * WORD alone when it does not fit */
 static const char *use_line(const char *word,char *line,int size){return AW_TextUsePrompt(word,line,size)?line:word;}
+/* AIM-BOX-NO-WEIGHT-VALUE-72 (the maintainer's layout, 4 December 2026): in the AmiWind style the action row of an
+ * aimed item carries its weight and value after the action, bottom right: "(E: Take)  Weight: 1.0  Value: 5", the
+ * weight first, then the value, as the original's tooltip lists them (OpenMW 0.53 apps/openmw/mwclass/misc.cpp
+ * getToolTipInfo 158-160), in the words of the Morrowind style's box (aw_inventory.c AW_InventoryFocus and
+ * AW_PlacedFocus: sWeight, sValue). The weight keeps at least one decimal ("1.0"; 0.25 stays 0.25, never rounded); a
+ * weight or a value of 0 is left out, as the tooltip leaves it out (apps/openmw/mwgui/tooltips.cpp getWeightString
+ * 661-666, getValueString 675-680). Only the action is red when taking is a crime. A person's, a door's and a
+ * container's rows are as before. */
+/* the active-effect icons' box on the HUD this frame (aw_fxrow.c AW_FxRowInit binds it; screen.c draws the HUD before
+ * the scene's lines): left, top, right and bottom in screen pixels, right and bottom one past the last; 0 when no icon
+ * was drawn this frame */
+int (*aw_fx_hud_box)(int *box);
+#define ROW_LEFT 144   /* aw_hud.c HUD_RIGHT_X: the column right of the weapon and magic boxes */
+/* the number of a focus line ("Weight: 0.25": "0.25"), NULL for none */
+static const char *row_number(const char *line){
+    const char *n=line?strrchr(line,' '):NULL;
+    return n && n[1]?n+1:NULL;
+}
+static int row_zero(const char *n){for(;*n;n++)if(*n!='0' && *n!='.')return 0;return 1;}
+/* The characters the row may hold at AT: from the right margin (vid.width-6, where the action ends) to ROW_LEFT, the
+ * column the HUD's right-aligned rows keep to (aw_hud.c column_limit), or to one character right of the active-effect
+ * icons when they share the row's band this frame (the debug HUD puts them under the name line: aw_fxrow.c hud_draw) */
+static int row_columns(int at,int cw,int ch){
+    int box[4],left=ROW_LEFT,room;
+    if(aw_fx_hud_box && aw_fx_hud_box(box) && box[1]<at+ch && box[3]>at && box[2]+cw>left)left=box[2]+cw;
+    room=(int)vid.width-6-left;
+    return cw>0 && room>0?room/cw:0;
+}
+/* The item's parts after its action in ROW, each as "  PART", in turn while the row stays within COLUMNS: the first
+ * that does not fit is left out whole with every part after it, as the status line below is left out whole when it
+ * does not fit below the view (a number cut short would read as another number). The action itself is drawn as it
+ * always was. WEIGHT and VALUE are the focus row's lines. */
+static void row_parts(char *row,int size,int columns,const char *weight,const char *value){
+    char part[2][56];const char *n;int i,k=0,len=(int)strlen(row),add;
+    if((n=row_number(weight))!=NULL && !row_zero(n))Q_snprintf(part[k++],sizeof(part[0]),"%s%s",weight,strchr(n,'.')?"":".0");
+    if((n=row_number(value))!=NULL && !row_zero(n))Q_snprintf(part[k++],sizeof(part[0]),"%s",value);
+    for(i=0;i<k;i++){
+        add=2+(int)strlen(part[i]);
+        if(len+add>columns || len+add>=size)return;
+        Q_snprintf(row+len,(size_t)(size-len),"  %s",part[i]);len+=add;
+    }
+}
 void AW_SceneDraw(void) {
     /* the pick's action line, the mushrooms' and the plants' (PLANT-PICK-DIRECT-DEFAULT-69) */
     static char pick_action[24],talk_action[24];
     static int red=-1;int i,y,w,cw,npc=0,steal=0,ami=AW_SceneNameLabelsAmiWind(),focus_owned=0,kind,placed=0,k,lines,level=0;
+    int item_row=0,acted;   /* AIM-BOX-NO-WEIGHT-VALUE-72: the action row is an item's; the action's characters */
     const char *state[2];
     /* DOOR-TRAPS-NOT-SPRUNG-55: the door whose name is the frame's title (1 a load door, REF; 2 the hinged door the hint
      * named), for its box's lock and trap lines */
@@ -2212,6 +2256,9 @@ void AW_SceneDraw(void) {
         /* the AmiWind style puts the item's or container's title with its action line below the view */
         if(focus_title && (!ami || !AW_InventoryHint())){name=focus_title;npc=0;}else{name="";npc=1;}
         action=take;
+        /* AIM-BOX-NO-WEIGHT-VALUE-72: an item's weight and value lines go on its row; a container's lines are its lock
+         * and trap (AW_PlacedFocus gives the weight and value to an item alone), kept for its status line */
+        item_row=focus_title && !(placed && AW_PlacedFocusState(&level));
     }
     /* PLANT-PICK-DIRECT-DEFAULT-69: a plant the AmiWind pick takes (aw_inventory.c plant_pick): its name as an object's
      * title (the focus box in the Morrowind style), the mushrooms' action line, red when picking it is theft */
@@ -2278,7 +2325,7 @@ void AW_SceneDraw(void) {
      * 282-291: the lock level while locked, Trapped while trapped, no Security needed to see either), as one status
      * line in the game's words (AW_FocusStateLine): "(Locked, level 50)", "(Trapped)", "(Locked, level 50, trapped)"
      * (the maintainer's wording, 18 December 2026); before, a trapped one said only its action. An item's weight and
-     * value stay the box's alone. */
+     * value follow its action on the action row (AIM-BOX-NO-WEIGHT-VALUE-72, row_parts). */
     lines=0;
     if(placed && focus_title && name==focus_title)lines=AW_PlacedFocusState(&level);
     else if(door_box && aw_door_focus)lines=aw_door_focus(door_box==1?door_ref:0,&level);
@@ -2291,10 +2338,14 @@ void AW_SceneDraw(void) {
     for(lines=0;lines<k;lines++){
         int at=y+19+lines*AW_ConsoleCharHeight();
         if(lines && at+AW_ConsoleCharHeight()>(int)vid.height)break;   /* the status line when it fits below the view */
-        Q_snprintf(line,sizeof(line),"(%s)",state[lines]);w=strlen(line)*cw;
+        Q_snprintf(line,sizeof(line),"(%s)",state[lines]);acted=(int)strlen(line);
+        if(item_row && state[lines]==action)
+            row_parts(line,sizeof(line),row_columns(at,cw,AW_ConsoleCharHeight()),focus_weight,focus_value);
+        w=strlen(line)*cw;
         for(i=0;line[i];i++){
-            /* the action red when using the target is a crime (STEAL-PROMPT-58); its state lines never */
-            if(steal && state[lines]==action)AW_ConsoleCharacterRed(vid.width-w-6+i*cw,at,(unsigned char)line[i],red);
+            /* the action red when using the target is a crime (STEAL-PROMPT-58); its state lines and the item's weight
+             * and value never */
+            if(steal && state[lines]==action && i<acted)AW_ConsoleCharacterRed(vid.width-w-6+i*cw,at,(unsigned char)line[i],red);
             else AW_ConsoleCharacter(vid.width-w-6+i*cw,at,(unsigned char)line[i]);
         }
     }
@@ -3264,7 +3315,7 @@ static int shroompicker_line(char *line,shroompicker_spot_t *spot) {
        (!spot->reference && spot->slot!=1) || !map_valid(spot->map) ||
        !isfinite(spot->x) || !isfinite(spot->y) || fabs(spot->x)>2000000 || fabs(spot->y)>2000000 ||
        !isfinite(spot->yaw) || spot->yaw<0 || spot->yaw>=360 ||
-       !isfinite(spot->pitch) || spot->pitch<-70 || spot->pitch>80)return 0;
+       !isfinite(spot->pitch) || !AW_LOOK_WITHIN(spot->pitch))return 0;   /* the look range (aw_look.h) */
     for(i=0;spot->label[i];i++)if((unsigned char)spot->label[i]<32)return 0;
     return 1;
 }

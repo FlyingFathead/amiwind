@@ -3951,6 +3951,10 @@ def finalize_image(args):
                   f"active ring {m['peak_bytes']} / load ring {m['load_ring']['peak_bytes']} of {m['budget_bytes']} B, "
                   f"streamed models {m['streamed_bytes']} B, largest block {m['largest_block_bytes']} B", flush=True)
         sol = layer_stores = None
+        # the stores' worlds are read once from here to the effect links below, which read them again
+        # (tools/chim/world_hold.py, BUILD-IMAGE-FINALIZE-UNDERUSED-48); a failure in between ends the image step
+        from chim import world_hold
+        held_worlds = world_hold.begin()
         if getattr(args, 'chim_sol_world', None):
             # TEST BUILDS ONLY (--chim-sol-test): the Bloodmoon layer's frames as the store chimsol (chim.sol_test),
             # after the base frame-map heap check (it reads every frame map against the base world); the layer's
@@ -4035,6 +4039,7 @@ def finalize_image(args):
         # cells), so the first image that holds such a store has its rows
         stage_effect_links(boot/'id1', args.data_files, chim_world_data, out, layers=effect_link_layers(args),
                            places=presented_places(args)[0])
+        world_hold.end(held_worlds)
         # the CHIM world read once for the image step is not needed after its last reader (the heap gate)
         chim_world_held.clear()
         chim_world_data = None

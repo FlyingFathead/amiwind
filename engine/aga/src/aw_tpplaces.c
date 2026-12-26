@@ -782,7 +782,10 @@ static void tpid_arrived(edict_t *p,const float *centre,float half_width,const t
     if(!(tpid.options&(AW_TPID_USE|AW_TPID_PHOTO)))tpid.active=0;   /* nothing more waits */
 }
 static void tpid_end(void){
-    if(tpid.options&AW_TPID_PHOTO)Cbuf_AddText("aw_photomode on\n");   /* photo mode last: full screen, no HUD */
+    /* photo mode last: full screen, no HUD; with vanish, the one switch of both (dbg vanish photo: no idle orbit camera,
+     * one off for both; DBG-VANISH-PHOTO-MODE-72) */
+    if(tpid.options&AW_TPID_PHOTO)
+        Cbuf_AddText(tpid.options&AW_TPID_VANISH?"aw_godmode vanish photo on\n":"aw_photomode on\n");
     tpid.active=0;tpid.stage=0;
 }
 static const char *screen_now(void){

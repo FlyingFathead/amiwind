@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026, in v0.0.43-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.43-dev2 (33 releases); the last look: first noticed, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (33 releases); the last look: first noticed, 18 October 2026. Its last fix step: shipped, v0.0.57 (a6f1fdde62), 31 October 2026. |
 | Filed | By the developer, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | chim_world.c MapBegin/ReadIndex, chim_chunks.c ChimChunks_Begin and the ring prime, every map change |
@@ -30,10 +30,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.57 (1557f6c857) | 2026-10-19 | commit 1557f6c857 of 2026-10-19, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57 | the commit that carries the fix of this entry (named in its own status line) |
+| shipped | the v0.0.57 release | v0.0.57 (a6f1fdde62) | 2026-10-31 | the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 1557f6c857 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-18: reported in v0.0.43-dev2
 - 2026-10-18: CHIM-CROSSING-SYNC-LOAD-43 and ENGINE-HEAP-FIXED-SIZE-43: the open-world pauses measured: CHIM-CROSSING-SYNC-LOAD-43: the open-world "yoinks" in v0.0.43-dev2 are the cell crossings.
+- 2026-10-19: fixed in source: a commit, v0.0.57 (1557f6c857); commit 1557f6c857 of 2026-10-19, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.57: the commit that carries the fix of this entry (named in its own status line)
+- 2026-10-31: shipped: the v0.0.57 release, v0.0.57 (a6f1fdde62); the pushed v0.0.57 release is the tree of a6f1fdde62, which holds the fix commit 1557f6c857 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

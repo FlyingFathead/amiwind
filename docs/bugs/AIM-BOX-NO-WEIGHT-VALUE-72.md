@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: fixed in source, v0.0.76 (744001c1d, branch v0.0.76-aimbox on 368d55997 of the v0.0.76-dev4 line; the merge commit replaces it), 24 December 2026. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (4 releases); the last look: first noticed, 4 December 2026. Its last fix step: shipped, v0.0.76 (dc3173656d), 25 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | The aim box at the lower right of the screen, on any item in the world |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.76 (744001c1d, branch v0.0.76-aimbox on 368d55997 of the v0.0.76-dev4 line; the merge commit replaces it) | 2026-12-24 | tests/aga_scene_test.c through tests/test_aga_native_source.py (test_scene_links_preserve_state_and_find_hatch_floor and the two strider variants); the base's aw_scene.c fails it at its first row | In the AmiWind label style an aimed item's action row reads its action, then its weight and value: (E: Take)  Weight: 0.1  Value: 1, the weight with at least one decimal, a 0 left out, the action alone red when taking is theft; a part that does not fit right of x 144 or of the active-effect icons in its band is left out whole from the end; containers keep their status rows |
+| shipped | the v0.0.76 release | v0.0.76 (dc3173656d) | 2026-12-25 | the pushed v0.0.76 release is the tree of dc3173656d, which holds the fix commit 368d559976 (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-24: fixed in source: a gated commit, v0.0.76 (744001c1d, branch v0.0.76-aimbox on 368d55997 of the v0.0.76-dev4 line; the merge commit replaces it); tests/aga_scene_test.c through tests/test_aga_native_source.py (test_scene_links_preserve_state_and_find_hatch_floor and the two strider variants); the base's aw_scene.c fails it at its first row: In the AmiWind label style an aimed item's action row reads its action, then its weight and value: (E: Take) Weight: 0.1 Value: 1, the weight with at least one decimal, a 0 left out, the action alone red when taking is theft; a part that ...
+- 2026-12-25: shipped: the v0.0.76 release, v0.0.76 (dc3173656d); the pushed v0.0.76 release is the tree of dc3173656d, which holds the fix commit 368d559976 (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 
 <!-- END GENERATED TIMELINE -->
 

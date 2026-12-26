@@ -8,8 +8,10 @@
 #% level: A
 #% shortcuts: character-preset, teleport, god, waypoint
 #% start: map seyda
-#% place: map vf2251 exterior base cell "15,5" global 125292 46156 1553 ref 162519 object "ex_t_spiralramp"
-#% place: map vf2251 exterior base cell "15,5" global 125410 46526 1690 ref 162509 object "ex_t_gateway_great"
+#% place: map vf2251 exterior base cell "15,5" global 125292 46156 1553
+#% place: map vf2251 exterior base cell "15,5" local -194.5 293.6 322.4 global 126198.1 46230.4 1289.7 ref 162519 object "ex_t_spiralramp"
+#% place: map vf2251 exterior base cell "15,5" global 125410 46526 1690
+#% place: map vf2251 exterior base cell "15,5" local -395.2 372.6 452.4 global 125395.4 46546.6 1809.4 ref 162509 object "ex_t_gateway_great"
 #% expect: loaded; map vf2251; health > 0
 #% budget: 300
 #% last-pass: unrecorded

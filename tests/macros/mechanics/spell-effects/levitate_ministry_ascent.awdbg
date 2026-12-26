@@ -8,7 +8,8 @@
 #% level: A
 #% shortcuts: teleport, waypoint, give-items
 #% start: save caius_recalled from quests/main/from_corprus_cured_to_caius_recalled
-#% place: map vivec_city exterior base cell "4,-13" global 33872.9 -103138.5 672.4 facing 180 tilt 0 ref 117196 object ex_velothi_loaddoor_01
+#% place: map vivec_city exterior base cell "4,-13" global 33872.9 -103138.5 672.4 facing 180 tilt 0
+#% place: map vivec_city exterior base cell "4,-13" local 276.5 -2707.8 167.3 global 33874.2 -102991.2 669.2 ref 117196 object ex_velothi_loaddoor_01
 #% place: map vivec_city exterior base cell "4,-13" local 286.5 -2779.0 160.8 global 33914.0 -103276.0 643.3 facing 180 tilt 0
 #% place: map vivec_city exterior base cell "3,-13" local -251.0 -2297.3 830.8 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: map vivec_city; item p_levitation_q >= 1; health > 0

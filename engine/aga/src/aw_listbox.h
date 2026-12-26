@@ -326,7 +326,8 @@ int AW_TpMapRow(unsigned long reference,aw_tp_place_t *row,char *words,int size)
 /* the drawn box of the loaded map's own CHIM placement of REFERENCE, in the running map's units (a room's: every piece of
  * it): LO, HI; 0 none */
 int AW_TpMapBox(unsigned long reference,float *lo,float *hi);
-/* The view pitch (degrees, positive looks down, as Quake's view angles; within the view's -70..80) from EYE to AT. */
+/* The view pitch (degrees, positive looks down, as Quake's view angles; within the player's look range, -89..89,
+ * aw_look.h) from EYE to AT. */
 float AW_TpPitch(const float *eye,const float *at);
 /* How far EYE is from a thing at CENTRE (its point plus half its height) whose sides stand HALF_WIDTH from its centre
  * line: the flat distance less the half width (never below 0) with the height between them. */

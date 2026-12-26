@@ -8,16 +8,32 @@ review reads, the entry's lineage, and the review's judgment with its rationale;
                                         [--version V] [--scope TEXT] [--decisions D.json] [--out FILE]
     python3 tools/stale_hunter.py write [--signals S.json] ...      the computed parts again, the judgments kept
     python3 tools/stale_hunter.py check [--file FILE] [--register-ref R]
+    python3 tools/stale_hunter.py nebula-ids [--file FILE] [--register-ref R]   a file written before the ids, in place
     python3 tools/stale_hunter.py applied --entry ID... --what KIND --version V [--target T] [--ticket TEXT]
                                           [--commit SHA] [--note TEXT]      one row of the applied log
     python3 tools/stale_hunter.py applied --fill-commit SHA             the register fold that carries the writes
+    python3 tools/stale_hunter.py applied --from-register DIR           the rows the register's own records show
     python3 tools/stale_hunter.py plan [--accepted A.json] [--out FILE]     the ordered plan of tracker writes
+
+NEBULA IDS: a nebula is keyed by its id, NEB- and letters, digits or - (NEBULA_ID; at most 43 characters), the one
+form the Dev Tracker's reader, its notes and the schema take. A review names its nebulae as it likes ("lamps");
+write puts NEB- before a name that is not an id yet ("NEB-lamps"), in the nebulae and in every judgment that names
+one, and check refuses any other key. nebula-ids does the same to a file written before that rule, nothing else.
 
 THE MARK: every judged entry carries "hunted" (stalemate-hunted): when it was judged, the line, the run, the verdict,
 the proposal and the maintainer's decision (none until he decides; --decisions, format aw-stalemate-decisions-1). It
 says the entry was looked at and what was proposed, nothing more. tools/bug_register.py hunted copies it onto the
 register entry, where it counts as a look for the stale rule only. THE APPLIED LOG ("applied") holds what was done in
-the trackers from the proposals, one row per write, appended by the applied command after the write. THE PLAN turns
+the trackers from the proposals, one row per write, appended by the applied command after the write. --from-register
+DIR reads the rows from the register in DIR (its bugs.json and archive/, as docs/bugs holds them) instead, for every
+proposal with a decision, from the records written after the file: a closing as a duplicate of an entry on a
+merge-with ('merged', into the entry it names); a closing as fixed on a check proposal whose check passed
+('check-passed-closed'); a closing as outdated on a close-outdated ('closed-outdated'); the passing step of a check
+(stage confirmed by ..., who CHECK_WHO) on an entry left open ('check-added'); a sighting by CHECK_SIGHTING_WHO on the
+version a check ran on, or a return seen at the commit it ran on ('check-failed-kept'). Each row takes its time,
+version and target from its record (a record holding only the day gives the day), its decision and proposal from the
+mark; a row already in the log is not added again. A closing of another kind, and a write the register keeps no time
+for (a link), are said and not added. THE PLAN turns
 the agreed proposals into an ordered list of neutral operations for the trackers' own tools: merges (a sighting on the
 keeper, or a link when the keeper is fixed, then the duplicate closed), parks (a waiting home with its reason), checks
 in batches by the kind of check (nothing is closed before its check passes), and the marks alone for the rest.
@@ -36,8 +52,8 @@ WHAT A REVIEW SUPPLIES (--judgments, format aw-stalemate-judgments-1): per entry
 suggestion in the Dev Tracker's own note tags, at most two alternatives, the rationale, links, a merge with its keeper,
 the nebula; the nebulae with title, members, umbrella, rationale and scores; who judged (a role) and when.
 
-check refuses: a shape the schema does not allow; an entry, keeper, link target, nebula member or umbrella that is no
-register entry; any id in a text that is no register entry (planning items stay private); a merge into an entry that
+check refuses: a shape the schema does not allow (a nebula keyed or named by anything but its id included); an entry,
+keeper, link target, nebula member or umbrella that is no register entry; any id in a text that is no register entry (planning items stay private); a merge into an entry that
 itself merges, or a loop; an answered entry with anything but the register's own status; a text with a machine detail,
 first person wording, an exclamation, or words in double quotes."""
 import argparse
@@ -63,6 +79,13 @@ PLAN = 'aw-stalemate-plan-1'
 APPLIED_WHAT = ('merged', 'parked', 'check-added', 'check-passed-closed', 'check-failed-kept', 'rehomed', 'linked',
                 'closed-outdated', 'kept-stale')
 DECIDED = ('agreed', 'disagreed', 'changed')
+# the proposals carried out by a check, and the roles the checks write in the register: their passing steps as
+# CHECK_WHO, their sightings as CHECK_SIGHTING_WHO (read by applied --from-register)
+CHECK_PROPOSALS = ('recheck', 'close-fixed-after-check', 'close-outdated')
+CHECK_WHO = 'the stale review'
+CHECK_SIGHTING_WHO = 'test'
+UTC_MINUTE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$')
+VERSION_ONLY = re.compile(r'^v\d+\.\d+\.\d+(?:-(?:dev|rc)\d*)?$')
 BATCH_SIZE = 50
 # the kinds of check a batch holds, in the order they are tried on a check's text: a worker runs one batch at once
 CHECK_KINDS = (
@@ -85,6 +108,9 @@ CHANGELOG_LINE = re.compile(r'^(?:- \[|## )(v\d+\.\d+\.\d+(?:-(?:dev|rc)\d+)?)(?
 DATE_TEXT = re.compile(r'(\d{1,2}) (%s) (\d{4})' % '|'.join(MONTHS))
 NOTE_NAME = re.compile(r'^RELEASE-(v\d+\.\d+\.\d+(?:-[a-z]+\d*)?)\.md$')
 DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+# a nebula's id: the same pattern as the Dev Tracker's reader (tools/dev_tracker.py) and its notes
+# (tools/tracker_notes.py) and the schema's nebula_id
+NEBULA_ID = re.compile(r'^NEB-[A-Za-z0-9][A-Za-z0-9-]{0,38}$')
 ID = re.compile(r'(?<![A-Za-z0-9-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+-\d{2,3}(?![A-Za-z0-9-])')
 COMMIT_IN = re.compile(r'\(([0-9a-f]{7,12})\b')
 VERSION_IN = re.compile(r'\bv\d+\.\d+\.\d+(?:-[a-z]+\d*)?')
@@ -349,6 +375,31 @@ def mark(j, old, line, run, decision=None):
     return m
 
 
+def nebula_id(name):
+    """The id of the nebula a review names NAME: NAME itself when it is an id already, else NEB-NAME. A name that makes
+    no id (empty, longer than 39, or another character than letters, digits and -) is refused."""
+    if isinstance(name, str) and NEBULA_ID.match(name):
+        return name
+    if isinstance(name, str) and NEBULA_ID.match('NEB-' + name):
+        return 'NEB-' + name
+    raise SystemExit('nebula %r: a nebula is named with letters, digits and -, at most 39 of them' % (name,))
+
+
+def with_nebula_ids(nebulae, judgments):
+    """NEBULAE (name or id -> nebula) keyed by their ids, in their order; every judgment of JUDGMENTS that names a
+    nebula names it by its id (changed in place). Two nebulae that make one id are refused."""
+    out = {}
+    for k, n in (nebulae or {}).items():
+        nid = nebula_id(k)
+        if nid in out:
+            raise SystemExit('nebulae: %s and another one both make the id %s' % (k, nid))
+        out[nid] = n
+    for j in judgments:
+        if isinstance(j, dict) and j.get('nebula') is not None:
+            j['nebula'] = nebula_id(j['nebula'])
+    return out
+
+
 def nebula_history(members, rows, index, root, ref):
     lin = [(m, rows[m]['lineage']) for m in members if m in rows]
     dates = sorted(d for _, l in lin for d in [l['filed']['date']] + [s['date'] for s in l['sightings']
@@ -422,6 +473,7 @@ def write(args):
              'merges': old.get('merges') or []}
     else:
         raise SystemExit('no judgments: pass --judgments')
+    J['nebulae'] = with_nebula_ids(J.get('nebulae'), (J.get('rows') or {}).values())
     reg_ref = args.register_ref or args.ref
     if args.signals:
         sig = json.loads(Path(args.signals).read_text(encoding='utf-8'))
@@ -519,7 +571,7 @@ def dump(doc):
 
 def schema_problems(x, s, path='$', defs=None):
     """The subset of JSON Schema the schema file uses: type, enum, required, properties, additionalProperties,
-    items, pattern, minimum, maximum, $ref to #/$defs/NAME."""
+    propertyNames, items, pattern, minimum, maximum, $ref to #/$defs/NAME."""
     defs = defs if defs is not None else s.get('$defs') or {}
     if '$ref' in s:
         s = defs[s['$ref'].rsplit('/', 1)[-1]]
@@ -546,6 +598,10 @@ def schema_problems(x, s, path='$', defs=None):
                 out.append('%s: no %s' % (path, k))
         props = s.get('properties') or {}
         extra = s.get('additionalProperties', True)
+        if 'propertyNames' in s:
+            for k in x:
+                out += ['%s: key %s' % (path, p.split(': ', 1)[-1]) for p in
+                        schema_problems(k, s['propertyNames'], path, defs)]
         for k, v in x.items():
             if k in props:
                 out += schema_problems(v, props[k], '%s.%s' % (path, k), defs)
@@ -700,6 +756,30 @@ def check(args):
     return 1 if problems else 0
 
 
+def nebula_ids(args):
+    """A file written before the nebula ids, keyed by them in place: its nebulae and every judgment that names one;
+    nothing else changes (no new run, no new signals). A file whose nebulae have their ids already is left as it is."""
+    path = Path(args.file)
+    text = path.read_text(encoding='utf-8')
+    doc = json.loads(text)
+    before = list(doc.get('nebulae') or {})
+    doc['nebulae'] = with_nebula_ids(doc.get('nebulae'), [r.get('judgment') for r in (doc.get('entries') or {}).values()
+                                                          if isinstance(r, dict)])
+    problems = check_doc(doc, set(register_ids(args.register_ref)))
+    if problems:
+        for p in problems[:40]:
+            print('REFUSED', p)
+        raise SystemExit('%d problems: nothing written' % len(problems))
+    new = dump(doc)
+    if new == text:
+        print('%s: its %d nebulae have their ids already' % (path, len(before)))
+        return 0
+    path.write_text(new, encoding='utf-8', newline='\n')
+    print('%s: %d of %d nebulae keyed by their ids' % (path, sum(1 for k in before if k not in doc['nebulae']),
+                                                      len(before)))
+    return 0
+
+
 def register_ids(ref=None):
     if ref:
         blobs = S.Blobs(ROOT)
@@ -718,13 +798,161 @@ def public_ticket(text, register):
     return ID.sub(lambda m: m.group(0) if m.group(0) in register else 'a work item', text.strip())
 
 
+def register_in(folder):
+    """{id: entry} of the register in FOLDER, held as docs/bugs holds it: bugs.json, then every archive bug_register
+    names, under archive/ (each id once, the first kept)."""
+    folder = Path(folder)
+    if not (folder / 'bugs.json').is_file():
+        raise SystemExit('%s: no bugs.json' % folder)
+    files = [folder / 'bugs.json']
+    for p in br.archive_paths(br.ARCHIVES, br.RETIRED_ARCHIVES):
+        try:
+            files.append(folder / Path(p).relative_to(br.DATA.parent))
+        except ValueError:
+            continue
+    out = {}
+    for f in files:
+        if f.is_file():
+            for b in json.loads(f.read_text(encoding='utf-8')):
+                if isinstance(b, dict) and isinstance(b.get('id'), str):
+                    out.setdefault(b['id'], b)
+    return out
+
+
+def utc_of(at):
+    """A register time as the applied log keeps it: 'YYYY-MM-DDTHH:MMZ', or the date alone when the record holds only
+    the day; None for none."""
+    u = br._utc(str(at or ''))
+    if re.match(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$', u):
+        return u.replace(' ', 'T') + 'Z'
+    return u if DATE.match(u) else None
+
+
+def written_after(at, gen, own=False):
+    """Whether a record of time AT (utc_of's form) was written after the file made at GEN (the same form): a later
+    time, or a later day; a record of GEN's own day that holds only the day counts only when OWN (a step the review's
+    own checks wrote, which cannot come before the review that asked for them)."""
+    if not at or not gen:
+        return False
+    if len(at) == 10:
+        return at > gen[:10] or (own and at == gen[:10])
+    return at > gen
+
+
+def check_line(step):
+    """(version, commit) of the line a check step names in its where, as 'v0.0.76-dev4 line (ea09ba170)'."""
+    where = str(step.get('where') or '')
+    m = COMMIT_IN.search(where)
+    return br._where_version(where), (m.group(1) if m else None)
+
+
+def same_commit(a, b):
+    return bool(a and b) and (a.startswith(b) or b.startswith(a))
+
+
+def applied_key(a):
+    return a.get('entry'), a.get('what'), a.get('target'), a.get('at')
+
+
+def from_register(doc, bugs):
+    """The rows of the applied log that the register's own records (BUGS: {id: entry}) show for the file's proposals
+    with a decision, oldest first (the rules: the module's text), and what was found and not made a row, one plain
+    line each: (rows, said)."""
+    gen = utc_of(doc['generated']['at'])
+    marked = [(i, r['hunted'], bugs.get(i)) for i, r in sorted(doc['entries'].items())
+              if (r.get('hunted') or {}).get('decision') and r['hunted'].get('proposal')]
+
+    def passing(h, b):
+        if h['proposal'].get('kind') not in CHECK_PROPOSALS or b is None:
+            return []
+        return [s for s in b.get('closure') or [] if isinstance(s, dict) and s.get('who') == CHECK_WHO and
+                str(s.get('stage') or '').startswith('confirmed') and written_after(utc_of(s.get('when')), gen, True)]
+    lines = {check_line(s) for _, h, b in marked for s in passing(h, b)}
+    versions = {v for v, _ in lines if v}
+    rows, said, keys = [], [], set()
+    for i, h, b in marked:
+        if b is None:
+            said.append('%s: not in the register; left out' % i)
+            continue
+        p, status = dict(h['proposal']), h['decision'].get('status')
+        kind = p.get('kind')
+
+        def add(at, version, what, target, note):
+            if not VERSION_ONLY.match(str(version or '')):
+                said.append('%s: %s at %s names no version; left out' % (i, what, at))
+                return
+            row = {'at': at, 'version': version, 'entry': i, 'what': what, 'target': target, 'ticket': None,
+                   'commit': None, 'decision': {'status': status, 'asks': None}, 'proposal': p, 'note': note}
+            if applied_key(row) not in keys:
+                keys.add(applied_key(row))
+                rows.append(row)
+        passed = passing(h, b)
+        c = b.get('closed') if isinstance(b.get('closed'), dict) else {}
+        why = c.get('why') if isinstance(c.get('why'), dict) else {}
+        closed_at, closing = utc_of(c.get('at')), None
+        if c and written_after(closed_at, gen):
+            if kind == 'merge-with' and why.get('kind') == 'duplicate' and why.get('of'):
+                closing = 'merged'
+                add(closed_at, c.get('version'), closing, why['of'], 'From the register: closed as a duplicate of %s.%s' % (
+                    why['of'], '' if why['of'] == p.get('target') else ' The proposal named %s.' % p.get('target')))
+            elif kind in CHECK_PROPOSALS and why.get('kind') == 'fixed' and passed:
+                closing = 'check-passed-closed'
+                add(closed_at, c.get('version'), closing, None,
+                    'From the register: the check passed (%s on %s) and the entry was closed as fixed.' % (
+                        passed[-1].get('stage'), check_line(passed[-1])[0] or 'the line'))
+            elif kind == 'close-outdated' and why.get('kind') == 'outdated':
+                closing = 'closed-outdated'
+                add(closed_at, c.get('version'), closing, None, 'From the register: closed as outdated.')
+            else:
+                said.append('%s: closed as %s at %s, which is not its proposal (%s); left out' % (
+                    i, why.get('kind') or 'something', closed_at, kind))
+        if closing not in ('check-passed-closed', 'closed-outdated'):
+            for s in passed:
+                v = check_line(s)[0]
+                add(utc_of(s.get('when')), v, 'check-added', None,
+                    'From the register: the check passed (%s on %s) and was recorded on the entry.' % (
+                        s.get('stage'), v or 'the line'))
+        if kind in CHECK_PROPOSALS:
+            back = set()
+            for x in b.get('reopenings') or []:
+                at = utc_of((x or {}).get('at')) if isinstance(x, dict) else None
+                if written_after(at, gen) and any(same_commit(str(x.get('seen_in') or ''), cm) for _, cm in lines):
+                    back.add(at)
+                    add(at, x.get('version'), 'check-failed-kept', None,
+                        'From the register: the check saw it again on %s.' % x.get('version'))
+            for x in b.get('reports') or []:
+                at = utc_of((x or {}).get('at')) if isinstance(x, dict) else None
+                if isinstance(x, dict) and x.get('who') == CHECK_SIGHTING_WHO and x.get('version') in versions and \
+                        written_after(at, gen) and at not in back:
+                    add(at, x.get('version'), 'check-failed-kept', None,
+                        'From the register: the check saw it again on %s.' % x.get('version'))
+        links = b.get('links') if isinstance(b.get('links'), dict) else {}
+        if kind == 'merge-with' and closing != 'merged' and p.get('target') in links:
+            said.append('%s: linked with %s in the register, which keeps no time for a link; left out' % (
+                i, p['target']))
+    rows.sort(key=lambda a: (a['at'], a['entry'], a['what']))
+    return rows, said
+
+
 def applied(args):
-    """Append one row to the applied log (or fill the commit of the rows that wait for one), then check the file."""
+    """Append one row to the applied log (or fill the commit of the rows that wait for one, or add the rows the
+    register's own records show), then check the file."""
     path = Path(args.file)
     doc = json.loads(path.read_text(encoding='utf-8'))
-    bugs = register_ids(args.register_ref)
+    bugs = register_in(args.from_register) if args.from_register else register_ids(args.register_ref)
     rows = doc.setdefault('applied', [])
-    if args.fill_commit:
+    if args.from_register:
+        new, said = from_register(doc, bugs)
+        have = {applied_key(a) for a in rows}
+        add = [a for a in new if applied_key(a) not in have]
+        rows.extend(add)
+        rows.sort(key=lambda a: a['at'])
+        for line in said:
+            print('LEFT OUT', line)
+        what = 'from the register: %d new rows (%s), %d already in the log' % (
+            len(add), ', '.join('%s %d' % kv for kv in sorted(collections.Counter(a['what'] for a in add).items())) or
+            'none', len(new) - len(add))
+    elif args.fill_commit:
         if not re.match(r'^[0-9a-f]{7,40}$', args.fill_commit):
             raise SystemExit('--fill-commit: a commit id')
         n = 0
@@ -735,7 +963,7 @@ def applied(args):
         what = 'filled the commit of %d rows' % n
     else:
         if not (args.entry and args.what and args.version):
-            raise SystemExit('applied: --entry, --what and --version (or --fill-commit)')
+            raise SystemExit('applied: --entry, --what and --version (or --fill-commit, or --from-register)')
         if args.commit and not re.match(r'^[0-9a-f]{7,40}$', args.commit):
             raise SystemExit('--commit: a commit id')
         at = utc_now()
@@ -880,6 +1108,9 @@ def main(argv=None):
     c = sub.add_parser('check', help='check the public file')
     c.add_argument('--file', default=str(OUT))
     c.add_argument('--register-ref', help='where the register is read (default: the working tree)')
+    n = sub.add_parser('nebula-ids', help='key the nebulae of a file written before the ids by their ids, in place')
+    n.add_argument('--file', default=str(OUT))
+    n.add_argument('--register-ref', help='where the register is read (default: the working tree)')
     p = sub.add_parser('applied', help='append one row to the applied log, after the tracker write it records')
     p.add_argument('--entry', nargs='+', help='the entry (or the entries of one batch) the write was for')
     p.add_argument('--what', choices=APPLIED_WHAT)
@@ -889,6 +1120,8 @@ def main(argv=None):
     p.add_argument('--commit', help='the register commit that carries the write, when known')
     p.add_argument('--note', help='one plain line')
     p.add_argument('--fill-commit', help='set this commit on every row that has none yet')
+    p.add_argument('--from-register', metavar='DIR', help='add the rows the register in DIR (bugs.json and archive/, '
+                   'as docs/bugs holds them) shows for the proposals, each once; DIR is also the register checked')
     p.add_argument('--file', default=str(OUT))
     p.add_argument('--register-ref', help='where the register is read (default: the working tree)')
     q = sub.add_parser('plan', help='the ordered plan of tracker writes for the agreed proposals')
@@ -897,7 +1130,7 @@ def main(argv=None):
     q.add_argument('--register-ref', help='where the register is read (default: the working tree)')
     q.add_argument('--out', help='write the plan here (default: print it)')
     a = ap.parse_args(argv)
-    return {'write': write, 'check': check, 'applied': applied, 'plan': plan}[a.cmd](a)
+    return {'write': write, 'check': check, 'nebula-ids': nebula_ids, 'applied': applied, 'plan': plan}[a.cmd](a)
 
 
 if __name__ == '__main__':

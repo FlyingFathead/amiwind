@@ -44,6 +44,7 @@
 #include "aw_vanish.h"     /* dbg vanish: no body drawn, no death by dbg camera die (DBG-VANISH-72) */
 #include "aw_were_view.h"  /* the werewolf's first-person view (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
 #include "aw_icons.h"      /* which picture the HUD's hand-to-hand box showed in the form (dbg werewolf) */
+#include "aw_look.h"       /* the player's look range, the third-person camera's (PLAYER-LOOK-RANGE-ORIGINAL-76) */
 
 extern cvar_t chase_active;
 /* The hooks (defined beside their callers, NULL in fixtures without this file). */
@@ -2395,8 +2396,9 @@ int AW_ViewCamera(void) {
     else if(view.mode==AW_VIEW_PREVIEW || view.mode==AW_VIEW_VANITY){
         angles[PITCH]=anchor[PITCH]+view.orbit_pitch;angles[YAW]=anchor[YAW]+view.orbit_yaw;angles[ROLL]=0;
     }else{VectorCopy(cl.viewangles,angles);}
-    if(angles[PITCH]>80)angles[PITCH]=80;
-    if(angles[PITCH]<-80)angles[PITCH]=-80;
+    /* PLAYER-LOOK-RANGE-ORIGINAL-76: the player's own look range (aw_look.h), as OpenMW's third-person camera takes the
+     * player's pitch within its one limit (camera.cpp setPitch); 80 either way before, short of the range now */
+    angles[PITCH]=AW_LOOK_CLAMP(angles[PITCH]);
     angles[ROLL]=0;
     AngleVectors(angles,forward,right,up);
     VectorMA(focal,-view.distance,forward,end);
@@ -2776,9 +2778,10 @@ void AW_ViewFrame(void) {
         }
         input=input_seen || pov_down || pov_tapped || turned || cl.velocity[0] || cl.velocity[1] || cl.velocity[2];
         mode_before=view.mode;
-        /* DisableVanityMode: no idle orbit, and a running one ends (camera.lua updateVanity) */
-        AW_ViewIdle(&view,&rules,input,AW_ViewVanityAllowed(vanity_cvar.value || vanity_forced,body_ready(),AW_ArenaActive()) &&
-                    AW_ControlAllowed(AW_CONTROL_VANITY),dt);
+        /* DisableVanityMode: no idle orbit, and a running one ends (camera.lua updateVanity); none either while dbg
+         * vanish photo holds the view, unless started by hand (DBG-VANISH-PHOTO-MODE-72) */
+        AW_ViewIdle(&view,&rules,input,AW_ViewVanityAllowed(AW_ViewVanityEnabled(vanity_cvar.value!=0,vanity_forced,
+                    AW_VANISH_PHOTO_HELD()),body_ready(),AW_ArenaActive()) && AW_ControlAllowed(AW_CONTROL_VANITY),dt);
         if(view.mode!=AW_VIEW_VANITY)vanity_forced=0;
         if(mode_before==AW_VIEW_VANITY && view.mode!=AW_VIEW_VANITY)view.orbit_yaw=view.orbit_pitch=0;
         else if(mode_before!=AW_VIEW_VANITY && view.mode==AW_VIEW_VANITY)VectorCopy(cl.viewangles,anchor);
@@ -3234,10 +3237,11 @@ static void vanity_command(void) {
     char *a=Cmd_Argv(1);float d;
     if(!ready)load_settings();
     if(Cmd_Argc()==1){
-        Con_Printf("Vanity camera: %s; delay %.1f s (game setting fVanityDelay %.1f s)%s; turn %.0f deg/s; idle %.1f s now; orbiting %s; full view %s\n",
+        Con_Printf("Vanity camera: %s; delay %.1f s (game setting fVanityDelay %.1f s)%s; turn %.0f deg/s; idle %.1f s now; orbiting %s; full view %s%s\n",
             vanity_cvar.value?"auto (the original)":"off",rules.vanity_delay,vanity_delay_setting,
             rules.vanity_delay!=vanity_delay_setting?" [test delay, not saved]":"",rules.vanity_rate,view.idle,
-            view.mode==AW_VIEW_VANITY?"yes":"no",fullview_cvar.value?"on":"off");
+            view.mode==AW_VIEW_VANITY?"yes":"no",fullview_cvar.value?"on":"off",
+            AW_VANISH_PHOTO_HELD()?"; held off by dbg vanish photo":"");
         return;
     }
     if(Cmd_Argc()==2 && (!Q_strcasecmp(a,"on") || !Q_strcasecmp(a,"now"))){vanity_start();return;}

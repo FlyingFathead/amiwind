@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 09:53 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (8 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (8 releases); the last look: a sighting, 22 November 2026. Its last fix step: shipped, v0.0.76 (dc3173656d), 25 December 2026. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Engine: the crime rules' table of people (aw_crime.c) and the saved game's actor block (aw_mwhost.c) |
@@ -30,6 +30,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.76 release build | v0.0.76 (dc3173656d) | 2026-12-25 | a reading of the release source: read: engine/aga/src/aw_crime.c 166-170 (AW_CrimeActorsExport: the rows to and from a saved game, AWCR and AWC2, SAVE-CRIME-MARKS-32-ROWS-66), aw_crime.c 660 (a pursuit loaded from a save takes up again), aw_crime.h 162 (the rows: OpenMW's NpcStats crime id and crime disposition, CreatureStats alarmed / murdered) | The per-person crime marks (the crime number, the temporary disposition change, Alarmed, murdered) are saved in the actor block (AWCR, AWC2 past 255 rows) and a loaded pursuit takes up again. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -42,6 +48,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-07: reported in v0.0.62-dev1
 - 2026-11-22 11:53 +0200: seen again in v0.0.68-dev6: Still so in the source of v0.0.68-dev6 (read from the source, not yet proven in play).
+- 2026-12-25: shipped: the v0.0.76 release build, v0.0.76 (dc3173656d); a reading of the release source: read: engine/aga/src/aw_crime.c 166-170 (AW_CrimeActorsExport: the rows to and from a saved game, AWCR and AWC2, SAVE-CRIME-MARKS-32-ROWS-66), aw_crime.c 660 (a pursuit loaded from a save takes up again), aw_crime.h 162 (the rows: OpenMW's NpcStats crime id and crime disposition, CreatureStats alarmed / murdered): The per-person crime marks (the crime number, the temporary disposition change, Alarmed, murdered) are saved in the actor block (AWCR, AWC2 past 255 rows) and a loaded pursuit takes up again.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -450,6 +457,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
+- [SAVE-SELECTED-SPELL-NOT-KEPT-77](SAVE-SELECTED-SPELL-NOT-KEPT-77.md): The selected spell or magic item is not kept in a save, and a load keeps the selection of the game that was running
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
 - SAVE-TAKEN-DISABLED-ONE-FLAG-59 (no report page): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
@@ -502,6 +510,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WAIT-DURING-COMBAT-36](WAIT-DURING-COMBAT-36.md): Waiting is allowed in the middle of a fight
 - [WAIT-FEET-IN-WATER-36](WAIT-FEET-IN-WATER-36.md): Waiting is allowed with the feet in water (the original refuses it)
 - [WALK-SLOWER-VIEW-TILTED-76](WALK-SLOWER-VIEW-TILTED-76.md): On the ground the player walks and runs slower the more the view is tilted up or down, up to 13 % at the view's limit
+- [WALK-WEDGED-BALMORA-CAIUS-77](WALK-WEDGED-BALMORA-CAIUS-77.md): A scripted walk into Balmora gets wedged between a house wall and the hillside short of Caius Cosades's house
 - [WATER-GAMEPLAY-PARITY-38](WATER-GAMEPLAY-PARITY-38.md): Water gameplay lacks complete original behavior verification
 - [WATER-RIPPLES-UNDER-ACTORS-MISSING-68](WATER-RIPPLES-UNDER-ACTORS-MISSING-68.md): No ripples on the water: a swimmer at the surface or a player walking on water leaves no rings of ripples, which the original draws
 - [WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md): Water Walking cast deep under the water is applied and lifts the player to the surface, where the original refuses the effect

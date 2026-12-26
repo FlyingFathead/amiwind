@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.76-dev3 (23 December 2026)._
+_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -473,7 +473,8 @@ The words after it:
   activate key once through the key's own command, so the game does what the key does there (talk, open, pick up,
   go through a door, with its sounds). A second later the console says what is on screen (the dialogue window, a
   container, a book, the game) and what the view is on.
-- `photo` turns on photo mode last (full screen, no interface).
+- `photo` turns on photo mode last (full screen, no interface). With `vanish` too it turns on `dbg vanish photo`
+  instead: the same two, the idle orbit camera held off, and one `dbg vanish photo off` for both.
 
 The table is `tp-ids.lut` beside `tp-places.lut`, made by `tools/tp_places_lut.py` from the same game data and the
 same rooms and outdoor cells as the list: an id row of 40 bytes, a map row of 16 and a placement row of 20 (about

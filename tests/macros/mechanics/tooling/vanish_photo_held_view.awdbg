@@ -1,0 +1,47 @@
+#% macro 1
+#% what: dbg vanish photo at Seyda Neen's centre: vanish and photo mode in one switch, a view held past the idle orbit's delay with no orbit, one off restoring both, then the idle orbit as before
+#% title: Vanish photo, held view
+#% feature: tooling
+#% register: none
+#% todo: DBG-VANISH-PHOTO-MODE-72
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, vanish, noclip
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-VANISH-PHOTO-MODE-72 (engine/aga/src/aw_vanish.c vanish_photo, aw_view.c AW_ViewFrame's idle step,
+# aw_view_rules.c AW_ViewVanityEnabled; docs/KEYMAPS.md "Photo mode and crosshair"): dbg vanish photo turns vanish and
+# photo mode on together, and the idle orbit camera does not start while it is on. The place is the known start's own
+# row (smoke/hors_new_game, copied from its header): the arrival point at Seyda Neen's centre, facing north, tilt 0.
+# The scripted view (dbg view, photo mode's free camera) is set at that same point and held with no input for longer
+# than the game's fVanityDelay (30 s). What a session must show:
+#   1. the console's "vanish photo ON: vanish and photo mode, no idle orbit camera" line;
+#   2. the first still (6 s after the view, after photo mode's notice): the whole screen, no HUD, bars, compass,
+#      crosshair, hands or VANISH mark, no fog, the first-person view at the place row's point facing north;
+#   3. after 36 s held, dbg vanitycamera says "orbiting no" and "held off by dbg vanish photo" (its idle seconds past
+#      the delay), and the second still is the same first-person view as the first (no orbit around the player);
+#   4. dbg vanish photo off: "Photo mode off." then "vanish photo OFF"; the HUD back, the player standing at the place;
+#   5. the control: 32 s more with no input, dbg vanitycamera says "orbiting yes" and the third still shows the idle
+#      orbit (an image built with the player body; without one there is no orbit at all, said at its start).
+# Fog: photo mode's own setting (aw_photomode_nofog 1, the default: off); dbg fog off is not needed beside it.
+call smoke/hors_new_game
+dbg vanish photo on
+waitfor line "vanish photo ON: vanish and photo mode, no idle orbit camera" timeout 10
+dbg view 0 0 64 90 0
+sleep 6
+dbg screenshot vanish_photo_held_start
+sleep 30
+dbg vanitycamera
+waitfor line "orbiting no; full view on; held off by dbg vanish photo" timeout 10
+dbg screenshot vanish_photo_held_36s
+dbg vanish photo off
+waitfor line "vanish photo OFF" timeout 10
+assert health > 0
+sleep 32
+dbg vanitycamera
+waitfor line "; orbiting yes;" timeout 10
+dbg screenshot vanish_photo_off_orbit

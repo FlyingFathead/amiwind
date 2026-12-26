@@ -1,6 +1,6 @@
 # Dialogue, character confirmation and waiting — v0.0.23-dev4
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.76 (24 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -113,6 +113,14 @@ and the other things the activate key uses.
   key's "(Mouse1: Pick lock)" with a lockpick readied on a locked one or "(Mouse1: Disarm trap)" with a probe readied
   on a trapped one (both keys named as bound in Options > Controls: E and Mouse1 by default). An unlocked load door
   reads "(E: Enter)".
+  An item that can be taken or stolen has its weight and value after its action on the same row, the weight first, in
+  the words of the Morrowind box: "(E: Take)  Weight: 0.5  Value: 1", "(E: Steal)  Weight: 3.0  Value: 17" (v0.0.76;
+  before, the action alone). The weight shows at least one decimal, and a weight or a value of 0 is left out, as the
+  original's tooltip leaves it out. Only the action is red when taking the item is theft. The row stays right of the
+  weapon and magic boxes, and right of the active-effect icons when they stand at its height (the debug HUD puts them
+  there); a weight or value that does not fit is left out whole, from the end, and the action always shows. In the
+  console's normal 8-pixel font (`aw_console_size normal`) the row has room for 21 characters, so an item's row is its
+  action alone. People, doors and containers keep the rows described above.
 - **Morrowind** (`aw_name_labels 0`): only the original's framed box over the view, for every kind of target, with an
   item's or container's weight, value and lock level; nothing is drawn below the view. The box is sized from the
   measured width of its text in the font it is drawn with, plus padding, and a line wider than the screen wraps onto

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 7 October 2026, in v0.0.30 |
+| Status | Closed, since 25 December 2026, in v0.0.76 |
 | Last checked | 2 October 2026, in an unknown version, a report (time not recorded) |
-| Status reason | Not seen or checked since 2 October 2026 (40 releases); the last look: first noticed, 2 October 2026. |
+| Status reason | Closed: not a bug. |
 | Filed | By a build check, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 25 December 2026 at 21:24 UTC, in v0.0.76; not a bug |
 | Where | Native Windows build, Python geometry-worker queue |
 | Map | not recorded |
 | Coordinates | not recorded |
@@ -16,7 +16,7 @@
 | Reproduction | sometimes |
 | Duplicate of | no |
 | Persists in | unknown |
-| Severity | medium: Intermittent invalid semaphore handle fails a build; cause unknown. |
+| Severity | low: Lowered by the maintainer on 2026-12-24: native Windows builds of the builder are experimental; the supported ways to build are Linux and Docker. |
 | Family | Builder breaks and reproducibility (`builder-from-scratch`) |
 | Feature | The builder, its caches and the gates (`builder`) |
 

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.34 (date not recorded) |
+| Status | Closed, since 25 December 2026, in v0.0.76 |
 | Last checked | 7 October 2026, in v0.0.31-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.31-dev5 (45 releases); the last look: first noticed, 7 October 2026. |
+| Status reason | Closed: not a bug. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 25 December 2026 at 21:30 UTC, in v0.0.76; not a bug |
 | Where | Night lamp lights (aw_lamps.c), Seyda Neen and Balmora |
 | Map | not recorded |
 | Coordinates | not recorded |

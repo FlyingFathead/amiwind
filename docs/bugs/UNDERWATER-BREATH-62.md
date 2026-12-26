@@ -18,7 +18,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 3 December 2026 23:23 UTC, in v0.0.71, a report |
-| Status reason | Not seen or checked since v0.0.71 (5 releases); the last look: a sighting, 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (5 releases); the last look: a sighting, 3 December 2026. Its last fix step: shipped, v0.0.63 (e1fd058533), 9 November 2026. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Engine: player breath under water; Water Breathing effects |
@@ -43,6 +43,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a commit | v0.0.63 (fb279aeb7c) | 2026-11-09 | commit fb279aeb7c of 2026-11-09, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.63 | the commit that carries the fix of this entry (named in its own status line) |
+| shipped | the v0.0.63 release | v0.0.63 (e1fd058533) | 2026-11-09 | the pushed v0.0.63 release is the tree of e1fd058533, which holds the fix commit fb279aeb7c (git merge-base --is-ancestor) | A pushed release holds the fix; it stays open until a check in play confirms it. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -58,6 +65,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-07: reported in v0.0.62-dev1
+- 2026-11-09: fixed in source: a commit, v0.0.63 (fb279aeb7c); commit fb279aeb7c of 2026-11-09, in the history of the development line at a52ca365c6; the first pushed snapshot that holds it is v0.0.63: the commit that carries the fix of this entry (named in its own status line)
+- 2026-11-09: shipped: the v0.0.63 release, v0.0.63 (e1fd058533); the pushed v0.0.63 release is the tree of e1fd058533, which holds the fix commit fb279aeb7c (git merge-base --is-ancestor): A pushed release holds the fix; it stays open until a check in play confirms it.
 - 2026-11-09 16:11 +0200: seen again in v0.0.63-dev3: In game on v0.0.63-dev3: the breath meter falls (13.8, 5.7, 0.0 of 20 s) and drowning takes the health to 0, but an Argonian player shows Water Breathing 0 and loses breath under water; the race ability is not applied.
 - 2026-11-09 20:25 +0200: seen again in v0.0.63-dev5: With the fix in the build: the player set to Argonian (the race change reported the race as already Argonian) under the sea south of Seyda Neen: dbg breath showed 9.7 of 20 s left, head under water, Water Breathing 0; the player then ...
 - 2026-11-10 02:34 +0200: seen again in v0.0.63: Seen again on the v0.0.63 release image: an Argonian character has Water Breathing 0 at the start, after a save and load and after a teleport, and drowns in the Seyda Neen bay; the v0.0.63 fix does not take effect there.
@@ -543,6 +552,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
+- [SAVE-SELECTED-SPELL-NOT-KEPT-77](SAVE-SELECTED-SPELL-NOT-KEPT-77.md): The selected spell or magic item is not kept in a save, and a load keeps the selection of the game that was running
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
 - SAVE-TAKEN-DISABLED-ONE-FLAG-59 (no report page): A taken object and an object a script disabled share one flag in the save, so one cannot be told from the other
 - [SAVE-TELEPORT-CHECKPOINT-38](SAVE-TELEPORT-CHECKPOINT-38.md): Successful teleport needs a safe destination checkpoint
@@ -594,6 +604,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WAIT-DURING-COMBAT-36](WAIT-DURING-COMBAT-36.md): Waiting is allowed in the middle of a fight
 - [WAIT-FEET-IN-WATER-36](WAIT-FEET-IN-WATER-36.md): Waiting is allowed with the feet in water (the original refuses it)
 - [WALK-SLOWER-VIEW-TILTED-76](WALK-SLOWER-VIEW-TILTED-76.md): On the ground the player walks and runs slower the more the view is tilted up or down, up to 13 % at the view's limit
+- [WALK-WEDGED-BALMORA-CAIUS-77](WALK-WEDGED-BALMORA-CAIUS-77.md): A scripted walk into Balmora gets wedged between a house wall and the hillside short of Caius Cosades's house
 - [WATER-GAMEPLAY-PARITY-38](WATER-GAMEPLAY-PARITY-38.md): Water gameplay lacks complete original behavior verification
 - [WATER-RIPPLES-UNDER-ACTORS-MISSING-68](WATER-RIPPLES-UNDER-ACTORS-MISSING-68.md): No ripples on the water: a swimmer at the surface or a player walking on water leaves no rings of ripples, which the original draws
 - [WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md): Water Walking cast deep under the water is applied and lifts the player to the surface, where the original refuses the effect

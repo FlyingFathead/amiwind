@@ -566,9 +566,11 @@ def _write_layout_task(task):
         _,xdftool,part,boot,mib=task
         result=write_boot_partition(xdftool,part,boot,mib)
     elif kind=='chim':
-        _,xdftool,part,chim_root,volume,mib,extra=task
+        # TASK[7]: the workers its readback may use beside the other partitions (BUILD-IMAGE-FINALIZE-UNDERUSED-48)
+        _,xdftool,part,chim_root,volume,mib,extra=task[:7]
         from chim.disk import IMAGE_BASE,pack_partition
-        result=pack_partition(chim_root,part,volume,mib,xdftool,IMAGE_BASE,extra)
+        result=pack_partition(chim_root,part,volume,mib,xdftool,IMAGE_BASE,extra,
+                              jobs=task[7] if len(task)>7 else 1)
     else:
         _,xdftool,index,batch,out,mib=task
         result=_pack_batch((index,batch,out,xdftool,mib))
@@ -640,8 +642,11 @@ def write_layout(plan, boot, out, xdftool, boot_part, chim_root=None, omitted=()
             if chim_root is None:raise ValueError('The layout plan has a CHIM world volume; no CHIM world given')
             extra=[(str(p),'id1/maps/'+p.name) for p in moved.get(row['partition'],[])]
             extra+=[(str(p),rel) for p,rel in units.get(row['partition'],[])]
+            # its readback and layout gate read the written volume in slices on the workers the other partitions
+            # leave (one each); the CHIM world volume is the longest partition (BUILD-IMAGE-FINALIZE-UNDERUSED-48:
+            # 51.9 s, 22 s of it the readback and the gate on one core, in the v0.0.76 final)
             tasks.append(('chim',str(xdftool),str(out/('world%d-partition.hdf'%index)),str(chim_root),row['volume'],
-                          row['mib'],extra))
+                          row['mib'],extra,max(1,int(jobs or 1)-len(plan['partitions'])+1)))
         else:
             tasks.append(('maps',str(xdftool),index,[str(p) for p in moved.get(row['partition'],[])]
                           +[(str(p),rel) for p,rel in units.get(row['partition'],[])],str(out),row['mib']))

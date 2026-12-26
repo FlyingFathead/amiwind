@@ -304,6 +304,11 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
         if(argc-j>1 || used+8>capacity)return 0;
         strcpy(out+used," vanish");used+=7;
     }
+    /* dbg vanish photo [on/off] (DBG-VANISH-PHOTO-MODE-72): the same word with photo mode and no idle orbit camera */
+    if(!strcmp(r->command,"aw_godmode") && !strcmp(r->words,"vanish photo")){
+        if(argc-j>1 || used+14>capacity)return 0;
+        strcpy(out+used," vanish photo");used+=13;
+    }
     /* dbg quietconsole (DEBUG-TEXT-STREAM-SWITCH-73): dbg consolestream silent, an alias row, no resident command */
     if(!strcmp(r->command,"aw_consolestream_set") && !strcmp(r->words,"quietconsole")){
         if(argc!=j || used+8>capacity)return 0;

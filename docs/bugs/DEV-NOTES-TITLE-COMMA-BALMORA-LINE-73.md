@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 12 December 2026, in v0.0.73-dev6 |
 | Last checked | 24 December 2026, in v0.0.76-dev4, a test, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.73-dev7 (83dedc824), 13 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev7 (47879a729, build 2026_12_13_v0.0.73-dev7_full-v0.0.73-dev7_97a6a58), 13 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 12 December 2026 at 22:18 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | docs/releases/notes/RELEASE-v0.0.73-dev2.md to RELEASE-v0.0.73-dev6.md |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's branch commit | v0.0.73-dev7 (83dedc824) | 2026-12-13 | commits 83dedc824 and a55a229c9 (the v0.0.73-dev7 notes round) | the stray comma after the release title is out of the dev2 to dev6 notes and the README, and the Balmora line is in the dev6 notes and changelog |
+| shipped | the v0.0.73-dev7 snapshot build | v0.0.73-dev7 (47879a729, build 2026_12_13_v0.0.73-dev7_full-v0.0.73-dev7_97a6a58) | 2026-12-13 04:45 +0200 | the delivered build's commit 47879a729 holds the fix commit 83dedc824 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed by a test | a worker check of the docs | v0.0.76-dev4 line (3bceb41) | 2026-12-24 | a search of docs/releases/notes and README.md in the v0.0.76-dev4 line | no release title followed by a stray comma is left in the notes or the README |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-12: reported in v0.0.73-dev6
 - 2026-12-13: fixed in source: a worker's branch commit, v0.0.73-dev7 (83dedc824); commits 83dedc824 and a55a229c9 (the v0.0.73-dev7 notes round): the stray comma after the release title is out of the dev2 to dev6 notes and the README, and the Balmora line is in the dev6 notes and changelog
+- 2026-12-13 04:45 +0200: shipped: the v0.0.73-dev7 snapshot build, v0.0.73-dev7 (47879a729, build 2026_12_13_v0.0.73-dev7_full-v0.0.73-dev7_97a6a58); the delivered build's commit 47879a729 holds the fix commit 83dedc824 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-24: confirmed by a test: a worker check of the docs, v0.0.76-dev4 line (3bceb41); a search of docs/releases/notes and README.md in the v0.0.76-dev4 line: no release title followed by a stray comma is left in the notes or the README
 
 <!-- END GENERATED TIMELINE -->
@@ -91,7 +93,9 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DELIVER-RESUME-OWN-OUTPUT-66](DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try
 - [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
+- [DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77](DEV-TRACKER-CHIPS-ZERO-UNDER-FILTERS-77.md): With other filters on, the Dev Tracker's status buttons count only the filtered rows and read 0, so the tracked entries look gone
 - [DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76](DEV-TRACKER-REGISTER-FOLDER-SKIPS-ARCHIVES-76.md): Given a register folder of its own, the Dev Tracker shows only that folder's live entries and leaves out its archived ones
+- [DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77](DEV-TRACKER-STALEMATE-REVIEW-HIDDEN-77.md): The Dev Tracker's stalemate review is hidden when the page reads the live register, and its record of applied proposals stays empty
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses
@@ -142,6 +146,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PERF-DB-CHIMPORT-NO-WALL-67](PERF-DB-CHIMPORT-NO-WALL-67.md): The performance database records the master builder's CHIM import runs without their times, so it cannot answer how long such a run takes
 - [PKG-STALE-RUNTIME-32](PKG-STALE-RUNTIME-32.md): The sealed v0.0.31 playtest contains a stale launcher preset folder
 - [PLAYTEST-KNOWN-ISSUES-STALE-54](PLAYTEST-KNOWN-ISSUES-STALE-54.md): The v0.0.54 playtest package's KNOWN-ISSUES list was made from the register of the build commit, older than the release's register
+- [PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77](PLAYTHROUGH-PROGRESS-NOT-IN-TRACKER-77.md): The automated playthrough's progress is not shown in the tracker, and a batch run's results reach the tries ledger only when filed by hand
 - PREFLIGHT-DISK-FIGURE-53 (no report page): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
 - PREFLIGHT-PERSISTING-PARSE-53 (no report page): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
 - [PROGRESS-NEWEST-BUILD-TIE-WRONG-72](PROGRESS-NEWEST-BUILD-TIE-WRONG-72.md): The CHIM progress page names an older development build as the newest ingested one when several builds reuse the same world
@@ -164,6 +169,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73](REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73.md): Merging the bug register into a development line drops the look-book guards of two entries
 - [REGISTER-REGRESSION-HANDLER-52](REGISTER-REGRESSION-HANDLER-52.md): Requested: a bug that comes back after it was fixed or closed must be found and reopened as a regression, never registered again as new
 - [REGISTER-REPORT-PERSISTS-STALE-64](REGISTER-REPORT-PERSISTS-STALE-64.md): bug_register.py report records a new sighting but leaves the versions the bug persists in unchanged
+- [REGISTER-STALE-HIDES-FIX-STEP-77](REGISTER-STALE-HIDES-FIX-STEP-77.md): An open entry fixed in source or shipped in the newest version still shows as stale when its last check is older than three releases
 - [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
 - [REGISTER-STEP-RENDERS-ALL-PAGES-68](REGISTER-STEP-RENDERS-ALL-PAGES-68.md): Every single closure step or field change in the bug register rewrites all of its generated pages, so a batch of steps for a handful of entries takes half an hour
 - [REGISTER-WRITE-EINVAL-68](REGISTER-WRITE-EINVAL-68.md): Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
@@ -211,6 +217,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TOOLKIT-MONITOR-BLIND-PHASES-36](TOOLKIT-MONITOR-BLIND-PHASES-36.md): The Toolkit Monitor shows nothing during silent build phases: no activity, no phases, no time since the last log line
 - TOOLKIT-MONITOR-FOLLOW-NOT-DEFAULT-49 (no report page): The Toolkit Monitor did not follow the newest running build on a load or a reload: follow latest started off and the page link pinned the old run
 - TOOLKIT-MONITOR-NO-MEMORY-55 (no report page): Requested: the Toolkit build monitor shows the build's memory: RAM used and available, a memory curve beside the cores, the peak
+- [TOOLKIT-NOW-RUNNING-STALE-RUNS-77](TOOLKIT-NOW-RUNNING-STALE-RUNS-77.md): The Toolkit header's running panel lists builds from weeks ago that ended without a result as still starting
 - [TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73](TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73.md): In a source tree without git history the checks do not judge the Toolkit's own version: a Toolkit change that left its own version at the previous release's passes the test suite
 - [TOOLKIT-PAINT-SEA-CELLS-48](TOOLKIT-PAINT-SEA-CELLS-48.md): Paint and the rectangle select on the World map skip sea cells, so their properties cannot be copied
 - [TOOLKIT-PROGRESS-FILE-REFETCHED-64](TOOLKIT-PROGRESS-FILE-REFETCHED-64.md): The World Map fetches and parses the whole 109 MB tracker file every 10 seconds
