@@ -114,6 +114,30 @@ typedef struct {
  * its three numbers, more than AW_IX_ROUTE_POINTS, a word among the numbers, tp, auto, fly or noorbit: a route is
  * walked) */
 int AW_InteractRouteArgs(int argc,char **argv,aw_ix_route_t *out);
+/* DBG-READMAP-ROUTE-77: dbg goto waypoint FILE [walk|run] [path] [from N] [to M] [reverse] [resume]
+ * [followground on|off]: a waypoint file's
+ * points (aw_route_rules.h WAYPOINT FILES, awdbg/waypoints/NAME.awpoint) walked as dbg goto route walks its points, a
+ * leg of AW_IX_ROUTE_POINTS read from the file at a time, so a file is not held to one line's 16 points. Every point
+ * keeps the file's own number: from N starts at point N (the failed line names the point a walk did not reach), to M
+ * ends at point M, reverse walks the file from its last point to its first (from N and to M still the file's numbers),
+ * resume starts at the point where the last walk of the same file in the same direction ended failed (from its first
+ * when none did). followground on (AWPOINT-FOLLOWGROUND-77) is the walk's way with the word or without it, and wins over
+ * the file's FOLLOWGROUND line; off is taken here and refused by the engine (not yet: fly legs come later). FILE is
+ * checked by aw_route_rules.c AW_WaypointStem in the engine (aw_interact.c), not here. */
+#define AW_IX_WAYPOINT_WORD 256   /* a route's title from the index included (in quotes when it holds a blank) */
+typedef struct {
+    char file[AW_IX_WAYPOINT_WORD];   /* the route's word as typed: an index id, NAME or NAME.awpoint, or a title */
+    int how;                          /* AW_IX_WALK or AW_IX_RUN */
+    int path;                         /* path: each point over the path grid and the local route */
+    long from,to;                     /* the file's point numbers, 1 on; 0 not given */
+    int reverse,resume;
+    int ground;                       /* followground: 0 not given, 1 on, 2 off */
+} aw_ix_waypoint_t;
+/* The words after the command into OUT: waypoint, FILE, then walk or run, path, from N, to M, reverse, resume and
+ * followground on|off, each at most once, in any order (N and M of 1 to 5 digits, not 0). 1 when they parse; 0 not (no
+ * file, a word the form does not take, tp, auto or fly: a waypoint is walked; a word twice; resume with from: resume
+ * finds its own start; followground without on or off) */
+int AW_InteractWaypointArgs(int argc,char **argv,aw_ix_waypoint_t *out);
 const char *AW_InteractHowName(int how);
 /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_interact.c, engine only): where the player stands, as the debug HUD and the
  * goto lines say it ("map M, Exterior, cell X,Y (Region), local x y z, global x y z, facing W 270 P:19" or "map M,

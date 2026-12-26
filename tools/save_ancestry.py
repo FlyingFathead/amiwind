@@ -8,7 +8,8 @@ kept (RUN/saves, tools/engine_smoke.py --saves-out) it writes RUN/saves/ANCESTRY
 
     saves        every file of the saves folder: its path under the folder, bytes and SHA-256
     run          the run folder, the build run and image (SESSION-REPORT.json), the macro, its file's SHA-256, the commit
-    start        where the run began: a new game (the title's New Game or a completegamerestart step), a map start, the
+    start        where the run began: a new game (the title's New Game, a completegamerestart or newgame step, or New
+                 Game picked with the menu's own keys, dbg menu pick), a map start, the
                  saves of an earlier run (that folder's ANCESTRY.json, its SHA-256 and its own verdict), or unknown
     verdict      the quest ladder's line for a quest macro (tools/quest_ladder.py), else the script's done line
     kind         played or assisted (tools/macro_library.py run_kind on the verdict line), with its evidence
@@ -62,8 +63,12 @@ RECORD = 'ANCESTRY.json'
 GYM_ITEM = re.compile(rb'aw_gym_[a-z0-9_]{1,60}')                     # engine/aga/src/aw_gym.c: every gym copy's id
 # a dbg gym step that goes to the gym or changes anything there; its listing words (status, kits, list, help, log) do not
 GYM_STEP = re.compile(r'^(dbg gym|aw_gym)\b(?!\s+(status|kits|list|help|log\b.*)\s*$)', re.I)
-NEW_GAME_STEP = re.compile(r'^(dbg completegamerestart|aw_complete_game_restart)\b', re.I)
+NEW_GAME_STEP = re.compile(r'^(dbg completegamerestart|dbg newgame|aw_complete_game_restart)\b', re.I)
 NEW_GAME_LINE = 'new game started ('                                    # aw_complete_game_restart's last line
+# a New Game picked in the title or pause menu with the menu's own keys (DBG-NEWGAME-MAINMENU-ALIASES-77: dbg menu pick,
+# engine/aga/src/aw_menu.c pick_key; its done line once the question's New game or Yes was pressed)
+MENU_PICK_STEP = re.compile(r'^(dbg menu pick|aw_winkeys pick)\b', re.I)
+MENU_NEW_GAME_LINE = re.compile(r'menu pick: done: .*\(the new game starts\)')
 # the debug-use mark (engine/aga/src/aw_save_codec.c: AWS4 header 12 bytes, sequence 4, profile 4, content 32, place 16,
 # then the 32-byte label; the mark is its bytes 30 and 31)
 LABEL_AT, LABEL_BYTES = 68, 32
@@ -266,6 +271,10 @@ def start_of(entry_start, start_saves, new_game, steps, lines):
     played_new = [t for _, t in steps if NEW_GAME_STEP.match(t)]
     if played_new and any(NEW_GAME_LINE in l for l in lines):
         return {'kind': 'new-game', 'how': 'the run restarted the game from its start (%s)' % played_new[-1],
+                'uninterrupted': True}
+    picked = [t for _, t in steps if MENU_PICK_STEP.match(t)]
+    if picked and any(MENU_NEW_GAME_LINE.search(l) for l in lines):
+        return {'kind': 'new-game', 'how': 'the run started a new game with the menu\'s own keys (%s)' % picked[-1],
                 'uninterrupted': True}
     if start_saves:
         rec, sha = read_record(start_saves)

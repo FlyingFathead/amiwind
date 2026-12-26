@@ -43,6 +43,14 @@ td.passed{color:#7dffa6}td.failed{color:#ff7070}td.running{color:#8bd5ff}td.perf
 #failbox{margin:0 0 10px;font-size:13px}#failwhat{color:#ff9090;margin-bottom:3px;overflow-wrap:anywhere}#faillink{color:#8bd5ff}
 #machine .mhead{margin:0 0 6px}#machine table td.num{text-align:right;white-space:nowrap}
 #machinejobs{overflow-x:auto}#machine tr.pick{cursor:pointer}#machine tr.pick:hover td{background:#1d3042}#machinechart{margin-top:6px;overflow:hidden}#machinechart svg{display:block}
+#machine .mwhat{max-width:26em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9fb3c8;font-size:11px}#machine .mwhat a{color:#8bd5ff}
+#machine .mwnone,#machine .mwnot{color:#ffb070}
+#machinewhat{margin-top:6px;padding:6px 8px;background:#0b121a;border:1px solid #2c4256;border-radius:6px;font-size:13px;display:grid;grid-template-columns:max-content 1fr;gap:2px 10px}
+#machinewhat.idle{border-color:#ff5050}#machinewhat .mwrow{display:contents}#machinewhat .mwk{color:#9fb3c8;white-space:nowrap}
+#machinewhat .mwv{overflow-wrap:anywhere;color:#edf3fa}#machinewhat .mwtext{font-weight:600}#machinewhat .mwnone{color:#ffb070;font-weight:600}
+#machinewhat a{color:#8bd5ff}#machinewhat .red{color:#ff5050;font-weight:700}
+#machine tr.idle td{background:#3a1d22}#machine tr.pick.idle:hover td{background:#4a242b}#machine tr.idle.picked td{background:#4a2a33}#machine td.act{white-space:nowrap}
+#machine .itri svg{width:12px;height:12px;vertical-align:-1px;margin-left:4px}#machine .itri .tri{fill:#d9a441}#machine .itri .mark{fill:none;stroke:#101923;stroke-width:1.8;stroke-linecap:round}
 .tlchk{display:inline-flex;gap:4px;align-items:center}.tlchk i{display:inline-block;width:14px;height:3px;border-radius:2px}
 .lens{background:none;border:0;cursor:pointer;padding:0 2px;font-size:12px}.runlink{cursor:pointer;text-decoration:underline dotted}tr.picked td{background:#22384d}.right{min-width:0}#timeline{max-width:100%}#acttail{margin:6px 0 4px;max-height:12em;overflow:auto;background:#0b121a;border:1px solid #2c4256;border-radius:6px;padding:6px;font:11px/1.3 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}.silent{color:#ffb070;font-weight:600}.red{color:#ff5050;font-weight:700}#timelinechart{overflow:hidden;touch-action:none;cursor:crosshair}#timelinechart svg{display:block}#tlbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}#tlbar input{background:#203346;color:#edf3fa;border:1px solid #456;border-radius:4px}#timelinedetail{margin:6px 0 0;white-space:pre-wrap;font:11px/1.35 ui-monospace,Consolas,monospace;color:#ffe9b0}#timelinedetail:empty{display:none}#timeline.maximized{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;overflow:auto;background:#162433}#timeline:fullscreen{overflow:auto;background:#162433}#timelinechart rect{cursor:pointer}#timelinetip{min-height:1.4em;margin-top:4px}
 .error{color:#ffaaaa}
@@ -86,6 +94,7 @@ td.passed{color:#7dffa6}td.failed{color:#ff7070}td.running{color:#8bd5ff}td.perf
       <h2>Machine</h2>
       <div class="muted mhead" id="machinenote">Every job using the machine: gates, test sessions, pregates and builds.</div>
       <div id="machinejobs"></div>
+      <div id="machinewhat" aria-live="polite" hidden></div>
       <div id="machinechart" class="muted" aria-live="polite"></div>
     </section>
     <section style="margin-top:12px">
@@ -888,38 +897,191 @@ function renderMachine(m) {
   const table = el('table'), head = el('tr');
   // read and write per container (TOOLKIT-DISK-IO-MONITOR-76, the server started with --machine-io): the file rate
   // (every byte its processes read or wrote, a file share included) and, after it, the disk rate (its block devices)
-  for (const h of ['job', 'kind', 'cores', 'memory', ...(m.io ? ['read', 'write'] : [])]) head.append(el('th', '', h));
+  // the activity column (CONTAINER-DESCRIPTION-IN-TOOLKIT-77): how long since the job last did something, from the same
+  // readings; a job idle past its limit turns red and gets the Dev Tracker's warning triangle beside its name
+  for (const h of ['job', 'kind', 'cores', 'memory', ...(m.io ? ['read', 'write', 'activity'] : [])]) head.append(el('th', '', h));
   table.append(head);
   const rw = (io, f, d) => !io ? '-' : fmtRate(io[f]) + ' · disk ' + fmtRate(io[d]);
   for (const j of m.jobs) {
-    const tr = el('tr'), n = el('td', '', j.name);
-    n.title = j.name + ' · ' + j.cpu_pct + ' % of one core' + (m.io ? ' · click for its strips' : '');
+    // what the container does (CONTAINER-DESCRIPTION-IN-TOOLKIT-77): one cut-off line under its name (its tickets as
+    // links first, or why it has none, then the description), the whole line on hover, and every row opens its facts
+    // (and, with --machine-io, its strips) on a click
+    const tr = el('tr'), n = el('td', '', j.name), said = j.what || 'no description', idle = machineIdle(j);
+    if (idle) n.append(warnTriangle(machineIdleTitle(j)));
+    n.append(machineRowLine(j));
+    tr.title = machineTicketsText(j) + ' · ' + said;
+    n.title = said + ' · ' + j.name + ' · ' + j.cpu_pct + ' % of one core · click for what it does' + (m.io ? ' and its strips' : '');
     tr.append(n, el('td', '', j.kind), el('td', 'num', j.cores.toFixed(2)), el('td', 'num', j.mem || '-'));
     if (m.io) {
       const r = el('td', 'num', rw(j.io, 'file_read_bps', 'disk_read_bps')), w = el('td', 'num', rw(j.io, 'file_write_bps', 'disk_write_bps'));
       r.title = w.title = j.io ? 'file: every byte its processes read or wrote (a file share included); disk: its block devices' +
         (j.io.age_seconds != null ? ' · read ' + Math.round(j.io.age_seconds) + ' s ago' : '') : 'not read yet (one reading per container every ' + (m.io_every || 15) + ' s)';
-      tr.append(r, w);
-      tr.className = 'pick' + (j.name === S.machinePick ? ' picked' : '');
-      tr.onclick = () => pickMachineJob(j.name);
+      const act = el('td', 'act' + (idle ? ' red' : ''), activityText(j.activity, m.io_every));
+      act.title = idle ? machineIdleTitle(j) : activityDetail(j.activity);
+      tr.append(r, w, act);
     }
+    tr.className = 'pick' + (j.name === S.machinePick ? ' picked' : '') + (idle ? ' idle' : '');
+    tr.onclick = () => pickMachineJob(j.name);
     table.append(tr);
   }
   $('machinejobs').replaceChildren(m.jobs.length ? table : el('div', 'muted', 'No gate, test or build job is running.'));
   S.machineNow = m;
   if (S.machinePick && !m.jobs.some(j => j.name === S.machinePick)) { S.machinePick = null; S.machineHist = null; $('machinechart').textContent = ''; }
+  renderMachineWhat();
   arrangeLayout();
 }
+// The picked container's facts, at the top of the panel its row opens, above its strips (CONTAINER-DESCRIPTION-IN-
+// TOOLKIT-77): what it is, its tickets as direct links to their Dev Tracker entries (or why it has none), when it started
+// and how long it has run (live), who started it, its activity, its branch and base (a worker's sandbox) or its gate
+// number, branch and gated commit, its image, job and brief, and where the description came from; "no description" in
+// plain sight when nothing says. Text only (textContent), never markup from the data.
+const MACHINE_WHAT_FROM = {record: 'its job record', label: 'its container labels', service: 'the services list',
+  name: 'its container name and labels'};
+const MACHINE_STARTED_FROM = {record: 'its job record', label: 'its container label', container: 'the container\'s creation time'};
+const MACHINE_LIMIT_FROM = {services: 'its services entry', settings: 'the Toolkit setting machine_idle_minutes',
+  option: 'the server\'s --machine-idle-minutes', default: 'the default'};
+// the Dev Tracker's own warning triangle (tracker.html ICONS.persisting, the same paths and colours), never a new icon
+const WARN_TRIANGLE = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="tri" d="M8 1.2L15.4 14.6H0.6Z"/>' +
+  '<path class="mark" d="M8 5.8V9.6M8 11.9V12.1"/></svg>';
+function warnTriangle(title) {
+  const s = el('span', 'itri');
+  s.innerHTML = WARN_TRIANGLE;
+  s.title = title;
+  s.setAttribute('role', 'img');
+  s.setAttribute('aria-label', title);
+  return s;
+}
+const fmtMin = s => !Number.isFinite(s) ? '-' : s < 60 ? 'under 1 min' :
+  (Math.floor(s / 3600) ? Math.floor(s / 3600) + ' h ' : '') + Math.floor(s % 3600 / 60) + ' min';
+function localHM(epoch) {
+  const d = new Date(epoch * 1000), p = n => String(n).padStart(2, '0'), off = -d.getTimezoneOffset();
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + (off < 0 ? '-' : '+') + p(Math.floor(Math.abs(off) / 60)) + p(Math.abs(off) % 60);
+}
+function activityWhat(w) {
+  if (!w) return '';
+  const out = [];
+  if (Number.isFinite(w.cores)) out.push('CPU ' + w.cores.toFixed(2) + ' cores');
+  for (const [k, said] of [['file_read_bps', 'file read'], ['file_write_bps', 'file write'], ['disk_read_bps', 'disk read'], ['disk_write_bps', 'disk write']])
+    if (Number.isFinite(w[k])) out.push(said + ' ' + fmtRate(w[k]));
+  return out.join(', ');
+}
+const machineIdle = j => !!(j.activity && j.activity.state === 'idle');
+function activityText(a, every) {
+  if (!a) return 'not read yet';
+  if (a.state === 'idle') return 'idle ' + fmtMin(a.quiet_s);
+  if (a.state === 'watching') return 'watching ' + fmtMin(a.watching_s);
+  return a.quiet_s < 2 * (every || 15) ? 'active now' : 'active ' + fmtMin(a.quiet_s) + ' ago';
+}
+function activityDetail(a) {
+  if (!a) return 'not read yet (one reading per container every 15 s while a page shows the machine view)';
+  const limit = 'limit ' + fmtMin(a.limit_s) + ', ' + (MACHINE_LIMIT_FROM[a.limit_from] || a.limit_from);
+  if (a.last != null) return 'last activity ' + fullStamp(new Date(a.last * 1000).toISOString()) + ': ' + activityWhat(a.what) + ' (' + limit + ')';
+  return 'no activity seen in the ' + fmtMin(a.watching_s) + ' this server has watched it (' + limit + ')';
+}
+function machineIdleTitle(j) {
+  const a = j.activity;
+  return 'Inactive: no CPU or disk activity for ' + fmtMin(a.quiet_s) + ' (limit ' + fmtMin(a.limit_s) + ')' +
+    (a.last != null ? '; last activity ' + localHM(a.last) + ', ' + activityWhat(a.what) : '; none seen since this server began watching it');
+}
+function machineTicketsText(j) {
+  return (j.tickets || []).length ? j.tickets.join(', ') : (j.no_ticket || 'no ticket: this server does not say');
+}
+// the tickets as direct links to their Dev Tracker entries (its own #entry=bug/ID or #entry=todo/ID), into NODE; an id
+// the Dev Tracker does not hold is named as such; no ticket = why, in plain words
+function appendTickets(node, j) {
+  const kinds = j.ticket_kinds || {};
+  (j.tickets || []).forEach((t, i) => {
+    if (i) node.append(el('span', '', ', '));
+    const kind = kinds[t];
+    if (kind === 'bug' || kind === 'todo') {
+      const a = el('a', '', t);
+      a.href = 'tracker.html#entry=' + kind + '/' + encodeURIComponent(t);
+      a.target = '_blank'; a.rel = 'noopener'; a.title = 'Open ' + t + ' in the Dev Tracker';
+      a.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); };      // the link, not the row's toggle
+      node.append(a);
+    } else node.append(el('span', '', t + ' (not in the Dev Tracker)'));
+  });
+  if (!(j.tickets || []).length) node.append(el('span', 'mwnot', j.no_ticket || 'no ticket: this server does not say'));
+  return node;
+}
+function machineRowLine(j) {
+  const line = appendTickets(el('div', 'mwhat' + (j.what ? '' : ' none')), j);
+  line.append(el('span', '', ' · '), el('span', j.what ? '' : 'mwnone', j.what || 'no description'));
+  return line;
+}
+function machineStartedAt(j) {
+  const epoch = Number.isFinite(j.started_epoch) ? j.started_epoch : null;
+  const at = j.started || (epoch != null ? fullStamp(new Date(epoch * 1000).toISOString()) : null);
+  return at ? at + ' (from ' + (MACHINE_STARTED_FROM[j.started_from] || 'not said') + ')' : 'not known';
+}
+const machineElapsed = j => Number.isFinite(j.started_epoch) ? fmtS(Date.now() / 1000 - j.started_epoch) : 'not known';
+function machineStartedBy(j) {
+  if (j.started_by) return j.started_by;
+  return 'not recorded at its start' + (j.started_from === 'container' && Number.isFinite(j.started_epoch) ?
+    '; the container was created ' + fullStamp(new Date(j.started_epoch * 1000).toISOString()) : '');
+}
+function machineGateText(g) {
+  return 'gate ' + g.number + ', its ' + g.part + ' part' + (g.commit ? ', commit ' + g.commit : '') +
+    (g.branch ? ' of branch ' + g.branch : '') + (g.worktree ? ' (worktree ' + g.worktree + ')' : '') +
+    (g.claimed ? ', claimed ' + g.claimed : '') + (g.dirty ? ', ' + g.dirty + ' uncommitted files' : '') +
+    (g.commit || g.claimed ? '' : ' (its records are not read here)');
+}
+function machineWhatRows(j, io) {
+  const rows = [], row = (key, value, cls) => {
+    const r = el('div', 'mwrow'), v = typeof value === 'string' ? el('span', 'mwv' + (cls ? ' ' + cls : ''), value) : value;
+    if (typeof value !== 'string') v.className = 'mwv' + (cls ? ' ' + cls : '');
+    r.append(el('span', 'mwk', key), v);
+    rows.push(r);
+    return r;
+  };
+  if (j.what) row('what it is', j.what, 'mwtext'); else row('what it is', 'no description', 'mwtext mwnone');
+  row('tickets', appendTickets(el('span'), j));
+  row('started at', machineStartedAt(j));
+  row('elapsed', machineElapsed(j), 'mwelapsed');
+  row('started by', machineStartedBy(j));
+  if (io) row('activity', activityText(j.activity, io.every) + (j.activity ? ' · ' + activityDetail(j.activity) : ''), machineIdle(j) ? 'red' : '');
+  else row('activity', 'not read (the server reads it with --machine-io)');
+  if (j.branch || j.base) row('branch', (j.branch || 'not known') + (j.base ? ' from base ' + j.base.slice(0, 9) : ''));
+  if (j.gate) row('gate', machineGateText(j.gate));
+  row('image', j.image || 'not known');
+  const who = [['job', j.job], ['purpose', j.purpose], ['service', j.service]].filter(p => p[1]).map(p => p[0] + ' ' + p[1]);
+  row('job', who.length ? who.join(' · ') : 'not known');
+  if (j.brief) row('brief', j.brief);
+  row('described from', !('source' in j) ? 'This server does not describe its jobs.' :
+    MACHINE_WHAT_FROM[j.source] ? MACHINE_WHAT_FROM[j.source] :
+    'nothing: no job record, label, services entry or known name says what it does');
+  return rows;
+}
+function renderMachineWhat() {
+  const box = $('machinewhat'), m = S.machineNow;
+  const j = S.machinePick && m && m.ok ? m.jobs.find(x => x.name === S.machinePick) : null;
+  if (!j) { box.hidden = true; box.replaceChildren(); return null; }
+  box.hidden = false;
+  box.className = machineIdle(j) ? 'idle' : '';
+  box.replaceChildren(...machineWhatRows(j, m.io ? {every: m.io_every} : null));
+  return j;
+}
+// the elapsed time ticks every second while the facts are open (the rest follows the machine view's own refresh)
+function tickMachineWhat() {
+  const m = S.machineNow, j = S.machinePick && m && m.ok ? m.jobs.find(x => x.name === S.machinePick) : null;
+  const box = $('machinewhat');
+  if (!j || box.hidden) return;
+  for (const r of box.children) for (const v of r.children) if (/\bmwelapsed\b/.test(v.className)) v.textContent = machineElapsed(j);
+}
+if (typeof setInterval === 'function') setInterval(tickMachineWhat, 1000);
 // One container's own live view (TOOLKIT-DISK-IO-MONITOR-76): a job without a build profile (a kit check, a gate, a
 // test session) is a run of its own here, with the same strips as the stage timeline from the server's readings of it
 // (/monitor/machine/NAME.json: [epoch, cores, memory bytes, disk read, disk write, file read, file write] per reading).
 async function pickMachineJob(name) {
   S.machinePick = S.machinePick === name ? null : name;
+  if (S.machineNow) renderMachine(S.machineNow); else renderMachineWhat();     // the row's mark and its description box
   if (!S.machinePick) { S.machineHist = null; $('machinechart').textContent = ''; return; }
   await refreshMachineJob();
 }
 async function refreshMachineJob() {
   if (!S.machinePick) return;
+  // the strips need the server's readings (--machine-io); without them the description box stands alone
+  if (S.machineNow && !S.machineNow.io) { S.machineHist = null; $('machinechart').textContent = ''; return; }
   try { renderMachineJob(await get('/monitor/machine/' + encodeURIComponent(S.machinePick) + '.json')); } catch (e) { /* the next poll tries again */ }
 }
 function renderMachineJob(h) {

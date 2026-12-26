@@ -1,0 +1,278 @@
+#% macro 1
+#% what: The main quest's opening again from its stop at Pelagiad: from the named save road_pelagiad, the road's legs 6 to 9 walked to Caius Cosades in Balmora, the package handed over, the orders taken
+#% title: Pelagiad to Caius Cosades
+#% feature: quest-main
+#% register: none
+#% todo: WALK-WEDGED-BALMORA-CAIUS-77, DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file road_pelagiad from quests/main/opening_seyda_to_caius
+#% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local -139.2 232.1 242.6 global -4652.8 -52319.5 970.3 ref 363568 object active_sign_balmora_02
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4720 -52144 889
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5136 -51088 1119
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -5520 -48048 419
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -5648 -45488 323
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -6576 -41520 375
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -6576 -37424 434
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5904 -35280 694
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5840 -34000 518
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5776 -33904 495
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5648 -33488 536
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5616 -33328 571
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5296 -32592 666
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5360 -29840 1695
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5296 -28464 2042
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5488 -28208 1892
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5552 -28144 1841
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5552 -27632 1555
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5648 -27632 1481
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5872 -27376 1268
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5904 -27344 1239
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5904 -26768 876
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5968 -26768 831
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5968 -26672 765
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6000 -26672 742
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6000 -26608 698
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6064 -26608 653
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6064 -26512 589
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6320 -26256 389
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6320 -26000 362
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6256 -25936 367
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -6000 -25936 422
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5968 -25968 441
+#% place: map vf0939 exterior base cell "-1,-4" region "Ascadian Isles Region" local -431.7 649.9 159.2 global -5822.9 -26072.5 636.7 ref 341563 object active_sign_balmora_02
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5712 -25936 534
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4048 -23760 723
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4048 -23664 721
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4112 -23312 732
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4304 -23120 785
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -5104 -21488 1102
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -5808 -20688 1208
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -6512 -19920 1042
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7216 -19120 756
+#% place: map vf0940 exterior base cell "-1,-3" region "West Gash Region" local -760.5 376.8 242.9 global -7137.9 -18972.9 971.7 ref 363253 object active_sign_balmora_01
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7312 -19024 744
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -8368 -19344 656
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -9648 -19312 688
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10256 -18992 639
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10320 -18928 623
+#% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2571.3 -1635.2 210.9 global -10194.8 -18828.8 843.7 ref 323901 object active_sign_balmora_01
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10352 -18864 620
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -12176 -18864 414
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -13904 -18960 306
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -14416 -18800 379
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -14501 -19209 344
+#% place: exterior base cell "-3,-3" region "West Gash Region" global -19058 -19759 298
+#% place: exterior base cell "-3,-3" region "West Gash Region" global -22746 -17304 428
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -20295 -14061 156
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -19514 -12964 285
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -16336 -12989 229
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15253 -12653 565
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 1; item bk_a1_1_caiuspackage = 0; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% saves: road_moonmoth, caius_orders
+#% end
+# WALK-WEDGED-BALMORA-CAIUS-77 (since v0.0.77): rung 1 of the main quest (quests/main/opening_seyda_to_caius) played
+# again from its stop at the Balmora signpost north-west of Pelagiad (map vf0930, Exterior, cell -1,-7, Ascadian Isles
+# Region, reference 363568, global -4653 -52320 970), where the rung kept the named save road_pelagiad over its load
+# after the road's legs 1 to 5. A run of the rung that failed further on is played again from here, never from Seyda
+# Neen. Its start sets what the rung set before the stop (the handlers, the events, the automatic healing) and reads
+# the stop's map, vf0930, where the save holds the player; from the reads after the load on, its lines are the rung's
+# own from that stop on, word for word: tools/main_chain.py refuses any other (the rung's resumes in
+# tests/macros/main-chain.json), so a change of the road is made in the rung and copied here.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+echo ladder start: from the named save road_pelagiad at the Balmora signpost north-west of Pelagiad, the road's legs 1 to 5 walked, the package and the orders carried
+dbg events on journal quest topic item faction death box dialogue attack
+dbg autoheal 50 any
+assert map vf0930
+waitfor loaded timeout 300
+assert screen game
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+assert health > 0
+echo ladder road: leg 6 of 9, the Balmora signpost south of Fort Moonmoth, reference 341563, cell -1,-4
+call quests/main/seg_road_point -4720 -52144 889
+call quests/main/seg_road_point -5136 -51088 1119
+call quests/main/seg_road_point -5520 -48048 419
+call quests/main/seg_road_point -5648 -45488 323
+call quests/main/seg_road_point -6576 -41520 375
+call quests/main/seg_road_point -6576 -37424 434
+call quests/main/seg_road_point -5904 -35280 694
+call quests/main/seg_road_point -5840 -34000 518
+call quests/main/seg_road_point -5776 -33904 495
+call quests/main/seg_road_point -5648 -33488 536
+call quests/main/seg_road_point -5616 -33328 571
+call quests/main/seg_road_point -5296 -32592 666
+call quests/main/seg_road_point -5360 -29840 1695
+call quests/main/seg_road_point -5296 -28464 2042
+call quests/main/seg_road_point -5488 -28208 1892
+call quests/main/seg_road_point -5552 -28144 1841
+call quests/main/seg_road_point -5552 -27632 1555
+call quests/main/seg_road_point -5648 -27632 1481
+call quests/main/seg_road_point -5872 -27376 1268
+call quests/main/seg_road_point -5904 -27344 1239
+call quests/main/seg_road_point -5904 -26768 876
+call quests/main/seg_road_point -5968 -26768 831
+call quests/main/seg_road_point -5968 -26672 765
+call quests/main/seg_road_point -6000 -26672 742
+call quests/main/seg_road_point -6000 -26608 698
+call quests/main/seg_road_point -6064 -26608 653
+call quests/main/seg_road_point -6064 -26512 589
+call quests/main/seg_road_point -6320 -26256 389
+call quests/main/seg_road_point -6320 -26000 362
+call quests/main/seg_road_point -6256 -25936 367
+call quests/main/seg_road_point -6000 -25936 422
+call quests/main/seg_road_point -5968 -25968 441
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 341563 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder road: leg 7 of 9, the Balmora signpost of Fort Moonmoth, reference 363253, cell -1,-3
+call quests/main/seg_road_point -5712 -25936 534
+call quests/main/seg_road_point -4048 -23760 723
+call quests/main/seg_road_point -4048 -23664 721
+call quests/main/seg_road_point -4112 -23312 732
+call quests/main/seg_road_point -4304 -23120 785
+call quests/main/seg_road_point -5104 -21488 1102
+call quests/main/seg_road_point -5808 -20688 1208
+call quests/main/seg_road_point -6512 -19920 1042
+call quests/main/seg_road_point -7216 -19120 756
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363253 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+# WALK-WEDGED-BALMORA-CAIUS-77: the road's second stop, at the Balmora signpost of Fort Moonmoth (map vf0940, Exterior,
+# cell -1,-3, West Gash Region, reference 363253, global -7138 -18973 972), kept over the named save road_moonmoth and
+# its load; played again from here by quests/main/from_road_moonmoth_to_caius, the same way as the first stop
+call mechanics/saves/console_named_save road_moonmoth
+waitfor loaded timeout 300
+assert screen game
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+assert health > 0
+echo ladder road: leg 8 of 9, the Balmora signpost east of Balmora, reference 323901, cell -2,-3
+call quests/main/seg_road_point -7312 -19024 744
+call quests/main/seg_road_point -8368 -19344 656
+call quests/main/seg_road_point -9648 -19312 688
+call quests/main/seg_road_point -10256 -18992 639
+call quests/main/seg_road_point -10320 -18928 623
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 323901 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder road: leg 9 of 9, the door of the house of Caius Cosades, reference 32637, cell -2,-2
+# WALK-WEDGED-BALMORA-CAIUS-77 (since v0.0.77): leg 9 walks the waypoint file balmora_east_to_caius
+# (tests/macros/waypoints, by quests/main/seg_waypoint: every point in turn, a point not reached walked again from
+# there, a fight first, never skipped or teleported). Its first four points are the road points the leg had; then it
+# keeps to Balmora's streets: round the south of the town, over the Odai on the bridge south of it, in by the west
+# gate, along the canal, over the Odai again on the Hlaalu bridges, up the stairs to the upper town and the double
+# steps to the landing before Caius Cosades' door, where its FIND leaves the player facing the door, still on
+# Balmora's map (read after the walk); the door is used below. Up to v0.0.76 the leg's fifth point went up the
+# hillside above the town (global -15920 -17296 1129, 750 units above the road) and down beside a house; on v0.0.76
+# the walk was held there between a house wall and the hillside (map balmora, Exterior, cell -2,-2, local 1071 -989
+# 139, global -16193 -16244 558, facing E 105, tilt 0: one point expanded, none stood on) and the run ended blocked
+# (the run's tries row of quests/main/opening_seyda_to_caius).
+call quests/main/seg_waypoint balmora_east_to_caius
+assert map balmora
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's done line alone: a use whose
+# watch ended before the door's load started (one long frame) said nothing happened while the door took the
+# player through, and the next try used the door from the other side. A second of the game's time and the load
+# are awaited inside each try.
+until map bmcaius tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 32637 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map bmcaius timeout 300
+# SAVE-LOAD-EQUIVALENCE-REGRESSION-76: the save and load equivalence point "caius" (tests/macros/README.md, "Save and
+# load equivalence"): the arrival in Caius Cosades' house through its door, before his dialogue sets the quest's
+# stages, takes the package, gives the gold and joins the player to the Blades; in a run of the library one echo line
+call mechanics/saves/equiv_point caius
+echo ladder report: Caius Cosades in his house, the package handed over and the Blades joined
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+# the road's end alive; this step also keeps the executor's part of 64 steps from ending between the first choice:1
+# below and its wait (tools/macro_library.py part_start_line_waits; the road points of leg 2 moved the cut there)
+assert health > 0
+dbg interact ref 67647 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:report_to_caius_cosades
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor item bk_a1_1_caiuspackage = 0 timeout 10
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_1_FindSpymaster = 14 timeout 10
+echo ladder orders: the first orders, 200 gold and a cover identity
+dbg autodialogue guided topic:orders
+# one wait here, on the outcome: the executor's part of 64 steps ends at it, and a line wait that opened the next part
+# would see no line printed in this one (tools/macro_library.py part_start_line_waits)
+waitfor line "Autodialogue: done: OK" timeout 120
+waitfor journal A1_1_FindSpymaster = 18 timeout 10
+waitfor item gold_001 >= 287 timeout 10
+echo ladder hasphat: the orders to see Hasphat Antabolis at the Fighters Guild
+# one wait after each line here, on the outcome: since v0.0.77 (the road's stair points into Balmora gave
+# way to one point below them, 24 steps fewer) the executor's part of 64 steps ends in this talk, in the
+# save and load form of the run between the choice and its wait (tools/macro_library.py part_start_line_waits)
+dbg autodialogue guided topic:orders
+waitfor line "Autodialogue: done: OK" timeout 120
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done: OK" timeout 120
+waitfor journal A1_2_AntabolisInformant = 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done: OK" timeout 120
+waitfor screen game timeout 30
+call mechanics/saves/equiv_final caius
+echo ladder kept: the quest's state over a quicksave and its load
+# WALK-WEDGED-BALMORA-CAIUS-77: the named save caius_orders too, since the run writes named saves on the road and its
+# saves row names each file it writes (tools/macro_library.py); the entries that start from the waypoint save
+# caius_orders load the quicksave below, as before
+call mechanics/saves/console_named_save caius_orders
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 1
+assert item bk_a1_1_caiuspackage = 0
+assert item gold_001 >= 287
+waitfor alive "caius cosades" timeout 30
+assert health > 0
+echo ladder end: the package delivered and the first orders received
+dbg autoheal off
+dbg events off

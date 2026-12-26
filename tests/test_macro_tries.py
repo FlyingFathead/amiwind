@@ -679,8 +679,10 @@ class RealLedgerTests(unittest.TestCase):
         for d in ('row', 'failure', 'step', 'listed', 'journal', 'happening'):
             # a row's optional fields: happened, which the tries written before it do not have
             # (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74; the tool writes it on every try), and took, the run's seconds,
-            # written only when every session's report says them (PROOF-LEVELS-AUTO-TRIES-75; tests/test_macro_batch.py)
-            optional = {'happened', 'took'} if d == 'row' else set()
+            # written only when every session's report says them (PROOF-LEVELS-AUTO-TRIES-75; tests/test_macro_batch.py),
+            # and waypoints, the waypoint files a run walked, written only when it walked one (DBG-READMAP-ROUTE-77;
+            # tests/test_waypoint.py)
+            optional = {'happened', 'took', 'waypoints'} if d == 'row' else set()
             self.assertEqual(sorted(schema['$defs'][d]['required']),
                              sorted(set(schema['$defs'][d]['properties']) - optional), d)
 

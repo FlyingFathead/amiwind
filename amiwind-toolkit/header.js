@@ -38,6 +38,11 @@
       ['Pick a cell on the World tab, then open Local.', 'Show in 3D opens the CHIM frame that holds the cell (or its map) in the 3D Inspector, or says why there is nothing to open.'], 'AMIWIND_TOOLKIT.md'],
     inspector: ['3D Map Inspector (Polycount inspector)', 'A compiled map, a CHIM world or a CHIM room in 3D, with its faces, drawing and collision figures.',
       ['Open BSP / CHIM / JSON, or pick a map, or name a room (?room=NAME) on a served build.', 'Fly or orbit the camera; the heat switch colours by faces or collision.', 'Copy JSON exports the view; its "program.version" is the AmiWind version.'], 'POLYCOUNT_INSPECTOR.md'],
+    map: ['Map', 'The game\'s own map, made from your game files: Vvardenfell and Solstheim as a terrain map you can zoom into down to a road\'s edge, with the coordinates the debug HUD shows, and paths drawn, saved and checked on it.',
+      ['Drag to move, the wheel or + and - to zoom; the readout under the Layers box gives X (east), Y (north) and Z (the height) as the debug HUD shows them, the cell and its region.',
+       'The Layers box switches each layer on or off: place names (on), the cell grid, placed objects, trees and plants, height colours, slope and contours, the bug register\'s places (off).',
+       'Draw: a click adds a point, a drag draws a line, dragging a point moves it, a click on a line inserts one, Delete or a right click removes it. Follow ground (on) fills in each point\'s height; under water it is the water\'s (a swim point).',
+       'Save as .awpoint keeps every change as a new file in the Map\'s local folder, named from its title or its two ends and listed in its index.txt (dbg goto waypoint NAME); Commit path leaves it for finishing; Validate and Plan ask the route check of a build\'s world.'], 'TOOLKIT_MAP.md'],
     monitor: ['Build Monitor', 'A build as it runs: stages, cores in use, logs and recent results, read only.',
       ['Pick a run to follow its stages and logs.', 'The machine view lists the jobs using the cores.'], 'AMIWIND_TOOLKIT.md'],
     meshes: ['Mesh Compare', 'Two exports of the same mesh side by side (original and converted).',
@@ -73,14 +78,14 @@
        'Click a column heading to sort by it; click it again for the other direction.',
        'The eye button (What to show) chooses the columns and their order, the sort and the filters. Your choice is kept in this browser; Reset to default goes back.',
        'Each bug\'s id opens its report page. The page reads the register again when it changes.'], 'DEV_TRACKER.md']};
-  const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
+  const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Map': 'map', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
     'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live',
     'Playtest': 'playtest', 'Dev Tracker': 'tracker'};
   // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,
   // so every page reaches every other page and the main page (index.html; a page that is a tab of it opens there by its #name).
   // tests/test_toolkit_gallery.py checks that each page here exists and mounts this header, and that index.html has a button for each.
   const PAGES = [['Main page', 'index.html', null], ['Game', 'game.html', 'game'], ['World', 'index.html#world', 'world'], ['Local', 'index.html#local', 'local'],
-    ['3D Inspector', 'map-inspector.html', 'inspector'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
+    ['3D Inspector', 'map-inspector.html', 'inspector'], ['Map', 'map.html', 'map'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
     ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Faces', 'faces.html', 'faces'],
     ['Live Feed', 'live.html', 'live'], ['Playtest', 'playtest.html', 'playtest'], ['Dev Tracker', 'tracker.html', 'tracker']];
   // In a narrow window (NARROW) the list folds behind a three-line menu button that opens it as a column; the main page's

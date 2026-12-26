@@ -432,6 +432,7 @@ class RefusalTests(unittest.TestCase):
                       ['dbg god on', 'dbg god off', 'dbg aw hors'], ['dbg aw hors', 'dbg god']):
             self.assertEqual(ml.god_reset_problems('x', lines), [], lines)
         for lines in (['dbg godmode on', 'dbg aw nerevarine'], ['tgm', 'aw_debug_hors'],
+                      ['dbg god on', 'dbg newgame skipintro'], ['dbg god on', 'dbg completegamerestart'],
                       ['dbg god on', 'dbg aw hors', 'dbg god on', 'dbg aw hors 0']):
             self.assertTrue(ml.god_reset_problems('x', lines), lines)
 
@@ -449,6 +450,8 @@ class RefusalTests(unittest.TestCase):
                                                                       'aw_quicksave']).check(), [])
         for lines in (['dbg aw nerevarine', 'aw_quicksave'], ['aw_quickload p0000abcd 0', 'aw_quicksave'],
                       ['aw_new_game', 'key Escape', 'aw_quicksave'],
+                      # DBG-NEWGAME-MAINMENU-ALIASES-77: dbg newgame is dbg completegamerestart
+                      ['dbg completegamerestart skipintro', 'aw_quicksave'], ['dbg newgame', 'aw_quicksave'],
                       ['aw_debug_hors', 'aw_quicksave'], ['dbg god on', 'echo no save here']):
             self.assertEqual(ml.quicksave_character_problems('x', lines, {'kind': 'map', 'map': 'seyda'}), [], lines)
         for start in ({'kind': 'save', 'save': 'w', 'from': 'e'}, {'kind': 'title'}, {'kind': 'in-play'}, None):
@@ -512,7 +515,7 @@ class RefusalTests(unittest.TestCase):
         other = ['until line "x" tries 2'] + bare + ['end']
         self.assertEqual(len(ml.done_line_leg_problems('x', other)), 1)
         # the library's own opening segments end each door leg by its scene
-        for name in ('seg_restart_ship', 'seg_restart_pier', 'seg_restart_release'):
+        for name in ('seg_ship_hatch', 'seg_restart_pier', 'seg_restart_release'):
             text = (ROOT / 'tests/macros/quests/main' / (name + '.awdbg')).read_text(encoding='utf-8').split('\n')
             self.assertEqual(ml.done_line_leg_problems(name, text), [], name)
             self.assertIn('until map ', '\n'.join(text), name)
@@ -1031,8 +1034,10 @@ class RecordedMacroTests(unittest.TestCase):
     def test_a_recording_ships_as_source_text(self):
         import release
         self.assertEqual(ml.RECORDING_MAX, release.text_limit('tests/macros/routes/x.awr'))
-        self.assertEqual(set(release.MACRO_LIBRARY_SUFFIXES), set(ml.SUFFIXES) | {ml.RECORDING})
+        # and the route presets beside the library (tests/macros/waypoints, DBG-READMAP-ROUTE-77)
+        self.assertEqual(set(release.MACRO_LIBRARY_SUFFIXES), set(ml.SUFFIXES) | {ml.RECORDING, ml.WAYPOINT_EXT})
         self.assertIn('tests/macros/mechanics/tooling/recorded_sample.awr', release.allowed_files(ROOT))
+        self.assertIn('tests/macros/waypoints/seyda_neen_to_pelagiad.awpoint', release.allowed_files(ROOT))
 
 
 class StepRuleTests(unittest.TestCase):

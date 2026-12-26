@@ -142,9 +142,20 @@ OWN_ROUTES |= {('aw_winkeys', 'inventory use'), ('aw_winkeys', 'inventory equip'
 # the repair word (REPAIR-ALL-WORD-75): aw_winkeys repair, every damaged piece with the carried tools, a command of
 # its own
 OWN_ROUTES.add(('aw_winkeys', 'inventory repair'))
+# the menu's words (DBG-NEWGAME-MAINMENU-ALIASES-77): aw_winkeys exitmenu / pick / menurows, each a command of its own
+OWN_ROUTES |= {('aw_winkeys', 'exitmenu'), ('aw_winkeys', 'menu pick'), ('aw_winkeys', 'menurows')}
+# and the reset commands' other names: dbg completegamerestart leads dbg newgame's row, dbg restartgame leads dbg
+# backtomainmenu's and dbg mainmenu's
+OWN_ROUTES |= {('aw_complete_game_restart', 'completegamerestart'), ('aw_restart_game', 'restartgame')}
+ROUTE_ALIASES.update({('aw_complete_game_restart', 'newgame'): 'completegamerestart',
+                      ('aw_restart_game', 'backtomainmenu'): 'restartgame',
+                      ('aw_restart_game', 'mainmenu'): 'restartgame'})
 # a blocked travel's end rule (NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, v0.0.76): chim actors ambient travelend, a
 # command of its own beside the other chim words
 OWN_ROUTES.add(('chim', 'travelend'))
+# the spawn word (SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77, v0.0.77): dbg spawn places a creature or person of its own on a
+# free spot in front of the player, a command of its own beside dbg creatures, with its own help on its row
+OWN_ROUTES.add(('chim', 'spawn'))
 # the inventory command's lists, kits and grants (DBG-GIVE-SPELL-67): dbg give spell, dbg gear, dbg weapon, dbg give
 # weapons and dbg inventory grant are commands of their own (before, all five showed as aliases of dbg dbgtorch, with
 # the debug torch's help); dbg torch leads the debug torch's row, its other names beside it
@@ -213,6 +224,9 @@ def render(text, stamp=None):
            'usual. A group\'s title never ends a page.', '',
            'The original game\'s console commands (tgm, coc, SetStrength and the rest) also work, typed as in the',
            'original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).', '',
+           'Waypoint routes (`dbg goto waypoint`, `dbg goto waypoint list`, `dbg writemap`): the file format line by',
+           'line, following the ground, the route index and what a walk prints are on',
+           '[Waypoint paths](WAYPOINT_PATHS.md).', '',
            'The console stream has three levels (`dbg consolestream on|off|silent|status`, also `dbg verbose`,',
            '`dbg consoleout` and `dbg consolelog`; saved as `aw_consolestream` 2, 1 or 0; on by default; also',
            'Options > Prefs > Console stream):', '',

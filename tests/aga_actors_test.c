@@ -9,7 +9,8 @@
  *   the Python side compares two runs; save: the change list through a save's export and a load's import; home: the
  *   home map's own actors; homejoin: a new map's home cell joins its levelled points, the old map's queue dropped;
  *   samemap: the same map spawned again, by a reload and by a save's load, joins again; arrivalroom: an arrival in a
- *   town map applies its residents' moved rows and reads nothing of the map text past the worldspawn)
+ *   town map applies its residents' moved rows and reads nothing of the map text past the worldspawn; full: a full
+ *   entity table refuses an actor's spawn and the session goes on)
  * The engine pieces it stands in for: the edicts and their QuakeC fields (GetEdictFieldValue), ED_ParseEdict (the
  * "key" "value" pairs this module reads), the spawn function (PR_ExecuteProgram: precaches the model, the voice, a
  * footstep sound of the animation layout and, for models named "*_mover.mdl", a mover model by name only, as
@@ -109,7 +110,7 @@ static void event (const char *what, const char *name)
 }
 
 /* ---- edicts with their QuakeC fields */
-#define EDICTS 64
+#define EDICTS MAX_EDICTS		/* the engine's table, so a check can fill it (ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77) */
 #define FIELDS 12
 static edict_t ents[EDICTS];
 static struct {char name[24]; eval_t v[3];} fields[EDICTS][FIELDS];
@@ -2221,6 +2222,112 @@ static void hash_rows (void)
 	puts ("hash rows passed");
 }
 
+/* ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77: a full entity table refuses an actor's spawn, names it and where on the
+ * console, and the session goes on: a window cell's actor waits in the queue for a slot, a placed actor (a summon, a
+ * follower, a script's placement) comes back as none, a room's levelled creature is not spawned. A slot freed a moment
+ * ago waits its half second, as ED_Alloc's own rule. The engine before took the slot past the kept ones and, with the
+ * table full, ended the session in ED_Alloc (here: its stub's assert, so the check aborts). */
+int AW_ActorsEdictRoom (int spare);
+/* an engine tree before the rule (AMIWIND_RUNTIME_SOURCE) has none to link: this stand-in keeps the same 74, so the
+ * check runs on to its spawns there and fails on what the engine does, not on the link */
+__attribute__((weak)) int AW_ActorsEdictRoom (int spare) {return spare > 74;}
+static void filler (int i)
+{
+	memset (&ents[i], 0, sizeof(ents[i]));		/* not free, no class: some other entity of the map */
+	memset (fields[i], 0, sizeof(fields[i]));
+}
+static void fill_to (int used)
+{
+	int i;
+	for (i=2 ; i<used ; i++)
+		if (i >= sv.num_edicts || ents[i].free)
+			filler (i);
+	sv.num_edicts = used;
+}
+static int with_ref (float ref)
+{
+	int i, n = 0;
+	eval_t *v;
+	for (i=2 ; i<sv.num_edicts ; i++)
+		if (!ents[i].free && ents[i].v.classname && strcmp (pr_strings + ents[i].v.classname, "aw_levelled") &&
+			(v = GetEdictFieldValue (&ents[i], "aw_ref")) != NULL && v->_float == ref)
+			n++;
+	return n;
+}
+static void levelled_point (edict_t *e, int list, float ref)
+{
+	eval_t *v = GetEdictFieldValue (e, "aw_ref");
+	e->v.classname = NewString ("aw_levelled");
+	e->v.origin[0] = 10.0f * list;
+	e->v.origin[1] = 7.0f;
+	e->v.origin[2] = 0;
+	e->v.sounds = list;
+	v->_float = ref;
+	aw_levelled_entity (e);
+}
+static void full_table (void)
+{
+	static const float none[2] = {0, 0};
+	static const char placed[] = "{\n\"classname\" \"aw_npc\"\n\"model\" \"progs/a_placed.mdl\"\n\"origin\" \"5 6 7\"\n"
+		"\"aw_ref\" \"777\"\n\"aw_source_id\" \"placed_one\"\n}";
+	int keep, list, gave = -1, i;
+	edict_t *e;
+	for (keep=0 ; !AW_ActorsEdictRoom (keep + 1) ; keep++)
+		;
+	printf ("full keep %d of %d\n", keep, MAX_EDICTS);
+	reset_level ();
+	strcpy (sv.name, "fullmap");
+	aw_character.valid = 1;
+	aw_character.level = 30;
+	command ("clear", NULL);
+	/* a room's levelled point that gives a creature, found while the table has room (its pick is kept) */
+	for (list=0 ; list<4 && gave < 0 ; list++)
+	{
+		e = ED_Alloc ();
+		levelled_point (e, list, 950 + list);
+		ED_Free (e);
+		if (with_ref (950 + list))
+			gave = list;
+		for (i=2 ; i<sv.num_edicts ; i++)
+			ents[i].free = true;		/* the room is left */
+	}
+	assert (gave >= 0);
+	printf ("full levelled list %d gives a creature\n", gave);
+	reset_level ();
+	command ("budget", "0");
+	chim_actors_tick ();		/* the map's first tick (a new map drops the queue of the one before) */
+	/* one actor more would leave fewer than KEEP slots: refused, kept in the queue, named once */
+	fill_to (MAX_EDICTS - keep);
+	chim_actors_join (0, 0, "frame", none);
+	chim_actors_tick ();
+	chim_actors_tick ();
+	printf ("full alive %d used %d\n", actors_alive (), sv.num_edicts);
+	/* a freed slot (no half second to wait): the nearest actor takes it, the next is refused */
+	ents[10].free = true;
+	ents[10].freetime = 0;
+	chim_actors_tick ();
+	printf ("full freed alive %d used %d\n", actors_alive (), sv.num_edicts);
+	/* a slot freed 0.2 s ago waits its half second: refused until then */
+	sv.time = 10;
+	ents[11].free = true;
+	ents[11].freetime = 9.8f;
+	chim_actors_tick ();
+	printf ("full waiting alive %d\n", actors_alive ());
+	sv.time = 10.6;
+	chim_actors_tick ();
+	printf ("full waited alive %d used %d\n", actors_alive (), sv.num_edicts);
+	/* the table full to its last slot */
+	fill_to (MAX_EDICTS);
+	e = AW_ActorsSpawnVisitor (placed, sizeof(placed) - 1);
+	printf ("full placed %s used %d\n", e ? "spawned" : "refused", sv.num_edicts);
+	levelled_point (&ents[12], gave, 950 + gave);
+	printf ("full levelled %s used %d\n", with_ref (950 + gave) ? "spawned" : "refused", sv.num_edicts);
+	command ("list", NULL);
+	sv.time = 0;
+	command ("budget", "1");
+	puts ("full table passed");
+}
+
 int main (int argc, char **argv)
 {
 	static client_t client;
@@ -2297,6 +2404,8 @@ int main (int argc, char **argv)
 		load_join ((unsigned)atoi (argv[4]), argc > 6 ? (unsigned)atoi (argv[6]) : 0);
 	else if (!strcmp (argv[1], "seam"))
 		seam_case ((unsigned)atoi (argv[4]));
+	else if (!strcmp (argv[1], "full"))
+		full_table ();
 	else if (!strcmp (argv[1], "reroll"))
 	{
 		reroll_passes ((unsigned)atoi (argv[4]), "1");

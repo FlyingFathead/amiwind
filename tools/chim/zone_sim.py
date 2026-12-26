@@ -693,8 +693,15 @@ def require_zone_walk(out, sdk=None, sizes=None, report_path=None, memory=None, 
             lib = build_library(tmp)
             routes = [('%s lawnmower' % path, k, lawnmower(frame, spacing, step))
                       for k, (path, frame, chunks) in enumerate(frames)]
-            from pass_cache import PassCache
-            cache = PassCache.open('chim-zone-walk', {'unit': 'frame route'}, __file__)
+            # keyed on the code a stored route comes from, _walk_route and what it reaches (the walker), and the
+            # settings it reads (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77): this module's path keyed its import-time
+            # code only, not the route worker, and the engine files the stage flow names, which no route reads (the
+            # zone library's bytes are in each route's key)
+            from pass_cache import PassCache, environment
+            from unit_store import keyed_environment
+            settings, _ = keyed_environment(environment(__file__), ((__file__, '_walk_route'),))
+            cache = PassCache.open('chim-zone-walk', {'unit': 'frame route', 'environment': settings},
+                                   (__file__, '_walk_route'))
             from engine_limits import cvar_default
             release = cvar_default('chim/chim_world.c', 'chim_release')      # the engine's default (2 from v0.0.42-dev2)
             results = walk(lib, memory, world, blocks, routes, release=release, partial=1, jobs=jobs, cache=cache)

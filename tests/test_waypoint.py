@@ -1,0 +1,920 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Waypoint files and the trail of a run (DBG-READMAP-ROUTE-77, DBG-WRITEMAP-ROUTE-77; docs/FS-UAE-DEVELOPMENT.md
+"Waypoint files" and "The trail of a run"; tests/macros/waypoints/README.md).
+
+- The engine's reader (engine/aga/src/aw_route_rules.c, compiled natively with tests/aga_awpoint_check.c, read a line
+  at a time as dbg goto waypoint reads it) and its host twin (tools/awpoint.py) give the same answer, word for word,
+  on every file of a corpus that breaks each rule once and on every file of the library.
+- The library's files: named FROM_to_TO.awpoint (at most 30 characters), their head comments, read as the game reads them; the README's
+  index generated from them and the tries, a hand edit refused.
+- A route's status from the runs, never typed: a try that walked a file's bytes to its end marks it verified, one
+  that failed marks the point, an edited file is drawn again, and the presets lookup lists only verified routes
+  unless asked for all.
+- The trail: tools/run_trail.py reads dbg writemap's rows, and a run without them from the lines every run has.
+- The engine's half: the start line names the title, the file's bytes and FNV-1a; notes print at their points; the
+  done line and dbg goto status name the route; dbg writemap's rows, files and switches; a macro session carries the
+  waypoint files its macros name and switches the trail on around its script."""
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'engine' / 'aga' / 'src'
+sys.path.insert(0, str(ROOT / 'tools'))
+import awpoint  # noqa: E402
+import macro_library as ml  # noqa: E402
+import run_trail  # noqa: E402
+import waypoint_index as wi  # noqa: E402
+import waypoint_presets as wp  # noqa: E402
+
+UBSAN = ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
+OWN_WARNINGS = ['-Wall', '-Wextra', '-Wformat-security', '-Wno-missing-field-initializers', '-Wunused',
+                '-Wno-unused-parameter', '-Wsign-compare', '-Wshadow', '-Wmissing-prototypes', '-Werror']
+HEAD = 'AWPOINT 1\n'
+GOOD = HEAD + 'TITLE A to B using the road\n# from: A\n# to: B\n# drawn by: a test\nEXTERIOR\n1 2 3\nNOTE the first\n-4 5 -6\n'
+
+
+def code(name):
+    return (SRC / name).read_text(encoding='latin-1')
+
+
+def function(text, head):
+    at = text.index(head)
+    end = text.index('\n}\n', at)
+    return text[at:end + 2]
+
+
+# the corpus: every rule broken once, and the cases at its line
+CORPUS = {
+    'good': GOOD,
+    'no-title': HEAD + 'EXTERIOR\n1 2 3\n',
+    'crlf': (HEAD + 'EXTERIOR\n1 2 3\n').replace('\n', '\r\n'),
+    'no-last-newline': HEAD + 'EXTERIOR\n1 2 3',
+    'interior': HEAD + 'INTERIOR "Balmora, Caius Cosades\' House"\n10 -20 30\n',
+    'tabs-and-signs': HEAD + '\tEXTERIOR\n+1\t-2   +0000003\n',
+    'blank-lines': HEAD + '\n\nEXTERIOR\n\n1 2 3\n\n',
+    'title-80': HEAD + 'TITLE ' + 'x' * 80 + '\nEXTERIOR\n1 2 3\n',
+    'title-81': HEAD + 'TITLE ' + 'x' * 81 + '\nEXTERIOR\n1 2 3\n',
+    'title-second': HEAD + 'TITLE one\nTITLE two\nEXTERIOR\n1 2 3\n',
+    'title-after-point': HEAD + 'EXTERIOR\n1 2 3\nTITLE late\n',
+    'title-after-place': HEAD + 'EXTERIOR\nTITLE after the place\n1 2 3\n',
+    'title-empty': HEAD + 'TITLE\nEXTERIOR\n1 2 3\n',
+    'title-blank': HEAD + 'TITLE    \nEXTERIOR\n1 2 3\n',
+    'title-before-header': 'TITLE first\n' + HEAD + 'EXTERIOR\n1 2 3\n',
+    'titles-word': HEAD + 'TITLES many\nEXTERIOR\n1 2 3\n',
+    'title-latin1': HEAD + 'TITLE caf\xe9\nEXTERIOR\n1 2 3\n',
+    'note-120': HEAD + 'EXTERIOR\n1 2 3\nNOTE ' + 'n' * 120 + '\n',
+    'note-121': HEAD + 'EXTERIOR\n1 2 3\nNOTE ' + 'n' * 121 + '\n',
+    'note-before-point': HEAD + 'EXTERIOR\nNOTE too soon\n1 2 3\n',
+    'note-empty': HEAD + 'EXTERIOR\n1 2 3\nNOTE\n',
+    'note-four': HEAD + 'EXTERIOR\n1 2 3\nNOTE a\nNOTE b\nNOTE c\nNOTE d\n4 5 6\nNOTE e\n',
+    'note-five': HEAD + 'EXTERIOR\n1 2 3\nNOTE a\nNOTE b\nNOTE c\nNOTE d\nNOTE e\n',
+    'notes-word': HEAD + 'EXTERIOR\n1 2 3\nNOTES x\n',
+    'note-lower': HEAD + 'EXTERIOR\n1 2 3\nnote x\n',
+    'not-a-header': 'AWPOINT 2\nEXTERIOR\n1 2 3\n',
+    'empty': '',
+    'no-place': HEAD + '# nothing\n',
+    'no-point': HEAD + 'EXTERIOR\n',
+    'point-first': HEAD + '1 2 3\n',
+    'interior-unquoted': HEAD + 'INTERIOR balmora\n1 2 3\n',
+    'interior-empty': HEAD + 'INTERIOR ""\n1 2 3\n',
+    'interior-40': HEAD + 'INTERIOR "' + 'm' * 40 + '"\n1 2 3\n',
+    'interior-39': HEAD + 'INTERIOR "' + 'm' * 39 + '"\n1 2 3\n',
+    'two-numbers': HEAD + 'EXTERIOR\n1 2\n',
+    'four-numbers': HEAD + 'EXTERIOR\n1 2 3 4\n',
+    'eight-digits': HEAD + 'EXTERIOR\n12345678 2 3\n',
+    'seven-digits': HEAD + 'EXTERIOR\n-9999999 9999999 0\n',
+    'decimal': HEAD + 'EXTERIOR\n1.5 2 3\n',
+    'line-128': HEAD + 'EXTERIOR\n1 2 3\n# ' + 'c' * 126 + '\n',
+    'line-129': HEAD + 'EXTERIOR\n1 2 3\n# ' + 'c' * 127 + '\n',
+    'line-300': HEAD + 'EXTERIOR\n1 2 3\n# ' + 'c' * 298 + '\n',
+    'control': HEAD + 'EXTERIOR\n1 2 3\x07\n',
+    # FOLLOWGROUND (AWPOINT-FOLLOWGROUND-77): on, or no line (on all the same); off and the rest refused
+    'ground-on': HEAD + 'EXTERIOR\nFOLLOWGROUND on\n1 2 3\n',
+    'ground-on-after-title': HEAD + 'EXTERIOR\nTITLE t\n\tFOLLOWGROUND   on  \n1 2 3\n',
+    'ground-off': HEAD + 'EXTERIOR\nFOLLOWGROUND off\n1 2 3\n',
+    'ground-second': HEAD + 'EXTERIOR\nFOLLOWGROUND on\nFOLLOWGROUND on\n1 2 3\n',
+    'ground-after-point': HEAD + 'EXTERIOR\n1 2 3\nFOLLOWGROUND on\n',
+    'ground-before-place': HEAD + 'FOLLOWGROUND on\nEXTERIOR\n1 2 3\n',
+    'ground-true': HEAD + 'EXTERIOR\nFOLLOWGROUND true\n1 2 3\n',
+    'ground-upper': HEAD + 'EXTERIOR\nFOLLOWGROUND ON\n1 2 3\n',
+    'ground-empty': HEAD + 'EXTERIOR\nFOLLOWGROUND\n1 2 3\n',
+    'ground-word': HEAD + 'EXTERIOR\nFOLLOWGROUNDS on\n1 2 3\n',
+    # FIND, after the last point (DBG-READMAP-ROUTE-77)
+    'find-npc-quoted': HEAD + 'EXTERIOR\n1 2 3\nFIND npc "caius cosades"\n# the end\n',
+    'find-npc-id': HEAD + 'EXTERIOR\n1 2 3\nNOTE at the door\nFIND npc fargoth\n',
+    'find-door-ref': HEAD + 'EXTERIOR\n1 2 3\nFIND door ref 32637\n',
+    'find-door-id': HEAD + 'EXTERIOR\n1 2 3\nFIND\tdoor\tex_common_door_01\n',
+    'find-ref-max': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ref 4294967295\n',
+    'find-ref-over': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ref 4294967296\n',
+    'find-ref-11': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ref 00000000001\n',
+    'find-ref-zero': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ref 0\n',
+    'find-ref-word': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ref x\n',
+    'find-ref-empty': HEAD + 'EXTERIOR\n1 2 3\nFIND door ref\n',
+    'find-id-63': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ' + 'i' * 63 + '\n',
+    'find-id-64': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ' + 'i' * 64 + '\n',
+    'find-quoted-64': HEAD + 'EXTERIOR\n1 2 3\nFIND npc "' + 'i' * 64 + '"\n',
+    'find-two-words': HEAD + 'EXTERIOR\n1 2 3\nFIND npc caius cosades\n',
+    'find-quote-open': HEAD + 'EXTERIOR\n1 2 3\nFIND npc "caius\n',
+    'find-quote-after': HEAD + 'EXTERIOR\n1 2 3\nFIND npc "caius" x\n',
+    'find-quote-empty': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ""\n',
+    'find-quote-inside': HEAD + 'EXTERIOR\n1 2 3\nFIND npc ca"ius\n',
+    'find-kind': HEAD + 'EXTERIOR\n1 2 3\nFIND chest x\n',
+    'find-kind-upper': HEAD + 'EXTERIOR\n1 2 3\nFIND NPC x\n',
+    'find-no-target': HEAD + 'EXTERIOR\n1 2 3\nFIND npc\n',
+    'find-empty': HEAD + 'EXTERIOR\n1 2 3\nFIND\n',
+    'find-before-point': HEAD + 'EXTERIOR\nFIND npc x\n1 2 3\n',
+    'find-second': HEAD + 'EXTERIOR\n1 2 3\nFIND npc x\nFIND npc y\n',
+    'find-then-point': HEAD + 'EXTERIOR\n1 2 3\nFIND npc x\n4 5 6\n',
+    'find-then-note': HEAD + 'EXTERIOR\n1 2 3\nFIND npc x\nNOTE late\n',
+    'find-then-ground': HEAD + 'EXTERIOR\n1 2 3\nFIND npc x\nFOLLOWGROUND on\n',
+    'find-latin1': HEAD + 'EXTERIOR\n1 2 3\nFIND npc caf\xe9\n',
+    # comments: a # line anywhere after the schema line, kept nowhere (a note a reader of the file sees; the route
+    # recorder and the map page may write them beside the point they describe)
+    'comments-everywhere': HEAD + '# before the title\nTITLE t\n  # before the place\nEXTERIOR\n# before the switch\n'
+                                  'FOLLOWGROUND on\n# door to Balmora, Caius\'s street\n1 2 3\n# after the point\n'
+                                  'NOTE n\n\t# after the note\n4 5 6\n# before the FIND\nFIND npc x\n# after the FIND\n',
+    'comment-before-header': '# first\n' + HEAD + 'EXTERIOR\n1 2 3\n',
+    'comment-words-inside': HEAD + 'EXTERIOR\n#1 2 3 ### "x" FIND npc y NOTE z TITLE w\n1 2 3\n',
+    'comment-latin1': HEAD + 'EXTERIOR\n# caf\xe9 \xbb by the bridge\n1 2 3\n',
+    'comment-only-hash': HEAD + 'EXTERIOR\n#\n1 2 3\n#',
+}
+
+
+class Twins(unittest.TestCase):
+    """The engine's reader and tools/awpoint.py: the same answer on the same bytes."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='awpoint-'))
+        cls.exe = cls.tmp / 'check'
+        cmd = ['cc', '-std=gnu89', '-O1', *UBSAN, *OWN_WARNINGS, '-I' + str(SRC), str(ROOT / 'tests' / 'aga_awpoint_check.c'),
+               str(SRC / 'aw_route_rules.c'), '-lm', '-o', str(cls.exe)]
+        cls.built = subprocess.run(cmd, capture_output=True, text=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, True)
+
+    def engine(self, paths):
+        self.assertEqual(self.built.returncode, 0, self.built.stdout + self.built.stderr)
+        ran = subprocess.run([str(self.exe)] + [str(p) for p in paths], capture_output=True, text=True, timeout=120)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+        return dict(line.split(': ', 1) for line in ran.stdout.splitlines())
+
+    @staticmethod
+    def host(path):
+        raw = Path(path).read_bytes()
+        try:
+            w = awpoint.read(raw)
+        except awpoint.AwpointError as err:
+            return 'REFUSED %s' % err
+        return 'OK points %d notes %d interior %d map "%s" title "%s" ground %d find "%s" bytes %d fnv1a %08x' % (
+            len(w.points), sum(len(v) for v in w.notes.values()), int(w.interior), w.map, w.title, w.ground,
+            w.find_words(), len(raw), awpoint.fnv1a(raw))
+
+    def test_the_corpus_reads_the_same(self):
+        paths = []
+        for name, text in CORPUS.items():
+            p = self.tmp / (name + '.awpoint')
+            p.write_bytes(text.encode('latin-1'))
+            paths.append(p)
+        got = self.engine(paths)
+        for p in paths:
+            self.assertEqual(got[str(p)], self.host(p), p.name)
+        # and the answers themselves, the limits at their line
+        want = {'good': 'OK points 2 notes 1', 'no-title': 'OK points 1 notes 0', 'crlf': 'OK points 1',
+                'no-last-newline': 'OK points 1', 'interior': 'OK points 1 notes 0 interior 1',
+                'title-80': 'OK', 'title-81': 'REFUSED line 2: a TITLE longer than 80 characters',
+                'title-second': 'REFUSED line 3: a second TITLE', 'title-after-point': 'REFUSED line 4: a TITLE after',
+                'title-after-place': 'OK', 'title-empty': 'REFUSED line 2: a TITLE without its text',
+                'title-blank': 'REFUSED line 2: a TITLE without its text',
+                'title-before-header': 'REFUSED line 1: not a waypoint file',
+                'titles-word': 'REFUSED line 2: the place first', 'title-latin1': 'REFUSED line 2: a TITLE of printable',
+                'note-120': 'OK points 1 notes 1', 'note-121': 'REFUSED line 4: a NOTE longer than 120 characters',
+                'note-before-point': 'REFUSED line 3: a NOTE before the first point',
+                'note-empty': 'REFUSED line 4: a NOTE without its text', 'note-four': 'OK points 2 notes 5',
+                'note-five': 'REFUSED line 8: more than 4 NOTE lines', 'notes-word': 'REFUSED line 4: a point is X Y Z',
+                'note-lower': 'REFUSED line 4: a point is X Y Z', 'empty': 'REFUSED empty',
+                'no-place': 'REFUSED no place line', 'no-point': 'REFUSED no point',
+                'point-first': 'REFUSED line 2: the place first', 'interior-40': 'REFUSED line 2: INTERIOR',
+                'interior-39': 'OK', 'interior-empty': 'REFUSED line 2: INTERIOR', 'two-numbers': 'REFUSED line 3',
+                'four-numbers': 'REFUSED line 3', 'eight-digits': 'REFUSED line 3', 'seven-digits': 'OK',
+                'decimal': 'REFUSED line 3', 'line-128': 'OK', 'line-129': 'REFUSED line 4: longer than a waypoint',
+                'line-300': 'REFUSED line 4: longer than a waypoint', 'control': 'REFUSED line 3: a control character',
+                'not-a-header': 'REFUSED line 1: not a waypoint file', 'tabs-and-signs': 'OK points 1',
+                'blank-lines': 'OK points 1', 'interior-unquoted': 'REFUSED line 2: the place first',
+                'ground-on': 'OK points 1 notes 0 interior 0 map "" title "" ground 3 find ""',
+                'ground-on-after-title': 'OK points 1 notes 0 interior 0 map "" title "t" ground 4 find ""',
+                'ground-off': 'REFUSED line 3: FOLLOWGROUND off: not yet: fly legs come later',
+                'ground-second': 'REFUSED line 4: a second FOLLOWGROUND',
+                'ground-after-point': 'REFUSED line 4: a FOLLOWGROUND after a point',
+                'ground-before-place': 'REFUSED line 2: the place first',
+                'ground-true': 'REFUSED line 3: FOLLOWGROUND on: the one value it takes',
+                'ground-upper': 'REFUSED line 3: FOLLOWGROUND on: the one value it takes',
+                'ground-empty': 'REFUSED line 3: FOLLOWGROUND on: the one value it takes',
+                'ground-word': 'REFUSED line 3: a point is X Y Z',
+                'find-npc-quoted': 'OK points 1 notes 0 interior 0 map "" title "" ground 0 find "npc caius cosades"',
+                'find-npc-id': 'OK points 1 notes 1 interior 0 map "" title "" ground 0 find "npc fargoth"',
+                'find-door-ref': 'OK points 1 notes 0 interior 0 map "" title "" ground 0 find "door ref 32637"',
+                'find-door-id': 'OK points 1 notes 0 interior 0 map "" title "" ground 0 find "door ex_common_door_01"',
+                'find-ref-max': 'OK points 1 notes 0 interior 0 map "" title "" ground 0 find "npc ref 4294967295"',
+                'find-ref-over': 'REFUSED line 4: FIND npc ref N, a reference of 1 to 10 digits, above 0',
+                'find-ref-11': 'REFUSED line 4: FIND npc ref N', 'find-ref-zero': 'REFUSED line 4: FIND npc ref N',
+                'find-ref-word': 'REFUSED line 4: FIND npc ref N', 'find-ref-empty': 'REFUSED line 4: FIND door ref N',
+                'find-id-63': 'OK points 1', 'find-id-64': 'REFUSED line 4: FIND npc ID: a record id of 1 to 63',
+                'find-quoted-64': 'REFUSED line 4: FIND npc "ID": a record id of 1 to 63 characters in quotes',
+                'find-two-words': 'REFUSED line 4: FIND npc ID: nothing after its target',
+                'find-quote-open': 'REFUSED line 4: FIND npc "ID"', 'find-quote-after': 'REFUSED line 4: FIND npc "ID"',
+                'find-quote-empty': 'REFUSED line 4: FIND npc "ID"',
+                'find-quote-inside': 'REFUSED line 4: FIND npc ID: a record id of 1 to 63 printable',
+                'find-kind': 'REFUSED line 4: FIND npc TARGET or FIND door TARGET: the kind first',
+                'find-kind-upper': 'REFUSED line 4: FIND npc TARGET or FIND door TARGET',
+                'find-no-target': 'REFUSED line 4: FIND npc without its target',
+                'find-empty': 'REFUSED line 4: FIND npc TARGET or FIND door TARGET',
+                'find-before-point': 'REFUSED line 3: a FIND before the first point',
+                'find-second': 'REFUSED line 5: a second FIND', 'find-then-point': 'REFUSED line 5: a line after the FIND',
+                'find-then-note': 'REFUSED line 5: a line after the FIND',
+                'find-then-ground': 'REFUSED line 5: a line after the FIND',
+                'find-latin1': 'REFUSED line 4: FIND npc ID: a record id of 1 to 63 printable',
+                'comments-everywhere': 'OK points 2 notes 1 interior 0 map "" title "t" ground 7 find "npc x"',
+                'comment-before-header': 'REFUSED line 1: not a waypoint file',
+                'comment-words-inside': 'OK points 1 notes 0 interior 0 map "" title "" ground 0 find ""',
+                'comment-latin1': 'OK points 1', 'comment-only-hash': 'OK points 1'}
+        for name, start in want.items():
+            self.assertTrue(got[str(self.tmp / (name + '.awpoint'))].startswith(start), (name, got[str(self.tmp / (name + '.awpoint'))]))
+        self.assertEqual(set(want), set(CORPUS))
+
+    def test_notes_change_no_walk(self):
+        plain = awpoint.read(HEAD + 'EXTERIOR\n1 2 3\n4 5 6\n7 8 9\n')
+        noted = awpoint.read(HEAD + 'EXTERIOR\n1 2 3\nNOTE swim here\n4 5 6\nNOTE a\nNOTE b\n7 8 9\nNOTE last\n')
+        self.assertEqual(plain.points, noted.points)
+        self.assertEqual(noted.notes, {1: ['swim here'], 2: ['a', 'b'], 3: ['last']})
+        titled = awpoint.read(HEAD + 'TITLE A to B\nEXTERIOR\n1 2 3\n4 5 6\n7 8 9\n')
+        self.assertEqual((titled.points, titled.title, plain.title), (plain.points, 'A to B', ''))
+
+    def test_the_library_files_read_the_same(self):
+        files = sorted((ROOT / wp.FOLDER).glob('*.awpoint'))
+        self.assertGreaterEqual(len(files), 3)
+        got = self.engine(files)
+        for p in files:
+            self.assertEqual(got[str(p)], self.host(p), p.name)
+            self.assertTrue(got[str(p)].startswith('OK '), got[str(p)])
+
+    def test_the_page_shows_the_files_and_every_refusal(self):
+        """docs/WAYPOINT_PATHS.md: every example is a file of tests/macros/waypoints/examples/, byte for byte, read by
+        both readers as the page says (a refused one with the very line it names), every file there is on the page,
+        and every rule the engine's reader refuses by is listed under Refusals."""
+        page = (ROOT / 'docs' / 'WAYPOINT_PATHS.md').read_text(encoding='utf-8')
+        blocks = re.findall(r'<!-- example: (\S+) -->\n(?:<!-- refused: (.+?) -->\n)?```text\n(.*?)```\n', page, re.S)
+        folder = ROOT / wp.FOLDER / 'examples'
+        self.assertEqual(sorted(b[0] for b in blocks),
+                         sorted('%s/examples/%s' % (wp.FOLDER, p.name) for p in folder.glob('*.awpoint')))
+        self.assertGreaterEqual(len(blocks), 4)
+        got = self.engine([ROOT / b[0] for b in blocks])
+        for rel, refused, text in blocks:
+            p = ROOT / rel
+            self.assertEqual(p.read_text(encoding='ascii'), text, rel)
+            self.assertEqual(got[str(p)], self.host(p), rel)
+            if refused:
+                self.assertEqual(got[str(p)], 'REFUSED ' + refused, rel)
+            else:
+                self.assertTrue(got[str(p)].startswith('OK '), (rel, got[str(p)]))
+        src = code('aw_route_rules.c')
+        seg = src[src.index('#define WREFUSE'):src.index('int AW_WaypointIndexId')] + \
+            src[src.index('int AW_WaypointReadEnd'):]
+        rules = set()
+        for m in re.finditer(r'(?:WREFUSE\(|snprintf\(why,size,)((?:"(?:[^"\\]|\\.)*"|\s|AW_WAYPOINT_SCHEMA)+)', seg):
+            parts = re.findall(r'"((?:[^"\\]|\\.)*)"|AW_WAYPOINT_SCHEMA', m.group(1))
+            pieces = re.findall(r'"(?:[^"\\]|\\.)*"|AW_WAYPOINT_SCHEMA', m.group(1))
+            s = ''.join('AWPOINT 1' if x == 'AW_WAYPOINT_SCHEMA' else x[1:-1] for x in pieces)
+            s = s.replace('\\"', '"').replace('line %d: ', '')
+            if s != '%s':
+                rules.add(s.replace('%s', 'KIND'))
+            del parts
+        self.assertGreaterEqual(len(rules), 30, rules)
+        for r in sorted(rules):
+            self.assertIn('- `%s`' % r, page)
+        for link in ('[Waypoint paths](WAYPOINT_PATHS.md)',):
+            self.assertIn(link, (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+        self.assertIn('(WAYPOINT_PATHS.md)', (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8'))
+
+    def test_the_index_splits_as_its_format_says(self):
+        """The route index (aw_route_rules.h THE ROUTE INDEX): the engine's split of every line against the format:
+        TAB-separated id, file, title, from, to, replaces, description; a comment, a blank line and the head passed
+        over; a line with more fields than the format named so; one longer than the engine's line kept by its first
+        fields and marked cut (never matched by its title)."""
+        self.assertEqual(self.built.returncode, 0, self.built.stdout + self.built.stderr)
+        size = int(re.search(r'#define AW_WAYPOINT_INDEX_LINE (\d+)', code('aw_route_rules.h')).group(1))
+        head = re.search(r'#define AW_WAYPOINT_INDEX_HEAD "([^"]+)"', code('aw_route_rules.h')).group(1)
+        self.assertEqual(head, '# awpoint index v1')
+        lines = [head, '# a comment', '', 'r001\tseyda_neen_to_pelagiad.awpoint\tSeyda Neen to Pelagiad\tSeyda Neen\t'
+                 'Pelagiad\t\tthe roads', 'r002\ta.awpoint\tA to B\tA\tB\tr001\t', 'r003\tb.awpoint',
+                 'r004\tc.awpoint\tC\t\t\t\td\textra', 'r005\td.awpoint\tCRLF\tx\ty\t\tz\r',
+                 'r006\te.awpoint\t' + 'T' * 500 + '\tf\tg\t\th', 'r007\tf.awpoint\tafter the long one']
+        p = self.tmp / 'index.txt'
+        p.write_bytes(('\n'.join(lines) + '\n').encode('ascii'))
+        ran = subprocess.run([str(self.exe), '--index', str(p)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+        names = ('id', 'file', 'title', 'from', 'to', 'replaces', 'description')
+        want = []
+        for n, line in enumerate(lines, 1):
+            cut = len(line) + 1 > size + 3   # fgets keeps size+3 bytes, the line end among them
+            text = line[:size + 3] if cut else line
+            text = text[:-1] if text.endswith('\r') else text
+            if not text or text.startswith('#'):
+                want.append('%d: skip' % n)
+                continue
+            parts = text.split('\t')
+            fields = (parts + [''] * 7)[:7]
+            want.append('%d: fields %d %s%s' % (n, min(len(parts), 8), ' '.join('%s=%s' % kv for kv in zip(names, fields)),
+                                                ' cut' if cut else ''))
+        self.assertEqual(ran.stdout.splitlines(), want)
+        self.assertIn(' cut', ran.stdout.splitlines()[8])
+        self.assertTrue(ran.stdout.splitlines()[9].startswith('10: fields 3 id=r007'))
+        words = ['r001', 'r0123', 'R012', 'r12', 'r999999', 'r1234567', 'r', 'x001', 'r01a', '']
+        ids = subprocess.run([str(self.exe), '--id'] + words, capture_output=True, text=True, timeout=60)
+        self.assertEqual(ids.stdout.splitlines(), ['r001: id 1', 'r0123: id 123', 'R012: no', 'r12: no',
+                                                   'r999999: id 999999', 'r1234567: no', 'r: no', 'x001: no',
+                                                   'r01a: no', ': no'])
+        # the engine takes an id exactly as the index's writer and reader do (tools/waypoint_index.py ID)
+        self.assertEqual([w for w in words if wi.number(w) is not None],
+                         [l.split(':')[0] for l in ids.stdout.splitlines() if ': id ' in l])
+        self.assertEqual(size, wi.LINE_MAX)
+        self.assertEqual(head, wi.HEADER)
+        # the library's own index: the engine's fields are the module's
+        lib = ROOT / wp.FOLDER / 'index.txt'
+        ran = subprocess.run([str(self.exe), '--index', str(lib)], capture_output=True, text=True, timeout=60)
+        rows = wi.read(lib.parent)
+        self.assertGreaterEqual(len(rows), 3)
+        got = [l for l in ran.stdout.splitlines() if not l.endswith(': skip')]
+        self.assertEqual(got, ['%d: fields 7 %s' % (r['line'], ' '.join('%s=%s' % (k, r[k]) for k in wi.FIELDS))
+                               for r in rows])
+        self.assertEqual(wi.check(lib.parent), [])
+
+    def test_the_hash_is_fnv1a(self):
+        self.assertEqual([awpoint.fnv1a(b) for b in (b'', b'a', b'foobar')], [0x811c9dc5, 0xe40c292c, 0xbf9cf968])
+
+
+class Library(unittest.TestCase):
+    def test_the_library_checks(self):
+        self.assertEqual(wp.problems(ROOT), [])
+        names = [f['name'] for f in wp.library(ROOT)]
+        for n in ('seyda_neen_to_pelagiad.awpoint', 'pelagiad_to_moonmoth.awpoint',
+                  'moonmoth_to_balmora.awpoint',
+                  # the routes the maintainer drew on the Toolkit's map page
+                  'seyda_to_pelagiad.awpoint', 'seyda_neen_to_moonmoth.awpoint', 'seyda_neen_to_caius.awpoint',
+                  'strider_port_to_caius.awpoint', 'balmora_hills_to_caius.awpoint'):
+            self.assertIn(n, names)
+        for f in wp.library(ROOT):
+            self.assertTrue(f['title'], f['name'])
+            # a FROM_to_TO name is its title's places, each cut to fit the game disk's 30 characters at most
+            tf, tt = wp.title_places(f['title'])
+            self.assertTrue(tf and tt, f['title'])
+            for mine, its in ((f['from'], tf), (f['to'], tt)):
+                self.assertTrue(mine and set(mine.split()) <= set(its.split()), (f['name'], mine, its))
+            self.assertNotIn('\r', f['path'].read_text(encoding='ascii'))
+        # the opening rung's road points, as its macro names them, and no game data: coordinates and words only. Since
+        # v0.0.77 (WALK-WEDGED-BALMORA-CAIUS-77) its leg 9 walks a file of the library, whose points count as its own;
+        # a route a later line of the index replaces stays as it was drawn (moonmoth_to_balmora, r003, whose leg 9 went
+        # over the hillside above Balmora: its revision is moonmoth_to_caius, r011)
+        rung = (ROOT / 'tests/macros/quests/main/opening_seyda_to_caius.awdbg').read_text(encoding='utf-8')
+        named = {tuple(int(v) for v in m.groups()) for m in re.finditer(
+            r'call quests/main/seg_road_point (-?\d+) (-?\d+) (-?\d+)', rung)}
+        walked = re.findall(r'^call quests/main/seg_waypoint ([a-z0-9_]+)$', rung, re.M)
+        self.assertEqual(walked, ['balmora_east_to_caius'])
+        for n in walked:
+            named |= set(awpoint.read_file(ROOT / wp.FOLDER / (n + awpoint.EXT)).points)
+        rows = wi.read(ROOT / wp.FOLDER)
+        replaced = {r['replaces'] for r in rows if r['replaces']}
+        ids = {r['file']: r['id'] for r in rows}
+        self.assertEqual((ids['moonmoth_to_balmora.awpoint'], ids['moonmoth_to_caius.awpoint']), ('r003', 'r011'))
+        self.assertIn('r003', replaced)
+        mine = []
+        for f in wp.library(ROOT):
+            if 'from the macro\'s road points' in f['title'] and ids[f['name']] not in replaced:
+                pts = awpoint.read_file(f['path']).points
+                self.assertTrue(set(pts) <= named, f['name'])
+                mine.append(f['name'])
+        self.assertEqual(mine, ['moonmoth_to_caius.awpoint', 'pelagiad_to_moonmoth.awpoint',
+                                'seyda_neen_to_pelagiad.awpoint'])
+        # no route of the library that no line replaces goes over the hillside above Balmora (global -15920 -17296 1129)
+        for f in wp.library(ROOT):
+            if ids[f['name']] not in replaced:
+                self.assertNotIn((-15920, -17296, 1129), awpoint.read_file(f['path']).points, f['name'])
+
+    def test_a_bad_file_is_refused_by_the_check(self):
+        root = Path(tempfile.mkdtemp(prefix='wpcheck-'))
+        self.addCleanup(shutil.rmtree, root, True)
+        folder = root / wp.FOLDER
+        folder.mkdir(parents=True)
+        (folder / 'a_to_b.awpoint').write_text(GOOD, encoding='ascii', newline='\n')
+        self.assertEqual(wp.problems(root), ['%s/a_to_b.awpoint has no line in index.txt (tools/waypoint_presets.py '
+                                             'add NAME writes a file\'s line)' % wp.FOLDER])
+        row = wp.add(root, 'a_to_b')
+        self.assertEqual((row['id'], row['file'], row['title'], row['from'], row['to'], row['replaces']),
+                         ('r001', 'a_to_b.awpoint', 'A to B using the road', 'A', 'B', ''))
+        self.assertEqual(wp.problems(root), [])
+        with self.assertRaisesRegex(ValueError, 'has a line in the index already'):
+            wp.add(root, 'a_to_b.awpoint')
+        with self.assertRaisesRegex(ValueError, 'not a file of'):
+            wp.add(root, 'no_such')
+        for name, text, said in (
+                ('Upper_to_B.awpoint', GOOD, 'is named by lower-case words'),
+                ('a-to-f.awpoint', GOOD, 'is named by lower-case words'),
+                ('abcdefghijk_to_lmnopqrstu.awpoint', GOOD, 'at most 30 characters'),
+                ('a_to_c.awpoint', GOOD.replace('TITLE A to B', 'TITLE ' + 'x' * 81), 'longer than 80'),
+                ('a_to_d.awpoint', GOOD.replace('# drawn by: a test\n', ''), 'drawn by: missing'),
+                ('a_to_e.awpoint', GOOD.replace('\n', '\r\n'), 'LF only'),
+                ('notes.txt', GOOD, 'not a waypoint file')):
+            (folder / name).write_bytes(text.encode('ascii'))
+            got = '\n'.join(wp.problems(root))
+            self.assertIn(said, got, name)
+            (folder / name).rename(root / name)
+
+    def test_the_macro_library_reads_the_folder_apart(self):
+        lib = ml.Library(ROOT)
+        self.assertFalse([n for n in lib.entries if n.startswith('waypoints/')])
+        src = (ROOT / 'tools' / 'macro_library.py').read_text(encoding='utf-8')
+        self.assertIn('errors += _waypoints().problems(self.root)', src)
+        self.assertIn('out[wp.README] = wp.render_readme(', src)
+
+    def test_seg_waypoint_walks_on_from_the_failed_point(self):
+        lib = ml.Library(ROOT)
+        e = lib.get('quests/main/seg_waypoint')
+        self.assertEqual(e['errors'], [])
+        self.assertEqual((e['header']['args'], e['header']['kind']), (['FILE'], 'waypoint-assisted'))
+        body = [s['text'] for s in e['steps']]
+        self.assertEqual(body[0], 'dbg goto waypoint $1 run path')
+        self.assertIn('dbg goto waypoint $1 run path resume', body)
+        self.assertIn('dbg fightallhostiles once', body)
+        self.assertLess(body.index('dbg fightallhostiles once'), body.index('dbg goto waypoint $1 run path resume'))
+        self.assertFalse([s for s in body if re.search(r'\b(tp|teleport|coc)\b', s)])
+
+
+def try_row(entry, version, date, run, walks, time='00:00'):
+    return {'entry': entry, 'version': version, 'date': date, 'time': time, 'run': run, 'build': 'build ' + version,
+            'commit': 'c' * 10, 'result': 'PASS', 'waypoints': walks}
+
+
+def walk(f, outcome, point=None, sha=None):
+    return {'file': f['rel'], 'sha256': f['sha256'] if sha is None else sha, 'fnv1a': f['fnv1a'],
+            'bytes': f['bytes'], 'points': f['points'], 'outcome': outcome, 'point': point, 'walks': 1}
+
+
+class Shipped(unittest.TestCase):
+    """Every waypoint file of the library ships in the image (awdbg/waypoints/, with the route index), checked by the
+    image step: a file that does not read or a name over the game disk's 30 characters stops the build."""
+
+    def test_the_catalogue_carries_every_file(self):
+        lib = ml.CatalogueLibrary(ROOT)
+        _, files = ml.catalogue(lib)
+        shipped = {rel for rel, _ in files if rel.startswith('waypoints/')}
+        want = {'waypoints/' + p.name for p in (ROOT / wp.FOLDER).glob('*.awpoint')}
+        if (ROOT / wp.FOLDER / 'index.txt').is_file():
+            want.add('waypoints/index.txt')
+        self.assertGreaterEqual(len(want), 3)
+        self.assertEqual(shipped, want)
+        self.assertFalse([e for e in ml.catalogue_problems(lib) if 'waypoints/' in e])
+        for rel, _ in files:   # the stored names fit the game disk
+            self.assertLessEqual(len(ml.image_name(rel).rpartition('/')[2]), 30, rel)
+
+    def test_a_bad_file_stops_the_image_step(self):
+        tmp = Path(tempfile.mkdtemp(prefix='wpship-'))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / 'waypoints').mkdir()
+        (tmp / 'waypoints' / 'a_to_b.awpoint').write_text(GOOD, encoding='ascii', newline='\n')
+        lib = ml.CatalogueLibrary(ROOT, library=tmp)
+        self.assertTrue(any('a_to_b.awpoint has no line in index.txt' in e for e in ml.catalogue_problems(lib)))
+        wi.add(tmp / 'waypoints', 'a_to_b.awpoint', 'A to B', 'A', 'B')
+        self.assertEqual(ml.catalogue_problems(lib), [])
+        self.assertEqual([r for r, _ in ml.catalogue(lib)[1]], ['waypoints/a_to_b.awpoint', 'waypoints/index.txt'])
+        (tmp / 'waypoints' / 'b_to_c.awpoint').write_text(GOOD.replace('EXTERIOR', 'EXTERIOR\nFOLLOWGROUND off'),
+                                                         encoding='ascii', newline='\n')
+        (tmp / 'waypoints' / 'a_very_long_route_name_x.awpoint').write_text(GOOD, encoding='ascii', newline='\n')
+        errs = ml.catalogue_problems(ml.CatalogueLibrary(ROOT, library=tmp))
+        self.assertTrue(any('b_to_c.awpoint: line 7: FOLLOWGROUND off' in e for e in errs), errs)
+        self.assertTrue(any('a_very_long_route_name_x.awpoint: a waypoint file is named by' in e for e in errs), errs)
+        import build_aga
+        real = ml.CatalogueLibrary
+        ml.CatalogueLibrary = lambda root: real(root, library=tmp)
+        self.addCleanup(setattr, ml, 'CatalogueLibrary', real)
+        with self.assertRaises(ValueError) as cm:
+            build_aga.stage_script_catalogue(tmp / 'id1')
+        self.assertIn('do not check', str(cm.exception))
+        self.assertFalse((tmp / 'id1').exists())
+
+    def test_a_try_session_walks_one_file(self):
+        text, start = wp.try_session(ROOT, 'seyda_neen_to_pelagiad', 'map seyda')
+        raw = (ROOT / wp.FOLDER / 'seyda_neen_to_pelagiad.awpoint').read_text(encoding='ascii')
+        lines = text.split('\n')
+        self.assertEqual(start, 'seyda')
+        at = lines.index('awpoint waypoints/seyda_neen_to_pelagiad %d' % raw.count('\n'))
+        self.assertEqual('\n'.join(lines[at + 1:at + 1 + raw.count('\n')]) + '\n', raw)
+        self.assertEqual(lines[at + 1 + raw.count('\n'):], ['until loaded 180',
+                                                           'cmd dbg writemap on seyda_neen_to_pelagiad',
+                                                           'cmd dbg goto waypoint seyda_neen_to_pelagiad run path',
+                                                           'waitfor line goto: done timeout 1800',
+                                                           'cmd dbg writemap off', ''])
+        # a start no save stands at: a setup teleport to the route's start after the start, said in the head, before
+        # the trail and the walk (which never teleports)
+        placed = wp.try_session(ROOT, 'seyda_neen_to_caius', 'map seyda', place=('-11931', '-73397', '37'))[0]
+        placed = placed.split('\n')
+        at = placed.index('until loaded 180')
+        self.assertEqual(placed[at + 1:at + 4], ['cmd dbg tp -11931 -73397 37', 'until loaded 120',
+                                                 'cmd dbg writemap on seyda_neen_to_caius'])
+        self.assertIn('then dbg tp -11931 -73397 37 to the route\'s start: a setup step, not part of the walk',
+                      '\n'.join(placed[:placed.index('awpoint waypoints/seyda_neen_to_caius %d' % (
+                          (ROOT / wp.FOLDER / 'seyda_neen_to_caius.awpoint').read_text(encoding='ascii').count('\n')))]))
+        for bad in (('1', '2'), ('a', 'b', 'c'), ('12345678', '0', '0')):
+            with self.assertRaises(ValueError):
+                wp.try_session(ROOT, 'seyda_neen_to_caius', 'map seyda', place=bad)
+        walk = wp.try_session(ROOT, ROOT / wp.FOLDER / 'examples' / 'full.awpoint', None, how='walk', path=False)[0]
+        self.assertIn('cmd dbg goto waypoint full walk\n', walk)
+        for bad in (('title',), ('save x from y',), ('nowhere',)):
+            with self.assertRaises((ValueError, ml.MacroError)):
+                wp.try_session(ROOT, 'seyda_neen_to_pelagiad', bad[0])
+        with self.assertRaises(ValueError):
+            wp.try_session(ROOT, ROOT / wp.FOLDER / 'examples' / 'refused_followground_off.awpoint')
+        with self.assertRaises(ValueError):
+            wp.try_session(ROOT, 'no_such_route')
+        # the session's lines are the harness's own verbs
+        smoke = (ROOT / 'tools' / 'engine_smoke.py').read_text(encoding='utf-8')
+        verbs = re.search(r"^LIVE_VERBS='\^\(([a-z|]+)\)", smoke, re.M).group(1).split('|')
+        for verb in ('awpoint', 'until', 'waitfor', 'cmd'):
+            self.assertIn(verb, verbs)
+        self.assertIn('awpoint\\ *) set -- ${line#awpoint }; awdbg_file', smoke)
+
+
+class Status(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix='wpstatus-'))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.folder = self.root / wp.FOLDER
+        self.folder.mkdir(parents=True)
+        (self.folder / 'a_to_b.awpoint').write_text(GOOD, encoding='ascii', newline='\n')
+        (self.folder / 'b_to_c.awpoint').write_text(GOOD.replace('A to B', 'B to C').replace('# from: A', '# from: B')
+                                                    .replace('# to: B', '# to: C'), encoding='ascii', newline='\n')
+
+    def files(self):
+        return {f['name']: f for f in wp.library(self.root)}
+
+    def test_a_run_that_reached_the_end_verifies_its_file(self):
+        f = self.files()
+        rows = [try_row('quests/x', 'v0.0.77-dev1', '2026-12-26', 'run-1', [walk(f['a_to_b.awpoint'], 'reached')])]
+        st = wp.status_of(f.values(), rows)
+        self.assertEqual(st['a_to_b.awpoint']['state'], 'verified')
+        self.assertEqual((st['a_to_b.awpoint']['version'], st['a_to_b.awpoint']['run']), ('v0.0.77-dev1', 'run-1'))
+        self.assertEqual(st['b_to_c.awpoint'], {'state': 'drawn'})
+        found = wp.find(self.root, rows, 'A', 'b')
+        self.assertEqual([x['name'] for x, _ in found], ['a_to_b.awpoint'])
+        self.assertEqual(wp.find(self.root, rows, 'b', 'c'), [])
+        self.assertEqual([x['name'] for x, _ in wp.find(self.root, rows, 'B', 'C', any_state=True)], ['b_to_c.awpoint'])
+
+    def test_an_edited_file_is_drawn_again(self):
+        f = self.files()
+        rows = [try_row('quests/x', 'v0.0.77-dev1', '2026-12-26', 'run-1', [walk(f['a_to_b.awpoint'], 'reached')])]
+        (self.folder / 'a_to_b.awpoint').write_text(GOOD.replace('-4 5 -6', '-4 5 -7'), encoding='ascii', newline='\n')
+        self.assertEqual(wp.status_of(self.files().values(), rows)['a_to_b.awpoint'], {'state': 'drawn'})
+        self.assertEqual(wp.find(self.root, rows, 'a', 'b'), [])
+
+    def test_a_failed_run_records_its_point_and_the_newest_try_decides(self):
+        f = self.files()
+        a = f['a_to_b.awpoint']
+        rows = [try_row('quests/x', 'v0.0.77-dev1', '2026-12-26', 'run-1', [walk(a, 'reached')]),
+                try_row('quests/x', 'v0.0.77-dev2', '2026-12-27', 'run-2', [walk(a, 'failed', 2)])]
+        st = wp.status_of(f.values(), rows)['a_to_b.awpoint']
+        self.assertEqual((st['state'], st['point'], st['run']), ('failed', 2, 'run-2'))
+        self.assertIn('failed at point 2', wp.status_words(st))
+        # a partial walk and a walk with no copy of its bytes decide nothing
+        rows.append(try_row('quests/x', 'v0.0.77-dev3', '2026-12-28', 'run-3', [walk(a, 'partial'),
+                                                                                 walk(a, 'reached', sha='')]))
+        self.assertEqual(wp.status_of(f.values(), rows)['a_to_b.awpoint']['run'], 'run-2')
+
+    def test_the_table_regenerates_the_same_and_a_hand_edit_is_refused(self):
+        f = self.files()
+        rows = [try_row('quests/x', 'v0.0.77-dev1', '2026-12-26', 'run-1', [walk(f['a_to_b.awpoint'], 'reached')])]
+        line = ml._generated_line(ROOT, wp.FOLDER, None)
+        text = wp.render_readme(self.root, rows, line)
+        self.assertEqual(text, wp.render_readme(self.root, rows, line))
+        self.assertIn('| A | B | A to B using the road ([a_to_b.awpoint](a_to_b.awpoint)) | 2 | verified | '
+                      'v0.0.77-dev1, 2026-12-26, run `run-1` (`quests/x`) |', text)
+        self.assertIn('| B | C | B to C using the road ([b_to_c.awpoint](b_to_c.awpoint)) | 2 | drawn |  |', text)
+        p = self.root / wp.README
+        p.write_text(text, encoding='utf-8', newline='\n')
+        self.assertEqual(wp.readme_problems(self.root, rows), [])
+        p.write_text(text.replace('| drawn |', '| verified |'), encoding='utf-8', newline='\n')
+        self.assertIn('edited by hand', wp.readme_problems(self.root, rows)[0])
+        p.write_text(text, encoding='utf-8', newline='\n')
+        rows.append(try_row('quests/x', 'v0.0.77-dev2', '2026-12-27', 'run-2', [walk(f['b_to_c.awpoint'], 'failed', 1)]))
+        self.assertIn('stale', wp.readme_problems(self.root, rows)[0])
+
+    def test_the_real_readme_is_current(self):
+        self.assertEqual(wp.readme_problems(ROOT, wp.ledger_rows(ROOT)), [])
+
+    def test_a_walk_row_fits_the_tries_schema(self):
+        schema = json.loads((ROOT / ml.TRIES_SCHEMA).read_text(encoding='utf-8'))
+        defs = schema['$defs']
+        f = self.files()['a_to_b.awpoint']
+        self.assertEqual(ml.validate(walk(f, 'failed', 2), defs['walk'], defs, 'walk'), [])
+        self.assertEqual(ml.validate(walk(f, 'reached', sha=''), defs['walk'], defs, 'walk'), [])
+        self.assertTrue(ml.validate(dict(walk(f, 'reached'), outcome='done'), defs['walk'], defs, 'walk'))
+        self.assertTrue(ml.validate(dict(walk(f, 'reached'), file='a_to_b.awpoint'), defs['walk'], defs, 'walk'))
+        row = defs['row']
+        self.assertEqual(row['properties']['waypoints']['items'], {'$ref': '#/$defs/walk'})
+        self.assertNotIn('waypoints', row['required'])   # the tries before it lack it
+
+
+START = ('goto: route "A to B using the road": %d points from waypoints/a_to_b.awpoint: points %d to %d of its 2%s '
+         '(the open world), by run, path, each walked from where the last one ended, 16 read at a time; followground on '
+         '(the default); file %d bytes, fnv1a %s')
+REACHED = ('goto: done: reached: point -4 5 -6 (walked 40 units in 1 s); at map seyda, Exterior, cell -2,-9 (Bitter '
+           'Coast Region / Seyda Neen), local 1 2 3, global -4 5 -6, facing N 000 P:0; waypoint-assisted; route local, '
+           'waypoint route "A to B using the road" (a_to_b.awpoint), points %d to %d')
+FAILED = ('goto: done: failed: blocked: point 1 2 3; at map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda '
+          'Neen), local 1 2 3, global 1 2 3, facing N 000 P:0; waypoint-assisted; route local, waypoint route "A to B '
+          'using the road" (a_to_b.awpoint), points %d to %d, from %d or resume walks on from there')
+
+
+class Walks(unittest.TestCase):
+    def setUp(self):
+        self.raw = GOOD.encode('ascii')
+        self.size, self.fnv = len(self.raw), '%08x' % awpoint.fnv1a(self.raw)
+
+    def start(self, first, last, rest=''):
+        return START % (abs(last - first) + 1, first, last, rest, self.size, self.fnv)
+
+    def test_reached_failed_resumed_and_partial(self):
+        lines = [self.start(1, 2), REACHED % (1, 2)]
+        self.assertEqual(wp.walks(lines)[('a_to_b', self.size, self.fnv)]['outcome'], 'reached')
+        lines = [self.start(1, 2), FAILED % (1, 2, 2)]
+        w = wp.walks(lines)[('a_to_b', self.size, self.fnv)]
+        self.assertEqual((w['outcome'], w['point']), ('failed', 2))
+        lines += ['dbg fightallhostiles once', 'Event: Death (x)', self.start(2, 2, ', resumed where its last walk ended'),
+                  REACHED % (2, 2)]
+        w = wp.walks(lines)[('a_to_b', self.size, self.fnv)]
+        self.assertEqual((w['outcome'], w['point'], w['walks']), ('reached', None, 2))
+        for lines in ([self.start(2, 2), REACHED % (2, 2)], [self.start(1, 1), REACHED % (1, 1)],
+                      [self.start(2, 1, ', reverse'), REACHED % (2, 1)]):
+            self.assertEqual(wp.walks(lines)[('a_to_b', self.size, self.fnv)]['outcome'], 'partial', lines[0])
+        # a refused file walks nothing and names no walk
+        self.assertEqual(wp.walks(['goto: done: failed: refused: waypoint a_to_b.awpoint: line 3: a control '
+                                   'character; nothing walked']), {})
+
+    def test_the_find_counts_with_the_walk(self):
+        """A FIND found makes the walk reached (its run row says found); one that failed or was refused makes it
+        failed at the last point, and the walk of the FIND alone (resume) reaches it."""
+        key = ('a_to_b', self.size, self.fnv)
+        find = ', find npc fargoth'
+        found = 'goto: find: found: npc fargoth, person fargoth (reference 7): in use reach; at map seyda'
+        lines = [self.start(1, 2, ''), found, REACHED % (1, 2) + find]
+        w = wp.walks(lines)[key]
+        self.assertEqual((w['outcome'], w['point'], w.get('find')), ('reached', None, 'found'))
+        again = FAILED.replace(', from %d or resume walks on from there', find + ', its points all reached: resume '
+                                                                         'walks the FIND again')
+        for bad in ('goto: find: FAILED: npc fargoth: not found: no person fargoth in the scene; at map seyda',
+                    'goto: find: REFUSED: npc ref 7: reference 7 (door_x) is a door, not a person; nothing walked; '
+                    'at map seyda'):
+            lines = [self.start(1, 2), bad, again % (1, 2)]
+            w = wp.walks(lines)[key]
+            self.assertEqual((w['outcome'], w['point'], w.get('find')), ('failed', 2, 'failed'), bad)
+            row = wp.run_walks(lines, None, None)[0]
+            self.assertEqual((row['outcome'], row['point'], row['find']), ('failed', 2, 'failed'))
+            self.assertEqual(wp.status_words({'state': 'failed', 'point': 2, 'find': 'failed', 'version': 'v1',
+                                              'date': 'd', 'run': 'r', 'entry': 'e'}),
+                             'failed at its FIND after point 2: v1, d, run r (e)')
+            lines += [self.start(2, 2, ', its points all reached by its last walk: its FIND again'), found,
+                      REACHED % (2, 2) + find]
+            w = wp.walks(lines)[key]
+            self.assertEqual((w['outcome'], w['point'], w.get('find'), w['walks']), ('reached', None, 'found', 2))
+        # a walk without a FIND names none
+        self.assertNotIn('find', wp.run_walks([self.start(1, 2), REACHED % (1, 2)], None, None)[0])
+        # the engine's own words, as the reader matches them
+        src = code('aw_interact.c')
+        self.assertIn('"%s: find: found: %s, %s %s (reference %lu): %s; at %s"', src)
+        self.assertIn('"%s: find: FAILED: %s: %s %s; at %s"', src)
+        self.assertIn('"goto: find: REFUSED: %s: reference %lu (%s) is a %s, not a %s; nothing walked; at %s"', src)
+        joined = re.sub(r'"\s*\n\s*"', '', src)   # a C string split over lines, as one
+        self.assertEqual(joined.count('its points all reached: resume walks the FIND again'), 2)
+
+    def test_the_walked_bytes_are_named_by_their_sha256(self):
+        run = Path(tempfile.mkdtemp(prefix='wprun-'))
+        self.addCleanup(shutil.rmtree, run, True)
+        lines = [self.start(1, 2), REACHED % (1, 2)]
+        self.assertEqual(wp.run_walks(lines, run, None)[0]['sha256'], '')
+        (run / 'awctl/awdbg/waypoints').mkdir(parents=True)
+        (run / 'awctl/awdbg/waypoints/a_to_b.awpoint').write_bytes(self.raw)
+        got = wp.run_walks(lines, run, None)
+        self.assertEqual(got, [{'file': 'waypoints/a_to_b.awpoint', 'sha256': hashlib.sha256(self.raw).hexdigest(),
+                                'fnv1a': self.fnv, 'bytes': self.size, 'points': 2, 'outcome': 'reached',
+                                'point': None, 'walks': 1}])
+        # another file of the same name is not the one walked
+        (run / 'awctl/awdbg/waypoints/a_to_b.awpoint').write_bytes(self.raw + b'7 8 9\n')
+        self.assertEqual(wp.run_walks(lines, run, None)[0]['sha256'], '')
+
+    def test_the_engine_prints_what_the_reader_reads(self):
+        src = code('aw_interact.c')
+        cmd = function(src, 'static void waypoint_command(void){')
+        self.assertIn('goto: route \\"%s\\": %d points from waypoints/%s" AW_WAYPOINT_EXT ": points %d to %d of '
+                      'its %d%s%s (%s), by %s%s, "', cmd)
+        self.assertIn('"each walked from where the last one ended, %d read at a time; followground on (%s)%s%s; file %ld '
+                      'bytes, "', cmd)
+        self.assertIn('"fnv1a %08lx"', cmd)
+        self.assertRegex(wp.START.pattern, r'fnv1a')
+        fin = function(src, 'static void finish(const char *outcome,const char *detail){')
+        self.assertIn('", waypoint %s, points %d to %d%s%s%s"', fin)
+        self.assertIn('wp.find?", find ":""', fin)
+        self.assertIn('", from %d or resume walks on from there"', fin)
+        self.assertIn('"resume walks the FIND again"', fin)
+        self.assertIn('wp_route()', fin)
+        self.assertIn('say("goto: note at point %d of %d: %s",number,wp.total,note);', src)
+        self.assertIn('dbg goto waypoint, %s: to point %d of %d', src)
+        # the start line as the engine writes it is read by the presets' reader
+        line = ('goto: route "A to B": 2 points from waypoints/a_to_b.awpoint: points 1 to 2 of its 2 (the open '
+                'world), by run, path, each walked from where the last one ended, 16 read at a time; followground on '
+                '(the default); then find npc ref 5; file 60 bytes, fnv1a 0123abcd')
+        m = wp.START.match(line)
+        self.assertTrue(m)
+        self.assertEqual((m.group('stem'), m.group('bytes'), m.group('fnv')), ('a_to_b', '60', '0123abcd'))
+
+    def test_followground_find_swim_and_the_index_in_the_engine(self):
+        """The engine's half of FOLLOWGROUND, the FIND, the water's surface and the index, by its source: a waypoint
+        point judged at the player's own height (its floor his, never another floor's re-plan), only for a waypoint
+        walk; a point under the water walked to at the surface (outdoors 0, a room its own level); the FIND a goto by
+        its reference or id with usable, never a teleport, its kind checked, its own found/REFUSED/FAILED line and the
+        walk's one done line; resume after a failed FIND walks the FIND alone; followground off refused; the index read
+        by id, file name or title (the newest not replaced) and listed."""
+        src = code('aw_interact.c')
+        cmdf = function(src, 'static void command(int use){')
+        self.assertIn('if(ix.spot && next && wp.on && !wp.finding){ix.ground=1;ix.swim=wp.swim;}', cmdf)
+        self.assertIn('row.kind!=(wp.find==AW_WAYPOINT_FIND_DOOR?AW_TPI_DOOR:AW_TPI_PERSON)', cmdf)
+        self.assertIn('goto: find: REFUSED: %s: reference %lu (%s) is a %s, not a %s; nothing walked; at %s', cmdf)
+        spot = function(src, 'static void spot_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('point_credit(p,ground_at(p,ix.aim,level),1,NULL,IX_SPOT_KEY,ground_expect(p,ix.aim)', spot)
+        self.assertIn('floor_off=!ix.ground && (', spot)
+        far = function(src, 'static int far_at_point(edict_t *p,const float *at,float distance){')
+        self.assertIn('point_credit(p,ground_at(p,at,level),1,NULL,IX_SPOT_KEY,ground_expect(p,at)', far)
+        self.assertIn('floor_off=!ix.ground && (', far)
+        ground = function(src, 'static const float *ground_at(edict_t *p,const float *at,float *out){')
+        self.assertIn('out[0]=at[0];out[1]=at[1];out[2]=p->v.origin[2];', ground)
+        credit = function(src, 'static int point_credit(edict_t *p,const float *at,int middle,const float *next,int key,')
+        self.assertIn('if(ix.ground && key==IX_SPOT_KEY){c->surface=AW_PF_SURF_SAME;', credit)
+        nxt = function(src, 'static void route_next(void){')
+        self.assertIn('if(wp.on && waypoint_surface(&surface) && at[2]<surface){z=surface;wp.swim=1;}', nxt)
+        surf = function(src, 'static int waypoint_surface(float *z){')
+        self.assertIn('if(!wp.interior){*z=0;return 1;}', surf)
+        self.assertIn('return AW_MwscriptRoomWaterZ(z);', surf)
+        self.assertIn('*z=room_water_level*0.25f+room_shift[2];', function(code('aw_mwhost.c'),
+                                                                     'int AW_MwscriptRoomWaterZ(float *z){'))
+        go = function(src, 'static void wp_find_go(void){')
+        self.assertIn('"aw_goto ref %lu %s%s usable"', go)
+        self.assertIn('"aw_goto \\"%s\\" %s%s usable"', go)
+        self.assertNotIn(' tp', go)
+        fin = function(src, 'static void finish(const char *outcome,const char *detail){')
+        self.assertIn('"%s: find: found: %s, %s %s (reference %lu): %s; at %s"', fin)
+        self.assertIn('"%s: find: FAILED: %s: %s %s; at %s"', fin)
+        self.assertIn('else if(find_next)wp_find_go();', fin)
+        cmd = function(src, 'static void waypoint_command(void){')
+        self.assertIn('if(a.ground==2){wp_refused("%s: followground off: not yet: fly legs come later",a.file);return;}', cmd)
+        self.assertIn('wp.ground_from=a.ground?2:w.ground?1:0;', cmd)
+        self.assertIn('if(wp_failed.find && w.find && first==last)resumed=2;', cmd)
+        self.assertIn('if(resumed==2){rt.point=rt.r.points=1;wp_find_go();return;}', cmd)
+        self.assertIn('if(n==2 && !Q_strcasecmp(words[1],(char *)"list")){wp_list();return;}', cmd)
+        self.assertIn('wp_resolve(a.file,stem,sizeof(stem),here,sizeof(here),why,sizeof(why))', cmd)
+        res = function(src, 'static int wp_resolve(const char *word,char *stem,int ssize,char *said,int saidsize,')
+        self.assertIn('for(best=0,k=0;k<cands;k++)if(!gone[k] && cand[k]>best)best=cand[k];', res)
+        self.assertIn('!cut && !Q_strcasecmp(field[AW_WPI_TITLE],(char *)word)', res)
+        status = function(src, 'static void status(void){')
+        self.assertIn('"%s: followground on (%s): each point judged where he stands%s"', status)
+        self.assertIn('"%s: find: %s after its last point%s"', status)
+
+
+class Trail(unittest.TestCase):
+    def run_folder(self, lines, report=None):
+        run = Path(tempfile.mkdtemp(prefix='trailrun-'))
+        self.addCleanup(shutil.rmtree, run, True)
+        (run / 'awctl').mkdir()
+        (run / 'awctl/console.log').write_text('\n'.join(lines) + '\n', encoding='latin-1')
+        (run / 'script.txt').write_text('until loaded 180\nscript quests/x timeout 60\n', encoding='utf-8')
+        if report:
+            (run / 'SESSION-REPORT.json').write_text(json.dumps(report), encoding='utf-8')
+        return run
+
+    def test_the_wmap_rows(self):
+        lines = ['wmap: # kind,t,game_time,map,type,cell,gx,gy,gz,lx,ly,lz,facing,tilt,detail',
+                 'wmap: on,0.00,16.8.427 09:00,seyda,Exterior,"-2,-9",-10198,-71534,221,266,36,55,45,0,asked',
+                 'wmap: point,2.00,16.8.427 09:00,seyda,Exterior,"-2,-9",-10477,-71044,246,196,158,61,302,0,',
+                 'wmap: leg,2.50,16.8.427 09:00,seyda,Exterior,"-2,-9",-10477,-71044,246,196,158,61,302,0,"goto: start: '
+                 'point, by run"',
+                 'batch dbgs1-1 step 3/10 completed in 1.0 s: dbg goto point 1 2 3 run at quests/x.awdbg:12',
+                 'wmap: place-change,9.00,16.8.427 09:01,balmora,Exterior,"-2,-2",-16193,-16244,624,1063,-997,139,105,'
+                 '0,"from map vf0930 (Exterior) global -8231 -19315 712 to map balmora (Exterior) global -16193 -16244 '
+                 '624; by a map load (its cause not said)"',
+                 'wmap: off,10.00,16.8.427 09:01,balmora,Exterior,"-2,-2",-16193,-16244,624,1063,-997,139,105,0,asked']
+        t = run_trail.trail(self.run_folder(lines, {'image': 'img', 'stamp_start': 's', 'result': 'x PASS y'}))
+        self.assertEqual((t['schema'], t['source'], t['macro'], t['image'], t['started']),
+                         ('aw-run-trail-1', 'wmap', 'quests/x', 'img', 's'))
+        self.assertEqual(t['points'], [{'t': 2.0, 'map': 'seyda', 'type': 'Exterior', 'cell': '-2,-9',
+                                        'global': [-10477, -71044, 246], 'local': [196, 158, 61], 'facing': 302,
+                                        'tilt': 0}])
+        kinds = [(e['kind'], e['file'], e['line']) for e in t['events']]
+        self.assertEqual(kinds, [('on', 'quests/x.awdbg', 12), ('leg', 'quests/x.awdbg', 12),
+                                 ('place-change', None, None), ('off', None, None)])
+        pc = t['events'][2]
+        self.assertEqual((pc['from'], pc['to'], pc['global'], pc['map']), ('vf0930', 'balmora', [-16193, -16244, 624],
+                                                                           'balmora'))
+        self.assertEqual(t['result']['outcome'], 'PASS')
+
+    def test_an_older_run_from_its_lines(self):
+        lines = ['goto: start: activator sign (2 of 8), by run over the path grid',
+                 'goto: done: reached: sign faced; at map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), '
+                 'local -31 1102 62, global -11390 -67271 251, facing N 004 P:16; full gameplay; route local',
+                 'batch dbgs1-1 step 5/9 completed in 3.0 s: dbg goto ref 1 run path at quests/x.awdbg:20',
+                 'Event: Attack (a mudcrab attacks the player)',
+                 'goto: done: failed: blocked: point 1 2 3; at map balmora, Exterior, cell -2,-2 (West Gash Region / '
+                 'Balmora), local 1063 -997 139, global -16193 -16244 558, facing E 105 P:0; waypoint-assisted',
+                 'batch dbgs1-1 step 6/9 failed in 0.000 s: try 4/4: end (until line "goto: done: reached" tries 4: not '
+                 'true after 4 tries) at quests/x.awdbg:31',
+                 'dbgscript quests/x.awdbg done: failed (6 of 9 steps ended, 1 not completed) in 40.0 s']
+        t = run_trail.trail(self.run_folder(lines))
+        self.assertEqual(t['source'], 'console')
+        self.assertEqual([(p['map'], p['global'], p['facing'], p['tilt'], p['t']) for p in t['points']],
+                         [('seyda', [-11390, -67271, 251], 4, 16, None), ('balmora', [-16193, -16244, 558], 105, 0, None)])
+        self.assertEqual([(e['kind'], e['line']) for e in t['events']],
+                         [('leg', 20), ('leg', 20), ('fight', 31), ('place-change', 31), ('goto-fail', 31)])
+        self.assertEqual((t['stop']['file'], t['stop']['macro_line'], t['stop']['state'], t['stop']['place']['map']),
+                         ('quests/x.awdbg', 31, 'failed', 'balmora'))
+        self.assertEqual(t['result']['outcome'], 'failed')
+
+    def test_the_trail_keeps_its_own_format(self):
+        doc = (ROOT / 'tools' / 'run_trail.py').read_text(encoding='utf-8')
+        self.assertIn("SCHEMA = 'aw-run-trail-1'", doc)
+        self.assertEqual(run_trail.COLUMNS, tuple(re.search(r'#define TRAIL_HEADER "([^"]+)"', code('aw_route.c'))
+                                                  .group(1).split(',')))
+
+
+class TrailEngine(unittest.TestCase):
+    def test_the_switch_the_rows_and_the_cost(self):
+        src = code('aw_route.c')
+        self.assertEqual(src.count('Cmd_AddCommand("aw_writemap",writemap_command);'), 1)
+        for pin in ('#define TRAIL_STEP 64.0f', '#define TRAIL_EVERY 2.0', '#define TRAIL_BUFFER 4096',
+                    'AW_RemoteLog("wmap: # " TRAIL_HEADER "\\n");', 'AW_TryMalloc(TRAIL_BUFFER)'):
+            self.assertIn(pin, src)
+        fs = function(src, 'static void frame_set(void){')
+        self.assertIn('if(aw_trail_on || rt.mode!=RT_OFF)aw_route_frame=route_frame;', fs)
+        self.assertIn('AW_TrailQuit ();', code('host.c'))
+        self.assertIn('if(aw_trail_on)AW_TrailGoto(text);', code('aw_interact.c'))
+        ev = code('aw_events.c')
+        self.assertIn('unsigned m=aw_events_mask|aw_events_trail;', ev)
+        # the name is checked as the other files the console writes are (1 to 26 of A-Z a-z 0-9 - _)
+        self.assertIn('if(!AW_ShotNameOk(name)){', src)
+
+    def test_a_macro_session_carries_its_waypoints_and_keeps_the_trail(self):
+        lib_dir = Path(tempfile.mkdtemp(prefix='wpsession-'))
+        self.addCleanup(shutil.rmtree, lib_dir, True)
+        (lib_dir / 'waypoints').mkdir()
+        (lib_dir / 'waypoints/a_to_b.awpoint').write_text(GOOD, encoding='ascii', newline='\n')
+        (lib_dir / 'waypoints/c_to_d.awpoint').write_text(GOOD, encoding='ascii', newline='\n')
+        head = ['#% macro 1', '#% what: A test entry that walks a waypoint file, nothing more', '#% feature: tooling',
+                '#% register: none', '#% kind: waypoint-assisted', '#% level: A', '#% shortcuts: waypoint',
+                '#% start: in-play', '#% place: anywhere', '#% expect: in-play', '#% budget: 60',
+                '#% last-pass: unrecorded', '#% end', '# c_to_d is named in a comment only']
+        (lib_dir / 'smoke').mkdir()
+        (lib_dir / 'smoke/walker.awdbg').write_text('\n'.join(head + ['waitfor loaded timeout 10',
+                                                                'dbg goto waypoint a_to_b.awpoint run path',
+                                                                'waitfor line "goto: done" timeout 60']) + '\n',
+                                              encoding='utf-8', newline='\n')
+        lib = ml.Library(ROOT, library=lib_dir)
+        self.assertEqual([x for x in lib.check() if 'walker' in x], [])
+        text, _ = lib.session_text('smoke/walker')
+        lines = text.split('\n')
+        at = lines.index('awpoint waypoints/a_to_b %d' % GOOD.count('\n'))
+        self.assertEqual('\n'.join(lines[at + 1:at + 1 + GOOD.count('\n')]) + '\n', GOOD)
+        self.assertNotIn('awpoint waypoints/c_to_d', text)
+        order = [lines.index(x) for x in ('cmd dbg writemap on walker', 'script smoke/walker timeout 60',
+                                          'cmd dbg writemap off')]
+        self.assertEqual(order, sorted(order))
+        _, files = ml.catalogue(ml.CatalogueLibrary(ROOT, library=lib_dir, titles=False))
+        self.assertIn(('waypoints/a_to_b.awpoint', str(lib_dir / 'waypoints/a_to_b.awpoint')), files)
+        self.assertEqual(ml.image_name('waypoints/a_to_b.awpoint'), 'waypoints/a_to_b.txt')
+        self.assertEqual(ml.trail_name('quests/main/opening_seyda_to_caius_and_more_words'),
+                         'opening_seyda_to_caius_and')
+
+    def test_the_harness_writes_the_file_where_the_game_looks(self):
+        smoke = (ROOT / 'tools' / 'engine_smoke.py').read_text(encoding='utf-8')
+        self.assertIn('awpoint\\ *) set -- ${line#awpoint }; awdbg_file "$1" "$2" awpoint;;', smoke)
+        self.assertIn('|awdbg|awrec|awpoint|script)( |$)', smoke)
+        self.assertIn('/^(awdbg|awrec|awpoint) /{skip=$3+0}', smoke)
+        find = function(code('aw_interact.c'), 'static int wp_find(const char *stem,char *path,int size){')
+        self.assertIn('"waypoints/%s" AW_WAYPOINT_EXT', find)
+        self.assertIn('Q_snprintf(sub,sizeof(sub),"awdbg/%s",rel[i]);', find)
+
+
+if __name__ == '__main__':
+    unittest.main()

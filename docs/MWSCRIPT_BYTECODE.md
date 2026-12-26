@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1168,7 +1168,13 @@ OpPlaceAt, OpPlaceItem, OpPlaceItemCell and worldimp.cpp safePlaceObject, our ow
 make COUNT copies at DISTANCE game units in the DIRECTION 0 front, 1 back, 2 left, 3 right of the player or the
 reference, facing as it faces; an NPC or creature takes the next direction (in OpenMW's order) while the way from the
 spot back to the reference is blocked (OpenMW's ray from 30 units up to the reference 20 units up), and stands on the
-ground under the spot. `PlaceItem` places at X Y Z of the player's cell with a rotation in degrees; `PlaceItemCell` in
+ground under the spot. Since v0.0.77 (SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77) each copy is placed on its own, and a spot
+where a person or creature already stands counts as taken too (OpenMW's ray meets only the world and doors, so every
+copy came onto the same spot); with all four directions taken, the next free spot of a ring around the reference (at
+the distance or 88 units, whichever is farther, then 80 and 160 units farther out; eight spots on each, the asked
+direction first, then the two half-way to its sides, its sides, the two half-way behind, behind), each on walkable ground and reached from the reference without a wall in the
+way. With no free spot at all it takes the first open direction, as before, and the two walk apart as in OpenMW.
+`PlaceItem` places at X Y Z of the player's cell with a rotation in degrees; `PlaceItemCell` in
 a named cell, which the builder works out as PositionCell's (a cell the game has not compiles to nothing: OpenMW
 reports it and does nothing).
 

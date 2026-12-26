@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.77-dev1._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.77-dev2._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -32,6 +32,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CHIM-CROSSING-SLUGGISH-43](CHIM-CROSSING-SLUGGISH-43.md): Crossing between CHIM cells is sluggish, worst at cell corners (reported 5 times, open)
 - [BUILD-IMAGE-REGION-MAPS-SERIAL-43](BUILD-IMAGE-REGION-MAPS-SERIAL-43.md): The image step's CHIM frame-map phases run on one core: the world read six times, ground traces on whole frames (reported 4 times, open)
 - [CHIM-ROOM-HEART-CHAMBER-LOAD-50](CHIM-ROOM-HEART-CHAMBER-LOAD-50.md): Entering Akulakhan's Chamber when it cannot load stops the game with an error at the console instead of refusing at the door (reported 4 times, open)
+- [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core (reported 4 times, open)
 - [CREATURE-DAGOTH-UR-ABSENT-52](CREATURE-DAGOTH-UR-ABSENT-52.md): Dagoth Ur and the Heart of Lorkhan are not in their rooms: the room creature list never named them, so Akulakhan s Chamber has neither (reported 4 times, open)
 - [BUILD-PROGRESS-ETA-BASIS-36](BUILD-PROGRESS-ETA-BASIS-36.md): The live build progress took a stage's expected time from earlier runs of any size: dev3's chim stage was expected at 154 s and ran 1 h 48 min (reported 3 times, open)
 - [BUILD-STAIR-WALK-BRUTE-FORCE-46](BUILD-STAIR-WALK-BRUTE-FORCE-46.md): The builder walks every step of the island to find out whether its own collision can be walked, an answer the game data already holds (reported 3 times, open)
@@ -43,7 +44,6 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CHIM-STAIR-METHOD1-UNFIXED-48](CHIM-STAIR-METHOD1-UNFIXED-48.md): Stair collision method 1 cannot yet make 11 meshes' flights pass the geometric stair check (ships, shipwreck, silt strider, tent, Daedric ruins and four buildings) (reported 3 times, open)
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours (reported 3 times, open)
 - [CHIM-TILT-VARIANTS-SPLIT-33](CHIM-TILT-VARIANTS-SPLIT-33.md): Tilted placements each get their own model variant: 39,103 extra model variants on the base island, breaking store-once (reported 3 times, open)
-- [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core (reported 3 times, open)
 - [CHIM-VIVEC-DOCK-WALKWAY-43](CHIM-VIVEC-DOCK-WALKWAY-43.md): The player cannot climb the walkway at the Vivec Hlaalu canton dock and gets stuck (reported 3 times, open)
 - [CHIM-ZONE-RELEASE-FLICKER-42](CHIM-ZONE-RELEASE-FLICKER-42.md): Full CHIM zone: distant buildings pop in and out while standing still, and the retry costs frames (reported 3 times, open)
 - [COLLISION-ROUTE-NO-SPLIT-36](COLLISION-ROUTE-NO-SPLIT-36.md): Routed standing hulls of dense flora (kelp, kreshweed) stay one chain 277-305 clipnodes deep: the router finds no cut, so the cell stays hull-pending (reported 3 times, open)
@@ -63,6 +63,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-26 [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): seen again in v0.0.77-dev2: In a full build the town CHIM steps again ran one after another on about one core, for about six minutes.
 - 2026-12-26 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commits 85eda79df, 962236be7 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-26 [CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76](CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76.md): shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commits 85eda79df, 962236be7 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-26 [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): seen again in v0.0.76: Seen again: the ground near the roads is a patchwork of separate squares, so the original dirt tracks (as the road north out of Seyda Neen) cannot be told apart as roads.
@@ -72,7 +73,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-12-25 [CHIM-SECTOR-STORES-GROWTH-016GIB-76](CHIM-SECTOR-STORES-GROWTH-016GIB-76.md): reported in v0.0.76-dev3
 - 2026-12-25 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): reported in v0.0.76
 - 2026-12-25 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): v0.0.77: The first fixed in source step of 2026-12-25, whose reason reads only x, was a trial entry made by mistake while filing; the second step of the same day holds the cause, the fix and its gate.
-- 2026-12-25 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): fixed in source: a gated commit, v0.0.77 (85eda79df8, merged as 962236be79); gate 18277 on the merge 962236be79; tests in tests/test_build_cache.py and tests/test_room_batches.py: x
 
 ## Engine streaming and memory
 

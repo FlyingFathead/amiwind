@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.71 at 2026-12-03 09:16 +0200: On the v0.0.71 release build from scratch, the main world stage packed and wrote its output on one core for over six minutes, with memory close to the build's limit.
 - Reported with v0.0.72-dev6 at 2026-12-06 04:21 +0200: The main world stage again wrote its frames on about a fifth of its cores for several minutes in a build that reused most of its units.
 - Reported with v0.0.76-dev3 at 2026-12-24 07:06 +0200: In a development build the world stage again wrote its frames one at a time on about one core.
+- Reported with v0.0.77-dev2 at 2026-12-26 12:47 +0200: Seen again in the v0.0.77-dev2 build: the world stage wrote its frames one after another in one process for over five minutes while its other workers waited, about 1.2 of 24 cores.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 28 November 2026, in v0.0.69-dev8 |
-| Last checked | 24 December 2026 05:06 UTC, in v0.0.76-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev3. |
+| Last checked | 26 December 2026 10:47 UTC, in v0.0.77-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.77-dev2. |
 | Filed | By a build check, on 28 November 2026, time not recorded, in v0.0.69-dev9 |
 | Closed | Not closed |
 | Where | the build's CHIM world stage, its frame-writing phase |
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-03 09:16 +0200 | v0.0.71 | seen again | - | - | - | - | - | On the v0.0.71 release build from scratch, the main world stage packed and wrote its output on one core for over six minutes, with memory close to the build's limit. |
 | 2026-12-06 04:21 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | The main world stage again wrote its frames on about a fifth of its cores for several minutes in a build that reused most of its units. |
 | 2026-12-24 07:06 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | build | In a development build the world stage again wrote its frames one at a time on about one core. |
+| 2026-12-26 12:47 +0200 | v0.0.77-dev2 | seen again | 67e0a7827f | - | - | - | build | Seen again in the v0.0.77-dev2 build: the world stage wrote its frames one after another in one process for over five minutes while its other workers waited, about 1.2 of 24 cores. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,13 +58,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-03 09:16 +0200: seen again in v0.0.71: On the v0.0.71 release build from scratch, the main world stage packed and wrote its output on one core for over six minutes, with memory close to the build's limit.
 - 2026-12-06 04:21 +0200: seen again in v0.0.72-dev6: The main world stage again wrote its frames on about a fifth of its cores for several minutes in a build that reused most of its units.
 - 2026-12-24 07:06 +0200: seen again in v0.0.76-dev3: In a development build the world stage again wrote its frames one at a time on about one core.
+- 2026-12-26 12:47 +0200: seen again in v0.0.77-dev2: Seen again in the v0.0.77-dev2 build: the world stage wrote its frames one after another in one process for over five minutes while its other workers waited, about 1.2 of 24 cores.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -286,6 +289,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
 - [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
+- [EMU-SLOT-HELD-DURING-LEASE-WAIT-77](EMU-SLOT-HELD-DURING-LEASE-WAIT-77.md): An emulator test session keeps its emulator slot while it waits for a processor lease, so higher-priority checks wait behind a session that is not running
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only
 - [GATE-PRIVACY-NOT-IN-PREGATE-52](GATE-PRIVACY-NOT-IN-PREGATE-52.md): The privacy word check runs only in the full gate: the quick pre-gate checks passed text the gate then refused
@@ -302,6 +306,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
+- [IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77](IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77.md): The image step's layout write took twice the processor time per unit of the previous release
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores
 - [KIT-ROUTE-CLONES-SLOW-75](KIT-ROUTE-CLONES-SLOW-75.md): The release kit's source archive and kit validation each clone the whole repository over a shared folder, taking about 50 and 30 minutes
 - [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): A MiniWind of one room built the whole town: no scope converted only the start room

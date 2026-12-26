@@ -898,7 +898,9 @@ bulk_run(){ bm=$1; bn=$2; bt=$3; w=bulk-$bt; k=1; : > $R/awctl/cmd.txt.tmp
 # MACRO-STEPS-BEGIN (MACRO-LIBRARY-73; tests/macros/README.md): the macro library's run path, the lines
 # tools/macro_library.py session NAME writes (engine_smoke.py --macro NAME). "awdbg NAME N": the script's next N lines,
 # as they stand, become the remote folder's awdbg/NAME.awdbg, where dbgscript looks for a script first; "awrec NAME N"
-# the same for a recorded macro's recording, awdbg/NAME.awr (its text form; the game's recorder reads it there).
+# the same for a recorded macro's recording, awdbg/NAME.awr (its text form; the game's recorder reads it there);
+# "awpoint waypoints/NAME N" a waypoint file its macros name, awdbg/waypoints/NAME.awpoint, where dbg goto waypoint
+# looks first (DBG-READMAP-ROUTE-77).
 # "script NAME [timeout S] [continue]": "dbgscript run NAME" as typed at the console; a refusal of it, a run that does
 # not end "done: completed" or no end within S seconds (600) and a minute fails the run. The game's result file
 # (awctl/NAME.awdbg.result, "/" written as "-") is copied to logs/script-NAME.result and its done line logged.
@@ -971,6 +973,7 @@ if [ -s $R/script.txt ]; then
     bulk\ *) set -- ${line#bulk }; bulk_run "$@";;
     awdbg\ *) set -- ${line#awdbg }; awdbg_file "$@";;
     awrec\ *) set -- ${line#awrec }; awdbg_file "$1" "$2" awr;;
+    awpoint\ *) set -- ${line#awpoint }; awdbg_file "$1" "$2" awpoint;;
     script\ *) set -- ${line#script }; script_run "$@";;
     esac
     alive || finish "FAIL emulator exited after script step: $line"
@@ -1749,8 +1752,8 @@ LIVE_HEAD = r'''# LIVE FEED (TOOLKIT-LIVE-TEST-VIEW-73, docs/LIVE_FEED.md): with
 LIVE_DIR=${LIVE_DIR:-/live}
 live(){ [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ] || return 0; lc=$1; shift
   python3 $R/live_feed.py "$lc" --live "$LIVE_DIR" --session "$LIVE_ID" "$@" >/dev/null 2>>$R/logs/live-errors.txt || true; }
-LIVE_VERBS='^(cmd|key|xdo|wait|shot|rec|recstop|state|examine|walkto|waitfor|boxes|mark|saw|topic|ask|face|aimed|lookat|until|batch|rtt|bulk|awdbg|awrec|script)( |$)'
-LIVE_N=0; LIVE_OF=$(awk -v re="$LIVE_VERBS" 'skip>0{skip--;next} $0~re{n++} /^(awdbg|awrec) /{skip=$3+0} END{print n+0}' $R/script.txt 2>/dev/null); LIVE_OF=${LIVE_OF:-0}
+LIVE_VERBS='^(cmd|key|xdo|wait|shot|rec|recstop|state|examine|walkto|waitfor|boxes|mark|saw|topic|ask|face|aimed|lookat|until|batch|rtt|bulk|awdbg|awrec|awpoint|script)( |$)'
+LIVE_N=0; LIVE_OF=$(awk -v re="$LIVE_VERBS" 'skip>0{skip--;next} $0~re{n++} /^(awdbg|awrec|awpoint) /{skip=$3+0} END{print n+0}' $R/script.txt 2>/dev/null); LIVE_OF=${LIVE_OF:-0}
 # the HUD's facing and tilt (aw_hud.c, dbg hud on) from the state file's angles (PITCH YAW, the engine's): the facing a
 # compass heading, 0 north and clockwise, from the engine's yaw (0 east, counter-clockwise), (90 - yaw) mod 360; the
 # tilt the pitch as it is, down positive (the HUD's P:); whole degrees as the HUD cuts them
@@ -1804,6 +1807,36 @@ WATCH_SCRIPT_WAIT = r'''    watch_keep
 '''
 WATCH_SCRIPT_TIMEOUT = r'''  mto=$((mto*3))   # the watch pace: turns, reading pauses and the windows' pace take longer than full speed
 '''
+# THE FAILURE CLIPS (RUN-FAILURE-CLIP-AUTO-77, docs/FAILURE_CLIPS.md; clips=True): tools/failure_clip.py, copied beside
+# stall.py, follows the game console while the session runs (the first stall of each step and the failure, with their
+# times) and, with RING=1, keeps the last minute of the screen in a rolling buffer for a run that records no whole-run
+# video. finish tells it how the run ended (fc_stop, at its start) and, after a failed run, cuts the clip of the first
+# stall and the clip of the final failure and writes the notice (fc_cut, after the console is copied). These lines go
+# into the probe only with clips: without it the probe is PROBE as it was, byte for byte. Best effort: what goes wrong is
+# written in failclip/watch.log or failclip/cut.log and never fails the run. FAILCLIP_RUN_ID names the run for the
+# Toolkit's links (the run folder is /out in here); FAILCLIP_WATCH_ARGS and FAILCLIP_CUT_ARGS (empty) take more options
+# of the two commands (a dry run's shorter segments and window).
+CLIPS_HEAD = r'''# FAILURE CLIPS (RUN-FAILURE-CLIP-AUTO-77, docs/FAILURE_CLIPS.md): failure_clip.py watch follows the game console and,
+# with RING=1, keeps the last minute of the screen in a rolling buffer (RING_TESTSRC: an ffmpeg test pattern instead of
+# the screen, for a dry run); fc_stop tells it how the run ended; fc_cut makes the clips and the notice of a failed run
+FCW=; FCD=$R/failclip
+if [ -s $R/failure_clip.py ]; then mkdir -p $FCD; FCR=
+  if [ "${RING:-0}" = 1 ]; then
+    if [ -n "${RING_TESTSRC:-}" ]; then FCR="--ring --testsrc $RING_TESTSRC"; else FCR="--ring --display :$N"; fi
+    FCR="$FCR --fps ${RINGFPS:-10} --crf ${RINGCRF:-30}"; fi
+  python3 $R/failure_clip.py watch --run $R $FCR ${FAILCLIP_WATCH_ARGS:-} >> $FCD/watch.log 2>&1 & FCW=$!; fi
+fc_stop(){ [ -n "$FCW" ] || return 0; if alive; then fa=alive; else fa=gone; fi
+  printf '%s %s %s\n' "$(date +%s.%N)" "${1%% *}" "$fa" > $FCD/stop.part && mv $FCD/stop.part $FCD/stop; }
+fc_cut(){ [ -n "$FCW" ] || return 0; fw=0
+  while [ $fw -lt 80 ] && kill -0 $FCW 2>/dev/null; do sleep 0.25; fw=$((fw+1)); done
+  kill -0 $FCW 2>/dev/null && { kill $FCW 2>/dev/null; log "failure clips: the watcher did not end in 20 s: ended"; }
+  case "$1" in FAIL*) python3 $R/failure_clip.py cut --run $R --result "$1" ${FAILCLIP_RUN_ID:+--run-id "$FAILCLIP_RUN_ID"} ${FAILCLIP_CUT_ARGS:-} >> $FCD/cut.log 2>&1
+    log "failure clips: $(tail -n 1 $FCD/cut.log 2>/dev/null | cut -c1-300)";; esac; }
+'''
+CLIPS_STOP = r'''  fc_stop "$1"   # the failure clips: the rolling buffer goes on 5 s after a failure, the examination below meanwhile
+'''
+CLIPS_CUT = r'''  fc_cut "$1"
+'''
 # Where each part goes: (the probe's own line it follows, the part); each line is in PROBE exactly once
 _WIN = '''win(){ xdotool search --name "FS-UAE" 2>/dev/null | head -1; }\n'''
 _LOOP = '''  while IFS= read -r line <&3 || [ -n "$line" ]; do  # fd 3: ffmpeg (shot) reads stdin\n'''
@@ -1814,11 +1847,14 @@ _FINISH_SHOT = '''  cp $R/awctl/console.log $R/logs/console.log 2>/dev/null; ali
 _SCRIPT_START = '''if [ -s $R/script.txt ]; then\n'''
 _SCRIPT_SENT = '''  mf=$(printf '%s' "$mn" | tr / -); mr=$R/awctl/$mf.awdbg.result; mm=$(clines); mt0=$(date +%s); md=\n'''
 _SCRIPT_WAIT = '''    [ -n "$md" ] && break\n'''
+_FINISH_START = ('''  recstop   # first: the examination below can take long, and a clip must be closed before anything can take '''
+                 '''the container\n''')
 
 
-def probe_text(live=False, watch=False):
-    """The probe for this run: PROBE as it is, plus the Live Feed's lines with LIVE and the watch profile's with WATCH
-    (TOOLKIT-LIVE-TEST-VIEW-73). Raises ValueError when a line a part follows is not in PROBE exactly once."""
+def probe_text(live=False, watch=False, clips=False):
+    """The probe for this run: PROBE as it is, plus the Live Feed's lines with LIVE, the watch profile's with WATCH
+    (TOOLKIT-LIVE-TEST-VIEW-73) and the failure clips' with CLIPS (RUN-FAILURE-CLIP-AUTO-77). Raises ValueError when a
+    line a part follows is not in PROBE exactly once."""
     parts = []
     # each part goes right after its line, so a later one comes before an earlier one there: the watch's first, so a
     # step's live result is read before the watch logs a line of its own
@@ -1828,6 +1864,8 @@ def probe_text(live=False, watch=False):
     if live:
         parts += [(_WIN, LIVE_HEAD), (_LOOP, LIVE_STEP), (_AFTER_STEP, LIVE_RESULT), (_STALL, LIVE_STALLED),
                   (_FINISH_SHOT, LIVE_FINISH), (_SCRIPT_WAIT, LIVE_SCRIPT_WAIT)]
+    if clips:   # after the live parts, so the clips are cut before the Live Feed is told the run ended
+        parts += [(_WIN, CLIPS_HEAD), (_FINISH_START, CLIPS_STOP), (_FINISH_SHOT, CLIPS_CUT)]
     text = PROBE
     for anchor, part in parts:
         if PROBE.count(anchor) != 1 or text.count(anchor) != 1:
@@ -2129,6 +2167,13 @@ def main(argv=None):
                          '--live names its folder')
     ap.add_argument('--watch-menudelay', type=int, default=300, metavar='MS',
                     help='--watch: the dbg menudelay value (300 ms)')
+    ap.add_argument('--failure-clips', action='store_true',
+                    help='after a failed run, the clip of the first stall of the failing step and the clip of the final '
+                         'failure, cut from the whole-run video, and failure-notice.json (tools/failure_clip.py, '
+                         'docs/FAILURE_CLIPS.md)')
+    ap.add_argument('--ring', action='store_true',
+                    help='--failure-clips with a rolling buffer of the screen (the last 60 s, in 5 s segments), for a '
+                         'run that records no whole-run video')
     args = ap.parse_args(argv)
     if not re.fullmatch(r'[A-Za-z0-9._/-]+', args.image_dir + args.scratch) or '..' in args.scratch \
             or not args.scratch.strip('/'):
@@ -2214,11 +2259,14 @@ def main(argv=None):
         shutil.rmtree(out)
     out.mkdir(parents=True)
     shutil.copyfile(args.engine, out / 'engine.AmiWind')
-    (out / 'probe.sh').write_text(probe_text(live=args.live is not None, watch=args.watch), encoding='utf-8',
-                                  newline='\n')
+    clips = args.failure_clips or args.ring
+    (out / 'probe.sh').write_text(probe_text(live=args.live is not None, watch=args.watch, clips=clips),
+                                  encoding='utf-8', newline='\n')
     (out / 'stall.py').write_text(STALL_PY, encoding='utf-8', newline='\n')
     if args.live is not None:   # the Live Feed's writer, alone beside stall.py (it needs nothing else there)
         shutil.copyfile(HERE / 'live_feed.py', out / 'live_feed.py')
+    if clips:                   # the failure clips' watcher and cutter, alone beside stall.py (standard library only)
+        shutil.copyfile(HERE / 'failure_clip.py', out / 'failure_clip.py')
     (out / 'judge.py').write_text(JUDGE_PY, encoding='utf-8', newline='\n')
     if emu_options:
         (out / 'emu-options.txt').write_text(emu_config_lines(emu_options), encoding='utf-8', newline='\n')
@@ -2311,6 +2359,10 @@ echo "readback=$(sha256sum /tmp/back | cut -d' ' -f1)"'''
                          '-e', f'LIVE_STALL={args.live_stall}']
         if args.watch:
             live_args += ['-e', 'WATCH=1', '-e', f'MENUDELAY={args.watch_menudelay}', '-e', 'WARP=0']
+        if args.ring:
+            live_args += ['-e', 'RING=1']
+        if clips:
+            live_args += ['-e', 'FAILCLIP_RUN_ID=%s' % live_id(out, args.live_id)]
         docker(*base, '--cpus', args.cpus, '--memory', '3g', '--name', args.name + '-run', '--entrypoint', 'sh',
                *live_args,
                '-e', f'PROF={args.prof}', '-e', f'WORLD={world.group(1) if world else ""}', '-e', f'MAP1={args.map}',

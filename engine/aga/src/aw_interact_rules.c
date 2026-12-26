@@ -202,6 +202,42 @@ int AW_InteractRouteArgs(int argc,char **argv,aw_ix_route_t *out){
     return 1;
 }
 
+/* DBG-READMAP-ROUTE-77: dbg goto waypoint FILE [walk|run] [path] [from N] [to M] [reverse] [resume] */
+int AW_InteractWaypointArgs(int argc,char **argv,aw_ix_waypoint_t *out){
+    int i,way=0,h;unsigned long n;
+    if(!out)return 0;
+    memset(out,0,sizeof(*out));
+    out->how=AW_IX_WALK;
+    if(argc<2 || !argv || !argv[0] || !argv[1] || !same_word(argv[0],"waypoint"))return 0;
+    if(!argv[1][0] || strlen(argv[1])>=AW_IX_WAYPOINT_WORD || how_word(argv[1])>=0 || same_word(argv[1],"path") ||
+       same_word(argv[1],"from") || same_word(argv[1],"to") || same_word(argv[1],"reverse") || same_word(argv[1],"resume") ||
+       same_word(argv[1],"followground"))
+        return 0;
+    strcpy(out->file,argv[1]);
+    for(i=2;i<argc;i++){
+        if(!argv[i])return 0;
+        if(same_word(argv[i],"path")){if(out->path)return 0;out->path=1;continue;}
+        if(same_word(argv[i],"reverse")){if(out->reverse)return 0;out->reverse=1;continue;}
+        if(same_word(argv[i],"resume")){if(out->resume || out->from)return 0;out->resume=1;continue;}
+        if(same_word(argv[i],"followground")){   /* AWPOINT-FOLLOWGROUND-77 */
+            if(out->ground || i+1>=argc || !argv[i+1])return 0;
+            if(same_word(argv[i+1],"on"))out->ground=1;
+            else if(same_word(argv[i+1],"off"))out->ground=2;
+            else return 0;
+            i++;continue;
+        }
+        if(same_word(argv[i],"from") || same_word(argv[i],"to")){
+            int from=same_word(argv[i],"from");
+            if(i+1>=argc || !number_word(argv[i+1],5,&n) || !n || (from?out->from:out->to) || (from && out->resume))return 0;
+            if(from)out->from=(long)n;else out->to=(long)n;
+            i++;continue;
+        }
+        if((h=how_word(argv[i]))<0 || way || (h!=AW_IX_WALK && h!=AW_IX_RUN))return 0;
+        out->how=h;way=1;
+    }
+    return 1;
+}
+
 /* ---- the reference ---- */
 unsigned long AW_InteractRefOther(unsigned long r){
     if(r>=(1ul<<22) && r<(3ul<<22))return ((r>>22)<<20)|(r&0x3FFFFFul);

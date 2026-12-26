@@ -52,6 +52,7 @@ iframe.active{display:block}
     <button role="tab" id="tab-world" aria-selected="true">World</button>
     <button role="tab" id="tab-local" aria-selected="false">Local</button>
     <button role="tab" id="tab-inspector" aria-selected="false">3D Inspector</button>
+    <button role="tab" id="tab-map" aria-selected="false">Map</button>
     <button role="tab" id="tab-monitor" aria-selected="false">Build Monitor</button>
     <button role="tab" id="tab-meshes" aria-selected="false">Mesh Compare</button>
     <button role="tab" id="tab-seam" aria-selected="false">Seam Check</button>
@@ -66,6 +67,7 @@ iframe.active{display:block}
 <main>
   <iframe id="world" class="active" title="World and Local maps"></iframe>
   <iframe id="inspector" title="3D Map Inspector"></iframe>
+  <iframe id="map" title="Map: the game's map from your own game files, its coordinates and paths drawn on it"></iframe>
   <iframe id="monitor" title="Monitor: follow a build"></iframe>
   <iframe id="meshes" title="Mesh Compare: two meshes side by side"></iframe>
   <iframe id="game" title="Game: the features of the game"></iframe>
@@ -82,7 +84,8 @@ iframe.active{display:block}
 <script>
 // World / Local, like the game's map menu, both in world-map.html; the 3D Map
 // Inspector has its own tab and full-size frame, loaded on first use. "Show in
-// 3D" in the Local view hands its map file here and switches to the inspector. The Monitor (a build as it runs,
+// 3D" in the Local view hands its map file here and switches to the inspector. The Map (the game's own map made from
+// your game files, its coordinates and the paths drawn on it), the Monitor (a build as it runs,
 // read-only), Mesh Compare (two .OBJ files side by side), Seam Check, the Gallery (your stills and clips, from a gallery
 // index the server was given), Faces (the NPC gallery's stills, ranked and marked), the Live Feed (automated playtests
 // as they run), Playtest (start one and follow it) and the Dev Tracker (the bug register as one table) are their own tabs
@@ -92,9 +95,11 @@ const frame = document.getElementById('world'), inspector = document.getElementB
   monitorFrame = document.getElementById('monitor'), meshFrame = document.getElementById('meshes'),
   seamFrame = document.getElementById('seam'), galleryFrame = document.getElementById('gallery'), liveFrame = document.getElementById('live'),
   gameFrame = document.getElementById('game'), facesFrame = document.getElementById('faces'),
-  playtestFrame = document.getElementById('playtest'), trackerFrame = document.getElementById('tracker');
-const TABS = ['game', 'world', 'local', 'inspector', 'monitor', 'meshes', 'seam', 'gallery', 'faces', 'live', 'playtest', 'tracker'];
-const SIMPLE = {game: [gameFrame, 'game.html'], seam: [seamFrame, 'seam-check.html'], gallery: [galleryFrame, 'gallery.html'],
+  playtestFrame = document.getElementById('playtest'), trackerFrame = document.getElementById('tracker'),
+  mapFrame = document.getElementById('map');
+const TABS = ['game', 'world', 'local', 'inspector', 'map', 'monitor', 'meshes', 'seam', 'gallery', 'faces', 'live', 'playtest', 'tracker'];
+// the Map (map.html) beside the 3D Inspector: the world views together, the build tools after them
+const SIMPLE = {game: [gameFrame, 'game.html'], map: [mapFrame, 'map.html'], seam: [seamFrame, 'seam-check.html'], gallery: [galleryFrame, 'gallery.html'],
   faces: [facesFrame, 'faces.html'], live: [liveFrame, 'live.html'], playtest: [playtestFrame, 'playtest.html'],
   tracker: [trackerFrame, 'tracker.html']};
 frame.src = 'world-map.html' + location.search;  // ?served=1 from tools/toolkit_serve.py
@@ -146,6 +151,18 @@ document.getElementById('tab-monitor').onclick = () => { mark('monitor'); if (!m
 document.getElementById('tab-meshes').onclick = () => { mark('meshes'); if (!meshFrame.src) meshFrame.src = 'mesh-compare.html'; };
 for (const [t, [f, page]] of Object.entries(SIMPLE))
   document.getElementById('tab-' + t).onclick = () => { mark(t); if (!f.src) f.src = page + location.search; };
+// The Map and the Dev Tracker link to each other (Show on Map, an issue marker): {type: 'amiwind-open-tab', tab, query,
+// hash} from one of their frames opens the other tab at that place, with this page's own address (?served=1) kept
+const OPEN_KEYS = {map: ['at', 'zoom', 'issue', 'layers', 'run'], tracker: ['mapnote', 'mapentry']};
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || d.type !== 'amiwind-open-tab' || !OPEN_KEYS[d.tab] || ![mapFrame, trackerFrame].some(f => f.contentWindow === e.source)) return;
+  const q = new URLSearchParams(location.search), given = new URLSearchParams(typeof d.query === 'string' ? d.query : '');
+  for (const k of OPEN_KEYS[d.tab]) if (given.has(k)) q.set(k, given.get(k).slice(0, 400));
+  const hash = typeof d.hash === 'string' && /^#entry=bug\/[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/.test(d.hash) ? d.hash : '';
+  const [f, page] = SIMPLE[d.tab];
+  mark(d.tab); f.src = page + (q.toString() ? '?' + q.toString() : '') + hash;
+});
 // In a narrow window the buttons fold behind the three-line menu button (header.js burger, the same as every other page).
 window.AmiWindToolkitHeader.burger(document.getElementById('pages'), document.getElementById('navburger'));
 // CHIM Progress Tracker headline: the World Map page sends its numbers; a click on one asks it to highlight those cells.

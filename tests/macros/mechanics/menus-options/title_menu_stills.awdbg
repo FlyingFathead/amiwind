@@ -1,0 +1,32 @@
+#% macro 1
+#% what: Stills of the title menu for review: each of its three styles at UI font 14 and 16, then the credits choice and both AmiWind credits pages, each still beside the rectangles dbg menurows gives
+#% title: Title menu stills
+#% feature: menus-options
+#% register: EXTRAS-MENU-54
+#% todo: TITLE-MENU-STYLE-SETTING-77, AMIWIND-CREDITS-PAGE-77
+#% kind: debug-intervention
+#% level: B
+#% shortcuts: none
+#% start: title
+#% place: anywhere
+#% expect: screen menu
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# TITLE-MENU-STYLE-SETTING-77: the title menu in style 3 (the default: the box centred, the version line in the console
+# font), style 2 (the box at the left) and style 1 (every row, no scrollbar), at UI font 14 and 16, each still taken
+# with dbg menurows' lines beside it (the box, every row, the bar and the version line as drawn). Then the credits
+# choice and the two AmiWind pages (AMIWIND-CREDITS-PAGE-77) at both sizes. The styles and the font are set from the
+# console (saved settings), and the run puts back style 3 and font 14, the defaults, at its end. Nothing in the game
+# changes: no game runs.
+echo stills: the title menu as at boot
+dbg backtomainmenu
+waitfor line "Restart: game ended" timeout 120
+waitfor screen menu timeout 180
+call mechanics/menus-options/seg_title_style_stills 14
+call mechanics/menus-options/seg_title_style_stills 16
+dbg ui titlemenu 3
+waitfor line "Title menu: style 3" timeout 5
+dbg ui font 14
+echo stills: done, style 3 and font 14 again
+assert screen menu

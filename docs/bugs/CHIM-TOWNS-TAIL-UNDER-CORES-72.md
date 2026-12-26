@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.72-dev2 at 2026-12-04 13:12 +0200: Seen again on the same v0.0.72-dev2 build: the Vivec town CHIM stage ran about 14 minutes using under a tenth of one core while the rest of the build waited on it.
 - Reported with v0.0.74-dev8 at 2026-12-16 13:40 +0200: Seen again in a development build: the Vivec town stage baked its residents one after another on one core for about half an hour after the world stage was rebuilt.
 - Reported with v0.0.76-dev3 at 2026-12-24 07:58 +0200: Seen again: the Vivec town stage ended on a tail of a few resident body bakes, each on about one core, for over five minutes of a 24-core plan.
+- Reported with v0.0.77-dev2 at 2026-12-26 13:29 +0200: In a full build the town CHIM steps again ran one after another on about one core, for about six minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev2 |
-| Last checked | 24 December 2026 05:58 UTC, in v0.0.76-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev3. |
+| Last checked | 26 December 2026 11:29 UTC, in v0.0.77-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.77-dev2. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the town CHIM stage (Balmora, Seyda Neen, Vivec) of a full build |
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 13:12 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Seen again on the same v0.0.72-dev2 build: the Vivec town CHIM stage ran about 14 minutes using under a tenth of one core while the rest of the build waited on it. |
 | 2026-12-16 13:40 +0200 | v0.0.74-dev8 | seen again | - | - | - | - | - | Seen again in a development build: the Vivec town stage baked its residents one after another on one core for about half an hour after the world stage was rebuilt. |
 | 2026-12-24 07:58 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | build | Seen again: the Vivec town stage ended on a tail of a few resident body bakes, each on about one core, for over five minutes of a 24-core plan. |
+| 2026-12-26 13:29 +0200 | v0.0.77-dev2 | seen again | 67e0a7827f | - | - | - | build | In a full build the town CHIM steps again ran one after another on about one core, for about six minutes. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -57,13 +59,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 13:12 +0200: seen again in v0.0.72-dev2: Seen again on the same v0.0.72-dev2 build: the Vivec town CHIM stage ran about 14 minutes using under a tenth of one core while the rest of the build waited on it.
 - 2026-12-16 13:40 +0200: seen again in v0.0.74-dev8: Seen again in a development build: the Vivec town stage baked its residents one after another on one core for about half an hour after the world stage was rebuilt.
 - 2026-12-24 07:58 +0200: seen again in v0.0.76-dev3: Seen again: the Vivec town stage ended on a tail of a few resident body bakes, each on about one core, for over five minutes of a 24-core plan.
+- 2026-12-26 13:29 +0200: seen again in v0.0.77-dev2: In a full build the town CHIM steps again ran one after another on about one core, for about six minutes.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -287,6 +290,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
+- [EMU-SLOT-HELD-DURING-LEASE-WAIT-77](EMU-SLOT-HELD-DURING-LEASE-WAIT-77.md): An emulator test session keeps its emulator slot while it waits for a processor lease, so higher-priority checks wait behind a session that is not running
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only
 - [GATE-PRIVACY-NOT-IN-PREGATE-52](GATE-PRIVACY-NOT-IN-PREGATE-52.md): The privacy word check runs only in the full gate: the quick pre-gate checks passed text the gate then refused
@@ -303,6 +307,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
+- [IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77](IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77.md): The image step's layout write took twice the processor time per unit of the previous release
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores
 - [KIT-ROUTE-CLONES-SLOW-75](KIT-ROUTE-CLONES-SLOW-75.md): The release kit's source archive and kit validation each clone the whole repository over a shared folder, taking about 50 and 30 minutes
 - [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): A MiniWind of one room built the whole town: no scope converted only the start room

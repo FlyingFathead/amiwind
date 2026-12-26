@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.76 (22 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -140,7 +140,8 @@ mudcrab, was about 1,550 units away) and no line was shown beyond the game's own
 
 Since v0.0.67 (fixed in source after that image, still to be seen in play) the creature comes too: when the rest
 stops, one creature of the region's list, picked at your level by the game's rule for levelled lists, appears 220 units
-in front of you (the next direction when that way is blocked), facing you, as the game makes it: its stats, its
+in front of you (the next direction when that way is blocked or, since v0.0.77, when someone stands there; with all
+four taken a ring of spots around you), facing you, as the game makes it: its stats, its
 behaviour (a hostile one attacks) and its script. The builder puts the 13 regions' lists (Vvardenfell's nine and
 Solstheim's four) into the actor table; every one of the 133 creatures they can give has a model in the build. The
 interrupted line is also written to the console log. The creature stays while the area is loaded; leaving the area or

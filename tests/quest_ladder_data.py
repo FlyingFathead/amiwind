@@ -31,21 +31,27 @@ MACRO = ROOT / 'tests' / 'macros' / (QUEST + '.awdbg')
 HANDLER = ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'stop_on_event.awdbg'
 ORIGIN = QUEST + '.awdbg'
 CHAIN = 'quests/main/opening_chain_to_hasphat'
-CHAIN_STEPS = 900    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
-                     # 624 before legs 3, 4, 5, 8 and 9 had theirs)
+CHAIN_STEPS = 814    # chain_lines expands it to that many steps (296 before rung 1's legs 6 and 7 had road points,
+                     # 624 before legs 3, 4, 5, 8 and 9 had theirs; 900 before leg 9's points on the stairs into
+                     # Balmora gave way to one below them and the hasphat talk waited once per line, v0.0.77; 873
+                     # before leg 9 walked the waypoint file balmora_east_to_caius, WALK-WEDGED-BALMORA-CAIUS-77)
 BOX = 'quests/main/chain_to_puzzle_box'
-BOX_STEPS = 1789     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
-                     # reserve; 560 before rung 1's legs 6 and 7 had road points, 888 before the ark road's points
+BOX_STEPS = 1703     # chain_lines expands it to that many steps; 348 up to v0.0.74, with the console activate in
+                     # reserve; 560 before rung 1's legs 6 and 7 had road points, 888 before the ark road's points,
+                     # 1789 before leg 9's stairs into Balmora and the hasphat talk (v0.0.77, as CHAIN_STEPS)
                      # and its crank, 1497 before rung 1's legs 3, 4, 5, 8 and 9 and the ark road's cut stretch had
-                     # theirs
-ROAD = ((363698, 363600, ((-2, -9), (-1, -9))),                        # rung 1's legs 2 to 9 that go by road
-        (363600, 341492, ((-1, -9), (0, -9))),                         # points (legs 3, 4, 5, 8 and 9 since
+                     # theirs; 1762 before leg 9 walked the waypoint file balmora_east_to_caius (as CHAIN_STEPS)
+ROAD = ((363698, 363600, ((-2, -9), (-1, -9))),                        # rung 1's legs 2 to 8 that go by road
+        (363600, 341492, ((-1, -9), (0, -9))),                         # points (legs 3, 4, 5 and 8 since
         (341492, 6130, ((0, -9), (0, -8), (-1, -8), (-1, -7))),        # v0.0.75-dev12, GOTO-AVOIDANCE-ONE-SIDE-
         (6130, 363568, ((-1, -7),)),                                   # ONLY-75): the signposts each leg runs
-        (363568, 341563, ((-1, -7), (-1, -6), (-1, -5), (-1, -4))),    # from and to (leg 9 to the door of
-        (341563, 363253, ((-1, -4), (-1, -3))),                        # Caius's house), and the cells its points
-        (363253, 323901, ((-1, -3), (-2, -3))),                        # lie in
-        (323901, 32637, ((-2, -3), (-2, -2))))
+        (363568, 341563, ((-1, -7), (-1, -6), (-1, -5), (-1, -4))),    # from and to, and the cells its points lie
+        (341563, 363253, ((-1, -4), (-1, -3))),                        # in (leg 9 too up to v0.0.76: LEG9)
+        (363253, 323901, ((-1, -3), (-2, -3))))
+# rung 1's leg 9 since v0.0.77 (WALK-WEDGED-BALMORA-CAIUS-77): from the signpost east of Balmora to the door of Caius's
+# house by the library's waypoint file (quests/main/seg_waypoint), never road points over the hillside above the town;
+# the cells its points lie in (Balmora's map: east of the town, the south bridge, the west gate, the upper town)
+LEG9 = (323901, 32637, 'balmora_east_to_caius', ((-2, -3), (-3, -3), (-3, -2), (-2, -2)))
 INTERACT_WAITS = 5   # the box's use is the fifth 'waitfor line "interact: done" timeout 300' of the chain (the
                      # two shops' conversations before it since v0.0.75)
 # what the other roads stand in for when a leg teleports (their stages' 'needs' in tools/quest_ladder.py)
@@ -87,8 +93,10 @@ SHARN_ERRAND = {'map': 'bmmages', 'journal': {'A1_1_FindSpymaster': 18, 'A1_2_An
                 'items': {'fireblade': 1, 'sc_taldamsscorcher': 2, 'sc_vitality': 2, 'gold_001': 287,
                           'iron battle axe': 1}}
 CULT = 'quests/main/from_llevule_skull_to_sharn_notes'
-CULT_STEPS = 808     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
-                     # legs 5 and 6 of the road back had road points, 511 before legs 2, 3, 4, 7 and 8 had theirs
+CULT_STEPS = 725     # tools/macro_library.py expands it to that many steps (each until's body once); 199 before
+                     # legs 5 and 6 of the road back had road points, 511 before legs 2, 3, 4, 7 and 8 had theirs,
+                     # 808 before leg 8's four points on the stairs into Balmora gave way to one below them (v0.0.77),
+                     # 784 before leg 8 walked the waypoint file balmora_east_to_caius (WALK-WEDGED-BALMORA-CAIUS-77)
 # what the waypoint save llevule_skull holds (as the tomb rung's kept stage checks it)
 LLEVULE_SKULL = {'map': 'ri8c361151ce', 'journal': dict(SHARN_ERRAND['journal']),
                  'items': dict(SHARN_ERRAND['items'], misc_skull_llevule=1)}
@@ -525,6 +533,17 @@ def road_points(entry, after, to):
     b = next(i for i, x in enumerate(texts) if i > a and x in ('dbg goto ref %d run path' % to,
                                                                'dbg interact ref %d walk path' % to))
     return [x for x in texts[a:b] if x.startswith('dbg goto point ')]
+
+
+def leg_walks(entry, after, to):
+    """The dbg goto waypoint lines of ENTRY (expanded) between its walk to the reference AFTER and its walk to or use of
+    TO (as road_points): the library's waypoint files the leg walks (quests/main/seg_waypoint's first walk and its
+    resume)."""
+    texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
+    a = texts.index('dbg goto ref %d run path' % after)
+    b = next(i for i, x in enumerate(texts) if i > a and x in ('dbg goto ref %d run path' % to,
+                                                               'dbg interact ref %d walk path' % to))
+    return [x for x in texts[a:b] if x.startswith('dbg goto waypoint ')]
 
 
 def leg_points(entry, stage, n):
@@ -1364,6 +1383,9 @@ RAN = re.compile(r'^(dbg (?:goto|interact) ref (\d+)) run path$')
 # canton's entrance before the drink, quests/main/seg_ministry_ascent, GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75; rung 23's
 # drop off Wolverine Hall's dock into the water, GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: a route plans no step down into water)
 POINT = re.compile(r'^dbg goto point (-?\d+) (-?\d+) (-?\d+) (walk|run)( path)?$')
+# DBG-READMAP-ROUTE-77, WALK-WEDGED-BALMORA-CAIUS-77: a waypoint file of the library walked by the run key over the path
+# grid (quests/main/seg_waypoint; rung 1's leg 9 since v0.0.77), afresh or resumed where its last walk ended
+WAYPOINT_WALK = re.compile(r'^dbg goto waypoint ([a-z0-9_]+) run path( resume)?$')
 # the open world's map of each cell the entries' road points cross between maps (the first of the cell's rows in the
 # v0.0.76-dev2 image's world directory, world/regions.awr, the one the engine loads): a point in one of these cells, the
 # player outdoors on another map, is walked to over the border (MadeRun.command); a point in another cell stays in the
@@ -1512,6 +1534,48 @@ class MadeRun:
         if cell:
             return 'map %s, Exterior, cell %s (%s), local %s, global %s, facing N' % (m, cell, region, local, glob)
         return 'map %s, Interior, cell "%s", local %s, facing E' % (m, ROOMS[m], local)
+
+    def waypoint_walk(self, name, resume):
+        """dbg goto waypoint NAME run path [resume]: the library's file tests/macros/waypoints/NAME.awpoint read as the
+        game reads it (tools/awpoint.py, the engine's reader's twin), every point walked in turn on the map in play,
+        then its FIND, the engine's lines (engine/aga/src/aw_interact.c, docs/WAYPOINT_PATHS.md "What the walk prints"):
+        the start line (the route, the file's bytes and FNV-1a), a line for each point reached, the FIND's two lines
+        and the one done line, its place the FIND's target (or the last point). RESUME: the walk before it reached
+        every point in the model, so a resume has nothing to resume and starts from its first point, as the engine says
+        it."""
+        import awpoint
+        raw = (ROOT / 'tests' / 'macros' / 'waypoints' / (name + '.awpoint')).read_bytes()
+        w, g = awpoint.read(raw), self.game
+        total, find = len(w.points), w.find_words()
+        route = 'waypoint route "%s" (%s.awpoint), points 1 to %d%s' % (w.title, name, total,
+                                                                          ', find ' + find if find else '')
+        out = ['goto: route "%s": %d points from waypoints/%s.awpoint: points 1 to %d of its %d%s (the open world), '
+               'by run, path, each walked from where the last one ended, 16 read at a time; followground on (the '
+               'file\'s line %d)%s; file %d bytes, fnv1a %08x' % (
+                   w.title, total, name, total, total, ', nothing to resume: from its first' if resume else '',
+                   w.ground, '; then find ' + find if find else '', len(raw), awpoint.fnv1a(raw))]
+        for k, (x, y, z) in enumerate(w.points, 1):
+            here = 'map %s, Exterior, cell %d,%d (West Gash Region), global %d %d %d, facing N' % (
+                g['map'], x // 8192, y // 8192, x, y, z)
+            label = 'point %d %d %d (waypoint %d of %d)' % (x, y, z, k, total)
+            if k < total or find:
+                out.append('goto: waypoint: point %d of %d reached: %s (walked 400 units in 3 s); at %s; '
+                           'waypoint-assisted; route grid; on to %s' % (
+                               k, total, label, here, 'point %d' % (k + 1) if k < total else 'its FIND: ' + find))
+            else:
+                out.append('goto: done: reached: %s (walked 400 units in 3 s); at %s; waypoint-assisted; route grid, '
+                           '%s' % (label, here, route))
+        if find:
+            ref = w.find_ref
+            kind, oid, mp, cell, region, local, glob = PLACES[ref]
+            out += ['goto: find: %s after point %d of %d of route "%s" (%s.awpoint): ref %d run path usable' % (
+                        find, total, total, w.title, name, ref),
+                    'goto: find: found: %s, %s %s (reference %d): in use reach, the use key\'s focus on it; at %s' % (
+                        find, kind, oid, ref, self.place(ref)),
+                    'goto: done: reached: %s faced, 40 from the eye (use reach 48); at %s; waypoint-assisted; route '
+                    'grid, 14 of 14 points walked, 0 seams, 0 side steps, 0 times round, %s' % (
+                        oid, self.place(ref), route)]
+        return out
 
     def walked(self, auto, ref, n):
         """A walk (dbg goto or interact ... walk path): the model's auto way AUTO without its teleport. Its start line
@@ -1707,6 +1771,9 @@ class MadeRun:
                     'global %d %d %d, facing E; waypoint-assisted; route straight%s' % (
                         label, g['map'], x // 8192, y // 8192, (x + 11264) / 4, (y + 71680) / 4, z / 4, x, y, z,
                         ', 1 map border walked over (%s to %s)' % (at, there) if crossed else '')]
+        m = WAYPOINT_WALK.match(text)
+        if m:   # a waypoint file of the library walked (waypoint_walk below)
+            return self.waypoint_walk(m.group(1), bool(m.group(2)))
         if text.startswith('echo '):
             return [text[5:]]
         if text == 'dbg goto status':   # quests/main/seg_walked_door_leg's loop: the walk before it has ended

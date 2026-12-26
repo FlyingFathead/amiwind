@@ -640,6 +640,113 @@ int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg
     return AW_LR_FOLLOW_GOING;
 }
 
+/* ---- his trail and the back-out (aw_localroute.h THE BACK-OUT; WALK-WEDGED-BALMORA-CAIUS-77) ---- */
+void AW_LocalTrailClear(aw_lr_trail_t *t){memset(t,0,sizeof(*t));}
+const float *AW_LocalTrailAt(const aw_lr_trail_t *t,int k){
+    if(k<0 || k>=t->n)return NULL;
+    return t->p[(t->next-1-k+2*AW_LR_TRAIL)%AW_LR_TRAIL];
+}
+int AW_LocalTrailAdd(aw_lr_trail_t *t,const float at[3]){
+    const float *newest=AW_LocalTrailAt(t,0);
+    if(newest){
+        float dz=at[2]-newest[2],d2=flat2(newest,at);
+        if(d2+dz*dz>AW_LR_TRAIL_JUMP*AW_LR_TRAIL_JUMP)t->n=0;   /* a teleport, a load: a new trail */
+        else if(d2<AW_LR_TRAIL_STEP*AW_LR_TRAIL_STEP)return 0;
+    }
+    memcpy(t->p[t->next],at,sizeof(t->p[0]));
+    t->next=(t->next+1)%AW_LR_TRAIL;
+    if(t->n<AW_LR_TRAIL)t->n++;
+    return 1;
+}
+void AW_LocalTrailCut(aw_lr_trail_t *t,int k){
+    if(k<=0)return;
+    if(k>t->n)k=t->n;
+    t->n-=k;t->next=(t->next-k+AW_LR_TRAIL)%AW_LR_TRAIL;
+}
+#define BACK_DIRS 8
+void AW_LocalBackBegin(aw_lr_back_t *b,const aw_lr_trail_t *t,const float from[3],const aw_lr_io_t *io){
+    const float *p;int k;
+    memset(b,0,sizeof(*b));
+    b->io=io;b->state=AW_LR_RUNNING;b->kind=AW_LR_OPEN;b->blocker=-1;b->pick=-1;b->dir=BACK_DIRS;
+    memcpy(b->from,from,sizeof(b->from));memcpy(b->at,from,sizeof(b->at));
+    memcpy(b->route[0],from,sizeof(b->route[0]));b->points=1;
+    for(k=0;(p=AW_LocalTrailAt(t,k))!=NULL;k++)memcpy(b->trail[k],p,sizeof(b->trail[0]));
+    b->n=k;
+    if(!b->n){b->state=AW_LR_NONE;b->why=AW_LR_BACK_NO_TRAIL;}
+}
+/* heading D (0 east, counterclockwise, 45 degrees apart) as a level unit vector */
+static void heading(int d,float h[2]){
+    float len=(d&1)?1.41421356f:1.0f;
+    h[0]=(float)step_dx[d]/len;h[1]=(float)step_dy[d]/len;
+}
+/* H within AW_LR_BACK_APART of the way from A to P (P on A: none) */
+static int toward(const float a[3],const float p[3],const float h[2]){
+    float dx=p[0]-a[0],dy=p[1]-a[1],len=(float)sqrt(dx*dx+dy*dy);
+    if(len<0.5f)return 0;
+    return (dx*h[0]+dy*h[1])/len>=AW_LR_BACK_APART;
+}
+/* at trail point K - 1 (just reached): H is the trail's own way, into the pocket (the newer point, or where he was
+ * stuck) or on back (the older one) */
+static int along_trail(const aw_lr_back_t *b,const float h[2]){
+    const float *newer=b->k>=2?b->trail[b->k-2]:b->from;
+    return toward(b->at,newer,h) || (b->k<b->n && toward(b->at,b->trail[b->k],h));
+}
+/* one step of the look along heading DIR from the trail point reached: closed, the next heading; AW_LR_BACK_LOOK open,
+ * the pick */
+static void look_step(aw_lr_back_t *b){
+    float h[2],t,end[3];int kind,blocker=-1;
+    heading(b->dir,h);
+    if(!b->j){
+        if(along_trail(b,h)){b->dir++;return;}
+        memcpy(b->look,b->at,sizeof(b->look));b->looked++;
+    }
+    t=(float)(b->j+1)*AW_LR_STEP;
+    kind=AW_LocalStep(b->io,b->look,b->at[0]+h[0]*t,b->at[1]+h[1]*t,end,&blocker,&b->traces);
+    if(kind!=AW_LR_OPEN){b->closed[kind]++;b->dir++;b->j=0;return;}
+    memcpy(b->look,end,sizeof(b->look));b->j++;
+    if(t>=AW_LR_BACK_LOOK-0.001f){
+        b->state=AW_LR_FOUND;b->why=AW_LR_BACK_FOUND;b->pick=b->k-1;b->way[0]=h[0];b->way[1]=h[1];
+    }
+}
+/* one step of the way back toward the next trail point (at most AW_LR_STEP, on the straight line to it); the point
+ * reached: into the route, and looked at once it lies AW_LR_BACK_CLEAR from where he was stuck */
+static void back_step(aw_lr_back_t *b){
+    const float *t;float dx,dy,len,go,end[3];int kind,blocker=-1;
+    if(b->k>=b->n){b->state=AW_LR_NONE;b->why=AW_LR_BACK_ENDED;return;}
+    t=b->trail[b->k];
+    dx=t[0]-b->at[0];dy=t[1]-b->at[1];len=(float)sqrt(dx*dx+dy*dy);
+    if(len>0.5f){
+        go=len<AW_LR_STEP+0.5f?len:AW_LR_STEP;   /* the last step takes the rest, never a step of half a unit */
+        kind=AW_LocalStep(b->io,b->at,b->at[0]+dx/len*go,b->at[1]+dy/len*go,end,&blocker,&b->traces);
+        if(kind!=AW_LR_OPEN){b->state=AW_LR_NONE;b->why=AW_LR_BACK_CLOSED;b->kind=kind;b->blocker=blocker;return;}
+        memcpy(b->at,end,sizeof(b->at));b->length+=go;
+        if(go<len)return;   /* on toward it */
+    }
+    if(flat2(b->route[b->points-1],b->at)>0.25f){memcpy(b->route[b->points],b->at,sizeof(b->at));b->points++;}
+    b->k++;
+    if(flat2(b->at,b->from)>=AW_LR_BACK_CLEAR*AW_LR_BACK_CLEAR){b->dir=0;b->j=0;}
+}
+int AW_LocalBackRun(aw_lr_back_t *b,int budget){
+    long stop=b->traces+budget;
+    while(b->state==AW_LR_RUNNING){
+        if(b->traces>=stop)return AW_LR_RUNNING;
+        if(b->traces>=AW_LR_BACK_TRACES){b->state=AW_LR_NONE;b->why=AW_LR_BACK_SPENT;break;}
+        if(b->dir<BACK_DIRS)look_step(b);
+        else back_step(b);
+    }
+    return b->state;
+}
+int AW_LocalBackFails(const aw_lr_back_t *b,aw_lr_fails_t *t,int most,double now){
+    int k,n=0;float dir[2];
+    if(b->state!=AW_LR_FOUND)return 0;
+    for(k=b->points-1;k>=1 && n<most;k--){
+        dir[0]=b->route[k-1][0]-b->route[k][0];dir[1]=b->route[k-1][1]-b->route[k][1];
+        if(dir[0]*dir[0]+dir[1]*dir[1]<1)continue;
+        AW_LocalFailAdd(t,b->route[k],dir,0,now);n++;
+    }
+    return n;
+}
+
 int AW_LocalLevelOk(float dz,float flat){return fabs(dz)<=AW_LR_LEVEL+flat*AW_LR_SLOPE_RISE;}
 int AW_LocalPreferGrid(float direct_checked,float direct_left,float grid_estimate){
     return grid_estimate<direct_checked+direct_left;

@@ -375,10 +375,16 @@ class SurfaceMirror(unittest.TestCase):
         self.assertIn("top = z + n['AW_LR_STEP_HEIGHT'] + n['AW_LR_RISE_MARGIN'] + half", tool)
         self.assertIn("bottom = z - n['AW_PF_POINT_FLOOR'] - half", tool)
         self.assertIn('for start in (top, z):', tool)
-        # a goto point is judged as a box middle's height (point_credit MIDDLE 1 in spot_frame and far_at_point)
+        # a goto point is judged as a box middle's height (point_credit MIDDLE 1 in spot_frame and far_at_point, and
+        # where the assisted teleport ends); a waypoint walk's point that follows the ground at the player's own
+        # height, every other point at its own (ground_at, AWPOINT-FOLLOWGROUND-77)
         glue = (SRC / 'aw_interact.c').read_text(encoding='latin-1')
-        self.assertEqual(glue.count('credit=point_credit(p,ix.aim,1,NULL,IX_SPOT_KEY,'), 2)
-        self.assertEqual(glue.count('credit=point_credit(p,at,1,NULL,IX_SPOT_KEY,'), 1)
+        self.assertEqual(glue.count('credit=point_credit(p,ix.aim,1,NULL,IX_SPOT_KEY,'), 1)
+        self.assertEqual(glue.count('credit=point_credit(p,ground_at(p,ix.aim,level),1,NULL,IX_SPOT_KEY,'), 1)
+        self.assertEqual(glue.count('credit=point_credit(p,ground_at(p,at,level),1,NULL,IX_SPOT_KEY,'), 1)
+        self.assertEqual(glue.count('credit=point_credit(p,at,1,NULL,IX_SPOT_KEY,'), 0)
+        ground = glue[glue.index('static const float *ground_at('):]
+        self.assertIn('if(!ix.ground)return at;', ground[:ground.index('\n}')])
 
 
 class Ground:

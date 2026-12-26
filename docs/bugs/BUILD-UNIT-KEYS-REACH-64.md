@@ -19,9 +19,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 7 December 2026 14:34 UTC, in v0.0.72-meshguard, a report |
-| Status reason | Not seen or checked since v0.0.72-meshguard (4 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
+| Status | Open, since 11 November 2026, in v0.0.64-dev5 |
+| Last checked | 25 December 2026, in v0.0.76, a build, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | unit cache keys: tools/unit_store.py, tools/actor_units.py, tools/mesh_geometry_env.py |
@@ -52,6 +52,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.72-dev8 line (875fe7b87, merged as cc0dc10d4) | 2026-12-07 | gate 16782 and its tests, which fail on the earlier keys; a lookup against the v0.0.72-dev7 run | the gallery quality profile table no longer re-keys a unit or stage that reads none of it, and a creature model unit carries its own row: with one creature's row changed, only that model re-keys; three more per-model tables and two computed config reads still re-key every actor unit (open) |
 | fixed in source | the development line | v0.0.72-dev8 (2c417edf4) | 2026-12-07 | unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901) | an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit |
 | shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commits 875fe7b87, cc0dc10d4, 2c417edf4 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a build | the v0.0.76 release build | v0.0.76 (5f696ee) | 2026-12-25 | the unit keys of the NPC appearance, creature model and resident caches worked out in the container on the v0.0.76 build sources, and the stored units counted against them in the build volume (worker unitkeys77) | The NPC appearance unit key is d50e7d948957 on 42f582c, 4c818dd, 5f696ee and dc3173656d; the release line's 575 stored NPC appearances and 2326 stored residents are all found under the keys the release code gives. No unit key of those caches moved with code its units do not run: the fix holds, nothing came back. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -83,6 +84,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 16:34 +0200: seen again in v0.0.72-meshguard: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it.
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 875fe7b87, cc0dc10d4, 2c417edf4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
+- 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (5f696ee); the unit keys of the NPC appearance, creature model and resident caches worked out in the container on the v0.0.76 build sources, and the stored units counted against them in the build volume (worker unitkeys77): The NPC appearance unit key is d50e7d948957 on 42f582c, 4c818dd, 5f696ee and dc3173656d; the release line's 575 stored NPC appearances and 2326 stored residents are all found under the keys the release code gives.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -361,6 +363,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
 - [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
+- [EMU-SLOT-HELD-DURING-LEASE-WAIT-77](EMU-SLOT-HELD-DURING-LEASE-WAIT-77.md): An emulator test session keeps its emulator slot while it waits for a processor lease, so higher-priority checks wait behind a session that is not running
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only
 - [GATE-PRIVACY-NOT-IN-PREGATE-52](GATE-PRIVACY-NOT-IN-PREGATE-52.md): The privacy word check runs only in the full gate: the quick pre-gate checks passed text the gate then refused
@@ -377,6 +380,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
+- [IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77](IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77.md): The image step's layout write took twice the processor time per unit of the previous release
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores
 - [KIT-ROUTE-CLONES-SLOW-75](KIT-ROUTE-CLONES-SLOW-75.md): The release kit's source archive and kit validation each clone the whole repository over a shared folder, taking about 50 and 30 minutes
 - [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): A MiniWind of one room built the whole town: no scope converted only the start room

@@ -1,6 +1,6 @@
 # Intro movie conversion and playback
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -141,14 +141,17 @@ The aliases are listed under VIDEO in the disk-backed debug catalogue.
 ## The title menu's Credits and the script videos (v0.0.76)
 
 The title menu has the original game's rows: New game, Load game, Options,
-Credits and Exit game. Credits plays the game's credits video (`mw_credits`,
-catalogue ID 13) from the title menu, as the original's Credits button does with
-no game running. The title music goes on under it: the credits video has no sound
-of its own (see [the media references](MEDIA_MISSING_REFERENCES.md)), and OpenMW
-pauses the other sounds only for a video that has an audio stream. Esc ends it;
-at its end the title menu is back with Credits still selected. A build without
-the video says so on the console and the title menu stays. The menu in play has
-no Credits row, as in OpenMW.
+Credits and Exit game. Since v0.0.77 Credits opens a choice, View credits for:
+Morrowind or AmiWind. Morrowind plays the game's credits video (`mw_credits`,
+catalogue ID 13), as the original's Credits button does with no game running.
+The title music goes on under it: the credits video has no sound of its own (see
+[the media references](MEDIA_MISSING_REFERENCES.md)), and OpenMW pauses the
+other sounds only for a video that has an audio stream. Esc ends it; at its end
+the choice is back. AmiWind shows AmiWind's own credits, two pages that scroll
+(their text is in [About AmiWind](ABOUT.md#credits-in-the-game)). Esc on the
+choice is the title menu again, with Credits still selected. A build without the
+video says so on the console and the choice stays. The menu in play has no
+Credits row, as in OpenMW.
 
 A video a game script starts (`PlayBink`) names itself on the console when it
 starts and when it ends, after the debug player's own end line:
@@ -162,7 +165,7 @@ PlayBink: video mw_end ended (complete); the game goes on.
 A video the script marks as not skippable says `plays to its end` in its start
 line. The credits say `Credits: video mw_credits starts (intro/video/13.awv; Esc
 skips).` and `Credits: video mw_credits ended (complete); back to the title
-menu.` New Game's intro says `Intro movie: video mw_intro starts
+menu.` (the title menu's choice of credits). New Game's intro says `Intro movie: video mw_intro starts
 (intro/mw_intro.awv; Esc skips).` and ends with `Intro movie: complete.` (or
 `skipped.`). The playtest macros wait for these lines; which macro reaches each
 of the 17 videos, and how, is in [the macro library](../tests/macros/README.md).

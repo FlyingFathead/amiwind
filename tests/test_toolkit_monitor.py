@@ -897,14 +897,109 @@ class PageTests(unittest.TestCase):
         mio = page['machineIo']
         self.assertIn('one reading per job every 15 s, 63 ms each (12 so far)', mio['note'])
         self.assertNotIn('reading per job', page['machine']['note'])       # without --machine-io: no such note
-        self.assertEqual(mio['head'], ['job', 'kind', 'cores', 'memory', 'read', 'write'])
-        self.assertEqual(mio['row'][4:], ['4.0 MB/s · disk 0 B/s', '0 B/s · disk 10.0 KB/s'])
-        self.assertEqual(mio['unread'][4:], ['-', '-'])
+        self.assertEqual(mio['head'], ['job', 'kind', 'cores', 'memory', 'read', 'write', 'activity'])
+        self.assertEqual(mio['row'][4:], ['4.0 MB/s · disk 0 B/s', '0 B/s · disk 10.0 KB/s', 'not read yet'])
+        self.assertEqual(mio['unread'][4:], ['-', '-', 'not read yet'])
         self.assertEqual(mio['pick'], 'pick')
         for colour in ('#8bd5ff', '#ffb454', '#5fd08a', '#b48cff'):
             self.assertIn('stroke="%s"' % colour, page['machineJob'])
         self.assertIn('Memory (scale 1.5 GiB)', page['machineJob'])
         self.assertTrue(page['machineJobHead'].startswith('aw-kitcheck (job): the last 30 s, one reading every 15 s'))
+        # what each job does (CONTAINER-DESCRIPTION-IN-TOOLKIT-77): one cut-off line under the name, its tickets as Dev
+        # Tracker links first (or why it has none) and then the description, the line on hover, every row clickable;
+        # "no description" in plain sight when nothing says
+        self.assertEqual(page['whatHead'], ['job', 'kind', 'cores', 'memory', 'read', 'write', 'activity'])
+        rows = {r['name']: r for r in page['whatRows']}
+        self.assertEqual([r['name'] for r in page['whatRows']], ['aw-wk-job1', 'aw-wk-job2', 'amiwind-gate-suite-77',
+                                                                 'aw-gallery-posters', 'aw-wk-machinecpu77',
+                                                                 'aw-wk-staleclose77', 'aw-odd', 'aw-old'])
+        self.assertEqual({n: r['line'] for n, r in rows.items()}, {
+            'aw-wk-job1': 'A-TODO-77, A-BUG-77, NOT-KNOWN-77 (not in the Dev Tracker) · Shows what each container does',
+            'aw-wk-job2': 'no ticket: a scratch probe · The line on its label',
+            'amiwind-gate-suite-77': 'POSTER-SKIP-77 · Gate 77: its suite part.',
+            'aw-gallery-posters': 'TOOLKIT-PROGRESS-GALLERY-73 · Makes the preview pictures',
+            'aw-wk-machinecpu77': "MACHINE-CPU-77 · Shows the whole computer's CPU",
+            'aw-wk-staleclose77': 'no ticket: none was recorded when it started · Closes the stale tracker entries',
+            'aw-odd': 'no ticket: nothing names one · no description',
+            'aw-old': 'no ticket: this server does not say · no description'})
+        self.assertEqual(rows['aw-wk-job1']['lineLinks'], [
+            {'text': 'A-TODO-77', 'href': 'tracker.html#entry=todo/A-TODO-77', 'target': '_blank', 'rel': 'noopener'},
+            {'text': 'A-BUG-77', 'href': 'tracker.html#entry=bug/A-BUG-77', 'target': '_blank', 'rel': 'noopener'}])
+        self.assertEqual(rows['amiwind-gate-suite-77']['lineLinks'][0]['href'], 'tracker.html#entry=todo/POSTER-SKIP-77')
+        self.assertEqual(rows['aw-wk-job1']['title'],
+                         'A-TODO-77, A-BUG-77, NOT-KNOWN-77 · Shows what each container does')
+        self.assertTrue(rows['aw-wk-job1']['nameTitle'].startswith('Shows what each container does · aw-wk-job1 · 12 % of one core'))
+        self.assertEqual({r['cells'] for r in rows.values()}, {7})            # job, kind, cores, memory, read, write, activity
+        # the activity: active, watching (no verdict before the limit), idle in red with the Dev Tracker's triangle
+        self.assertEqual({n: (r['act'], r['actCls'], r['cls']) for n, r in rows.items()}, {
+            'aw-wk-job1': ('active now', 'act', 'pick'),
+            'aw-wk-job2': ('not read yet', 'act', 'pick'),
+            'amiwind-gate-suite-77': ('watching 10 min', 'act', 'pick'),
+            'aw-gallery-posters': ('watching 10 min', 'act', 'pick'),
+            'aw-wk-machinecpu77': ('idle 42 min', 'act red', 'pick idle'),
+            'aw-wk-staleclose77': ('idle 31 min', 'act red', 'pick idle'),
+            'aw-odd': ('not read yet', 'act', 'pick'),
+            'aw-old': ('not read yet', 'act', 'pick')})
+        self.assertEqual([n for n, r in rows.items() if r['triangle']], ['aw-wk-machinecpu77', 'aw-wk-staleclose77'])
+        tri = rows['aw-wk-machinecpu77']['triangle']
+        self.assertRegex(tri['title'], r'^Inactive: no CPU or disk activity for 42 min \(limit 30 min\); '
+                                       r'last activity \d\d:\d\d [+-]\d{4}, file read 2\.0 KB/s$')
+        self.assertEqual(rows['aw-wk-staleclose77']['triangle']['title'], 'Inactive: no CPU or disk activity for 31 min '
+                         '(limit 30 min); none seen since this server began watching it')
+        tracker = (ROOT / 'amiwind-toolkit' / 'tracker.html').read_text(encoding='utf-8')
+        for path in ('<path class="tri" d="M8 1.2L15.4 14.6H0.6Z"/>', '<path class="mark" d="M8 5.8V9.6M8 11.9V12.1"/>'):
+            self.assertIn(path, tri['svg'])                                   # the Dev Tracker's own glyph, not a new one
+            self.assertIn(path, tracker)
+        self.assertEqual(rows['aw-wk-machinecpu77']['actTitle'], tri['title'])
+        self.assertIn('the Toolkit setting machine_idle_minutes', rows['amiwind-gate-suite-77']['actTitle'])
+        self.assertTrue(page['whatBoxAtStart'])                               # no row picked: no box
+        # the facts at the top of the panel a row click opens, above its strips
+        box = page['whatBox']
+        job1 = box['aw-wk-job1']
+        self.assertEqual((job1['hidden'], job1['picked']), (False, 1))
+        f = job1['facts']
+        self.assertEqual(list(f), ['what it is', 'tickets', 'started at', 'elapsed', 'started by', 'activity', 'branch',
+                                   'image', 'job', 'brief', 'described from'])
+        self.assertEqual(f['what it is'], 'Shows what each container does')
+        self.assertEqual(f['tickets'], 'A-TODO-77, A-BUG-77, NOT-KNOWN-77 (not in the Dev Tracker)')
+        self.assertEqual(f['started at'], '2026-12-26 00:49 +0200 / 2026-12-25 22:49 UTC (from its job record)')
+        self.assertEqual(f['elapsed'], '1 h 1 min')
+        self.assertEqual(f['started by'], 'the coordinator')
+        self.assertRegex(f['activity'], r'^active now · last activity .+: CPU 0\.40 cores \(limit 30 min, the default\)$')
+        self.assertEqual(f['branch'], 'v0.0.77-job1 from base 9d28cf695')
+        self.assertEqual((f['image'], f['job'], f['brief'], f['described from']),
+                         ('amiwind-gate-node:002-upd', 'job job1 · purpose worker-sandbox', 'briefs/job1.md', 'its job record'))
+        self.assertEqual([x['href'] for x in job1['links']], ['tracker.html#entry=todo/A-TODO-77', 'tracker.html#entry=bug/A-BUG-77'])
+        f = box['aw-wk-job2']['facts']
+        self.assertEqual((f['tickets'], f['started at'], f['elapsed'], f['started by'], f['activity'], f['image']),
+                         ('no ticket: a scratch probe', 'not known', 'not known', 'not recorded at its start', 'not read yet',
+                          'not known'))
+        self.assertNotIn('branch', f)
+        f = box['amiwind-gate-suite-77']['facts']
+        self.assertEqual(f['gate'], 'gate 77, its suite part, commit 96d01a1738 of branch v0.0.77-x (worktree x), '
+                                    'claimed 2026-12-26 01:29:17 +0200')
+        self.assertEqual((f['tickets'], f['started by']), ('POSTER-SKIP-77', 'gate run 77 of branch v0.0.77-x'))
+        self.assertIn("(from the container's creation time)", f['started at'])
+        self.assertTrue(f['elapsed'].startswith('1 min'))
+        self.assertTrue(f['activity'].startswith('watching 10 min · no activity seen in the 10 min this server has watched it'))
+        f = box['aw-gallery-posters']['facts']
+        self.assertEqual((f['tickets'], f['started by'], f['job'], f['described from']),
+                         ('TOOLKIT-PROGRESS-GALLERY-73', 'the service gallery_posters of the services list',
+                          'job gallery73 · purpose gallery-posters · service gallery_posters', 'the services list'))
+        self.assertIn('limit 24 h 0 min, its services entry', f['activity'])
+        idle = box['aw-wk-machinecpu77']
+        self.assertEqual(idle['boxCls'], 'idle')
+        self.assertRegex(idle['facts']['activity'], r'^idle 42 min · last activity .+: file read 2\.0 KB/s \(limit 30 min, the default\)$')
+        f = box['aw-odd']['facts']
+        self.assertEqual((f['what it is'], f['tickets']), ('no description', 'no ticket: nothing names one'))
+        self.assertTrue(f['described from'].startswith('nothing: no job record, label, services entry'))
+        f = box['aw-old']['facts']
+        self.assertEqual((f['what it is'], f['described from']), ('no description', 'This server does not describe its jobs.'))
+        self.assertTrue(page['whatBoxClosed'])                                # the same row again closes it
+        # without --machine-io: no activity column, the facts say so, no readings asked for
+        self.assertEqual(page['noIo']['head'], ['job', 'kind', 'cores', 'memory'])
+        self.assertEqual(page['noIo']['facts']['activity'], 'not read (the server reads it with --machine-io)')
+        self.assertEqual(page['noIo']['fetched'], 0)
         self.assertEqual(page['runValue'], RUN)                                # the selection is kept
         self.assertTrue(any(t.startswith('\u25cf new') and 'vivec-stage-a' in t for t in page['runOptions']))
         self.assertFalse(any(t.startswith('\u25cf new') and RUN in t for t in page['runOptions']))

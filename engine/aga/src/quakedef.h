@@ -703,6 +703,9 @@ void AW_ModalFrame(void);
 int AW_UIValidateFont(const byte *,int);
 int AW_UIBackground(void);
 int AW_MenuFrontEnd(void);
+/* aw_menu.c (DBG-NEWGAME-MAINMENU-ALIASES-77): dbg menurows, dbg menu pick LABEL and dbg exitmenu, WHAT "menurows", "pick"
+ * or "exitmenu" (aw_winkeys.c routes the words) */
+void AW_MenuScriptWords(const char *what,const char *label);
 byte *AW_UIMenuPalette(void);
 int AW_UIColor(int,int,int);
 /* aw_ui.c: the original map arrow (16x16 in gfx/ui.awu, rows 64 bytes apart, 255 clear), NULL when absent. */

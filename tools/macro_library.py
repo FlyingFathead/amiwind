@@ -136,6 +136,17 @@ QUEST_GROUPS = ('main', 'tribunal', 'bloodmoon', 'guilds', 'side')
 SWEEP = LIBRARY + '/sweep.json'
 SWEEP_SCHEMA = LIBRARY + '/sweep.schema.json'
 TRIES = LIBRARY + '/tries.json'
+# DBG-READMAP-ROUTE-77: the waypoint files (tests/macros/waypoints/FROM-to-TO.awpoint and its README), read and checked
+# by tools/waypoint_presets.py and tools/awpoint.py (the engine's reader's twin), never as entries; a session carries
+# the ones its macros name (awpoint waypoints/NAME N); their README's index is a generated page (render_pages)
+WAYPOINTS = 'waypoints'
+WAYPOINT_EXT = '.awpoint'
+WAYPOINT_WORD = re.compile(r'(?<![A-Za-z0-9_/.-])([A-Za-z0-9_-]{1,39})(?:\.awpoint)?(?![A-Za-z0-9_/.-])')
+# the image ships every one of them, and the route index beside them (awdbg/waypoints/, docs/WAYPOINT_PATHS.md): a
+# file's name at most the game disk's 30 characters with its .awpoint, of the engine's waypoint name characters
+WAYPOINT_INDEX = 'index.txt'
+WAYPOINT_FILE_MAX = 30
+WAYPOINT_FILE = re.compile(r'^[A-Za-z0-9_-]{1,22}\.awpoint$')
 TRIES_SCHEMA = LIBRARY + '/tries.schema.json'
 CLAIMS = LIBRARY + '/claims.json'
 CLAIMS_SCHEMA = LIBRARY + '/claims.schema.json'
@@ -332,7 +343,8 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     # own focus (the frame's focus from the view, the one the key itself takes: engine/aga/src/aw_interact.c face_frame)
     # is the target, and refused otherwise, so it forces no target; dbg autodialogue id opens the conversation without
     # that focus (force-target), as aw_aim, dbg npcs talk and a console activate do
-    (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$)\S|^(dbg |aw_)autodialogue id\b', 'waypoint'),
+    (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status|waypoint\s+list)\s*$)\S|^(dbg |aw_)autodialogue id\b',
+     'waypoint'),
     (r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b.*\s(tp|auto)\b', 'teleport'),
     # dbg route play NAME [run] [path] (aw_route play): a recorded way walked again leg by leg by the player's own keys,
     # as dbg goto walks to its target (engine/aga/src/aw_route.c); it never teleports. record, stop, list and status only
@@ -1265,6 +1277,9 @@ def read_library(base, root):
         rel = p.relative_to(base).as_posix()
         if rel in LIBRARY_DOCS or '__pycache__' in rel:
             continue
+        if rel.startswith(WAYPOINTS + '/') and (rel in (WAYPOINTS + '/README.md', WAYPOINTS + '/' + WAYPOINT_INDEX) or
+                                                p.suffix == WAYPOINT_EXT):
+            continue   # a waypoint file, its README or the route index: tools/waypoint_presets.py reads them
         if p.suffix == RECORDING:   # a recorded macro's recording: checked with its macro (Library.recorded)
             recordings[rel[:-len(RECORDING)]] = p
             continue
@@ -1295,6 +1310,28 @@ def entry_closure(lib, e):
                 c = lib.get(s['name'])
                 if c:
                     todo.append(c)
+    return out
+
+
+def closure_waypoints(lib, e):
+    """[(NAME, its path)] of the library's waypoint files (waypoints/NAME.awpoint, DBG-READMAP-ROUTE-77) the run of E
+    names: a word of a line of its closure's files (not a comment) that is a file's name, with or without .awpoint, as
+    dbg goto waypoint takes it or as an argument of a call (call quests/main/seg_waypoint NAME), in the order first
+    named. A session carries them (awpoint lines), the image ships them with the entries the browser lists."""
+    folder = lib.base / WAYPOINTS
+    have = {p.stem.lower(): p for p in folder.glob('*' + WAYPOINT_EXT)} if folder.is_dir() else {}
+    out, seen = [], set()
+    if not have:
+        return out
+    for m in lib.closure(e):
+        for line in Path(m['abs']).read_text(encoding='utf-8').split('\n'):
+            if line.lstrip().startswith('#'):
+                continue
+            for w in WAYPOINT_WORD.findall(line):
+                p = have.get(w.lower())
+                if p is not None and p.stem not in seen:
+                    seen.add(p.stem)
+                    out.append((p.stem, p))
     return out
 
 
@@ -2079,6 +2116,9 @@ class Library:
         errors += bad + last_pass_problems(self, tries)
         # the proof records (review, approve: the real library's is required): a record that does not hold is refused
         errors += proof_records(self, tries)[2]
+        # DBG-READMAP-ROUTE-77: the waypoint files, read as the game reads them, named FROM-to-TO, their head comments
+        if self.base == self.root / LIBRARY:
+            errors += _waypoints().problems(self.root)
         # coverage: every session file and look book session page has its entry
         if not self.coverage:
             return errors
@@ -2354,6 +2394,12 @@ class Library:
             raise MacroError('%s runs as %s (more than one session or another runner): macro_library.py plan %s'
                              % (e['name'], r, e['name']))
         out = head + ['# its files into the remote folder\'s awdbg/, then the run as the console runs it']
+        for name, path in self.waypoints_named(e):   # DBG-READMAP-ROUTE-77: the waypoint files its macros name
+            body = Path(path).read_text(encoding='ascii').split('\n')
+            if body and body[-1] == '':
+                body.pop()
+            out.append('awpoint %s/%s %d' % (WAYPOINTS, name, len(body)))
+            out += body
         for m in self.closure(e):
             src = swaps.get(m['name'].lower(), m)   # --equiv: the variant's body under the point's own name
             body = Path(src['abs']).read_text(encoding='utf-8').split('\n')
@@ -2374,13 +2420,21 @@ class Library:
             out += ['until loaded 180', 'mark', 'cmd dbg recorder repeat %s here' % e['name'],
                     'saw %d RECORDER RESULT repeat %s: 1 of 1 passes match' % (h['budget'], e['name'])]
         else:
-            out += ['until loaded 180'] + load + ['script %s timeout %d' % (e['name'], h['budget'] +
-                                                                            (EQUIV_EXTRA if swaps else 0))]
+            # DBG-WRITEMAP-ROUTE-77: the run's trail on by default (dbg writemap: logs/writemap/NAME.csv in the game
+            # folder and its wmap: lines in the console log, tools/run_trail.py), off after the script
+            out += ['until loaded 180'] + load + ['cmd dbg writemap on %s' % trail_name(e['name']),
+                                                  'script %s timeout %d' % (e['name'], h['budget'] +
+                                                                            (EQUIV_EXTRA if swaps else 0)),
+                                                  'cmd dbg writemap off']
         if isinstance(h['expect'], list):
             out.append('batch macroexpect timeout 60')
             out += ['assert ' + cond_text(c) for c in h['expect']]
             out.append('end')
         return '\n'.join(out) + '\n', start
+
+    def waypoints_named(self, e):
+        """The waypoint files the run of E names (closure_waypoints)."""
+        return closure_waypoints(self, e)
 
     def recording_saved(self, e):
         """True when the recorded macro E's recording holds a save (its head's save bytes), so its begin step loads it;
@@ -2777,13 +2831,14 @@ def dbg_route_problems(path, lines, rows, extras):
 
 # god mode on and off as the console takes it (dbg god / godmode, aw_godmode, Quake's god, the Morrowind console's
 # tgm), and the commands that start a New Game (engine/aga/src/aw_scene.c hors_command and nerevarine_command:
-# aw_game_reset(1); engine/aga/src/aw_loadfail.c complete_restart_command, dbg completegamerestart: every reset New
+# aw_game_reset(1); engine/aga/src/aw_loadfail.c complete_restart_command, dbg completegamerestart (dbg newgame,
+# DBG-NEWGAME-MAINMENU-ALIASES-77): every reset New
 # Game makes, then the new game from the prison ship, OPENING-PLAYED-FROM-RESTART-75)
 GOD_ON = re.compile(r'^(?:(?:dbg|debug)\s+god(?:mode)?(?:\s+(?:on|1|true|yes))?|aw_godmode(?:\s+(?:on|1|true|yes))?|'
                     r'god|tgm|togglegodmode)\s*$', re.I)
 GOD_OFF = re.compile(r'^(?:(?:dbg|debug)\s+god(?:mode)?|aw_godmode)\s+(?:off|0|false|no)\s*$', re.I)
 NEW_GAME = re.compile(r'^(?:(?:dbg|debug)\s+aw\s+(?:hors|nerevarine)|aw_debug_(?:hors|nerevarine)|'
-                      r'(?:dbg|debug)\s+completegamerestart)\b', re.I)
+                      r'(?:dbg|debug)\s+(?:completegamerestart|newgame))\b', re.I)   # dbg newgame: its other name
 
 
 def god_reset_problems(path, lines):
@@ -3231,6 +3286,22 @@ def _chain():
         sys.path.insert(0, here)
     import main_chain
     return main_chain
+
+
+def _waypoints():
+    """tools/waypoint_presets.py (the waypoint files and their status from the tries), imported when it is read."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import waypoint_presets
+    return waypoint_presets
+
+
+def trail_name(name):
+    """The trail's name of entry NAME for dbg writemap on (aw_shotlog.c AW_ShotNameOk: 1 to 26 of A-Z a-z 0-9 - _):
+    its last part, cut to 26."""
+    leaf = re.sub(r'[^A-Za-z0-9_-]', '_', name.split('/')[-1])[:26]
+    return leaf or 'trail'
 
 
 def _readers():
@@ -3735,6 +3806,9 @@ def read_try(lib, name, run, version, commit, date=None):
            'stills': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_STILLS],
            'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
            'console': hashlib.sha256(console.read_bytes()).hexdigest()}
+    walked = _waypoints().run_walks([x for _, x in seg], run, lib.root)   # DBG-READMAP-ROUTE-77
+    if walked:
+        out['waypoints'] = walked
     t = took_value([report])
     if t is not None:
         out['took'] = t
@@ -3993,6 +4067,9 @@ def parts_try(lib, e, run, version, commit, date, runner):
            'stills': [p.relative_to(run).as_posix() for p in stills],
            'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
            'console': digest.hexdigest()}
+    walked = _waypoints().run_walks([x for _, x in seg], run, lib.root)   # DBG-READMAP-ROUTE-77
+    if walked:
+        out['waypoints'] = walked
     t = took_value([run_report(folder) for folder, _, _ in sessions])
     if t is not None:
         out['took'] = t
@@ -5398,6 +5475,9 @@ def render_pages(lib, version=None):
            FEATURES_PAGE: render_features_page(lib, rows, version), CLAIMS_PAGE: render_claims_page(lib, rows, version)}
     for q in quests:
         out['%s/%s.md' % (PAGES, q)] = render_quest_page(lib, q, rows, version)
+    wp = _waypoints()   # DBG-READMAP-ROUTE-77: the routes and their status from the tries (the repo's library only)
+    if lib.base == lib.root / LIBRARY and (lib.root / wp.FOLDER).is_dir():
+        out[wp.README] = wp.render_readme(lib.root, rows, _generated_line(lib.root, wp.FOLDER, version))
     return out
 
 
@@ -5913,7 +5993,53 @@ def catalogue_problems(lib):
                 if '.' in s['name'] or not c or c['format'] != 'awdbg':
                     errors.append('%s line %d: no macro %s in the library (a call names an .awdbg entry)'
                                   % (m['path'], s['line'], s['name']))
+    errors += waypoint_problems(lib)   # DBG-READMAP-ROUTE-77: the waypoint files it ships
     return list(dict.fromkeys(errors))
+
+
+def library_waypoints(lib):
+    """[(its path under awdbg/, the file)] of the library's waypoint folder as the image ships it: every NAME.awpoint
+    and the route index (index.txt), sorted by name; [] without the folder."""
+    folder = Path(lib.base) / WAYPOINTS
+    if not folder.is_dir():
+        return []
+    out = [('%s/%s' % (WAYPOINTS, p.name), p) for p in sorted(folder.glob('*' + WAYPOINT_EXT)) if p.is_file()]
+    if (folder / WAYPOINT_INDEX).is_file():
+        out.append(('%s/%s' % (WAYPOINTS, WAYPOINT_INDEX), folder / WAYPOINT_INDEX))
+    return out
+
+
+def waypoint_problems(lib):
+    """The refusals of the waypoint files the image ships (catalogue_problems): each read as the game reads it
+    (tools/awpoint.py, the engine's reader's twin), its name at most the game disk's WAYPOINT_FILE_MAX characters
+    with .awpoint, of A-Z a-z 0-9 - _, and no two of one name in any case, and the route index beside them
+    (tools/waypoint_index.py check: every file its line). The README and the head comments are the library check's
+    (tools/waypoint_presets.py)."""
+    import awpoint
+    errors, names = [], {}
+    for rel, p in library_waypoints(lib):
+        if p.name == WAYPOINT_INDEX:
+            continue
+        shown_at = shown(p, lib.root)
+        if not WAYPOINT_FILE.match(p.name):
+            errors.append('%s: a waypoint file is named by 1 to %d of A-Z a-z 0-9 - _ and .awpoint, at most %d '
+                          'characters in all (the game disk\'s names)' % (shown_at, WAYPOINT_FILE_MAX - len(WAYPOINT_EXT),
+                                                                         WAYPOINT_FILE_MAX))
+        if p.name.lower() in names:
+            errors.append('%s: the name of %s in another case: the game disk holds one' % (shown_at,
+                                                                                         names[p.name.lower()]))
+        names[p.name.lower()] = shown_at
+        try:
+            awpoint.read(p.read_bytes())
+        except awpoint.AwpointError as err:
+            errors.append('%s: %s (dbg goto waypoint refuses it whole)' % (shown_at, err))
+        except OSError as err:
+            errors.append('%s: unreadable (%s)' % (shown_at, err))
+    folder = Path(lib.base) / WAYPOINTS
+    if any(p.name != WAYPOINT_INDEX for _, p in library_waypoints(lib)):
+        import waypoint_index   # the route index the image ships beside them: every file its line
+        errors += ['%s: %s' % (shown(folder, lib.root), e) for e in waypoint_index.check(folder)]
+    return errors
 
 
 def catalogue(lib, data=None):
@@ -5975,6 +6101,10 @@ def catalogue(lib, data=None):
             rec = m['header'].get('recording')
             if m['header'].get('kind') == 'recorded' and rec:
                 files['/'.join(m['name'].split('/')[:-1] + [rec])] = str(Path(m['abs']).with_name(rec))
+    # DBG-READMAP-ROUTE-77: every waypoint file of the library and its route index, whether or not an entry names it
+    # (dbg goto waypoint walks any of them by its id, its name or its title); catalogue_problems checks each first
+    for rel, p in library_waypoints(lib):
+        files[rel] = str(p)
     return text, sorted(files.items())
 
 

@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -677,11 +677,17 @@ waits for the journal's index 5 of `A1_2_AntabolisInformant` (stage `favor`); `s
 the last quest run in the log). The next rungs are added as segments in the same way, with their stages in the
 chain's entry of `QUESTS`.
 
+The same opening from the very start, as a player starts the game, is `quests/main/opening_from_title_menu`: the
+running game ended to the title menu as at boot, its New game row and question picked with the menu's own keys
+and the intro video watched (`mechanics/menus-options/seg_title_new_game play`, also run alone as
+`mechanics/menus-options/newgame_from_title_menu`), then `seg_ship_hatch` and the other three segments with the
+same character, to the census office's door. It keeps no save.
+
 Rung 0, before the census office's door, is `quests/main/opening_restart_to_seyda`: a new game from its very start
 played as a player plays it, in four segments whose words are the character. `seg_restart_ship NAME`: `dbg
-completegamerestart skipintro` (every reset New Game makes, then the prison ship; stage `start`), the name typed at
-Jiub's question and the guard's movement hint closed (stage `name`), behind the guard and up through the hatch (stage
-`hatch`, a road of one leg). `seg_restart_pier RACE`: down the plank to the dock guard and the race window (stage
+completegamerestart skipintro` (every reset New Game makes, then the prison ship; stage `start`), then
+`seg_ship_hatch NAME`: the name typed at Jiub's question and the guard's movement hint closed (stage `name`),
+behind the guard and up through the hatch (stage `hatch`, a road of one leg). `seg_restart_pier RACE`: down the plank to the dock guard and the race window (stage
 `race`), then up the pier once he stands at his post (stage `office`). `seg_restart_register CLASS SIGN`: the clerk's
 class (from the list), birthsign and review windows (stage `register`), the papers read and taken with the reader's
 Take (stage `papers`), the hall door (stage `hall`), the dagger (stage `dagger`). `seg_restart_release`: the yard, the
@@ -1757,7 +1763,7 @@ here.
 | 10 | bm_werewolf1 | WereChangeScript, the first night as a werewolf | `quests/bloodmoon/video_werewolf_dreams` | the disease given and three days by the global Day (debug intervention) |
 | 11 | bm_werewolf2 | WereChangeScript, a later night | `quests/bloodmoon/video_werewolf_dreams` | the nights set |
 | 12 | mw_cavern | MoonAndStar, the Moon-and-Star used (reference 251179) | `quests/main/video_moon_and_star`; the main quest's run is `quests/main/seg_moon_and_star` (rung 39) | walked to and used (waypoint) |
-| 13 | mw_credits | the title menu's Credits | `mechanics/menus-options/video_title_menu` | the row clicked |
+| 13 | mw_credits | the title menu's Credits | `mechanics/menus-options/video_title_menu` | the row clicked, then Morrowind in its choice of credits |
 | 14 | mw_end | AzuraEnd, Azura's spirit (reference 425529) | `quests/main/video_azura_end`; the main quest's run is `quests/main/seg_azura_end` (rung 83) | C3_DestroyDagoth 20 set (debug intervention), walked to |
 | 15 | mw_intro | the title menu's New Game | `mechanics/menus-options/video_title_menu` | the row clicked and its question answered |
 | 16 | mw_logo | nothing in the masters | `mechanics/menus-options/video_catalogue_rest` | the debug video player |

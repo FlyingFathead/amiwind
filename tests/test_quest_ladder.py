@@ -30,6 +30,27 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / p) for p in ('tests', 
 from quest_ladder_data import *  # noqa: E402,F401,F403 (the tables, models and helpers, whole)
 import quest_ladder_data as qld  # noqa: E402
 
+# the opening's quicksave loads in the model's run (its image has no console saves, so each named save is a quicksave
+# and its load, mechanics/saves/console_named_save): the road's two stops (WALK-WEDGED-BALMORA-CAIUS-77), the named
+# save caius_orders, then the kept stage's own (mechanics/saves/console_quickload), the fourth
+KEPT_QUICKLOAD = 4
+
+
+def rung_only(path):
+    """The top-level lines of the opening's PATH that are marks of that rung alone, which its chains of segments do
+    not carry (WALK-WEDGED-BALMORA-CAIUS-77): each named save it writes (call mechanics/saves/console_named_save NAME)
+    and, at a stop on the road, the reads after its load, up to the next marker or save call."""
+    top = script_lines(path)
+    out = set()
+    for i, (no, t) in enumerate(top):
+        if t.startswith('call mechanics/saves/console_named_save '):
+            out.add(no)
+            for n2, t2 in top[i + 1:]:
+                if t2.startswith(('echo ladder ', 'call mechanics/saves/')):
+                    break
+                out.add(n2)
+    return out
+
 
 class LadderTests(unittest.TestCase):
     def assertFails(self, lines, rung, stage, *words):
@@ -109,7 +130,7 @@ class LadderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             good, bad, none = Path(d) / 'good.log', Path(d) / 'bad.log', Path(d) / 'none.log'
             good.write_text('\n'.join(MadeRun().log()) + '\n', encoding='utf-8')
-            bad.write_text('\n'.join(MadeRun(change={('aw_quickload', 1): {
+            bad.write_text('\n'.join(MadeRun(change={('aw_quickload', KEPT_QUICKLOAD): {
                 'game': {'journal': {'A1_2_AntabolisInformant': 0}}}}).log()) + '\n', encoding='utf-8')
             none.write_text('Created Hors: Nord, Barbarian, The Steed; walked out of the census office.\n',
                             encoding='utf-8')
@@ -182,9 +203,12 @@ class LadderTests(unittest.TestCase):
         # from its post at global -3624 -69280 578); each runs the points tools/walk_route.py planned first, by dbg goto
         # point (a real walk, the run key), the same in the opening, its two chains and the route. Legs 3, 4, 5, 8 and 9
         # too since v0.0.75-dev12, and leg 7's last stretch cut in three (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): planned on
-        # the v0.0.75-dev11 hull, each stretch judged by the engine's own route rules (walk_route.engine_split)
+        # the v0.0.75-dev11 hull, each stretch judged by the engine's own route rules (walk_route.engine_split). Leg 9's
+        # four points on the stairs into Balmora, where no walk could stand (v0.0.76), gave way to one on the ground
+        # below them in v0.0.77 (12 points before, 9 after); since WALK-WEDGED-BALMORA-CAIUS-77 the leg walks the
+        # library's waypoint file balmora_east_to_caius instead (LEG9, test_leg_9_walks_balmoras_streets)
         legs = [road_points(QUEST, after, to) for after, to, _ in ROAD]
-        self.assertEqual([len(x) for x in legs], [11, 3, 8, 4, 32, 9, 5, 12])
+        self.assertEqual([len(x) for x in legs], [11, 3, 8, 4, 32, 9, 5])
         for entry in (QUEST, CHAIN, BOX, 'routes/walk_seyda_to_balmora'):
             texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
             self.assertEqual([road_points(entry, after, to) for after, to, _ in ROAD], legs, entry)
@@ -212,6 +236,71 @@ class LadderTests(unittest.TestCase):
             '-3664 -71200 240, facing E; waypoint-assisted; route straight' % at]} for i in range(1, 5)}).log(),
             2, 'road', 'leg 2 of 9', 'not true after 4 tries', 'goto: done: failed: blocked: point %s' % at)
         self.assertEqual(v.legs[1]['tries'], 5 + 4)       # five points walked, the sixth tried four times
+
+    def test_leg_9_walks_balmoras_streets(self):
+        """WALK-WEDGED-BALMORA-CAIUS-77: on the v0.0.76 release image leg 9's fifth road point led the walk up the
+        hillside above Balmora (global -15920 -17296 1129, 750 units above the road) and down beside a house, where
+        the walk was held between the house's wall and the slope (map balmora, Exterior, cell -2,-2, local 1071 -989
+        139, global -16193 -16244 558, facing E 105, tilt 0) and the run ended blocked. Since v0.0.77 the leg walks
+        the library's waypoint file balmora_east_to_caius by the town's streets, in the opening, its two chains, the
+        route and the road back of the rung after the tomb, then uses the door as before."""
+        import awpoint
+        after, to, name, cells = LEG9
+        f = awpoint.read_file(ROOT / 'tests' / 'macros' / 'waypoints' / (name + '.awpoint'))
+        self.assertEqual(f.find_words(), 'door ref %d' % to)   # the walk ends at the door; the rung uses it
+        self.assertFalse(f.interior)
+        # its first four points are the leg's first four road points as they were; none is the hillside's
+        self.assertEqual(f.points[:4], [(-10352, -18864, 620), (-12176, -18864, 414), (-13904, -18960, 306),
+                                        (-14416, -18800, 379)])
+        self.assertNotIn((-15920, -17296, 1129), f.points)
+        # every point in Balmora's streets' cells, none above where the walk starts by the signpost east of the town
+        # (620; the hillside's point was 1129), the last the landing before the door (global -15253 -12653 565)
+        self.assertEqual(f.points[-1], (-15253, -12653, 565))
+        for x, y, z in f.points:
+            self.assertIn((x // 8192, y // 8192), cells, (x, y, z))
+            self.assertLessEqual(z, f.points[0][2], (x, y, z))
+        self.assertEqual(f.points[0][2], 620)
+        heads = MACRO.read_text(encoding='utf-8')
+        for entry in (QUEST, CHAIN, BOX, 'routes/walk_seyda_to_balmora', CULT):
+            # the leg: no road point, the file walked once and resumed where it ended (seg_waypoint), nothing else
+            self.assertEqual(leg_walks(entry, after, to), ['dbg goto waypoint %s run path' % name,
+                                                           'dbg goto waypoint %s run path resume' % name], entry)
+            self.assertEqual(road_points(entry, after, to), [], entry)
+            # and the map read after it: the walk ended on Balmora's map, before the door
+            texts = [x for _, x in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
+            walked = texts.index('dbg goto waypoint %s run path resume' % name)
+            self.assertEqual(texts[walked + 1:walked + 5], ['waitfor line "goto: done" timeout 1800', 'end', 'end',
+                                                            'assert map balmora'], entry)
+            text = (ROOT / 'tests' / 'macros' / (entry + '.awdbg')).read_text(encoding='utf-8')
+            self.assertNotIn('-15920 -17296 1129', '\n'.join(t for t in text.split('\n') if not t.startswith('#')))
+        # the opening's place rows: the route's start, its bridges, the gate, the canal, the stairs and its end
+        for g in ('-14501 -19209 344', '-19058 -19759 298', '-22746 -17304 428', '-20295 -14061 156',
+                  '-19514 -12964 285', '-16336 -12989 229', '-15253 -12653 565'):
+            self.assertIn(' global %s\n' % g, heads, g)
+            self.assertIn(tuple(int(v) for v in g.split()), f.points, g)
+        self.assertNotIn(' global -15920 -17296 1129\n', heads)
+        # the model walks it to the door and the rung goes on through it (the road's ninth leg: the door used)
+        v, line = judge(MadeRun().log())
+        self.assertTrue(line.startswith('QUEST RESULT PASS'), '\n'.join(v.lines()))
+        self.assertEqual((v.legs[8]['leg'], v.legs[8]['outcome'], v.legs[8]['kind']),
+                         (9, 'door used', 'waypoint-assisted'))
+        # a walk of the file that ends failed is walked on from where it ended (resume), a fight first, 8 times; then
+        # the road fails at leg 9 with its reason, never a teleport
+        k, total = f.points.index((-22746, -17304, 428)) + 1, len(f.points)   # the point inside the west gate
+        stop = ('goto: done: failed: blocked: point -22746 -17304 428 (waypoint %d of %d) the walk to the point stopped '
+                '120 from it; at map balmora, Exterior, cell -3,-3 (West Gash Region), local -566 -1254 107, global '
+                '-22746 -17304 428, facing N; waypoint-assisted; route grid, waypoint route "%s" (%s.awpoint), points 1 '
+                'to %d, find door ref %d, from %d or resume walks on from there' % (k, total, f.title, name, total, to,
+                                                                                    k))
+        change = {('dbg goto waypoint %s run path' % name, 1): {'out': [stop]}}
+        change.update({('dbg goto waypoint %s run path resume' % name, i): {'out': [stop]} for i in range(1, 9)})
+        v = self.assertFails(MadeRun(change=change).log(), 2, 'road', 'leg 9 of 9', 'not true after 8 tries',
+                             'goto: done: failed: blocked: point -22746 -17304 428')
+        self.assertEqual(v.legs[8]['tries'], 1 + 8)
+        # one failed walk resumed to its end: the leg goes on to the door
+        v, line = judge(MadeRun(change={('dbg goto waypoint %s run path' % name, 1): {'out': [stop]}}).log())
+        self.assertTrue(line.startswith('QUEST RESULT PASS'), '\n'.join(v.lines()))
+        self.assertEqual(v.legs[8]['tries'], 1 + 1 + 1)   # the walk, its resume and the door's use
 
     def test_rung_0_the_start_state(self):
         # the save's state, read after its load (rung 1 starts from rung 0's save seyda_released since v0.0.75)
@@ -357,11 +446,24 @@ class LadderTests(unittest.TestCase):
         self.assertFails(lines, 8, 'orders', 'no Journal notice line with')
 
     def test_rung_9_kept_over_a_save(self):
-        self.assertFails(MadeRun(change={('aw_quickload', 1): {
+        self.assertFails(MadeRun(change={('aw_quickload', KEPT_QUICKLOAD): {
             'game': {'journal': {'A1_2_AntabolisInformant': 0}}}}).log(),
             9, 'kept', 'assert journal A1_2_AntabolisInformant = 1')
-        self.assertFails(MadeRun(change={('aw_quickload', 1): {'out': ['Load refused: no quicksave']}}).log(),
+        self.assertFails(MadeRun(change={('aw_quickload', KEPT_QUICKLOAD): {'out': ['Load refused: no quicksave']}}).log(),
                          9, 'kept', 'Game restored')
+
+    def test_the_road_stops_are_kept_over_their_saves(self):
+        # WALK-WEDGED-BALMORA-CAIUS-77: the road's two stops (road_pelagiad after leg 5, road_moonmoth after leg 7),
+        # each over a named save and its load (the model's image has no console saves: a quicksave and its load), the
+        # journal and the package read after it; a load that fails or a state it does not keep fails the road there
+        for n, leg in ((1, 5), (2, 7)):
+            self.assertFails(MadeRun(change={('aw_quickload', n): {'out': ['Load refused: no quicksave']}}).log(),
+                             2, 'road', 'leg %d of 9: step failed' % leg, 'Game restored')
+            self.assertFails(MadeRun(change={('aw_quickload', n): {
+                'game': {'journal': {'A1_1_FindSpymaster': 0}}}}).log(),
+                2, 'road', 'leg %d of 9: step failed' % leg, 'assert journal A1_1_FindSpymaster = 1')
+        texts = [t for _, t in chain_lines(MACRO)]
+        self.assertEqual(sum(1 for t in texts if t == 'aw_quickload'), KEPT_QUICKLOAD)
 
     def test_no_run_and_another_run_after_it(self):
         self.assertIsNone(ql.verdict(['batch x step 1/1 completed in 0.1 s: echo ladder start: x']))
@@ -378,7 +480,11 @@ class LadderTests(unittest.TestCase):
         # the segments hold the opening's own lines in its order; the next rung goes in before the end
         texts, opening = [t for _, t in steps], [t for _, t in chain_lines(MACRO)]   # its save calls expanded
         # the opening's save and load equivalence point and end (SAVE-LOAD-EQUIVALENCE-REGRESSION-76) are one echo
-        # line each in a run of the library, a mark of that rung alone: the chain does not carry them
+        # line each in a run of the library, a mark of that rung alone: the chain does not carry them; nor its named
+        # saves, the road's stops that its resumes start from (WALK-WEDGED-BALMORA-CAIUS-77)
+        own = rung_only(MACRO)
+        self.assertEqual(len(own), 13)   # two stops of a call and five reads each, and the named save caius_orders
+        opening = [t for at, t in chain_lines(MACRO) if at not in own]
         opening = [t for t in opening if not t.startswith('echo save equivalence ')]
         # (from the road on: the chain starts from the preset character, quests/main/seg_start, the opening from rung
         # 0's save seyda_released since v0.0.75)
@@ -1105,17 +1211,19 @@ class SharnNotesTests(unittest.TestCase):
         # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): legs 3 to 8 of the road back are rung 1's legs 4 to 9,
         # the same signposts the same way, so they run rung 1's road points (planned on the v0.0.75-dev11 hull and
         # judged by the engine's own route rules), leg 8 to the door of Caius's house by the run key instead of its use;
-        # leg 2, from the tomb's way out to the crossroads, its own (the straight line to the post is closed there)
-        for after, to in ((341492, 6130), (6130, 363568), (363568, 341563), (341563, 363253), (363253, 323901),
-                          (323901, 32637)):
+        # leg 2, from the tomb's way out to the crossroads, its own (the straight line to the post is closed there).
+        # Leg 8 walks rung 1's leg 9's waypoint file by Balmora's streets since v0.0.77 (WALK-WEDGED-BALMORA-CAIUS-77)
+        for after, to in ((341492, 6130), (6130, 363568), (363568, 341563), (341563, 363253), (363253, 323901)):
             points = road_points(CULT, after, to)
             self.assertTrue(points, (after, to))
             self.assertEqual(points, road_points(QUEST, after, to), (after, to))
+        self.assertEqual(leg_walks(CULT, *LEG9[:2]), leg_walks(QUEST, *LEG9[:2]))
+        self.assertEqual(road_points(CULT, *LEG9[:2]), [])
         two = leg_points(CULT, 'sharnback', 2)
         self.assertGreaterEqual(len(two), 3)
         heads = (ROOT / 'tests/macros' / (CULT + '.awdbg')).read_text(encoding='utf-8')
-        for x in two + sum((road_points(CULT, a, b) for a, b in ((341492, 6130), (6130, 363568), (363253, 323901),
-                                                                  (323901, 32637))), []):
+        for x in two + sum((road_points(CULT, a, b) for a, b in ((341492, 6130), (6130, 363568), (363253, 323901))),
+                           []):
             self.assertTrue(POINT.match(x) and x.endswith(' run path'), x)
             self.assertIn(' global %s %s %s' % tuple(x.split()[3:6]), heads, x)
         for x in two:
@@ -2296,7 +2404,9 @@ class HuleeyaTests(unittest.TestCase):
         # seg_wisdom_out_south's south door from a side gallery; 51 since the whole main quest's bridge
         # (from_caius_orders_to_puzzle_box, DBG-SCRIPT-MENU-PLAYTHROUGH-76) plays chain_to_puzzle_box's ark road from
         # Caius's orders: its guild door out, written out once more
-        self.assertEqual(legs, 54)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        # 56 since rung 1's resumes (WALK-WEDGED-BALMORA-CAIUS-77, from_road_pelagiad_to_caius and
+        # from_road_moonmoth_to_caius) repeat its leg 9 to Caius's door
+        self.assertEqual(legs, 56)  # forty-nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
         #                             seg_run_door_leg (rung 51: the same leg with the run key),
         #                             seg_escort_door_leg and seg_escort_door_in (rung 52: the same leg with
         #                             Sinnammu Mirpal following, her reads before or after the use),

@@ -1,0 +1,1696 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AmiWind Toolkit: Map</title>
+<style>
+:root{--bg:#101923;--panel:#162433;--ink:#edf3fa;--muted:#9fb3c8;--line:#345;--accent:#ffe28a;--field:#203346;--edge:#456}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif;display:flex;flex-direction:column}
+button,select,input,textarea{background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:5px;padding:3px 7px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--muted)}button:disabled{opacity:.5;cursor:default}
+label{white-space:nowrap}
+#bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:#13202d}
+#bar .grp{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+#bar .sep{width:1px;height:20px;background:var(--line)}
+#wrap{flex:1;display:flex;min-height:0}
+#mapbox{flex:1;position:relative;min-width:0;background:#22425a}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#map.draw{cursor:crosshair}
+#tip{position:absolute;pointer-events:none;background:rgba(16,25,35,.94);border:1px solid var(--edge);border-radius:5px;padding:4px 7px;font-size:12px;max-width:340px;display:none;white-space:pre-line;z-index:3}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted);line-height:1.6;background:var(--bg)}
+#empty code{color:var(--ink)}
+#side{width:330px;max-width:45vw;border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:8px 10px}
+#side h2{font-size:14px;color:var(--accent);margin:10px 0 6px}
+#side h2:first-child{margin-top:2px}
+.small{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.badge{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;border:1px solid}
+.badge.yes{color:#7ee2a8;border-color:#3f8f62;background:#173226}.badge.no{color:#ffd28a;border-color:#8f6d3f;background:#33281a}
+#servedcheck{font-size:12px;line-height:1.45;margin:2px 0 6px}#servedcheck ul{margin:2px 0 0 16px;padding:0}
+#paths .p{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:4px;cursor:pointer}
+#paths .p.sel{background:#203346;outline:1px solid var(--accent)}
+#paths .sw{width:12px;height:12px;border-radius:2px;flex:0 0 auto}
+#points{max-height:220px;overflow:auto;font:12px ui-monospace,monospace}
+#points div{padding:1px 3px;cursor:pointer;white-space:nowrap}
+#points div.sel{background:#2e4a66}
+#points .bad{color:#ff8a80}#points .good{color:#7dffa6}
+textarea{width:100%;max-width:100%;box-sizing:border-box;resize:vertical;font:12px ui-monospace,monospace}
+#legend i,#hlegend i,#issuelegend i{display:inline-block;width:14px;height:4px;vertical-align:middle;margin-right:5px;border-radius:2px}
+#legend div{margin:2px 0}
+#heatbar{height:12px;background:linear-gradient(90deg,#4478ee,#32cfa0,#ffcf55,#ef4545);margin:6px 0 2px;position:relative}
+#heatbar b{position:absolute;top:-3px;width:2px;height:18px;background:#fff}
+#heatbar b.limit{background:#ff2bd6}
+#profilebox{height:150px;border-top:1px solid var(--line);background:#0d151e;position:relative;display:none}
+#profilebox.on{display:block}
+#profile{width:100%;height:100%}
+#status{padding:4px 12px;border-top:1px solid var(--line);background:#13202d;font:12px ui-monospace,monospace;color:var(--muted);white-space:nowrap;overflow:auto}
+#status b{color:var(--ink);font-weight:600}
+#msg{color:var(--accent)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;box-sizing:border-box;width:min(520px,calc(100vw - 32px));max-width:none;overflow-x:hidden}
+dialog .row > label{min-width:0;display:block;white-space:normal}
+dialog .row > label > textarea{display:block;margin-top:4px}
+#side label:has(> textarea){white-space:normal;display:block;min-width:0}
+#side label > textarea{display:block;margin-top:4px}
+dialog .row{flex-wrap:wrap}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+#gaplist a{color:#8bd5ff;cursor:pointer}
+#layerlist label{display:flex;gap:6px;align-items:center;margin:2px 0;white-space:normal}
+#readout{margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font:12px ui-monospace,monospace;white-space:pre-line;color:var(--ink)}
+#cornerread{position:absolute;right:8px;bottom:8px;background:rgba(16,25,35,.88);border:1px solid var(--edge);border-radius:5px;padding:4px 7px;font:12px ui-monospace,monospace;white-space:pre-line;pointer-events:none;display:none;z-index:2;max-width:calc(100% - 16px)}
+#cornerread.on{display:block}
+canvas.picking{cursor:crosshair}
+canvas.panning{cursor:grabbing !important}
+#freehand[aria-pressed=true]{background:#5a4a1c;color:#fff;border-color:#e8c46a}
+#inboxlist div,#librarylist div{padding:2px 3px;cursor:pointer;border-radius:3px}
+#inboxlist div:hover,#librarylist div:hover{background:#203346}
+.waiting{color:#ffd60a}.finished{color:#7dffa6}
+@media (max-width:760px){#wrap{flex-direction:column}#side{width:auto;max-width:none;max-height:40vh;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<script src="header.js"></script>
+<script>window.AmiWindToolkitHeader.mount('Map');</script>
+<div id="bar">
+  <div class="grp">
+    <button id="zoomout" title="Zoom out (-)">&minus;</button><button id="zoomin" title="Zoom in (+)">+</button>
+    <button id="whole" title="The whole map, framed as the game's own world map (world/map.awm)">Whole map</button>
+    <input id="folder" type="file" webkitdirectory hidden><button id="folderbtn" title="Open a map folder tools/game_map.py made, when the server serves none">Open a map folder&hellip;</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <select id="namesmode" title="Where the place names show"><option value="beside">names beside</option><option value="hover">names on hover (as the game)</option></select>
+    <select id="mode" title="What a click on the map does">
+      <option value="look">Look (drag moves)</option><option value="draw">Draw (click adds a point, drag moves)</option>
+      <option value="assist">Assisted (destinations)</option>
+      <option value="comment">Comment on a spot or marker</option>
+      <option value="mark">Mark spot for an entry</option>
+    </select>
+    <button id="newpath" title="Start a new path. When the path you are on is not saved (Save as .awpoint or Commit path), it asks first">New path</button>
+    <button id="freehand" aria-pressed="false" title="Freehand pen. Off: in Draw a click adds a point and a left drag moves the map. On: a left drag draws a line. Ctrl+drag switches it for one stroke (key F). Right, middle or Space+drag, or W A S D held, always move the map; the wheel zooms; a line drawn to the edge scrolls the map.">Freehand pen</button>
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+    <button id="copyplace" title="Copy the place the pointer was last on, as a report's place rows">Copy place</button>
+  </div>
+  <span id="msg" class="small" role="status"></span>
+</div>
+<div id="wrap">
+  <div id="mapbox"><canvas id="map"></canvas><div id="tip"></div><div id="cornerread"></div>
+    <div id="empty">No game map here yet. The build makes one from your own game files (its game-map folder), or make it yourself:<br>
+      <code>python3 tools/game_map.py make --data-files "Data Files" --out MAPDIR</code><br>
+      then <code>python3 tools/map_serve.py settings --game-map MAPDIR</code> (a running Toolkit server reads it within seconds),<br>
+      or open MAPDIR with <b>Open a map folder&hellip;</b> above.</div>
+  </div>
+  <aside id="side">
+    <details id="layersbox" open><summary><b>Layers</b> <span class="small">(each its own switch, remembered in this browser)</span></summary><div id="layerlist"></div>
+      <div id="readout" title="The game's own coordinates (X east, Y north, Z the height), as the debug HUD's global line and the .awpoint file write them">Move the pointer over the map.</div></details>
+    <h2>Paths</h2>
+    <div id="paths"></div>
+    <div id="pathform" hidden>
+      <div class="row"><label>Name <input id="pname" size="18" maxlength="39"></label><input id="pcolour" type="color" value="#4da3ff" title="Colour"></div>
+      <div class="row"><label style="flex:1">Title <input id="ptitle" maxlength="80" style="width:100%" placeholder="optional, e.g. Seyda Neen to Pelagiad using regular roads"></label></div>
+      <div class="row"><label style="flex:1" class="small">A note about the whole path (optional, kept word for word)
+        <textarea id="pnote" rows="2" maxlength="4000" placeholder="anything about it: which way, what to watch for; the coordinator finishes the rest"></textarea></label></div>
+      <div class="row small"><label title="On: you place X and Y; the height is filled in for you, the ground's, or where the ground is under water the water's (a swim point). Off: each point keeps a height of its own (Z), typed in its panel."><input type="checkbox" id="pground" checked> Follow ground</label><span id="pgroundnote"></span></div>
+      <div class="row small"><label title="What to find once the last point is reached (the file's FIND line)">Then find <select id="pfindkind"><option value="">nothing</option><option value="npc">a person</option><option value="door">a door</option></select></label>
+        <input id="pfind" size="16" maxlength="70" placeholder="record id, or ref 12345" title="A record id (in quotes in the file when it holds a blank), or ref and a placed reference's number">
+        <button id="pfindpick" type="button" title="Then click a door on the map (the place names layer, up close): the path ends by finding that door">pick a door</button></div>
+      <div class="row small" id="plen"></div>
+      <div class="small" id="pcross" title="Each leg that runs into a placed building, wall or rock, or onto steps from their side (the map's Buildings and rocks; bridges, docks and doors are walked through). Saved with a warning line, never refused."></div>
+      <div class="row">
+        <button id="saveawpoint" title="Keep the path in the Map's local folder (the inbox's saved/) and its index.txt, named from its title (no title: the places at its two ends, e.g. seyda_neen_to_balmora.awpoint); a changed path is a new file replacing the last one, never overwritten (dbg goto waypoint NAME in the game)">Save as .awpoint</button>
+        <button id="commit" title="Leave the path as it is, with whatever you wrote, in the Map's inbox: the coordinator titles it, checks it and files it">Commit path</button>
+        <button id="example" title="Save it as an example route from one place to another (the inbox's examples, for the waypoint library)">Save as an example</button>
+      </div>
+      <div class="row">
+        <button id="copy" title="Copy the .awpoint text">Copy</button>
+        <button id="dlawpoint" title="Download NAME.awpoint through the browser">Download .awpoint</button>
+        <button id="savejson" title="Download the page's save (NAME.json)">Download .json</button>
+        <button id="delpath" title="Remove this path from the page">Remove</button>
+      </div>
+      <div class="row">
+        <label class="small">Build world <select id="build"></select></label>
+        <label class="small"><input type="checkbox" id="swim"> may swim</label>
+        <button id="validate" title="Each stretch walked as drawn, on the build's own world">Validate</button>
+        <button id="assist" title="The planner's way between the destinations, shown in the Planned layer beside your line">Plan</button>
+        <button id="takeplan" title="Use the plan as this path's points (undo brings your line back)" hidden>Take the plan</button>
+      </div>
+      <div class="row small" id="checkmsg"></div>
+      <div class="row small" id="savedinfo"></div>
+      <h2>Points</h2>
+      <div id="points"></div>
+      <div id="noteform" hidden>
+        <div class="small">Notes on point <b id="noteat"></b> (up to 4 lines, each up to 120 printable characters):</div>
+        <textarea id="notes" rows="4" placeholder="requires swimming or Water Walking to get across here"></textarea>
+        <div class="row"><button id="savenotes">Keep the notes</button><span class="small" id="notemsg"></span></div>
+        <div class="small">Comment on this point, for the coordinator (saved with the path, never shown in the game; up to 1000 characters):</div>
+        <textarea id="pcomment" rows="3" maxlength="1000" placeholder="the reeds hide a ledge here, keep left"></textarea>
+        <div class="row"><button id="savecomment">Keep the comment</button><span class="small" id="commentmsg"></span></div>
+        <div class="row small" id="pzrow" hidden><label>Its own height Z <input id="pz" type="number" step="1" style="width:7em"></label><button id="pzground" type="button" title="The ground's height here">the ground's</button></div>
+      </div>
+    </div>
+    <h2>Inbox</h2>
+    <div class="small" id="inboxinfo">What you committed or commented, waiting for the coordinator, and what became of it.</div>
+    <div id="inboxlist" class="small"></div>
+    <h2>Waypoint library</h2>
+    <div class="row small"><label><input type="checkbox" id="verifiedonly"> verified only</label><span id="libraryinfo"></span></div>
+    <div id="librarylist" class="small"></div>
+    <h2>Load</h2>
+    <div class="row"><input id="loadfile" type="file" accept=".awpoint,.json,.route,.txt" multiple hidden><button id="loadbtn">Open .awpoint / .json / .route / trail.json&hellip;</button></div>
+    <div class="row"><select id="served" style="max-width:100%" title="The saved paths by their full titles (the folder's index.txt), the newest first"></select><button id="loadserved">Load</button></div>
+    <div id="servedcheck" title="The route check of the saved path chosen above (tools/route_checks.py, its folder's checks.txt): VERIFIED only once it was walked in the game to its end"></div>
+    <div class="small" id="savedfolder"></div>
+    <div class="row small" id="recordedrow" hidden><label>Recorded walk: simplify within <input id="simpl" type="number" value="24" min="1" max="512" style="width:5em"> units</label><button id="resimplify">Again</button></div>
+    <h2>Runs</h2>
+    <div class="row"><select id="runs" style="max-width:100%"></select><button id="loadrun">Show</button><label class="small"><input type="checkbox" id="compare"> compare with the last passing run</label></div>
+    <div id="runinfo" class="small"></div>
+    <div id="heightopts" hidden>
+      <h2>Height</h2>
+      <div class="row"><select id="h-source"><option value="height">colour by height</option><option value="slope">colour by slope</option></select>
+        <span class="small">Topographic:</span><label><input type="checkbox" id="h-contours" checked> contours</label><label><input type="checkbox" id="h-shade" checked> shading</label></div>
+      <div class="row small">contour every <input id="h-every" type="number" min="5" max="5000" step="5" style="width:5em"> units (every fifth line thicker, labelled up close)</div>
+      <label><input type="checkbox" id="h-band"> Show only this band</label>
+      <div style="display:flex;justify-content:space-between"><span>Low <b id="h-lolabel">0</b></span><span>High <b id="h-hilabel">1</b></span></div>
+      <div id="heatbar"></div>
+      <div style="display:flex;justify-content:space-between;gap:12px"><input id="h-lo" type="range" style="width:47%"><input id="h-hi" type="range" style="width:47%"></div>
+      <p><button id="h-reset">Reset range</button></p>
+      <div id="hlegend" class="small"></div>
+    </div>
+    <div id="issueopts" hidden>
+      <h2>Issues</h2>
+      <label class="small"><input type="checkbox" id="showclosed"> show closed</label>
+      <div id="issuelegend" class="small"></div>
+      <details class="small"><summary id="gapsum">Entries without a place</summary><div id="gaplist"></div></details>
+    </div>
+    <h2>Legend</h2>
+    <div id="legend" class="small"></div>
+    <div id="mapinfo" class="small"></div>
+  </aside>
+</div>
+<div id="profilebox"><canvas id="profile"></canvas></div>
+<div id="status">Move the pointer over the map.</div>
+<dialog id="commitdlg"><form method="dialog">
+  <p>Commit this path to the Map's inbox as it is. A title, a note and point notes are all optional: the coordinator titles it, checks it and files it into the waypoint library. Until then the map shows it as waiting.</p>
+  <div class="row"><label style="flex:1" class="small">A note about it (kept word for word)<textarea id="commitnote" rows="4" maxlength="4000"></textarea></label></div>
+  <div class="row"><button value="ok">Commit path</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+<dialog id="newdlg"><form method="dialog">
+  <p>Start a new path. What becomes of <b id="newprev"></b>?</p>
+  <p class="small" id="newstate"></p>
+  <div class="row"><button type="button" data-v="keep">Keep it on the map, locked</button><button type="button" data-v="away" id="newaway">Put it away</button><button type="button" data-v="cancel">Cancel</button></div>
+</form></dialog>
+<dialog id="commentdlg"><form method="dialog">
+  <p>A comment on <b id="commentabout"></b>, left in the Map's inbox for the coordinator.</p>
+  <div class="row"><label style="flex:1" class="small">Your comment (kept word for word)<textarea id="commenttext" rows="5" maxlength="4000"></textarea></label></div>
+  <div class="row"><button value="ok">Leave the comment</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+<dialog id="exdlg"><form method="dialog">
+  <p>An example route from one place to another; it goes to the Map's inbox (its examples), to be looked at before it joins the waypoint library.</p>
+  <div class="row"><label>From <input id="exfrom" maxlength="40"></label><label>To <input id="exto" maxlength="40"></label></div>
+  <div class="row"><label style="flex:1">Title <input id="extitle" maxlength="80" style="width:100%"></label></div>
+  <div class="row"><button value="ok">Save as an example</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+<dialog id="markdlg"><form method="dialog">
+  <p>Mark this spot for a register entry: <b id="markat"></b>. It is written as a place proposal for the register.</p>
+  <div class="row"><input id="markq" placeholder="entry id or words of its title" style="flex:1"><button id="markfind" type="button">Find</button></div>
+  <select id="markpick" size="6" style="width:100%"></select>
+  <div class="row"><input id="marknote" maxlength="200" placeholder="a note (optional)" style="flex:1"></div>
+  <div class="row"><button value="ok">Propose this place</button><button value="cancel" formnovalidate>Cancel</button><span id="markmsg" class="small"></span></div>
+</form></dialog>
+<script src="map-core.js"></script>
+<script src="map-layers.js"></script>
+<script>
+'use strict';
+// The Map (docs/TOOLKIT_MAP.md): the game's map made from your own game files by tools/game_map.py, served by
+// tools/toolkit_serve.py (tools/map_serve.py: /game-map/, /map-paths/, /map-runs/, /map-route/, /map-issues/,
+// /map-inbox/, /map-library/) or opened from a folder here, with the paths drawn on it. Map arithmetic, the file
+// formats and the layer list are in map-core.js (tests/test_toolkit_map.js); every layer is registered there with
+// its own switch (the page's below, the modules of map-layers.js after them). Every coordinate is a global game
+// unit; 8192 to a cell.
+const C = window.AwMapCore, $ = id => document.getElementById(id);
+const cv = $('map'), ctx = cv.getContext('2d'), tip = $('tip'), pcv = $('profile'), pctx = pcv.getContext('2d');
+const SEA = '#224254', WATER = '#1d4660', LIMIT = '#ff2bd6', SWIM = '#5ac8fa', FIND_COLOUR = '#ff9f0a';
+const STATUS_COLOUR = {open: '#ff453a', 'fixed in source': '#ff9500', fixed: '#34c759', closed: '#8e8e93'};
+const q = new URLSearchParams(location.search);
+let src = null, idx = null, mapId = null;
+let view = {x: 0, y: 0, s: 1 / 64};            // the centre (global) and screen pixels a unit
+let W = 0, H = 0, DPR = 1, drawQueued = false;
+const tiles = new Map(), missing = new Set();
+let landCells = new Set(), cellOrder = new Map(), waterOf = new Map(), nameOf = new Map(), regionOf = new Map();
+let places = null, objects = null, flora = null, squares = null, roadSet = new Set(), heights9 = null, heights17 = null;
+const heights65 = new Map(), heightPending = new Set(), heightCanvas = new Map(), contourCache = new Map();
+let islandLo = 0, islandHi = 1000;
+let paths = [], sel = -1, selPt = -1, undoStack = [], redoStack = [], drag = null, stroke = null;
+let runs = [], trail = null, trailCompare = null, issues = null, doorIssues = new Map(), hoverProfile = null, pointer = null, marking = null;
+let inbox = null, library = null, commenting = null;
+const say = (t, bad) => { $('msg').textContent = t || ''; $('msg').style.color = bad ? '#ff8a80' : ''; };
+const STORE = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+let layerOn = null;                                // C.layerState over every registered layer, made once they are in
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// ---- the map's files: from the server (/game-map/) or a folder picked here ----
+function serverSource() { return {name: 'server', get: rel => fetch('/game-map/' + rel).then(r => r.ok ? r : Promise.reject(new Error('HTTP ' + r.status)))}; }
+function folderSource(files) {
+  const by = new Map();
+  for (const f of files) { const parts = (f.webkitRelativePath || f.name).split('/'); parts.shift(); by.set(parts.join('/'), f); }
+  return {name: 'folder', get: rel => by.has(rel) ? Promise.resolve(new Response(by.get(rel))) : Promise.reject(new Error('not in the folder'))};
+}
+const rel = name => idx.root + '/' + name;
+const getJSON = name => src.get(rel(name)).then(r => r.json());
+const getBuf = name => src.get(rel(name)).then(r => r.arrayBuffer());
+async function openMap(source) {
+  src = source;
+  try { idx = await src.get('index.json').then(r => r.json()); }
+  catch (e) { idx = null; $('empty').hidden = false; if (source.name !== 'server') say('no index.json in that folder', true); return; }
+  if (idx.format !== 'aw-game-map-1') { idx = null; say('index.json is not a game map (aw-game-map-1)', true); return; }
+  $('empty').hidden = true; mapId = idx.id; tiles.clear(); missing.clear(); heights65.clear(); heightCanvas.clear(); contourCache.clear();
+  objects = flora = squares = null;
+  landCells = new Set(idx.cells.map(c => c[0] + ',' + c[1])); cellOrder = new Map(idx.cells.map((c, k) => [c[0] + ',' + c[1], k]));
+  roadSet = new Set(idx.textures.filter(t => t.road).map(t => t.n));
+  const names = await getJSON(idx.layers.names).catch(() => null);
+  if (names) for (const c of names.cells) { const k = c.cell[0] + ',' + c.cell[1]; waterOf.set(k, c.water); nameOf.set(k, c.name); regionOf.set(k, names.regions[c.region] || c.region); }
+  places = await getJSON(idx.layers.places).catch(() => null);
+  heights9 = await getBuf(idx.layers.heights9).then(b => new Float32Array(b)).catch(() => null);
+  heights17 = await getBuf(idx.layers.heights17).then(b => new Float32Array(b)).catch(() => null);
+  if (heights9) { let lo = Infinity, hi = -Infinity; for (const v of heights9) { if (v < lo) lo = v; if (v > hi) hi = v; } islandLo = Math.floor(lo); islandHi = Math.ceil(hi); }
+  setHeightRange(true);
+  const e = idx.engine || {};
+  $('mapinfo').textContent = 'Map ' + idx.id + ', made ' + idx.made + ' from ' + idx.masters.map(m => m.name).join(', ') + '; ' + idx.levels.length +
+    ' levels, ' + idx.levels[0].px_per_cell + ' to ' + idx.levels[idx.levels.length - 1].px_per_cell + ' pixels a cell. The walk limit is ' +
+    (e.walkable_z_source || 'AW_WALKABLE_Z') + ' ' + e.walkable_z + ' (' + e.slope_degrees + ' degrees).';
+  fillRoadPicker(); mapIssues();
+  if (q.has('at')) { const [x, y] = q.get('at').split(',').map(Number); view.x = x; view.y = y; view.s = Number(q.get('zoom')) || 1 / 4; }
+  else frameWhole();
+  draw();
+}
+function frameWhole() {
+  const b = idx.overview ? idx.overview.bounds_units : idx.bounds_units;
+  view.x = (b[0] + b[2]) / 2; view.y = (b[1] + b[3]) / 2;
+  view.s = Math.min(W / (b[2] - b[0]), H / (b[3] - b[1])) * 0.98;
+}
+
+// ---- view arithmetic ----
+// the one conversion between the canvas and the game's global units (map-core.js toScreen, toWorld, gameUnits)
+const sx = x => C.toScreen(view, W, H, x, 0)[0], sy = y => C.toScreen(view, W, H, 0, y)[1];
+const wx = px => C.toWorld(view, W, H, px, 0)[0], wy = py => C.toWorld(view, W, H, 0, py)[1];
+const box = () => [wx(0), wy(H), wx(W), wy(0)];
+const ppc = () => view.s * C.CELL;                 // screen pixels a cell
+function resize() {
+  DPR = window.devicePixelRatio || 1; const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const pr = pcv.getBoundingClientRect(); pcv.width = Math.round(pr.width * DPR); pcv.height = Math.round(pr.height * DPR);
+  draw();
+}
+function zoomAt(f, px, py) {
+  const x = wx(px), y = wy(py), lv = idx ? idx.levels : null;
+  const most = lv ? 4 / lv[lv.length - 1].units_per_px : 1;
+  view.s = Math.max(1e-6, Math.min(most, view.s * f));
+  view.x = x - (px - W / 2) / view.s; view.y = y + (py - H / 2) / view.s; draw();
+}
+function centreOn(x, y, s) { view.x = x; view.y = y; if (s) view.s = s; draw(); }
+
+// ---- the tiles: the level whose pixel is about a screen pixel, a coarser one while it comes ----
+function tileExists(lv, tx, ty) {
+  const r = C.tileRect(lv, tx, ty);
+  for (let cy = Math.floor(r[1] / C.CELL); cy < Math.ceil(r[3] / C.CELL); cy++)
+    for (let cx = Math.floor(r[0] / C.CELL); cx < Math.ceil(r[2] / C.CELL); cx++) if (landCells.has(cx + ',' + cy)) return true;
+  return false;
+}
+function tileImage(lv, tx, ty) {
+  const key = lv.z + '/' + tx + '_' + ty;
+  if (tiles.has(key)) return tiles.get(key);
+  if (missing.has(key) || !tileExists(lv, tx, ty)) return null;
+  const img = new Image(); img.ready = false; tiles.set(key, img);
+  src.get(rel('tiles/' + lv.z + '/' + tx + '_' + ty + '.' + idx.tile_format)).then(r => r.blob()).then(b => {
+    img.onload = () => { img.ready = true; draw(); }; img.src = URL.createObjectURL(b);
+  }).catch(() => { tiles.delete(key); missing.add(key); });
+  return img;
+}
+function drawTiles() {
+  const lv = C.levelFor(idx.levels, view.s), b = box();
+  ctx.imageSmoothingEnabled = view.s * lv.units_per_px < 2;
+  for (const [tx, ty] of C.tilesOver(lv, b)) {
+    const r = C.tileRect(lv, tx, ty), img = tileImage(lv, tx, ty);
+    if (img && img.ready) { ctx.drawImage(img, sx(r[0]), sy(r[3]), (r[2] - r[0]) * view.s, (r[3] - r[1]) * view.s); continue; }
+    if (!img) continue;
+    for (let z = lv.z - 1; z >= 0; z--) {
+      const up = idx.levels[z], px = Math.floor(r[0] / up.tile_units), py = Math.floor(r[1] / up.tile_units);
+      const im = tiles.get(up.z + '/' + px + '_' + py);
+      if (im && im.ready) {
+        const R = C.tileRect(up, px, py), u = up.units_per_px;
+        ctx.drawImage(im, (r[0] - R[0]) / u, (R[3] - r[3]) / u, (r[2] - r[0]) / u, (r[3] - r[1]) / u, sx(r[0]), sy(r[3]), (r[2] - r[0]) * view.s, (r[3] - r[1]) * view.s);
+        break;
+      }
+      if (!im) tileImage(up, px, py);
+    }
+  }
+}
+function visibleCells() {
+  const b = box(), out = [];
+  for (let cy = Math.floor(b[1] / C.CELL); cy <= Math.floor(b[3] / C.CELL); cy++)
+    for (let cx = Math.floor(b[0] / C.CELL); cx <= Math.floor(b[2] / C.CELL); cx++) if (landCells.has(cx + ',' + cy)) out.push([cx, cy]);
+  return out;
+}
+
+// ---- land heights (VHGT): 65 x 65 a cell up close, 17 and 9 a cell farther out ----
+function grid65(cx, cy) {
+  const k = cx + ',' + cy;
+  if (heights65.has(k)) return heights65.get(k);
+  if (!landCells.has(k) || heightPending.has(k)) return null;
+  heightPending.add(k);
+  getBuf('heights/' + cx + '_' + cy + '.f32').then(b => { heights65.set(k, new Float32Array(b)); heightPending.delete(k); draw(); })
+    .catch(() => { heights65.set(k, null); heightPending.delete(k); });
+  return null;
+}
+function coarseGrid(cx, cy, n) {
+  const k = cellOrder.get(cx + ',' + cy), all = n === 9 ? heights9 : heights17;
+  return k === undefined || !all ? null : all.subarray(k * n * n, (k + 1) * n * n);
+}
+function landAt(x, y) {
+  const [cx, cy] = C.cellOf(x, y), k = cx + ',' + cy;
+  if (!landCells.has(k)) return null;
+  const g = heights65.get(k) || grid65(cx, cy);
+  if (g) return C.gridHeight(g, 65, cx, cy, x, y);
+  const h = coarseGrid(cx, cy, 17), n = h ? 17 : 9, h2 = h || coarseGrid(cx, cy, 9);
+  return h2 ? C.gridHeight(h2, n, cx, cy, x, y) : null;
+}
+function slopeAt(x, y) {
+  const d = 64, a = landAt(x - d, y), b = landAt(x + d, y), c = landAt(x, y - d), e = landAt(x, y + d);
+  return [a, b, c, e].some(v => v === null) ? null : Math.hypot((b - a) / (2 * d), (e - c) / (2 * d));
+}
+async function heightsAlong(points) {           // the 65-point grids of the cells a path crosses, before its profile
+  const need = new Set();
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i], b = points[i + 1] || a, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2048));
+    for (let k = 0; k <= n; k++) { const c = C.cellOf(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); need.add(c[0] + ',' + c[1]); }
+  }
+  await Promise.all([...need].filter(k => landCells.has(k) && !heights65.has(k)).map(k => {
+    const [cx, cy] = k.split(',').map(Number);
+    return getBuf('heights/' + cx + '_' + cy + '.f32').then(b => heights65.set(k, new Float32Array(b))).catch(() => heights65.set(k, null));
+  }));
+}
+
+// ---- the Height layer, drawn here from the heights: colour by height or slope (the 3D Inspector's scale), contour
+// lines, hill shading; a band control as the inspector's density filter ----
+function setHeightRange(reset) {
+  const slope = $('h-source').value === 'slope', lo = slope ? 0 : islandLo, hi = slope ? 300 : islandHi;
+  for (const id of ['h-lo', 'h-hi']) { $(id).min = lo; $(id).max = hi; $(id).step = slope ? 1 : 10; }
+  $('h-lo').value = lo; $('h-hi').value = hi;
+  if (reset === true) $('h-every').value = C.contourStep(islandLo, islandHi);
+  rangeChanged();
+}
+function rangeChanged(changed) {
+  let lo = Number($('h-lo').value), hi = Number($('h-hi').value);
+  if (lo > hi) { if (changed === 'h-lo') hi = lo; else lo = hi; $('h-lo').value = lo; $('h-hi').value = hi; }
+  const slope = $('h-source').value === 'slope', wz = idx ? idx.engine.walkable_z : C.WALKABLE_Z;
+  const fmt = v => slope ? (v / 100).toFixed(2) + ' (' + C.degrees(v / 100).toFixed(0) + '\u00b0)' : v + ' units';
+  $('h-lolabel').textContent = fmt(lo); $('h-hilabel').textContent = fmt(hi);
+  const bar = $('heatbar'); bar.innerHTML = '';
+  const tick = (v, cls, title) => { const min = Number($('h-lo').min), max = Number($('h-lo').max); if (v < min || v > max || max <= min) return;
+    const t = document.createElement('b'); t.className = cls; t.style.left = ((v - min) / (max - min) * 100) + '%'; t.title = title; bar.appendChild(t); };
+  if (slope) tick(C.slopeRise(wz) * 100, 'limit', 'the walk limit'); else tick(0, '', 'sea level (0)');
+  $('hlegend').innerHTML = slope
+    ? 'Slope as rise per unit of run. <i style="background:' + LIMIT + '"></i>steeper than the engine\'s walker climbs (engine/aga/src/quakedef.h AW_WALKABLE_Z ' + wz + ', ' + C.degrees(C.slopeRise(wz)).toFixed(1) + '\u00b0)'
+    : 'Land height in game units; the white mark is sea level (0). <i style="background:' + WATER + '"></i>under its cell\'s water';
+  heightCanvas.clear(); draw(); if (profileData) drawProfile();
+}
+// the Height layer draws the colours (with the Topographic layer's shading when that is on); the Topographic layer
+// alone draws the shading in grey, and the contour lines
+const heightColour = () => layerOn.on('height'), heightShade = () => layerOn.on('topo') && $('h-shade').checked;
+function heightKey() { return [heightColour(), $('h-source').value, heightShade(), $('h-band').checked, $('h-lo').value, $('h-hi').value].join('|'); }
+function heightTile(cx, cy, n) {
+  const k = cx + ',' + cy + ',' + n + ',' + heightKey();
+  if (heightCanvas.has(k)) return heightCanvas.get(k);
+  const g = n === 65 ? heights65.get(cx + ',' + cy) : coarseGrid(cx, cy, n);
+  if (!g) return null;
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const im = c.getContext('2d').createImageData(n, n), lo = Number($('h-lo').value), hi = Number($('h-hi').value);
+  const colour = heightColour(), slope = colour && $('h-source').value === 'slope', sl = slope ? C.gridSlope(g, n) : null, sh = heightShade() ? C.gridShade(g, n) : null;
+  const water = waterOf.get(cx + ',' + cy) || 0, limit = C.slopeRise(idx.engine.walkable_z), band = $('h-band').checked;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const v = g[j * n + i], o = ((n - 1 - j) * n + i) * 4;              // rows south to north; the picture's first row is north
+    let rgb, a = 200;
+    if (!slope && v < water) rgb = [29, 70, 96];
+    else if (colour) {
+      const s = slope ? sl[j * n + i] : 0;
+      rgb = C.bandColour(slope ? s * 100 : v, lo, hi, band);
+      if (!rgb) { rgb = [90, 90, 90]; a = 170; } else if (slope && s > limit) rgb = [255, 43, 214];
+    } else { rgb = [128, 128, 128]; a = sh ? 140 : 0; }
+    const f = sh ? 0.5 + 0.6 * sh[j * n + i] : 1;
+    im.data[o] = Math.min(255, rgb[0] * f); im.data[o + 1] = Math.min(255, rgb[1] * f); im.data[o + 2] = Math.min(255, rgb[2] * f); im.data[o + 3] = a;
+  }
+  c.getContext('2d').putImageData(im, 0, 0); heightCanvas.set(k, c);
+  return c;
+}
+function heightN() { const p = ppc(); return p < 24 ? 9 : p < 200 ? 17 : 65; }
+function drawTopo() {
+  if (!layerOn.on('height') && heightShade()) drawHeight(false);
+  if ($('h-contours').checked && ppc() >= 12) { const cells = visibleCells(); if (cells.length <= 3000) drawContours(cells, heightN()); }
+}
+function drawHeight() {
+  const n = heightN(), cells = visibleCells();
+  if (cells.length > 3000) return;
+  ctx.imageSmoothingEnabled = true;
+  for (const [cx, cy] of cells) {
+    let m = n;
+    if (n === 65 && !heights65.get(cx + ',' + cy)) { grid65(cx, cy); m = 17; }
+    const c = heightTile(cx, cy, m); if (!c) continue;
+    const step = C.CELL / (m - 1);
+    ctx.drawImage(c, sx(cx * C.CELL - step / 2), sy((cy + 1) * C.CELL + step / 2), (C.CELL + step) * view.s, (C.CELL + step) * view.s);
+  }
+}
+function drawContours(cells, n) {
+  const every = Math.max(5, Number($('h-every').value) || 100), labels = [], near = ppc() >= 300;
+  ctx.strokeStyle = 'rgba(40,24,10,.75)';
+  for (const [cx, cy] of cells) {
+    const m = n === 65 && !heights65.get(cx + ',' + cy) ? 17 : n, key = cx + ',' + cy + ',' + m + ',' + every;
+    let segs = contourCache.get(key);
+    if (!segs) { const g = m === 65 ? heights65.get(cx + ',' + cy) : coarseGrid(cx, cy, m); if (!g) continue; segs = C.contours(g, m, cx, cy, every); contourCache.set(key, segs); }
+    const labelled = new Set();
+    for (const [h, x0, y0, x1, y1] of segs) {
+      const thick = Math.round(h / every) % 5 === 0;
+      ctx.lineWidth = thick ? 1.6 : 0.7; ctx.beginPath(); ctx.moveTo(sx(x0), sy(y0)); ctx.lineTo(sx(x1), sy(y1)); ctx.stroke();
+      if (thick && near && !labelled.has(h)) { labelled.add(h); labels.push({x: sx((x0 + x1) / 2), y: sy((y0 + y1) / 2), text: String(h)}); }
+    }
+  }
+  ctx.font = '10px system-ui'; ctx.fillStyle = '#2a1708';
+  for (const l of labels) { l.w = ctx.measureText(l.text).width + 4; l.h = 11; l.rank = 0; l.x -= l.w / 2; l.y -= 6; }
+  for (const l of C.placeLabels(labels)) ctx.fillText(l.text, l.x + 2, l.y + 9);
+}
+
+// ---- roads, objects, flora ----
+function fillRoadPicker() {
+  const s = $('roadpick'); if (!s || !idx) return;
+  s.innerHTML = idx.textures.filter(t => t.used).map(t => '<option value="' + t.n + '"' + (roadSet.has(t.n) ? ' selected' : '') + '>' + esc(t.id + ' (' + t.texture + ')') + '</option>').join('');
+}
+function drawRoads() {
+  if (squares === null) { squares = 'loading'; getBuf(idx.layers.squares).then(b => { squares = new Uint16Array(b); draw(); }).catch(() => { squares = false; }); return; }
+  if (!squares || squares === 'loading' || ppc() < 16) return;
+  const sq = C.CELL / C.SQUARES; ctx.fillStyle = 'rgba(255,214,10,.42)';
+  for (const [cx, cy] of visibleCells()) {
+    const k = cellOrder.get(cx + ',' + cy); if (k === undefined) continue;
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) if (roadSet.has(squares[k * 256 + j * 16 + i]))
+      ctx.fillRect(sx(cx * C.CELL + i * sq), sy(cy * C.CELL + (j + 1) * sq), sq * view.s + 0.5, sq * view.s + 0.5);
+  }
+}
+function lazyJSON(name, set) { set('loading'); getJSON(name).then(d => { set(d); draw(); }).catch(() => set(false)); }
+// the placed objects (objects.json, flora.json: tools/game_map.py OBJECT_ROW, read by C.objectRows): solid by kind
+// with an edge from mid zoom, the lower first, so a town's houses, its bridges and docks and Vivec's cantons read as
+// structures at every zoom (C.drawObjects); COLOUR one translucent colour for all (the flora)
+function objectList(layer) {
+  if (!layer.list) { try { layer.list = C.byTop(C.objectRows(layer)); } catch (e) { layer.list = []; say('objects: ' + e.message, true); } }
+  return layer.list;
+}
+function drawOutlines(layer, minPpc, colour) {
+  if (!layer || layer === 'loading' || ppc() < minPpc) return;
+  ctx.lineWidth = 1; ctx.lineJoin = 'round';
+  C.drawObjects(ctx, objectList(layer), (x, y) => [sx(x), sy(y)], box(), 1 / view.s, {fill: colour, edge: !colour && ppc() >= 32});
+}
+function objectUnder(x, y) {
+  if (!objects || objects === 'loading' || !layerOn.on('objects') || ppc() < 8) return null;
+  return C.objectAt(objectList(objects), x, y);
+}
+function objectTip(o) {
+  return o.id + ' (' + o.kind + (o.stair ? ', steps or stairs' : '') + ')' + (o.ref ? '\nreference ' + o.ref : '') +
+    '\ntop Z ' + Math.round(o.top) + (o.bottom === null ? '' : ', bottom Z ' + Math.round(o.bottom)) +
+    (o.axis ? '\nwalked along ' + o.axis.map(v => v.toFixed(2)).join(' ') : '');
+}
+
+// ---- the place markers, as the game draws them (tools/game_map.py place_markers): the Place names layer (regions
+// far out, the named places from mid zoom) and the Doors layer (up close), each its own switch ----
+let markerHits = [];
+function drawNames() {
+  if (!places) return;
+  const p = ppc(), labels = [], beside = $('namesmode').value === 'beside';
+  if (p < 40) for (const r of places.regions) labels.push({x: sx(r.x), y: sy(r.y), text: r.name, rank: 3, kind: 'region', item: r, font: 'italic 13px system-ui', colour: '#ffe9b0'});
+  if (p >= 3) for (const m of places.places) {
+    const x = sx(m.x), y = sy(m.y); if (x < -50 || y < -50 || x > W + 50 || y > H + 50) continue;
+    const size = Math.max(5, Math.min(10, 4 + Math.sqrt(m.cells.length) * 2));
+    ctx.fillStyle = '#e8c46a'; ctx.strokeStyle = '#1a1206'; ctx.lineWidth = 1;
+    ctx.fillRect(x - size / 2, y - size / 2, size, size); ctx.strokeRect(x - size / 2, y - size / 2, size, size);
+    markerHits.push({x, y, r: size, kind: 'place', item: m});
+    if (beside && p >= 10) labels.push({x: x + size, y, text: m.name, rank: 2, kind: 'place', item: m, colour: '#fff3d0'});
+  }
+  drawLabels(labels);
+}
+function drawDoors() {
+  if (!places || ppc() < 300) return;
+  const labels = [], beside = $('namesmode').value === 'beside';
+  for (const d of places.doors) {
+    const x = sx(d.x), y = sy(d.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+    ctx.fillStyle = '#bf5af2'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.stroke();
+    markerHits.push({x, y, r: 6, kind: 'door', item: d});
+    if (beside && ppc() >= 700) labels.push({x: x + 6, y, text: d.name.split(', ').slice(-1)[0], rank: 1, kind: 'door', item: d, colour: '#e9d4ff'});
+  }
+  drawLabels(labels);
+}
+function drawLabels(labels) {
+  for (const l of labels) { ctx.font = l.font || '12px system-ui'; l.w = ctx.measureText(l.text).width + 6; l.h = 15; if (l.kind === 'region') l.x -= l.w / 2; l.y -= 8; }
+  for (const l of C.placeLabels(labels)) {
+    ctx.font = l.font || '12px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,20,.85)'; ctx.fillStyle = l.colour;
+    ctx.strokeText(l.text, l.x + 3, l.y + 12); ctx.fillText(l.text, l.x + 3, l.y + 12);
+    markerHits.push({x: l.x + l.w / 2, y: l.y + l.h / 2, w: l.w, h: l.h, kind: l.kind, item: l.item, label: true});
+  }
+}
+function hitMarker(px, py) {
+  for (let k = markerHits.length - 1; k >= 0; k--) {
+    const m = markerHits[k];
+    if (m.w !== undefined ? Math.abs(px - m.x) <= m.w / 2 && Math.abs(py - m.y) <= m.h / 2 : Math.hypot(px - m.x, py - m.y) <= m.r) return m;
+  }
+  return null;
+}
+function markerText(m) {
+  if (m.text) return typeof m.text === 'function' ? m.text() : m.text;
+  const it = m.item, z = it.z !== undefined ? it.z : landAt(it.x, it.y), [cx, cy] = C.cellOf(it.x, it.y);
+  const head = m.kind === 'door' ? 'door to ' + it.name : m.kind === 'region' ? it.name : it.name + (it.names && it.names.length > 1 ? ' (' + it.names.length + ' cells of this name)' : '');
+  const id = m.kind === 'door' ? '\nid ' + it.id + (it.reference !== undefined ? ', reference ' + it.reference : '') : it.region ? '\nregion ' + it.region : '';
+  const inside = m.kind === 'door' && doorIssues.get(it.name.toLowerCase());
+  return head + id + '\nX ' + Math.round(it.x) + '  Y ' + Math.round(it.y) + '  Z ' + (z === null ? '-' : Math.round(z)) + '   cell ' + cx + ',' + cy +
+    (inside ? '\n' + inside.length + ' register entr' + (inside.length > 1 ? 'ies' : 'y') + ' in this room: ' + inside.map(e => e.id).join(', ') : '');
+}
+
+// ---- runs (trail.json, aw-run-trail-1) ----
+function drawTrail(t, colour, dash) {
+  if (!t || !t.points.length) return;
+  ctx.strokeStyle = colour; ctx.lineWidth = 2.5; ctx.setLineDash(dash || []); ctx.beginPath();
+  t.points.forEach((p, k) => { if (k) ctx.lineTo(sx(p.global[0]), sy(p.global[1])); else ctx.moveTo(sx(p.global[0]), sy(p.global[1])); });
+  ctx.stroke(); ctx.setLineDash([]);
+  for (const e of t.events) {
+    if (!Array.isArray(e.global)) continue;
+    const bad = ['goto-fail', 'stall', 'stop'].includes(e.kind), door = e.kind === 'place-change';
+    ctx.fillStyle = bad ? C.LEGEND.failed : door ? C.LEGEND.door : colour;
+    const x = sx(e.global[0]), y = sy(e.global[1]); ctx.fillRect(x - 4, y - 4, 8, 8);
+    markerHits.push({x, y, r: 7, kind: 'event', item: e});
+  }
+}
+
+// ---- the issues: the bug register's own place rows (tools/map_issues.py, served at /map-issues/) ----
+function mapIssues() {
+  doorIssues = new Map();
+  if (!issues || issues === 'loading') return;
+  for (const e of issues.entries) if (e.kind === 'interior' && e.room) {
+    const k = e.room.toLowerCase(); if (!doorIssues.has(k)) doorIssues.set(k, []); doorIssues.get(k).push(e);
+  }
+}
+function shownStatus(e) { return e.status !== 'closed' || $('showclosed').checked; }
+function issueDoor(e) {
+  if (!places || !e.room) return null;
+  return places.doors.find(d => d.name.toLowerCase() === e.room.toLowerCase()) || null;
+}
+function drawIssues() {
+  if (!issues || issues === 'loading') return;
+  const hi = q.get('issue');
+  for (const e of issues.entries) {
+    if (!shownStatus(e)) continue;
+    for (const s of e.sightings || []) if (s.global) { ctx.fillStyle = STATUS_COLOUR[e.status] || '#fff'; ctx.beginPath(); ctx.arc(sx(s.global[0]), sy(s.global[1]), 3, 0, 7); ctx.fill(); }
+    if (!e.global) continue;
+    const x = sx(e.global[0]), y = sy(e.global[1]), mine = hi === e.id;
+    ctx.fillStyle = STATUS_COLOUR[e.status] || '#fff'; ctx.strokeStyle = mine ? '#fff' : '#000'; ctx.lineWidth = mine ? 3 : 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 7, y + 5); ctx.lineTo(x - 7, y + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    markerHits.push({x, y, r: 9, kind: 'issue', item: e});
+  }
+  if (places && ppc() >= 20) for (const d of places.doors) {           // the rooms' entries, counted on their doors
+    const list = (doorIssues.get(d.name.toLowerCase()) || []).filter(shownStatus); if (!list.length) continue;
+    const x = sx(d.x), y = sy(d.y), worst = list.some(e => e.status === 'open') ? 'open' : list[0].status, mine = list.some(e => e.id === hi);
+    ctx.fillStyle = STATUS_COLOUR[worst]; ctx.strokeStyle = mine ? '#fff' : '#000'; ctx.lineWidth = mine ? 3 : 1.5;
+    ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.fillText(String(list.length), x - 3, y + 4);
+    markerHits.push({x, y, r: 9, kind: 'room', item: {door: d, list}});
+  }
+}
+function issueText(e) {
+  return e.id + '\n' + e.title + '\n' + e.words + (e.global ? '\nglobal ' + e.global.join(' ') : '') + (e.cell ? '   cell ' + e.cell : '') +
+    ((e.sightings || []).length ? '\n' + e.sightings.length + ' sighting(s): ' + e.sightings.map(s => (s.version || '?') + (s.global ? ' at ' + s.global.slice(0, 2).join(' ') : '')).join('; ') : '');
+}
+// a click on an issue: its Dev Tracker entry, the map's place at the top of a new note (the tracker's own note route)
+function openEntry(e, place) {
+  const hash = '#entry=bug/' + e.id, query = new URLSearchParams();
+  if (place) { query.set('mapnote', place); query.set('mapentry', e.id); }
+  if (window.parent !== window) { window.parent.postMessage({type: 'amiwind-open-tab', tab: 'tracker', query: query.toString(), hash}, '*'); return; }
+  location.href = 'tracker.html' + (query.toString() ? '?' + query.toString() : '') + hash;
+}
+function placeLine(e, x, y, z) {
+  const [cx, cy] = C.cellOf(x, y), k = cx + ',' + cy;
+  return 'Map place: map ' + (mapId || '-') + ', ' + (e.kind === 'interior' ? 'interior (its door)' : 'exterior') + ', cell ' + cx + ',' + cy +
+    (nameOf.get(k) ? ' ' + nameOf.get(k) : '') + ', global XYZ ' + Math.round(x) + ' ' + Math.round(y) + ' ' + (z === null || z === undefined ? '-' : Math.round(z));
+}
+async function loadIssues() {
+  issues = 'loading';
+  try { const r = await fetch('/map-issues/issues.json'); issues = r.ok ? await r.json() : null; } catch (e) { issues = null; }
+  $('issueopts').hidden = !layerOn.on('issues');
+  if (!issues) { $('issuelegend').textContent = 'No issues: the Toolkit server reads them from the bug register (/map-issues/).'; return draw(); }
+  mapIssues(); issueLegend();
+  const want = q.get('issue') && issues.entries.find(e => e.id === q.get('issue'));
+  if (want && !q.has('at')) { const d = want.global ? {x: want.global[0], y: want.global[1]} : issueDoor(want); if (d) centreOn(d.x, d.y, 0.25); }
+  draw();
+}
+function issueLegend() {
+  if (!issues || issues === 'loading') return;
+  const counts = {}; for (const e of issues.entries) counts[e.status] = (counts[e.status] || 0) + 1;
+  const gaps = issues.without_place.filter(shownStatus);
+  $('issuelegend').innerHTML = Object.entries(STATUS_COLOUR).map(([k, c]) => '<div><i style="background:' + c + ';height:8px"></i>' + k + ' (' + (counts[k] || 0) + ')</div>').join('') +
+    '<div>a triangle: an outdoor place; a round count: the entries in the room behind that door; a small dot: a sighting (a place proposed for an entry is in the Inbox layer)</div>';
+  $('gapsum').textContent = gaps.length + ' entries without a place';
+  $('gaplist').innerHTML = gaps.slice(0, 2000).map(e => '<div><a data-entry="' + esc(e.id) + '">' + esc(e.id) + '</a> <span>' + esc(e.status) + '</span> ' + esc(e.title) + '</div>').join('') +
+    (gaps.length > 2000 ? '<div>and ' + (gaps.length - 2000) + ' more</div>' : '');
+  for (const a of $('gaplist').querySelectorAll('a[data-entry]')) a.onclick = () => openEntry({id: a.dataset.entry});
+}
+
+// ---- the paths ----
+function pathColour(p, leg) {
+  if (p.legs && p.legs[leg]) return p.legs[leg].ok ? C.LEGEND.verified : C.LEGEND.failed;
+  if (p.steep && p.steep[leg]) return C.LEGEND.steep;
+  if (p.library) return p.library.state === 'verified' ? C.LEGEND.verified : p.library.state === 'failed' ? C.LEGEND.failed : C.LEGEND.hand;
+  return p.kind === 'recorded' ? C.LEGEND.recorded : p.colour || C.LEGEND.hand;
+}
+// the crossing check of a path (C.crossings against the map's placed objects), kept until its points change; null
+// while the objects are not read yet (they are read for it even with their layer off), [] on a map without them
+function pathCrossings(p) {
+  if (!idx) return null;
+  if (objects === null) lazyJSON(idx.layers.objects, d => { objects = d; if (d !== 'loading') { renderSide(); settleGround(); } });
+  if (!objects || objects === 'loading') return objects === false ? [] : null;
+  const key = mapId + '|' + p.points.map(pt => pt.g.join(' ')).join(',');
+  if (p.crossKey !== key) { p.crossKey = key; p.cross = C.crossings(p.points.map(pt => pt.g), objectList(objects)); }
+  return p.cross;
+}
+function drawCrossings(p) {
+  const cross = pathCrossings(p), pts = p.points;
+  if (!cross || !cross.length) return;
+  ctx.strokeStyle = C.LEGEND.failed;
+  for (const h of cross) {
+    const a = pts[h.leg].g, b = pts[h.leg + 1].g, x = sx(h.at[0]), y = sy(h.at[1]);
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(sx(a[0]), sy(a[1])); ctx.lineTo(sx(b[0]), sy(b[1])); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke();
+    markerHits.push({x, y, r: 9, kind: 'crossing', item: h, text: C.crossingText(h) + ' (' + h.kind + ')\ngoing in at X ' + h.at[0] + '  Y ' + h.at[1] +
+      ', ' + h.inside + ' units inside\nmove a point off it, or around it; saved with a warning line'});
+  }
+}
+// the three layers of a route, apart (each its switch and colour, all at once if wanted): Drawn, the paths as drawn
+// (drawPaths of every path but a recorded one); Planned, what the route check's planner made of a path (p.planned,
+// never written over the drawn points until Take the plan); Walked, the recorded walks and the runs' trails
+const isWalked = p => p.kind === 'recorded';
+function drawPlanned() {
+  for (const p of paths) {
+    const pl = p.planned;
+    if (!pl || pl.points.length < 2) continue;
+    ctx.strokeStyle = C.LEGEND.planned; ctx.lineWidth = paths[sel] === p ? 3.5 : 2.5; ctx.setLineDash([9, 5]); ctx.beginPath();
+    pl.points.forEach((g, i) => { if (i) ctx.lineTo(sx(g[0]), sy(g[1])); else ctx.moveTo(sx(g[0]), sy(g[1])); });
+    ctx.stroke(); ctx.setLineDash([]);
+    for (const g of [pl.points[0], pl.points[pl.points.length - 1]]) {
+      const x = sx(g[0]), y = sy(g[1]); ctx.fillStyle = C.LEGEND.planned; ctx.fillRect(x - 3, y - 3, 6, 6);
+    }
+    const mid = pl.points[Math.floor(pl.points.length / 2)];
+    markerHits.push({x: sx(mid[0]), y: sy(mid[1]), r: 8, kind: 'planned', item: p, click: () => { sel = paths.indexOf(p); selPt = -1; changed(); },
+      text: 'planned for ' + (p.title || p.name) + ': ' + pl.points.length + ' points on ' + pl.build + (pl.ok ? '' : ' (blocked in part)') +
+        '\nTake the plan uses it as the path'});
+  }
+}
+// what is drawn above the layers whatever their switches: the line being drawn, the profile's point, a spot marked
+function drawEditing() {
+  if (stroke && stroke.length > 1) { ctx.strokeStyle = C.LEGEND.hand; ctx.lineWidth = 2; ctx.beginPath(); stroke.forEach((p, k) => { if (k) ctx.lineTo(sx(p[0]), sy(p[1])); else ctx.moveTo(sx(p[0]), sy(p[1])); }); ctx.stroke(); }
+  if (hoverProfile) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx(hoverProfile[1]), sy(hoverProfile[2]), 6, 0, 7); ctx.fill(); }
+  if (marking) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(marking.x), sy(marking.y), 9, 0, 7); ctx.stroke(); }
+}
+function drawPaths(which) {
+  paths.forEach((p, k) => {
+    if (!which(p)) return;
+    ctx.globalAlpha = p.frozen && k !== sel ? 0.4 : 1;          // a locked path (kept when a new one started): dimmed
+    const pts = p.points, own = p.followground === false;     // follow ground off: its own style (dot-dashed)
+    for (let i = 0; i + 1 < pts.length; i++) {
+      ctx.strokeStyle = pathColour(p, i); ctx.lineWidth = k === sel ? 3.5 : 2.5; ctx.setLineDash(own ? [10, 4, 2, 4] : []); ctx.beginPath();
+      ctx.moveTo(sx(pts[i].g[0]), sy(pts[i].g[1])); ctx.lineTo(sx(pts[i + 1].g[0]), sy(pts[i + 1].g[1])); ctx.stroke(); ctx.setLineDash([]);
+      const leg = p.legs && p.legs[i];
+      if (leg && !leg.ok && leg.at) { const x = sx(leg.at[0]), y = sy(leg.at[1]); ctx.strokeStyle = C.LEGEND.failed; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
+    }
+    if (p.kind !== 'recorded') drawCrossings(p);
+    if (p.library && p.library.state === 'failed' && pts[p.library.point - 1]) { const f = pts[p.library.point - 1]; ctx.strokeStyle = C.LEGEND.failed; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(f.g[0]), sy(f.g[1]), 9, 0, 7); ctx.stroke(); }
+    pts.forEach((pt, i) => {
+      const x = sx(pt.g[0]), y = sy(pt.g[1]);
+      ctx.fillStyle = k === sel && i === selPt ? '#fff' : (p.colour || C.LEGEND.hand); ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, y, k === sel ? 5 : 3.5, 0, 7); ctx.fill(); ctx.stroke();
+      if ((pt.notes && pt.notes.length) || pt.comment) { ctx.fillStyle = '#ffe28a'; ctx.font = 'bold 11px system-ui'; ctx.fillText('i', x + 5, y - 5); }
+      if (isSwim(p, pt)) { ctx.strokeStyle = SWIM; ctx.lineWidth = 1.5; ctx.beginPath(); for (const d of [-3, 3]) { ctx.moveTo(x - 6, y + 8 + d / 3); ctx.quadraticCurveTo(x - 3, y + 5 + d / 3, x, y + 8 + d / 3); ctx.quadraticCurveTo(x + 3, y + 11 + d / 3, x + 6, y + 8 + d / 3); } ctx.stroke(); }
+    });
+    if (p.find && pts.length) drawFind(p, pts[pts.length - 1]);
+  });
+  ctx.globalAlpha = 1;
+}
+// the path's end (FIND): an arrow from the last point to the door it names when the map knows that door (by its
+// reference), else the words beside the last point
+function findTarget(find) {
+  if (!find || !places || !places.doors) return null;
+  if (find.kind === 'door' && find.ref !== undefined) return places.doors.find(d => d.reference === find.ref) || null;
+  if (find.kind === 'door' && find.record) { const id = find.record.toLowerCase(), hits = places.doors.filter(d => d.id.toLowerCase() === id); return hits.length === 1 ? hits[0] : null; }
+  return null;
+}
+function drawFind(p, last) {
+  const t = findTarget(p.find), x = sx(last.g[0]), y = sy(last.g[1]), text = 'then ' + C.findLine(p.find).slice(5);
+  ctx.strokeStyle = ctx.fillStyle = FIND_COLOUR; ctx.lineWidth = 2;
+  if (t) {
+    const tx = sx(t.x), ty = sy(t.y), a = Math.atan2(ty - y, tx - x);
+    ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - 10 * Math.cos(a - 0.4), ty - 10 * Math.sin(a - 0.4)); ctx.lineTo(tx - 10 * Math.cos(a + 0.4), ty - 10 * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+    markerHits.push({x: tx, y: ty, r: 8, kind: 'find', item: t, text: text + '\nthe door to ' + t.name + ', reference ' + t.reference + '\nX ' + Math.round(t.x) + '  Y ' + Math.round(t.y) + '  Z ' + Math.round(t.z)});
+  } else {
+    ctx.font = '11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,20,.85)'; ctx.strokeText(text, x + 9, y + 14); ctx.fillText(text, x + 9, y + 14);
+  }
+}
+function hitPoint(px, py) {
+  if (sel < 0) return -1;
+  const pts = paths[sel].points;
+  for (let i = pts.length - 1; i >= 0; i--) if (Math.hypot(sx(pts[i].g[0]) - px, sy(pts[i].g[1]) - py) <= 8) return i;
+  return -1;
+}
+function hitSegment(px, py) {
+  if (sel < 0) return -1;
+  const pts = paths[sel].points;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = [sx(pts[i].g[0]), sy(pts[i].g[1])], b = [sx(pts[i + 1].g[0]), sy(pts[i + 1].g[1])];
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = dx * dx + dy * dy, t = d ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / d)) : 0;
+    if (Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy) <= 6 && t > 0.05 && t < 0.95) return i;
+  }
+  return -1;
+}
+// a point put on the map: X Y where it was placed, in the game's whole units (C.gameUnits: the numbers the .awpoint
+// writes, the readout and the tips show). Follow ground on (the default): its Z is the surface moved on, silently
+// (C.surface): the ground (VHGT), or where the ground is under the water, the water's level (the cell's own, else
+// the sea's: names.json, the map stage's rule) and the point a swim point. Off: the ground's height as the start of
+// the point's own Z (typed in its panel; the game reads it once fly legs land).
+function waterAt(x, y) { const [cx, cy] = C.cellOf(x, y), w = waterOf.get(cx + ',' + cy); return typeof w === 'number' ? w : (idx && typeof idx.sea_level === 'number' ? idx.sea_level : 0); }
+function pointAt(x, y, followground) {
+  const [cx, cy] = C.cellOf(x, y), fg = followground !== undefined ? followground : sel < 0 || paths[sel].followground !== false;
+  // a land cell whose heights are not read yet: the ground's, once they are (settleGround), never a swim point
+  return C.placePoint(x, y, landAt(x, y), waterAt(x, y), fg, landCells.has(cx + ',' + cy), deckUnder(x, y));
+}
+// the deck (a bridge, dock, platform or walkway) under X Y once the placed objects are read, else null
+function deckUnder(x, y) { return objects && objects !== 'loading' ? C.deckAt(x, y, objectList(objects)) : null; }
+// the selected path's follow-ground points put on the finest heights once their cells are read (a point placed on
+// the coarse heights first moves to the exact ground, silently)
+async function settleGround() {
+  const p = paths[sel];
+  if (!p || p.followground === false || !p.points.length || !idx) return;
+  await heightsAlong(p.points.map(x => x.g));
+  let moved = false;
+  for (const pt of p.points) {
+    if (pt.zsrc !== 'land' && pt.zsrc !== 'water' && pt.zsrc !== 'world') continue;     // never a height Validate gave
+    const s = pointAt(pt.g[0], pt.g[1], true);
+    if (s.g[2] !== pt.g[2] || s.zsrc !== pt.zsrc) { pt.g = s.g; pt.zsrc = s.zsrc; moved = true; }
+  }
+  if (moved && paths[sel] === p) { renderSide(); draw(); }
+}
+const isSwim = C.swimPoint;
+// the readout under the Layers box (and in the map's corner while the box is folded): where the pointer is, in the
+// game's own coordinates (X east, Y north, Z the height, as the debug HUD's global line), and the point being placed
+function readout(x, y, placing) {
+  const ground = landAt(x, y), g = C.gameUnits(x, y, ground), [cx, cy] = C.cellOf(g[0], g[1]), k = cx + ',' + cy;
+  const lines = [];
+  if (placing) lines.push(placing.what + ': X ' + placing.pt.g[0] + '  Y ' + placing.pt.g[1] + '  Z ' + placing.pt.g[2] + (placing.pt.zsrc === 'water' ? '  (swim)' : ''));
+  lines.push('pointer X ' + g[0] + '  Y ' + g[1] + (ground === null ? '  (no land)' : '  ground ' + g[2]) + (ground !== null && ground < waterAt(x, y) ? '  under water' : ''));
+  lines.push('cell ' + cx + ',' + cy + (nameOf.get(k) ? '  ' + nameOf.get(k) : '') + (regionOf.get(k) ? '  (' + regionOf.get(k) + ')' : ''));
+  const text = lines.join('\n');
+  $('readout').textContent = text; $('cornerread').textContent = text;
+}
+// a point of any drawn path under the pointer (the selected path first): [path, point] or null
+function hitPathPoint(px, py) {
+  const order = paths.map((p, k) => k).sort((a, b) => (b === sel) - (a === sel));
+  if (layerOn && !layerOn.on('paths')) return null;
+  for (const k of order) {
+    const pts = paths[k].points;
+    for (let i = pts.length - 1; i >= 0; i--) if (Math.hypot(sx(pts[i].g[0]) - px, sy(pts[i].g[1]) - py) <= 8) return [k, i];
+  }
+  return null;
+}
+function pointTip(k, i) {
+  const p = paths[k], pt = p.points[i], [cx, cy] = C.cellOf(pt.g[0], pt.g[1]), cell = nameOf.get(cx + ',' + cy);
+  return 'point ' + (i + 1) + ' of ' + p.name + (p.title ? ' (' + p.title + ')' : '') +
+    '\nX ' + pt.g[0] + '  Y ' + pt.g[1] + '  Z ' + pt.g[2] + (isSwim(p, pt) ? '  swim (the water\'s level)' : p.followground === false ? '  (its own Z)' :
+      pt.zsrc === 'world' ? '  height from the world: on ' + ((deckUnder(pt.g[0], pt.g[1]) || {}).id || 'a deck') + ', Z its top as the map reads it (posts, rails or parapet); Validate gives the deck\'s own height' :
+      pt.zsrc === 'floor' ? '  (the build\'s world)' : '  (the ground)') +
+    '\ncell ' + cx + ',' + cy + (cell ? ' ' + cell : '') + (pt.node ? '\nnode ' + pt.node : '') +
+    (pt.notes && pt.notes.length ? '\n' + pt.notes.join('\n') : '') + (pt.comment ? '\ncomment: ' + pt.comment : '') +
+    (i === p.points.length - 1 && p.find ? '\nthen ' + C.findLine(p.find) : '');
+}
+function remember() { undoStack.push(JSON.stringify([paths, sel])); if (undoStack.length > 200) undoStack.shift(); redoStack = []; }
+function undo() { if (!undoStack.length) return; redoStack.push(JSON.stringify([paths, sel])); [paths, sel] = JSON.parse(undoStack.pop()); selPt = -1; changed(); }
+function redo() { if (!redoStack.length) return; undoStack.push(JSON.stringify([paths, sel])); [paths, sel] = JSON.parse(redoStack.pop()); selPt = -1; changed(); }
+let nameCount = 1;
+function newPath(kind, remembered) {
+  if (!remembered) remember();
+  let name = 'path_' + nameCount++; while (paths.some(p => p.name === name)) name = 'path_' + nameCount++;
+  paths.push({name, title: null, colour: C.LEGEND.hand, kind: kind || 'manual', find: null, followground: true, points: []});
+  sel = paths.length - 1; selPt = -1; changed();
+}
+function changed() { renderSide(); refreshProfile(); settleGround(); draw(); keepOpenSoon(); }
+// saved or not: the .awpoint text of each path as it was last saved, committed or opened from the saved folder, by the
+// path's name (names are unique in the list; kept apart from the path so it is never written into a save)
+const savedTexts = new Map();
+function markSaved(p) { if (!p) return; try { savedTexts.set(p.name, currentText(p)); } catch (e) { /* not writable yet: stays unsaved */ } keepOpenNow(); }
+function unsaved(p) {
+  if (!p || p.kind === 'recorded' || !p.points.length) return false;
+  try { return currentText(p) !== savedTexts.get(p.name); } catch (e) { return true; }
+}
+// New path (the top bar): when the path you are on has points, a question first: keep it on the map, locked (drawn
+// dimmed; a click on it in the Paths list unlocks it), or put it away (saved: Load brings it back; not saved: thrown
+// away, Undo brings it back), or cancel
+function newPathAsked() {
+  const p = sel >= 0 ? paths[sel] : null;
+  if (p && p.kind !== 'recorded' && !p.points.length) return say(p.name + ' is a new path already: click on the map to draw it');
+  if (!p || p.kind === 'recorded') return newPath('manual');
+  const saved = !unsaved(p);
+  $('newprev').textContent = '"' + (p.title || p.name) + '" (' + p.points.length + ' point' + (p.points.length === 1 ? '' : 's') + ')';
+  $('newstate').textContent = (saved ? 'It is saved. Put away, it leaves the map and the list; Load brings it back.'
+    : 'It is not saved since its last change. Thrown away, it is gone (Undo brings it back until you reload).') +
+    ' Kept, it stays on the map, dimmed and locked, so the new path cannot change it; click it in the Paths list to edit it again.';
+  $('newaway').textContent = saved ? 'Put it away' : 'Throw it away (not saved)';
+  $('newdlg').showModal();
+}
+// the answer acts on the button's own click (not the dialog's close event, which some browsers deliver late)
+for (const btn of $('newdlg').querySelectorAll('button[data-v]')) btn.onclick = () => { $('newdlg').close(); newPathAnswer(btn.dataset.v); };
+$('newdlg').addEventListener('cancel', () => newPathAnswer('cancel'));     // Escape
+function newPathAnswer(v) {
+  const p = sel >= 0 ? paths[sel] : null;
+  if (!p || (v !== 'keep' && v !== 'away')) { if (p) say('still on ' + (p.title || p.name)); return; }
+  const what = p.title || p.name, saved = !unsaved(p);
+  remember();
+  if (v === 'keep') p.frozen = true; else paths.splice(sel, 1);
+  newPath('manual', true);
+  say(v === 'keep' ? what + ' stays on the map, locked' + (saved ? '' : ' (not saved yet)') : what + (saved ? ' put away (Load brings it back)' : ' thrown away (Undo brings it back)'));
+}
+window.addEventListener('beforeunload', e => { if (paths.some(unsaved)) { e.preventDefault(); e.returnValue = ''; } });
+// the unsaved paths (unsaved) also kept in this browser (C.draftStore) so a reload loses none: written a moment after
+// a change and when the page goes away; a path leaves it once saved. One restored from it is still not saved: the
+// question above stays until it is
+let keepTimer = 0, keepWarned = false;
+function keepOpenNow() {
+  clearTimeout(keepTimer); keepTimer = 0;
+  if (!C.draftStore(STORE).keep(paths, stamp(), unsaved) && !keepWarned && paths.some(unsaved)) {
+    keepWarned = true; say('this browser does not keep the open paths (its storage is off or full): save them before a reload', true);
+  }
+}
+function keepOpenSoon() { clearTimeout(keepTimer); keepTimer = setTimeout(keepOpenNow, 400); }
+function restoreOpen() {
+  const got = C.draftStore(STORE).load();
+  if (!got) return;
+  for (const p of got.paths) {
+    let name = p.name; while (paths.some(q => q.name === name)) name = (name + '_2').slice(-39);
+    paths.push(Object.assign(p, {name}));
+  }
+  sel = paths.length - 1; selPt = -1; changed();
+  say('restored ' + got.paths.length + ' unsaved path' + (got.paths.length > 1 ? 's' : '') + ' kept by this browser' + (got.at ? ' (last changed ' + got.at + ')' : ''));
+}
+window.addEventListener('pagehide', () => { if (keepTimer) keepOpenNow(); });
+
+// ---- the elevation profile: the land's height (VHGT, brown) apart from the height walked (the path's colour; orange
+// where it is steeper than the walker climbs), two-way linked with the map ----
+let profileData = null, profileAsk = 0;
+async function refreshProfile() {
+  const box2 = $('profilebox'), ask = ++profileAsk;
+  if (sel < 0 || paths[sel].points.length < 2 || !idx) { profileData = null; if (box2.classList.contains('on')) { box2.classList.remove('on'); resize(); } return; }
+  const p = paths[sel], pts = p.points.map(x => x.g);
+  await heightsAlong(pts);
+  if (ask !== profileAsk || !paths[sel]) return;
+  profileData = C.profile(pts, landAt, p.points.map(x => x.zsrc !== 'land'), 64, C.slopeRise(idx.engine.walkable_z));
+  p.steep = profileData.legs.map(l => l.steep);
+  if (!box2.classList.contains('on')) { box2.classList.add('on'); resize(); } else { drawProfile(); draw(); }
+}
+function drawProfile() {
+  const w = pcv.width / DPR, h = pcv.height / DPR; pctx.setTransform(DPR, 0, 0, DPR, 0, 0); pctx.clearRect(0, 0, w, h);
+  if (!profileData || !profileData.samples.length || sel < 0) return;
+  const s = profileData.samples, dmax = s[s.length - 1][0] || 1, p = paths[sel];
+  let lo = Infinity, hi = -Infinity;
+  for (const r of s) for (const v of [r[3], r[4]]) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (!isFinite(lo)) return;
+  if (hi - lo < 50) { hi += 25; lo -= 25; }
+  const L = 46, R = 10, T = 10, B = 18, X = d => L + d / dmax * (w - L - R), Y = v => T + (hi - v) / (hi - lo) * (h - T - B);
+  pctx.font = '10px system-ui'; pctx.fillStyle = '#9fb3c8'; pctx.strokeStyle = '#2a3b4c'; pctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; pctx.beginPath(); pctx.moveTo(L, Y(v)); pctx.lineTo(w - R, Y(v)); pctx.stroke(); pctx.fillText(Math.round(v), 4, Y(v) + 3); }
+  pctx.fillText(Math.round(dmax) + ' units; brown: the land, line: the height walked', L + 4, h - 4);
+  if (layerOn && layerOn.on('height') && $('h-source').value === 'height') {        // the Height layer's colours under the land line
+    const lo2 = Number($('h-lo').value), hi2 = Number($('h-hi').value);
+    for (let k = 0; k + 1 < s.length; k++) if (s[k][3] !== null) {
+      const c = C.bandColour(s[k][3], lo2, hi2, $('h-band').checked) || [90, 90, 90];
+      pctx.fillStyle = 'rgba(' + c.join(',') + ',.35)'; pctx.fillRect(X(s[k][0]), Y(s[k][3]), X(s[k + 1][0]) - X(s[k][0]) + 1, h - B - Y(s[k][3]));
+    }
+  }
+  pctx.strokeStyle = '#9b8a6a'; pctx.lineWidth = 1.5; pctx.beginPath(); let on = false;
+  for (const r of s) { if (r[3] === null) { on = false; continue; } if (on) pctx.lineTo(X(r[0]), Y(r[3])); else pctx.moveTo(X(r[0]), Y(r[3])); on = true; }
+  pctx.stroke();
+  for (let k = 0; k + 1 < s.length; k++) {
+    const i = s[k + 1][5], leg = profileData.legs[i];
+    pctx.strokeStyle = leg && leg.steep ? C.LEGEND.steep : pathColour(p, i); pctx.lineWidth = 2.5;
+    pctx.beginPath(); pctx.moveTo(X(s[k][0]), Y(s[k][4])); pctx.lineTo(X(s[k + 1][0]), Y(s[k + 1][4])); pctx.stroke();
+  }
+  let d = 0;
+  p.points.forEach((pt, i) => {
+    if (i) d += Math.hypot(pt.g[0] - p.points[i - 1].g[0], pt.g[1] - p.points[i - 1].g[1]);
+    pctx.fillStyle = '#fff'; pctx.fillRect(X(d) - 1, T, 2, 4);
+    if (pt.notes && pt.notes.length) { pctx.fillStyle = '#ffe28a'; pctx.fillText('i', X(d) + 2, T + 10); }
+  });
+  for (const leg of profileData.legs) if (leg.climb) {
+    const a = s.find(r => r[5] === leg.i), b = [...s].reverse().find(r => r[5] === leg.i);
+    if (a && b) { pctx.fillStyle = leg.steep ? C.LEGEND.steep : '#edf3fa'; pctx.fillText((leg.rise > 0 ? '+' : '') + Math.round(leg.rise), (X(a[0]) + X(b[0])) / 2 - 12, Math.min(Y(a[4]), Y(b[4])) - 4); }
+  }
+  if (hoverProfile) { pctx.strokeStyle = '#fff'; pctx.lineWidth = 1; pctx.beginPath(); pctx.moveTo(X(hoverProfile[0]), T); pctx.lineTo(X(hoverProfile[0]), h - B); pctx.stroke(); }
+  pcv.onmousemove = e => {
+    const r = pcv.getBoundingClientRect(), dd = (e.clientX - r.left - L) / (w - L - R) * dmax;
+    let best = s[0]; for (const row of s) if (Math.abs(row[0] - dd) < Math.abs(best[0] - dd)) best = row;
+    hoverProfile = best; drawProfile(); draw();
+    const leg = profileData.legs[best[5]], pt = p.points[best[5]], sl = slopeAt(best[1], best[2]);
+    pcv.title = 'land ' + (best[3] === null ? '-' : Math.round(best[3])) + (sl === null ? '' : ' (slope ' + C.degrees(sl).toFixed(0) + '\u00b0)') + ', walked ' + Math.round(best[4]) +
+      ', ' + Math.round(best[0]) + ' units along; leg ' + (best[5] + 1) + ': rise ' + Math.round(leg.rise) + ', steepest ' + C.degrees(leg.steepest).toFixed(0) + '\u00b0' +
+      (leg.steep ? ' (too steep)' : '') + (pt && pt.notes && pt.notes.length ? '\nnote: ' + pt.notes.join(' / ') : '');
+  };
+  pcv.onmouseleave = () => { hoverProfile = null; drawProfile(); draw(); };
+}
+
+// ---- the Waypoint library layer (/map-library/list.json: tests/macros/waypoints, its status from the tries ledger)
+// and the Inbox layer (/map-inbox/list.json: what was committed, commented or proposed, waiting or finished) ----
+const INBOX_WAITING = '#f2f2f2';
+function libColour(r) { return r.state === 'verified' ? C.LEGEND.verified : r.state === 'failed' ? C.LEGEND.failed : C.LEGEND.hand; }
+function line(pts, colour, width, dash) {
+  ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.beginPath();
+  pts.forEach((g, k) => { if (k) ctx.lineTo(sx(g[0]), sy(g[1])); else ctx.moveTo(sx(g[0]), sy(g[1])); });
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function routeShown(r) { return !r.error && r.points.length && (!$('verifiedonly').checked || r.state === 'verified'); }
+function drawLibrary() {
+  if (!library || !library.routes) return;
+  for (const r of library.routes) {
+    if (!routeShown(r)) continue;
+    line(r.points, libColour(r), 2, [9, 3]);
+    const a = r.points[0], b = r.points[r.points.length - 1];
+    for (const g of [a, b]) { ctx.fillStyle = libColour(r); ctx.fillRect(sx(g[0]) - 3, sy(g[1]) - 3, 6, 6); }
+    if (r.state === 'failed' && r.point && r.points[r.point - 1]) { const f = r.points[r.point - 1]; ctx.strokeStyle = C.LEGEND.failed; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(f[0]), sy(f[1]), 9, 0, 7); ctx.stroke(); }
+    const text = () => (r.title || r.file) + '\n' + r.file + ': ' + libraryText(r) + (r.from ? '\nfrom ' + r.from + ' to ' + (r.to || '?') : '') + '\n' + r.points.length + ' points; click: open it in the editor';
+    markerHits.push({x: sx(a[0]), y: sy(a[1]), r: 7, kind: 'library', item: r, text});
+    markerHits.push({x: sx(b[0]), y: sy(b[1]), r: 7, kind: 'library', item: r, text});
+  }
+}
+function inboxText(it) {
+  const what = it.kind === 'saved' ? 'a saved path' : it.kind === 'paths' ? 'a committed path' : it.kind === 'examples' ? 'an example route' : it.kind === 'comments' ? 'a comment' : 'a place proposed for ' + it.entry;
+  const head = (it.title ? it.title + '\n' : '') + what + ' (' + it.kind + '/' + it.file + ')';
+  const state = it.state === 'finished' ? 'finished' + (it.done ? ' ' + it.done.finished + (it.done.result && Object.keys(it.done.result).length ? ': ' + Object.entries(it.done.result).map(([k, v]) => k + ' ' + v).join(', ') : '') + (it.done.note ? '\n' + it.done.note : '') : ' (the register holds this place)')
+    : 'waiting for the coordinator';
+  const about = it.kind === 'comments' ? '\non ' + (it.about || 'a spot') : '';
+  return head + about + '\n' + state + (it.note ? '\n\u201c' + String(it.note).slice(0, 600) + '\u201d' : '');
+}
+function inboxAt(it) { return it.points ? it.points[0] : it.global_xyz; }
+function drawInbox() {
+  if (!inbox || !inbox.items) return;
+  for (const it of inbox.items) {
+    if (it.kind === 'saved') continue;      // a saved path is the maintainer's own: listed, opened in the editor
+    const waiting = it.state !== 'finished', colour = waiting ? INBOX_WAITING : C.LEGEND.verified;
+    if (it.points && it.points.length) {
+      line(it.points, colour, 2.5, waiting ? [5, 5] : []);
+      it.points.forEach((g, i) => { if (it.notes && it.notes[i] && it.notes[i].length) { ctx.fillStyle = '#ffe28a'; ctx.font = 'bold 11px system-ui'; ctx.fillText('i', sx(g[0]) + 5, sy(g[1]) - 5); } });
+    }
+    const g = inboxAt(it); if (!g) continue;
+    const x = sx(g[0]), y = sy(g[1]);
+    ctx.fillStyle = colour; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    if (it.kind === 'comments') { ctx.beginPath(); ctx.moveTo(x - 7, y - 14); ctx.lineTo(x + 7, y - 14); ctx.lineTo(x + 7, y - 4); ctx.lineTo(x + 2, y - 4); ctx.lineTo(x, y); ctx.lineTo(x - 2, y - 4); ctx.lineTo(x - 7, y - 4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if (it.kind === 'places') { ctx.strokeStyle = colour; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+    markerHits.push({x, y: it.kind === 'comments' ? y - 8 : y, r: 9, kind: 'inbox', item: it, text: () => inboxText(it)});
+  }
+}
+function renderInbox() {
+  if (!inbox) { $('inboxlist').textContent = 'No Toolkit server, or no inbox: python3 tools/map_serve.py settings --inbox DIR'; return; }
+  if (!inbox.set) { $('inboxlist').textContent = 'No inbox folder is set: python3 tools/map_serve.py settings --inbox DIR'; return; }
+  const items = inbox.items.slice().sort((a, b) => b.made - a.made);
+  const w = items.filter(i => i.state !== 'finished').length;
+  $('inboxinfo').textContent = w + ' waiting for the coordinator, ' + (items.length - w) + ' finished' + (inbox.unreadable.length ? ', ' + inbox.unreadable.length + ' unreadable' : '') + '.';
+  $('inboxlist').innerHTML = items.slice(0, 200).map((it, k) => '<div data-k="' + k + '" title="' + esc(inboxText(it)) + '"><span class="' + (it.state === 'finished' ? 'finished' : 'waiting') + '">' +
+    (it.state === 'finished' ? 'finished' : 'waiting') + '</span> ' + esc(it.kind + ': ' + (it.title || (it.note ? String(it.note).split('\n')[0].slice(0, 60) : it.about || it.entry || it.file))) + '</div>').join('') || 'Nothing in the inbox yet.';
+  for (const el of $('inboxlist').querySelectorAll('div[data-k]')) el.onclick = () => {
+    const it = items[Number(el.dataset.k)];
+    if (it.kind === 'saved') return openSaved(it.file);
+    const g = inboxAt(it); if (g) centreOn(g[0], g[1], Math.max(view.s, 1 / 16));
+  };
+}
+function renderLibrary() {
+  if (!library) { $('librarylist').textContent = 'No Toolkit server, or no library folder.'; $('libraryinfo').textContent = ''; return; }
+  if (!library.set) { $('librarylist').textContent = 'No library folder: python3 tools/map_serve.py settings --library DIR'; return; }
+  $('libraryinfo').textContent = ' ' + library.routes.length + ' routes' + (library.status_from ? '; status: ' + library.status_from : '');
+  const shown = library.routes.filter(r => !$('verifiedonly').checked || r.state === 'verified');
+  $('librarylist').innerHTML = shown.map((r, k) => '<div data-k="' + k + '" title="' + esc(r.error ? r.error : libraryText(r)) + '"><span style="color:' + libColour(r) + '">\u25a0</span> ' +
+    esc((r.title || r.file) + (r.error ? ' (unreadable)' : '')) + '</div>').join('') || 'No route' + ($('verifiedonly').checked ? ' verified yet.' : '.');
+  for (const el of $('librarylist').querySelectorAll('div[data-k]')) el.onclick = () => openLibraryRoute(shown[Number(el.dataset.k)]);
+}
+// a library route opened in the editor: a copy on the page (its file in the library is unchanged)
+function openLibraryRoute(r) {
+  if (!r || r.error || !r.points.length) return say(r && r.error ? r.file + ': ' + r.error : 'nothing to open', true);
+  addPathFrom({name: r.file.replace(/\.awpoint$/, '').slice(0, 39), title: r.title, colour: libColour(r), note: null,
+    points: r.points.map((g, k) => ({g, zsrc: 'own', notes: r.notes[k] || [], node: r.nodes[k] || null}))}, 'library', {library: r});
+}
+async function loadServed(what) {
+  if (what !== 'library') {
+    try { const r = await fetch('/map-inbox/list.json'); inbox = r.ok ? await r.json() : null; } catch (e) { inbox = null; }
+    renderInbox();
+  }
+  if (what !== 'inbox') {
+    try { const r = await fetch('/map-library/list.json'); library = r.ok ? await r.json() : null; } catch (e) { library = null; }
+    renderLibrary();
+  }
+  draw();
+}
+
+// ---- the side panel ----
+function libraryText(l) { const v = l.version || l.build || '?'; return l.state === 'verified' ? 'verified in ' + v + ' (run ' + (l.run || '?') + ')' : l.state === 'failed' ? 'failed at point ' + l.point + ' (' + v + ', run ' + (l.run || '?') + ')' : 'drawn, not yet walked'; }
+function renderSide() {
+  $('paths').innerHTML = paths.map((p, k) =>
+    '<div class="p' + (k === sel ? ' sel' : '') + '" data-k="' + k + '" title="' + esc((p.title || '') + (p.library ? '\n' + libraryText(p.library) : '')) + '"><span class="sw" style="background:' + pathColour(p, -1) + '"></span>' +
+    esc(p.name) + (p.title ? ' <span class="small">' + esc(p.title) + '</span>' : '') + ' <span class="small">' + p.points.length + ' points, ' + p.kind +
+    (p.frozen ? ', locked' : '') + (unsaved(p) ? ', not saved' : '') + '</span></div>').join('') ||
+    '<div class="small">No path yet: pick Draw and click points on the map, or drag a line.</div>';
+  for (const el of $('paths').querySelectorAll('.p')) el.onclick = () => {
+    sel = Number(el.dataset.k); selPt = -1;
+    if (paths[sel].frozen) { paths[sel].frozen = false; say((paths[sel].title || paths[sel].name) + ' unlocked: clicks edit it again'); }
+    changed();
+  };
+  $('pathform').hidden = sel < 0;
+  if (sel < 0) return;
+  const p = paths[sel], len = C.pathLength(p.points);
+  $('pname').value = p.name; $('ptitle').value = p.title || ''; $('pcolour').value = p.colour || C.LEGEND.hand; $('pnote').value = p.note || '';
+  const own = p.followground === false;
+  $('pground').checked = !own;
+  $('pgroundnote').textContent = own ? ' off: each point keeps its own Z (FOLLOWGROUND off); the game walks such a file once its fly legs land' : '';
+  $('pfindkind').value = p.find ? p.find.kind : '';
+  $('pfind').value = p.find ? ('ref' in p.find ? 'ref ' + p.find.ref : p.find.record) : '';
+  $('plen').textContent = p.points.length + ' points, ' + Math.round(len) + ' units (' + (len / C.CELL).toFixed(2) + ' cells)' + (p.library ? '; ' + libraryText(p.library) : '');
+  $('takeplan').hidden = !p.planned || isWalked(p);
+  const cross = pathCrossings(p);
+  $('pcross').innerHTML = cross === null ? 'Crossing check: waiting for the placed objects' : objects === false ? 'Crossing check: this map has no placed objects' :
+    !cross.length ? 'Crossing check: no leg runs into a placed object' :
+    '<span style="color:' + C.LEGEND.failed + '">Crossing check: ' + cross.length + ' leg' + (cross.length > 1 ? 's run' : ' runs') + ' into a placed object</span><br>' +
+    cross.slice(0, 12).map(h => esc(C.crossingText(h))).join('<br>') + (cross.length > 12 ? '<br>and ' + (cross.length - 12) + ' more' : '');
+  $('points').innerHTML = p.points.map((pt, i) => {
+    const leg = p.legs && p.legs[i - 1], cls = leg ? (leg.ok ? 'good' : 'bad') : '';
+    return '<div data-i="' + i + '" class="' + (i === selPt ? 'sel ' : '') + cls + '">' + (i + 1) + ': ' + pt.g.join(' ') + (isSwim(p, pt) ? ' (swim)' : own ? ' (own Z)' : '') +
+      (pt.notes && pt.notes.length ? ' [' + pt.notes.length + ' note' + (pt.notes.length > 1 ? 's' : '') + ']' : '') + (pt.comment ? ' [comment]' : '') + (leg && !leg.ok ? ' - ' + esc(leg.why || 'blocked') : '') + '</div>';
+  }).join('');
+  for (const el of $('points').querySelectorAll('div')) el.onclick = () => { selPt = Number(el.dataset.i); const pt = p.points[selPt]; renderSide(); centreOn(pt.g[0], pt.g[1]); };
+  $('noteform').hidden = selPt < 0;
+  if (selPt >= 0) { $('noteat').textContent = selPt + 1; $('notes').value = (p.points[selPt].notes || []).join('\n'); $('notemsg').textContent = ''; $('pz').value = p.points[selPt].g[2];
+    $('pcomment').value = p.points[selPt].comment || ''; $('commentmsg').textContent = ''; }
+  $('pzrow').hidden = !own || selPt < 0;
+  $('recordedrow').hidden = !p.recorded;
+}
+function legend() {
+  $('legend').innerHTML = Object.keys(C.LEGEND).map(k => '<div><i style="background:' + C.LEGEND[k] + '"></i>' + C.LEGEND_TEXT[k] + '</div>').join('') +
+    '<div><i style="background:#e8c46a;height:9px;width:9px"></i>a named place (as the game\'s world map)</div><div><i style="background:#bf5af2;height:8px;width:8px;border-radius:50%"></i>a door, named by where it leads</div>' +
+    '<div><i style="background:repeating-linear-gradient(90deg,' + C.LEGEND.verified + ' 0 9px,transparent 9px 12px)"></i>a waypoint library route (green verified, blue drawn, red failed with its point ringed)</div>' +
+    '<div><i style="background:repeating-linear-gradient(90deg,' + INBOX_WAITING + ' 0 5px,transparent 5px 10px)"></i>in the inbox, waiting for the coordinator (solid green: finished)</div>' +
+    '<div><i style="background:#ffe28a;width:6px"></i>"i" by a point: it has notes or a comment (hover it)</div>' +
+    '<div>Road textures (Ctrl-click picks more): <select id="roadpick" multiple size="5" style="width:100%"></select></div>';
+  $('roadpick').onchange = () => { roadSet = new Set([...$('roadpick').selectedOptions].map(o => Number(o.value))); draw(); };
+  fillRoadPicker();
+}
+
+// ---- files: export, save, copy, send, load ----
+function currentText(p) { return C.awpointText({name: p.name, title: p.title, colour: p.colour, note: p.note, points: p.points, find: p.find || null, followground: p.followground !== false, comments: ['kind=' + p.kind + ' map=' + (mapId || '-')]}); }
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type || 'text/plain'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+function stamp() { return new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC'; }
+let stateCache = null;
+async function serverState(again) {
+  if (stateCache && !again) return stateCache;
+  try { const r = await fetch('/map-paths/state.json'); stateCache = r.ok ? await r.json() : null; } catch (e) { stateCache = null; }
+  return stateCache;
+}
+async function post(url, body) {
+  const st = await serverState();
+  if (!st) throw new Error('no Toolkit server: start tools/toolkit_serve.py');
+  if (!st.writer) throw new Error('this browser may not write to the server');
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Map-Token': st.token}, body: JSON.stringify(body)});
+  const d = await r.json().catch(() => ({ok: false, error: 'HTTP ' + r.status}));
+  if (!r.ok || !d.ok) throw new Error(d.error || 'HTTP ' + r.status);
+  return d;
+}
+function addPathFrom(doc, kind, extra) {
+  remember();
+  let name = doc.name || 'imported'; while (paths.some(p => p.name === name)) name = (name + '_2').slice(-39);
+  paths.push(Object.assign({name, title: doc.title || null, colour: doc.colour || C.LEGEND.hand, kind: kind || doc.kind || 'manual', note: doc.note || null,
+    find: doc.find || null, followground: doc.followground !== false, points: doc.points}, extra || {}));
+  sel = paths.length - 1; selPt = -1; changed();
+  const g = doc.points[0].g; centreOn(g[0], g[1], Math.max(view.s, 1 / 16));
+}
+function loadText(name, text) {
+  const t = text.trimStart();
+  if (t.startsWith(C.AWPOINT)) return addPathFrom(C.awpointPath(text, name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 39) || 'imported'));
+  if (t.startsWith(C.ROUTE)) {
+    const r = C.parseRoute(text), parts = C.routePaths(r, Number($('simpl').value) || 24, 24);
+    if (!parts.length) throw new Error('the recorded walk has no open-world stretch');
+    parts.forEach((part, k) => addPathFrom({name: ((r.name || 'recorded') + (parts.length > 1 ? '_' + (k + 1) : '')).slice(0, 31), title: null,
+      colour: C.LEGEND.recorded, points: part.points.map(g => ({g, zsrc: 'own', notes: []}))}, 'recorded', {recorded: {route: r, part: k}}));
+    return;
+  }
+  const doc = JSON.parse(text);
+  if (doc.format === C.TRAIL) { trail = C.parseTrail(doc); $('runinfo').textContent = runText(trail); draw(); return; }
+  return addPathFrom(C.readSave(doc));
+}
+function runText(t) { return (t.run || 'a run') + (t.macro ? ', macro ' + t.macro : '') + ': ' + t.points.length + ' positions, ' + t.events.length + ' events' + (t.result ? ', ' + (typeof t.result === 'string' ? t.result : JSON.stringify(t.result)) : ''); }
+
+// ---- the route check (tools/map_route_check.py in a throwaway container, started by the server) ----
+function checkPoints(p) { return p.points.map(pt => [pt.g[0], pt.g[1], pt.zsrc === 'land' ? null : pt.g[2]]); }
+async function routeCheck(mode) {
+  const p = paths[sel]; if (!p || p.points.length < 2) return say('a path needs two points', true);
+  if (p.points.length > 64) return say('the check takes 64 points at most; split the path', true);
+  $('checkmsg').textContent = (mode === 'assisted' ? 'planning' : 'validating') + ' on ' + $('build').value + '...';
+  try {
+    const d = await post('/map-route/check', {run: $('build').value, mode, points: checkPoints(p), swim: $('swim').checked});
+    remember();
+    if (mode === 'assisted') {
+      // the plan is kept beside the path as drawn (the Planned layer), never written over it; Take the plan uses it
+      const out = [];
+      d.legs.forEach((leg, k) => { for (const g of (k ? (leg.points || []).slice(1) : (leg.points || []))) out.push(g.map(Math.round)); });
+      p.planned = out.length > 1 ? {points: out, build: $('build').value, ok: !!d.ok} : null;
+      if (p.planned) showLayer('planned');
+    } else {
+      p.legs = d.legs;
+      // a point on a deck ("world": its height the deck's top as the map reads it) takes the height the walk stood at
+      // in the build's world, at that end of its leg
+      let filled = 0;
+      p.points.forEach((pt, i) => {
+        if (pt.zsrc !== 'world') return;
+        const from = d.legs[i] && d.legs[i].walked, to = d.legs[i - 1] && d.legs[i - 1].walked;
+        const row = from && from.length ? from[0] : to && to.length ? to[to.length - 1] : null;
+        if (row && Number.isFinite(row[2])) { pt.g = [pt.g[0], pt.g[1], Math.round(row[2])]; pt.zsrc = 'floor'; filled++; }
+      });
+      if (filled) say(filled + ' point' + (filled > 1 ? 's' : '') + ' on a deck took the height the walk stood at in ' + $('build').value);
+    }
+    $('checkmsg').textContent = (d.ok ? 'every stretch passes' : d.legs.filter(l => !l.ok).length + ' stretch(es) blocked: ' +
+      d.legs.filter(l => !l.ok).map(l => (l.i + 1) + ' ' + (l.why || '')).join('; ')) + ' (' + d.seconds + ' s)' +
+      (mode === 'assisted' && p.planned ? '; the plan (' + p.planned.points.length + ' points) is in the Planned layer, beside your line: Take the plan to use it' : '');
+    changed();
+  } catch (e) { $('checkmsg').textContent = String(e.message || e); }
+}
+
+// ---- the main draw ----
+function draw() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; drawNow(); }); } }
+// what a layer module draws with (map-layers.js; docs/TOOLKIT_MAP.md "Adding a layer")
+const mapApi = {
+  get ctx() { return ctx; }, get W() { return W; }, get H() { return H; }, get idx() { return idx; }, get mapId() { return mapId; },
+  get places() { return places; }, sx, sy, wx, wy, box, ppc, landAt, slopeAt, centreOn, redraw: () => draw(), say,
+  hasLand: k => landCells.has(k), cellName: k => nameOf.get(k) || '', cellRegion: k => regionOf.get(k) || '',
+  mapJSON: name => getJSON(name), mapBuffer: name => getBuf(name),                       // a file of the game map's folder
+  serverJSON: url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))),
+  hit: h => { markerHits.push(h); },          // {x, y, r} or {x, y, w, h} on the screen, kind, item, text, click()
+  labels: C.placeLabels,
+};
+let lastLayerErrors = '';
+function drawNow() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = SEA; ctx.fillRect(0, 0, W, H);
+  markerHits = [];
+  if (!idx || !layerOn) return;
+  drawTiles();
+  const errors = [];
+  C.layers.draw(layerOn, mapApi, errors);
+  drawEditing();
+  const text = errors.map(e => 'layer ' + e[0] + ': ' + e[1]).join('; ');
+  if (text !== lastLayerErrors) { lastLayerErrors = text; if (text) say(text, true); }
+  const bar = [1, 2, 5].flatMap(m => [m, m * 10, m * 100, m * 1000, m * 10000, m * 100000]).sort((a, b) => a - b).find(v => v * view.s >= 80) || 100000;
+  ctx.fillStyle = 'rgba(16,25,35,.8)'; ctx.fillRect(8, H - 26, bar * view.s + 80, 20); ctx.fillStyle = '#edf3fa'; ctx.fillRect(14, H - 14, bar * view.s, 3);
+  ctx.font = '11px system-ui'; ctx.fillText(bar + ' units', bar * view.s + 20, H - 11);
+}
+
+// ---- the pointer: global XYZ (the land's height), the cell with its name and region, the open-world local frame ----
+function statusAt(px, py) {
+  const x = wx(px), y = wy(py), [cx, cy] = C.cellOf(x, y), k = cx + ',' + cy, z = landAt(x, y), s = slopeAt(x, y);
+  const l = C.cellLocal(x, y, z === null ? 0 : z), ov = idx.overview ? C.overviewPixel(idx.overview, x, y) : null;
+  let tex = '';
+  if (squares && squares !== 'loading' && cellOrder.has(k)) {
+    const i = Math.min(15, Math.floor((x - cx * C.CELL) / 512)), j = Math.min(15, Math.floor((y - cy * C.CELL) / 512)), n = squares[cellOrder.get(k) * 256 + j * 16 + i];
+    const t = idx.textures.find(t2 => t2.n === n); if (t) tex = '  ground <b>' + esc(t.id) + '</b>' + (t.road ? ' (road)' : '');
+  }
+  $('status').innerHTML = 'global <b>' + Math.round(x) + ' ' + Math.round(y) + ' ' + (z === null ? '-' : Math.round(z)) + '</b>  cell <b>' + cx + ',' + cy + '</b> ' +
+    esc(nameOf.get(k) || '') + (regionOf.get(k) ? ' (' + esc(regionOf.get(k)) + ')' : '') +
+    '  <span title="The local position the debug HUD shows in the open-world maps (a cell frame); a town\'s own map has its own origin">local <b>' + l.map(v => v.toFixed(1)).join(' ') + '</b></span>' +
+    (s === null ? '' : '  slope <b>' + C.degrees(s).toFixed(0) + '\u00b0</b>' + (s > C.slopeRise(idx.engine.walkable_z) ? ' (steeper than the walker climbs)' : '')) +
+    (ov ? '  overview px <b>' + ov[0].toFixed(1) + ' ' + ov[1].toFixed(1) + '</b>' : '') + tex + '  zoom <b>' + ppc().toFixed(1) + '</b> px a cell';
+}
+function showTip(px, py, text) { tip.style.display = 'block'; tip.textContent = text; tip.style.left = Math.max(0, Math.min(px + 14, W - 300)) + 'px'; tip.style.top = (py + 14) + 'px'; }
+function hoverText(m) {
+  if (m.kind === 'issue') return issueText(m.item);
+  if (m.kind === 'room') return 'door to ' + m.item.door.name + '\n' + m.item.list.map(e => e.id + ' (' + e.status + '): ' + e.title).join('\n');
+  if (m.kind === 'event') return m.item.kind + ': ' + (m.item.text || '') + (m.item.global ? '\nglobal ' + m.item.global.map(Math.round).join(' ') : '');
+  return markerText(m);
+}
+cv.addEventListener('pointerdown', e => {
+  if (!idx) return;
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, mode = $('mode').value;
+  cv.setPointerCapture(e.pointerId);
+  // the right or middle button, or Space or Shift with the left, always moves the map, in every tool
+  if (e.button === 1 || e.button === 2 || (e.button === 0 && (e.shiftKey || spaceDown))) {
+    drag = {kind: 'pan', px, py, x: view.x, y: view.y, moved: false, held: true, right: e.button === 2}; cv.classList.add('panning'); return;
+  }
+  if (e.button !== 0) return;
+  if (mode === 'draw' || mode === 'assist') {
+    const i = hitPoint(px, py);
+    if (i >= 0) { remember(); selPt = i; drag = {kind: 'point', i}; return; }
+    const s = hitSegment(px, py);
+    if (s >= 0 && mode === 'draw') { remember(); paths[sel].points.splice(s + 1, 0, pointAt(wx(px), wy(py))); paths[sel].legs = null; selPt = s + 1; drag = {kind: 'point', i: s + 1}; changed(); return; }
+    // the draw tool: a click puts a point; a drag moves the map, or with the freehand pen (Ctrl+drag swaps it for one
+    // stroke) draws a line, made into points when let go
+    if (mode === 'draw' && freehand() !== e.ctrlKey) { drag = {kind: 'line', px, py, at: [wx(px), wy(py)], moved: false}; return; }
+  }
+  drag = {kind: 'pan', px, py, x: view.x, y: view.y, moved: false};
+});
+cv.addEventListener('pointermove', e => {
+  if (!idx) return;
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; pointer = [px, py, wx(px), wy(py)];
+  statusAt(px, py);
+  if (drag && drag.kind === 'line' && Math.hypot(px - drag.px, py - drag.py) > 4) { stroke = [drag.at]; drag = null; }
+  if (stroke) {
+    const last = stroke[stroke.length - 1], x = wx(px), y = wy(py);
+    if (Math.hypot((x - last[0]) * view.s, (y - last[1]) * view.s) >= 3) { stroke.push([x, y]); draw(); }
+    if (!edgeTimer) edgeTimer = requestAnimationFrame(edgePan);
+    readout(x, y, {what: 'drawing a line', pt: pointAt(x, y)}); return;
+  }
+  if (drag && drag.kind === 'pan') {
+    if (Math.hypot(px - drag.px, py - drag.py) > 4) drag.moved = true;
+    if (drag.moved) { view.x = drag.x - (px - drag.px) / view.s; view.y = drag.y + (py - drag.py) / view.s; draw(); }
+    readout(wx(px), wy(py), null); return;
+  }
+  if (drag && drag.kind === 'point') {
+    const p = paths[sel], pt = p.points[drag.i];
+    if (p.followground !== false) Object.assign(pt, pointAt(wx(px), wy(py)), {notes: pt.notes, node: pt.node});
+    else pt.g = C.gameUnits(wx(px), wy(py), pt.g[2]);
+    p.legs = null;
+    if (!edgeTimer) edgeTimer = requestAnimationFrame(edgePan);
+    readout(wx(px), wy(py), {what: 'moving point ' + (drag.i + 1) + ' of ' + p.name, pt}); showTip(px, py, pointTip(sel, drag.i)); draw(); return;
+  }
+  const md = $('mode').value;
+  readout(wx(px), wy(py), (md === 'draw' || md === 'assist') && !(sel >= 0 && paths[sel].kind === 'recorded') ?
+    {what: 'next point ' + (sel >= 0 ? (paths[sel].points.length + 1) + ' of ' + paths[sel].name : 1), pt: pointAt(wx(px), wy(py))} : null);
+  const m = hitMarker(px, py);
+  if (m) { cv.style.cursor = 'pointer'; showTip(px, py, hoverText(m)); return; }
+  cv.style.cursor = md === 'draw' || md === 'assist' ? 'crosshair' : '';
+  const hp = hitPathPoint(px, py);
+  if (hp) { showTip(px, py, pointTip(hp[0], hp[1])); return; }
+  const ob = objectUnder(wx(px), wy(py));
+  if (ob) showTip(px, py, objectTip(ob)); else tip.style.display = 'none';
+  if (sel >= 0 && profileData) {                                    // the pointer on the path shows on the profile
+    let best = null, bd = 12; for (const row of profileData.samples) { const d = Math.hypot(sx(row[1]) - px, sy(row[2]) - py); if (d < bd) { bd = d; best = row; } }
+    if (best !== hoverProfile) { hoverProfile = best; drawProfile(); draw(); }
+  }
+});
+cv.addEventListener('pointerup', e => {
+  if (!idx) return;
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, mode = $('mode').value;
+  if (stroke) {
+    const pts = C.simplify(stroke.map(p => [p[0], p[1], 0]), Math.max(8, 3 / view.s));
+    stroke = null;
+    if (sel < 0 || paths[sel].kind === 'recorded') newPath('manual'); else remember();
+    for (const p of pts) paths[sel].points.push(pointAt(p[0], p[1]));
+    paths[sel].legs = null; changed(); return;
+  }
+  if (drag && drag.kind === 'point') { drag = null; changed(); return; }
+  const was = drag; drag = null; cv.classList.remove('panning');
+  if (was && was.right) rightMoved = was.moved;
+  if (!was || was.moved || was.held || e.button !== 0) return;
+  const m = hitMarker(px, py);
+  if (pickingFind) {
+    pickingFind = false; cv.classList.remove('picking');
+    if (!m || m.kind !== 'door' || sel < 0) return say('no door there: zoom in until the doors show, then pick again', true);
+    remember(); paths[sel].find = {kind: 'door', ref: m.item.reference}; say('then FIND door ref ' + m.item.reference + ' (the door to ' + m.item.name + ')'); return changed();
+  }
+  if (mode === 'comment') return openComment(m, wx(px), wy(py));
+  if (m && (mode === 'look' || m.label)) {
+    if (m.click) return m.click();
+    if (m.kind === 'issue') { const g = m.item.global; return openEntry(m.item, placeLine(m.item, g[0], g[1], g[2])); }
+    if (m.kind === 'room') { const d = m.item.door; return openEntry(m.item.list[0], placeLine(m.item.list[0], d.x, d.y, d.z)); }
+    if (m.kind === 'library') return openLibraryRoute(m.item);
+    const it = m.item, g = it.points ? it.points[0] : it.global || it.global_xyz || [];
+    const x = it.x !== undefined ? it.x : g[0], y = it.y !== undefined ? it.y : g[1];
+    if (x !== undefined) centreOn(x, y);
+    return;
+  }
+  if (mode === 'mark') return markSpot(wx(px), wy(py));
+  if (mode === 'draw' || mode === 'assist') {
+    if (sel < 0 || paths[sel].kind === 'recorded') newPath(mode === 'assist' ? 'assisted' : 'manual'); else remember();
+    paths[sel].points.push(pointAt(wx(px), wy(py))); paths[sel].legs = null; selPt = paths[sel].points.length - 1; changed();
+  }
+});
+// moving the map while drawing: Space held or a right or middle drag moves it in every tool (a right click that did not
+// move still removes the point under it); a line drawn or a point dragged near the map's edge scrolls the map that way
+let spaceDown = false, rightMoved = false, edgeTimer = 0;
+// W A S D held move the map smoothly in every tool, also while a line is being drawn (the line follows the pointer)
+const held = new Set(); let keyTimer = 0, keyLast = 0;
+function keyPan(t) {
+  keyTimer = 0; if (!held.size) { keyLast = 0; return; }
+  const dt = keyLast ? Math.min(0.05, (t - keyLast) / 1000) : 0.016, d = 700 * dt / view.s; keyLast = t;
+  view.x += (held.has('d') ? d : 0) - (held.has('a') ? d : 0);
+  view.y += (held.has('w') ? d : 0) - (held.has('s') ? d : 0);
+  if (stroke && pointer) stroke.push([wx(pointer[0]), wy(pointer[1])]);
+  draw(); keyTimer = requestAnimationFrame(keyPan);
+}
+const freehand = () => $('freehand').getAttribute('aria-pressed') === 'true';
+function setFreehand(on) {
+  $('freehand').setAttribute('aria-pressed', on ? 'true' : 'false');
+  try { localStorage.setItem('aw-map-freehand', on ? '1' : '0'); } catch (e) { /* no storage: the default */ }
+}
+try { setFreehand(localStorage.getItem('aw-map-freehand') === '1'); } catch (e) { setFreehand(false); }
+$('freehand').onclick = () => { setFreehand(!freehand()); if (freehand()) $('mode').value = 'draw'; say(freehand() ? 'freehand pen on: a left drag draws a line (right, middle or Space+drag moves the map)' : 'freehand pen off: a click adds a point, a drag moves the map (Ctrl+drag draws)'); };
+function edgePan() {
+  edgeTimer = 0;
+  if (!pointer || !(stroke || (drag && drag.kind === 'point'))) return;
+  const px = pointer[0], py = pointer[1], M = 40, f = 0.35;
+  const dx = px < M ? px - M : px > W - M ? px - (W - M) : 0, dy = py < M ? py - M : py > H - M ? py - (H - M) : 0;
+  if (!dx && !dy) return;
+  view.x += dx * f / view.s; view.y -= dy * f / view.s;
+  const x = wx(px), y = wy(py);
+  if (stroke) stroke.push([x, y]);
+  else {
+    const p = paths[sel], pt = p.points[drag.i];
+    if (p.followground !== false) Object.assign(pt, pointAt(x, y), {notes: pt.notes, node: pt.node}); else pt.g = C.gameUnits(x, y, pt.g[2]);
+    p.legs = null;
+  }
+  draw(); edgeTimer = requestAnimationFrame(edgePan);
+}
+document.addEventListener('keyup', e => { held.delete(e.key.toLowerCase()); if (e.key === ' ') { spaceDown = false; cv.classList.remove('panning'); } });
+window.addEventListener('blur', () => { held.clear(); spaceDown = false; cv.classList.remove('panning'); });
+cv.addEventListener('contextmenu', e => {
+  e.preventDefault(); if (rightMoved) { rightMoved = false; return; }
+  const r = cv.getBoundingClientRect(), i = hitPoint(e.clientX - r.left, e.clientY - r.top);
+  if (i >= 0) { remember(); paths[sel].points.splice(i, 1); paths[sel].legs = null; selPt = -1; changed(); }
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+cv.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') || document.querySelector('dialog[open]')) return;
+  if (e.key === ' ') { e.preventDefault(); spaceDown = true; cv.classList.add('panning'); return; }
+  const k = e.key.toLowerCase();
+  if (k.length === 1 && 'wasd'.includes(k) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); held.add(k); if (!keyTimer) keyTimer = requestAnimationFrame(keyPan); return; }
+  if (e.key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) { $('freehand').click(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); redo(); return; }
+  if (e.key === '+' || e.key === '=') zoomAt(1.25, W / 2, H / 2);
+  else if (e.key === '-') zoomAt(0.8, W / 2, H / 2);
+  else if (e.key.startsWith('Arrow')) { e.preventDefault(); const d = 80 / view.s; view.x += e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0; view.y += e.key === 'ArrowUp' ? d : e.key === 'ArrowDown' ? -d : 0; draw(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) {
+    const i = pointer ? hitPoint(pointer[0], pointer[1]) : -1, k = i >= 0 ? i : selPt;
+    if (k >= 0) { remember(); paths[sel].points.splice(k, 1); paths[sel].legs = null; selPt = -1; changed(); }
+  }
+});
+
+// ---- Mark spot for an entry: a place proposal (tools/map_issues.py, aw-map-place-1) through the server ----
+function markSpot(x, y) {
+  const z = landAt(x, y), [cx, cy] = C.cellOf(x, y);
+  marking = {x: Math.round(x), y: Math.round(y), z: z === null ? null : Math.round(z), cell: [cx, cy]};
+  $('markat').textContent = 'global ' + marking.x + ' ' + marking.y + ' ' + (marking.z === null ? '-' : marking.z) + ', cell ' + cx + ',' + cy + ' ' + (nameOf.get(cx + ',' + cy) || '');
+  $('markmsg').textContent = ''; $('markpick').innerHTML = ''; draw();
+  $('markdlg').showModal(); $('markq').focus();
+}
+async function findEntries() {
+  const words = $('markq').value.trim(); if (!words) return;
+  try {
+    const d = await (await fetch('/map-issues/find.json?q=' + encodeURIComponent(words))).json();
+    $('markpick').innerHTML = (d.found || []).map(e => '<option value="' + esc(e.id) + '">' + esc(e.id + ' (' + e.state + ') ' + e.title) + '</option>').join('');
+    if (d.found && d.found.length) $('markpick').selectedIndex = 0; else $('markmsg').textContent = 'no entry found';
+  } catch (e) { $('markmsg').textContent = 'no Toolkit server to ask'; }
+}
+$('markfind').onclick = findEntries;
+$('markq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findEntries(); } });
+$('markdlg').addEventListener('close', async () => {
+  const m = marking; marking = null; draw();
+  if ($('markdlg').returnValue !== 'ok' || !m) return;
+  const entry = $('markpick').value; if (!entry) return say('no entry picked', true);
+  if (m.z === null) return say('no land height here: mark a spot on the land', true);
+  const k = m.cell[0] + ',' + m.cell[1], body = {entry, game_map: mapId, global_xyz: [m.x, m.y, m.z], z_from: 'land', cell: m.cell,
+    cell_name: nameOf.get(k) || '', region: regionOf.get(k) || ''};
+  if ($('marknote').value.trim()) body.note = $('marknote').value.trim();
+  try { const d = await post('/map-inbox/place', body); say('proposed for ' + entry + ': inbox ' + d.file); loadServed('inbox'); }
+  catch (e) { say(e.message, true); }
+});
+
+// ---- comments on a spot, a marker or a layer item: into the inbox's comments (aw-map-comment-1) ----
+const COMMENT_KIND = {place: 'place', region: 'place', door: 'door', issue: 'issue', room: 'issue', library: 'path', inbox: 'path',
+  cell: 'cell', event: 'marker', transport: 'transport', aw: 'aw'};
+function openComment(m, x, y) {
+  let g = [x, y, null], about = 'a spot', kind = 'spot';
+  if (m) {
+    const it = m.item || {}, gg = it.points ? it.points[0] : it.global || it.global_xyz;
+    g = it.x !== undefined ? [it.x, it.y, it.z] : gg ? [gg[0], gg[1], gg[2]] : g;
+    about = String(hoverText(m)).split('\n')[0].replace(/[\x00-\x1f]/g, ' ').slice(0, 200);
+    kind = COMMENT_KIND[m.kind] || 'marker';
+  }
+  if (g[2] === null || g[2] === undefined) { const z = landAt(g[0], g[1]); g[2] = z === null ? 0 : z; }
+  commenting = {kind, about, global_xyz: g.map(v => Math.round(v))};
+  const [cx, cy] = C.cellOf(g[0], g[1]);
+  $('commentabout').textContent = about + ' (global ' + commenting.global_xyz.join(' ') + ', cell ' + cx + ',' + cy + (nameOf.get(cx + ',' + cy) ? ' ' + nameOf.get(cx + ',' + cy) : '') + ')';
+  $('commenttext').value = ''; $('commentdlg').showModal(); $('commenttext').focus();
+}
+$('commentdlg').addEventListener('close', async () => {
+  const c = commenting; commenting = null;
+  if ($('commentdlg').returnValue !== 'ok' || !c) return;
+  const note = $('commenttext').value; if (!note.trim()) return say('an empty comment is not left', true);
+  try { const d = await post('/map-inbox/comment', Object.assign({note, map: mapId}, c)); say('comment left in the inbox: ' + d.file); loadServed('inbox'); }
+  catch (e) { say(e.message, true); }
+});
+
+// ---- the layers: the page's own, each with its switch (C.registerLayer); the modules of map-layers.js join after ----
+const own = (id, label, on, order, title, drawIt, load) => C.registerLayer({id, label, on, order, title, draw: drawIt, load});
+own('height', 'Height colours', false, 10, 'the land coloured by its height or its slope (the band control below)', () => drawHeight());
+own('topo', 'Topographic', false, 20, 'contour lines and hill shading (the options below)', () => drawTopo());
+own('roads', 'Roads', false, 30, 'the ground squares whose texture is a road (pick the textures in the legend)', () => drawRoads());
+own('flora', 'Trees and plants', false, 38, 'trees, bushes and grass, off by default so they do not hide the roads',
+  () => { if (flora === null) lazyJSON(idx.layers.flora, d => { flora = d; }); drawOutlines(flora, 96, 'rgba(60,170,70,.45)'); });
+own('objects', 'Buildings and rocks', true, 40, 'buildings, walls, bridges, docks and big rocks',
+  () => { if (objects === null) lazyJSON(idx.layers.objects, d => { objects = d; if (d !== 'loading') { renderSide(); settleGround(); } }); drawOutlines(objects, 4); });
+own('names', 'Place names', true, 60, 'the game\'s own markers: regions far out, the named places from mid zoom', () => drawNames());
+own('doors', 'Doors', true, 62, 'the doors that lead somewhere, named by where they lead (up close)', () => drawDoors());
+own('runs', 'Walked', true, 70, 'what was walked: a recorded run (trail.json) with the run it is compared with, and the recorded walks imported (yellow)',
+  () => { drawTrail(trailCompare, '#8e8e93', [6, 4]); drawTrail(trail, C.LEGEND.recorded); drawPaths(isWalked); });
+own('issues', 'Issues', false, 80, 'the bug register\'s entries at their places', () => drawIssues(), () => loadIssues());
+own('library', 'Waypoint library', true, 85, 'the library\'s routes: green verified, blue drawn, red failed', () => drawLibrary());
+own('inbox', 'Inbox', true, 88, 'committed paths, comments and proposed places: waiting for the coordinator, or finished', () => drawInbox());
+own('planned', 'Planned', true, 89, 'what the route check\'s planner made of a path (pink, dashed), beside the path as drawn', () => drawPlanned());
+own('paths', 'Drawn', true, 90, 'the paths on this page as drawn (the editor\'s), each in its own colour', () => drawPaths(p => !isWalked(p)));
+function buildLayerList() {
+  if (!layerOn) layerOn = C.layerState(STORE, C.layers.defaults());
+  for (const l of C.layers.list()) layerOn.add(l.id, l.on);
+  $('layerlist').innerHTML = C.layers.list().map(l => '<label title="' + esc(l.title || '') + '"><input type="checkbox" data-layer="' + esc(l.id) + '"' +
+    (layerOn.on(l.id) ? ' checked' : '') + '> ' + esc(l.label) + '</label>').join('');
+  for (const el of $('layerlist').querySelectorAll('input[data-layer]')) el.onchange = () => { layerOn.set(el.dataset.layer, el.checked); layerChanged(); };
+}
+function showLayer(id) { if (C.layers.get(id)) { layerOn.show(id); buildLayerList(); layerChanged(); } }
+// the modules map-layers.js names, loaded in its order; one that fails is named, the rest still draw
+function loadModules() {
+  const list = Array.isArray(window.AwMapLayerModules) ? window.AwMapLayerModules : [], failed = [];
+  return Promise.all(list.map(f => new Promise(done => {
+    if (!/^map-layer-[a-z0-9-]+\.js$/.test(f)) { failed.push(f + ' (a module is map-layer-NAME.js)'); return done(); }
+    const s = document.createElement('script'); s.src = f; s.async = false;
+    s.onload = done; s.onerror = () => { failed.push(f); done(); }; document.head.appendChild(s);
+  }))).then(() => { buildLayerList(); if (failed.length) say('layer modules not loaded: ' + failed.join(', '), true); draw(); });
+}
+
+// ---- controls ----
+function layerChanged() {
+  $('heightopts').hidden = !(layerOn.on('height') || layerOn.on('topo'));
+  $('issueopts').hidden = !layerOn.on('issues');
+  heightCanvas.clear(); draw(); if (profileData) drawProfile();
+}
+$('namesmode').onchange = draw; $('showclosed').onchange = () => { issueLegend(); draw(); }; $('verifiedonly').onchange = () => { renderLibrary(); draw(); };
+for (const id of ['h-shade', 'h-band']) $(id).onchange = () => rangeChanged();
+$('h-contours').onchange = draw; $('h-every').onchange = () => { contourCache.clear(); draw(); };
+$('h-source').onchange = () => setHeightRange(false); $('h-reset').onclick = () => setHeightRange(false);
+$('h-lo').oninput = () => rangeChanged('h-lo'); $('h-hi').oninput = () => rangeChanged('h-hi');
+$('zoomin').onclick = () => zoomAt(1.5, W / 2, H / 2); $('zoomout').onclick = () => zoomAt(1 / 1.5, W / 2, H / 2);
+$('whole').onclick = () => { if (idx) { frameWhole(); draw(); } };
+$('folderbtn').onclick = () => $('folder').click(); $('folder').onchange = () => openMap(folderSource($('folder').files));
+$('mode').onchange = () => { cv.classList.toggle('draw', $('mode').value !== 'look'); };
+$('undo').onclick = undo; $('redo').onclick = redo; $('newpath').onclick = newPathAsked;
+$('pname').onchange = () => { const v = $('pname').value.trim(); if (/^[A-Za-z0-9_-]{1,39}$/.test(v) && !paths.some((p, k) => k !== sel && p.name === v)) { remember(); paths[sel].name = v; renderSide(); } else { say('a name is 1 to 39 of A-Z a-z 0-9 _ - and not used by another path', true); renderSide(); } };
+$('ptitle').onchange = () => { try { const t = C.cleanTitle($('ptitle').value); remember(); paths[sel].title = t; renderSide(); say(''); } catch (e) { say(e.message, true); } };
+$('pnote').onchange = () => { const v = $('pnote').value; if (v.length > C.MAX_FREE_NOTE) return say('a note is at most ' + C.MAX_FREE_NOTE + ' characters', true); remember(); paths[sel].note = v.trim() ? v : null; say(''); };
+$('pcolour').onchange = () => { remember(); paths[sel].colour = $('pcolour').value; changed(); };
+$('savecomment').onclick = () => { try { const c = C.cleanComment($('pcomment').value); remember(); const pt = paths[sel].points[selPt]; if (c) pt.comment = c; else delete pt.comment; $('commentmsg').textContent = c ? 'comment kept' : 'no comment'; renderSide(); draw(); } catch (e) { $('commentmsg').textContent = e.message; } };
+$('savenotes').onclick = () => { try { const n = C.cleanNotes($('notes').value.split('\n')); remember(); paths[sel].points[selPt].notes = n; $('notemsg').textContent = n.length + ' note(s) kept'; renderSide(); draw(); } catch (e) { $('notemsg').textContent = e.message; } };
+$('delpath').onclick = () => { if (sel < 0) return; remember(); paths.splice(sel, 1); sel = paths.length - 1; selPt = -1; changed(); };
+$('copy').onclick = () => { try { const t = currentText(paths[sel]); navigator.clipboard.writeText(t).then(() => say('the .awpoint is on the clipboard'), () => say('the clipboard refused: use Export', true)); } catch (e) { say(e.message, true); } };
+$('savejson').onclick = () => { try { download(paths[sel].name + '.json', JSON.stringify(C.pathSave(paths[sel], mapId, stamp()), null, 1) + '\n', 'application/json'); } catch (e) { say(e.message, true); } };
+// a path's two ends and the places it passes, by the map's own names (C.endPlace, C.passedPlaces): what names a path
+// saved with no title ("Seyda Neen to Balmora") and describes one saved with no note
+const cellNameOf = k => nameOf.get(k) || '', cellRegionOf = k => regionOf.get(k) || '';
+function pathEnds(p) {
+  const g = p.points.map(q => q.g);
+  if (!g.length) return {from: '', to: '', passes: []};
+  return {from: C.endPlace(g[0][0], g[0][1], cellNameOf, cellRegionOf), to: C.endPlace(g[g.length - 1][0], g[g.length - 1][1], cellNameOf, cellRegionOf),
+    passes: C.passedPlaces(g, cellNameOf, cellRegionOf).slice(0, 40)};
+}
+// Save as .awpoint: into the Map's local folder (the inbox's saved/, /map-paths/save) and its index.txt: named from its
+// title (the typed one, else its two ends), a new file (NAME_2 ...) replacing the last one of that title when the path
+// changed, nothing when it is the same path again; never overwritten
+$('saveawpoint').onclick = async () => {
+  if (sel < 0) return;
+  try { currentText(paths[sel]); } catch (e) { return say(e.message, true); }
+  try {
+    const p = paths[sel], ends = pathEnds(p);
+    const d = await post('/map-paths/save', Object.assign({path: C.pathSave(p, mapId, stamp())}, ends));
+    if (!p.title && d.title) { p.title = d.title; renderSide(); }    // its title from now on: the next save revises it
+    markSaved(p);
+    const where = d.folder + '/' + d.file.replace(/^saved\//, '');
+    const warn = d.warnings && d.warnings.length ? '\nsaved with ' + d.warnings.length + ' crossing warning' + (d.warnings.length > 1 ? 's' : '') + ' in its head:\n' + d.warnings.join('\n') : '';
+    $('savedinfo').style.whiteSpace = 'pre-line';
+    $('savedinfo').textContent = (d.how === 'unchanged' ? d.id + ' ' + d.title + ': the same path as ' + where + ', nothing new written'
+      : d.id + ' ' + d.title + (d.how === 'new' ? ': saved as ' : ': saved as a new file replacing ' + d.replaces + ', ') + where) + warn;
+    say((d.how === 'unchanged' ? 'unchanged since ' + d.file : 'saved ' + d.file + ' (' + d.id + ')' + (d.notified === false ? ' (its event line could not be written)' : '')) +
+      (warn ? '; ' + d.warnings.length + ' leg(s) run into a placed object (see the path\'s crossing check)' : ''), !!warn);
+    refreshServed(); loadServed('inbox');
+  } catch (e) { say('not saved: ' + e.message + ' (Download .awpoint still works)', true); }
+};
+$('dlawpoint').onclick = () => {
+  if (sel < 0) return;
+  const p = paths[sel], ends = pathEnds(p);
+  const title = p.title || (ends.from && ends.to ? (ends.from === ends.to ? 'Around ' + ends.from : ends.from + ' to ' + ends.to) : p.name);
+  try { download(C.waypointFile(title), currentText(p)); } catch (e) { say(e.message, true); }
+};
+// Follow ground: on by default; off keeps a height of each point's own (saved as FOLLOWGROUND off)
+$('pground').onchange = () => {
+  if (sel < 0) return;
+  remember(); const p = paths[sel]; p.followground = $('pground').checked;
+  for (const pt of p.points) {
+    if (p.followground) Object.assign(pt, pointAt(pt.g[0], pt.g[1]), {notes: pt.notes, node: pt.node});
+    else pt.zsrc = 'own';
+  }
+  changed();
+};
+function findFromForm() {
+  const kind = $('pfindkind').value, v = $('pfind').value.trim();
+  if (!kind) return null;
+  if (!v) throw new Error('then find: give a record id, or ref and a reference');
+  return C.parseFind(kind + ' ' + (/^ref\b/.test(v) || v.startsWith('"') || !/[ \t]/.test(v) ? v : '"' + v + '"'));
+}
+$('pfindkind').onchange = $('pfind').onchange = () => {
+  if (sel < 0) return;
+  if ($('pfindkind').value && !$('pfind').value.trim()) return draw();
+  try { const f = findFromForm(); remember(); paths[sel].find = f; say(f ? 'then ' + C.findLine(f).slice(5) + ' (the FIND line after the last point)' : ''); changed(); }
+  catch (e) { say(e.message, true); }
+};
+let pickingFind = false;
+$('pfindpick').onclick = () => { if (sel < 0 || !paths[sel].points.length) return say('the path needs its points first', true); pickingFind = true; cv.classList.add('picking'); say('click the door the path should end by finding'); };
+$('pz').onchange = () => {
+  const p = paths[sel]; if (!p || selPt < 0 || p.followground !== false) return;
+  const z = Number($('pz').value); if (!Number.isFinite(z)) return say('Z is a number', true);
+  remember(); const pt = p.points[selPt]; pt.g = C.gameUnits(pt.g[0], pt.g[1], z); pt.zsrc = 'own'; changed();
+};
+$('pzground').onclick = () => {
+  const p = paths[sel]; if (!p || selPt < 0) return;
+  const pt = p.points[selPt], g = landAt(pt.g[0], pt.g[1]); if (g === null) return say('no land under this point', true);
+  remember(); pt.g = C.gameUnits(pt.g[0], pt.g[1], g); pt.zsrc = 'own'; changed();
+};
+$('layersbox').addEventListener('toggle', () => $('cornerread').classList.toggle('on', !$('layersbox').open));
+async function openSaved(file) {
+  try { const r = await fetch('/map-paths/file/' + encodeURIComponent(file)); if (!r.ok) throw new Error('HTTP ' + r.status); loadText(file, await r.text()); if (sel >= 0) markSaved(paths[sel]); say('opened ' + file); }
+  catch (e) { say(file + ': ' + e.message, true); }
+}
+// Commit path: the path as it is, whatever was given, into the inbox (the coordinator finishes it)
+$('commit').onclick = () => { if (sel < 0) return; if (!paths[sel].points.length) return say('a path has at least one point', true); $('commitnote').value = paths[sel].note || ''; $('commitdlg').showModal(); };
+$('commitdlg').addEventListener('close', async () => {
+  if ($('commitdlg').returnValue !== 'ok' || sel < 0) return;
+  const note = $('commitnote').value;
+  try {
+    if (note.length > C.MAX_FREE_NOTE) throw new Error('a note is at most ' + C.MAX_FREE_NOTE + ' characters');
+    if (note.trim()) { paths[sel].note = note; renderSide(); }
+    const d = await post('/map-inbox/path', {awpoint: currentText(paths[sel]), note: note.trim() ? note : null});
+    markSaved(paths[sel]);
+    say('committed to the inbox as ' + d.file + ': waiting for the coordinator'); loadServed('inbox');
+  } catch (e) { say(e.message, true); }
+});
+$('example').onclick = () => { if (sel < 0) return; $('exfrom').value = ''; $('exto').value = ''; $('extitle').value = paths[sel].title || ''; $('exdlg').showModal(); };
+$('exfrom').oninput = $('exto').oninput = () => { if (!paths[sel].title) $('extitle').value = ($('exfrom').value.trim() + ' to ' + $('exto').value.trim()).slice(0, 80); };
+$('exdlg').addEventListener('close', async () => {
+  if ($('exdlg').returnValue !== 'ok') return;
+  try {
+    const name = C.exampleName($('exfrom').value, $('exto').value);
+    const p = Object.assign({}, paths[sel], {title: C.cleanTitle($('extitle').value)});
+    const d = await post('/map-inbox/example', {start: C.examplePlace($('exfrom').value), end: C.examplePlace($('exto').value), awpoint: currentText(p)});
+    markSaved(paths[sel]);
+    say('saved as the example ' + d.file + ' (' + name + '), waiting for the coordinator'); loadServed('inbox');
+  } catch (e) { say(e.message, true); }
+});
+$('copyplace').onclick = () => {
+  if (!pointer || !idx) return say('move the pointer to the place first', true);
+  const x = pointer[2], y = pointer[3], z = landAt(x, y), rows = C.placeRows(x, y, z === null ? 0 : z, mapId), [cx, cy] = rows.cell;
+  const text = JSON.stringify({coordinates: {source: 'map', global_xyz: rows.global, cell: (cx + ',' + cy + ' ' + (nameOf.get(cx + ',' + cy) || '')).trim(),
+    region: regionOf.get(cx + ',' + cy) || undefined}}, null, 1);
+  navigator.clipboard.writeText(text).then(() => say('the place rows are on the clipboard'), () => say(text));
+};
+$('loadbtn').onclick = () => $('loadfile').click();
+$('loadfile').onchange = async () => { for (const f of $('loadfile').files) { try { loadText(f.name, await f.text()); say('opened ' + f.name); } catch (e) { say(f.name + ': ' + e.message, true); } } $('loadfile').value = ''; };
+let servedList = [];                // the saved paths as /map-paths/list.json last gave them
+async function refreshServed() {
+  const st = await serverState(true);
+  try {
+    const d = await (await fetch('/map-paths/list.json')).json();
+    // the full titles from the folder's index.txt, the newest first; one a later save replaced says so; each with its
+    // route check (verified only once walked in the game to its end)
+    servedList = d.paths || [];
+    $('served').innerHTML = servedList.map(p => '<option value="' + esc(p.file) + '" title="' + esc(checkTip(p)) + '">' +
+      esc((p.check ? (p.check.verified ? '[VERIFIED] ' : '[not verified] ') : '') + (p.id ? p.id + ' ' : '') + p.title + ' (' + p.file + ', ' + p.points + ' points' +
+      (p.replaced_by ? ', replaced by ' + p.replaced_by : '') + (p.id ? '' : ', not in the index') + ')') + '</option>').join('') || '<option value="">no paths saved yet</option>';
+    showServedCheck();
+    if (d.index_problems && d.index_problems.length) say('the saved paths\' index.txt: ' + d.index_problems[0] + (d.index_problems.length > 1 ? ' (and ' + (d.index_problems.length - 1) + ' more)' : ''), true);
+    $('savedfolder').textContent = d.folder ? 'Saved paths are kept in ' + d.folder : 'Saved paths are kept in the Map\'s inbox, its saved/ folder (python3 tools/map_serve.py settings --inbox DIR).';
+  } catch (e) { $('served').innerHTML = '<option value="">no Toolkit server</option>'; }
+  $('build').innerHTML = st && st.builds && st.builds.length ? st.builds.map(b => '<option>' + esc(b) + '</option>').join('') :
+    '<option value="">' + esc(st ? st.route_why || 'no build world' : 'no Toolkit server') + '</option>';
+  $('validate').disabled = $('assist').disabled = !(st && st.route_check && st.builds && st.builds.length);
+  try { const d = await (await fetch('/map-runs/list.json')).json(); runs = d.runs || []; $('runs').innerHTML = runs.map(r => '<option>' + esc(r.run) + '</option>').join('') || '<option value="">no runs</option>'; }
+  catch (e) { $('runs').innerHTML = '<option value="">no runs</option>'; }
+}
+$('loadserved').onclick = () => { const n = $('served').value; if (n) openSaved(n); };
+$('served').onchange = showServedCheck;
+// the route check of a saved path (/map-paths/list.json "check", tools/route_checks.py) as a tip and as the row under
+// the list: VERIFIED or NOT VERIFIED (walked in the game to its end, or not yet), the map check and what to look at
+function checkTip(p) {
+  const c = p.check;
+  if (!c) return (p.description || '') + (p.id ? '' : '\nnot in the index: no route check');
+  return [p.description || '', (c.verified ? 'VERIFIED: ' : 'NOT VERIFIED: ') + c.in_game, 'map check: ' + c.map_check]
+    .concat(c.look.map(t => 'to look at: ' + t), c.steep !== '-' ? ['steep legs: ' + c.steep] : [], ['ends: ' + c.ends]).filter(Boolean).join('\n');
+}
+function showServedCheck() {
+  const p = servedList.find(q => q.file === $('served').value) || servedList[0], c = p && p.check;
+  if (!c) { $('servedcheck').innerHTML = p && !p.id ? '<span class="small">not in the index: no route check</span>' : ''; return; }
+  $('servedcheck').innerHTML = '<span class="badge ' + (c.verified ? 'yes">VERIFIED' : 'no">NOT VERIFIED') + '</span> <span class="small">' + esc(c.in_game) +
+    '</span><br>' + esc(p.id + ': ' + c.map_check) + (c.walkable ? ' <span class="small">(' + c.walkable + ' walked-on piece' + (c.walkable > 1 ? 's' : '') + ')</span>' : '') +
+    (c.look.length ? '<ul>' + c.look.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
+    (c.steep !== '-' ? '<div class="small">steep legs (leg:degrees; * over the walk limit): ' + esc(c.steep) + '</div>' : '') +
+    '<div class="small">ends: ' + esc(c.ends) + '</div>';
+}
+async function loadRun(name) {
+  try {
+    trail = C.parseTrail(await (await fetch('/map-runs/' + encodeURIComponent(name) + '/trail.json')).json()); $('runinfo').textContent = runText(trail);
+    trailCompare = null;
+    if ($('compare').checked) {
+      const pass = runs.find(r => r.run !== name && r.passed);
+      if (pass) trailCompare = C.parseTrail(await (await fetch('/map-runs/' + encodeURIComponent(pass.run) + '/trail.json')).json());
+      $('runinfo').textContent += pass ? '; grey dashes: ' + pass.run : '; no passing run to compare with';
+    }
+    if (trail.points.length) centreOn(trail.points[0].global[0], trail.points[0].global[1], Math.max(view.s, 1 / 16));
+    draw();
+  } catch (e) { say('the run ' + name + ': ' + e.message, true); }
+}
+$('loadrun').onclick = () => { if ($('runs').value) loadRun($('runs').value); };
+$('resimplify').onclick = () => { const p = paths[sel]; if (!p || !p.recorded) return; remember(); const part = C.routePaths(p.recorded.route, Number($('simpl').value) || 24, 24)[p.recorded.part]; p.points = part.points.map(g => ({g, zsrc: 'own', notes: []})); changed(); };
+$('validate').onclick = () => routeCheck('validate'); $('assist').onclick = () => routeCheck('assisted');
+$('takeplan').onclick = () => {
+  const p = paths[sel]; if (!p || !p.planned) return;
+  remember(); p.points = p.planned.points.map(g => ({g: g.slice(), zsrc: 'floor', notes: []})); p.kind = 'assisted';
+  p.legs = p.planned.ok ? p.points.slice(1).map(() => ({ok: true})) : null; changed();
+  say('the path is the plan now (' + p.points.length + ' points); Ctrl+Z brings your line back');
+};
+window.addEventListener('resize', resize);
+buildLayerList();
+for (const id of (q.get('layers') || '').split(',')) if (id) showLayer(id);
+if (q.has('issue')) showLayer('issues');
+legend(); resize(); renderSide(); restoreOpen();
+loadModules().then(() => openMap(serverSource())).then(() => {
+  refreshServed(); layerChanged(); loadServed();
+  if (q.has('run')) { showLayer('runs'); loadRun(q.get('run')); }
+});
+</script>
+</body>
+</html>

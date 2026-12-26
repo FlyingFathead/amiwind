@@ -1,0 +1,26 @@
+#% macro 1
+#% what: A new game from the title menu's own New game row, as a player starts one: the question answered, the intro video watched to its end, then the prison ship below deck
+#% title: New game from the title menu
+#% feature: menus-options
+#% register: none
+#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, CUTSCENES-PLAY-73
+#% kind: full-gameplay
+#% level: B
+#% shortcuts: none
+#% start: title
+#% place: map prison interior base cell "Imperial Prison Ship"
+#% expect: map prison; journal A1_1_FindSpymaster = 0; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-NEWGAME-MAINMENU-ALIASES-77: a run that starts from the very start, the way a player starts the game: the title
+# menu, its New game row and its question picked with the menu's own keys, the intro video watched as a player gets it
+# (no key pressed during it), then the prison ship below deck with the journal at its start. The steps are
+# mechanics/menus-options/seg_title_new_game play (wherever the run stands, the game is first ended to the title menu as
+# at boot). The whole opening from here to the census office's door is quests/main/opening_from_title_menu.
+# Nothing is given, set or teleported, and the header declares no shortcut: dbg backtomainmenu is the game's own end
+# of a game for the title menu, and dbg menu pick presses the menu's own keys.
+on death call quests/main/stop_on_event death
+call mechanics/menus-options/seg_title_new_game play
+dbg screenshot title-new-game-ship
+echo title new game: the prison ship below deck after the intro video

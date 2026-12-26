@@ -1,0 +1,48 @@
+#% macro 1
+#% what: A new game from the title menu with its own keys: the title menu as at boot, New game and its question, the intro video watched (or skipped with Escape), the prison ship below deck
+#% feature: menus-options
+#% register: none
+#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, CUTSCENES-PLAY-73, OPENING-PLAYED-FROM-RESTART-75
+#% kind: full-gameplay
+#% level: B
+#% shortcuts: none
+#% start: in-play
+#% place: map prison interior base cell "Imperial Prison Ship"
+#% expect: map prison; journal A1_1_FindSpymaster = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: INTRO
+#% end
+# DBG-NEWGAME-MAINMENU-ALIASES-77: a new game started as a player starts one, from the title menu. Wherever the run
+# stands, dbg backtomainmenu (dbg restartgame) ends that game as at boot: the startup logo, then the title menu with its
+# first rows shown. dbg menu pick "New game" presses the menu's own keys (Up and Down to the row, then Enter, as
+# engine/aga/src/aw_menu.c draws it); the question it asks, when it asks one, is answered with its New game button by
+# the same word. The new game then plays the intro video (aw_intro.c new_game, aw_movie.c): INTRO play watches it to its
+# end; INTRO skipintro presses Escape once it has started (dbg exitmenu), the key a player skips it with. Then the
+# prison ship below deck, the journal at its start. Nothing is given, set or teleported; the menu's lines are the
+# done:, REFUSED: and FAILED: lines of dbg menu pick and dbg exitmenu, at dbg menudelay's pace when it is on.
+echo title new game: the game ended to the title menu as at boot, then its New game row
+dbg backtomainmenu
+waitfor line "Restart: game ended" timeout 120
+waitfor screen menu timeout 180
+dbg menurows
+waitfor line "Menu rows: the title menu" timeout 10
+dbg menu pick "New game"
+waitfor line "menu pick: done: New game: " timeout 60
+if line "menu pick: done: New game: the question"
+dbg menu pick "New game"
+waitfor line "New game: play has the keys (the new game starts)" timeout 60
+end
+waitfor line "Intro movie: video mw_intro starts" timeout 60
+echo title intro $1
+if line "title intro skipintro"
+dbg exitmenu
+waitfor line "Intro movie: skipped." timeout 60
+else
+waitfor line "Intro movie: complete." timeout 600
+end
+waitfor map prison timeout 300
+waitfor loaded timeout 300
+assert map prison
+assert journal A1_1_FindSpymaster = 0
+assert health > 0

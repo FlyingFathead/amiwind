@@ -1,0 +1,13 @@
+AWPOINT 1
+TITLE Across a strait: land, water, land
+# from: a shore
+# to: the shore across
+# drawn by: an example of the format (docs/WAYPOINT_PATHS.md), not a walked route
+EXTERIOR
+# on the shore, above the sea (outdoors the sea's surface is at height 0)
+1000 2000 40
+# the middle point lies under the water: it is walked to swimming, at the surface
+1600 2000 -180
+NOTE requires swimming or Water Walking to get across here
+# out of the water on the far shore
+2200 2000 30

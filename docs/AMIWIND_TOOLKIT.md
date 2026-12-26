@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.77-dev1 (25 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -27,6 +27,7 @@ _Last updated with AmiWind v0.0.77-dev1 (25 December 2026)._
 - [Gallery](#gallery)
 - [Live Feed](#live-feed)
 - [Playtest](#playtest)
+- [Map](#map)
 - [Dev Tracker](#dev-tracker)
 - [Faces](#faces)
 - [Mesh Compare](#mesh-compare)
@@ -1005,6 +1006,53 @@ The **Monitor** tab (`amiwind-toolkit/monitor.html`) follows a build as it runs,
   fixed command per job, `docker exec NAME sh -c` with a single `grep` over its `/proc` and cgroup counter files, at
   most every 15 seconds and only while a page has the Monitor open; the panel says how long each reading took. Inside
   the job's container one reading costs about 6 ms of CPU for a hundred processes;
+- **What each job does** (v0.0.77): under each job's name the Machine table shows one cut-off line: the tracker
+  entries it works on, each a direct link to its entry in the Dev Tracker (or marked as not in it), then what it does,
+  with the whole line on hover. A job with no ticket says why in plain words (for example **no ticket: a service
+  (recall_watch)**), never a blank, and a job nothing describes shows **no description**, so a gap is never hidden. A
+  click on its row opens its facts at the top of the panel, above its strips: what it is, its tickets as links, when
+  it started (local time and UTC, and where that came from), how long it has run (counting live), who started it
+  (the coordinator, a named worker, the gate run and the branch it gates, the services entry that keeps it running,
+  the build launcher and its run), its activity, a worker sandbox's branch and base commit, a gate's number, part,
+  gated commit, branch and when it was claimed, its image, its job and purpose, its brief and where the description
+  came from. The facts come from, in this order:
+  - its **job record** (`--machine-records PREFIX=DIR`): a container named `PREFIX` + `JOB` has its record at
+    `DIR/JOB.json`, a JSON object with `what` (one plain line), `started` (a full stamp), `tickets` (a list of tracker
+    ids), `brief`, `started_by`, `branch`, `base` and `no_ticket` (why it has none); a `container` field, when there,
+    must be that container's name. The record wins over the labels, since it can change while the container runs and a
+    label cannot;
+  - the container's own **labels** `amiwind.what`, `amiwind.started`, `amiwind.started-by`, `amiwind.tickets` (space
+    separated), `amiwind.no-ticket`, `amiwind.branch` and `amiwind.base`, set when the container is started;
+  - a **services list** (`--machine-services FILE`, a JSON object `{"services": [{"name", "why", "container",
+    "ticket", "idle_minutes"}]}`): the entry whose `container` names it gives its `what` line (else its `why`), its
+    tickets (`ticket` or `tickets`) and its own idle limit;
+  - the **gate's own records** (`--machine-gates DIR`, the folder the gate writes: `claim-N/owner` and
+    `par-N-repo.out`): a gate container's gated commit, its worktree's branch (read from that worktree's `HEAD`) and
+    its claim time; its tickets are the work items (`--tracker-todo`) whose `branch` is that branch, the open ones
+    first;
+  - its **name**, for the names the project's own tools give and only for what the name says for certain: a gate's
+    number and part (`amiwind-gate-PART-N`), a pregate check (`aw-pregate-*`), a build run (`aw-build-RUN`, with the
+    version and purpose its run name holds), each with its `amiwind.job` and `amiwind.purpose` labels;
+  - nothing: **no description**. A job with no recorded start shows its container's creation time, said so; one
+    whose start recorded nobody says **not recorded at its start**.
+
+  The labels, images and creation times come from one more `docker ps` per refresh of the machine view (the same
+  refresh as `docker stats`, cached with it), an argument list the server makes, never a page. The records are read
+  only for the listed containers (a job name of letters, digits and `. _ -`, inside `DIR`, at most 1 MB), each again
+  only when it changes; the services list and the gate records likewise. These options are off by default and need
+  `--machine-jobs`;
+- **Activity** (v0.0.77, with `--machine-io`): an **activity** column says how long since each job last did
+  something, from the readings the panel already takes every 15 seconds: a reading counts as activity when the job
+  used more than 0.05 cores, or read or wrote any byte on its disks or files, since the reading before it. **active
+  now** or **active N min ago** while within its limit; **watching N min** while this server has watched it for less
+  than the limit with no activity seen, never a guess; **idle N min** once nothing has been seen for the whole limit:
+  the row turns red and the Dev Tracker's warning triangle appears beside its name, with **Inactive: no CPU or disk
+  activity for N min (limit L min); last activity HH:MM, what it was** on hover. A finished worker's sandbox that sits
+  at 0 cores and 0 bytes is the case it is made for. The limit is 30 minutes, set with the Toolkit setting
+  `machine_idle_minutes` in the settings file or `--machine-idle-minutes M` (from 1 minute to a week; the option wins
+  over the setting). The only exception is a services entry's own `idle_minutes`, for a service that rightly waits;
+  its facts name the limit and where it came from. The watch starts when the server starts reading a job, so after
+  a restart a job first shows **watching**;
 - **Recent builds and gates:** the newest master builder results, when the server is given them. A 🔍 on a row whose run
   the monitor can read (and a click on its name) opens that run and highlights the row; gates have no run of their own.
   A build whose stages all passed and whose only failed step is the performance guard shows as **passed, perf guard
@@ -1029,7 +1077,7 @@ The **Monitor** tab (`amiwind-toolkit/monitor.html`) follows a build as it runs,
 Start it with the Toolkit server:
 
 ```bash
-python3 tools/toolkit_serve.py --builds BUILDS_DIR [--results DIR] [--console-logs DIR] [--step-times FILE] [--build-eta-history FILE] [--machine-jobs [--machine-io] [--machine-hwinfo FILE]] --open
+python3 tools/toolkit_serve.py --builds BUILDS_DIR [--results DIR] [--console-logs DIR] [--step-times FILE] [--build-eta-history FILE] [--machine-jobs [--machine-io] [--machine-hwinfo FILE] [--machine-records PREFIX=DIR] [--machine-services FILE] [--machine-gates DIR] [--machine-idle-minutes M]] --open
 ```
 
 `BUILDS_DIR` is the folder holding your build runs. **Docker builds** (`tools/run_docker.py`,
@@ -1053,7 +1101,10 @@ your build logs), so only do it on a network you trust. It prints a warning when
 Read-only by construction:
 
 - the `/monitor/` endpoints answer GET only; nothing starts, stops or writes anything (only with `--machine-jobs` the
-  server runs two fixed, read-only calls, `docker stats --no-stream` and `docker info`, that no page request can change;
+  server runs three fixed, read-only calls, `docker stats --no-stream`, `docker info` and `docker ps` (the labels and
+  creation times of the jobs' descriptions), that no page request can change; with `--machine-records`,
+  `--machine-services` and `--machine-gates` it also reads the listed containers' records, the one services list and
+  the listed gates' two records and their worktree's `HEAD`, read only;
   with `--machine-io` also the one fixed counter reading per listed job, whose container name comes from that list,
   never from a page: `/monitor/machine/NAME.json` answers only for a job the list holds; with `--machine-hwinfo` also
   reads the end of the one sensor log you name, read only);
@@ -1069,7 +1120,14 @@ Read-only by construction:
 `tests/test_toolkit_monitor.py` checks the reader, the endpoints, traversal and bad input being refused, log offsets,
 the fixed command and the page on a sample run folder, and the strips on synthetic profiles: one with read and write
 samples, one from before v0.0.76 without them, a stage click and a phone's width; and the machine view's readings
-(each byte counted once, one fixed command per job and period, only listed jobs served).
+(each byte counted once, one fixed command per job and period, only listed jobs served). `tests/test_machine_what.py`
+checks the jobs' facts: the record over the label, the label without a record, a gate's, pregate's and build's line
+from its name and labels, a gate's branch, commit and tickets from its own records, a services entry's line, ticket and
+idle limit reaching its container, the reason given for no ticket, no source giving none, and the records read by a
+strict name inside their folder; and the activity: the floor, a finished sandbox at 0 cores and 0 bytes turning idle
+at its limit and not before, a services limit winning for its container, and the limit from the option, the setting
+and the default. The page check renders the facts for each case, the ticket links, the activity column, the red idle
+row and its warning triangle.
 
 ## Gallery
 
@@ -1087,7 +1145,7 @@ from what is on disk) says "Was unindexed; indexed by the auto-filler on ..." wi
 written entry is put over it later, the row says it was first indexed by the auto-filler.
 
 The main page's buttons are **Game** (the game's features as a tree; in this version the page says the tree comes
-later), World, Local, 3D Inspector, **Build Monitor** (the Monitor above), Mesh Compare, Seam Check, Gallery,
+later), World, Local, 3D Inspector, [**Map**](#map) (the game's own map and its waypoint editor), **Build Monitor** (the Monitor above), Mesh Compare, Seam Check, Gallery,
 [**Faces**](#faces), [**Live Feed**](#live-feed) (scripted test sessions as they run, one tile each) and
 [**Playtest**](#playtest) (start an automated playtest and follow it).
 A page opened on its own shows the same list of pages under its header, back to the main page. In a narrow window the list folds behind a three-line
@@ -1111,7 +1169,7 @@ python3 tools/toolkit_serve.py --gallery INDEX --gallery-media DIR
   cannot read. The server reads the file again when it changes, so a running server serves the new gallery within a few
   seconds and the page opens it by itself; it opens it again at every start. The server never writes the file: every
   gallery endpoint is read only (the server's only writes are the [Faces](#faces) page's rankings file and the
-  [Playtest](#playtest) page's two requests). A server started
+  [Playtest](#playtest) page's requests). A server started
   with `--gallery` keeps that gallery and does not read the file's. The other tabs are unchanged.
 - `--gallery-media DIR`: the folder the stills and clips are in, served read only (no symbolic links followed, plain
   file names only). Every still or clip there without an entry, changed in the last `--gallery-days` days (3), is listed
@@ -1206,6 +1264,20 @@ line with a **Follow** switch. Before the start you pick the build, what to play
 whether to record it, and the pace: fast, or a human view that waits while a text can be read and pauses before each
 choice. **Stop** ends only the run shown; its result, log and recording stay linked, and earlier runs are listed.
 
+The **Type** row under **What to play** shows the honest entries, the assisted ones, or all, each with its count; the
+browser keeps the choice. At the top of each type are the end-to-end runs: the main quest, Tribunal and Bloodmoon, each
+as one session of its rungs in order. The honest run uses only honest parts and stops at the first rung without one,
+saying so ("honest as far as rung N; rung N+1 has no honest segment yet"). The assisted run may use an assisted part for
+any rung. Each says how far its parts got at their last tries, on which build, and its length when known ([End to
+end](PLAYTEST_PAGE.md#end-to-end)).
+
+A failed run shows **What failed**: the work item, the leg and waypoint, what failed, the target, the tries and the last
+place from the console (map, interior or exterior, cell, local XYZ, facing and tilt), the clips of the first stall and of
+the final failure (30 seconds before each to 5 seconds after; one clip when the two are close), links to the console
+log, the notice and the route on the map page (**Inspect route**, `map.html?run=RUN`), and a **Retry from** button for
+each saved part the run's chain left. A retry plays the same build, play and pace from that part's save
+([Failure clips](FAILURE_CLIPS.md), [A failed run](PLAYTEST_PAGE.md#a-failed-run)).
+
 ```sh
 python3 tools/toolkit_serve.py --playtest DIR --live LIVE
 ```
@@ -1216,6 +1288,23 @@ python3 tools/toolkit_serve.py --playtest DIR --live LIVE
   no starter is set up.
 
 The page, the folder's format and what a starter does: [PLAYTEST_PAGE.md](PLAYTEST_PAGE.md).
+
+## Map
+
+The **Map** tab (`amiwind-toolkit/map.html`, between 3D Inspector and Build Monitor) shows Vvardenfell and Solstheim
+made from your own copy of the game at build time (the build's `game-map` stage, or `tools/game_map.py make`; nothing
+of it is shipped), from the whole island down to a single texture square. A Layers box switches each layer on or off
+(heights, contours, roads, trees, buildings, place names, doors, the cell grid, runs, the bug register's entries, the
+waypoint library, the inbox and your paths), and a readout shows the game's coordinates, cell and height under the
+pointer. Its editor draws paths the game walks with `dbg goto waypoint NAME`: click or drag to draw, Follow ground on
+by default, a title, comments on points, a person or door to find at the end; **Save as .awpoint** keeps each one in the
+Map's local folder with its index, never overwriting one.
+
+```sh
+python3 tools/toolkit_serve.py --game-map MAP --map-inbox DIR --map-notify FILE
+```
+
+Everything else, the inbox's format and how to add a layer: [TOOLKIT_MAP.md](TOOLKIT_MAP.md).
 
 ## Dev Tracker
 

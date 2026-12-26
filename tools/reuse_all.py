@@ -413,19 +413,23 @@ def _module_constant(root, node):
     return _constants(tree).get(node.attr)
 
 
-def unit_cache_openers(root=ROOT):
+def unit_cache_openers(root=ROOT, passes=False):
     """[{'module', 'function', 'name', 'scripts'}] of every unit cache the tools open with a literal key: the cache
     name and the code its key hashes (UnitCache.open(name, options, *scripts), unit_store.bake_keyed_cache(name,
     options, source_digest(*scripts), ...), UnitCache(name, options, source_digest(*scripts), ...)). 'scripts' is
-    None when an argument cannot be read statically."""
+    None when an argument cannot be read statically. PASSES: the per-map and per-unit pass caches too
+    (PassCache.open(name, options, *scripts), PassCache(name, options, source_digest(*scripts), ...)), for the tests
+    that read what each key hashes (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77); the reuse preflight counts the unit
+    caches only."""
     found = []
+    classes = ('UnitCache', 'PassCache') if passes else ('UnitCache',)
     for path in sorted((Path(root) / 'tools').rglob('*.py')):
         try:
             text = path.read_text(encoding='utf-8')
         except (OSError, UnicodeDecodeError):
             continue
-        if 'UnitCache.open(' not in text and 'bake_keyed_cache(' not in text and 'open_cache(' not in text \
-                and 'UnitCache(' not in text:
+        if not any(name + '.open(' in text or name + '(' in text for name in classes) \
+                and 'bake_keyed_cache(' not in text and 'open_cache(' not in text:
             continue
         try:
             tree = ast.parse(text)
@@ -439,7 +443,9 @@ def unit_cache_openers(root=ROOT):
                     continue
                 callee = call.func
                 kind = ('open' if isinstance(callee, ast.Attribute) and callee.attr == 'open'
-                        and isinstance(callee.value, ast.Name) and callee.value.id == 'UnitCache'
+                        and (isinstance(callee.value, ast.Name) and callee.value.id in classes
+                             or passes and isinstance(callee.value, ast.Attribute)
+                             and callee.value.attr == 'PassCache')
                         else 'keyed' if (isinstance(callee, ast.Name) and callee.id == 'bake_keyed_cache')
                         or (isinstance(callee, ast.Attribute) and callee.attr == 'bake_keyed_cache')
                         # actor_units.open_cache(NAME, entries, source_digest(...), ...): the actor bakes' caches
@@ -452,7 +458,7 @@ def unit_cache_openers(root=ROOT):
                         # table (skeletal_actor.cached_table), keyed on a function's reach with no setting; only
                         # with a literal source_digest call, so the openers that hand their digest on (actor_units,
                         # unit_store) and the CHIM unit stores stay out (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77)
-                        else 'keyed' if (isinstance(callee, ast.Name) and callee.id == 'UnitCache'
+                        else 'keyed' if (isinstance(callee, ast.Name) and callee.id in classes
                                          and len(call.args) > 2 and isinstance(call.args[2], ast.Call)
                                          and getattr(call.args[2].func, 'id', None) == 'source_digest') else None)
                 if kind is None:

@@ -17,7 +17,10 @@ import env_guard  # noqa: E402
 
 # The legacy plan at the CHIM no-legacy change (stage, tool script): --builder legacy must keep it.
 LEGACY_PLAN = (
-    ('setup', 'mwad.py'), ('terrain', 'mwad.py'), ('scenery', 'prepare_scenery.py'), ('scene', 'prepare_quake.py'),
+    # v0.0.77: the Toolkit Map's stage (TOOLKIT-GAME-MAP-DRAW-77, docs/TOOLKIT_MAP.md), planned second in every image
+    # build: a build output the Toolkit reads from the game data, never an image input, never failing the build, so the
+    # legacy image itself is unchanged
+    ('setup', 'mwad.py'), ('game-map', 'game_map.py'), ('terrain', 'mwad.py'), ('scenery', 'prepare_scenery.py'), ('scene', 'prepare_quake.py'),
     ('bsp', 'prepare_mesh_bsp.py'), ('npcs', 'prepare_npcs.py'), ('hands', 'prepare_hands.py'),
     ('interior', 'prepare_interior.py'), ('dialogue-lookup', 'prepare_dialogue_lookup.py'),
     ('talk', 'talk_pack.py'),   # the skeletal characters' mouths (NPC-TALK-MOUTH-STILL-69): the game data only

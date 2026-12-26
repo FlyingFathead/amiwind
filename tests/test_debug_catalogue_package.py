@@ -1,12 +1,86 @@
 """Disk-only command metadata must survive normal image staging."""
 from pathlib import Path
 import json
+import re
+import shutil
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import build_aga
+
+# DBG-CATALOGUE-HEADROOM-77: the room config/debug-commands.txt keeps below the engine's cap. The engine refuses a
+# command list over AW_DEBUG_CATALOGUE_BYTES (aw_helpwin.h; aw_console.c catalogue_open) and the image step
+# (build_aga.py stage_debug_catalogues) stops at the same number, so a merge that crossed it was found only by a gate
+# that built the image (v0.0.77-dev2int, gate 18294: 98,304 bytes). HEADROOM is 8 KiB: more than twice the largest
+# growth of the list in one dev round on record (3,917 bytes, v0.0.73-dev3 to dev4), so when this test fails the
+# merge that tripped it still builds, two more rounds of that size still fit, and the cap is raised (with its cost:
+# the pager and the help window hold it while open) or the longest rows are shortened in the next round. 8 KiB is
+# also 21 rows of the longest kind (382 bytes and a line end) or about 35 rows of today's mean length.
+HEADROOM = 8192
+HELPWIN = build_aga.ROOT/'engine'/'aga'/'src'/'aw_helpwin.h'
+CATALOGUE = build_aga.ROOT/'config'/'debug-commands.txt'
+
+
+def engine_cap():
+    """AW_DEBUG_CATALOGUE_BYTES as the engine is compiled with it."""
+    found = re.search(r'^#define\s+AW_DEBUG_CATALOGUE_BYTES\s+(\d+)L?\b', HELPWIN.read_text(encoding='latin-1'), re.M)
+    if not found:
+        raise AssertionError('engine/aga/src/aw_helpwin.h has no AW_DEBUG_CATALOGUE_BYTES')
+    return int(found.group(1))
+
+
+def headroom_problem(size, cap, headroom=HEADROOM):
+    """None while a command list of SIZE bytes keeps HEADROOM below CAP; else what to do, in one line."""
+    if size <= cap - headroom:
+        return None
+    return ('config/debug-commands.txt is %d bytes: %d left below the engine cap of %d, under the %d kept as '
+            'headroom (DBG-CATALOGUE-HEADROOM-77). Raise the cap in both places together (engine/aga/src/aw_helpwin.h '
+            'AW_DEBUG_CATALOGUE_BYTES and tools/build_aga.py stage_debug_catalogues; the pager and the help window '
+            'hold the list while open) or shorten the longest rows (tools/console_commands_doc.py)'
+            % (size, cap - size, cap, headroom))
+
+
+class DebugCatalogueHeadroomTests(unittest.TestCase):
+    def test_the_command_list_keeps_its_headroom_below_the_engine_cap(self):
+        problem = headroom_problem(CATALOGUE.stat().st_size, engine_cap())
+        self.assertIsNone(problem, problem)
+
+    def test_the_headroom_line_fires_one_byte_past_it(self):
+        cap = engine_cap()
+        self.assertIsNone(headroom_problem(cap - HEADROOM, cap))
+        self.assertIn('headroom', headroom_problem(cap - HEADROOM + 1, cap))
+        self.assertIn('headroom', headroom_problem(cap, cap))
+        # the case it is for: v0.0.75-dev13's list (90,306 bytes) under the cap of then (98,304) is caught, eight
+        # dev rounds before the list crossed that cap
+        self.assertIn('90306 bytes', headroom_problem(90306, 98304))
+        self.assertIsNone(headroom_problem(90112, 98304))
+
+    def test_the_image_step_stops_at_the_engine_cap_and_not_before(self):
+        cap = engine_cap()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'config').mkdir()
+            for name in ('debug-commands.txt', 'shroompicker.txt', 'camera-marks.txt', 'teleport-names.txt',
+                         'mwconsole-help.txt', 'mwconsole-functions.txt', 'gym-kits.txt', 'amiwind-credits.txt'):
+                shutil.copyfile(build_aga.ROOT/'config'/name, root/'config'/name)
+            raw = CATALOGUE.read_bytes()
+            filler = b'#' + b'.' * 254 + b'\n'
+            pad = raw + filler * ((cap - len(raw)) // len(filler))
+            pad += b'#' * (cap - len(pad) - 1) + b'\n'
+            self.assertEqual(len(pad), cap)
+            with patch.object(build_aga, 'ROOT', root):
+                (root/'config'/'debug-commands.txt').write_bytes(pad)
+                target = root/'at'
+                target.mkdir()
+                self.assertEqual(build_aga.stage_debug_catalogues(target)['debug-commands.txt']['bytes'], cap)
+                (root/'config'/'debug-commands.txt').write_bytes(pad + b'\n')   # cap + 1
+                target = root/'over'
+                target.mkdir()
+                with self.assertRaisesRegex(ValueError, 'size: debug-commands.txt'):
+                    build_aga.stage_debug_catalogues(target)
+                self.assertEqual(list(target.iterdir()), [])
 
 
 class DebugCataloguePackageTests(unittest.TestCase):
@@ -16,7 +90,7 @@ class DebugCataloguePackageTests(unittest.TestCase):
             receipt = build_aga.stage_debug_catalogues(target, debug_luma=True)
             self.assertEqual(set(receipt), {'debug-commands.txt', 'shroompicker.txt', 'camera-marks.txt',
                                             'teleport-names.txt', 'mwconsole-help.txt', 'mwconsole-functions.txt',
-                                            'gym-kits.txt'})
+                                            'gym-kits.txt', 'amiwind-credits.txt'})
             for name, record in receipt.items():
                 self.assertEqual((target/name).read_bytes(),
                                  (build_aga.ROOT/'config'/name).read_bytes())

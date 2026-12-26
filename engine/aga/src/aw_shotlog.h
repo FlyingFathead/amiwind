@@ -17,6 +17,12 @@ void AW_LogToFileFrame(void);          /* host.c, only while open: the append tw
 void AW_LogToFileQuit(void);           /* host.c Host_Shutdown: the open segment closed with its line, its text written */
 void AW_LogToFileFatal(const char *text);   /* sys_amiga.c Sys_Error: the text collected and the error, no place */
 int AW_ShotNameOk(const char *name);   /* 1 when NAME is a valid shot or segment name */
+/* DBG-WRITEMAP-ROUTE-77, the same file work for dbg writemap's trail (aw_route.c): REL under the game folder made
+ * (1 there), REL there (1), LEN bytes of DATA appended to REL (1 every byte went), TEXT as one CSV field */
+int AW_ShotLogFolder(const char *rel);
+int AW_ShotLogExists(const char *rel);
+int AW_ShotLogAppend(const char *rel,const char *data,int len);
+void AW_ShotLogCsv(char *out,int size,const char *text);
 /* the place now, as the debug HUD shows it, in one line: map, interior or exterior, base game / Tribunal / Bloodmoon,
  * cell, region, global and local XYZ, facing, tilt, game time, the clicked object (every field always named) */
 void AW_ShotPlace(char *out,int size);

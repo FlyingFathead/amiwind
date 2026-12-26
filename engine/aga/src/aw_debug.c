@@ -495,6 +495,7 @@ void AW_DebugInit(void) {
     AW_VanishInit();  /* dbg vanish: its New Game reset, the load's end of it, the HUD mark (DBG-VANISH-72) */
     {void AW_ScreenInit(void);AW_ScreenInit();}   /* dbg screen: the screen report, nothing runs until asked (DBG-SCREEN-REPORT-73) */
     {void AW_ActorHealthDbgInit(void);AW_ActorHealthDbgInit();}   /* dbg actorstate: nothing runs until asked (ACTOR-HEALTH-STATES-74) */
+    {void AW_PrintStatsInit(void);AW_PrintStatsInit();}   /* dbg printstats / printinventory: nothing runs until asked (DBG-PRINT-INVENTORY-STATS-77) */
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
     AW_GoldLogInit(); /* dbg gold, dbg transactionlog: the commands; the gold hook NULL until on (DBG-GOLD-TRANSACTION-LOG-75) */
     {void AW_InteractInit(void);AW_InteractInit();}   /* dbg goto / interact: nothing runs until asked (DBG-INTERACT-ROUTES-73) */

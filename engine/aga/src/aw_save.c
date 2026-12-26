@@ -442,6 +442,18 @@ void AW_SaveReset(void){
     AW_DebugUseReset();   /* SAVE-ANCESTRY-75: a new game starts with no debug-use mark */
     if(aw_save_markers_reset)aw_save_markers_reset();   /* MAP-MULTI-MARKERS-66: no marker in a new game */
     if(aw_save_new_game)aw_save_new_game();}
+/* DBG-PRINT-INVENTORY-STATS-77: the name of the save this game was last loaded from or written to, into OUT (SIZE
+ * bytes); 0 with none (a new game since the reset). dbg printstats and dbg printinventory name it in their header
+ * (aw_printstats.c, declared there, so no shared header changes). The label's last two bytes are the debug-use mark,
+ * never its text. */
+int AW_SaveGameLabel(char *out,int size);
+int AW_SaveGameLabel(char *out,int size){
+    int n=0;
+    if(!out || size<1)return 0;
+    while(n<size-1 && n<(int)sizeof(world.label)-2 && world.label[n]){out[n]=world.label[n];n++;}
+    out[n]=0;
+    return n>0;
+}
 /* SAVE-AUTOSAVE-REGRESSED-67: why no save may be taken now, NULL when one may (AW_SaveAllowed's conditions in its
  * order), so dbg save status names what holds a save instead of leaving it a guess.
  * SAVE-REFUSED-MESSAGE-WRONG-REASON-70: the same words are the cause the player reads after the game's own line when a

@@ -163,6 +163,14 @@ static int append_file(const char *path,const char *data,int len)
     if(close(fd))ok=0;
     return ok;
 }
+/* DBG-WRITEMAP-ROUTE-77: the folder, the look and the append for dbg writemap's trail (aw_shotlog.h) */
+int AW_ShotLogFolder(const char *rel){return make_folder(rel);}
+int AW_ShotLogExists(const char *rel){return game_file_exists(rel);}
+int AW_ShotLogAppend(const char *rel,const char *data,int len)
+{
+    char path[MAX_OSPATH];
+    return game_path(path,sizeof path,rel) && append_file(path,data,len);
+}
 
 /* ---- the place, as the debug HUD shows it (aw_hud.c Sbar_Draw and its cell rows) */
 static void place_add(char *out,int size,const char *fmt,...)
@@ -230,6 +238,7 @@ static void csv_field(char *out,int size,const char *text)
     }
     out[n++]='"';out[n]=0;
 }
+void AW_ShotLogCsv(char *out,int size,const char *text){csv_field(out,size,text);}
 /* the row's start: the second since the segment opened, the game time, the map, (CELL: the cell,) local XYZ, (VIEW:
  * facing and tilt) */
 static void row_place(char *out,int size,int cell,int view)

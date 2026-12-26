@@ -1,0 +1,48 @@
+#% macro 1
+#% what: One UI font size of the title menu stills: the three styles, then the credits choice and both AmiWind pages, each still beside dbg menurows' lines
+#% title: Title stills, one font size
+#% feature: menus-options
+#% register: EXTRAS-MENU-54
+#% todo: TITLE-MENU-STYLE-SETTING-77, AMIWIND-CREDITS-PAGE-77
+#% kind: debug-intervention
+#% level: B
+#% shortcuts: none
+#% start: title
+#% place: anywhere
+#% expect: screen menu
+#% budget: 150
+#% last-pass: unrecorded
+#% args: SIZE
+#% end
+# TITLE-MENU-STYLE-SETTING-77: called by mechanics/menus-options/title_menu_stills with the UI font size (14 or 16).
+dbg ui font $1
+dbg ui titlemenu 3
+waitfor line "Title menu: style 3" timeout 5
+dbg menurows
+waitfor line "Menu version: " timeout 10
+dbg screenshot title-style-3-font-$1
+dbg ui titlemenu 2
+waitfor line "Title menu: style 2" timeout 5
+dbg menurows
+waitfor line "Menu version: " timeout 10
+dbg screenshot title-style-2-font-$1
+dbg ui titlemenu 1
+waitfor line "Title menu: style 1" timeout 5
+dbg menurows
+waitfor line "Menu version: " timeout 10
+dbg screenshot title-style-1-font-$1
+dbg ui titlemenu 3
+waitfor line "Title menu: style 3" timeout 5
+dbg menu pick Credits
+waitfor line "menu pick: done: Credits: the credits choice" timeout 30
+dbg screenshot credits-choice-font-$1
+dbg menu pick AmiWind
+waitfor line "menu pick: done: AmiWind: the credits page" timeout 30
+dbg screenshot credits-amiwind-page-1-font-$1
+dbg menu pick "Based on and thanks"
+waitfor line "menu pick: done: Based on and thanks: the credits page" timeout 30
+dbg screenshot credits-amiwind-page-2-font-$1
+dbg menu pick Back
+waitfor line "menu pick: done: Back: the credits choice" timeout 30
+dbg exitmenu
+waitfor line "exitmenu: done: the title menu, no game" timeout 30

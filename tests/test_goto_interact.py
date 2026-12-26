@@ -1269,15 +1269,19 @@ class PointOnTheWay(unittest.TestCase):
         # a bridge). Now the four checks (aw_pathfind.h AW_RoutePointCredit, aga_pathfind_test.c body_checks) decide:
         # the judge is told no reach (never ARRIVED) for a place not counted
         spot = function(uncommented(code('aw_interact.c')), 'static void spot_frame(edict_t *p,usercmd_t *cmd){')
-        credit = 'credit=point_credit(p,ix.aim,1,NULL,IX_SPOT_KEY,place_expect(p,ix.aim,1,IX_SPOT_KEY),distance,reach,&c,&diag);'
+        # (a waypoint walk that follows the ground judges its point at the player's own height, ground_at; any other
+        # point as it is: AWPOINT-FOLLOWGROUND-77)
+        credit = ('credit=point_credit(p,ground_at(p,ix.aim,level),1,NULL,IX_SPOT_KEY,ground_expect(p,ix.aim),distance,'
+                  'reach,&c,\n                        &diag);')
         self.assertIn(credit, spot)
         self.assertLess(spot.index(credit), spot.index('if(!AW_PF_COUNTS(credit))reach=-1;'))
         self.assertLess(spot.index('if(!AW_PF_COUNTS(credit))reach=-1;'),
                         spot.index('verdict=AW_InteractPointJudge(&ix.walk,distance,reach,ix.cross,realtime);'))
         # another floor: a path run plans its way there, then stops by name; a walk without path stops by name when
-        # stalled: "not reached", never "reached"
-        self.assertIn('floor_off=diag==AW_PF_CREDIT_FLOOR || (diag==AW_PF_CREDIT_SURFACE && c.surface==AW_PF_SURF_OTHER);',
-                      spot)
+        # stalled: "not reached", never "reached" (a waypoint walk that follows the ground has no other floor: its
+        # point is at the player's own height, AWPOINT-FOLLOWGROUND-77)
+        self.assertIn('floor_off=!ix.ground && (diag==AW_PF_CREDIT_FLOOR || (diag==AW_PF_CREDIT_SURFACE && '
+                      'c.surface==AW_PF_SURF_OTHER));', spot)
         stalled = spot.index('if(verdict!=AW_IX_GOING){')
         self.assertLess(spot.index('if(floor_off && ix.path){'), spot.index('if(verdict==AW_IX_ARRIVED){'))
         self.assertLess(stalled, spot.index('if(floor_off){\n            fail("not reached"'))
@@ -1399,8 +1403,9 @@ class PastTheRunningMapsTerrain(unittest.TestCase):
         self.assertLess(far.index(at_point), far.index('what=walk_blocker(p,at);'))
         check = function(glue, 'static int far_at_point(edict_t *p,const float *at,float distance){')
         self.assertIn('if(!ix.spot || distance>reach)return 0;', check)
-        self.assertIn('credit=point_credit(p,at,1,NULL,IX_SPOT_KEY,place_expect(p,at,1,IX_SPOT_KEY),distance,reach,&c,'
-                      '&diag);', check)
+        # (at the player's own height on a waypoint walk that follows the ground, ground_at: AWPOINT-FOLLOWGROUND-77)
+        self.assertIn('credit=point_credit(p,ground_at(p,at,level),1,NULL,IX_SPOT_KEY,ground_expect(p,at),distance,'
+                      'reach,&c,&diag);', check)
         self.assertIn('if(AW_InteractFarAtPoint(ix.spot,distance,reach,AW_PF_COUNTS(credit))){', check)
         self.assertIn('finish("reached",how);', check)
         # another floor: its floor's way planned (the height counted), then ended by name, as spot_frame

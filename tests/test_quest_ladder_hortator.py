@@ -2927,14 +2927,25 @@ class GoldLedgerTests(unittest.TestCase):
         found = {}
         for end in self.ENDS:
             self.collect(end, found)
+        # the resumes beside the chain (WALK-WEDGED-BALMORA-CAIUS-77): each read with its rung's purse
+        import json
+        chain = json.loads((ROOT / 'tests' / 'macros' / 'main-chain.json').read_text(encoding='utf-8'))
+        for rung in chain['rungs']:
+            for r in rung.get('resumes', ()):
+                self.collect(rung['entry'], found, played=r['entry'])
         return found
 
-    def collect(self, end, found):
+    def collect(self, end, found, played=None):
+        """The gold checks of the ladder's rungs to END into FOUND. PLAYED (a resume of the rung END, main-chain.json's
+        resumes, WALK-WEDGED-BALMORA-CAIUS-77): END's stages only, read in the resume's file, which repeats END's lines
+        from a stop on its road: its save holds the run there, so its checks read END's purse at the same stage."""
         points = ledger_points(end)
         for name, _ in ledger(end):
+            if played and name != end:
+                continue
             stages = [s['id'] for s in ql.QUESTS[name]['stages']]
             stage = stages[0]
-            for path, no, t in chain_sources(ROOT / 'tests' / 'macros' / (name + '.awdbg')):
+            for path, no, t in chain_sources(ROOT / 'tests' / 'macros' / ((played or name) + '.awdbg')):
                 m = STAGE_MARK.match(t)
                 if m and m.group(1) in stages:
                     stage = m.group(1)
@@ -2946,7 +2957,8 @@ class GoldLedgerTests(unittest.TestCase):
                     if want is None:
                         want = gold_floor(name, stage) if name in GOLD_FLOORS else points[(name, stage)]
                     key = (Path(path).relative_to(ROOT).as_posix(), no)
-                    found.setdefault(key, (int(m.group(1)), []))[1].append((name.split('/')[-1], stage, want))
+                    found.setdefault(key, (int(m.group(1)), []))[1].append(((played or name).split('/')[-1], stage,
+                                                                            want))
 
     def test_every_gold_check_is_the_ledgers_purse(self):
         # a gold check reads what the ledger says the run carries at its stage (the least of its places, for a

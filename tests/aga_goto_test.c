@@ -2123,6 +2123,54 @@ static void route_checks(void){
     assert(!route_parse(line,&r));
 }
 
+/* DBG-READMAP-ROUTE-77: dbg goto waypoint FILE [walk|run] [path] [from N] [to M] [reverse] [resume] */
+static int waypoint_parse(const char *line,aw_ix_waypoint_t *w){
+    static char text[512];char *words[24];int n=0;char *x;
+    snprintf(text,sizeof(text),"%s",line);
+    for(x=strtok(text," ");x && n<24;x=strtok(NULL," "))words[n++]=x;
+    return AW_InteractWaypointArgs(n,words,w);
+}
+static void waypoint_checks(void){
+    aw_ix_waypoint_t w;
+    assert(waypoint_parse("waypoint seyda_caius_leg2",&w) && !strcmp(w.file,"seyda_caius_leg2") && w.how==AW_IX_WALK &&
+           !w.path && !w.from && !w.to && !w.reverse && !w.resume);
+    assert(waypoint_parse("WAYPOINT leg2.awpoint run path",&w) && !strcmp(w.file,"leg2.awpoint") && w.how==AW_IX_RUN &&
+           w.path);
+    assert(waypoint_parse("waypoint leg2 path from 12 to 40 run",&w) && w.from==12 && w.to==40 && w.how==AW_IX_RUN);
+    assert(waypoint_parse("waypoint leg2 reverse from 40 to 12",&w) && w.reverse && w.from==40 && w.to==12);
+    assert(waypoint_parse("waypoint leg2 run path resume",&w) && w.resume && !w.from);
+    assert(waypoint_parse("waypoint leg2 to 5",&w) && w.to==5 && !w.from);
+    assert(waypoint_parse("waypoint leg2 walk",&w) && w.how==AW_IX_WALK);
+    assert(waypoint_parse("waypoint leg2 from 99999",&w) && w.from==99999);
+    /* refused: no file, a way that is no walk, a word twice, a number missing, 0 or too long, resume with from,
+     * a word the form does not take, not a waypoint */
+    assert(!waypoint_parse("waypoint",&w) && !waypoint_parse("waypoint run",&w) && !waypoint_parse("waypoint path",&w));
+    assert(!waypoint_parse("waypoint from 3",&w) && !waypoint_parse("waypoint resume",&w));
+    assert(!waypoint_parse("waypoint leg2 tp",&w) && !waypoint_parse("waypoint leg2 auto",&w) &&
+           !waypoint_parse("waypoint leg2 fly",&w));
+    assert(!waypoint_parse("waypoint leg2 run walk",&w) && !waypoint_parse("waypoint leg2 path path",&w));
+    assert(!waypoint_parse("waypoint leg2 reverse reverse",&w) && !waypoint_parse("waypoint leg2 resume resume",&w));
+    assert(!waypoint_parse("waypoint leg2 from",&w) && !waypoint_parse("waypoint leg2 from 0",&w) &&
+           !waypoint_parse("waypoint leg2 from -3",&w) && !waypoint_parse("waypoint leg2 from 100000",&w));
+    assert(!waypoint_parse("waypoint leg2 from 3 from 4",&w) && !waypoint_parse("waypoint leg2 to 3 to 4",&w));
+    assert(!waypoint_parse("waypoint leg2 from 3 resume",&w) && !waypoint_parse("waypoint leg2 resume from 3",&w));
+    assert(!waypoint_parse("waypoint leg2 noorbit",&w) && !waypoint_parse("waypoint leg2 1 2 3",&w) &&
+           !waypoint_parse("route leg2",&w));
+    /* the route's word: an index id, a name or a title of the index (quoted when it holds a blank, up to 80
+     * characters, DBG-READMAP-ROUTE-77): a 41-character word is taken (as a title, looked up when the walk starts), a
+     * word of AW_IX_WAYPOINT_WORD characters or more refused */
+    assert(waypoint_parse("waypoint a1234567890123456789012345678901234567890",&w) &&
+           !strcmp(w.file,"a1234567890123456789012345678901234567890"));
+    {
+        static char line[AW_IX_WAYPOINT_WORD+16];
+        memset(line,0,sizeof(line));memcpy(line,"waypoint ",9);memset(line+9,'a',AW_IX_WAYPOINT_WORD-1);
+        assert(waypoint_parse(line,&w) && strlen(w.file)==AW_IX_WAYPOINT_WORD-1);
+        line[9+AW_IX_WAYPOINT_WORD-1]='a';
+        assert(!waypoint_parse(line,&w));
+    }
+    assert(!AW_InteractWaypointArgs(2,NULL,&w) && !waypoint_parse("waypoint leg2",NULL));
+}
+
 /* MSQ-ASSISTED-LANE-75: dbg lane honest|assisted. Honest (the default, 0): only auto, to a record, takes the teleport
  * where its walk stops; walk, run, a point and fly end by name, and a STUCK is a failure, auto's included, as before.
  * Assisted: a walk, a run, an outdoor point's walk and a flight take the teleport too, and a STUCK walk takes it once.
@@ -2676,6 +2724,7 @@ int main(void){
     held_checks();
     words_checks();
     route_checks();
+    waypoint_checks();
     lane_checks();
     ladder_checks();
     point_checks();

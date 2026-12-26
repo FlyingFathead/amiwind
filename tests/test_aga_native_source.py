@@ -1679,7 +1679,13 @@ class NativeSourceTests(unittest.TestCase):
                       (ROOT/"engine/aga/src/aw_move.c").read_text(encoding="utf-8"))
 
     def test_menu_disabled_options_cancel_and_confirm(self):
-        self.compile_run("aga_menu_test.c", [ROOT/"engine/aga/src/aw_menu.c"])
+        # AMIWIND-CREDITS-PAGE-77: the whole menu with config/amiwind-credits.txt, the credits choice without the
+        # file, and the engine's reader on every case of tests/test_credits_text.py CASES (the verdicts
+        # tools/credits_text.py gives them), each run its own session (the file is read once a session)
+        import test_credits_text
+        with tempfile.TemporaryDirectory() as cases:
+            self.compile_run("aga_menu_test.c", [ROOT/"engine/aga/src/aw_menu.c"],
+                             argument_sets=test_credits_text.native_argument_sets(cases))
 
     def test_coordinate_toggle_and_reserved_strip(self):
         self.compile_run("aga_hud_test.c", [ROOT/"engine/aga/src/aw_hud.c"])

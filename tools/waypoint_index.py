@@ -1,0 +1,274 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The index of a folder of waypoint files (index.txt): which route each .awpoint file is, by id, title and ends.
+
+One index per folder, in the same folder as its .awpoint files (the Toolkit Map's saved paths, the example routes,
+the game's waypoints/). Plain ASCII with line feeds, so the Amiga reads it as it is:
+
+    # awpoint index v1
+    r001<TAB>seyda_neen_to_balmora.awpoint<TAB>Seyda Neen to Balmora<TAB>Seyda Neen<TAB>Balmora<TAB><TAB>9120 units ...
+    r002<TAB>seyda_neen_to_balmora_2.awpoint<TAB>Seyda Neen to Balmora<TAB>Seyda Neen<TAB>Balmora<TAB>r001<TAB>...
+
+The first line is "# awpoint index v1"; other lines that start with # are comments, empty lines are passed by. One
+route a line, seven fields separated by a TAB, in this order:
+
+    id           r001, r002 ... in that folder, never reused (the next one is one above the highest in the file)
+    file         the file's name with its .awpoint: a to z, 0 to 9 and _, at most 30 characters (classic FFS)
+    title        the route's title (at most 80 characters)
+    from, to     the places at its two ends, or empty (at most 64 characters each)
+    replaces     the id of the route this one revises, or empty
+    description  what it is (at most 256 characters), or empty
+
+A line is at most 512 bytes. Fields hold no TAB or line feed and only printable ASCII: the writer puts a space for
+a TAB, a line feed or another control character, and a letter's plain form for an accented one (anything else
+becomes ?). A changed route saved again is a new file (NAME_2, NAME_3 ...) with a new id whose replaces names the
+old one; nothing is overwritten or taken out. Lookup by id is exact, by file name (with or without .awpoint) exact,
+by title the newest line with that title that no other line replaces.
+
+    python3 tools/waypoint_index.py check FOLDER     (the problems, exit 1 when there are any)
+    python3 tools/waypoint_index.py list FOLDER
+"""
+import argparse
+import os
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+HEADER = '# awpoint index v1'
+INDEX = 'index.txt'
+FIELDS = ('id', 'file', 'title', 'from', 'to', 'replaces', 'description')
+EXT = '.awpoint'
+NAME_MAX = 30                           # classic FFS: a file name of at most 30 characters (docs/ASSET_CENSUS.md)
+STEM_MAX = NAME_MAX - len(EXT)          # 22
+FIELD_MAX = {'title': 80, 'from': 64, 'to': 64, 'description': 256}
+LINE_MAX = 512
+SUFFIX_MAX = 999                        # NAME_2 ... NAME_999
+ID = re.compile(r'^r([0-9]{3,6})$')
+FILE = re.compile(r'^[a-z0-9_]{1,%d}\%s$' % (STEM_MAX, EXT))
+DEFAULT_STEM = 'route'
+
+
+PLAIN = str.maketrans({'\u2018': "'", '\u2019': "'", '\u02bc': "'", '\u201c': '"', '\u201d': '"', '\u2013': '-',
+                       '\u2014': '-'})
+
+
+def ascii_text(value):
+    """VALUE as one line of printable ASCII: an accented letter's plain form, typographic quotes and dashes as ' " -,
+    a space for a TAB, a line feed or another control character, ? for anything else; runs of spaces made one, the
+    ends trimmed (amiwind-toolkit/map-core.js asciiText does the same)."""
+    text = unicodedata.normalize('NFKD', str(value).translate(PLAIN))
+    out = []
+    for ch in text:
+        if unicodedata.combining(ch):
+            continue
+        o = ord(ch)
+        out.append(ch if 32 <= o < 127 else ' ' if o < 32 or o == 127 or ch.isspace() else '?')
+    return re.sub(' +', ' ', ''.join(out)).strip()
+
+
+def field(name, value):
+    """VALUE cleaned for field NAME (ascii_text), cut to its length."""
+    text = ascii_text('' if value is None else value)
+    most = FIELD_MAX.get(name)
+    return text[:most].rstrip() if most else text
+
+
+def slug(title):
+    """The file name a route of TITLE is saved under: lower case a to z, 0 to 9 and _, the stem cut to 22 characters
+    so the name with .awpoint fits classic FFS's 30 ("Seyda Neen to Balmora" -> seyda_neen_to_balmora.awpoint).
+    Apostrophes go (Ald'ruhn -> aldruhn); an empty title gives route.awpoint."""
+    text = ascii_text(title or '').lower().replace("'", '')
+    stem = re.sub('[^a-z0-9]+', '_', text).strip('_')[:STEM_MAX].rstrip('_')
+    return (stem or DEFAULT_STEM) + EXT
+
+
+def with_suffix(file, n):
+    """FILE with _N before .awpoint (N >= 2), its stem cut so the name stays within 30 characters; FILE itself for 1."""
+    if n == 1:
+        return file
+    stem, suffix = file[:-len(EXT)], '_%d' % n
+    return stem[:STEM_MAX - len(suffix)].rstrip('_') + suffix + EXT
+
+
+def free_file(folder, rows, title):
+    """The first name for a route of TITLE that neither an index line nor a file in FOLDER holds: slug(title), then
+    NAME_2, NAME_3 ..."""
+    taken = {r['file'] for r in rows}
+    base = slug(title)
+    for n in range(1, SUFFIX_MAX + 1):
+        name = with_suffix(base, n)
+        if name not in taken and not (Path(folder) / name).exists():
+            return name
+    raise ValueError('%s and its %d numbered names are all taken' % (base, SUFFIX_MAX))
+
+
+def read(folder):
+    """The index of FOLDER: [{id, file, title, from, to, replaces, description, line}] in the file's order; [] when
+    there is none. Raises ValueError naming the line on a file that is not an index."""
+    path = Path(folder) / INDEX
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return []
+    try:
+        text = data.decode('ascii')
+    except UnicodeDecodeError:
+        raise ValueError('%s is not plain ASCII' % INDEX) from None
+    lines = text.split('\n')
+    if lines[0].rstrip('\r') != HEADER:
+        raise ValueError('%s line 1: the first line is "%s"' % (INDEX, HEADER))
+    rows = []
+    for n, line in enumerate(lines[1:], 2):
+        line = line.rstrip('\r')
+        if not line.strip() or line.startswith('#'):
+            continue
+        parts = line.split('\t')
+        if len(parts) != len(FIELDS):
+            raise ValueError('%s line %d: %d fields, an index line has %d (%s) separated by a TAB'
+                             % (INDEX, n, len(parts), len(FIELDS), ', '.join(FIELDS)))
+        row = dict(zip(FIELDS, parts))
+        row['line'] = n
+        rows.append(row)
+    return rows
+
+
+def number(row_id):
+    m = ID.match(row_id or '')
+    return int(m.group(1)) if m else None
+
+
+def next_id(rows):
+    """The id after the highest in ROWS (r001 for none): ids are never reused."""
+    return 'r%03d' % (max([number(r['id']) or 0 for r in rows] or [0]) + 1)
+
+
+def line_of(row):
+    """ROW as its index line (no line feed)."""
+    return '\t'.join(row[k] for k in FIELDS)
+
+
+def current(rows):
+    """The ROWS no other row replaces (the routes as they are now)."""
+    replaced = {r['replaces'] for r in rows if r['replaces']}
+    return [r for r in rows if r['id'] not in replaced]
+
+
+def find(rows, key):
+    """The row KEY names: an id (exact), a file name with or without .awpoint (exact), or a title (the newest row of
+    that title no other row replaces; the newest of that title when every one is replaced); None for no such row."""
+    key = (key or '').strip()
+    if not key:
+        return None
+    if ID.match(key):
+        return next((r for r in rows if r['id'] == key), None)
+    name = key if key.endswith(EXT) else key + EXT
+    hit = next((r for r in rows if r['file'] == name), None)
+    return hit or find_title(rows, key)
+
+
+def find_title(rows, title):
+    """The row of TITLE (compared as written into the index, case not counted): the newest no other row replaces, or
+    the newest of that title when every one is replaced; None for none."""
+    title = field('title', title or '').casefold()
+    same = [r for r in rows if title and r['title'].casefold() == title]
+    if not same:
+        return None
+    now = current(rows)
+    live = [r for r in same if r in now] or same
+    return max(live, key=lambda r: number(r['id']) or 0)
+
+
+def add(folder, path_file, title, frm=None, to=None, replaces=None, desc=None):
+    """The line for the route file PATH_FILE (already written into FOLDER) added to FOLDER's index, which is made when
+    there is none: the new row. Refused (ValueError): a name that is not a waypoint file name, a file that is not in
+    FOLDER, a file or an id the index holds already, a replaces that names no line."""
+    folder = Path(folder)
+    name = Path(path_file).name
+    if not FILE.match(name):
+        raise ValueError('%s: a waypoint file is named with a to z, 0 to 9 and _, at most %d characters with its %s'
+                         % (name, NAME_MAX, EXT))
+    if not (folder / name).is_file():
+        raise ValueError('%s is not in %s: the route is written first, then its line' % (name, folder))
+    rows = read(folder)
+    if any(r['file'] == name for r in rows):
+        raise ValueError('%s has a line in the index already (%s)' % (name, find(rows, name)['id']))
+    replaces = (replaces or '').strip()
+    if replaces and not any(r['id'] == replaces for r in rows):
+        raise ValueError('replaces %s: the index has no such id' % replaces)
+    row = {'id': next_id(rows), 'file': name, 'title': field('title', title) or name[:-len(EXT)],
+           'from': field('from', frm), 'to': field('to', to), 'replaces': replaces,
+           'description': field('description', desc)}
+    if any(r['id'] == row['id'] for r in rows):
+        raise ValueError('%s is in the index already' % row['id'])
+    line = line_of(row)
+    if len(line.encode('ascii')) > LINE_MAX:
+        raise ValueError('the line for %s is over %d bytes' % (name, LINE_MAX))
+    path = folder / INDEX
+    old = path.read_text(encoding='ascii') if path.exists() else HEADER + '\n'
+    text = old + ('' if old.endswith('\n') else '\n') + line + '\n'
+    part = path.with_name(INDEX + '.%d.part' % os.getpid())
+    part.write_bytes(text.encode('ascii'))
+    os.replace(part, path)
+    row['line'] = text.count('\n')
+    return row
+
+
+def check(folder):
+    """The problems of FOLDER's index against its files: [text]; [] when it is in order."""
+    folder = Path(folder)
+    try:
+        rows = read(folder)
+    except ValueError as error:
+        return [str(error)]
+    problems, ids, files, last = [], {}, {}, 0
+    for r in rows:
+        where = '%s line %d' % (INDEX, r['line'])
+        n = number(r['id'])
+        if n is None:
+            problems.append('%s: %r is not an id (r001, r002 ...)' % (where, r['id']))
+        elif n <= last:
+            problems.append('%s: %s is not above the id before it (ids are never reused)' % (where, r['id']))
+        else:
+            last = n
+        if r['id'] in ids:
+            problems.append('%s: the id %s again (line %d)' % (where, r['id'], ids[r['id']]))
+        ids.setdefault(r['id'], r['line'])
+        if len(r['file']) > NAME_MAX:
+            problems.append('%s: %s is over %d characters' % (where, r['file'], NAME_MAX))
+        elif not FILE.match(r['file']):
+            problems.append('%s: %s is not a waypoint file name (a to z, 0 to 9 and _, then %s)' % (where, r['file'], EXT))
+        if r['file'] in files:
+            problems.append('%s: %s again (line %d)' % (where, r['file'], files[r['file']]))
+        files.setdefault(r['file'], r['line'])
+        if not (folder / r['file']).is_file():
+            problems.append('%s: %s is not in the folder' % (where, r['file']))
+        for k, most in FIELD_MAX.items():
+            if len(r[k]) > most:
+                problems.append('%s: the %s is over %d characters' % (where, k, most))
+        if r['replaces'] and (r['replaces'] == r['id'] or r['replaces'] not in ids):
+            problems.append('%s: replaces %s, which is no line before it' % (where, r['replaces']))
+    for f in sorted(folder.glob('*' + EXT)):
+        if f.name not in files:
+            problems.append('%s has no line in %s' % (f.name, INDEX))
+    return problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='The index of a folder of waypoint files (index.txt).')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    for name in ('check', 'list'):
+        sub.add_parser(name).add_argument('folder')
+    a = ap.parse_args(argv)
+    if a.cmd == 'check':
+        problems = check(a.folder)
+        for p in problems:
+            print(p)
+        print('%s: %s' % (Path(a.folder) / INDEX, '%d problem(s)' % len(problems) if problems else 'in order'))
+        return 1 if problems else 0
+    for r in read(a.folder):
+        print('%s  %-30s %s%s' % (r['id'], r['file'], r['title'], '  (replaces %s)' % r['replaces'] if r['replaces'] else ''))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

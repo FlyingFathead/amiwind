@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -11,8 +11,11 @@ _Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
   - [The script browser](#the-script-browser)
   - [Shots and console logs](#shots-and-console-logs)
   - [Saves from the console](#saves-from-the-console)
+  - [Printing the character and the inventory](#printing-the-character-and-the-inventory)
   - [Go to and use](#go-to-and-use)
   - [Routes that worked](#routes-that-worked)
+  - [Waypoint files](#waypoint-files)
+  - [The trail of a run](#the-trail-of-a-run)
   - [Talking by script](#talking-by-script)
   - [Persuading by script](#persuading-by-script)
   - [Training, spells and repairs by script](#training-spells-and-repairs-by-script)
@@ -28,6 +31,7 @@ _Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
   - [Landing check](#landing-check)
   - [What the use key would take](#what-the-use-key-would-take)
   - [Character creation by script](#character-creation-by-script)
+  - [The menus by script](#the-menus-by-script)
   - [The macro library](#the-macro-library)
 - [Which interface does what?](#which-interface-does-what)
 - [Start with an isolated development configuration](#start-with-an-isolated-development-configuration)
@@ -744,6 +748,62 @@ lines. `tools/save_equivalence.py` compares two runs' snapshots part by part (te
 equivalence"). Cost: none while it is not typed; typed, one console line an entry and, for the scripts' parts, the
 names read from the compiled script file as the console's other reads take them.
 
+### Printing the character and the inventory
+
+Since v0.0.77 two console commands print the whole character and the whole inventory as the game keeps them, so a run
+can say exactly what the player has at a point and compare it after a save and its load. Neither changes the game.
+
+- `dbg printstats` prints the character in sections, each under its own rule line with its heading in capitals:
+  CHARACTER (name, sex, race, birthsign, class, level and the progress to the next), ATTRIBUTES (base and current),
+  SKILLS (major, minor and misc, each with base, current and progress), HEALTH MAGICKA FATIGUE (current and maximum),
+  STANCE (weapon, fists or none, the magic readied or put away, what each hand holds, a light in hand with its time
+  left, sneaking, levitating, swimming, under water, the breath left), ACTIVE EFFECTS (each effect on the player with
+  its attribute or skill, its magnitude and its source: the spell, disease or power by name and id, the worn item, a
+  potion, a script, `dbg levitate`; its duration, the time it has run and the time left, or constant), DISEASES AND
+  CURSES, KNOWN SPELLS (id, name, kind, cost, the chance to cast it now, and each effect's range, magnitude, duration and
+  area; the selected spell marked `SELECTED`; the spells made at a spellmaker by their place among them), POWERS (used
+  today or ready, and the hours until it is ready again), ABILITIES, FACTIONS (the reputation; each faction's rank and
+  its name, the reputation with it, expelled), CRIME (the bounty, each stolen item carried and whose it was), MARK (where
+  Mark was cast: the map, a room or outdoors, the place, the facing and tilt) and WEREWOLF AND VAMPIRE.
+- `dbg printinventory` prints WORN (each slot's item and its condition), IN HAND (the right hand's weapon and whether it
+  is readied, the left hand's shield or light with its time left, the ammunition; then the stance and the selected magic
+  item), CARRIED (by record: the count, the kind, value and weight, the enchantment and its kind; under it the plain
+  copies with their condition and charge, each copy with a state of its own by its number, where it is worn or held,
+  whether it is readied or selected, each filled soul gem's soul and value, and the stolen marks with their owners), GOLD
+  and TOTALS (the load against the capacity, the items' own weight, the value, the kinds and the copies).
+- Both open with a header: the command and the build version, the player's name, race, class and level, the game date
+  and hour, the place (the cell or room, the map id, interior or exterior, the local XYZ and, outdoors, the original's
+  XYZ, the facing and tilt) and the save the game was last loaded from or written to (none in a game not loaded or saved
+  yet). Rule lines of `=` open the print, end the header and close it; each section starts with `-- HEADING ---`. The
+  rules are the console's own characters, as wide as the console. The game's own names come first on a line, the record
+  ids beside them.
+- Beside the readable lines every fact goes as one key line into the debug log (DEBUG.TXT), in a fixed form a diff
+  reads line by line: the print, the section, the record, the field and the value, for example
+  `stats.skills.alchemy.base=21`, `stats.spells.fireball.selected=SELECTED`,
+  `inv.carried.iron_dagger.copy7.condition=160/400`. A record's key is its name or id in lower case with `_` for
+  anything else. The log keeps its last 8 KB in memory until Exit game or `dbg savelogs` writes it, so a long print's
+  first lines are gone by then; `dbg logs live on` first writes every key line to the disk as it is printed.
+  `dbg printstats keys` and `dbg printinventory keys` print the key lines on the console instead of the readable ones.
+- `mark` keeps the key lines in memory (the print shows as usual). `compare` prints again, quietly, and compares each
+  key line with the mark's: `dbg printstats compare: equal (N lines the same, M of them within the save's tolerance; K
+  left out by design: the hour, the save, dbg levitate; E lines of effects that ran out)`, or each line that differs
+  (` differs: KEY: was X, now Y`, ` gone: KEY=X`, ` new: KEY=X`, the first 60) and `dbg printstats compare: N of M lines
+  differ`. What a save and its load change by themselves passes, as in the save and load equivalence check: the hour
+  and the save's name are left out; the place within 4 units (16 of the original's), the facing and tilt within 2
+  degrees, fatigue within 5, an effect's times within 5 seconds (and an effect that had 5 seconds or less left may have
+  run out), a spell's chance within 2, a power's wait within a quarter of an hour, the breath within 5 seconds, a lit
+  light's time within 10 seconds. `dbg levitate`'s own effect is never saved, so it is left out too. `clear` gives the
+  mark back. The marks are debug snapshots, not game state: a load and a New Game keep them, and a save never holds
+  them.
+- What the game does not keep cannot be printed: its list of active effects holds each effect's magnitude, time left
+  and source, so a potion's or an ingredient's effect names no record (they stack under one source), and there is no
+  caster and no range of the rolled magnitude to show.
+
+`mechanics/saves/print_round_trip` gives a spell and selects it, gives a dagger at 40 % condition, marks both prints,
+saves with the quick save, loads it and waits for both compares to say equal. Cost: nothing while no command runs; a
+command takes about 10 KB for its work and gives it back, a mark keeps its key lines (about 11 KB for a character with a
+few spells and effects, at most 256 KB) until `clear` ([the debug cost page](performance/DEBUG_COST.md)).
+
 ### Go to and use
 
 Since v0.0.73 two console commands take the player to one placed person, creature or object and use it the way a
@@ -1301,8 +1361,9 @@ most 89 down or 89 up: the grid route to that floor, never a local route on this
 ship's hatch at the opening is that case: it is opened from the landing at the top of the stairs, the view turned and
 tilted up onto it as a player looks up at it; from v0.0.75-dev12 to v0.0.76-dev1 a local route under it on the hold's
 floor, 78 below it with the deck between, was weighed shorter and taken, and the run ended `out of reach`. A plan with no way on its widest lattice
-goes back to the grid route when there is one, else the run ends `blocked`, naming the lattice, the area searched
-and what closed its steps (`steep`, `solid`, `drop`, `rise`, `water`, `not loaded`, `failed before`) and what
+first backs the player out of the pocket he is in along his own trail (since v0.0.77, below), then goes back to the
+grid route when there is one, else the run ends `blocked`, naming the lattice, the area searched
+and what closed its steps (`steep`, `solid`, `drop`, `rise`, `water`, `not loaded`, `failed before`, `corner`) and what
 it met. A hinged door is not seen by the search: it is met when the walk stops at it (above). A room without a
 path grid still ends the run with `no route` (`auto` teleports). Each plan gives a line:
 
@@ -1312,6 +1373,32 @@ goto: path: the grid route, G by estimate (to its first point, along it, on to t
 goto: no nearer for a second and a half, in the way: WHAT; this approach (heading NE 045) remembered as failed; a local route round it (stall 1 of 8); at PLACE
 goto: path: local route walked toward ID; at PLACE
 goto: done: reached: ...; route grid, K of N points walked, ..., local route: P plans (T probes, F frames with the keys let go), R re-plans, A failed approaches remembered
+```
+
+Backing out of a pocket (since v0.0.77). A walk can end up where no step from the player's place is open: between a
+house wall and a hillside too steep to walk, every lattice step meets one or the other, and no plan on any lattice
+finds a way (the main quest's first rung ended so in Balmora in v0.0.76: one point expanded, none stood on). While a
+run walks, the places he stands on are kept as his trail, one each 16 units on the level, the newest 32, for the
+scene in play (over the runs of a road's points; a new scene or New Game starts it again, and a place more than 128
+from the newest starts a new one). With no way on the widest lattice the walk backs out along it: the trail walked
+back newest point first, each step judged by the same rule as the plans' (on the straight line to the point, the box
+dropped and swept), and at each point at least 24 from where he was held the other ways looked at, 32 along each of
+the eight headings that are not the trail's own way in or on back (more than 50 degrees off it). The first point with
+another way open is where the back-out ends. The way back is found with the keys let go (16 probes a frame, 1,500 at
+most), then walked by the forward key with the view on a point 12 ahead along it, never a teleport; there the way into
+the pocket is remembered as failed (up to three approaches: at that point and at the trail points next to it on the
+way in), the trail is cut there, and the next plan to the same goal is made from where he stands. Three back-outs a
+run at most. A back-out that cannot get him out says why, and the run goes on as before (the grid route, else
+`blocked`, its line ending with that reason): the way back is closed (he came in down a slope too steep to climb or
+off a ledge), the trail was walked back to its end with no other way open from any of its points, its probes ran
+out, or there is no trail in this scene. The lines:
+
+```
+goto: path: no way on from here: backing out of a pocket along his own trail, D units back over K of its points to local X Y Z, where another way is open (heading NW 135); back-out 1 of at most 3 a run; at PLACE
+goto: path: backed out of a pocket: from local X Y Z, now D from there on the level; the way into it remembered as failed (3 approaches); back-out 1 of at most 3 a run; at PLACE; planned again from here
+goto: path: no way out of the pocket along his own trail (T probes, D units back): the way back closed D units back, at local X Y Z: steep (the ground); at PLACE
+goto: done: failed: blocked: no way to TARGET within the local route's lattices (...): ...; back-out 1 of at most 3 a run along his own trail: WHY
+goto: done: failed: blocked: no way to TARGET within the local route's lattices (...): ...; the 3 back-outs a run along his own trail spent
 ```
 
 Drops to a floor below (since v0.0.76). When no place on the player's floor can use the target and it lies below
@@ -1585,6 +1672,56 @@ walked. New Game ends a recording or a play.
 **What it costs.** Off (the default), one test of a pointer each frame. A recording or a play holds one route, about
 10 KB, from its start to its end, and the file's text, at most about 19 KB, only while it is written or read
 ([what the debug features cost](performance/DEBUG_COST.md)).
+
+### Waypoint files
+
+A waypoint file is a way to walk, written point by point. `dbg goto waypoint ROUTE` walks it with the player's own
+movement, never a teleport, following the ground (on water at its surface), and a closing `FIND` walks on to a
+person or a door. The format line by line, the commands and their words, the route index, what a walk prints,
+where the routes ship and how to try one in a test session are on [Waypoint paths](WAYPOINT_PATHS.md); the
+library of routes and their status is [tests/macros/waypoints/](../tests/macros/waypoints/README.md).
+
+**What it costs.** Nothing a frame beyond the go-to row (the walk is a `dbg goto route`); its state is static,
+nothing is allocated, and a file or the index is open only while it is read
+([what the debug features cost](performance/DEBUG_COST.md)).
+
+### The trail of a run
+
+`dbg writemap on [NAME]` keeps where the player went and what happened on the way, for a reader after the run: a
+page that draws it on the map, or someone asking where a walk went wrong. A macro session switches it on before its
+script and off after it (`tools/macro_library.py session`).
+
+| Command | What it does |
+|---|---|
+| `dbg writemap on [NAME]` | Starts the trail: `logs/writemap/NAME.csv` in the game folder (NAME 1 to 26 of A-Z, a-z, 0-9, `-` and `_`; without one, the first free of `trail0001` to `trail9999`); a file of that name is added to |
+| `dbg writemap off` | Writes the rows waiting and ends the trail, with how many rows, points and events it kept |
+| `dbg writemap`, `dbg writemap status` | Whether it runs, into which file, the rows so far |
+
+**What is kept.** One CSV row each, `kind,t,game_time,map,type,cell,gx,gy,gz,lx,ly,lz,facing,tilt,detail` (t the
+seconds since the trail began; type Exterior or Interior; g the original's global units outdoors, l the engine's
+local; facing and tilt as the debug HUD shows them): a `point` every 64 units moved or every 2 seconds; a
+`place-change` for each change of place that `dbg route record` sees (the open world and a room, another room, a jump
+no walk makes), with the place before and after, how the scene was loaded and the load door aimed before it; `leg`,
+`road-point` and `goto-fail` from every start, point and end of a `dbg goto` or `dbg interact`; `fight`, `talk`,
+`take` and `drop` from the game's events (the hooks of `dbg events`); `on` and `off`. The rows wait in a 4 KB buffer
+and are appended every 2 seconds. While the remote console is on, each row also goes into its log as a `wmap: ` line,
+so a session's console.log holds the trail too. New Game and a load keep it on; quitting writes its end. A trail keeps
+no waypoint note.
+
+**Reading it.** `python3 tools/run_trail.py RUN [--out FILE]` turns a run folder into one JSON file, format
+`aw-run-trail-1` (default `RUN/trail.json`): `run`, `macro`, `image`, `started`; `points`, each `t`, `map`, `type`,
+`cell`, `global`, `local`, `facing`, `tilt`; `events`, each `t`, `kind`, `text`, the macro `file` and `line` that ran
+it, `global`, `map`, and for a change of place `from` and `to`; `result` and `stop` (the step the run stopped at and
+where). It reads the `wmap: ` rows; a run without them (before `dbg writemap`, or with it off) is read from the lines
+every run has, each place a goto or event line names, with no times.
+
+**Not a route.** The trail is what happened. A route (`dbg route`, above) keeps the points a walk is walked again by,
+a waypoint file the points a walk is to take; each is a format of its own, and a trail is never walked.
+
+**What it costs.** Off (the default): the route hook's one pointer test a frame, shared with `dbg route`, and one flag
+test for each goto line; no event hook bound for it. On: about 300 bytes of state and the 4,096-byte buffer, allocated
+from `on` to `off`; each frame in play the player's place and the aimed load door, as a recording reads them, and one
+distance test; a file append every 2 seconds while rows wait ([what the debug features cost](performance/DEBUG_COST.md)).
 
 ### Talking by script
 
@@ -2176,8 +2313,8 @@ the count of inputs still waiting.
 
 Only the timing of scripted input changes: what is pressed, clicked and moved, and the game's state, are the same as
 at full speed. The setting is not saved: a load and New Game set it off and drop the inputs still waiting (a button
-pressed by them is released), so a run is never left slow by accident. `dbg pointer`, `dbg autodialogue` and `dbg
-charactermenu` go through it; `dbg travel ride` still presses its keys at once. With a delay set, `dbg pointer move`
+pressed by them is released), so a run is never left slow by accident. `dbg pointer`, `dbg autodialogue`, `dbg
+charactermenu`, `dbg menu pick` and `dbg exitmenu` go through it; `dbg travel ride` still presses its keys at once. With a delay set, `dbg pointer move`
 prints `Pointer move queued` at once and `Pointer glide done` with the pointer's place when the glide has ended; `dbg
 pointer to` refuses while inputs still wait (the pointer's place is not known yet). While scripted input waits for the
 delay, the running script step's clock and the batch's stand still, as they do while an event's handler runs: a
@@ -2367,6 +2504,52 @@ Nord: FAILED: ...` with why (the window did not open, closed with another choice
 container strip over it, 96 keys pressed without effect). Nothing in the game is set directly: every key goes in where a real key does, and at `dbg menudelay`'s
 pace when a delay is set. A macro waits for the done line: `waitfor line "charactermenu: race $2: done" timeout 330`.
 Costs nothing untyped: no frame work while no step waits.
+
+### The menus by script
+
+Since v0.0.77 the title menu, the pause menu, their questions and the credits are worked by a script the way a
+player works them, with the menu's own keys, so that a run can start from the very start: the title menu's New game
+row, its question and the intro video.
+
+- `dbg menurows` names the open menu and lists what it draws, each with the rectangle it is drawn in (x y w h on
+  the 320 by 200 screen), enabled or greyed, and the selected one. Its first line says what is open and what has the
+  keys: `Menu rows: the title menu, keys menu`, `the pause menu`, `the question "Start a new game?" (Cancel / New
+  game)`, `the credits choice "View credits for" (Morrowind / AmiWind)`, `the credits page "AmiWind"`, `Options
+  (Prefs)`, `a video plays`, `play has the keys`, or the window of the game that is open. Then the rows of the title or
+  pause menu (`Menu row N: X Y W H enabled selected "New game"`; a title row scrolled out of the list is `not
+  shown`) and the title list's scroll (`Menu scroll: rows A to B of N shown, bar X Y 10 H`), a question's buttons
+  (`Menu button N: ...`), the credits pages' or Options' tabs (`Menu tab N: ...`) and their Back button. On the
+  title menu two more lines give the box as drawn and the title menu's style (`Menu box: X Y W H, style 3`, or
+  `custom`) and the version line (`Menu version: X Y W H console font "AmiWind v..."`, or `hidden`;
+  [the title menu's style](KEYMAPS.md#the-title-menus-style)).
+- `dbg menu pick LABEL` picks a row of the title or pause menu, a question's button or a credits page by its label,
+  in any case, `_` or quotes for a space (on a question also `yes` and `no`). It presses Up or Down the shorter way
+  round to the row, the title list scrolling as the keys scroll it, then Enter; on a question or the credits choice
+  Right to the button, then Enter; on the credits pages Right to the page named, or Enter for `Back`. Its last line
+  names what is open then: `menu pick: done: Options: Options (Prefs)`, `menu pick: done: New game: the question
+  "Start a new game?" (Cancel / New game)`; after a question's New game or Yes it ends `(the new game starts)`,
+  after Leave `(the game ends for the title menu)`, after Exit `(the game quits)`. Refused with nothing pressed: a
+  greyed row (`menu pick: REFUSED: Extras: not available yet`; New game when the disk has no opening; Save Game where
+  saving is not allowed), a label the screen does not have (`dbg menurows` names them), a video, Options, the save
+  or load window or a window of the game. FAILED: the console has the keys, a key changed nothing, or 16 keys did not
+  get there.
+- `dbg exitmenu` presses Escape, as a player does, until play has the keys: the pause menu closes, Options and a
+  question are left, the credits go back, a window of the game closes, a video is skipped. On the title menu it
+  stops there (`exitmenu: done: the title menu, no game: dbg newgame starts one (Escape pressed 1 time)`); with
+  nothing open it presses nothing (`exitmenu: done: play has the keys (nothing was open: no key pressed)`; Escape in
+  play would open the pause menu), and on the title menu alone it is refused (`exitmenu: REFUSED: the title menu: no
+  game: use dbg newgame`). Escape that changes nothing fails, naming what keeps the keys.
+
+Every key goes in through the game's own key path and at `dbg menudelay`'s pace when a delay is set; one pick or
+exitmenu runs at a time, and another is refused while its key waits. A macro waits for the done line: `waitfor line
+"menu pick: done: Options: " timeout 30`. The reset commands have the other names a script reads best: `dbg newgame
+[skipintro]` is `dbg completegamerestart`, `dbg backtomainmenu` and `dbg mainmenu` are `dbg restartgame`
+([Game state reset](GAME_STATE_RESET.md)). The macros `mechanics/menus-options/newgame_from_title_menu` (the title
+menu's New game, the intro video watched, the prison ship), `mechanics/menus-options/title_menu_round_trip` (New game,
+back to the title menu, Options, the credits, Extras) and `quests/main/opening_from_title_menu` (the opening from the
+title menu to the census office's door) use them; their steps are `mechanics/menus-options/seg_title_new_game INTRO`
+(`play`, or `skipintro`: Escape once the video has started). Costs nothing untyped: no frame work, nothing allocated;
+the goal of a pick (52 bytes) and the menu's open flag are static.
 
 ### The macro library
 

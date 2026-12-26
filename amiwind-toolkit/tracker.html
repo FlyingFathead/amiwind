@@ -1383,6 +1383,27 @@ function mediaHtml(media) {
   return '<div class="gms">' + (media.rows || []).map(one).join('') + '</div><p class="small"><a href="' + esc(media.link) + '" target="_blank" rel="noopener">' +
     (more > 0 ? 'All ' + media.count + ' in the gallery (' + more + ' more)' : 'In the gallery') + '</a></p>';
 }
+// THE LOCATION of a register entry (the server's doc.location, tools/map_issues.py entry_location): the map id, interior
+// or exterior, the cell, the global XYZ and the sightings' places, and Show on Map (the Map tab centred on it with its
+// Issues layer on); "Location: not recorded" without a place
+function locationText(p) {
+  return [p.map ? 'map ' + p.map : '', p.kind || '', p.cell ? 'cell ' + p.cell : '', p.region || '',
+    p.global ? 'global XYZ ' + p.global.join(' ') : '', p.local ? 'local XYZ ' + p.local.join(' ') : ''].filter(Boolean).join(', ');
+}
+function locationHtml(loc, id) {
+  if (!loc) return '';
+  const seen = (loc.sightings || []).map(s => '<li>' + esc((s.kind || 'seen again') + (s.version ? ' in ' + s.version : '') + (s.at ? ', ' + s.at : '') + ': ' + locationText(s.place)) + '</li>').join('');
+  const show = loc.on_map ? ' <button type="button" class="lnk" data-showmap="' + esc(id) + '" title="The Map tab, centred on this entry, its Issues layer on">Show on Map</button>' : '';
+  return '<table class="facts loc"><tbody><tr><th scope="row">Location</th><td>' + (loc.place ? esc(locationText(loc.place)) : 'not recorded') + show +
+    (seen ? '<ul class="small">' + seen + '</ul>' : '') + '</td></tr></tbody></table>';
+}
+// Show on Map: in the Toolkit's main page its Map tab (index.html opens it by message), else the Map page itself
+function showOnMap(id, at) {
+  const q = new URLSearchParams(); q.set('issue', id); q.set('layers', 'issues');
+  if (at) { q.set('at', at[0] + ',' + at[1]); q.set('zoom', '0.25'); }
+  if (window.parent !== window) { window.parent.postMessage({type: 'amiwind-open-tab', tab: 'map', query: q.toString()}, '*'); return; }
+  location.href = 'map.html?' + q.toString();
+}
 // the panel of DOC (the server's /tracker/entry document): {title, acts, left, right}; RIGHT, the maintainer's side,
 // is null when the server has no maintainer's notes (read only: nothing there to file with); ROW (the table's row of
 // the entry, when it has one) adds its status and priority to the title, the priority as the table shows it
@@ -1398,7 +1419,7 @@ function entryHtml(doc, maintainer, row, r) {
   const hunt = sa && sa.hunted ? '<div class="shunt"><span class="gear" aria-hidden="true">' + GEAR + '</span> ' + esc(huntedText(sa.hunted, row)) +
     (sd.entries && sd.entries[doc.id] ? ' <button type="button" class="lnk" data-stale="' + esc(doc.id) + '">Open its card in the stalemate review</button>' : '') + '</div>' : '';
   let left = '<div class="eid">' + esc(doc.id) + ' &middot; ' + (bug ? 'register entry' : 'work item') + (titled ? sugHtml('title', 'the title') : '') + '</div>' + hunt +
-    factsHtml(doc.facts, fields) + (doc.facts_error ? '<p class="small">The facts of this entry cannot be made from its record.</p>' : '');
+    factsHtml(doc.facts, fields) + (bug ? locationHtml(doc.location, doc.id) : '') + (doc.facts_error ? '<p class="small">The facts of this entry cannot be made from its record.</p>' : '');
   const extra = part('Work so far', workHtml(doc.work)) + (doc.media ? part('Pictures and clips (' + (doc.media.count || 0) + ')', mediaHtml(doc.media)) : '');
   if (bug) {
     left += (doc.persisting ? '<div class="etext">' + doc.persisting + '</div>' : '') + extra +
@@ -3409,6 +3430,18 @@ async function openEntry(e) {
   $('entry-cols').className = 'ecols' + (h.right == null ? ' one' : '');
   $('entry-cols').innerHTML = '<div class="eleft" id="entry-left">' + h.left + '</div>' + (h.right == null ? '' : '<aside class="eright" id="entry-right" aria-label="Maintainer notes">' + h.right + '</aside>');
   $('entry-cols').scrollTop = 0;
+  // from the Map (an issue marker): the map's place at the top of a new note, the box open and in view
+  const mq = new URLSearchParams(location.search), mapNote = mq.get('mapnote'), mapEntry = mq.get('mapentry');
+  if (h.right != null && mapNote && mapEntry === e.id) {
+    const d = draftOf(ref), line = mapNote.replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!d.text.startsWith(line)) d.text = line + '\n' + d.text;
+    keepDrafts(); N.open[ref] = true;
+    mq.delete('mapnote'); mq.delete('mapentry');
+    history.replaceState(null, '', location.pathname + (mq.toString() ? '?' + mq.toString() : '') + location.hash);
+    setTimeout(() => { const r2 = $('entry-right'); if (r2) r2.scrollIntoView({block: 'start'}); const t = $('n-text'); if (t) t.focus(); }, 300);
+  }
+  const sm = $('entry-cols').querySelector('[data-showmap]');
+  if (sm) sm.onclick = () => showOnMap(doc.id, doc.location && doc.location.place && doc.location.place.global);
   if (h.right != null) { N.stage = 'edit'; N.said = ''; if (N.wrench) N.open[ref] = true; loadThread(); }
 }
 function closeEntry() {

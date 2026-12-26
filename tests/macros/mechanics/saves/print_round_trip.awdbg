@@ -1,0 +1,55 @@
+#% macro 1
+#% what: dbg printstats and dbg printinventory marked before a quick save and compared line by line after its load: equal but for the hour and the save's name, the selected spell kept
+#% title: Save round trip by the prints
+#% feature: saves
+#% register: SAVE-SELECTED-SPELL-NOT-KEPT-77
+#% todo: SAVE-STATE-PARITY-73, DBG-PRINT-INVENTORY-STATS-77
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, force-cast, give-items, state-set
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# SAVE-STATE-PARITY-73's round trip by the two prints (DBG-PRINT-INVENTORY-STATS-77; engine/aga/src/aw_printstats.c;
+# docs/FS-UAE-DEVELOPMENT.md "Printing the character and the inventory"). The place: the New Game start of
+# smoke/hors_new_game (map seyda, exterior, base game, Bitter Coast Region, cell -2,-9, local 0 0 64, facing 0, tilt 0;
+# as mechanics/saves/save_load_all_parts). Step 1 makes what a save must keep and once did not: a spell given and
+# selected (SAVE-SELECTED-SPELL-NOT-KEPT-77, fixed in v0.0.77-dev1) and a dagger's own copy at 40 % condition. Step 2
+# marks both prints: every key line of the character, the spells, the effects, the factions, the crime, the Mark and of
+# everything worn, held and carried, kept in memory (the marks are debug snapshots, not game state: a load keeps them).
+# Step 3 is the game's own quick save and its load. Step 4 compares each print with its mark: "equal" when every line is
+# the same, apart from the header's hour and save name (left out by design), the place within 4 units, the facing and
+# tilt within 2 degrees, fatigue within 5, an effect's time within 5 s, a spell's chance within 2, a power's wait within
+# 0.25 h, and an effect with 5 s or less left that ran out. Any other line is named on the console, " differs: KEY: was
+# X, now Y", " gone: KEY=X" or " new: KEY=X", then "dbg printstats compare: N of M lines differ", and the wait for
+# "equal" fails with those lines in the log. The selected spell's line is stats.spells.fireball.selected=SELECTED; the
+# dagger copy's inv.carried.iron_dagger.copyN.condition. Fails on an image without the commands at step 2. Not yet run in
+# play (the worker that wrote it cannot run the emulator); the compare's rules are covered natively
+# (tests/aga_printstats_test.c).
+call smoke/hors_new_game
+waitfor loaded timeout 300
+echo print round trip step 1: a spell given and selected, a dagger given at 40 % condition
+dbg give spell "fireball"
+dbg cast spell "fireball"
+waitfor line "Selected" timeout 30
+dbg give iron dagger 1
+dbg condition "iron dagger" 40
+echo print round trip step 2: both prints marked
+dbg printstats mark
+waitfor line "dbg printstats mark: " timeout 30
+dbg printinventory mark
+waitfor line "dbg printinventory mark: " timeout 30
+echo print round trip step 3: the quick save and its load
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map seyda
+echo print round trip step 4: both prints compared with their marks
+dbg printstats compare
+waitfor line "dbg printstats compare: equal" timeout 30
+dbg printinventory compare
+waitfor line "dbg printinventory compare: equal" timeout 30
+assert health > 0

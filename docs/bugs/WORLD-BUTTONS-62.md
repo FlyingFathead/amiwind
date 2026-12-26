@@ -634,5 +634,6 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 Related bugs in other categories:
 
 - [GHOSTGATE-PASSAGE-SEALED-HULL-75](GHOSTGATE-PASSAGE-SEALED-HULL-75.md): The collision of Ghostgate's gate building closes the passage between its two gates, so the player cannot walk through it even with both gates raised
+- [MAP-SWITCHES-NOT-DRAWN-77](MAP-SWITCHES-NOT-DRAWN-77.md): The game map leaves out switches and levers, so the Ghostgate's gate switch pylons are not on it
 
 <!-- END GENERATED CATEGORY -->

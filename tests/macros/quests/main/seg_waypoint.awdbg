@@ -1,0 +1,34 @@
+#% macro 1
+#% what: A waypoint file (tests/macros/waypoints/FILE.awpoint) walked from its first point to its last: a point not reached walked again from there, a fight first; never skipped or teleported
+#% feature: quest-main
+#% register: none
+#% todo: DBG-READMAP-ROUTE-77, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 3600
+#% last-pass: unrecorded
+#% args: FILE
+#% end
+# DBG-READMAP-ROUTE-77: call quests/main/seg_waypoint FILE, a route of the waypoint library (tests/macros/waypoints/
+# FILE.awpoint, the session carries it) walked by dbg goto waypoint FILE run path: every point in turn by the walk of
+# dbg goto point (the run key, the path grid where the cell has one, the engine's collision and slopes), one done line
+# at its end or at the point it did not reach. A walk that ended failed is walked again from the point it ended at
+# (resume), someone fighting the player fought first, up to 8 times; the first walk starts afresh, so no earlier walk's
+# point is taken. The file's notes are printed at their points (goto: note at point N of M) and change nothing. The
+# file is checked whole before a step is walked: a refused file walks nothing and ends failed with its line named.
+dbg goto waypoint $1 run path
+waitfor line "goto: done" timeout 1800
+if line "goto: done: failed"
+until line "goto: done: reached" tries 8
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto waypoint $1 run path resume
+waitfor line "goto: done" timeout 1800
+end
+end

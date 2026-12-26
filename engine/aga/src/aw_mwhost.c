@@ -3131,6 +3131,13 @@ static void water_room_attach(void){
  * units: a quarter scale plus the room's shift). A room at its record's level changes nothing. */
 /* ACTOR-DROWNING-NOT-CARRIED-67 (aw_drown.c): 1 while the loaded map is a room whose cell has the water flag */
 int AW_MwscriptRoomWater(void){return water_table && map_room && room_water;}
+/* AWPOINT-FOLLOWGROUND-77: the loaded room's water surface in its map's own units (the level its scripts set included,
+ * as the plane is put): 1 and *Z when its cell has the water flag, else 0 */
+int AW_MwscriptRoomWaterZ(float *z){
+    if(!AW_MwscriptRoomWater())return 0;
+    if(z)*z=room_water_level*0.25f+room_shift[2];
+    return 1;
+}
 static void water_plane_apply(void){
     AW_WaterPlaneFind();
     if(water_table && map_room && room_water && AW_WaterPlaneMovable())
@@ -3640,7 +3647,9 @@ static int position_cell(int instance,int target,const aw_mwcell_t *numbers,int 
  * the same record and that reference's home room map, the record's script) as the last number. PlaceAtPC / PlaceAtMe:
  * COUNT copies at DISTANCE game units in DIRECTION (0 front, 1 back, 2 left, 3 right) of the player or the reference,
  * facing as it faces; an actor takes the next direction when the way back to the reference is blocked (OpenMW: a ray
- * from the spot 30 units up to the reference 20 units up), and stands on the ground under the spot. PlaceItem: x, y,
+ * from the spot 30 units up to the reference 20 units up), and stands on the ground under the spot; each copy is placed
+ * on its own, and since v0.0.77 a spot where a body stands is taken as blocked, a ring of spots after the four
+ * directions (place_spot, SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77). PlaceItem: x, y,
  * z in the player's cell (game units), the rotation in degrees. PlaceItemCell: the place worked out by the compiler.
  * An NPC or creature is a new reference (aw_actors.h AW_ACTORS_PLACED + its row << 12 + a serial) spawned from its
  * template's entity (the loaded map's text, this session's copy, the home room map's, else the actor table's base of
@@ -3848,33 +3857,109 @@ static void place_ground(vec3_t local){
     tr=SV_Move(start,vec3_origin,vec3_origin,end,MOVE_NOMONSTERS,sv_player);
     if(!tr.startsolid && !tr.allsolid && tr.fraction<1)local[2]=tr.endpos[2];
 }
+/* SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77 (v0.0.77): a spot of its own for every actor placed in one place. OpenMW 0.51's
+ * safePlaceObject (mwworld/worldimp.cpp 1318-1366) tests the way back to the reference against the world and doors
+ * only (1347-1349: CollisionType_World | CollisionType_Door), never against actors, so every copy, spawn and summon
+ * made from one standing place came onto the same spot: six dbg spawns stood inside one another, and a summon or a
+ * PlaceAtPC stood inside the actor already there. OpenMW leaves such a pair overlapping and lets them walk apart
+ * (mwphysics/actorconvexcallback.cpp: only a move toward the other's middle is stopped; movementsolver.cpp 52-53: the
+ * stuck test leaves actor contacts out), which world.c AW_BodyOverlap does here; actors that stand still stayed one in
+ * the other. Our own rule on top of it: a spot counts only where no body stands (spot_taken), the four directions in
+ * OpenMW's order first, then a ring of spots around the reference (spot_stand); with no body there the spot is
+ * OpenMW's own. The ring is ours, kept to the same rules: never through a wall or a door, never off a ledge. */
+dfunction_t *ED_FindFunction (char *name);   /* pr_edict.c, as aw_actors.c declares it */
+static int placeholder_edict(edict_t *e);    /* below: a dbg spawn model */
+#define SPOT_GAP 2.0f          /* map units kept between a new person box and a body's box */
+#define SPOT_RING_MIN 22.0f    /* the nearest ring: its eight spots, 45 degrees apart, a person box and a gap apart */
+#define SPOT_RING_STEP 20.0f   /* map units (80 game units) from one ring to the next */
+#define SPOT_RINGS 3
+/* 1 when a person (world.qc aw_npc_floor: -7.32 -7.12 0 .. 7.32 7.12 33.25) standing at FEET would stand in a body:
+ * the player, a resident or creature (SOLID_SLIDEBOX, its own box), one placed this tenth of a second that waits for its
+ * first think (world.qc aw_npc: not solid, no box until aw_npc_floor gives both; THINK that function's number, -1
+ * none; as aw_actors.c Stand finds it) or a dbg spawn model (no box): those two in the person box. One pass over the
+ * edicts. */
+static int spot_taken(const vec3_t feet,int think){
+    int i;edict_t *e;vec3_t lo,hi;
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(e->free)continue;
+        if(e->v.solid==SOLID_SLIDEBOX){VectorAdd(e->v.origin,e->v.mins,lo);VectorAdd(e->v.origin,e->v.maxs,hi);}
+        else if((think>=0 && e->v.think==think && e->v.nextthink>0) || placeholder_edict(e)){
+            lo[0]=e->v.origin[0]-AW_PERSON_HALF_X;lo[1]=e->v.origin[1]-AW_PERSON_HALF_Y;lo[2]=e->v.origin[2];
+            hi[0]=e->v.origin[0]+AW_PERSON_HALF_X;hi[1]=e->v.origin[1]+AW_PERSON_HALF_Y;hi[2]=lo[2]+AW_PERSON_TOP;
+        }else continue;
+        if(feet[0]-AW_PERSON_HALF_X-SPOT_GAP<hi[0] && feet[0]+AW_PERSON_HALF_X+SPOT_GAP>lo[0] &&
+           feet[1]-AW_PERSON_HALF_Y-SPOT_GAP<hi[1] && feet[1]+AW_PERSON_HALF_Y+SPOT_GAP>lo[1] &&
+           feet[2]<hi[2] && feet[2]+AW_PERSON_TOP>lo[2])return 1;
+    }
+    return 0;
+}
+/* a ring spot SPOT, R map units out from BASE (the reference's feet), a person can stand on: OpenMW's ray from the spot
+ * 30 game units up back to BACK (the reference 20 units up) meets no wall or door, and the person box, let down from
+ * those 30 units up, has room there and lands on a walkable floor no lower than a step plus R under the feet (as far
+ * as a walkable slope falls over R: a drop beyond it is a ledge); SPOT on that floor (as AW_NPCFloor sets an actor) */
+static int spot_stand(const vec3_t base,const vec3_t back,float r,vec3_t spot){
+    vec3_t mins,maxs,end;trace_t tr;
+    spot[2]=base[2]+30*0.25f;
+    tr=SV_Move(spot,vec3_origin,vec3_origin,(float *)back,MOVE_NOMONSTERS,sv_player);
+    if(tr.fraction<1 || tr.startsolid)return 0;
+    mins[0]=-AW_PERSON_HALF_X;mins[1]=-AW_PERSON_HALF_Y;mins[2]=0;
+    maxs[0]=AW_PERSON_HALF_X;maxs[1]=AW_PERSON_HALF_Y;maxs[2]=AW_PERSON_TOP;
+    VectorCopy(spot,end);end[2]=base[2]-AW_PATH_STEP-r;
+    tr=SV_Move(spot,mins,maxs,end,MOVE_NOMONSTERS,sv_player);
+    if(tr.startsolid || tr.allsolid || !(tr.fraction<1) || tr.plane.normal[2]<AW_WALKABLE_Z)return 0;
+    VectorCopy(tr.endpos,spot);spot[2]+=0.25f;
+    return 1;
+}
 /* OpenMW safePlaceObject: the spot DISTANCE (map units) in DIRECTION of BASE (the reference's feet) facing YAW; an actor
- * falls back to the next direction while the way from the spot to the reference is blocked */
+ * falls back to the next direction while the way from the spot to the reference is blocked, and (our rule, above) while
+ * a body stands there; with all four blocked or taken the first free spot of the ring (SPOT_RINGS rings of eight,
+ * the asked direction first, then 45 degrees to its right, to its left, and on round to straight opposite, as OpenMW
+ * turns right before left), else the spot OpenMW takes, where the two walk apart (world.c AW_BodyOverlap). The eight
+ * ways are sums of the facing's own vectors: no sine or cosine (the 68040 has no such FPU instruction, ENGINE-FPU-
+ * UNIMPL-31). Cost: one pass over the edicts per spot tested, at most 4 + 24 spots, only when a spot is taken. */
 static void place_spot(const vec3_t base,float yaw,float distance,int direction,int actor,vec3_t out){
     static const int order[4][4]={{0,3,2,1},{1,0,3,2},{2,1,0,3},{3,2,1,0}};
-    vec3_t angles,forward,right,up,back;int i,k,d;trace_t tr;
+    static const float ring[8][2]={{1,0},{.70710678f,.70710678f},{.70710678f,-.70710678f},{0,1},{0,-1},
+                                   {-.70710678f,.70710678f},{-.70710678f,-.70710678f},{-1,0}};
+    vec3_t angles,forward,right,up,back,open,ahead,side,spot;int i,k,d,think=-1,opened=0;trace_t tr;float r;
+    dfunction_t *first;
     angles[0]=angles[2]=0;angles[1]=yaw;AngleVectors(angles,forward,right,up);
     if(direction<0 || direction>3)direction=0;
+    if(actor && (first=ED_FindFunction("aw_npc_floor"))!=NULL)think=(int)(first-pr_functions);
+    VectorCopy(base,back);back[2]+=20*0.25f;
     for(i=0;i<4;i++){
         d=order[direction][i];
         for(k=0;k<3;k++){
             float v=d==0?forward[k]:d==1?-forward[k]:d==2?-right[k]:right[k];
             out[k]=base[k]+v*distance;
         }
-        if(!actor)break;
+        if(!actor)return;
         out[2]+=30*0.25f;                       /* 30 game units up for slopes, snapped down below */
-        VectorCopy(base,back);back[2]+=20*0.25f;
         tr=SV_Move(out,vec3_origin,vec3_origin,back,MOVE_NOMONSTERS,sv_player);
-        if(!(tr.fraction<1) && !tr.startsolid)break;   /* every way blocked: the last one stays, as OpenMW */
+        if(tr.fraction<1 || tr.startsolid)continue;   /* blocked: the next direction (every way blocked: the last) */
+        place_ground(out);
+        if(!spot_taken(out,think))return;             /* OpenMW's spot, no one standing there */
+        if(!opened){VectorCopy(out,open);opened=1;}
     }
-    if(actor)place_ground(out);
+    for(k=0;k<3;k++){   /* the asked direction and its right hand */
+        ahead[k]=direction==0?forward[k]:direction==1?-forward[k]:direction==2?-right[k]:right[k];
+        side[k]=direction==0?right[k]:direction==1?-right[k]:direction==2?forward[k]:-forward[k];
+    }
+    for(i=0;i<SPOT_RINGS*8;i++){
+        r=(distance>SPOT_RING_MIN?distance:SPOT_RING_MIN)+(float)(i/8)*SPOT_RING_STEP;
+        for(k=0;k<2;k++)spot[k]=base[k]+(ring[i%8][0]*ahead[k]+ring[i%8][1]*side[k])*r;
+        if(spot_stand(base,back,r,spot) && !spot_taken(spot,think)){VectorCopy(spot,out);return;}
+    }
+    if(opened){VectorCopy(open,out);}else place_ground(out);
 }
 
 /* --- summoned creatures (v0.0.62, SUMMONED-CREATURES-62; the rules of OpenMW 0.53 apps/openmw/mwmechanics/
  * summoning.cpp and actors.cpp, our own code). While a summoning effect (aw_effects.h AW_EffectSummon) is active on
  * the player, or on a person or creature in the loaded world (an NPC conjurer's own cast, aw_cast_rules.c; v0.0.74),
  * the creature its game setting names (maps/chim-summons.txt, tools/chim/actors.py summons_text) stands by its
- * summoner: it appears 120 game units in front of the caster (safePlaceObject, as PlaceAtPC and PlaceAtMe place),
+ * summoner: it appears 120 game units in front of the caster (safePlaceObject, as PlaceAtPC and PlaceAtMe place,
+ * summoning.cpp 122; since v0.0.77 never inside a body that stands there: place_spot),
  * follows it (AIFollow), comes back beside the player after a door or a load while the effect lasts, and goes when the
  * effect ends; when it dies its effect ends and its body goes a moment later. An NPC's summon goes too when its summoner
  * dies (its spells end with it) or is no longer in the loaded world. Its key is AW_ACTORS_SUMMONED | slot (aw_actors.h);
@@ -4248,7 +4333,8 @@ static void placed_tell(int instance,const place_row_t *r,int function){
 }
 /* --- dbg spawn (DBG-SPAWN-MENU-67): any NPC or creature the build has a model for (the actor table's base of the record,
  * aw_actors.h AW_ActorsBaseText), in front of the player as a summon appears (safePlaceObject: 120 game units ahead, the
- * next direction when that way is blocked, on the ground), facing the player, a new reference AW_ACTORS_SPAWNED | slot.
+ * next direction when that way is blocked, on the ground; since v0.0.77 also the next where a body stands, then a ring
+ * of spots around the player: place_spot), facing the player, a new reference AW_ACTORS_SPAWNED | slot.
  * FULL 1 (the box's "[x] spawn in with base attributes", the default): the actor as the game makes one, its record's
  * stats, behaviour (its Fight rating: an aggressive one attacks), carried items, and its record's script: the levelled
  * lists' row of the record (LACT) or the script of a placed reference of the same id (BNAM, then that reference's BIND
@@ -4383,7 +4469,8 @@ int AW_MwscriptSpawn(const char *id,int full){
  * BNAM) gives 1 + a roll below iNumberCreatures creatures (1 in the game data, so one), each a pick of the list at the
  * player's level (aw_actors.c AW_ActorsLevelledText; the builder puts every region's sleep list in the actor table:
  * tools/chim/actors.py named_lists), placed 220 units in front of the player, the next direction when that way is
- * blocked, on the ground (safePlaceObject, as a summon appears), facing the player, as the game makes it: its record's
+ * blocked or a body stands there, on the ground (safePlaceObject, as a summon appears; place_spot), facing the
+ * player, as the game makes it: its record's
  * stats, behaviour (a hostile one attacks) and script. Its key is a dbg spawn slot (AW_ACTORS_SPAWNED | slot): it stays
  * while its place is loaded; leaving or a load does not bring it back (the original keeps it in the cell). Cost: one
  * base and one list roll read from the actor table, at the end of a rest; nothing per frame. */
@@ -4472,9 +4559,11 @@ static int place_call(int instance,int target,int function,const aw_mwcell_t *nu
                 yaw=e==sv_player?e->v.v_angle[1]:e->v.angles[1];
             }
         }
-        place_spot(base,yaw,numbers[1].f*0.25f,numbers[2].i,r.kind==PLACE_ACTOR,local);
         placed_last=0;
-        for(i=0;i<copies;i++)made+=place_here(row,&r,local,yaw);
+        for(i=0;i<copies;i++){   /* each copy its own spot, as OpenMW's loop (transformationextensions.cpp 614-623) */
+            place_spot(base,yaw,numbers[1].f*0.25f,numbers[2].i,r.kind==PLACE_ACTOR,local);
+            made+=place_here(row,&r,local,yaw);
+        }
         if(made && (aw_event_placed || AW_RestWatching()))placed_tell(instance,&r,function);   /* the rest's line, dbg events */
     }else if(function==AWF_PLACEITEM){
         float game[3];

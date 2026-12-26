@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The opening played from the title menu's own New game row: the intro video watched, then the ship, the docks and the census office as Hors (Nord, Barbarian, the Steed), to the census office's door
+#% title: Opening from the title menu
+#% feature: quest-main
+#% register: none
+#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, OPENING-PLAYED-FROM-RESTART-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: title
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% expect: map seyda; journal A1_1_FindSpymaster = 1; item bk_a1_1_caiuspackage = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# DBG-NEWGAME-MAINMENU-ALIASES-77: rung 0 of the main quest from the very start, as a player starts the game. Where
+# quests/main/opening_restart_to_seyda starts the new game with dbg completegamerestart skipintro, this one ends the
+# running game to the title menu as at boot and picks New game there with the menu's own keys, answers its question and
+# watches the intro video to its end (mechanics/menus-options/seg_title_new_game play); from the ship's first frame it
+# plays the same segments with the same character: quests/main/seg_ship_hatch Hors (the name, the hatch),
+# seg_restart_pier Nord, seg_restart_register Barbarian charioteer and seg_restart_release, to the census office's
+# door. The declared shortcuts are the opening's walks' ways (aw_view walk, dbg interact ... walk path), as in rung 0.
+# It keeps no save: the waypoint save seyda_released is rung 0's. Its stages are echo lines as rung 0's (tools/
+# quest_ladder.py reads rung 0's entry; this one is judged by its header's expect conditions).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+on levelup call quests/main/stop_on_event levelup
+dbg events on journal quest topic item faction death box dialogue attack
+call mechanics/menus-options/seg_title_new_game play
+dbg screenshot title-opening-ship
+call quests/main/seg_ship_hatch Hors
+call quests/main/seg_restart_pier Nord
+call quests/main/seg_restart_register Barbarian charioteer
+call quests/main/seg_restart_release
+assert map seyda
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+assert item ring_keley = 1
+assert health > 0
+echo title opening: from the title menu's New game to the census office's door

@@ -1,0 +1,52 @@
+AWPOINT 1
+TITLE Balmora Silt Strider port to Caius Cosades' House
+# from: Balmora's silt strider port (cell -3,-3, global -21325 -18170)
+# to: Caius Cosades' House in Balmora, its door (reference 32637, cell -2,-2)
+# drawn by: the maintainer
+# from the port along the raised walkway into the town, over the Odai, along the canal, through a gate in
+# the town wall and up the steps to Caius Cosades' door, which the walk uses (the FIND line)
+EXTERIOR
+FOLLOWGROUND on
+-21325 -18170 430
+NOTE the silt strider port of Balmora
+-21289 -17965 470
+-21230 -17825 525
+-21047 -17774 559
+NOTE next: along the raised walkway from the port into the town
+# the next points' heights are the ground under the walkway (its top is 874); the walk
+# judges each point where the player stands
+-20974 -17569 551
+-20967 -17321 498
+-20967 -17196 488
+-20799 -16926 433
+-20601 -16838 361
+-20375 -16750 237
+-19858 -16499 160
+-19360 -16521 285
+NOTE on the bridge over the Odai
+# this point stands at the bridge's deck (285), not on the water under it
+-18571 -16543 105
+-18410 -16441 168
+NOTE next: along the canal
+-18454 -15958 167
+-18527 -15417 168
+-18490 -15044 168
+-18388 -14752 168
+NOTE next: through a gate in the town wall (about -18086 -14612)
+-18081 -14584 168
+-17459 -14547 168
+-17002 -14011 168
+-16900 -13674 168
+-16927 -13104 168
+-16700 -12987 168
+NOTE next: up a flight of steps; the points' heights are the ground under them, the walk climbs the stairs
+-16532 -13002 174
+-16064 -13031 387
+-15742 -13009 392
+-15494 -12958 400
+-15279 -12860 400
+-15223 -12651 426
+NOTE next: up the double steps to Caius Cosades' door, the route's end; the walk then uses the door
+-15253 -12653 565
+# the end, on the landing before the door; the FIND line uses the door
+FIND door ref 32637

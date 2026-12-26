@@ -85,14 +85,13 @@
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -12176 -18864 414
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -13904 -18960 306
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -14416 -18800 379
-#% place: exterior base cell "-2,-3" region "West Gash Region" global -15920 -17296 1129
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15888 -16304 754
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15792 -16208 699
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15792 -16144 649
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15696 -16048 593
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15728 -15888 462
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15312 -12880 400
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15248 -12816 405
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -14501 -19209 344
+#% place: exterior base cell "-3,-3" region "West Gash Region" global -19058 -19759 298
+#% place: exterior base cell "-3,-3" region "West Gash Region" global -22746 -17304 428
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -20295 -14061 156
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -19514 -12964 285
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -16336 -12989 229
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15253 -12653 565
 #% place: exterior base cell "-1,-3" region "West Gash Region" global -5808 -20688 1208
 #% place: exterior base cell "-1,-3" region "West Gash Region" global -6512 -19920 1042
 #% expect: journal A1_4_MuzgobInformant = 20; item bk_a1_4_sharnsnotes = 1; health > 0
@@ -254,18 +253,11 @@ waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder sharnback: leg 8 of 10, the door of the house of Caius Cosades, reference 32637, cell -2,-2
-call quests/main/seg_road_point -10352 -18864 620
-call quests/main/seg_road_point -12176 -18864 414
-call quests/main/seg_road_point -13904 -18960 306
-call quests/main/seg_road_point -14416 -18800 379
-call quests/main/seg_road_point -15920 -17296 1129
-call quests/main/seg_road_point -15888 -16304 754
-call quests/main/seg_road_point -15792 -16208 699
-call quests/main/seg_road_point -15792 -16144 649
-call quests/main/seg_road_point -15696 -16048 593
-call quests/main/seg_road_point -15728 -15888 462
-call quests/main/seg_road_point -15312 -12880 400
-call quests/main/seg_road_point -15248 -12816 405
+# WALK-WEDGED-BALMORA-CAIUS-77 (since v0.0.77): leg 9 walks the waypoint file balmora_east_to_caius by Balmora's
+# streets (quests/main/seg_waypoint), never the hillside above the town where the v0.0.76 walk was held; why, with
+# the run's places: quests/main/opening_seyda_to_caius leg 9.
+call quests/main/seg_waypoint balmora_east_to_caius
+assert map balmora
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once

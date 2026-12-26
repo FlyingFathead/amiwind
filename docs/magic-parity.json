@@ -942,6 +942,13 @@
       "how": [
        "read"
       ]
+     },
+     {
+      "file": "aw_printstats.c",
+      "function": "stance",
+      "how": [
+       "compare"
+      ]
      }
     ]
    },
@@ -3685,6 +3692,13 @@
       "how": [
        "read"
       ]
+     },
+     {
+      "file": "aw_printstats.c",
+      "function": "chance_of",
+      "how": [
+       "read"
+      ]
      }
     ]
    },
@@ -3865,6 +3879,13 @@
      {
       "file": "aw_combat.c",
       "function": "choose_spell",
+      "how": [
+       "read"
+      ]
+     },
+     {
+      "file": "aw_printstats.c",
+      "function": "chance_of",
       "how": [
        "read"
       ]
@@ -11094,6 +11115,14 @@
       "function": "crime_vampire",
       "how": [
        "always"
+      ]
+     },
+     {
+      "file": "aw_printstats.c",
+      "function": "were",
+      "how": [
+       "always",
+       "read"
       ]
      }
     ]

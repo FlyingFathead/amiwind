@@ -1,0 +1,10 @@
+AWPOINT 1
+TITLE Caius Cosades' front door to Caius
+# from: Balmora, Caius Cosades' House, inside the front door
+# to: Caius Cosades
+# drawn by: an example of the format (docs/WAYPOINT_PATHS.md), not a walked route
+INTERIOR "Balmora, Caius Cosades' House"
+# in a room the points are the room's own units (the debug HUD's local X Y Z)
+120 -40 10
+60 30 10
+FIND npc "caius cosades"

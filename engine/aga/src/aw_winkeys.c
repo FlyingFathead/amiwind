@@ -13,6 +13,9 @@
  * that takes the key before its binding (a message box, the death prompt, the travel, wait or intro screen, the
  * inspector, the gym's help key) takes it here too: nothing is put in the buffer and the word says the key opened
  * nothing.
+ * THE MENU'S WORDS (DBG-NEWGAME-MAINMENU-ALIASES-77): the console routes dbg menurows, dbg menu pick and dbg exitmenu
+ * here too (aw_winkeys menurows, pick LABEL, exitmenu), handed to aw_menu.c, which works the title menu, the pause menu,
+ * their questions and the credits with their own keys; no resident command of their own.
  * COST: nothing a frame and nothing allocated; one console command (aw_winkeys); the use key's name (16 bytes) and code
  * kept while a word runs. */
 #include "quakedef.h"
@@ -134,8 +137,25 @@ int AW_WinKeysRun(int what,const char *item,int count,void (*say_line)(void *ctx
     use_code=0;
     return r;
 }
+/* dbg menurows, dbg menu pick LABEL and dbg exitmenu (DBG-NEWGAME-MAINMENU-ALIASES-77): the menu's words, worked by
+ * aw_menu.c AW_MenuScriptWords with the menu's own keys; a label typed as several words is joined by one space */
+static void menu_words(void){
+    char what[12],label[48];int i,n=0,k;
+    Q_strcpy_bounded(what,Cmd_Argv(1),sizeof(what));label[0]=0;
+    for(i=2;i<Cmd_Argc();i++){
+        k=(int)strlen(Cmd_Argv(i));
+        if(n+k+2>(int)sizeof(label)){say(NULL,"menu pick: REFUSED: the label is too long (dbg menurows names the rows)\n");return;}
+        if(n)label[n++]=' ';
+        strcpy(label+n,Cmd_Argv(i));n+=k;
+    }
+    if(n && strcmp(what,"pick")){
+        say(NULL,!strcmp(what,"exitmenu")?"exitmenu: REFUSED: it takes no words\n":"Menu rows: REFUSED: it takes no words\n");return;}
+    AW_MenuScriptWords(what,label);
+}
 static void winkeys_command(void){
     aw_winkeys_args_t a;char *argv[3],words[3][AW_WINKEYS_NAME+8],why[200],line[AW_WINKEYS_LINE];int argc=0,i;
+    if(Cmd_Argc()>1 && (!strcmp(Cmd_Argv(1),"menurows") || !strcmp(Cmd_Argv(1),"pick") || !strcmp(Cmd_Argv(1),"exitmenu"))){
+        menu_words();return;}
     if(Cmd_Argc()-1>3){say(NULL,"winkeys: FAILED: at most three words: use ITEM [COUNT], equip ITEM, select ITEM or repair\n");return;}
     /* the words copied: the opening key's command below is run through the console's parser, which overwrites them */
     for(i=1;i<Cmd_Argc();i++){Q_strcpy_bounded(words[argc],Cmd_Argv(i),sizeof(words[0]));argv[argc]=words[argc];argc++;}

@@ -16,6 +16,8 @@
 #include "aw_interact.h"     /* the player's place on the box, dialogue and attack lines (AW_InteractPlaceWords) */
 
 unsigned aw_events_mask;
+unsigned aw_events_trail;   /* DBG-WRITEMAP-ROUTE-77: the trail's kinds and its reader (aw_events.h) */
+static void (*trail_reader)(unsigned kind,const char *text);
 extern int con_asked_reply;   /* console.c: > 0, a reply somebody asked for */
 static unsigned long counts[AW_EV_KINDS];
 static const char *const kind_names[AW_EV_KINDS]=
@@ -31,10 +33,12 @@ const char *AW_EventsKindName(int k){return k>=0 && k<AW_EV_KINDS?kind_names[k]:
 
 static void line(unsigned kind,const char *fmt,...){
     char text[640];va_list ap;int k;
+    if(!((aw_events_mask|aw_events_trail)&kind))return;
+    va_start(ap,fmt);vsnprintf(text,sizeof(text),fmt,ap);va_end(ap);
+    if((aw_events_trail&kind) && trail_reader)trail_reader(kind,text);   /* the trail's row (DBG-WRITEMAP-ROUTE-77) */
     if(!(aw_events_mask&kind))return;
     for(k=0;k<AW_EV_KINDS && !(kind&(1u<<k));k++);
     if(k<AW_EV_KINDS)counts[k]++;
-    va_start(ap,fmt);vsnprintf(text,sizeof(text),fmt,ap);va_end(ap);
     /* asked for (dbg events on): printed with the console stream off, to the asker's file when silent (console.c,
      * DEBUG-TEXT-STREAM-SWITCH-73) */
     con_asked_reply++;
@@ -244,7 +248,7 @@ static void on_attack(struct edict_s *e,const char *cause){
 
 /* the pointers follow the mask: each one bound only while its kind is on */
 static void bind(void){
-    unsigned m=aw_events_mask;
+    unsigned m=aw_events_mask|aw_events_trail;   /* the feed's kinds and the trail's (DBG-WRITEMAP-ROUTE-77) */
     aw_event_journal=m&(AW_EV_JOURNAL|AW_EV_QUEST)?on_journal:NULL;
     aw_event_journal_notice=m&AW_EV_JOURNAL?on_journal_notice:NULL;
     aw_event_topic=m&AW_EV_TOPIC?on_topic:NULL;
@@ -289,6 +293,9 @@ static void events_command(void){
     aw_events_mask=m;bind();
     Con_Printf("Events: on (not saved; dbg events off stops them)\n");
     status();
+}
+void AW_EventsTrail(unsigned kinds,void (*reader)(unsigned kind,const char *text)){
+    aw_events_trail=reader?kinds:0;trail_reader=reader;bind();
 }
 void AW_EventsInit(void){
     Cmd_AddCommand("aw_events",events_command);

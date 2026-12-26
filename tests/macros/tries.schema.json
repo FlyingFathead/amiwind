@@ -39,6 +39,7 @@
     "journal": {"type": "array", "items": {"$ref": "#/$defs/journal"}, "description": "The journal indexes the run's Event lines set, in order."},
     "happened": {"type": "array", "items": {"$ref": "#/$defs/happening"}, "description": "What happened during the run, in order: each rest's end line (what ended it, what was placed during it, the place) and the lines of dbg events box, dialogue and attack. A field a row may lack: the tries written before 16 December 2026 do not have it."},
     "took": {"type": "number", "exclusiveMinimum": 0, "description": "The seconds the run took on the machine that ran it, to a tenth: its sessions' SESSION-REPORT.json host_s_whole, summed for a journey or a look book run; the batch's time is estimated from it. A field a row may lack: written only when every session of the run says it, and the tries written before 23 December 2026 do not have it."},
+    "waypoints": {"type": "array", "items": {"$ref": "#/$defs/walk"}, "description": "The waypoint files the run walked (dbg goto waypoint: its start line names the file, its bytes and their FNV-1a; its done line the end), one a file, as tools/waypoint_presets.py run_walks reads them: the record a route's status in tests/macros/waypoints/README.md is read from. A field a row may lack: written only when the run walked one, and the tries written before 26 December 2026 do not have it."},
     "place": {"type": "string", "description": "As the run printed it (map, Interior or Exterior, the cell, local and global X Y Z, facing and tilt): the last place line before the failure, or the run's last."},
     "stills": {"type": "array", "items": {"$ref": "#/$defs/name"}},
     "clips": {"type": "array", "items": {"$ref": "#/$defs/name"}},
@@ -98,6 +99,22 @@
    "properties": {
     "kind": {"enum": ["rest", "box", "notice", "button", "dialogue", "topic", "choice", "attack"], "description": "rest: a rest's end line (rest: ended: ...); box, notice, button: a message box with buttons, one without, the button pressed; dialogue, topic, choice: a dialogue window opened, a topic asked, a Choice taken; attack: a fight started on the player."},
     "line": {"type": "string", "minLength": 1, "description": "The game's line as the console log holds it."}
+   }
+  },
+  "walk": {
+   "type": "object",
+   "required": ["file", "sha256", "fnv1a", "bytes", "points", "outcome", "point", "walks"],
+   "additionalProperties": false,
+   "properties": {
+    "file": {"type": "string", "pattern": "^waypoints/[A-Za-z0-9_-]{1,39}\\.awpoint$", "description": "The file by its name in the library (tests/macros/waypoints/)."},
+    "sha256": {"oneOf": [{"const": ""}, {"$ref": "#/$defs/sha"}], "description": "The SHA-256 of the bytes walked (the run folder's copy, else the library's file, when its bytes and FNV-1a are the start line's); empty when neither is."},
+    "fnv1a": {"type": "string", "pattern": "^[0-9a-f]{8}$"},
+    "bytes": {"type": "integer", "minimum": 1},
+    "points": {"type": "integer", "minimum": 1, "maximum": 4096},
+    "outcome": {"enum": ["reached", "failed", "partial"], "description": "reached: every point walked forward, 1 to the last, and the last walk reached its end; failed: the last walk ended failed; partial: a part walked (from N to M, reverse), which decides no status."},
+    "point": {"oneOf": [{"const": null}, {"type": "integer", "minimum": 1}], "description": "The point a failed walk ended at (its done line's \"from N or resume\")."},
+    "walks": {"type": "integer", "minimum": 1, "description": "The walks of the file in the run (a resume is one more)."},
+    "find": {"enum": ["found", "failed"], "description": "The file's FIND (FIND npc or door after its last point), when the last walk went on to it: found (goto: find: found; a reached walk counts it), failed (goto: find: FAILED or REFUSED; the walk is failed at its last point and a resume walks the FIND again). Absent when the file has none or the walk ended before it."}
    }
   },
   "journal": {

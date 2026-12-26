@@ -440,11 +440,14 @@ static void lr_probes(edict_t *p,int type){
     lr_who.p=p;lr_who.type=type;
     lr_io.context=&lr_who;lr_io.floor=lr_floor;lr_io.sweep=lr_sweep;
 }
+/* WALK-WEDGED-BALMORA-CAIUS-77 (aw_localroute.h THE BACK-OUT): his trail in the scene in play and the back-out */
+static aw_lr_trail_t lr_trail;
+static aw_lr_back_t lr_back;
 static void lr_scene_now(void){
     unsigned long h=5381;const char *c;
     for(c=sv.name;*c;c++)h=h*33u+(unsigned char)*c;
     if(!h)h=1;
-    if(h!=lr_scene){AW_LocalFailsClear(&lr_fails);lr_scene=h;}
+    if(h!=lr_scene){AW_LocalFailsClear(&lr_fails);AW_LocalTrailClear(&lr_trail);lr_scene=h;}
 }
 unsigned long AW_PathfindLocalBytes(void){
     unsigned long most=0,b;int k;
@@ -505,6 +508,34 @@ int AW_PathfindFails(void){
     return n;
 }
 void AW_PathfindFailsClear(void){AW_LocalFailsClear(&lr_fails);lr_scene=0;}
+int AW_PathfindTrailAdd(edict_t *p){
+    lr_scene_now();
+    if(!((int)p->v.flags&FL_ONGROUND) || p->v.waterlevel>=2)return 0;   /* in the air, swimming: no place stood on */
+    return AW_LocalTrailAdd(&lr_trail,p->v.origin);
+}
+int AW_PathfindTrailCount(void){lr_scene_now();return lr_trail.n;}
+void AW_PathfindTrailClear(void){AW_LocalTrailClear(&lr_trail);}
+int AW_PathfindBackoutBegin(edict_t *p){
+    lr_scene_now();
+    lr_probes(p,MOVE_NOMONSTERS);   /* the map and the brush models, as the plans' */
+    AW_LocalBackBegin(&lr_back,&lr_trail,p->v.origin,&lr_io);
+    return lr_back.state;
+}
+int AW_PathfindBackoutRun(edict_t *p){
+    if(lr_back.state!=AW_LR_RUNNING)return lr_back.state;
+    lr_probes(p,MOVE_NOMONSTERS);
+    return AW_LocalBackRun(&lr_back,AW_LR_FRAME_TRACES);
+}
+const aw_lr_back_t *AW_PathfindBackout(void){return &lr_back;}
+int AW_PathfindBackoutTaken(void){
+    int n;
+    if(lr_back.state!=AW_LR_FOUND)return 0;
+    lr_scene_now();
+    n=AW_LocalBackFails(&lr_back,&lr_fails,AW_LR_BACK_FAILS,realtime);
+    AW_LocalTrailCut(&lr_trail,lr_back.pick);
+    lr_back.state=AW_LR_NONE;   /* taken once */
+    return n;
+}
 /* ---- a point's place (GOTO-POINT-COUNTED-WHILE-BLOCKED-75, aw_pathfind.h): read only, SV_Move through the local
  * route's probes, at a point's credit only ---- */
 int AW_PathfindPointSurface(edict_t *p,const float point[3],int middle,float *floor_z,int *kind){

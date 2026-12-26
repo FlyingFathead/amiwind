@@ -5,7 +5,7 @@
 #% todo: FAST-RAM-FALLS-ON-REPEATED-VISITS-75
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset teleport god calm state-set
+#% shortcuts: character-preset teleport god calm state-set noclip
 #% start: map seyda
 #% place: exterior base cell "-5,17" region "Ashlands Region" global -36864 143360 856
 #% place: exterior base cell "-4,17" region "Ashlands Region" global -28672 143360 752
@@ -23,10 +23,21 @@
 # table (engine/aga/src/aw_skel_load.c slot_for 357-378, AW_SKEL_TABLES 48).
 # THE PLACES: the centres of five cells of the north-west coast rows 16-18, columns -11 to -4 (the TODO item's place
 # for this check), global X Y in original units, the rows' Z the land height there (Morrowind.esm LAND); no map name
-# or camera is given: dbg tp X Y puts the player on the ground facing as he was.
+# or camera is given: dbg tp X Y puts the player on the ground facing as he was, at local X Y 0 0.
+# THE HALF RING (SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77): up to v0.0.76 every kind of a group stood on one spot 30 units in
+# front of the player, one inside the other, so a still showed a tangle and some kinds not at all. Now each group
+# stands in a half ring north of the landing, 100 units out, at 50 to 130 degrees (16 apart for six, 20 for five):
+# for each kind the player is put in noclip 70 units out on its line, facing out (dbg view X Y Z YAW 0), and dbg spawn
+# makes it 30 units ahead of him, on the ground under that spot, facing him. The view is then turned to them: first
+# person (dbg setpov 1), 30 units south of the landing and 40 above it, facing north, tilted 20 degrees down (dbg view
+# 0 -30 Z 90 20), and the still is taken before the kinds are taken away. Z is the landing's own: the debug HUD's
+# local Z after dbg tp at each place in the v0.0.76-dev2 run (306, 206, 244, 262 and 88), the player put 60 above it
+# and the view 40 above it, over the rocks and trees near the landing; the HUD (dbg hud on) puts the map, cell and
+# position in each still's line.
 # DEBUG INTERVENTIONS (declared): a preset character, the places reached by dbg tp X Y in place of the walk, god mode,
-# fights off (dbg combat off: the kinds made stand and animate, none attacks), and the creatures made by dbg spawn ID in
-# front of the player, a group at each place, taken away with dbg despawn all before the next. The kinds (each a record
+# fights off (dbg combat off: the kinds made stand and animate, none attacks), the player and the view put by dbg view
+# in noclip, and the creatures made by dbg spawn ID in front of the player, a group at each place, taken away with dbg
+# despawn all before the next. The kinds (each a record
 # of the masters with its own mesh): mudcrab, kagouti, alit, nix-hound, guar, scrib; rat, netch_bull, netch_betty,
 # ash_slave, ash_zombie; ancestor_ghost, skeleton, bonewalker, scamp, clannfear; daedroth, atronach_flame, ogrim,
 # hunger, dremora; centurion_spider, shalk, durzog_wild, corprus_stalker, dreugh, slaughterfish.
@@ -43,6 +54,7 @@ wait 2
 batch slotsstart timeout 400
 dbg god on
 dbg combat off
+dbg setpov 1
 dbg tp -36864 143360
 sleep 4
 waitfor loaded timeout 300
@@ -54,118 +66,186 @@ dbg memcensus
 waitfor line " reused, 0 refused" timeout 5
 end
 batch slotsgroup1 timeout 300
-echo slots group 1 of 5 at cell -5,17
+echo slots group 1 of 5 at cell -5,17, a half ring north of the landing (local 0 0 306)
+dbg noclip on
+dbg view 45.0 53.6 366 50 0
+sleep 1
 dbg spawn mudcrab
 waitfor line "(mudcrab, ref " timeout 30
+dbg view 28.5 63.9 366 66 0
+sleep 1
 dbg spawn kagouti
 waitfor line "(kagouti, ref " timeout 30
+dbg view 9.7 69.3 366 82 0
+sleep 1
 dbg spawn alit
 waitfor line "(alit, ref " timeout 30
+dbg view -9.7 69.3 366 98 0
+sleep 1
 dbg spawn nix-hound
 waitfor line "(nix-hound, ref " timeout 30
+dbg view -28.5 63.9 366 114 0
+sleep 1
 dbg spawn guar
 waitfor line "(guar, ref " timeout 30
+dbg view -45.0 53.6 366 130 0
+sleep 1
 dbg spawn scrib
 waitfor line "(scrib, ref " timeout 30
+dbg view 0 -30 346 90 20
 sleep 6
 dbg screenshot slots-group-1
 dbg memcensus
 waitfor line " reused, 0 refused" timeout 5
-dbg despawn all
-sleep 2
 end
 shot slots_group_1
 batch slotsgroup2 timeout 400
-echo slots group 2 of 5 at cell -4,17
+echo slots group 2 of 5 at cell -4,17, a half ring north of the landing (local 0 0 206)
+dbg noclip off
+dbg despawn all
+sleep 2
 dbg tp -28672 143360
 sleep 4
 waitfor loaded timeout 300
 sleep 3
+dbg noclip on
+dbg view 45.0 53.6 266 50 0
+sleep 1
 dbg spawn rat
 waitfor line "(rat, ref " timeout 30
+dbg view 23.9 65.8 266 70 0
+sleep 1
 dbg spawn netch_bull
 waitfor line "(netch_bull, ref " timeout 30
+dbg view 0 70 266 90 0
+sleep 1
 dbg spawn netch_betty
 waitfor line "(netch_betty, ref " timeout 30
+dbg view -23.9 65.8 266 110 0
+sleep 1
 dbg spawn ash_slave
 waitfor line "(ash_slave, ref " timeout 30
+dbg view -45.0 53.6 266 130 0
+sleep 1
 dbg spawn ash_zombie
 waitfor line "(ash_zombie, ref " timeout 30
+dbg view 0 -30 246 90 20
 sleep 6
 dbg screenshot slots-group-2
 dbg memcensus
 waitfor line " reused, 0 refused" timeout 5
-dbg despawn all
-sleep 2
 end
 shot slots_group_2
 batch slotsgroup3 timeout 400
-echo slots group 3 of 5 at cell -4,18
+echo slots group 3 of 5 at cell -4,18, a half ring north of the landing (local 0 0 244)
+dbg noclip off
+dbg despawn all
+sleep 2
 dbg tp -28672 151552
 sleep 4
 waitfor loaded timeout 300
 sleep 3
+dbg noclip on
+dbg view 45.0 53.6 304 50 0
+sleep 1
 dbg spawn ancestor_ghost
 waitfor line "(ancestor_ghost, ref " timeout 30
+dbg view 23.9 65.8 304 70 0
+sleep 1
 dbg spawn skeleton
 waitfor line "(skeleton, ref " timeout 30
+dbg view 0 70 304 90 0
+sleep 1
 dbg spawn bonewalker
 waitfor line "(bonewalker, ref " timeout 30
+dbg view -23.9 65.8 304 110 0
+sleep 1
 dbg spawn scamp
 waitfor line "(scamp, ref " timeout 30
+dbg view -45.0 53.6 304 130 0
+sleep 1
 dbg spawn clannfear
 waitfor line "(clannfear, ref " timeout 30
+dbg view 0 -30 284 90 20
 sleep 6
 dbg screenshot slots-group-3
 dbg memcensus
 waitfor line " reused, 0 refused" timeout 5
-dbg despawn all
-sleep 2
 end
 shot slots_group_3
 batch slotsgroup4 timeout 400
-echo slots group 4 of 5 at cell -8,17
+echo slots group 4 of 5 at cell -8,17, a half ring north of the landing (local 0 0 262)
+dbg noclip off
+dbg despawn all
+sleep 2
 dbg tp -61440 143360
 sleep 4
 waitfor loaded timeout 300
 sleep 3
+dbg noclip on
+dbg view 45.0 53.6 322 50 0
+sleep 1
 dbg spawn daedroth
 waitfor line "(daedroth, ref " timeout 30
+dbg view 23.9 65.8 322 70 0
+sleep 1
 dbg spawn atronach_flame
 waitfor line "(atronach_flame, ref " timeout 30
+dbg view 0 70 322 90 0
+sleep 1
 dbg spawn ogrim
 waitfor line "(ogrim, ref " timeout 30
+dbg view -23.9 65.8 322 110 0
+sleep 1
 dbg spawn hunger
 waitfor line "(hunger, ref " timeout 30
+dbg view -45.0 53.6 322 130 0
+sleep 1
 dbg spawn dremora
 waitfor line "(dremora, ref " timeout 30
+dbg view 0 -30 302 90 20
 sleep 6
 dbg screenshot slots-group-4
 dbg memcensus
 waitfor line " reused, 0 refused" timeout 5
-dbg despawn all
-sleep 2
 end
 shot slots_group_4
 rec anim_table_slots_last_group
 batch slotsgroup5 timeout 400
-echo slots group 5 of 5 at cell -10,17
+echo slots group 5 of 5 at cell -10,17, a half ring north of the landing (local 0 0 88)
+dbg noclip off
+dbg despawn all
+sleep 2
 dbg tp -77824 143360
 sleep 4
 waitfor loaded timeout 300
 sleep 3
+dbg noclip on
+dbg view 45.0 53.6 148 50 0
+sleep 1
 dbg spawn centurion_spider
 waitfor line "(centurion_spider, ref " timeout 30
+dbg view 28.5 63.9 148 66 0
+sleep 1
 dbg spawn shalk
 waitfor line "(shalk, ref " timeout 30
+dbg view 9.7 69.3 148 82 0
+sleep 1
 dbg spawn durzog_wild
 waitfor line "(durzog_wild, ref " timeout 30
+dbg view -9.7 69.3 148 98 0
+sleep 1
 dbg spawn corprus_stalker
 waitfor line "(corprus_stalker, ref " timeout 30
+dbg view -28.5 63.9 148 114 0
+sleep 1
 dbg spawn dreugh
 waitfor line "(dreugh, ref " timeout 30
+dbg view -45.0 53.6 148 130 0
+sleep 1
 dbg spawn slaughterfish
 waitfor line "(slaughterfish, ref " timeout 30
+dbg view 0 -30 128 90 20
 sleep 6
 dbg screenshot slots-group-5
 dbg memcensus
@@ -174,9 +254,11 @@ end
 shot slots_group_5
 recstop
 batch slotsend timeout 60
+dbg noclip off
 dbg despawn all
 sleep 2
 dbg memcensus
 waitfor line " reused, 0 refused" timeout 5
+dbg setpov off
 dbg combat on
 end

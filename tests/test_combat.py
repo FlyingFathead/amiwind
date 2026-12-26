@@ -373,8 +373,9 @@ class CombatSourceContractTests(unittest.TestCase):
         self.assertIn('static cvar_t best_cvar={"aw_combat_best_attack","1",true};', code('aw_combat.c'))
         menu = code('aw_menu.c')
         # PLANT-PICK-DIRECT-DEFAULT-69 beside it; the difficulty after them (COMBAT-DIFFICULTY-NOT-SCALED-69), then
-        # the console stream, the last row (DEBUG-TEXT-STREAM-SWITCH-73)
-        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,\n    ROW_DIFFICULTY,ROW_STREAM};', menu)
+        # the console stream (DEBUG-TEXT-STREAM-SWITCH-73), then the title menu's style, the last row
+        # (TITLE-MENU-STYLE-SETTING-77)
+        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,\n    ROW_DIFFICULTY,ROW_STREAM,ROW_TITLE};', menu)
 
     def test_the_difficulty_scales_the_players_hits(self):
         # COMBAT-DIFFICULTY-NOT-SCALED-69 (OpenMW 0.53 combat/common.lua adjustDamageForDifficulty): one saved value

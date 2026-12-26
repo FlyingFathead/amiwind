@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 25 December 2026, in v0.0.76 |
 | Last checked | 25 December 2026, in v0.0.76, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 25 December 2026, in v0.0.76. |
+| Status reason | The fix shipped in v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78), 26 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 25 December 2026 at 21:58 UTC, in v0.0.76 |
 | Closed | Not closed |
 | Where | Balmora, cell -2,-2, the pocket between a house wall and the hillside on the way up to Caius Cosades's house; reproduced by the automated run of the macro quests/main/opening_seyda_to_caius (tests/macros/quests/main/opening_seyda_to_caius.awdbg, the step at line 326; page docs/macros/quest-main.md) |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE (the automated session runner), JIT, 2 MB Chip, 32 MB Fast |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.77-dev2 (67e0a7827f, gate 18311; merged into the dev2 line from v0.0.77-walkcaius d346e26ef as 259b2f7557) | 2026-12-26 | tests/aga_localroute_test.c and tests/test_local_route.py (the pocket the walk enters and cannot leave forward), tests/test_quest_ladder.py (leg 9's route, the road stops, a leg 9 failure resumed), tests/test_main_chain.py (the resumes), tests/test_waypoint.py (the library and the hillside point), tests/test_quest_ladder_hortator.py (the resumes' gold checks); tools/macro_library.py check, tools/main_chain.py check, tools/waypoint_presets.py check, the engine precheck | The first rung of the main quest no longer leads the player up the hillside above Balmora into the corner beside a house where the walk stopped (map balmora, exterior, cell -2,-2, global -16193 -16244 558). Its last leg follows the town's streets from the signpost east of the town to Caius Cosades' door as a waypoint route. The rung keeps a save at Pelagiad and one at Fort Moonmoth, so a later failure on the road runs again from the stop. A walk that enters a pocket with no open step backs out along the ground it stood on, a bounded number of times. |
+| shipped | the v0.0.77-dev2 snapshot build | v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78) | 2026-12-26 16:25 +0200 | the delivered build's commit 67e0a7827 holds the fix commits 67e0a7827, d346e26ef, 259b2f755 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-25: reported in v0.0.76
+- 2026-12-26: fixed in source: a gated commit, v0.0.77-dev2 (67e0a7827f, gate 18311; merged into the dev2 line from v0.0.77-walkcaius d346e26ef as 259b2f7557); tests/aga_localroute_test.c and tests/test_local_route.py (the pocket the walk enters and cannot leave forward), tests/test_quest_ladder.py (leg 9's route, the road stops, a leg 9 failure resumed), tests/test_main_chain.py (the resumes), tests/test_waypoint.py (the library and the hillside point), tests/test_quest_ladder_hortator.py (the resumes' gold checks); tools/macro_library.py check, tools/main_chain.py check, tools/waypoint_presets.py check, the engine precheck: The first rung of the main quest no longer leads the player up the hillside above Balmora into the corner beside a house where the walk stopped (map balmora, exterior, cell -2,-2, global -16193 -16244 558).
+- 2026-12-26 16:25 +0200: shipped: the v0.0.77-dev2 snapshot build, v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78); the delivered build's commit 67e0a7827 holds the fix commits 67e0a7827, d346e26ef, 259b2f755 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

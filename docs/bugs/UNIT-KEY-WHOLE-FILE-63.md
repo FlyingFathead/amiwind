@@ -2,13 +2,15 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 7 times; something has to be done
 
 - Reported with v0.0.64-dev3 at 2026-11-10 16:37 +0200: Seen again on the v0.0.64-dev3 full build 2026_11_10_v0.0.64-dev3_full-v0.0.64-dev3_bf2743f (commit bf2743fa): after a change to tools/mesh_tables.py the world-flora stage took 0 of 1931 units from the cache and baked all 1931 again, the keys of the resident and room stages changed with the same edit, and chim-interiors rebuilt after changes to the room converter files. The unit keys still cover whole tool files, so an edit that does not change a unit's output re-keys it.
 - Reported with v0.0.67-dev2 at 2026-11-18 23:31 +0200: Seen again on the build check of the per-race first-person hands (f1a962c2, reuse from the v0.0.67-dev3 line test build of a411ea0): area, balmora-interiors, chim-room-batches and chim-rooms-vivec_city would have baked again all 2,323 stored residents, the guard torches all 6 verdicts and the player view all 100 bodies. Read unit by unit: the bake-reach digests went f8a636c6 -> 49e44fae (resident-bake), 82456386 -> 2d4c12b3 (guard-torch-skip) and 8f0e5928 -> 6bedf786 (player-view) by one unit alone, the import-time code of tools/prepare_hands.py, which these bakes import for its stance tables: f1a962c2 wrote the first-person own-mesh rule (its switch and two name patterns, and the module they need) at the top of that module. No reached unit names them, so no output changes: a unit key still counts a whole module's import-time code.
 - Reported with v0.0.72-dev7 at 2026-12-07 05:03 +0200: Seen again on a v0.0.72-dev7 line test build (fa831c05): one creature's entry in config/gallery_model_quality.json was changed, and the build check then wanted to redo every stored resident (2,324 units in each of four room and area stages) and every player-view unit (587 first-person parts, 100 bodies). The line head's check against the same earlier run reused those stages, so the profile file counts whole in those keys. Not yet confirmed unit by unit.
 - Reported with v0.0.76-dev2 at 2026-12-23 03:55 +0200: Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a whole source module into their key again, so an unrelated change re-makes all of them.
 - Reported with v0.0.76-dev4 at 2026-12-24 20:27 +0200: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: a room collision rule file and an actor effects module, read as whole files, re-keyed all 197 interior rooms and all 1,120 room batch units, and a memo change with the same output re-keyed the 587 first-person parts.
+- Reported with v0.0.76 at 2026-12-26 07:17 +0200: Three unit caches still key their module files as scripts instead of the functions their units run, the room units count the whole room roof table, and the player part keys count two modules whole through the reduction method code.
+- Reported with v0.0.77-dev2 at 2026-12-26 11:18 +0200: The room keys now count the room roof table by the listed meshes each room places, so a survey note or a newly listed mesh no longer makes every room again. Three unit caches still key whole module files: the town regions, the character heads and the stair walk.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -17,7 +19,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 23 December 2026, in v0.0.76-dev2 |
-| Last checked | 24 December 2026 18:27 UTC, in v0.0.76-dev4, a report |
+| Last checked | 26 December 2026 09:18 UTC, in v0.0.77-dev2, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.72-dev8 and v0.0.76-dev2). |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
 | Closed | Not closed |
@@ -59,6 +61,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-23 03:55 +0200 | v0.0.76-dev2 | seen again | - | - | - | - | - | Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a whole source module into their key again, so an unrelated change re-makes all of them. |
 | 2026-12-23T01:55Z | v0.0.76-dev2 | came back | 2026_12_23_v0.0.76-dev2_full-v0.0.76-dev2-try2_84e7854 | - | - | - | a worker | Came back between v0.0.72-dev8 (2c417ed) and v0.0.76-dev2 (84e7854). |
 | 2026-12-24 20:27 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on 24 December 2026 with the v0.0.76-dev4 build check: a room collision rule file and an actor effects module, read as whole files, re-keyed all 197 interior rooms and all 1,120 room batch units, and a memo change with the same ... |
+| 2026-12-26 07:17 +0200 | v0.0.76 | seen again | - | - | - | - | - | Three unit caches still key their module files as scripts instead of the functions their units run, the room units count the whole room roof table, and the player part keys count two modules whole through the reduction method code. |
+| 2026-12-26 11:18 +0200 | v0.0.77-dev2 | seen again | fa445ba8f6 | - | - | - | audit | The room keys now count the room roof table by the listed meshes each room places, so a survey note or a newly listed mesh no longer makes every room again. |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -86,6 +90,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-23 03:55 +0200: v0.0.76-dev2: Came back in v0.0.76-dev2 after its fix (v0.0.72-dev8, closed internally) did not hold: Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a ...
 - 2026-12-23T01:55Z: came back in v0.0.76-dev2 (closed internally in v0.0.72-dev8 before): Seen again on the v0.0.76-dev2 build: a world rebuild re-made about 4,000 units whose inputs and outputs were byte-identical; the resident units take a whole source module into their key again, so an unrelated change re-makes all of them.
 - 2026-12-24 20:27 +0200: seen again in v0.0.76-dev4: Seen again on 24 December 2026 with the v0.0.76-dev4 build check: a room collision rule file and an actor effects module, read as whole files, re-keyed all 197 interior rooms and all 1,120 room batch units, and a memo change with the same ...
+- 2026-12-26 07:17 +0200: seen again in v0.0.76: Three unit caches still key their module files as scripts instead of the functions their units run, the room units count the whole room roof table, and the player part keys count two modules whole through the reduction method code.
+- 2026-12-26 11:18 +0200: seen again in v0.0.77-dev2: The room keys now count the room roof table by the listed meshes each room places, so a survey note or a newly listed mesh no longer makes every room again.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -94,7 +100,7 @@ _Last updated with AmiWind v0.0.67-dev2 (19 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 November 2026](#status-19-november-2026)
 - [Symptom](#symptom)
@@ -186,6 +192,7 @@ player view reach the own-mesh rule, or if tools/prepare_hands.py's import-time 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
 - Possibly related: [RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76](RESIDENT-KEY-MOVED-BY-REDUCTION-MEMO-76.md) (open): The resident unit key changes with the bake's reduction memo, so the next build would bake every resident again. Why: a room-only data file re-keys every resident: the whole-file key family again
+- Possibly related: [UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77](UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77.md) (open): The character head preview cache does not count four model tables its bake can read. Why: the character head cache is one of the three caches that still key a whole file
 
 ## Bugs in the same category
 
@@ -404,6 +411,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
 - [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
+- [EMU-SLOT-HELD-DURING-LEASE-WAIT-77](EMU-SLOT-HELD-DURING-LEASE-WAIT-77.md): An emulator test session keeps its emulator slot while it waits for a processor lease, so higher-priority checks wait behind a session that is not running
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only
 - [GATE-PRIVACY-NOT-IN-PREGATE-52](GATE-PRIVACY-NOT-IN-PREGATE-52.md): The privacy word check runs only in the full gate: the quick pre-gate checks passed text the gate then refused
@@ -420,6 +428,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
+- [IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77](IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77.md): The image step's layout write took twice the processor time per unit of the previous release
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores
 - [KIT-ROUTE-CLONES-SLOW-75](KIT-ROUTE-CLONES-SLOW-75.md): The release kit's source archive and kit validation each clone the whole repository over a shared folder, taking about 50 and 30 minutes
 - [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): A MiniWind of one room built the whole town: no scope converted only the start room

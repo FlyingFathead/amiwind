@@ -98,6 +98,65 @@ class ChainTests(unittest.TestCase):
             d['rungs'][1]['bridge'] = {'entry': 'mechanics/saves/console_quicksave', 'why': 'x'}
         self.refused(outside, 'a bridge is {entry')
 
+    # WALK-WEDGED-BALMORA-CAIUS-77: rung 1 played again from a stop on its road, never from Seyda Neen
+    RESUMES = ('quests/main/from_road_pelagiad_to_caius', 'quests/main/from_road_moonmoth_to_caius')
+
+    def test_rung_1_has_its_two_resumes(self):
+        r1 = self.data['rungs'][1]
+        self.assertEqual(tuple(v['entry'] for v in r1['resumes']), self.RESUMES)
+        own = self.lib.entries['quests/main/opening_seyda_to_caius']['header']['saves']
+        for name, save in zip(self.RESUMES, ('road_pelagiad', 'road_moonmoth')):
+            self.assertIn(name, mc.placed(self.data))
+            st = self.lib.entries[name]['header']['start']
+            self.assertEqual((st['kind'], st['save'], st['from'], st.get('file')),
+                             ('save', save, 'quests/main/opening_seyda_to_caius', True))
+            self.assertIn(save, own)
+        # the stops: after leg 5 and after leg 7, each written once
+        lines = mc.own_lines(self.lib.entries['quests/main/opening_seyda_to_caius'])
+        at = {save: lines.index(mc.NAMED_SAVE_CALL + save) for save in ('road_pelagiad', 'road_moonmoth')}
+        leg = lambda n: next(i for i, x in enumerate(lines) if x.startswith('echo ladder road: leg %d of 9,' % n))
+        self.assertTrue(leg(5) < at['road_pelagiad'] < leg(6) < leg(7) < at['road_moonmoth'] < leg(8))
+
+    def test_a_resume_that_leaves_the_rungs_lines_is_refused(self):
+        lib, r1 = self.lib, mc.resolve(self.lib, self.data)[1]
+        name = self.RESUMES[0]
+        text = Path(lib.entries[name]['abs']).read_text(encoding='utf-8')
+        self.assertEqual(mc.resume_problems(lib, r1), [])
+        # a line of the road changed in the resume alone
+        changed = text.replace('call quests/main/seg_road_point -6576 -41520 375',
+                               'call quests/main/seg_road_point -6576 -41520 376')
+        self.assertNotEqual(changed, text)
+        errs = mc.resume_problems(lib, r1, {name: changed})
+        self.assertTrue(any('does not repeat' in e and 'seg_road_point -6576 -41520 375' in e for e in errs), errs)
+        # the rung's lines alone, with no start of its own
+        tail = text[text.index('waitfor loaded timeout 300'):]
+        errs = mc.resume_problems(lib, r1, {name: '#% end\n' + tail})
+        self.assertTrue(any('no start of its own' in e for e in errs), errs)
+        # the rung's stop changed: the resume no longer repeats it
+        rung = 'quests/main/opening_seyda_to_caius'
+        rtext = Path(lib.entries[rung]['abs']).read_text(encoding='utf-8')
+        errs = mc.resume_problems(lib, r1, {rung: rtext.replace('assert item bk_a1_1_caiuspackage = 1\nassert health > 0\n'
+                                                                'echo ladder road: leg 8 of 9',
+                                                                'assert health > 0\necho ladder road: leg 8 of 9')})
+        self.assertTrue(any(self.RESUMES[0].split('/')[-1] in e for e in errs), errs)
+        # the save written twice, or not at all
+        errs = mc.resume_problems(lib, r1, {rung: rtext.replace(mc.NAMED_SAVE_CALL + 'road_moonmoth\n', '')})
+        self.assertTrue(any('at 0 places' in e for e in errs), errs)
+
+    def test_a_resume_from_another_save_is_refused(self):
+        def quick(d):
+            d['rungs'][1]['resumes'].append({'entry': 'quests/main/from_caius_orders_to_puzzle_box', 'why': 'x'})
+            d['rungs'][1].pop('bridge')
+        self.refused(quick, 'a resume starts from a named save file the rung\'s own entry')
+
+        def no_why(d):
+            d['rungs'][1]['resumes'][0]['why'] = ''
+        self.refused(no_why, 'a resume is {entry')
+
+        def gone(d):
+            d['rungs'][1].pop('resumes')
+        self.refused(gone, 'from_road_pelagiad_to_caius is in the library and starts from a save or keeps one')
+
     def test_an_entry_the_list_leaves_out_is_refused(self):
         def drop(d):
             d['rungs'][20:21] = []

@@ -279,3 +279,222 @@ int AW_DbgRouteLegLine(const aw_route_t *r,int seg,int leg,int run,int path,char
     }
     return n<size;
 }
+
+/* ---- waypoint files (aw_route_rules.h WAYPOINT FILES) ---- */
+int AW_WaypointNameOk(const char *name)
+{
+    int n;
+    if(!name || !name[0])return 0;
+    for(n=0;name[n];n++){
+        char c=name[n];
+        if(n>=AW_WAYPOINT_NAME-1)return 0;
+        if(!((c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='-' || c=='_'))return 0;
+    }
+    return 1;
+}
+static int lower(int c){return c>='A' && c<='Z'?c+32:c;}
+int AW_WaypointStem(const char *word,char *stem,int size)
+{
+    int n,e=(int)(sizeof(AW_WAYPOINT_EXT)-1),k,ext=1;
+    if(!word || !stem || size<1)return 0;
+    stem[0]=0;
+    n=(int)strlen(word);
+    if(n<=e)ext=0;
+    for(k=0;ext && k<e;k++)if(lower((unsigned char)word[n-e+k])!=AW_WAYPOINT_EXT[k])ext=0;
+    if(ext)n-=e;
+    if(n<1 || n>=size || n>=AW_WAYPOINT_NAME)return 0;
+    memcpy(stem,word,(size_t)n);stem[n]=0;
+    if(!AW_WaypointNameOk(stem)){stem[0]=0;return 0;}
+    return 1;
+}
+void AW_WaypointReadBegin(aw_waypoint_read_t *w){memset(w,0,sizeof(*w));}
+/* a signed whole number of 1 to AW_WAYPOINT_DIGITS digits at *P, P past it: 1 read */
+static int signed_whole(const char **p,long *out)
+{
+    const char *s=*p;long v=0;int neg=0,d=0;
+    if(*s=='-' || *s=='+'){neg=*s=='-';s++;}
+    while(*s>='0' && *s<='9'){if(++d>AW_WAYPOINT_DIGITS)return 0;v=v*10+(*s-'0');s++;}
+    if(!d)return 0;
+    *out=neg?-v:v;*p=s;return 1;
+}
+#define WREFUSE(text) do{snprintf(why,size,"line %d: %s",w->line,text);return -1;}while(0)
+/* P is WORD alone or WORD, blanks and a text: the text without its outer blanks at *TEXT, its length; -1 another word */
+static int word_text(const char *p,const char *word,const char **text)
+{
+    int n=(int)strlen(word),len;const char *t=p+n;
+    if(strncmp(p,word,(size_t)n) || (t[0] && t[0]!=' ' && t[0]!='\t'))return -1;
+    while(*t==' ' || *t=='\t')t++;
+    len=(int)strlen(t);
+    while(len && (t[len-1]==' ' || t[len-1]=='\t'))len--;
+    *text=t;return len;
+}
+static int printable(const char *t,int len){int k;for(k=0;k<len;k++)if((unsigned char)t[k]<32 || (unsigned char)t[k]>126)return 0;return 1;}
+const char *AW_WaypointFindWord(int kind){return kind==AW_WAYPOINT_FIND_NPC?"npc":kind==AW_WAYPOINT_FIND_DOOR?"door":"";}
+/* FIND KIND TARGET's words after FIND (T, LEN): the kind, the reference or the record id into W; 1 read, 0 or -1
+ * refused (WHY "line N: ...") */
+static int find_words(aw_waypoint_read_t *w,const char *t,int len,char *why,int size)
+{
+    char text[AW_WAYPOINT_LINE+1];const char *p,*q,*kind;int k,n,ok;unsigned long ref=0,d;
+    memcpy(text,t,(size_t)len);text[len]=0;p=text;
+    if(!strncmp(p,"npc",3) && (p[3]==' ' || p[3]=='\t' || !p[3])){w->find=AW_WAYPOINT_FIND_NPC;p+=3;}
+    else if(!strncmp(p,"door",4) && (p[4]==' ' || p[4]=='\t' || !p[4])){w->find=AW_WAYPOINT_FIND_DOOR;p+=4;}
+    else{w->find=0;WREFUSE("FIND npc TARGET or FIND door TARGET: the kind first");}
+    kind=AW_WaypointFindWord(w->find);
+    while(*p==' ' || *p=='\t')p++;
+    if(!*p){w->find=0;snprintf(why,size,"line %d: FIND %s without its target (a record id, an id in quotes, or ref N)",
+                              w->line,kind);return 0;}
+    if(!strncmp(p,"ref",3) && (p[3]==' ' || p[3]=='\t' || !p[3])){
+        for(p+=3;*p==' ' || *p=='\t';p++);
+        for(ok=1,n=0;p[n]>='0' && p[n]<='9';n++){   /* 32 bits at most, no overflow on the 68k's 32-bit long */
+            d=(unsigned long)(p[n]-'0');
+            if(ref>(0xffffffffUL-d)/10UL)ok=0;else ref=ref*10UL+d;
+        }
+        if(!ok || !n || n>AW_WAYPOINT_REF_DIGITS || p[n] || !ref){
+            w->find=0;snprintf(why,size,"line %d: FIND %s ref N, a reference of 1 to 10 digits, above 0",w->line,kind);
+            return 0;
+        }
+        w->find_ref=ref;w->find_id[0]=0;return 1;
+    }
+    if(*p=='"'){
+        q=strchr(p+1,'"');
+        n=q?(int)(q-p-1):0;
+        for(ok=1,k=1;k<=n;k++)if((unsigned char)p[k]<32 || (unsigned char)p[k]>126)ok=0;
+        if(!q || !ok || !n || n>=AW_WAYPOINT_FIND_ID || q[1]){
+            w->find=0;snprintf(why,size,"line %d: FIND %s \"ID\": a record id of 1 to 63 characters in quotes, "
+                                       "nothing after it",w->line,kind);return 0;
+        }
+        memcpy(w->find_id,p+1,(size_t)n);w->find_id[n]=0;w->find_ref=0;return 1;
+    }
+    for(ok=1,n=0;p[n] && p[n]!=' ' && p[n]!='\t';n++)if((unsigned char)p[n]<33 || (unsigned char)p[n]>126 || p[n]=='"')ok=0;
+    if(!ok || n<1 || n>=AW_WAYPOINT_FIND_ID){
+        w->find=0;snprintf(why,size,"line %d: FIND %s ID: a record id of 1 to 63 printable characters, in quotes when "
+                                   "it holds a blank",w->line,kind);return 0;
+    }
+    if(p[n]){w->find=0;snprintf(why,size,"line %d: FIND %s ID: nothing after its target",w->line,kind);return 0;}
+    memcpy(w->find_id,p,(size_t)n);w->find_id[n]=0;w->find_ref=0;return 1;
+}
+int AW_WaypointReadLine(aw_waypoint_read_t *w,const char *text,long at[3],char *note,char *why,int size)
+{
+    char line[AW_WAYPOINT_LINE+1];int n,k;const char *p;
+    if(size>0)why[0]=0;
+    w->line++;
+    if(!text)text="";
+    for(n=0;text[n] && text[n]!='\n';n++);
+    if(n && text[n-1]=='\r')n--;
+    if(n>AW_WAYPOINT_LINE)WREFUSE("longer than a waypoint line (128 bytes)");
+    memcpy(line,text,(size_t)n);line[n]=0;
+    for(k=0;k<n;k++)if((unsigned char)line[k]<32 && line[k]!='\t')WREFUSE("a control character");
+    if(w->stage==0){
+        if(strcmp(line,AW_WAYPOINT_SCHEMA))WREFUSE("not a waypoint file (its first line is not " AW_WAYPOINT_SCHEMA ")");
+        w->stage=1;return 0;
+    }
+    for(p=line;*p==' ' || *p=='\t';p++);
+    if(!*p || *p=='#')return 0;
+    if(w->stage==3){   /* after the FIND: comments only */
+        const char *t;
+        if(word_text(p,"FIND",&t)>=0)WREFUSE("a second FIND (a file has one at most)");
+        WREFUSE("a line after the FIND (it comes after the last point; comments only after it)");
+    }
+    {
+        const char *t;int len=word_text(p,"TITLE",&t);
+        if(len>=0){
+            if(w->points)WREFUSE("a TITLE after a point (the title comes before the first point)");
+            if(w->title[0])WREFUSE("a second TITLE (a file has one at most)");
+            if(!len)WREFUSE("a TITLE without its text");
+            if(len>AW_WAYPOINT_TITLE)WREFUSE("a TITLE longer than 80 characters");
+            if(!printable(t,len))WREFUSE("a TITLE of printable ASCII only (the console font's characters)");
+            memcpy(w->title,t,(size_t)len);w->title[len]=0;
+            return 0;
+        }
+    }
+    if(w->stage==1){
+        if(!strcmp(p,"EXTERIOR")){w->interior=0;w->stage=2;return 0;}
+        if(!strncmp(p,"INTERIOR \"",10)){
+            const char *m=p+10,*q=strchr(m,'"');
+            if(!q || q==m || q[1] || q-m>=AW_ROUTE_MAP)WREFUSE("INTERIOR \"MAP\": the room's map in quotes, at most 39 bytes");
+            memcpy(w->map,m,(size_t)(q-m));w->map[q-m]=0;
+            w->interior=1;w->stage=2;return 0;
+        }
+        WREFUSE("the place first: EXTERIOR or INTERIOR \"MAP\"");
+    }
+    {   /* AWPOINT-FOLLOWGROUND-77 */
+        const char *t;int len=word_text(p,"FOLLOWGROUND",&t);
+        if(len>=0){
+            if(w->points)WREFUSE("a FOLLOWGROUND after a point (it comes before the first point)");
+            if(w->ground)WREFUSE("a second FOLLOWGROUND (a file has one at most)");
+            if(len==3 && !strncmp(t,"off",3))WREFUSE("FOLLOWGROUND off: not yet: fly legs come later");
+            if(len!=2 || strncmp(t,"on",2))WREFUSE("FOLLOWGROUND on: the one value it takes (off: not yet: fly legs "
+                                                "come later)");
+            w->ground=w->line;return 0;
+        }
+    }
+    {
+        const char *t;int len=word_text(p,"FIND",&t);
+        if(len>=0){
+            if(!w->points)WREFUSE("a FIND before the first point (it comes after the last point)");
+            if(find_words(w,t,len,why,size)<1)return -1;   /* 0 or -1: refused, WHY said */
+            w->find_line=w->line;w->stage=3;return 0;
+        }
+    }
+    {
+        const char *t;int len=word_text(p,"NOTE",&t);
+        if(len<0)goto point;
+        if(!w->points)WREFUSE("a NOTE before the first point (a note belongs to the point before it)");
+        if(!len)WREFUSE("a NOTE without its text");
+        if(len>AW_WAYPOINT_NOTE)WREFUSE("a NOTE longer than 120 characters");
+        if(!printable(t,len))WREFUSE("a NOTE of printable ASCII only (the console font's characters)");
+        if(w->notes>=AW_WAYPOINT_NOTES)WREFUSE("more than 4 NOTE lines for one point");
+        w->notes++;w->notes_all++;
+        if(note){memcpy(note,t,(size_t)len);note[len]=0;}
+        return 2;
+    }
+point:
+    if(w->points>=AW_WAYPOINT_POINTS)WREFUSE("more points than a waypoint file holds (4096)");
+    for(k=0;k<3;k++){
+        if(!signed_whole(&p,&at[k]))WREFUSE("a point is X Y Z, three signed whole numbers of up to 7 digits");
+        if(k<2 && *p!=' ' && *p!='\t')WREFUSE("a point is X Y Z, three signed whole numbers of up to 7 digits");
+        while(*p==' ' || *p=='\t')p++;
+    }
+    if(*p)WREFUSE("a point is X Y Z, three signed whole numbers of up to 7 digits");
+    w->points++;w->notes=0;
+    return 1;
+}
+unsigned long AW_WaypointHash(unsigned long h,const char *bytes,int n)
+{
+    int k;
+    for(k=0;k<n;k++){h^=(unsigned char)bytes[k];h=(h*16777619UL)&0xffffffffUL;}
+    return h;
+}
+int AW_WaypointIndexId(const char *word,unsigned long *n)
+{
+    unsigned long v=0;int k;
+    if(!word || word[0]!='r')return 0;
+    for(k=1;word[k]>='0' && word[k]<='9';k++){if(k>6)return 0;v=v*10+(unsigned long)(word[k]-'0');}
+    if(k<4 || word[k])return 0;
+    if(n)*n=v;
+    return 1;
+}
+int AW_WaypointIndexFields(char *line,char **field)
+{
+    int n=0,k;char *p;
+    for(k=0;k<AW_WAYPOINT_INDEX_FIELDS;k++)field[k]=(char *)"";
+    if(!line)return 0;
+    p=strchr(line,'\n');if(p)*p=0;
+    k=(int)strlen(line);if(k && line[k-1]=='\r')line[k-1]=0;
+    if(!line[0] || line[0]=='#')return 0;
+    for(p=line;p;){
+        if(n==AW_WAYPOINT_INDEX_FIELDS)return n+1;   /* a TAB past the last field: more fields than the format has */
+        field[n++]=p;
+        p=strchr(p,'\t');
+        if(p)*p++=0;
+    }
+    return n;
+}
+int AW_WaypointReadEnd(const aw_waypoint_read_t *w,char *why,int size)
+{
+    if(size>0)why[0]=0;
+    if(w->stage<1){snprintf(why,size,"empty (no " AW_WAYPOINT_SCHEMA " line)");return 0;}
+    if(w->stage<2){snprintf(why,size,"no place line (EXTERIOR or INTERIOR \"MAP\")");return 0;}
+    if(!w->points){snprintf(why,size,"no point");return 0;}
+    return 1;
+}

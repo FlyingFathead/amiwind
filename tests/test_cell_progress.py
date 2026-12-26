@@ -1255,7 +1255,9 @@ class ReleaseUiTests(unittest.TestCase):
         # start an automated playtest and follow it), after Live Feed; nothing else in the header changed.
         # 2026-12-23 (maintainer, TOOLKIT-TRACKER-TAB-76): one more tab button, "Dev Tracker" (amiwind-toolkit/tracker.html,
         # the bug register as one table), after Playtest; nothing else in the header changed.
-        self.assertEqual(sha(header), '9e92807a8993c4fa589f8e3e07e96c7497f8f9db55bf08c577cd0b508d4565b4')
+        # 2026-12-26 (maintainer, TOOLKIT-GAME-MAP-DRAW-77): one more tab button, "Map" (amiwind-toolkit/map.html, the game's
+        # map from the player's own files with the path editor), after 3D Inspector; nothing else in the header changed.
+        self.assertEqual(sha(header), '3b9a1c6665d988de74a4f425a25218f67e2bfc8cbe9e08680bd74831b38889d9')
         # 2026-11-10 (maintainer, TOOLKIT-DLC-VIEWS-64): auto-refresh.js loaded by every page; the CSS fingerprint moves with the
         # script tag, the header markup and its rules are unchanged.
         # 2026-11-11 (maintainer): the help button's rule and the frame comment; the header rules themselves are unchanged.
@@ -1268,7 +1270,9 @@ class ReleaseUiTests(unittest.TestCase):
         # header markup); the header rules themselves are unchanged.
         # 2026-12-23 (maintainer, TOOLKIT-TRACKER-TAB-76): moves with the Dev Tracker button above (the fingerprint spans the
         # header markup); the header rules themselves are unchanged.
-        self.assertEqual(sha(css), 'f720672a8c7b3757417613a6caa5c8d02b1e0a9d6fa53232a442471d9fd52ac3')
+        # 2026-12-26 (maintainer, TOOLKIT-GAME-MAP-DRAW-77): moves with the Map button above, its frame and the tab list in
+        # the script (the fingerprint spans the markup and the script up to its braces); the header rules are unchanged.
+        self.assertEqual(sha(css), '7427283406c39bf418298c14c036b5d2cc4706533f7796b41d1f7503ac4542dc')
         head = (self.KIT / 'chim-head.js').read_bytes()
         # K-OCEAN (v0.0.36) added the open-sea row on purpose; TRACKER-OCEAN-COUNTED-DONE-36 (maintainer, 2026-10-11) made it silver and renamed it.
         # 2026-10-17: the approved row's label reads "maintainer-approved" (public wording); nothing else changed.

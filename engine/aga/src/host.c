@@ -1129,6 +1129,7 @@ void Host_Shutdown(void)
 // keep Con_Printf from trying to update the screen
     scr_disabled_for_loading = true;
 
+    AW_TrailQuit ();	// dbg writemap: the trail's last rows (DBG-WRITEMAP-ROUTE-77)
     AW_LogToFileQuit ();	// dbg logtofile: the open segment's last line, with its place, and its text written
 
     AW_PhotoConfigRestore ();	// config.cfg keeps the pre-photo-mode settings

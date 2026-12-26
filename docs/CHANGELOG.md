@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.76 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77-dev2: second snapshot of v0.0.77, 26 December 2026](#v0077-dev2-second-snapshot-of-v0077-26-december-2026)
 - [v0.0.77-dev1: first snapshot of v0.0.77, 26 December 2026](#v0077-dev1-first-snapshot-of-v0077-26-december-2026)
 - [v0.0.76: Groove Is In The Heart Chamber, 24 December 2026](#v0076-groove-is-in-the-heart-chamber-24-december-2026)
 - [v0.0.76-dev4: fourth snapshot of v0.0.76, 24 December 2026](#v0076-dev4-fourth-snapshot-of-v0076-24-december-2026)
@@ -299,6 +300,30 @@ _Last updated with AmiWind v0.0.76 (24 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.77-dev2: second snapshot of v0.0.77, 26 December 2026
+
+The second development snapshot of v0.0.77 ([release notes](releases/notes/RELEASE-v0.0.77-dev2.md)). Emulator presets:
+`AmiWind-v0.0.77-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **The Toolkit's Map page** shows the game's map, made at build time from the player's own game files, and draws paths on
+  it that are saved as waypoint files; the routes of the waypoint library ship in the game image.
+- **Waypoint walks:** `dbg goto waypoint` walks a saved route with the player's own movement, and `dbg writemap` records
+  where a run went so the walk can be drawn on the map.
+- **`dbg printstats` and `dbg printinventory`** print the whole character and the whole inventory, and mark and compare
+  them across a save and its load.
+- **A full entity table** turns an actor's spawn away instead of ending the session, and the build checks each map's room
+  in it.
+- **Spawned, summoned and placed creatures** each get a free spot of their own.
+- **The title menu** has a style setting, a greyed Extras row, and a Credits choice between the Morrowind credits video and
+  AmiWind's own credits pages.
+- **The menus by script:** `dbg menurows`, `dbg menu pick` and `dbg exitmenu`, with `dbg newgame` and `dbg backtomainmenu`.
+- **A failed automated run** keeps short videos of its first stall and of its final failure, with a map of the intended
+  and the walked route; the Playtest page filters its list by kind of run.
+- **Unit caches** are keyed by the code their units run; the first build after this snapshot makes the CHIM and expansion
+  stages again once.
+- **The console command list** has room for new commands again, with a check that warns before it fills up.
 
 ## v0.0.77-dev1: first snapshot of v0.0.77, 26 December 2026
 

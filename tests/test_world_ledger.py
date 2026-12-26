@@ -124,7 +124,7 @@ class ActorStateWiringTests(unittest.TestCase):
         self.assertIn('aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=actor_forget;', code('aw_mwhost.c'))
         self.assertIn('AW_EffectsForget(reference);return AW_ActorForget(reference);', code('aw_mwhost.c'))
         self.assertIn('AW_LedgerActorReset (c);', respawned)
-        spawn = body(actors, 'static int SpawnOne (pending_t *q)')
+        spawn = body(actors, 'static int SpawnOne (pending_t *q, const char *kind)')
         self.assertLess(spawn.index('Respawned (c);'), spawn.index('if (c && c->dead'))
         # OUTDOOR-DEAD-BODY-GONE-66: a dead one not yet cleared is spawned and laid down as its body
         self.assertLess(spawn.index('Cleared (c);'), spawn.index('if (c && c->dead && (c->cleared || !corpses_on))'))

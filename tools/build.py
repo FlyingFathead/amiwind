@@ -715,6 +715,17 @@ def items_index_steps(args, tool, run):
                                 '--out', run / 'items-index'))
 
 
+def game_map_steps(args, tool, run, jobs):
+    """The Toolkit Map's stage (tools/game_map.py stage; docs/TOOLKIT_MAP.md): the map of the player's own game files
+    (tiles, heights, water, place names, placed objects) for the Toolkit's Map page; a build output, never an image
+    input and never shipped. The game data only, so it starts with the first stages (tools/build_parallel.py
+    DEPENDENCIES); it never fails the build: without the game files "no game data, no map", and a failure is written to
+    RUN/game-map/game-map-status.json. Its cache in the workspace, keyed by the content of its inputs, makes the same
+    map again in about a second, hard-linked into the run."""
+    return ('game-map', tool('game_map.py', 'stage', '--data-files', args.data_files, '--out', run / 'game-map',
+                             '--cache', args.workspace / 'cache/game-map-v1', '--jobs', jobs))
+
+
 def install_ini(data_files):
     """The install's Morrowind.ini (the class questions, CHARGEN-CENSUS-57), beside Data Files or in it; None when
     the install has none (a game data folder copied alone)."""
@@ -1707,6 +1718,10 @@ def commands(args, tools, run):
         image_index = next(i for i, (name, _) in enumerate(steps) if name == 'image')
         steps.insert(image_index, step)
         steps = [(name, command + options if name == 'image' else command) for name, command in steps]
+    # the Toolkit Map (docs/TOOLKIT_MAP.md): a build output the Toolkit reads, never an image input; it reads the game
+    # data only, so it is planned with the first stages, and it never fails the build (game_map_steps)
+    if args.stage == 'aga' and any(name == 'image' for name, _ in steps) and not getattr(args, 'recover_image_from', None):
+        steps.insert(1, game_map_steps(args, tool, run, jobs))
     # the item model table (ITEM-WORLD-MODELS-58): the CHIM builder's images, as the focus table
     if (focus_status(args)[0] and any(name == 'image' for name, _ in steps) and any(name == 'census' for name, _ in steps)
             and not getattr(args, 'recover_image_from', None)):

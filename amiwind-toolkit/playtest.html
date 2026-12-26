@@ -39,6 +39,11 @@ legend{padding:0 4px;color:var(--muted)}
 #slider input{flex:1 1 180px;min-width:0;max-width:320px}
 #go{justify-self:start;font-weight:600;border-color:var(--accent)}
 .say{color:#ffb3b3}
+/* the Type row: which lane the list below shows (docs/PLAYTEST_PAGE.md "The Type row") */
+#type-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#type-row .small{margin-right:4px}
+.type{padding:4px 10px}
+.type[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
 .lane,.badge{display:inline-block;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600;color:#fff;background:#203346;border:1px solid #456}
 .lane.honest{background:var(--pass);border-color:var(--passedge)}.lane.assisted{background:var(--stall);border-color:var(--stalledge)}
 .badge.asked,.badge.waiting,.badge.starting{background:var(--stall);border-color:var(--stalledge)}.badge.running{background:var(--run)}
@@ -64,6 +69,14 @@ legend{padding:0 4px;color:var(--muted)}
 #runs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
 #runs li{border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
 #runs a{margin-right:12px}
+/* a failed run: what failed and where, its clips, its links and a retry button per saved part (docs/FAILURE_CLIPS.md) */
+.fail{margin-top:8px;border:1px solid var(--failedge);border-radius:5px;padding:8px 10px;display:grid;gap:4px;overflow-wrap:anywhere}
+.fail h4{color:var(--accent)}
+.fail .clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:4px 0}
+.fail figure{margin:0;min-width:0}
+.fail video,.fail img{display:block;width:100%;max-height:50vh;border-radius:5px;background:#000}
+.fail .links a{margin-right:12px}
+.fail .retries{display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}#feed{height:min(56vh,86vw)}#logbox{height:50vh}#stopbox{margin-left:0}
   .box{margin:10px 8px;padding:10px 12px}}
 </style>
@@ -79,6 +92,7 @@ legend{padding:0 4px;color:var(--muted)}
   <div class="small" id="r-facts"></div>
   <div id="now"><div id="r-script"></div><div id="r-macro"></div><div id="r-step"></div><div class="small" id="r-result"></div></div>
   <div id="r-why"></div>
+  <div id="fail" hidden></div>
   <div class="say" id="run-msg" role="alert"></div>
   <div class="two" id="two">
     <div id="picture"><iframe id="feed" title="The run's picture and sound" allow="fullscreen; autoplay" hidden></iframe>
@@ -95,7 +109,9 @@ legend{padding:0 4px;color:var(--muted)}
   <div class="row" id="machine-row" hidden><label for="machine">Run on</label><select id="machine"></select>
     <div class="small" id="machine-text"></div></div>
   <div class="row"><label for="build">Build</label><select id="build"></select></div>
-  <div class="row"><label for="play">What to play</label><select id="play"></select>
+  <div class="row"><label for="play">What to play</label>
+    <div id="type-row"><span class="small" id="type-h">Type</span><span id="types" role="group" aria-labelledby="type-h"></span></div>
+    <select id="play"></select>
     <div id="about"><span class="lane" id="a-lane"></span> <span class="small" id="a-text"></span></div></div>
   <label class="opt" id="record-row"><input type="checkbox" id="record"> <span>Record it</span>
     <span class="small">The recording is linked here when the run has ended.</span></label>
@@ -119,14 +135,16 @@ legend{padding:0 4px;color:var(--muted)}
 <script>
 // The Playtest page: start one automated playtest at a time and follow it (tools/toolkit_serve.py --playtest DIR;
 // tools/playtest_folder.py, docs/PLAYTEST_PAGE.md). The server starts nothing itself: it hands what is asked for to a
-// starter on the machine. The page sends two things only, to this server: POST /playtest/start with the ids of a machine, a
-// build and a play out of the starter's lists, record yes or no and the pace, and POST /playtest/stop with the run's id.
+// starter on the machine. The page sends three things only, to this server: POST /playtest/start with the ids of a machine,
+// a build and a play out of the starter's lists, record yes or no and the pace, POST /playtest/stop with the run's id, and
+// POST /playtest/retry with an ended run's id and the id of a saved part its failure notice lists (docs/FAILURE_CLIPS.md).
 // It asks /playtest/status.json every POLL_MS. While a run waits or plays the form is closed. The picture and sound are the
 // Live Feed's own player (live.html?session=ID in a frame), or the run's newest still from a machine that gives stills; the game log is read on from where the last answer ended.
 window.AmiWindToolkitHeader.mount('Playtest');
-const POLL_MS = 1500, LOG_LINES = 5000, KEPT = 'amiwind-playtest-form-1';
+const POLL_MS = 1500, LOG_LINES = 5000, KEPT = 'amiwind-playtest-form-1', KEPT_TYPE = 'amiwind-playtest-type-1';
 const $ = id => document.getElementById(id);
-const S = {cfg: {pause_ms: [0, 10000], human_ms: 3000}, doc: null, choices: null, seen: null, run: null, ended: null, asking: false};
+const S = {cfg: {pause_ms: [0, 10000], human_ms: 3000}, doc: null, choices: null, seen: null, run: null, ended: null, asking: false, type: 'all'};
+try { S.type = localStorage.getItem(KEPT_TYPE) || 'all'; } catch (_) { /* All */ }
 const L = {run: null, next: null, parts: [], lines: 0, reading: false, done: false, box: ''};
 // ---- the page's own text, without the page (tests/test_toolkit_playtest.py runs these with node) ----
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])); }
@@ -156,8 +174,21 @@ function paceOf(mode, sliderS, humanMs) {
 const LANE = {honest: 'plays only as a player can', assisted: 'uses debug help on the way'};
 function aboutText(p) {
   if (!p) return '';
-  return [LANE[p.lane], p.minutes ? 'about ' + (p.minutes < 1 ? 'a minute' : Math.round(p.minutes) + ' min at the fast pace') : 'length not known',
-    p.script, p.about].filter(Boolean).join(' · ');
+  const length = p.minutes ? 'about ' + (p.minutes < 1 ? 'a minute' : Math.round(p.minutes) + ' min at the fast pace') : 'length not known';
+  // an end-to-end play (a quest line in one session): how far it goes, and how far its parts got at their last tries
+  if (p.e2e) return [LANE[p.lane], length, p.e2e.parts ? p.e2e.parts + ' parts in one session' : '', p.e2e.reach,
+    p.e2e.last, playable(p) ? '' : 'Nothing to play yet: it cannot be started'].filter(Boolean).join(' · ');
+  return [LANE[p.lane], length, p.script, p.about].filter(Boolean).join(' · ');
+}
+// a play can be started unless it says it has nothing to play (an end-to-end run without a part yet)
+function playable(p) { return !!p && p.playable !== false && !(p.e2e && p.e2e.playable === false); }
+// the Type row: which lane the list shows; All is both
+const TYPES = [['honest', 'Honest'], ['assisted', 'Assisted'], ['all', 'All']];
+function typeOf(t) { return TYPES.some(x => x[0] === t) ? t : 'all'; }
+function ofType(plays, type) { return type === 'all' ? plays : plays.filter(p => p.lane === type); }
+function typesHtml(plays, type) {
+  return TYPES.map(([t, word]) => '<button type="button" class="type" data-type="' + t + '" aria-pressed="' + (t === type) + '">' +
+    esc(word + ' (' + ofType(plays, t).length + ')') + '</button>').join('');
 }
 // the plays by group, in the starter's order
 function groups(plays) {
@@ -171,7 +202,8 @@ function groups(plays) {
 }
 function playsHtml(plays) {
   return groups(plays).map(([name, rows]) => '<optgroup label="' + esc(name) + '">' + rows.map(p =>
-    '<option value="' + esc(p.id) + '">' + esc(p.label + ' (' + p.lane + ')') + '</option>').join('') + '</optgroup>').join('');
+    '<option value="' + esc(p.id) + '">' + esc(p.label + ' (' + p.lane + (playable(p) ? '' : ', nothing to play yet') + ')') +
+    '</option>').join('') + '</optgroup>').join('');
 }
 function counted(word, st) {
   if (!st) return '';
@@ -188,7 +220,8 @@ function whyText(r) { return r.why || STANDS[r.state] || ''; }
 function factsText(r, now, where) {
   const time = typeof r.started !== 'number' ? (typeof r.at === 'number' ? 'asked for ' + when(r.at) : '')
     : 'started ' + when(r.started) + (typeof r.ended === 'number' ? ', took ' + lasting(r.ended - r.started) : ', ' + lasting(now - r.started) + ' so far');
-  return [r.build, where && r.machine ? 'on ' + r.machine : '', paceText(r.pace), r.record ? 'recorded' : 'not recorded', time].filter(Boolean).join(' · ');
+  return [r.build, where && r.machine ? 'on ' + r.machine : '', paceText(r.pace), r.record ? 'recorded' : 'not recorded', time,
+    r.retry_of ? 'again from ' + r.retry_of.part : ''].filter(Boolean).join(' · ');
 }
 // [what the note says, the command under it] when nothing can be started, else null
 function noteFor(cfg, doc) {
@@ -206,13 +239,51 @@ function headline(doc) {
   return doc.starter.there ? 'Ready to start a playtest.' : 'No starter is running.';
 }
 function runHref(r, file) { return '/playtest/run/' + encodeURIComponent(r.id) + '/' + file; }
-function rowHtml(r, where) {
+function rowHtml(r, where, retry) {
   const out = ['<span class="badge ' + esc(r.state) + '">' + esc(SAYS[r.state]) + '</span> ' + esc(r.play || r.id) + (r.lane ? ' <span class="lane ' + esc(r.lane) + '">' + esc(r.lane) + '</span>' : ''),
     '<div class="small">' + esc(factsText(r, r.ended, where)) + '</div>', '<div>' + esc(whyText(r)) + '</div>'];
   const link = (file, text) => '<a href="' + esc(runHref(r, file)) + '" target="_blank" rel="noopener">' + text + '</a>';
   const links = [r.log != null ? link('game.log', 'Game log') : '', r.recording != null ? link('recording', 'Recording') : ''].join('');
   if (links) out.push('<div>' + links + '</div>');
+  if (r.failure) out.push(failHtml(r, retry, false));
   return '<li>' + out.join('') + '</li>';
+}
+// a failed run's notice (tools/playtest_folder.py failure): [what failed and where, the target and the tries, the place]
+const COVER = {first_stall: 'the first stall', final: 'the final failure'};
+function placeText(p) {
+  if (!p) return '';
+  const cell = !p.cell ? '' : p.type === 'Exterior' ? 'cell ' + p.cell : 'cell "' + p.cell + '"';
+  return ['map ' + p.map, p.type, cell, p.local ? 'local ' + p.local.join(' ') : '', p.facing != null ? 'facing ' + p.facing : '',
+    p.tilt ? 'tilt ' + p.tilt : ''].filter(Boolean).join(', ');
+}
+function failText(f) {
+  const where = [f.macro, f.leg ? 'leg ' + f.leg.n + ' of ' + f.leg.of : '', f.point ? 'waypoint ' + f.point.n + ' of ' + f.point.of : ''].filter(Boolean).join(', ');
+  const target = [f.target ? 'Target ' + f.target.join(' ') : '', f.rise != null ? 'rise ' + (f.rise >= 0 ? '+' : '') + f.rise : '',
+    f.tries ? 'tries ' + f.tries.n + ' of ' + f.tries.of : ''].filter(Boolean).join(', ');
+  return [(f.item ? f.item + ': ' : '') + (where ? where + ': ' : '') + (f.what || 'the run failed'), target,
+    f.place ? 'Last place: ' + placeText(f.place) : 'No place line in the console before the failure'];
+}
+// CLIPS: the players of the clips and the map still (the run box); RETRY: the buttons can be pressed (nothing runs now)
+function failHtml(r, retry, clips) {
+  const f = r.failure;
+  if (!f) return '';
+  const link = (href, text) => '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + '</a>';
+  const out = ['<h4>What failed</h4>'].concat(failText(f).filter(Boolean).map(t => '<div>' + esc(t) + '</div>'));
+  const media = clips ? f.clips.map(c => '<figure><video controls preload="metadata" src="' + esc(runHref(r, c.name)) + '"></video><figcaption class="small">' +
+    esc('Clip of ' + c.covers.map(k => COVER[k] || k).join(' and ') + (c.seconds ? ', ' + Math.round(c.seconds) + ' s' : '') + (c.note ? '; ' + c.note : '') +
+      (c.short ? '; ' + c.short : '')) + '</figcaption></figure>') : [];
+  if (clips && f.map_still) media.push('<figure><img src="' + esc(runHref(r, 'failure-map')) + '" alt="The failed run on the map"><figcaption class="small">' +
+    'Intended route blue, walked yellow, failed red</figcaption></figure>');
+  if (media.length) out.push('<div class="clips">' + media.join('') + '</div>');
+  const said = [f.clips.length ? '' : 'No clip: ' + (f.clips_why || 'none was made'), f.map_still ? '' : f.map_still_why].filter(Boolean);
+  if (said.length) out.push('<div class="small">' + esc(said.join('. ')) + '</div>');
+  out.push('<div class="links">' + [clips ? '' : f.clips.map(c => link(runHref(r, c.name), 'Clip of ' + c.covers.map(k => COVER[k] || k).join(' and '))).join(''),
+    r.log != null ? link(runHref(r, 'game.log'), 'Console log') : '', link(f.inspect, 'Inspect route'), link(runHref(r, 'failure-notice'), 'Notice'),
+    f.text ? link(runHref(r, 'failure-text'), 'Message text') : ''].join('') + '</div>');
+  out.push(f.retry.length ? '<div class="retries">' + f.retry.map(p => '<button type="button" class="retry" data-run="' + esc(r.id) + '" data-part="' +
+    esc(p.id) + '"' + (retry ? '' : ' disabled') + '>' + esc('Retry from ' + p.label) + '</button>').join('') + '</div>'
+    : '<div class="small">' + esc('No retry: ' + (f.retry_why || 'no saved part')) + '</div>');
+  return '<div class="fail">' + out.join('') + '</div>';
 }
 function atBottom(top, view, height) { return height - top - view < 24; }
 // ---- end of the page's own text ----
@@ -252,9 +323,8 @@ function fillForm(c) {
   $('machine').innerHTML = c.machines.map(m => '<option value="' + esc(m.id) + '">' + esc(m.label) + '</option>').join('');
   $('machine').value = c.machines.some(m => m.id === on) ? on : c.machines.length ? c.machines[0].id : '';
   $('build').innerHTML = c.builds.map(b => '<option value="' + esc(b.id) + '">' + esc(b.label) + '</option>').join('');
-  $('play').innerHTML = playsHtml(c.plays);
   if (c.builds.some(b => b.id === build)) $('build').value = build;
-  if (c.plays.some(p => p.id === play)) $('play').value = play;
+  drawPlays(play);
   if (first) {
     $('record').checked = !!kept.record;
     const radio = ['fast', 'human', 'longer'].includes(kept.pace) && document.querySelector('input[name=pace][value=' + kept.pace + ']');
@@ -264,7 +334,31 @@ function fillForm(c) {
   put('form-msg', c.errors && c.errors.length ? 'The starter\'s list has rows that cannot be shown: ' + c.errors.slice(0, 3).join('; ') + '.' : '');
   drawForm();
 }
-$('start').addEventListener('input', keepForm);
+// the Type row and the list under it: only the plays of the type picked, the play kept when it is still shown
+function drawPlays(play) {
+  const plays = S.choices ? S.choices.plays : [];
+  S.type = typeOf(S.type);
+  $('types').innerHTML = typesHtml(plays, S.type);
+  const shown = ofType(plays, S.type);
+  $('play').innerHTML = playsHtml(shown);
+  $('play').value = shown.some(p => p.id === play) ? play : shown.length ? shown[0].id : '';
+}
+$('types').addEventListener('click', e => {
+  const b = e.target.closest('button.type');
+  if (!b) return;
+  S.type = typeOf(b.dataset.type);
+  try { localStorage.setItem(KEPT_TYPE, S.type); } catch (_) { /* not kept */ }
+  drawPlays($('play').value);
+  keepForm();
+  goState();
+});
+// Start can be pressed: a starter, nothing asked, lists to choose from, and a play that has something to play
+function goState() {
+  const doc = S.doc, p = picked();
+  $('go').disabled = S.asking || !doc || !doc.starter.there || !(S.choices && S.choices.machines.length && S.choices.builds.length) ||
+    !playable(p);
+}
+$('start').addEventListener('input', () => { keepForm(); goState(); });
 $('start').addEventListener('submit', async e => {
   e.preventDefault();
   if (S.asking) return;
@@ -356,21 +450,39 @@ function drawRun(r, busy, now) {
   put('r-step', counted('Step', r.step));
   put('r-result', r.result ? 'Last result: ' + r.result : '');
   put('r-why', whyText(r));
+  const fail = busy ? '' : failHtml(r, canRetry(), true);
+  if ($('fail').dataset.html !== fail) { $('fail').dataset.html = fail; $('fail').innerHTML = fail; }   // only when it changes: the clips keep playing
+  $('fail').hidden = !fail;
   $('stopbox').hidden = !busy;
   $('stop').disabled = !!r.stop_asked; $('stop').textContent = r.stop_asked ? 'Stopping...' : 'Stop';
   $('log-all').href = runHref(r, 'game.log');
   drawPicture(r, busy);
 }
 async function drawEarlier(doc) {
-  const now = doc.busy || !doc.run ? '' : doc.run.id + doc.run.state;
+  const now = (doc.busy || !doc.run ? '' : doc.run.id + doc.run.state) + (canRetry() ? ' retry' : '');   // the buttons follow too
   if (S.ended === now) return;
   S.ended = now;
   const a = await getJSON('/playtest/runs.json');
   if (!a.ok) { S.ended = null; return; }
   const rows = a.runs.filter(r => !doc.run || r.id !== doc.run.id);
   $('earlier').hidden = !rows.length;
-  $('runs').innerHTML = rows.map(r => rowHtml(r, many())).join('');
+  $('runs').innerHTML = rows.map(r => rowHtml(r, many(), canRetry())).join('');
 }
+// ---- a retry from a saved part of a failed run: the run's own build, play and pace, from the part's save ----
+function canRetry() { return !!S.doc && !S.doc.busy && S.doc.starter.there && !S.asking; }
+async function retryFrom(e) {
+  const b = e.target, part = b && b.dataset ? b.dataset.part : '';
+  if (!part || b.disabled || !canRetry()) return;
+  S.asking = true; put('run-msg', '');
+  try {
+    const a = await post('/playtest/retry', {run: b.dataset.run, part});
+    if (!a.ok) put('run-msg', 'Not started again: ' + a.error + '.');
+  } catch (_) { put('run-msg', 'Not started again: the Toolkit server does not answer.'); }
+  S.asking = false; S.ended = null;
+  await poll();
+}
+$('fail').addEventListener('click', retryFrom);
+$('runs').addEventListener('click', retryFrom);
 async function poll() {
   let doc;
   try { doc = await getJSON('/playtest/status.json'); }
@@ -386,7 +498,7 @@ async function poll() {
     try { const c = await getJSON('/playtest/choices.json'); if (c.ok) { S.seen = doc.choices; fillForm(c); } } catch (_) { /* next round */ }
   }
   $('start').hidden = doc.busy || !S.choices;
-  $('go').disabled = S.asking || !doc.starter.there || !(S.choices && S.choices.machines.length && S.choices.builds.length && S.choices.plays.length);
+  goState();
   if (doc.run) await readLog(doc.run);
   try { await drawEarlier(doc); } catch (_) { /* next round */ }
 }

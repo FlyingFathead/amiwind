@@ -11,6 +11,13 @@ A rung whose save another entry keeps (keeps_in) may name a BRIDGE, {entry, why}
 session, from where the rung's own entry ends (a save that entry keeps) to the save the next rung starts from, so the
 whole main quest plays in one session (tools/macro_library.py chain_steps, the game's dbg scripts chain).
 
+A rung may name its RESUMES, [{entry, why}] (WALK-WEDGED-BALMORA-CAIUS-77): the entries that play the rung again from a
+stop on its way, so a run that failed after the stop starts there, never from the rung's start. A resume starts from a
+named save file the rung's own entry keeps (start: save file NAME from the rung's entry; the rung writes it by `call
+mechanics/saves/console_named_save NAME`, once), and its own lines end with the rung's own lines from that call on,
+word for word (comments and empty lines left out): the lines before them are its start, the handlers, the events and
+the healing the rung set before the stop. A resume is no rung: it plays no part of the one-session chain.
+
 A rung is the main quest's chain's unit: one entry, one leg of the way from the census office to the end. The quest
 ladder's own steps of evidence inside one entry (tools/quest_ladder.py EVIDENCE_STEPS, 0 to 9) are called evidence
 steps, never rungs.
@@ -90,6 +97,7 @@ def resolve(lib, data):
         item = {'rung': r['rung'], 'entry': r['entry'], 'e': e, 'planned': e is None, 'keeps_in': r.get('keeps_in'),
                 'keeps_e': keeper, 'plan': r.get('planned'),
                 'variants': [dict(v, e=real(lib, v['entry'])) for v in r.get('variants', ())],
+                'resumes': [dict(v, e=real(lib, v['entry'])) for v in r.get('resumes', ())],
                 'bridge': dict(b, e=real(lib, b['entry'])) if isinstance(b, dict) and b.get('entry') else None}
         if e:
             item['start'] = dict(start_of(e))
@@ -114,11 +122,11 @@ def library_entries(lib):
 
 
 def placed(data):
-    """Every entry name the list places: a rung's entry, its keeper, its variants, its bridge, a side entry, an aside
-    entry."""
+    """Every entry name the list places: a rung's entry, its keeper, its variants, its resumes, its bridge, a side entry,
+    an aside entry."""
     names = []
     for r in data['rungs']:
-        names += [r['entry']] + [v['entry'] for v in r.get('variants', ())]
+        names += [r['entry']] + [v['entry'] for v in r.get('variants', ())] + [v['entry'] for v in r.get('resumes', ())]
         if isinstance(r.get('bridge'), dict) and r['bridge'].get('entry'):
             names.append(r['bridge']['entry'])
     names += [s['entry'] for s in data.get('side', ())] + [s['entry'] for s in data.get('aside', ())]
@@ -143,7 +151,7 @@ def problems(lib, data=None):
         errs.append('%s: keys %s are not the list\'s' % (CHAIN, ', '.join(extra)))
     if not isinstance(data.get('rungs'), list) or not data['rungs']:
         return errs + ['%s: rungs is a list of the rungs' % CHAIN]
-    rkeys = {'rung', 'entry', 'keeps_in', 'variants', 'planned', 'bridge'}
+    rkeys = {'rung', 'entry', 'keeps_in', 'variants', 'planned', 'bridge', 'resumes'}
     for i, r in enumerate(data['rungs']):
         at = '%s rung %s' % (CHAIN, r.get('rung', i) if isinstance(r, dict) else i)
         if not isinstance(r, dict) or not isinstance(r.get('rung'), int) or not isinstance(r.get('entry'), str):
@@ -158,6 +166,10 @@ def problems(lib, data=None):
         for v in r.get('variants', ()):
             if not isinstance(v, dict) or set(v) != {'entry', 'why'} or not v['why']:
                 errs.append('%s: a variant is {entry, why}' % at)
+        for v in r.get('resumes', ()):
+            if not isinstance(v, dict) or set(v) != {'entry', 'why'} or not v['why'] \
+                    or not isinstance(v['entry'], str) or not v['entry'].startswith(GROUP):
+                errs.append('%s: a resume is {entry (an entry of %s), why}' % (at, GROUP))
         if r.get('keeps_in') and r['keeps_in'] not in [v.get('entry') for v in r.get('variants', ()) if isinstance(v, dict)]:
             errs.append('%s: keeps_in %s is one of the rung\'s variants' % (at, r['keeps_in']))
         b = r.get('bridge')
@@ -202,6 +214,8 @@ def problems(lib, data=None):
             errs.append('rung %d: the bridge %s keeps %s, and rung %d starts from %s: a bridge ends where the next rung '
                         'starts' % (cur['rung'], b['entry'], ', '.join(saves_of(b['e'])) or 'no save', nxt['rung'],
                                     nxt['start'].get('save')))
+    for cur in rungs:
+        errs += resume_problems(lib, cur)
     for prev, cur in zip(rungs, rungs[1:]):
         n, st = cur['rung'], cur['start']
         if st.get('kind') != 'save':
@@ -249,6 +263,63 @@ def problems(lib, data=None):
             errs.append('%s is in the library and starts from a save or keeps one, and %s places it nowhere: a rung '
                         '(rung, entry), a variant of one, a side entry (after which rung) or an aside (why)'
                         % (name, CHAIN))
+    return errs
+
+
+# ---- a rung's resumes: played again from a stop on its way (WALK-WEDGED-BALMORA-CAIUS-77) ----
+
+NAMED_SAVE_CALL = 'call mechanics/saves/console_named_save '
+
+
+def own_lines(e, text=None):
+    """The lines of the entry E's own file as the executor reads them, comments and empty lines left out, each with its
+    words joined by one space (TEXT stands in for the file)."""
+    text = Path(e['abs']).read_text(encoding='utf-8') if text is None else text
+    out = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line and not line.startswith('#'):
+            out.append(' '.join(line.split()))
+    return out
+
+
+def resume_problems(lib, cur, texts=None):
+    """The refusals of the rung CUR's resumes, one a line: each starts from a named save file the rung's own entry keeps
+    (save file NAME from the rung's entry), the entry writes it at one place (call mechanics/saves/console_named_save
+    NAME), and the resume's own lines end with the entry's own lines from that call on, word for word, after a start of
+    its own. TEXTS {entry: text} stands in for files."""
+    errs = []
+    e = cur['e']
+    for v in cur.get('resumes', ()):
+        r = v['e']
+        if not r or not e:
+            continue
+        st, name = start_of(r), _short(v['entry'])
+        save = st.get('save')
+        if st.get('kind') != 'save' or not st.get('file') or st.get('from') != cur['entry'] \
+                or save not in saves_of(e):
+            errs.append('rung %d: the resume %s starts from %s, and a resume starts from a named save file the rung\'s '
+                        'own entry %s keeps (start: save file NAME from %s; it keeps %s)'
+                        % (cur['rung'], name, ' '.join(str(x) for x in (st.get('kind'), save, st.get('from')) if x)
+                           or 'nothing', _short(cur['entry']), cur['entry'], ', '.join(saves_of(e)) or 'no save'))
+            continue
+        rung = own_lines(e, (texts or {}).get(e['name']))
+        stops = [i for i, line in enumerate(rung) if line == NAMED_SAVE_CALL + save]
+        if len(stops) != 1:
+            errs.append('rung %d: the resume %s starts from %s, and %s writes it at %d places (%s%s): a stop is one '
+                        'place' % (cur['rung'], name, save, _short(cur['entry']), len(stops), NAMED_SAVE_CALL, save))
+            continue
+        tail = rung[stops[0] + 1:]
+        mine = own_lines(r, (texts or {}).get(r['name']))
+        if len(mine) <= len(tail) or mine[-len(tail):] != tail:
+            same = 0
+            while same < min(len(tail), len(mine)) and mine[-1 - same] == tail[-1 - same]:
+                same += 1
+            at = len(tail) - same
+            errs.append('rung %d: the resume %s does not repeat %s\'s own lines from its stop (%s%s) on, word for '
+                        'word: %s' % (cur['rung'], name, _short(cur['entry']), NAMED_SAVE_CALL, save,
+                                      'the rung\'s line %d after the stop, "%s", is not the resume\'s' % (at, tail[at - 1])
+                                      if at > 0 else 'the resume has no start of its own before them'))
     return errs
 
 
@@ -520,7 +591,8 @@ def rung_numbers(lib):
     for r in data['rungs']:
         out[r['entry'].lower()] = '[%d](#%s)' % (r['rung'], anchor(r['rung']))
         bridge = [r['bridge']['entry']] if isinstance(r.get('bridge'), dict) and r['bridge'].get('entry') else []
-        for n in ([r['keeps_in']] if r.get('keeps_in') else []) + [v['entry'] for v in r.get('variants', ())] + bridge:
+        for n in ([r['keeps_in']] if r.get('keeps_in') else []) + [v['entry'] for v in r.get('variants', ())] + bridge \
+                + [v['entry'] for v in r.get('resumes', ())]:
             out.setdefault(n.lower(), '[%d](#%s)' % (r['rung'], anchor(r['rung'])))
     for s in data.get('side', ()):
         out.setdefault(s['entry'].lower(), 'beside [%d](#%s)' % (s['after'], anchor(s['after'])))
@@ -575,14 +647,19 @@ def render(lib, rows, levels, last, ml=None):
         out.append(_row(lib, r, rungs, ql, titles, last, levels, ml))
     out.append('')
     side = data.get('side', ())
-    if side or any(r['variants'] for r in rungs):
+    if side or any(r['variants'] or r['resumes'] for r in rungs):
         out += ['### Branches beside the chain', '',
-                'An entry that plays the same rung another way, or starts from a rung\'s kept save and joins nothing. '
-                'None of them is a rung of its own.', '',
+                'An entry that plays the same rung another way, plays it again from a stop on its way (a resume: from a '
+                'named save the rung keeps there, its lines from that stop on the rung\'s own), or starts from a rung\'s '
+                'kept save and joins nothing. None of them is a rung of its own.', '',
                 '| Beside rung | Entry | What it is | Kind | Last try | Proof in play |', '| --- | --- | --- | --- | --- | --- |']
         for r in rungs:
             for v in r['variants']:
                 out.append(_branch_row(r['rung'], v['entry'], v['why'], v['e'], last, levels, ml, 'a variant of the rung'))
+            for v in r['resumes']:
+                out.append(_branch_row(r['rung'], v['entry'], v['why'], v['e'], last, levels, ml,
+                                       'a resume of the rung from %s' % (start_of(v['e']).get('save') if v['e']
+                                                                         else 'a stop')))
         for s in side:
             out.append(_branch_row(s['after'], s['entry'], s['why'], real(lib, s['entry']), last, levels, ml,
                                    'a branch off the chain'))

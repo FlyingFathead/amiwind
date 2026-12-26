@@ -1052,14 +1052,15 @@ def layer_inputs(data, chim_world=None, masters=None, layer_worlds=None):
 
 def image_step(data, id1, out=None, jobs=1, chim_world=None, layer_worlds=None, args=None):
     """The image step: id1/tp-places.lut from DATA's selected layers (the merging reader, mwad.masters; the base
-    game alone = Morrowind.esm itself) through the unit cache (keyed by the merged master's SHA-256 and this module's
-    source; with expansion layers also by the layer list and the layer-only exterior cells the image has frames for);
+    game alone = Morrowind.esm itself) through the unit cache (keyed by the merged master's SHA-256 and the code the
+    unit runs; with expansion layers also by the layer list and the layer-only exterior cells the image has frames for);
     the report beside it in OUT (tp-places-table.json). One unit: the island compiles in about a second on one core
     (the report's seconds), so it is not split."""
     from build_scratch import scratch_dir
     from mwad.esm import sha256_file
     from mwad.masters import master_path
-    from pass_cache import UnitCache
+    import pass_cache
+    import unit_store
     if args is not None:      # the image step's own options: the base CHIM world and the expansions' stores
         chim_world = chim_world or getattr(args, 'chim_world', None)
         layer_worlds = layer_worlds or getattr(args, 'chim_layer_world', None)
@@ -1069,7 +1070,16 @@ def image_step(data, id1, out=None, jobs=1, chim_world=None, layer_worlds=None, 
     if base_cells is not None:
         inputs['masters'] = list(masters)
         inputs['layer_frames'] = sorted(list(c) for c in frames - base_cells)
-    cache = UnitCache.open('tp-places-table', {'format': 'AWTP%d' % VERSION}, __file__)
+    # keyed on the code the unit runs and the settings it reads (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77): the
+    # table (build_master, layer_tags) and the cell sets it is made from (layer_inputs: the inputs hold only the
+    # layer-only cells); this module's path keyed its import-time code only, 23 of its 52 units and none of these
+    cache = unit_store.bake_keyed_cache(
+        'tp-places-table', {'format': 'AWTP%d' % VERSION},
+        pass_cache.source_digest((__file__, 'layer_inputs'), (__file__, 'layer_tags'), (__file__, 'build_master')),
+        pass_cache.previous_digests((__file__, 'layer_inputs'), (__file__, 'layer_tags'), (__file__, 'build_master')),
+        (__file__,),
+        pass_cache.covered_lines((__file__, 'layer_inputs'), (__file__, 'layer_tags'), (__file__, 'build_master')),
+        entries=((__file__, 'layer_inputs'), (__file__, 'layer_tags'), (__file__, 'build_master')))
     target = Path(id1) / NAME
     t0 = time.time()
     print('Settlements table: start (1 unit cache lookup, 1 core if built: one unit)', flush=True)

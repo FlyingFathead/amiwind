@@ -1,0 +1,38 @@
+AWPOINT 1
+TITLE Over the hills east of Balmora to Caius Cosades' House
+# from: the road from Fort Moonmoth to Balmora, east of Balmora (cell -2,-3, global -10695 -18966)
+# to: Caius Cosades' House in Balmora, its door (reference 32637, cell -2,-2)
+# drawn by: the maintainer
+# off the main road: north-east from the road, then west over the hills east of Balmora and down a steep
+# hillside into the town to Caius Cosades' door, which the walk uses (the FIND line)
+EXTERIOR
+FOLLOWGROUND on
+-10695 -18966 604
+-10389 -18119 657
+-10495 -17328 719
+-10024 -17010 729
+-9499 -15880 874
+-9276 -15221 888
+-8511 -13455 616
+-8181 -12526 448
+-7066 -11246 340
+-7290 -9151 441
+-7878 -9069 546
+-8361 -8362 725
+-8859 -8412 989
+-10130 -8341 1242
+-10954 -8494 1450
+-13423 -9153 1035
+-14494 -9765 1228
+NOTE next: a steep climb, up to 32 degrees near here
+-14776 -10589 1534
+-14600 -11378 1544
+-14400 -12131 1289
+-14447 -12555 987
+NOTE next: down a steep hillside into Balmora, up to 46 degrees: a slide down, not a way back up
+-14659 -12743 728
+-15330 -12849 400
+NOTE next: up the double steps to Caius Cosades' door, the route's end; the walk then uses the door
+-15257 -12642 565
+# the end, on the landing before the door; the FIND line uses the door
+FIND door ref 32637

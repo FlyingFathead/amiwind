@@ -191,11 +191,17 @@ def cull_staged_maps(maps, work, exterior_maps, *, enabled=True, processor=None,
         if enabled and processor is None:
             from cull_bsp_hidden import cull_bsp
             processor = cull_bsp
-            # Development builds reuse results for unchanged map bytes (pass_cache.py);
-            # only for the builder's own processor, whose sources are hashed.
-            from pass_cache import PassCache
+            # Development builds reuse results for unchanged map bytes (pass_cache.py), only for the builder's own
+            # processor. The key holds the code a stored result comes from, _hidden_output with cull_bsp and what
+            # they reach, and the settings that code reads (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77): keyed on the
+            # two module paths it held their import-time code only, 2 of this module's 12 units and not cull_bsp.
+            from pass_cache import PassCache, environment
+            from unit_store import keyed_environment
             import cull_bsp_hidden
-            cache = PassCache.open('hidden-surface-cull', {'enabled': enabled}, __file__, cull_bsp_hidden.__file__)
+            settings, _ = keyed_environment(environment(__file__, cull_bsp_hidden.__file__),
+                                            ((__file__, '_hidden_output'), (cull_bsp_hidden.__file__, 'cull_bsp')))
+            cache = PassCache.open('hidden-surface-cull', {'enabled': enabled, 'environment': settings},
+                                   (__file__, '_hidden_output'), (cull_bsp_hidden.__file__, 'cull_bsp'))
             if cache is not None:
                 report['pass_cache'] = {'sources_sha256': cache.sources}
         try:

@@ -11,7 +11,7 @@
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 58.0 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% expect: map seyda; journal A1_1_FindSpymaster = 1; item bk_a1_1_caiuspackage = 1; health > 0
 #% budget: 3000
-#% last-pass: v0.0.76 5f696ee31e0ba23f136e929e3cfcc23892337a78 2026-12-25 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee
+#% last-pass: v0.0.76 5f696ee31e0ba23f136e929e3cfcc23892337a78 2026-12-26 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee
 #% saves: seyda_released
 #% end
 # OPENING-PLAYED-FROM-RESTART-75: rung 0 of the main quest, played from a new game's very start with the game's own

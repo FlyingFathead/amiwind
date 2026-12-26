@@ -11,8 +11,10 @@
 /* DBG-CATALOGUE-HEADROOM-73: the command table's size cap, the one number of the engine's check (aw_console.c), the
  * console pager's and the help window's text blocks (both malloc'd only while they are open) and the builder's check
  * (tools/build_aga.py stage_debug_catalogues). 64 KiB until v0.0.73-dev4, whose merged table (66,421 bytes) passed it:
- * every dbg command was then refused. 96 KiB: the pager holds 112 KiB and the help window 104 KiB while open. */
-#define AW_DEBUG_CATALOGUE_BYTES 98304L
+ * every dbg command was then refused. 96 KiB until v0.0.77-dev2, whose merged table (98,839 bytes: the waypoint route
+ * and title menu commands) passed it (DBG-CATALOGUE-HEADROOM-77). 128 KiB: the pager holds 144 KiB and the help
+ * window 136 KiB while open, nothing more while they are closed. */
+#define AW_DEBUG_CATALOGUE_BYTES 131072L
 
 /* One row of the walk: GROUP, WORDS (after the dbg prefix), ARGUMENTS (the row's help) and MARK (" (not in this build)"
  * or ""), in the catalogue's order. GROUP NULL: a note both listings show (ARGUMENTS holds it); the notes come before the

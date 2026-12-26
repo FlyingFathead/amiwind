@@ -73,6 +73,8 @@ void AW_DrownInit(void);
 /* aw_mwhost.c: 1 while the loaded map is a room whose cell has the water flag; an NPC's health less LOSS through its
  * record and the scripts' death path (1 when the loss killed it, -1 when the edict has no NPC record). */
 int AW_MwscriptRoomWater(void);
+/* AWPOINT-FOLLOWGROUND-77: its water surface in the map's own units (the room's local units): 1 and *Z, else 0 */
+int AW_MwscriptRoomWaterZ(float *z);
 struct edict_s;
 int AW_MwscriptActorHurt(struct edict_s *e,float loss);
 uint32_t AW_MwscriptNpcReference(struct edict_s *e);

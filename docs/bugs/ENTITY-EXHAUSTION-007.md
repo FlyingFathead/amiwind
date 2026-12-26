@@ -46,6 +46,7 @@ _Last updated with AmiWind v0.0.46 (21 October 2026)._
   - [SKY-FOG v0.0.28: shared resource and reserved depth validated natively; target pending](#sky-fog-v0028-shared-resource-and-reserved-depth-validated-natively-target-pending)
   - [EXTERIOR-SURFACES v0.0.28: no checked interior-cell leak; storage exclusion remains open](#exterior-surfaces-v0028-no-checked-interior-cell-leak-storage-exclusion-remains-open)
   - [EXTERIOR-VISIBILITY v0.0.28: source policy metadata and bounded selector added](#exterior-visibility-v0028-source-policy-metadata-and-bounded-selector-added)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
@@ -609,10 +610,17 @@ or applied production saving.
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [ACTOR-SPAWN-FULL-TABLE-ENDS-SESSION-77](ACTOR-SPAWN-FULL-TABLE-ENDS-SESSION-77.md) (open): An actor spawned while the entity table is full ends the session. Why: the same entity table: that entry was the table running out in play (closed as outdated); this one is the actor spawn path that ended the session on a full table instead of refusing
+
 ## Bugs in the same category
 
 Family: Engine table limits (`engine-limits`). Fixed engine tables (models, entities, faces, texinfo, flames, lamps, door rows) are checked by the builder before a map ships, never discovered in play. See [families](README.md#families).
 
+- [ACTOR-SPAWN-FULL-TABLE-ENDS-SESSION-77](ACTOR-SPAWN-FULL-TABLE-ENDS-SESSION-77.md): An actor spawned while the entity table is full ends the session
 - ALIAS-BUDGET-32MB-48 (no report page): The alias model budget is still the 16 MB era's 512 KiB: two NPCs fall back to standing-only animations
 - [ANIM-TABLE-SLOTS-RUN-OUT-76](ANIM-TABLE-SLOTS-RUN-OUT-76.md): After about 18 different creature kinds have been met in one session, a newly met kind stands in its rest pose without animating
 - [AW-20260928-16](AW-20260928-16.md): Two compiler-reported array bounds violations

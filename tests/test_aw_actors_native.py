@@ -4,8 +4,10 @@ stubs (tests/aga_actors_test.c): the spawn queue and its per-tick budget, the wa
 the client lists keeping mover models lazy, actor-table queue entries (placement, id and instance scale from the
 record) and the levelled roll (the same picks for the same seed, kept for a later join). The frame maps and the
 actor table are real files: the table is built by the builder (tools/chim/actors.py) from the synthetic master of
-tests/test_chim_levelled.py with one instance scale. Synthetic data only.
+tests/test_chim_levelled.py with one instance scale. Synthetic data only. AMIWIND_RUNTIME_SOURCE names another
+engine tree to compile (an older one, to see a check fail before its fix).
 """
+import os
 import shutil
 import struct
 import subprocess
@@ -18,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 for p in (ROOT / 'src', ROOT / 'tools', ROOT / 'tests'):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
-SRC = ROOT / 'engine/aga/src'
+SRC = Path(os.environ.get('AMIWIND_RUNTIME_SOURCE', str(ROOT / 'engine/aga'))) / 'src'
 
 ACTORS = [  # (model, origin, ref, voice): the nearest to the player (at 0 0) first when spawned one per tick
     ('progs/a_far_mover.mdl', (900, 0, 0), 503, 'npc/far.wav'),
@@ -103,6 +105,40 @@ class ActorsNativeTests(unittest.TestCase):
 
     def test_queue_and_budget(self):
         self.assertIn('queue and budget passed', self.run_check('queue'))
+
+    def test_a_full_entity_table_refuses_an_actor_and_the_session_goes_on(self):
+        """ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77: every actor's spawn (aw_actors.c SpawnOne: a window cell's, a room's
+        levelled creature, and through AW_ActorsSpawnVisitor the summons, followers, script placements, rest creatures,
+        resurrections and dbg spawn) leaves the slots kept for the runtime reserve free; one that would not is refused
+        with a console line naming it, its place and the table's use. The engine before took the slot (the first case
+        spawns: 'full alive 1') and, with the table full, ended the session in ED_Alloc (the fixture aborts)."""
+        import map_engine_limits as mel
+        limit = mel.limits()['max_edicts']
+        keep = mel.runtime_edicts()
+        out = self.run_check('full')
+        lines = out.splitlines()
+        self.assertIn('full table passed', out)
+        # the engine keeps exactly the slots the map gate counts as the runtime reserve (aw_combat.c ITEMS_KEPT too)
+        self.assertIn('full keep %d of %d' % (keep, limit), lines)
+        self.assertIn('full alive 0 used %d' % (limit - keep), lines)            # waits in the queue
+        self.assertIn('full freed alive 1 used %d' % (limit - keep), lines)      # a freed slot taken, no growth
+        self.assertIn('full waiting alive 1', lines)                             # freed 0.2 s ago: waits
+        self.assertIn('full waited alive 2 used %d' % (limit - keep), lines)
+        self.assertIn('full placed refused used %d' % limit, lines)
+        self.assertIn('full levelled refused used %d' % limit, lines)
+        said = [l for l in lines if l.startswith('actors: no entity slot to spare for ')]
+        # what and where: the kind, the reference and model from its text, its place, the map and the table's use;
+        # the same actor named again only after 5 s (the second tick's refusal is not repeated)
+        self.assertEqual(said[0], "actors: no entity slot to spare for a window cell's actor ? (ref 501, model "
+                         "progs/a_near.mdl) at 100 0 0 in fullmap: %d of %d used, %d live; refused, the session goes "
+                         "on (%d kept free for items, lights, drops, companion and arena)"
+                         % (limit - keep, limit, limit - keep, keep))
+        self.assertEqual([l.split('(ref ')[1].split(',')[0] for l in said], ['501', '502', '502', '503', '777', said[-1]
+                         .split('(ref ')[1].split(',')[0]])
+        self.assertTrue(said[-1].startswith("actors: no entity slot to spare for a room's levelled creature "), said)
+        self.assertIn('placed_one (ref 777, model progs/a_placed.mdl) at 5 6 7 in fullmap: %d of %d used' % (limit, limit),
+                      said[4])
+        self.assertIn('chim actors: 7 refused for want of an entity slot (%d of %d kept free' % (keep, limit), out)
 
     def test_a_disabled_actor_is_not_spawned(self):
         # v0.0.51 object state: a script's Disable keeps the window from spawning it; Enable lets the next join do it

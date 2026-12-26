@@ -1,0 +1,32 @@
+AWPOINT 1
+TITLE Seyda Neen to Pelagiad using regular roads (from the macro's road points)
+# from: Seyda Neen, by the Balmora signpost of Seyda Neen (reference 363698, cell -2,-9)
+# to: Pelagiad, at the Balmora signpost west of Pelagiad (reference 6130, cell -1,-7)
+# drawn by: the macro's road points, not drawn yet (tests/macros/quests/main/opening_seyda_to_caius.awdbg, legs 2, 3, 4)
+# each point as its seg_road_point call names it: the original's global units (the debug HUD's global)
+EXTERIOR
+# leg 2 of the rung (its line 178): to the Balmora signpost east of Seyda Neen, reference 363600, cell -1,-9
+-10768 -67728 243
+-10640 -67792 216
+-8912 -69104 540
+-7920 -69168 558
+-7824 -69232 524
+-7568 -69264 412
+-4336 -69264 385
+-3632 -69904 482
+-3184 -70000 618
+-1840 -70032 850
+-1808 -69872 885
+# leg 3 of the rung (its line 199): to the Balmora signpost at the crossroads, reference 341492, cell 0,-9
+-1776 -69840 896
+1488 -67440 738
+1776 -67184 643
+# leg 4 of the rung (its line 212): to the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7
+1808 -67184 640
+1520 -65584 434
+1424 -63504 434
+1168 -62992 643
+1072 -62384 754
+304 -60496 1086
+-432 -58576 1226
+-1520 -57232 1166

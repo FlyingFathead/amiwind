@@ -206,15 +206,22 @@ class ResidentAndRoomKeys(unittest.TestCase):
         self.assertEqual(cache.options, {'environment': {'AMIWIND_X': '1'}})
 
     def test_every_whole_file_unit_key_is_listed(self):
-        """A unit cache keyed on whole files re-keys every unit on any edit of those files: each one left is listed
-        in WHOLE_FILE_KEYS, so a new one is seen (and keyed on its bake code instead)."""
+        """A unit cache keyed on whole files re-keys every unit on any edit of those files, and one keyed on a module
+        path holds that module's import-time code only, not the function its units run: each one left is listed in
+        WHOLE_FILE_KEYS, so a new one is seen (and keyed on its bake code instead). The pass caches count too
+        (PassCache.open with a script that is no (path, function) pair; UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77)."""
         import ast
         found = set()
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             tree = ast.parse(path.read_text(encoding='utf-8'))
             for node in ast.walk(tree):
-                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'open' \
-                        and isinstance(node.func.value, ast.Name) and node.func.value.id == 'UnitCache' and node.args:
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                        and node.func.attr == 'open' and node.args):
+                    continue
+                owner = node.func.value
+                owner = owner.id if isinstance(owner, ast.Name) else getattr(owner, 'attr', None)
+                if owner == 'UnitCache' or owner == 'PassCache' and any(
+                        not isinstance(script, ast.Tuple) for script in node.args[2:]):
                     found.add((path.name, ast.unparse(node.args[0])))
         self.assertEqual(found - WHOLE_FILE_KEYS, set(), 'new whole-file unit keys')
         self.assertEqual(WHOLE_FILE_KEYS - found, set(), 'listed but no longer whole-file keyed')
@@ -223,11 +230,20 @@ class ResidentAndRoomKeys(unittest.TestCase):
 # Every unit cache in tools/ that still keys its units on whole files (UnitCache.open): (module, cache name as
 # written in the call). Kept here, not in tools/unit_store.py (file names there would count in its users' keys).
 # The player part, first-person part and animation table caches left it for the code their units run
-# (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77, tests/test_script_unit_keys.py).
+# (UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77, tests/test_script_unit_keys.py), and so did the hidden surface, zone walk,
+# settlements table, ambient table and CHIM validation caches (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77,
+# tests/test_plain_path_unit_keys.py). Left, each with its reason:
+# - the town region (import_town.py): its own entry (UNIT-KEY-WHOLE-FILE-63);
+# - the character head preview (prepare_character.py, PassCache on its module path): its worker _head reaches four
+#   tables the path key does not count (the model quality profiles, the seam baseline, the face overrides, the head
+#   floors), not yet moved (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77);
+# - the stair walk's records (stair_parallel.py and stair_walk.py open it on walk_key_sources(), a list this test
+#   cannot read): left as it is while no stair walk runs.
 WHOLE_FILE_KEYS = frozenset({
-    ('ambient_lut.py', "'npc-ambient-table'"),
     ('import_town.py', "'town-region'"),
-    ('tp_places_lut.py', "'tp-places-table'"),
+    ('prepare_character.py', "'character-head'"),
+    ('stair_parallel.py', "'stair-walk'"),
+    ('stair_walk.py', "'stair-walk'"),
 })
 
 

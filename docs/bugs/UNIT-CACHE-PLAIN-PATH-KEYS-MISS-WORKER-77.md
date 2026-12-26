@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 25 December 2026, in v0.0.76 |
 | Last checked | 25 December 2026, in v0.0.76, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 25 December 2026, in v0.0.76. |
+| Status reason | The fix shipped in v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78), 26 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 25 December 2026 at 19:39 UTC, in v0.0.76 |
 | Closed | Not closed |
 | Where | builder: hidden-surface-cull, chim-zone-walk, tp-places-table, npc-ambient-table and chim-validate unit caches |
@@ -27,7 +27,41 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.77-dev2 (fa445ba8f6, gate 18309; merged into the dev2 line from v0.0.77-roofkeys b75897f38) | 2026-12-26 | tests/test_plain_path_unit_keys.py and tests/test_unit_store.py (27 tests on the change; on the base 9d3ef3f43 the new tests give 9 failures and 4 errors, each cache both ways) and build_cache.predict of the v0.0.77-dev1 run 67909ec | The hidden surface, zone walk, settlements table, ambient table and CHIM validation caches are keyed on the functions their units run and the settings that code reads, so an edit of code a unit runs changes that cache's key, and an edit of the stage code around the units changes none. Before, four of them held only their modules' import-time code, so an edit of the cull, the route worker, the cell sets or the early frame checks was served the stored output of the earlier code; the validation key held no setting at all. |
+| shipped | the v0.0.77-dev2 snapshot build | v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78) | 2026-12-26 16:25 +0200 | the delivered build's commit 67e0a7827 holds the fix commits fa445ba8f, b75897f38 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-25: reported in v0.0.76
+- 2026-12-26: fixed in source: a gated commit, v0.0.77-dev2 (fa445ba8f6, gate 18309; merged into the dev2 line from v0.0.77-roofkeys b75897f38); tests/test_plain_path_unit_keys.py and tests/test_unit_store.py (27 tests on the change; on the base 9d3ef3f43 the new tests give 9 failures and 4 errors, each cache both ways) and build_cache.predict of the v0.0.77-dev1 run 67909ec: The hidden surface, zone walk, settlements table, ambient table and CHIM validation caches are keyed on the functions their units run and the settings that code reads, so an edit of code a unit runs changes that cache's key, and an edit of ...
+- 2026-12-26 16:25 +0200: shipped: the v0.0.77-dev2 snapshot build, v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78); the delivered build's commit 67e0a7827 holds the fix commits fa445ba8f, b75897f38 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77](UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77.md) (open): The character head preview cache does not count four model tables its bake can read. Why: the same work of keying unit caches on what their units read: that entry keyed five caches on their worker code; this one is the character head cache's four unkeyed tables found while extending its guard
 
 ## Bugs in the same category
 
@@ -165,6 +199,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - [REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69](REUSE-PREFLIGHT-MISSES-OUTPUT-CASCADE-69.md): A stage planned for reuse runs again during the build because an earlier stage it reads made a different output
 - [REUSE-STOP-OLD-GROUPS-67](REUSE-STOP-OLD-GROUPS-67.md): The strict reuse check counts the units an older version of a bake left in its cache as work the build would redo, so a one-unit table with history stops a build that would reuse it
 - [SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75](SUITE-RECORD-REUSE-BY-COMMIT-NOT-TREE-75.md): The kit's suite record runs the whole test suite again for a connect commit whose files are identical to the gated commit
+- [UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77](UNIT-CACHE-CHARACTER-HEAD-TABLES-UNKEYED-77.md): The character head preview cache does not count four model tables its bake can read
 - [UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77](UNIT-CACHE-SCRIPT-KEY-MISSES-BAKE-CODE-77.md): Three unit caches are keyed on their modules' import-time code only, so an edit inside their bake code keeps serving the older cached parts
 - [UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md): Every creature model unit gets a new key after an edit of the engine's skeletal header, because an error message in the creature table code mentions that header by name; the creature bake never reads it
 - [UNIT-REKEY-IMPORT-TIME-DEFS-72](UNIT-REKEY-IMPORT-TIME-DEFS-72.md): The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same

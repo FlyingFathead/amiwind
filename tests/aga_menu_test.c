@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "quakedef.h"
+#include "aw_menudelay.h"
+#include "amiwind_version.h"
+#include "aw_miniwind.h"
 #include <assert.h>
 keydest_t key_dest;qboolean keydown[256];viddef_t vid;server_t sv;int scr_copyeverything;
 char *keybindings[256];
@@ -25,6 +28,15 @@ static int highlight_y,highlight_w,scroll_top,scroll_total;
  * saved-game browser opened */
 static int scroll_x,scroll_y,scroll_h,scroll_visible,scroll_draws,title_box_y,title_box_w,title_box_h,ui_font_size=14,save_opens;
 static int own_cursor;   /* the menu's own (AmiWind) cursor strokes drawn: AW_UICursor below said no */
+/* TITLE-MENU-STYLE-SETTING-77: the last box drawn (at any place), the last black fill (the version line's rectangle,
+ * drawn after the MiniWind header's), the version line's text as drawn (in the menus' font or the console glyphs), the
+ * title flags title_registered (linked into cvar_vars as the engine's registry links them), the command aw_title_menu, the
+ * console's argument words for it, and the MiniWind header (its lines; 0: no MiniWind) */
+static int box_x,box_y,box_w,box_h,black_x,black_y,black_w,black_h,version_x,version_y,version_w,version_h,version_small,title_registered;
+static void (*title_cmd)(void);static int test_argc=1;static const char *test_argv[3]={"","",""};static int miniwind_lines;
+static char title_label[64];
+extern cvar_t aw_title_box_place,aw_title_box_bottom,aw_title_box_rows,aw_title_box_bar,aw_title_version_place,
+    aw_title_version_font,aw_title_version_shown;
 /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: the travel box (aw_scene.c), drawn instead of the menu while the test says so */
 static int travel_box;
 /* Controls > Combat style / Dice rolls / Blocking (aw_combat.c's saved options). */
@@ -95,6 +107,7 @@ float Cvar_VariableValue(char *name){
     assert(0);return 0;
 }
 void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&effectsvolume,&dialoguevolume};int i;
+    if(!strncmp(name,"aw_title_",9)){cvar_t *v;for(v=cvar_vars;v && strcmp(v->name,name);v=v->next){}assert(v);v->value=value;return;}
     if(!strcmp(name,"aw_cull")){assert(value==1 || value==3 || value==4 || value==6);far_detail=value;far_sets++;return;}
     if(!strcmp(name,"aw_tree_crowns")){assert(value==0 || value==1 || value==2);tree_crowns=value;return;}
     if(!strcmp(name,"m_pitch")){pitch_value=value;return;}
@@ -126,13 +139,40 @@ int AW_DrawDistance(void){return distance;}
 void AW_SetDrawDistance(int n){if(n<100)n=100;if(n>1500)n=1500;distance=n;fog_auto=0;}
 int AW_DrawDistanceAuto(void){return fog_auto;}
 void AW_SetDrawDistanceAuto(int on){fog_auto=on;}
-int Cmd_Argc(void){return 1;}
-void Con_Printf(char *fmt,...){}
-int COM_FOpenFile(char *name,FILE **f){if(missing || (intro_missing && !strcmp(name,"intro/chargenname1.txt"))){*f=NULL;return -1;}*f=tmpfile();return 124;}
+int Cmd_Argc(void){return test_argc;}
+char *Cmd_Argv(int arg){return (char *)(arg>=0 && arg<test_argc?test_argv[arg]:"");}
+void Cvar_RegisterVariable(cvar_t *v){assert(!strncmp(v->name,"aw_title_",9) && v->archive);v->next=cvar_vars;cvar_vars=v;title_registered++;}
+/* DBG-NEWGAME-MAINMENU-ALIASES-77: the console's lines since the test last cleared them (the menu's script words) */
+static char printed[8192];static int printed_n;
+void Con_Printf(char *fmt,...){
+ va_list a;char line[1024];int n;
+ va_start(a,fmt);vsprintf(line,fmt,a);va_end(a);
+ n=(int)strlen(line);
+ if(printed_n+n<(int)sizeof(printed)){memcpy(printed+printed_n,line,(size_t)n+1);printed_n+=n;}
+}
+/* AMIWIND-CREDITS-PAGE-77: the credits file is the one the run names (argv), opened as the engine opens a game file;
+ * every opening counted (the engine reads it once a session) */
+static const char *credits_path;static int credits_opens;
+int COM_FOpenFile(char *name,FILE **f){
+ if(!strcmp(name,"amiwind-credits.txt")){
+  long n;credits_opens++;*f=credits_path?fopen(credits_path,"rb"):NULL;
+  if(!*f)return -1;
+  fseek(*f,0,SEEK_END);n=ftell(*f);fseek(*f,0,SEEK_SET);return (int)n;
+ }
+ if(missing || (intro_missing && !strcmp(name,"intro/chargenname1.txt"))){*f=NULL;return -1;}*f=tmpfile();return 124;}
 /* aw_region.c AW_SceneMapSize: the scene's own map (no CHIM frame maps in this test). */
 int AW_SceneMapSize(const char *n,char *p,int s){char b[64];FILE *f=NULL;int k;sprintf(b,"maps/%s.bsp",n);k=COM_FOpenFile(b,&f);if(f)fclose(f);else k=-1;if(p && s>0){strncpy(p,b,s-1);p[s-1]=0;}return k;}
 void IN_AWClearButtons(void){clears++;}
-void Cmd_AddCommand(char *name,void (*fn)(void)){if(!strcmp(name,"aw_scene_menu"))picker=fn;else if(!strcmp(name,"aw_main_menu"))front=fn;}
+void Cmd_AddCommand(char *name,void (*fn)(void)){if(!strcmp(name,"aw_scene_menu"))picker=fn;else if(!strcmp(name,"aw_main_menu"))front=fn;
+ else if(!strcmp(name,"aw_title_menu"))title_cmd=fn;}
+/* the console's dbg ui titlemenu [ARG] (aw_title_menu), its lines left in printed */
+static void title_set(const char *arg){
+ test_argv[0]="aw_title_menu";test_argv[1]=arg?arg:"";test_argc=arg?2:1;printed_n=0;printed[0]=0;title_cmd();test_argc=1;}
+/* the MiniWind header (aw_miniwind.c): MINIWIND_LINES lines of it, or none */
+int AW_MiniwindActive(void){return miniwind_lines>0;}
+const aw_miniwind_t *AW_Miniwind(void){static aw_miniwind_t m;strcpy(m.header,"MiniWind");return &m;}
+int AW_MenuHeaderLines(const char *text,int width,char lines[2][AW_MINIWIND_HEADER]){
+ (void)width;strcpy(lines[0],text);strcpy(lines[1],text);return miniwind_lines;}
 void Cbuf_AddText(char *s){if(!strcmp(s,"quit\n"))quit++;else{strcpy(queued,s);changes++;}}
 /* PAUSE-MENU-CONTINUE-CONFIRM-68: every text the menu draws, in order ("|" after each), the logo's draws, the
  * wrapped questions (the box pipeline) and the Paused caption's switch (aw_ui.c aw_menu_paused_caption) */
@@ -142,9 +182,36 @@ void AW_UICenteredLinesUpTo(int x,int y,int w,int h,const char *s,int most){
  assert(x>=0 && y>=0 && x+w<=320 && y+h<=200 && most>=1);note(s);}
 int AW_UIPausedCaption(void){return paused_caption;}
 int AW_UIBackground(void){return 1;}int AW_UILogo(int x,int y){assert(x==60 && y==10);logos++;return 1;}
-int AW_UIWidth(const char *s){return strlen(s)*7;}
+/* AMIWIND-CREDITS-PAGE-77: the UI font's advance at each size, one width for every letter (14 px: 7, as every other
+ * check of this file assumes; 12: 6; 16 and the fallback font: 8), and aw_ui.c AW_UILine as it is, on those widths */
+static int ui_advance(void){return ui_font_size==12?6:ui_font_size==14?7:8;}
+int AW_UIWidth(const char *s){return (int)strlen(s)*ui_advance();}
+const char *AW_UILine(const char *text,int width,char *out,int capacity){
+ const char *p=text,*space=NULL;int used=0,pixels=0,word_used=0,a;
+ if(capacity<2)return text;
+ while(*p && *p!='\n' && used<capacity-1){
+  a=ui_advance();
+  if(pixels+a>width && used)break;
+  if(*p==' '){space=p;word_used=used;}
+  out[used++]=*p++;pixels+=a;
+ }
+ if(*p && *p!='\n' && space && word_used>0){used=word_used;p=space+1;}
+ out[used]=0;
+ if(*p=='\n')p++;else while(*p==' ')p++;
+ return p;
+}
 int AW_UIColor(int r,int g,int b){return r;}
-void AW_UIFill(int x,int y,int w,int h,int c){if(c==62){highlight_y=y;highlight_w=w;}if(c==210 && w==2 && h==6)own_cursor++;}
+/* the lit fills (the menus' dark gold, 62 here) of a draw: the last one's place, and every one's x and y */
+static int highlight_x,lit_x[32],lit_y[32],lits;
+void AW_UIFill(int x,int y,int w,int h,int c){
+ if(c==62){highlight_x=x;highlight_y=y;highlight_w=w;if(lits<32){lit_x[lits]=x;lit_y[lits]=y;lits++;}}
+ if(!c){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);black_x=x;black_y=y;black_w=w;black_h=h;}
+ if(c==210 && w==2 && h==6)own_cursor++;}
+/* a label drawn in the console glyphs (aw_ui.c AW_UIButtonSmall: 4 pixels a letter, aw_layout.c console_char), fitting
+ * its button; the last lit one's x */
+static int small_lit=-1;
+void AW_UIButtonSmall(int x,int y,int w,int h,const char *s,int lit,int c){
+ assert(x>=0 && y>=0 && x+w<=320 && y+h<=200 && (int)strlen(s)*4<=w-2);note(s);if(lit)small_lit=x;(void)c;}
 void AW_UIScrollbar(int x,int y,int h,int total,int visible,int top){assert(x>=0 && x+10<=320 && y+h<=200);assert(top>=0 && top+visible<=total);scroll_top=top;scroll_total=total;
  scroll_x=x;scroll_y=y;scroll_h=h;scroll_visible=visible;scroll_draws++;}
 /* aw_ui.c's scroll_metrics and AW_UIScrollHit as they are (the arrows 10 lines at each end, the thumb on the rail
@@ -178,7 +245,13 @@ void AW_UICursorTypeSet(int type){assert(type==1 || type==2);cursor_kind=type;}
 static int cursor_x,cursor_y;   /* where the pointer was last drawn */
 int AW_UICursor(int x,int y){assert(x>=0 && x<320 && y>=0 && y<200);cursor_calls++;cursor_x=x;cursor_y=y;return cursor_kind==2 && cursor_art;}
 static char sens_value[16],help[64];static int photo_colour,tabs_drawn,audio_draws,boxes,full_box,preview_x,previews;
+static int extras_colour=-1;   /* EXTRAS-MENU-54: the ink of the Extras row's label as drawn */
+/* AMIWIND-CREDITS-PAGE-77: the credits pages' rows drawn (at x 16, 276 wide: the group's text column), each fitting */
+static struct{char text[128];int y,h;} credit_rows[64];static int credit_count;
 void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+h<=200 && x>=0 && x+w<=320);note(s);
+ /* (kept from the last reset: draw_credits and seen() reset it before the draw they read, at most 8 rows a draw) */
+ if(x==16 && w==276){assert(AW_UIWidth(s)<=w && strlen(s)<128);
+  if(credit_count<64){strcpy(credit_rows[credit_count].text,s);credit_rows[credit_count].y=y;credit_rows[credit_count].h=h;credit_count++;}}
  if(!strcmp(s,"Prefs") || !strcmp(s,"Controls") || !strcmp(s,"Video"))tabs_drawn++;
  if(!strcmp(s,"Audio")){tabs_drawn++;audio_draws++;}
  if(!strncmp(s,"Show crosshairs",15))strcpy(crosshair_label,s);
@@ -201,7 +274,14 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(!strncmp(s,"Fog ",4)){if(s[4]=='i')strcpy(room_fog_label,s);else if(!strncmp(s,"Fog distance indoors",20))strcpy(indoor_label,s);
   else if(!strncmp(s,"Fog distance outdoors",21)){strcpy(outdoor_label,s);outdoor_colour=c;}
   else if(!strncmp(s,"Fog distance auto",17))strcpy(fog_auto_label,s);}
- if(!strcmp(s,"Photo mode") || !strcmp(s,"Leave photo mode")){strcpy(photo_label,s);photo_colour=c;}}
+ if(!strcmp(s,"Photo mode") || !strcmp(s,"Leave photo mode")){strcpy(photo_label,s);photo_colour=c;}
+ if(!strcmp(s,"Extras"))extras_colour=c;
+ if(!strncmp(s,"Title menu",10)){strcpy(title_label,s);assert(AW_UIWidth(s)<=w-4);}
+ if(!strcmp(s,"AmiWind v" AMIWIND_VERSION)){version_x=x;version_y=y;version_w=w;version_h=h;version_small=0;assert(AW_UIWidth(s)<=w);}}
+/* the version line in the console glyphs (aw_console_glyphs.c: 4 a letter, 5 rows), all of it inside WIDTH */
+void AW_SmallStringColor(int x,int y,int width,const char *s,int c){
+ assert(x>=0 && y>=0 && x+width<=320 && y+5<=200 && (int)strlen(s)*4<=width);(void)c;
+ if(!strcmp(s,"AmiWind v" AMIWIND_VERSION)){version_x=x;version_y=y;version_w=width;version_h=5;version_small=1;}}
 /* Photo mode and the crosshair preference (aw_photo.c). */
 static int crosshair_on=1,photo_on,photo_available=1,photo_sets,crosshair_style[2];
 int AW_CrosshairShown(void){return crosshair_on;}
@@ -221,7 +301,8 @@ int AW_PhotoModeActive(void){return photo_on;}
 int AW_PhotoModeAvailable(void){return photo_available;}
 int AW_PhotoModeSet(int on){assert(key_dest==key_game);photo_on=on;photo_sets++;return 1;}
 void AW_UIBox(int x,int y,int w,int h){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);boxes++;if(!x && !y && w==320 && h==200)full_box++;
- if(x==8){title_box_y=y;title_box_w=w;title_box_h=h;}}
+ if(x==8){title_box_y=y;title_box_w=w;title_box_h=h;}
+ box_x=x;box_y=y;box_w=w;box_h=h;}
 void AW_MusicTitle(void){}
 void AW_MusicTitleAfter(double seconds){(void)seconds;}
 void AW_MenuMouse(int,int);
@@ -304,7 +385,7 @@ static void check_prefs(void){
  M_Keydown(K_ENTER);M_Draw();assert(plant_pick==0 && !strcmp(plants_label,"Plant and mushroom picking: Original"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(plant_pick==1 && !strcmp(plants_label,"Plant and mushroom picking: AmiWind"));
  plant_pick=0;M_Draw();assert(!strcmp(plants_label,"Plant and mushroom picking: Original"));plant_pick=1;
- down(1);assert(scroll_total==20 && scroll_top==11 && highlight_y==150); /* Autosave history (20 rows: topic colours, alchemy window, name labels, best attack, plant picking, text box, difficulty, console stream; no reading font) */
+ down(1);assert(scroll_total==21 && scroll_top==11 && highlight_y==150); /* Autosave history (21 rows: topic colours, alchemy window, name labels, best attack, plant picking, text box, difficulty, console stream, title menu; no reading font) */
  /* Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69): 0 by default; Right / Left step 10 (Shift 1) within
   * -100 to 100, Enter back to 0; a console change (aw_difficulty, dbg difficulty) shows at once */
  down(1);assert(!strcmp(difficulty_label,"Difficulty: 0") && difficulty==0 && scroll_top==12 && highlight_y==150);
@@ -315,7 +396,7 @@ static void check_prefs(void){
  M_Draw();assert(difficulty==-100 && !strcmp(difficulty_label,"Difficulty: -100"));
  M_Keydown(K_ENTER);M_Draw();assert(difficulty==0 && !strcmp(difficulty_label,"Difficulty: 0"));
  difficulty=-30;M_Draw();assert(!strcmp(difficulty_label,"Difficulty: -30"));difficulty=0;
- /* Console stream (DEBUG-TEXT-STREAM-SWITCH-73), the last row: On by default; Enter or Right steps the one saved value
+ /* Console stream (DEBUG-TEXT-STREAM-SWITCH-73), above the last row: On by default; Enter or Right steps the one saved value
   * (dbg consolestream) down, On, Off, Silent, On again; Left the other way; a console change shows at once */
  down(1);assert(!strcmp(stream_label,"Console stream: On") && scroll_top==13 && highlight_y==150);
  M_Keydown(K_ENTER);M_Draw();assert(console_stream==1 && stream_sets==1 && !strcmp(stream_label,"Console stream: Off"));
@@ -324,6 +405,19 @@ static void check_prefs(void){
  M_Keydown(K_LEFTARROW);assert(console_stream==0);M_Keydown(K_LEFTARROW);assert(console_stream==1);
  M_Keydown(K_LEFTARROW);assert(console_stream==2 && stream_sets==6);
  console_stream=1;M_Draw();assert(!strcmp(stream_label,"Console stream: Off"));console_stream=2;
+ /* Title menu (TITLE-MENU-STYLE-SETTING-77), the last row: the title menu's style (2 here, set by main); Enter and Right
+  * the next style (1, 2, 3, 1), Left the other way, each setting every flag of its preset; a flag set by hand reads
+  * Custom, whose Enter is 3, the default */
+ {
+  int writes=config_writes;
+  down(1);assert(!strcmp(title_label,"Title menu: 2, at the left") && scroll_top==14 && highlight_y==150);
+  M_Keydown(K_ENTER);M_Draw();assert(!strcmp(title_label,"Title menu: 3, centred") && aw_title_box_place.value==1 && aw_title_version_font.value==1);
+  M_Keydown(K_RIGHTARROW);M_Draw();assert(!strcmp(title_label,"Title menu: 1, every row") && !aw_title_box_rows.value && !aw_title_box_bar.value);
+  M_Keydown(K_LEFTARROW);M_Keydown(K_LEFTARROW);M_Draw();assert(!strcmp(title_label,"Title menu: 2, at the left") && !aw_title_box_place.value);
+  Cvar_SetValue("aw_title_box_bottom",150);M_Draw();assert(!strcmp(title_label,"Title menu: Custom"));
+  M_Keydown(K_ENTER);M_Draw();assert(!strcmp(title_label,"Title menu: 3, centred") && aw_title_box_bottom.value==192);
+  title_set("2");M_Draw();assert(!strcmp(title_label,"Title menu: 2, at the left") && config_writes==writes);
+ }
  /* Past the last row: Back, which holds; Up returns to the last row, Up past the first to the tabs. */
  down(3);assert(highlight_y==179 && highlight_w==74 && !strcmp(help,"Enter: back to the menu"));
  up(1);assert(highlight_y==150 && highlight_w==280);
@@ -471,14 +565,17 @@ static void check_title_options(void){
 }
 /* TITLE-MENU-SCROLL-LIST-77: the title menu keeps the v0.0.76 box at every UI font size (the fallback font, 12, 14 the
  * default, 16): four rows 16 lines high (18 at 16 px) ending at 192, the box 4 lines around them, its top where
- * v0.0.76 had it (192-4*16-4 = 124, 116 at 16 px). Its five rows scroll inside it with the menus' scrollbar on the
+ * v0.0.76 had it (192-4*16-4 = 124, 116 at 16 px). Its six rows scroll inside it with the menus' scrollbar on the
  * box's right edge. The keys move the selection, wrapping, and the window follows it; the wheel and the bar (its
  * arrows, its rail, its thumb held and dragged) move the window and never wrap, the selection kept in view (the row
  * under a shown pointer); a click on a row picks the row shown there; Options closed comes back to Options in view.
- * Fails on the code before (44aeb136ad): a box of five rows, 16 or 18 lines taller, its top at 108 or 98, no bar. */
+ * Fails on the code before (44aeb136ad): a box of five rows, 16 or 18 lines taller, its top at 108 or 98, no bar.
+ * EXTRAS-MENU-54: the sixth row, Extras, greyed: shown by the wheel and the bar (the last window), drawn in
+ * the disabled ink, and never selected by the keys, the wheel, the bar, the pointer or a click, which does nothing.
+ * Fails on the code before (582e577df1): five rows, no Extras. */
 static void check_title_scroll(void){
  static const int sizes[]={0,12,14,16};
- int s,h,top,bar,before;
+ int s,h,top,bar,before,opens,row;
  sv.active=false;
  for(s=0;s<4;s++){
   ui_font_size=sizes[s];h=sizes[s]>=16?18:16;top=192-4*h;   /* v0.0.76: front_top() = 192-4*front_height() */
@@ -486,11 +583,11 @@ static void check_title_scroll(void){
   front();mx=160;my=63;drawn[0]=0;scroll_draws=0;title_box_y=title_box_h=-1;M_Draw();
   assert(title_box_y==top-4 && title_box_h==4*h+8 && title_box_y+title_box_h==196);   /* the v0.0.76 box, no taller */
   assert(strstr(drawn,"New game|Load game|Options|Credits|") && !strstr(drawn,"Exit game"));   /* four rows shown */
-  assert(scroll_draws==1 && scroll_x==bar && scroll_y==top && scroll_h==4*h && scroll_total==5 && scroll_visible==4);
+  assert(scroll_draws==1 && scroll_x==bar && scroll_y==top && scroll_h==4*h && scroll_total==6 && scroll_visible==4);
   assert(scroll_top==0 && scroll_x+10+4==8+title_box_w);   /* inside the frame: 4 lines from its right, as the rows from its left */
   assert(highlight_y==top);   /* New game */
-  /* the keys: Down to Credits, the window stays; Down to Exit game, it scrolls by one; Down wraps to New game and the
-   * window with it; Up wraps back to Exit game; Tab moves as Down */
+  /* the keys: Down to Credits, the window stays; Down to Exit game, it scrolls by one; Down wraps (past Extras) to New
+   * game and the window with it; Up wraps back (past Extras) to Exit game; Tab moves as Down */
   down(3);assert(highlight_y==top+3*h && scroll_top==0);
   drawn[0]=0;down(1);assert(highlight_y==top+3*h && scroll_top==1);
   assert(strstr(drawn,"Load game|Options|Credits|Exit game|") && !strstr(drawn,"New game"));
@@ -502,35 +599,61 @@ static void check_title_scroll(void){
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* Credits: Exit game left the view */
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top+3*h);   /* the first window: no wrap */
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* Credits stays selected */
-  M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);   /* the last window: no wrap */
+  drawn[0]=0;extras_colour=-1;
+  M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* Credits still */
+  assert(strstr(drawn,"Options|Credits|Exit game|Extras|") && extras_colour==114);   /* Extras seen, greyed */
+  M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==2 && highlight_y==top+h);   /* the last window: no wrap */
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1 && highlight_y==top+2*h);
   /* the pointer shown over the first row shown: after the wheel the row under it is the selected one */
   AW_MenuMouse(40-mx,top+h/2-my);mx=40;my=top+h/2;M_Draw();assert(highlight_y==top && scroll_top==1);   /* Load game */
   M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0 && highlight_y==top);   /* New game under it now */
   M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1 && highlight_y==top);   /* Load game again */
-  /* the bar: its upper arrow steps up one row, its lower arrow down one; the rail below the thumb puts the thumb there */
+  /* the bar: its upper arrow steps up one row, its lower arrow down one; the rail below the thumb puts the thumb there
+   * (the last window, Extras in it, never selected) */
   click(bar+5,top+4);M_Draw();assert(scroll_top==0);
   click(bar+5,top+4*h-4);M_Draw();assert(scroll_top==1);
   click(bar+5,top+4);M_Draw();assert(scroll_top==0);
-  click(bar+5,top+4*h-12);M_Draw();assert(scroll_top==1);
+  row=AW_UIScrollHit(bar+5,top+4*h-12,bar,top,4*h,6,4,0);assert(row==2);
+  click(bar+5,top+4*h-12);M_Draw();assert(scroll_top==2 && highlight_y!=top+3*h);
+  click(bar+5,top+4);M_Draw();assert(scroll_top==1);
   /* the thumb held (a press on it does not move it) and dragged up past the bar's top: the first window; down past its
    * bottom: the last; released, a move scrolls nothing */
   click(bar+5,top+2*h);M_Draw();assert(scroll_top==1);
   keydown[K_MOUSE1]=true;
   AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==0);
-  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==1);
+  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==2 && highlight_y!=top+3*h);
   keydown[K_MOUSE1]=false;
-  AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==1);
+  AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==2);
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==1);
   /* a click on a row picks the row shown there (the window at 1): the first, Load game, its browser; the third,
-   * Credits, the credits; the last, Exit game, its question, which Escape leaves for Exit game still in view; the
-   * second, Options, whose Escape comes back to Options in view */
+   * Credits, the choice of credits (AMIWIND-CREDITS-PAGE-77), which Escape leaves for Credits still in view; the last,
+   * Exit game, its question, which Escape leaves for Exit game still in view; the second, Options, whose Escape comes
+   * back to Options in view */
   before=save_opens;click(40,top+1);assert(save_opens==before+1 && AW_MenuFrontEnd());
-  before=changes;click(40,top+2*h+h/2);assert(changes==before+1 && !strcmp(queued,"aw_title_credits\n") && AW_MenuFrontEnd());
+  before=changes;click(40,top+2*h+h/2);mx=100;my=144;   /* the choice puts the pointer on Morrowind */
+  drawn[0]=0;M_Draw();assert(changes==before && strstr(drawn,"View credits for|") && !AW_MenuFrontEnd());
+  M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+2*h);
   click(40,top+4*h-1);mx=100;my=144;   /* the question puts the pointer on its Cancel */
   drawn[0]=0;M_Draw();assert(strstr(drawn,"Exit the game?") && !AW_MenuFrontEnd());
   M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+3*h);
   click(40,top+h+2);assert(aw_menu_fullscreen());mx=160;my=100;   /* Options puts the pointer at 160,100 */
   M_Keydown(K_ESCAPE);M_Draw();assert(!aw_menu_fullscreen() && AW_MenuFrontEnd() && scroll_top==1 && highlight_y==top+h);
-  /* no game data for New game (greyed, skipped by the keys): Up from Load game wraps past it to Exit game */
+  /* EXTRAS-MENU-54: the wheel to the last window, Options kept; the pointer over Extras lights nothing (Options
+   * still lit) and a click on it does nothing; the wheel under a pointer on Exit game selects it, and on Extras keeps it;
+   * the keys from there wrap past Extras both ways */
+  drawn[0]=0;extras_colour=-1;M_Keydown(K_MWHEELDOWN);M_Draw();
+  assert(scroll_top==2 && highlight_y==top && strstr(drawn,"Options|Credits|Exit game|Extras|") && extras_colour==114);
+  /* (each draw read from a highlight cleared first: a greyed row selected draws none of its own) */
+  AW_MenuMouse(40-mx,top+3*h+h/2-my);mx=40;my=top+3*h+h/2;highlight_y=-1;M_Draw();
+  assert(highlight_y==top && extras_colour==114);
+  before=changes;opens=save_opens;M_Keydown(K_MOUSE1);highlight_y=-1;M_Draw();
+  assert(changes==before && save_opens==opens && AW_MenuFrontEnd() && !aw_menu_fullscreen());
+  assert(scroll_top==2 && highlight_y==top);
+  M_Keydown(K_MWHEELUP);highlight_y=-1;M_Draw();assert(scroll_top==1 && highlight_y==top+3*h);   /* Exit game under it */
+  M_Keydown(K_MWHEELDOWN);highlight_y=-1;M_Draw();assert(scroll_top==2 && highlight_y==top+2*h);   /* Extras: Exit kept */
+  highlight_y=-1;down(1);assert(scroll_top==0 && highlight_y==top);   /* New game */
+  highlight_y=-1;up(1);assert(scroll_top==1 && highlight_y==top+3*h);   /* Exit game */
+  /* no game data for New game (greyed, skipped by the keys): Up from Load game wraps past it (and Extras) to Exit game */
   intro_missing=1;front();M_Keydown(K_DOWNARROW);M_Keydown(K_UPARROW);M_Draw();assert(scroll_top==1 && highlight_y==top+3*h);
   intro_missing=0;
  }
@@ -540,10 +663,463 @@ static void check_title_scroll(void){
  assert(highlight_y==54);M_Keydown(K_MWHEELDOWN);M_Draw();assert(highlight_y==54+19 && !scroll_draws);
  M_Keydown(K_ESCAPE);assert(key_dest==key_game);sv.active=false;
 }
+/* AMIWIND-CREDITS-PAGE-77: the pages of the credits file as this test reads it on its own (its "== Title" lines and the
+ * lines after each, the empty ones at a page's end dropped) */
+static char page_title[2][40],page_lines[2][64][208];static int page_count,page_n[2];
+static void read_pages(const char *path){
+ FILE *f=fopen(path,"rb");char line[256];int page=-1;size_t n;
+ assert(f);
+ while(fgets(line,sizeof(line),f)){
+  n=strlen(line);while(n && (line[n-1]=='\n' || line[n-1]=='\r'))line[--n]=0;
+  if(!strncmp(line,"== ",3)){page++;assert(page<2 && n<40);strcpy(page_title[page],line+3);page_n[page]=0;continue;}
+  if(page<0)continue;
+  assert(page_n[page]<64 && n<208);strcpy(page_lines[page][page_n[page]++],line);
+ }
+ fclose(f);page_count=page+1;
+ for(page=0;page<page_count;page++)while(page_n[page] && !page_lines[page][page_n[page]-1][0])page_n[page]--;
+}
+/* the rows a page should show at this size: each line wrapped to the 276 pixels of the text column, an empty line an
+ * empty row; and each line is its rows joined by a space again (whole words, nothing cut or lost) */
+static char want_rows[128][128],seen_rows[128][128];
+static int want(int page){
+ int i,first,n=0;const char *s;char joined[256];
+ for(i=0;i<page_n[page];i++){
+  s=page_lines[page][i];
+  if(!*s){assert(n<128);want_rows[n++][0]=0;continue;}
+  first=n;
+  while(*s){assert(n<128);s=AW_UILine(s,276,want_rows[n],128);n++;}
+  joined[0]=0;
+  for(;first<n;first++){if(joined[0])strcat(joined," ");strcat(joined,want_rows[first]);}
+  assert(!strcmp(joined,page_lines[page][i]));
+ }
+ return n;
+}
+/* every row of the open page, read off the screen while it is scrolled to its end a row at a time (Down); the count */
+static int seen(int h){
+ int i,r,top,last=-1,total=0;
+ for(i=0;i<128;i++)seen_rows[i][0]=0;
+ M_Keydown(K_HOME);
+ for(;;){
+  credit_count=0;scroll_draws=0;M_Draw();
+  top=scroll_draws?scroll_top:0;total=scroll_draws?scroll_total:credit_count;
+  for(i=0;i<credit_count;i++){
+   assert(credit_rows[i].h==h && credit_rows[i].y>=36 && (credit_rows[i].y-36)%h==0);
+   assert(credit_rows[i].y+h<=36+(132/h)*h);   /* inside the list, above the group box's bottom (174) */
+   r=top+(credit_rows[i].y-36)/h;assert(r<128);strcpy(seen_rows[r],credit_rows[i].text);
+  }
+  if(top==last)break;
+  last=top;M_Keydown(K_DOWNARROW);
+ }
+ return total;
+}
+static int lit_at(int x,int y){int i;for(i=0;i<lits;i++)if(lit_x[i]==x && lit_y[i]==y)return 1;return 0;}
+/* the open page's tab is lit: its fill (a framed button), or the console-glyph button lit */
+static int tab_lit(int page){return lit_at(8+page*154+3,6+3) || small_lit==8+page*154;}
+static void draw_credits(void){drawn[0]=0;lits=0;small_lit=-1;credit_count=0;scroll_draws=0;full_box=0;help[0]=0;M_Draw();}
+/* AMIWIND-CREDITS-PAGE-77: Credits opens a choice, "View credits for": Morrowind (lit at the opening) queues the credits
+ * video and the choice stays; AmiWind opens the pages: page 1 the file's first page, page 2 its second, every row the
+ * file's line wrapped at its spaces, read off the screen to the end; the keys, the wheel, the bar's arrows, a rail click
+ * and the thumb dragged scroll it, never past an end; Left/Right, Tab and a tab click switch pages; Back, Escape, Enter
+ * and Backspace go back to the choice, AmiWind lit; Escape there is the title menu, Credits selected and in view. At
+ * every UI font size (the fallback, 12, 14, 16) everything is on the 320x200 screen, no row wider than its column, the
+ * help line inside its room, a page title too wide for its tab in the console glyphs. The file is read once. Fails on
+ * the code before: Credits queued the video at once, no choice, no pages. */
+static void check_credits(void){
+ static const int sizes[]={0,12,14,16};
+ int s,h,top,shown,bar_h,n,i,last,before,row,thumb;
+ read_pages(credits_path);assert(page_count==2 && !strcmp(page_title[0],"AmiWind") && page_n[0]==16);
+ sv.active=false;
+ for(s=0;s<4;s++){
+  ui_font_size=sizes[s];h=sizes[s]>=16?18:16;top=192-4*h;shown=132/h;bar_h=shown*h;
+  front();mx=160;my=63;
+  down(3);before=changes;M_Keydown(K_ENTER);draw_credits();
+  assert(strstr(drawn,"View credits for|Morrowind|AmiWind|") && !AW_MenuFrontEnd() && changes==before);
+  assert(lit_at(51,135) && !lit_at(169,135) && credits_opens==1);   /* Morrowind lit; the file read at the first opening */
+  mx=100;my=144;
+  M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && highlight_y==top+3*h && scroll_top==0);
+  /* by a click on the row this time; Morrowind: the video queued, the choice still there */
+  click(40,top+3*h+h/2);mx=100;my=144;draw_credits();assert(strstr(drawn,"View credits for|") && changes==before);
+  M_Keydown(K_ENTER);assert(changes==before+1 && !strcmp(queued,"aw_title_credits\n"));
+  draw_credits();assert(strstr(drawn,"View credits for|") && lit_at(51,135) && !AW_MenuFrontEnd());
+  /* Right: AmiWind lit; Enter: page 1, edge to edge, both tabs, the first lit, Back */
+  M_Keydown(K_RIGHTARROW);draw_credits();assert(lit_at(169,135) && !lit_at(51,135));
+  M_Keydown(K_ENTER);draw_credits();
+  assert(full_box==1 && changes==before+1 && !AW_MenuFrontEnd() && strstr(drawn,"AmiWind|Based on and thanks|"));
+  assert(strstr(drawn,"|Back|") && tab_lit(0) && !tab_lit(1) && help[0] && AW_UIWidth(help)<=232-16);
+  assert(scroll_draws==1 && scroll_x==296 && scroll_y==36 && scroll_h==bar_h && scroll_visible==shown && scroll_top==0);
+  /* page 1: every row the file's, in order, to its end */
+  n=want(0);assert(seen(h)==n && n>shown);
+  for(i=0;i<n;i++)assert(!strcmp(seen_rows[i],want_rows[i]));
+  last=n-shown;assert(scroll_top==last);
+  M_Keydown(K_DOWNARROW);M_Draw();assert(scroll_top==last);   /* the end: no further */
+  M_Keydown(K_HOME);M_Draw();assert(scroll_top==0);
+  M_Keydown(K_UPARROW);M_Draw();assert(scroll_top==0);   /* the top: no further */
+  M_Keydown(K_PGDN);M_Draw();assert(scroll_top==(shown-1<last?shown-1:last));
+  M_Keydown(K_END);M_Draw();assert(scroll_top==last);
+  M_Keydown(K_PGUP);M_Draw();assert(scroll_top==(last-shown+1>0?last-shown+1:0));
+  M_Keydown(K_HOME);M_Draw();
+  /* the wheel, a row at a time, the ends kept */
+  M_Keydown(K_MWHEELDOWN);M_Draw();assert(scroll_top==1);
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0);
+  M_Keydown(K_MWHEELUP);M_Draw();assert(scroll_top==0);
+  /* the bar: the lower arrow a row down, the upper one up, a rail click puts the thumb there */
+  click(301,36+bar_h-4);M_Draw();assert(scroll_top==1);
+  click(301,36+4);M_Draw();assert(scroll_top==0);
+  row=AW_UIScrollHit(301,36+bar_h-12,296,36,bar_h,n,shown,0);assert(row>0);
+  click(301,36+bar_h-12);M_Draw();assert(scroll_top==row);
+  /* the thumb held (a press on its middle leaves it there) and dragged past the bar's top: the first row; past its
+   * bottom: the last window; released, a move scrolls nothing */
+  {int start,length,rail=bar_h-20,range=n-shown;length=rail*shown/n;if(length<8)length=8;if(length>rail)length=rail;
+   start=10+(range?(rail-length)*row/range:0);thumb=36+start+length/2;}
+  i=AW_UIScrollHit(301,thumb,296,36,bar_h,n,shown,row);assert(i==row || i==row-1 || i==row+1);
+  click(301,thumb);M_Draw();assert(scroll_top==i);
+  keydown[K_MOUSE1]=true;
+  AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==0);
+  AW_MenuMouse(0,400);my=199;M_Draw();assert(scroll_top==last);
+  keydown[K_MOUSE1]=false;
+  AW_MenuMouse(0,-400);my=0;M_Draw();assert(scroll_top==last);
+  /* Right: page 2 from its top, its tab lit; its rows the file's second page, the thanks among them */
+  M_Keydown(K_RIGHTARROW);draw_credits();assert(tab_lit(1) && !tab_lit(0) && scroll_top==0);
+  n=want(1);assert(seen(h)==n && n>shown);
+  for(i=0;i<n;i++)assert(!strcmp(seen_rows[i],want_rows[i]));
+  for(i=0;i<n && strcmp(seen_rows[i],"Thanks");i++){}
+  assert(i+2<n && !strncmp(seen_rows[i+2],"ChaosWhisperer and the SAKU",27));
+  for(i=0;i<n && strcmp(seen_rows[i],"The beta testers");i++){}
+  assert(i<n);
+  /* Tab and Left go round the two pages; a click on a tab picks its page */
+  M_Keydown(K_TAB);draw_credits();assert(tab_lit(0));
+  M_Keydown(K_LEFTARROW);draw_credits();assert(tab_lit(1));
+  click(8+10,6+5);draw_credits();assert(tab_lit(0) && scroll_top==0);
+  /* Back: the choice, AmiWind lit; Enter: the pages; Escape, Enter and Backspace: the choice again */
+  click(232+10,176+5);mx=219;my=144;draw_credits();assert(strstr(drawn,"View credits for|") && lit_at(169,135));
+  M_Keydown(K_ENTER);draw_credits();assert(full_box==1);
+  M_Keydown(K_ESCAPE);draw_credits();assert(strstr(drawn,"View credits for|") && lit_at(169,135));
+  M_Keydown(K_ENTER);M_Keydown(K_ENTER);draw_credits();assert(strstr(drawn,"View credits for|"));
+  M_Keydown(K_ENTER);M_Keydown(K_BACKSPACE);draw_credits();assert(strstr(drawn,"View credits for|"));
+  /* Escape on the choice: the title menu, Credits selected and in view */
+  M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && highlight_y==top+3*h && scroll_top==0);
+  assert(changes==before+1);   /* no other command queued */
+ }
+ assert(credits_opens==1);   /* read once a session, at the choice's first opening */
+ ui_font_size=14;
+}
+/* the credits file missing or refused (ROWS the start of the first row, TITLES the tabs drawn): the choice still opens;
+ * AmiWind shows its pages, or one page, AmiWind, saying the file is not there */
+static void check_credits_absent(const char *rows_start,const char *titles){
+ front();mx=160;my=63;down(3);M_Keydown(K_ENTER);M_Keydown(K_RIGHTARROW);M_Keydown(K_ENTER);draw_credits();
+ assert(full_box==1 && strstr(drawn,titles) && credit_count>=1 && !strncmp(credit_rows[0].text,rows_start,strlen(rows_start)));
+ M_Keydown(K_RIGHTARROW);M_Keydown(K_LEFTARROW);draw_credits();assert(strstr(drawn,titles));
+ M_Keydown(K_ESCAPE);M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && credits_opens==1);
+}
+/* DBG-NEWGAME-MAINMENU-ALIASES-77: the keys as keys.c gives them (a video takes Escape first and ends; an open world
+ * window takes its keys, Escape closing it unless it holds it; the menu has them as key_menu; in play Escape opens the
+ * menu), and the scripted input (aw_menudelay.c AW_ScriptKey) given at once, or held until the test gives it (dbg
+ * menudelay), its done function called then as the frame that gives it calls it */
+static int movie_on,world_open,world_holds,key_presses,hold_keys,held_key;
+static void (*menu_given)(int tag);
+void Key_Event(int key,qboolean down){
+ if(!down)return;
+ key_presses++;
+ if(movie_on){if(key==K_ESCAPE)movie_on=0;return;}
+ if(world_open){if(key==K_ESCAPE && !world_holds){world_open=0;key_dest=key_game;}return;}
+ if(key_dest==key_menu){M_Keydown(key);return;}
+ if(key_dest==key_game && key==K_ESCAPE)M_ToggleMenu_f();
+}
+int AW_ScriptKey(int key,int shift,int tag){
+ assert(tag==AW_SI_MENU && !shift);
+ if(hold_keys){assert(!held_key);held_key=key;return 0;}
+ Key_Event(key,true);Key_Event(key,false);return 1;
+}
+void AW_ScriptOnDone(int tag,void (*fn)(int tag)){if(tag==AW_SI_MENU)menu_given=fn;}
+int AW_ScriptBusy(void){return held_key!=0;}
+int AW_MovieActive(void){return movie_on;}
+int AW_WorldUIActive(void){return world_open;}
+const char *AW_WorldUIName(void){return world_open?"inventory":"";}
+static int give_held(void){int k=held_key;if(!k)return 0;held_key=0;Key_Event(k,true);Key_Event(k,false);menu_given(AW_SI_MENU);return 1;}
+static void words(const char *what,const char *label){printed_n=0;printed[0]=0;key_presses=0;AW_MenuScriptWords(what,label);}
+static int said(const char *s){return strstr(printed,s)!=NULL;}
+static int lines_said(void){int n=0;const char *p;for(p=printed;*p;p++)n+=*p=='\n';return n;}
+/* the rectangle menurows gave a row, tab or button (KIND N) */
+static int said_rect(const char *kind,int n,int r[4]){
+ char key[32];const char *p;
+ sprintf(key,"Menu %s %d: ",kind,n);p=strstr(printed,key);
+ return p && sscanf(p+strlen(key),"%d %d %d %d",&r[0],&r[1],&r[2],&r[3])==4;
+}
+/* DBG-NEWGAME-MAINMENU-ALIASES-77: dbg menurows names the open screen and each row, tab or button with the rectangle it
+ * is drawn in (the pointer over each shown title row lights that row at that rectangle, at every UI font size; the bar
+ * where it is drawn), enabled or greyed and the selected one. dbg menu pick LABEL presses the menu's own keys, the
+ * shorter way round to the row (the wrap as the keys go, past the greyed Extras), then Enter, and says what is open
+ * then; a greyed row, Extras, a row the screen does not have, Options and a video are refused with nothing pressed;
+ * the console with the keys fails. dbg exitmenu presses Escape until play has the keys (a video skipped, Options, the
+ * pause menu, a world window closed), stops on the title menu with no game (refused when there was nothing to close),
+ * and fails when Escape changes nothing. Held keys (dbg menudelay) go on from the done function, one at a time; a second
+ * word meanwhile is refused; a goal whose key was dropped is replaced. Fails on the code before: no such words. */
+static void check_menu_script(void){
+ static const int sizes[]={0,12,14,16};
+ int s,h,top,i,r[4],before;
+ assert(menu_given);
+ /* the title menu at every UI font size: the rows where they are drawn */
+ sv.active=false;intro_missing=0;
+ for(s=0;s<4;s++){
+  ui_font_size=sizes[s];h=sizes[s]>=16?18:16;top=192-4*h;
+  front();mx=160;my=63;M_Draw();words("menurows","");
+  assert(said("Menu rows: the title menu, keys menu\n") && lines_said()==10 && !key_presses);
+  sprintf(drawn,"Menu box: 8 %d 108 %d, style 2\n",top-4,4*h+8);assert(said(drawn));   /* (main sets style 2) */
+  assert(said("menu font \"AmiWind v" AMIWIND_VERSION "\"\n"));
+  assert(said("\"New game\"\n") && strstr(printed,"Menu row 1: 12 ") && said("enabled selected \"New game\"\n"));
+  assert(said("Menu row 5: not shown enabled \"Exit game\"\n") && said("Menu row 6: not shown greyed \"Extras\"\n"));
+  for(i=1;i<=4;i++){
+   assert(said_rect("row",i,r) && r[0]==12 && r[1]==top+(i-1)*h && r[2]==88 && r[3]==h);
+   AW_MenuMouse(r[0]+r[2]/2-mx,r[1]+r[3]/2-my);mx=r[0]+r[2]/2;my=r[1]+r[3]/2;highlight_y=-1;M_Draw();
+   assert(highlight_x==r[0] && highlight_y==r[1] && highlight_w==r[2]);
+  }
+  sprintf(drawn,"Menu scroll: rows 1 to 4 of 6 shown, bar 102 %d 10 %d\n",top,4*h);assert(said(drawn));
+  scroll_draws=0;M_Draw();assert(scroll_draws==1 && scroll_x==102 && scroll_y==top && scroll_h==4*h);
+  drawn[0]=0;
+ }
+ ui_font_size=14;h=16;top=128;
+ /* refused on the title, nothing pressed: Extras, a row it does not have, exitmenu with nothing to close */
+ front();mx=160;my=63;
+ words("pick","Extras");assert(said("menu pick: REFUSED: Extras: not available yet\n") && lines_said()==1 && !key_presses);
+ words("pick","Nothing");assert(said("menu pick: REFUSED: Nothing: no such row on the title menu (dbg menurows names them)\n") && !key_presses);
+ words("exitmenu","");assert(said("exitmenu: REFUSED: the title menu: no game: use dbg newgame\n") && !key_presses);
+ intro_missing=1;front();
+ words("pick","New game");assert(said("menu pick: REFUSED: New game: greyed (this image has no opening for a new game)\n") && !key_presses);
+ intro_missing=0;front();
+ /* Exit game from New game: Up (the wrap past Extras is the shorter way), Enter; its question; Cancel by its label */
+ words("pick","exit_GAME");
+ assert(key_presses==2 && said("menu pick: done: Exit game: the question \"Exit the game?\" (Cancel / Exit)\n") && lines_said()==1);
+ words("menurows","");assert(said("Menu rows: the question \"Exit the game?\" (Cancel / Exit), keys menu\n"));
+ assert(said("Menu button 1: 48 132 106 25 enabled selected \"Cancel\"\n") && said("Menu button 2: 166 132 106 25 enabled \"Exit\"\n"));
+ before=quit;words("pick","Cancel");assert(key_presses==1 && said("menu pick: done: Cancel: the title menu\n") && quit==before);
+ words("menurows","");assert(said("Menu row 5: 12 176 88 16 enabled selected \"Exit game\"\n") && said("rows 2 to 5 of 6"));
+ /* Options from Exit game: Up, Up, Enter; Options refuses a pick; exitmenu: Escape, the title menu */
+ words("pick","Options");assert(key_presses==3 && said("menu pick: done: Options: Options (") && aw_menu_fullscreen());
+ words("menurows","");assert(said("Menu rows: Options (") && said("Menu tab 1: 8 6 72 22 enabled") && said("\"Prefs\"\n"));
+ assert(said("Menu tab 4: 236 6 72 22 enabled") && said("Menu button 1: 232 176 80 20 enabled"));
+ words("pick","Back");assert(said("menu pick: REFUSED: Back: Options (") && said("dbg exitmenu closes it") && !key_presses);
+ words("exitmenu","");
+ assert(key_presses==1 && said("exitmenu: done: the title menu, no game: dbg newgame starts one (Escape pressed 1 time)\n"));
+ assert(!aw_menu_fullscreen() && AW_MenuFrontEnd());
+ /* the credits: the choice, AmiWind, its pages by their titles, Back, exitmenu to the title menu */
+ words("pick","Credits");assert(key_presses==2 && said("menu pick: done: Credits: the credits choice \"View credits for\" (Morrowind / AmiWind)\n"));
+ words("pick","AmiWind");assert(key_presses==2 && said("menu pick: done: AmiWind: the credits page \"AmiWind\"\n"));
+ words("menurows","");
+ assert(said("Menu tab 1: 8 6 150 22 enabled selected \"AmiWind\"\n") && said("Menu tab 2: 162 6 150 22 enabled \"Based on and thanks\"\n"));
+ assert(said("Menu button 1: 232 176 80 20 enabled \"Back\"\n") && said("Menu scroll: rows 1 to 8 of ") && said(", bar 296 36 10 128\n"));
+ words("pick","based on and thanks");assert(key_presses==1 && said("menu pick: done: Based on and thanks: the credits page \"Based on and thanks\"\n"));
+ words("pick","Based on and thanks");assert(!key_presses && said("menu pick: done: Based on and thanks: the credits page"));
+ words("pick","back");assert(key_presses==1 && said("menu pick: done: Back: the credits choice"));
+ words("exitmenu","");assert(key_presses==1 && said("exitmenu: done: the title menu, no game") && AW_MenuFrontEnd());
+ /* New game: Enter, its question (New game lit), Enter: the new game queued, play has the keys */
+ front();before=changes;
+ words("pick","New game");assert(key_presses==1 && said("menu pick: done: New game: the question \"Start a new game?\" (Cancel / New game)\n"));
+ words("menurows","");assert(said("Menu button 2: 166 132 106 25 enabled selected \"New game\"\n"));
+ words("pick","New game");
+ assert(key_presses==1 && said("menu pick: done: New game: play has the keys (the new game starts)\n"));
+ assert(changes==before+1 && !strcmp(queued,"aw_new_game\n") && key_dest==key_game);
+ /* its intro video: menurows says so, a pick is refused, exitmenu presses Escape (the key a player skips it with) */
+ movie_on=1;
+ words("menurows","");assert(said("Menu rows: a video plays, keys game\n"));
+ words("pick","Options");assert(said("menu pick: REFUSED: Options: a video plays (dbg exitmenu skips it)\n") && !key_presses);
+ words("exitmenu","");assert(key_presses==1 && !movie_on && said("exitmenu: done: play has the keys (Escape pressed 1 time)\n"));
+ /* in play: nothing to close, nothing pressed (Escape would open the menu); no menu for a pick */
+ sv.active=true;
+ words("exitmenu","");assert(!key_presses && said("exitmenu: done: play has the keys (nothing was open: no key pressed)\n"));
+ words("pick","Options");assert(!key_presses && said("menu pick: REFUSED: Options: no menu is open (play has the keys)\n"));
+ /* the pause menu: its rows, Save Game greyed (refused), Options Menu the shorter way (Up, Up: Save Game skipped the
+  * other way), exitmenu through Options and the pause menu to play */
+ M_ToggleMenu_f();words("menurows","");
+ assert(said("Menu rows: the pause menu, keys menu\n") && said("Menu row 1: 44 54 232 19 enabled selected \"Return To Game\"\n"));
+ assert(said("Menu row 3: 44 92 232 19 greyed \"Save Game\"\n") && said("Menu row 6: 44 149 232 19 enabled \"Exit Game\"\n"));
+ words("pick","Save Game");assert(!key_presses && said("menu pick: REFUSED: Save Game: greyed (saving is not allowed now)\n"));
+ words("pick","options menu");assert(key_presses==3 && said("menu pick: done: Options Menu: Options ("));
+ words("exitmenu","");assert(key_presses==2 && key_dest==key_game && said("exitmenu: done: play has the keys (Escape pressed 2 times)\n"));
+ /* the pause menu's New Game: Down, Enter; the game's question; Yes by the word */
+ M_ToggleMenu_f();before=changes;
+ words("pick","New Game");
+ assert(key_presses==2 && said("menu pick: done: New Game: the question \"Do you want to start a new game and lose your current game?\" (No / Yes)\n"));
+ words("pick","yes");assert(key_presses==1 && said("menu pick: done: Yes: play has the keys (the new game starts)\n"));
+ assert(changes==before+1 && !strcmp(queued,"aw_new_game\n") && key_dest==key_game);
+ /* a world window: exitmenu closes it with Escape; one that holds Escape fails, Escape pressed once */
+ key_dest=key_menu;world_open=1;words("menurows","");assert(said("Menu rows: the inventory window, keys menu\n"));
+ words("exitmenu","");assert(key_presses==1 && !world_open && said("exitmenu: done: play has the keys (Escape pressed 1 time)\n"));
+ key_dest=key_menu;world_open=world_holds=1;
+ words("exitmenu","");assert(key_presses==1 && said("exitmenu: FAILED: Escape changed nothing (the inventory window keeps the keys)\n"));
+ world_open=world_holds=0;key_dest=key_game;
+ /* another key_menu screen opened in play (the wait window), not this menu, which play's frame put away */
+ sv.active=false;front();key_dest=key_game;sv.active=true;M_Draw();key_dest=key_menu;
+ words("menurows","");assert(said("Menu rows: another window, keys menu\n"));
+ words("pick","New game");assert(!key_presses && said("menu pick: REFUSED: New game: no menu is open (another window)\n"));
+ key_dest=key_game;
+ /* the console over the title menu: no key reaches it */
+ sv.active=false;front();key_dest=key_console;
+ words("menurows","");assert(said("Menu rows: the title menu, keys console\n"));
+ words("pick","Options");assert(!key_presses && said("menu pick: FAILED: Options: the console has the keys (no key reaches the menu)\n"));
+ words("exitmenu","");assert(!key_presses && said("exitmenu: FAILED: the console has the keys (no key reaches the menu)\n"));
+ key_dest=key_menu;
+ /* dbg menudelay: each key waits; the pick goes on from the done function, one key at a time; a word meanwhile is
+  * refused; its line once, at the end */
+ front();hold_keys=1;
+ words("pick","Options");assert(!printed[0] && held_key==K_DOWNARROW && AW_ScriptBusy());
+ words("exitmenu","");assert(said("exitmenu: REFUSED: a menu pick or exitmenu is under way\n") && held_key==K_DOWNARROW);
+ printed_n=0;printed[0]=0;
+ assert(give_held() && held_key==K_DOWNARROW && !printed[0]);
+ assert(give_held() && held_key==K_ENTER && !printed[0]);
+ assert(give_held() && !held_key && said("menu pick: done: Options: Options (") && lines_said()==1 && aw_menu_fullscreen());
+ assert(!give_held());
+ /* a goal whose key was dropped (a load or New Game empties the scripted input) is replaced by the next word */
+ front();words("pick","Credits");assert(held_key==K_UPARROW);
+ held_key=0;hold_keys=0;
+ words("pick","Credits");assert(key_presses==3 && said("menu pick: done: Credits: the credits choice"));
+ words("exitmenu","");assert(said("exitmenu: done: the title menu, no game") && AW_MenuFrontEnd());
+ /* the words' own refusals */
+ words("pick","");assert(said("menu pick: REFUSED: no label: dbg menu pick LABEL (dbg menurows names the rows)\n"));
+ words("pick","a label longer than forty letters of the alphabet");assert(said("menu pick: REFUSED: the label is too long"));
+}
 cvar_t aw_drawdistance={"aw_drawdistance","540",true,false,540};
-int main(void){
- vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=pixels;sv.active=true;
+/* TITLE-MENU-STYLE-SETTING-77: the title menu's styles. dbg ui titlemenu N sets exactly the flags of N's preset (the
+ * table below, as docs/KEYMAPS.md lists them; tests/test_title_menu_style.py holds the document, this table and the
+ * engine's presets to each other) and says the style; with no argument it lists every flag; a flag set by hand is
+ * custom. In each style at each UI font size: the box inside the screen where dbg menurows says it is drawn (style 3
+ * centred, 1 and 2 at the left, the rows ending at 192), each shown row lit by the pointer at the rectangle menurows
+ * gives it (Extras never), the bar only in a style that has one, 4 lines inside the box's right edge, the version line's
+ * dark rectangle inside the screen and clear of the box, its text inside it in the style's font (style 3's rectangle the
+ * smaller); Extras refused by dbg menu pick, the keys reaching Exit game and Options, dbg exitmenu leaving Options, the
+ * wheel and the bar scrolling to Extras. Custom flags, out of range or against each other, are clamped: the box keeps
+ * clear of the version line and of the MiniWind header in every corner and place, rows never past six, the bottom
+ * line never past 196; a hidden version line draws nothing; with the bar off the wheel still scrolls. The Prefs row's
+ * change is saved when Options closes. Fails on the code before (b4394e7): no flags, no styles, no aw_title_menu. */
+static const int documented[3][7]={{0,192,0,0,0,0,1},{0,192,4,1,0,0,1},{1,192,4,1,0,1,1}};
+static cvar_t *const flag_vars[7]={&aw_title_box_place,&aw_title_box_bottom,&aw_title_box_rows,&aw_title_box_bar,
+    &aw_title_version_place,&aw_title_version_font,&aw_title_version_shown};
+static int apart(const int a[4],const int b[4]){return a[0]+a[2]<=b[0] || b[0]+b[2]<=a[0] || a[1]+a[3]<=b[1] || b[1]+b[3]<=a[1];}
+static int on_screen(const int a[4]){return a[0]>=0 && a[1]>=0 && a[2]>0 && a[3]>0 && a[0]+a[2]<=320 && a[1]+a[3]<=200;}
+/* the title menu drawn and read: ROWS rows shown, BAR a bar drawn, SMALL the version line in the console glyphs (0 the
+ * menus' font, -1 hidden); its rectangle into V */
+static void title_drawn(int rows,int bar,int small,int v[4]){
+ int b[4],r[4],head[4],i,n=0,bars,line_h=ui_font_size>=16?18:16;const char *p;
+ front();mx=160;my=63;box_w=black_w=version_w=-1;scroll_draws=0;M_Draw();bars=scroll_draws;
+ words("menurows","");
+ assert((p=strstr(printed,"Menu box: ")) && sscanf(p+10,"%d %d %d %d",&b[0],&b[1],&b[2],&b[3])==4);
+ assert(b[0]==box_x && b[1]==box_y && b[2]==box_w && b[3]==box_h && on_screen(b));   /* as drawn */
+ head[0]=4;head[1]=2;head[2]=312;head[3]=miniwind_lines*((ui_font_size<10?10:ui_font_size)+4)+6;
+ if(miniwind_lines)assert(apart(b,head));
+ if(bar){
+  assert(bars==1 && scroll_x+10+4==b[0]+b[2] && scroll_y==b[1]+4 && scroll_h==rows*line_h && scroll_visible==rows);
+  assert(strstr(printed,"Menu scroll: rows ") && strstr(printed,", bar "));
+ }else{assert(!bars);assert(rows==6?!strstr(printed,"Menu scroll:"):said(" shown, no bar\n"));}
+ if(small<0){assert(said("Menu version: hidden\n") && version_w==-1 && (miniwind_lines || black_w==-1));v[0]=v[1]=v[2]=v[3]=0;}
+ else{
+  assert((p=strstr(printed,"Menu version: ")) && sscanf(p+14,"%d %d %d %d",&v[0],&v[1],&v[2],&v[3])==4);
+  assert(on_screen(v) && apart(v,b) && (!miniwind_lines || apart(v,head)));
+  assert(black_x==v[0] && black_y==v[1] && black_w==v[2] && black_h==v[3]);   /* the dark rectangle as drawn */
+  assert(version_small==small && strstr(p,small?" console font \"":" menu font \""));
+  assert(version_x>=v[0] && version_y>=v[1] && version_x+version_w<=v[0]+v[2] && version_y+version_h<=v[1]+v[3]);
+ }
+ for(i=1;i<=6;i++){
+  if(!said_rect("row",i,r))continue;   /* a row scrolled out of the box has no rectangle */
+  n++;
+  assert(r[0]==b[0]+4 && r[1]>=b[1]+4 && r[1]+r[3]<=b[1]+b[3]-4 && r[0]+r[2]<=b[0]+b[2]-4 && r[3]==line_h);
+  highlight_y=-1;AW_MenuMouse(r[0]+r[2]/2-mx,r[1]+r[3]/2-my);mx=r[0]+r[2]/2;my=r[1]+r[3]/2;M_Draw();
+  if(i==6)assert(highlight_y!=r[1]);   /* Extras: the pointer lights nothing */
+  else assert(highlight_x==r[0] && highlight_y==r[1] && highlight_w==r[2]);
+ }
+ assert(n==rows);
+}
+static void check_title_styles(void){
+ static const int sizes[]={0,12,14,16};
+ int s,f,i,v[4],area[3]={0,0,0},writes,top;char arg[2]={0,0};
+ sv.active=false;intro_missing=0;miniwind_lines=0;
+ /* the presets: exactly the documented flags, the style said; no argument lists every flag */
+ for(s=1;s<=3;s++){
+  arg[0]=(char)('0'+s);title_set(arg);
+  for(i=0;i<7;i++)assert(flag_vars[i]->value==(float)documented[s-1][i]);
+  sprintf(drawn,"Title menu: style %d, ",s);assert(!strncmp(printed,drawn,strlen(drawn)) && lines_said()==9);
+  for(i=0;i<7;i++){sprintf(drawn,"  %s %d (",flag_vars[i]->name,documented[s-1][i]);assert(said(drawn));}
+  assert(said("  drawn: the box "));
+ }
+ title_set("4");assert(said("dbg ui titlemenu 1, 2 or 3; no argument: the style and its flags\n") && lines_said()==1);
+ title_set("33");assert(lines_said()==1 && aw_title_box_place.value==1);   /* refused, style 3 kept */
+ /* every style at every UI font size */
+ for(s=1;s<=3;s++)for(f=0;f<4;f++){
+  arg[0]=(char)('0'+s);title_set(arg);ui_font_size=sizes[f];
+  title_drawn(s==1?6:4,s!=1,s==3,v);
+  if(sizes[f]==14)area[s-1]=v[2]*v[3];
+  assert(s==3?box_x==(320-box_w)/2 && box_w==108:box_x==8 && box_w==(s==1?96:108));
+  assert(box_y+box_h==196);   /* the rows end at 192 */
+  sprintf(drawn,"Menu box: %d %d %d %d, style %d\n",box_x,box_y,box_w,box_h,s);assert(said(drawn));
+  words("pick","Extras");assert(said("menu pick: REFUSED: Extras: not available yet\n") && !key_presses);
+  words("pick","Exit game");assert(said("menu pick: done: Exit game: the question \"Exit the game?\" (Cancel / Exit)\n"));
+  words("pick","Cancel");assert(said("menu pick: done: Cancel: the title menu\n"));
+  words("pick","Options");assert(said("menu pick: done: Options: Options (") && aw_menu_fullscreen());
+  words("exitmenu","");assert(said("exitmenu: done: the title menu, no game") && AW_MenuFrontEnd() && !aw_menu_fullscreen());
+ }
+ assert(area[2]<area[1] && area[1]==area[0]);   /* style 3's dark rectangle fits the console glyphs */
+ /* style 3: the wheel and the bar's lower arrow scroll it to Extras, shown greyed */
+ title_set("3");ui_font_size=14;title_drawn(4,1,1,v);
+ M_Keydown(K_MWHEELDOWN);M_Draw();words("menurows","");assert(said("Menu scroll: rows 2 to 5 of 6 shown, bar "));
+ click(scroll_x+5,scroll_y+scroll_h-4);extras_colour=-1;M_Draw();words("menurows","");
+ assert(said("Menu scroll: rows 3 to 6 of 6 shown, bar ") && said("Menu row 6: ") && extras_colour==114);
+ /* custom: the box at the right meets the version line's columns and keeps above it, in either font */
+ title_set("3");Cvar_SetValue("aw_title_box_place",2);
+ for(f=0;f<4;f++){
+  ui_font_size=sizes[f];title_drawn(4,1,1,v);
+  assert(box_x+box_w==312 && box_y+box_h==v[1] && said(", custom (dbg ui titlemenu)\n"));
+ }
+ title_set(NULL);assert(said("Title menu: custom (a flag set by hand; dbg ui titlemenu 3 sets the default)\n"));
+ Cvar_SetValue("aw_title_version_font",0);
+ for(f=0;f<4;f++){ui_font_size=sizes[f];title_drawn(4,1,0,v);assert(box_y+box_h==v[1] && v[1]==180);}
+ /* the version line in the upper left over the box's columns, under a MiniWind header of two lines: the line below the
+  * header, the box below both; a bottom line too high moved down, one past the screen kept at 196 */
+ title_set("1");Cvar_SetValue("aw_title_version_place",3);Cvar_SetValue("aw_title_box_bottom",0);miniwind_lines=2;
+ for(f=0;f<4;f++){
+  ui_font_size=sizes[f];top=2+2*((sizes[f]<10?10:sizes[f])+4)+6;
+  title_drawn(6,0,0,v);assert(v[0]==2 && v[1]==top && box_y==v[1]+v[3]);
+ }
+ Cvar_SetValue("aw_title_box_bottom",400);title_drawn(6,0,0,v);assert(box_y+box_h==200);
+ Cvar_SetValue("aw_title_box_rows",9);title_drawn(6,0,0,v);
+ Cvar_SetValue("aw_title_box_rows",-3);title_drawn(6,0,0,v);
+ /* every corner, place and font, every row, at 16 (the tallest rows), under the header: all apart, all on the screen */
+ ui_font_size=16;
+ for(i=0;i<24;i++){
+  title_set("1");Cvar_SetValue("aw_title_version_place",(float)(i%4));Cvar_SetValue("aw_title_box_place",(float)(i/4%3));
+  Cvar_SetValue("aw_title_version_font",(float)(i/12));title_drawn(6,0,i/12,v);
+ }
+ miniwind_lines=0;ui_font_size=14;
+ /* a hidden version line draws nothing; with the bar off the box is narrower and the wheel still scrolls */
+ title_set("3");Cvar_SetValue("aw_title_version_shown",0);title_drawn(4,1,-1,v);
+ title_set("2");Cvar_SetValue("aw_title_box_bar",0);title_drawn(4,0,0,v);assert(box_w==96);
+ M_Keydown(K_MWHEELDOWN);M_Draw();words("menurows","");assert(said("Menu scroll: rows 2 to 5 of 6 shown, no bar\n"));
+ /* the Prefs row changes the style, and Options closed writes the configuration */
+ title_set("3");writes=config_writes;
+ front();mx=160;my=63;words("pick","Options");assert(aw_menu_fullscreen());mx=160;my=100;   /* Options puts the pointer there */
+ page(0);for(i=0;i<21;i++)M_Keydown(K_DOWNARROW);
+ M_Draw();assert(!strcmp(title_label,"Title menu: 3, centred"));
+ M_Keydown(K_ENTER);M_Draw();assert(!strcmp(title_label,"Title menu: 1, every row") && !aw_title_box_rows.value);
+ M_Keydown(K_ESCAPE);assert(!aw_menu_fullscreen() && config_writes==writes+1);
+ title_set("3");
+}
+int main(int argc,char **argv){
+ vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=pixels;
  M_Init();assert(picker && front && aw_menu_fullscreen && !aw_menu_fullscreen());
+ /* TITLE-MENU-STYLE-SETTING-77: seven saved flags, at style 3's preset by default; the checks below that were written
+  * for the box at the left (TITLE-MENU-SCROLL-LIST-77, the menu's script words) run in style 2, check_title_styles
+  * runs every style */
+ assert(title_registered==7 && title_cmd);
+ title_set(NULL);assert(said("Title menu: style 3, four rows centred, the version line in the console font (the default)\n"));
+ title_set("2");assert(said("Title menu: style 2, four rows at the left with the scrollbar\n"));
+ /* AMIWIND-CREDITS-PAGE-77: "missing": no credits file; "case FILE refuse" or "case FILE accept TITLES ROW": the engine's
+  * reader on one case of tests/test_credits_text.py CASES (the verdict tools/credits_text.py gives it); otherwise
+  * argv[1] is config/amiwind-credits.txt and the whole menu runs */
+ if(argc==2 && !strcmp(argv[1],"missing")){check_credits_absent("The AmiWind credits are","AmiWind|");return 0;}
+ if(argc>=4 && !strcmp(argv[1],"case")){
+  credits_path=argv[2];
+  if(!strcmp(argv[3],"refuse"))check_credits_absent("The AmiWind credits are","AmiWind|");
+  else{assert(argc==6 && !strcmp(argv[3],"accept"));check_credits_absent(argv[5],argv[4]);}
+  return 0;
+ }
+ assert(argc==2);credits_path=argv[1];sv.active=true;
  key_dest=key_game;open_pause();M_Draw();assert(scr_copyeverything && !aw_menu_fullscreen());M_Keydown(K_ESCAPE);assert(key_dest==key_game);
  /* Exact row boundaries are also the click boundaries; unavailable rows do nothing. */
  open_pause();click(100,54+2*19+18);assert(key_dest==key_menu && !changes);
@@ -624,23 +1200,29 @@ int main(void){
   assert(strstr(drawn,"Exit the game?") && strstr(drawn,"|Cancel|") && !strstr(drawn,"unsaved"));
   M_Keydown(K_ESCAPE);
   /* TITLE-MENU-CREDITS-MISSING-76: the title menu's rows are the original's (OpenMW 0.51 mainmenu.cpp with no game):
-   * New game, Load game, Options, Credits, Exit game. Enter on Credits, or a click on it, queues the credits video
-   * (aw_movie.c aw_title_credits) and the title menu stays under it, its row still lit; the pause menu above has no
-   * Credits (OpenMW shows the button only with no game). Fails on the code before: four rows, no Credits */
+   * New game, Load game, Options, Credits, Exit game. Enter on Credits, or a click on it, opens the choice of credits
+   * (AMIWIND-CREDITS-PAGE-77), whose Morrowind (lit at its opening) queues the credits video (aw_movie.c
+   * aw_title_credits) with the choice staying under it; Escape there is the title menu again, Credits lit. The pause
+   * menu above has no Credits (OpenMW shows the button only with no game). Fails on the code before: four rows, no
+   * Credits */
   front();mx=160;my=63;drawn[0]=0;M_Draw();   /* the title menu's pointer where its opening puts it */
   assert(strstr(drawn,"New game|Load game|Options|Credits|") && !strstr(drawn,"Exit game"));   /* four of five shown */
   before=changes;down(3);assert(highlight_y==128+3*16);   /* the fourth row, the last one shown, 16 high from 128 */
+  M_Keydown(K_ENTER);mx=100;my=144;   /* the choice puts the pointer on Morrowind */
   M_Keydown(K_ENTER);assert(changes==before+1 && !strcmp(queued,"aw_title_credits\n"));
-  assert(key_dest==key_menu && AW_MenuFrontEnd());
-  M_Draw();assert(highlight_y==128+3*16);
-  drawn[0]=0;down(1);assert(highlight_y==128+3*16 && scroll_top==1);   /* Exit game, the last row: the list scrolled */
+  assert(key_dest==key_menu && !AW_MenuFrontEnd());   /* the choice, under the video */
+  M_Keydown(K_ESCAPE);M_Draw();assert(AW_MenuFrontEnd() && highlight_y==128+3*16);
+  drawn[0]=0;down(1);assert(highlight_y==128+3*16 && scroll_top==1);   /* Exit game, the last row picked: the list scrolled */
   assert(strstr(drawn,"Load game|Options|Credits|Exit game|") && !strstr(drawn,"New game"));
-  click(40,128+2*16+8);assert(changes==before+2 && !strcmp(queued,"aw_title_credits\n") && AW_MenuFrontEnd());   /* now the third row shown */
+  click(40,128+2*16+8);mx=100;my=144;M_Keydown(K_ENTER);   /* now the third row shown, then Morrowind */
+  assert(changes==before+2 && !strcmp(queued,"aw_title_credits\n") && !AW_MenuFrontEnd());
+  M_Keydown(K_ESCAPE);assert(AW_MenuFrontEnd());
   key_dest=key_game;sv.active=true;M_ToggleMenu_f();drawn[0]=0;M_Draw();
   assert(!AW_MenuFrontEnd() && !strstr(drawn,"Credits"));
   M_Keydown(K_ESCAPE);sv.active=false;
  }
  check_title_scroll();
+ check_credits();
  /* TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73: over the travel box (drawn instead of the menu) the menus' pointer is drawn after
   * the box from its first frame, before any move (as a world window shows its own), where the box's opening put it
   * (AW_MenuPointerPlace); a move moves it alone, never the row of the menu under the box (here the pause menu, opened
@@ -658,6 +1240,8 @@ int main(void){
   travel_box=0;highlight_y=-1;M_Draw();assert(highlight_y==before);   /* the menu's row as it was */
   M_Keydown(K_ESCAPE);assert(key_dest==key_game);
  }
+ check_menu_script();
+ check_title_styles();
  return 0;
 }
 

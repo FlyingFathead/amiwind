@@ -285,6 +285,215 @@ ROW_CARRIED_TABLES = {
         },
     },
 }
+# The second form: readers inside the module the worker itself is in (UNIT-KEY-WHOLE-FILE-63). The room roof table
+# (config/collision-room-roof.json, ROOM-PYLON-ROOF-48) is read by prepare_area.room_roof_meshes, which only
+# prepare_area.interior_visual_profile asks, and only whether the one model it is given is listed; the room converters
+# ask that about each model their room places (prepare_area.build_room, the room unit interior-room, and
+# chim_room_batches.build_shell, interior-room-chim). The reader is the worker's own module, which the form above leaves
+# out of its consumer check and holds to the reader units in 'reads', so it never held, and the room keys counted the
+# whole file: any edit of the table, its survey notes included, re-keyed every room (1,120 in the CHIM room stage). In
+# this form the rule names, for each module-level name the table's rows pass through ('held'), the only units that may
+# name it, and the readers' use is pinned: room_roof_meshes's code as the rule was written for it ('code', its text
+# without the docstring), interior_visual_profile asking only `<its model> in room_roof_meshes()`, and each converter
+# asking only about `'meshes/' + ref['model'].replace('\\', '/').lower()` for the refs it chose from its cell
+# (select_geometry, leave_out_liquids). A unit's inputs then carry the listed meshes its room places when they differ
+# from those it placed of the rows the table had when the room keys last counted it whole ('recorded_rows';
+# prepare_area.room_roof_inputs, every placement of the cell counted, so never fewer), and the key counts the table as
+# the value it had then ('recorded'), so every room stored while the table had those bytes keeps its key, a mesh newly
+# listed or left out re-keys only the rooms that place it, and an edit that changes no listed mesh re-keys none. The
+# rule holds only while the reach is exactly that (reader_rows_hold): any other unit naming a held name, the table or
+# the module whole, a changed reader, another question asked, a broken module or an uncertain reach counts the table's
+# bytes again, as before; so does every stage key (form 3) and every unit key form before the constant-named tables.
+# 'recorded': the SHA-256 of the table's bytes, git blob bdc2f394ad, its text since 735c35fbb (the v0.0.76-dev4 line)
+# and at the v0.0.77-dev1 build's commit 67909ec and the v0.0.77-dev2 line, the value the room keys of that build
+# counted it by; 'recorded_rows': its 'meshes' then, as room_roof_meshes gives them. Tested
+# (tests/test_room_roof_rows.py).
+ROOM_ROOF_TABLE = 'config/collision-room-roof.json'
+ROOM_ROOF_ROWS = {
+    'module': 'prepare_area', 'reader': 'tools/prepare_area.py', 'constant': 'ROOM_ROOF_TABLE',
+    'reads': frozenset({'room_roof_meshes', 'interior_visual_profile'}),
+    'consumers': frozenset({('tools/prepare_area.py', 'build_room'), ('tools/chim_room_batches.py', 'build_shell')}),
+    'held': {
+        'ROOM_ROOF_TABLE': frozenset({('tools/prepare_area.py', 'room_roof_meshes')}),
+        '_ROOM_ROOF': frozenset({('tools/prepare_area.py', 'room_roof_meshes')}),
+        'room_roof_meshes': frozenset({('tools/prepare_area.py', 'interior_visual_profile')}),
+        'interior_visual_profile': frozenset({('tools/prepare_area.py', 'build_room'),
+                                              ('tools/chim_room_batches.py', 'build_shell')}),
+    },
+    'loader': 'room_roof_meshes',
+    'code': '2de70ae6a4eb3666f75cf7cea8950bcf5d30e81e0ee81ea925df0b47f9873a30',
+    'asker': 'interior_visual_profile',
+    'asked': "'meshes/' + ref['model'].replace('\\\\', '/').lower()",
+    'chosen_by': frozenset({'select_geometry', 'leave_out_liquids'}),
+    'recorded': '192b7c3bd98c3100bbb69ea60ec9dddab317c021fa2b3c21851eb1f1121b8176',
+    'recorded_rows': frozenset({
+        'meshes/x/ex_stronghold_pylon01.nif', 'meshes/x/ex_strongruin_fort05.nif', 'meshes/x/ex_dwrv_bridge00.nif',
+        'meshes/x/ex_dae_molagbal.nif', 'meshes/x/ex_dae_mehrunesdagon.nif', 'meshes/x/ex_dae_pillar_03.nif',
+        'meshes/x/ex_dae_azura.nif', 'meshes/x/ex_redwall_b_01.nif', 'meshes/x/terrain_volcano.nif',
+        'meshes/x/ex_vivec_h_15.nif', 'meshes/x/ex_dwrv_bridge10.nif'}),
+}
+ROW_CARRIED_TABLES[('tools/prepare_area.py', 'build_room')] = {ROOM_ROOF_TABLE: ROOM_ROOF_ROWS}
+ROW_CARRIED_TABLES[('tools/chim_room_batches.py', 'build_shell')] = {ROOM_ROOF_TABLE: ROOM_ROOF_ROWS}
+
+
+def function_code(source, name):
+    """SHA-256 of the top-level function NAME of the module text SOURCE as code (ast.unparse, its docstring left out),
+    or None when SOURCE does not parse or defines NAME otherwise than once (ROOM_ROOF_ROWS 'code')."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    found = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+             and node.name == name]
+    if len(found) != 1 or _bindings_of(tree, name) != 1:
+        return None
+    node = found[0]                     # the tree is this call's own: its docstring is left out in place
+    body = node.body
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
+            and isinstance(body[0].value.value, str):
+        node.body = body[1:] or [ast.Pass()]
+    return hashlib.sha256(ast.unparse(node).encode('utf-8')).hexdigest()
+
+
+def _asks_membership(function, loader):
+    """True when every use of the name LOADER in FUNCTION (an ast function) is `<its first parameter> in LOADER()`."""
+    arguments = function.args.posonlyargs + function.args.args
+    if not arguments:
+        return False
+    first = arguments[0].arg
+    allowed = set()
+    for node in ast.walk(function):
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], ast.In) \
+                and isinstance(node.left, ast.Name) and node.left.id == first:
+            call = node.comparators[0]
+            if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == loader \
+                    and not call.args and not call.keywords:
+                allowed.add(id(call.func))
+    for node in ast.walk(function):
+        if isinstance(node, ast.Name) and node.id == loader and id(node) not in allowed:
+            return False
+        if isinstance(node, ast.arg) and node.arg in (first, loader) and node is not arguments[0]:
+            return False                # the parameter or the loader rebound inside
+    return all(not (isinstance(node, ast.Name) and node.id == first and isinstance(node.ctx, (ast.Store, ast.Del)))
+               for node in ast.walk(function))
+
+
+def _own_nodes(function):
+    """{id(node): parent} of the nodes of FUNCTION's own scope (an ast function): every node in it but the bodies,
+    arguments and decorators of a function, lambda or class it defines (each of those nodes itself is in)."""
+    parents, todo = {}, [(child, function) for child in ast.iter_child_nodes(function)]
+    nodes = []
+    while todo:
+        node, parent = todo.pop()
+        parents[id(node)] = parent
+        nodes.append(node)
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            todo.extend((child, node) for child in ast.iter_child_nodes(node))
+    return nodes, parents
+
+
+def _binds(node, name):
+    """True when NODE (one node of a scope) binds NAME there: a stored or deleted name, an import, an exception
+    handler's or a match pattern's name, a global or nonlocal statement, a definition."""
+    if isinstance(node, ast.Name):
+        return node.id == name and isinstance(node.ctx, (ast.Store, ast.Del))
+    if isinstance(node, ast.alias):
+        return (node.asname or node.name.split('.')[0]) == name
+    if isinstance(node, ast.ExceptHandler):
+        return node.name == name
+    if isinstance(node, (ast.MatchAs, ast.MatchStar)):
+        return node.name == name
+    if isinstance(node, ast.MatchMapping):
+        return node.rest == name
+    if isinstance(node, (ast.Global, ast.Nonlocal)):
+        return name in node.names
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return node.name == name
+    return False
+
+
+def _asks_placed_models(function, asker, asked, chosen_by, module):
+    """True when FUNCTION (an ast function) asks ASKER (of MODULE, the module name it is imported from: bound in
+    FUNCTION, if at all, only by `from MODULE import ASKER`) only in its own scope, as ASKER(<name>, ...) inside a loop
+    `for ref in refs` (ref bound nowhere else in it), with that name bound last before the call, in the same loop body,
+    to the expression ASKED (its text as ast.unparse gives it), and binds refs only to the refs one of CHOSEN_BY returns
+    (`refs, omitted = ...`) or to some of the same refs (`[r for r in refs ...]`, `[dict(r, ...) for r in refs]`, no
+    model given): the refs of a room are chosen from its cell's placements, so the models it asks about are some of the
+    models its cell places."""
+    nodes, parents = _own_nodes(function)
+    own = {id(node) for node in nodes}
+    calls = [node for node in nodes if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+             and node.func.id == asker]
+    if not calls or any(isinstance(node, ast.Name) and node.id == asker and not any(node is c.func for c in calls)
+                        for node in ast.walk(function)):
+        return False                    # asked nowhere, asked in a scope of its own, or used as a value
+    for node in nodes:
+        if _binds(node, asker):
+            source = parents.get(id(node))
+            if not (isinstance(node, ast.alias) and node.name == asker and node.asname in (None, asker)
+                    and isinstance(source, ast.ImportFrom) and not source.level and source.module == module):
+                return False
+    parameters = {argument.arg for argument in ast.walk(function.args) if isinstance(argument, ast.arg)}
+    if parameters & {'ref', 'refs'} or any(isinstance(node, (ast.Global, ast.Nonlocal)) for node in nodes):
+        return False
+
+    def binds_in(statements, name):
+        return any(_binds(n, name) for statement in statements for n in ast.walk(statement) if id(n) in own)
+    for call in calls:
+        if not call.args or not isinstance(call.args[0], ast.Name) or any(
+                isinstance(argument, ast.Starred) for argument in call.args) or call.args[0].id in parameters:
+            return False
+        name = call.args[0].id
+        # the nearest loop around the call that binds ref, and the statement of its body that holds the call
+        node, loop, statement = call, None, None
+        while id(node) in parents:
+            parent = parents[id(node)]
+            if isinstance(parent, (ast.For, ast.AsyncFor)) and any(node is s for s in parent.body) and any(
+                    _binds(n, 'ref') for n in ast.walk(parent.target)):
+                loop, statement = parent, node
+                break
+            node = parent
+        if loop is None or not (isinstance(loop.target, ast.Name) and loop.target.id == 'ref'
+                                and isinstance(loop.iter, ast.Name) and loop.iter.id == 'refs'):
+            return False
+        if binds_in(loop.body + loop.orelse, 'ref'):
+            return False                # ref bound again inside the loop
+        at = next(i for i, s in enumerate(loop.body) if s is statement)
+        earlier = [i for i in range(at) if binds_in([loop.body[i]], name)]
+        if not earlier or binds_in(loop.body[earlier[-1] + 1:at + 1], name):
+            return False
+        bound = loop.body[earlier[-1]]
+        if not (isinstance(bound, ast.Assign) and len(bound.targets) == 1 and isinstance(bound.targets[0], ast.Name)
+                and bound.targets[0].id == name and ast.unparse(bound.value) == asked):
+            return False
+    for node in nodes:
+        if not _binds(node, 'refs'):
+            continue
+        statement = parents.get(id(node))
+        if isinstance(statement, ast.Tuple):
+            statement = parents.get(id(statement))       # (refs, omitted) = ...
+        target = statement.targets[0] if isinstance(statement, ast.Assign) and len(statement.targets) == 1 else None
+        if isinstance(target, ast.Tuple) and len(target.elts) == 2 and target.elts[0] is node:
+            value = statement.value
+            if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id in chosen_by:
+                continue
+            return False
+        if target is not node or not isinstance(statement.value, ast.ListComp):
+            return False
+        comprehension = statement.value
+        generator = comprehension.generators[0] if len(comprehension.generators) == 1 else None
+        if generator is None or not isinstance(generator.target, ast.Name) or not (
+                isinstance(generator.iter, ast.Name) and generator.iter.id == 'refs'):
+            return False
+        element, each = comprehension.elt, generator.target.id
+        if isinstance(element, ast.Name) and element.id == each:
+            continue                    # some of the same refs
+        if not (not generator.ifs and isinstance(element, ast.Call) and isinstance(element.func, ast.Name)
+                and element.func.id == 'dict' and len(element.args) == 1 and isinstance(element.args[0], ast.Name)
+                and element.args[0].id == each
+                and all(keyword.arg not in (None, 'model') for keyword in element.keywords)):
+            return False
+    return True
 
 
 def _unit_reads_table(facts, module, table):
@@ -3931,6 +4140,8 @@ class SourceIndex:
             return set()
         carried = set()
         for table, rule in (ROW_CARRIED_TABLES.get((relative, function)) or {}).items():
+            if 'held' in rule:
+                continue                # the form with the readers in the worker's module: counted as recorded
             if table not in data or not set(units.get(rule['reader']) or ()) <= rule['reads']:
                 continue
             found = set()
@@ -4061,6 +4272,146 @@ class SourceIndex:
             return {}
         return {table: rule['recorded'] for table, rule in CONSTANT_NAMED_TABLES.items()
                 if table in data and self.constant_table_left(table, python, data, units)}
+
+    def row_tables_recorded(self, script, function, python, data, units):
+        """{table: the value its rule recorded} for the tables of ROW_CARRIED_TABLES in the form with readers in the
+        worker's module ('held') that the unit key of FUNCTION of SCRIPT, reach PYTHON, DATA and {python file: reached
+        UNITS} (entry_units, certain), counts as that value (reader_rows_hold); empty where constant_tables_left is."""
+        if not self.constant_tables or self.stage_form or self.scope != 'units':
+            return {}
+        try:
+            relative = Path(script).resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return {}
+        return {table: rule['recorded'] for table, rule in (ROW_CARRIED_TABLES.get((relative, function)) or {}).items()
+                if 'held' in rule and table in data and self.reader_rows_hold(table, rule, python, data, units)}
+
+    def reader_rows_hold(self, table, rule, python, data, units, why=None):
+        """True when the reach PYTHON, DATA, UNITS reads TABLE only as the in-module row RULE says (ROW_CARRIED_TABLES,
+        the form with 'held'): its module names it only in its constant, which only builds the path, the readers and
+        converters ask it as the rule was written for (reader_problem), and no reached unit but those the rule allows
+        for it names a held name (by its own name in the module, a from-import of any alias, module.NAME), names the
+        table or a folder or pattern that holds it, reads the module whole (globals() in it, a star import, the module
+        used as a value) or imports it by a computed name. Fails closed: anything the text does not show keeps the
+        table's bytes. WHY (a list): gets the reason the table keeps them, when it does."""
+        why = [] if why is None else why
+
+        def keeps(reason):
+            why.append(reason)
+            return False
+        module, constant = rule['reader'], rule['constant']
+        stem = module.rsplit('/', 1)[-1][:-3]
+        if table not in data:
+            return keeps('the reach does not name the table')
+        if module not in self.files or module not in python:
+            return keeps('the reach names the table but does not hold %s' % module)
+        if self._module_symbols(module).get('broken'):
+            return keeps('%s does not parse' % module)
+        split = self.constant_split(module, constant)
+        if split is None:
+            return keeps('%s binds %s otherwise than once, at its top level, as a path it only builds' % (module, constant))
+        rest, binding = split
+        if table not in self._match_data(binding['constants'], binding['paths']):
+            return keeps('%s of %s does not name the table' % (constant, module))
+        top = self._module_symbols(module)['units'].get('<top>') or {}
+        for kind in ('constants', 'paths'):
+            def naming(items, kind=kind):
+                return [repr(item) for item in items or () if table in (
+                    self._match_data([item], [], context=data) if kind == 'constants'
+                    else self._match_data([], [item], context=data))]
+            own = naming(binding.get(kind))
+            for item in naming(top.get(kind)):
+                if item not in own:
+                    return keeps('%s <top> names the table outside %s' % (module, constant))
+                own.remove(item)
+        problem = self.reader_problem(rule)
+        if problem:
+            return keeps(problem)
+        for path in sorted(set(python) | {path for path in data if path.endswith('.py')}):
+            if path not in self.files:
+                continue
+            symbols = self._module_symbols(path)
+            if symbols.get('broken'):
+                return keeps('%s does not parse' % path)
+            whole = path in data or not units.get(path)
+            for unit in sorted(symbols['units'] if whole else units[path]):
+                facts = symbols['units'].get(unit)
+                if facts is None:
+                    continue
+                where = '%s %s' % (path, unit)
+                if path == module and unit == '<top>':
+                    facts = rest
+                    named = self._match_data(facts.get('constants') or (), facts.get('paths') or (), context=data)
+                else:
+                    named = self._unit_names_data(path, unit, facts, context=data)
+                if table in named:
+                    return keeps(where + ' names the table, or a folder or pattern that holds it')
+                if path == module and (facts.get('globals') or unit == '<top>' and top.get('globals')):
+                    return keeps(where + ' reads its module whole')
+                folder = path.rsplit('/', 1)[0] if '/' in path else ''
+                for name, allowed in sorted(rule['held'].items()):
+                    if (path, unit) in allowed:
+                        continue
+                    if _unit_names_unit(symbols, facts, path, module, name) or path == module and any(
+                            each == name for each, _ in facts.get('attributes') or ()):
+                        return keeps(where + ' names %s, or uses %s as a value' % (name, stem))
+                    for imported, level, names in facts.get('imports') or ():
+                        if name not in (names or ()) and '*' not in (names or ()):
+                            continue
+                        base = None
+                        if level:
+                            base = folder
+                            for _ in range(level - 1):
+                                base = base.rsplit('/', 1)[0] if '/' in base else ''
+                        if module in self._module_files(imported, base) or imported.split('.')[-1] == stem:
+                            return keeps(where + ' imports %s from %s' % (name, stem))
+                both = (facts, top) if path == module and unit == '<top>' else (facts,)
+                if any(module in self._module_files(name, None) or name.split('.')[-1] == stem
+                       for each in both for name, _ in each.get('star') or ()):
+                    return keeps(where + ' imports every name of %s' % stem)
+                if any(module in self._module_files(name, None) or name.split('.')[-1] == stem
+                       for each in both for name in each.get('dynamic_imports') or ()):
+                    return keeps(where + ' imports %s by name' % stem)
+        return True
+
+    def reader_problem(self, rule):
+        """None when the readers and converters of the in-module row RULE (ROW_CARRIED_TABLES, the form with 'held')
+        ask the table as the rule was written for: the loader's code is the recorded code ('code', function_code), the
+        asker asks the loader only whether its model is listed (_asks_membership) and each unit allowed to name the
+        asker asks it only about the placements it chose from its cell (_asks_placed_models); else why not."""
+        memo = self.__dict__.setdefault('_reader_problems', {})
+        key = (rule['reader'], rule['loader'], rule['asker'], rule['code'])
+        if key in memo:
+            return memo[key]
+
+        def functions(path):
+            try:
+                tree = ast.parse((self.root / path).read_text(encoding='utf-8', errors='replace'))
+            except (OSError, SyntaxError):
+                return None, {}
+            return tree, {node.name: node for node in tree.body
+                          if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        module = rule['reader']
+        found = None
+        if module not in self.files or function_code(
+                (self.root / module).read_text(encoding='utf-8', errors='replace'), rule['loader']) != rule['code']:
+            found = '%s %s is not the code the rule was written for' % (module, rule['loader'])
+        if found is None:
+            tree, defined = functions(module)
+            asker = defined.get(rule['asker'])
+            if asker is None or _bindings_of(tree, rule['asker']) != 1 or not _asks_membership(asker, rule['loader']):
+                found = '%s %s asks %s otherwise than whether its model is listed' % (
+                    module, rule['asker'], rule['loader'])
+        for path, unit in sorted(rule['held'].get(rule['asker']) or ()) if found is None else ():
+            tree, defined = functions(path) if path in self.files else (None, {})
+            node = defined.get(unit)
+            if node is None or _bindings_of(tree, unit) != 1 or not _asks_placed_models(
+                    node, rule['asker'], rule['asked'], rule['chosen_by'], rule['module']):
+                found = '%s %s asks %s about other models than the placements it chose from its cell' % (
+                    path, unit, rule['asker'])
+                break
+        memo[key] = found
+        return found
 
     def constant_table_left(self, table, python, data, units, why=None):
         """True when nothing in the reach PYTHON, DATA, UNITS can read TABLE (CONSTANT_NAMED_TABLES): its module names it
@@ -4240,8 +4591,10 @@ class SourceIndex:
         left = self.entry_keyed(script, function, python, data, units) if self.scope == 'units' else set()
         carried = (self.row_carried(script, function, python, data, units) | left) if self.scope == 'units' else set()
         # a table its module names in a constant that nothing in the reach can read counts as its fixed value
-        # (CONSTANT_NAMED_TABLES)
-        constant = self.constant_tables_left(python, data, units) if self.scope == 'units' else {}
+        # (CONSTANT_NAMED_TABLES), and so does a table the reach reads only as its in-module row rule says, whose rows
+        # the unit's inputs carry (ROW_CARRIED_TABLES 'held'; the constant's value first)
+        constant = {**self.row_tables_recorded(script, function, python, data, units),
+                    **self.constant_tables_left(python, data, units)} if self.scope == 'units' else {}
         units = units if self.scope == 'units' else None
         selected = self.recorded_tables(left)
         for path in python | data:

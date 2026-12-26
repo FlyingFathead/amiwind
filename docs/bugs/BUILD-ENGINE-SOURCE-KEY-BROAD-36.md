@@ -20,7 +20,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev5 |
-| Last checked | 23 December 2026 04:56 UTC, in v0.0.76-dev3, a report |
+| Last checked | 25 December 2026, in v0.0.76, a build, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338), 24 December 2026; not confirmed in play yet. Came back 3 times; last between v0.0.63 and v0.0.72-dev5. |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
@@ -54,6 +54,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | developer | v0.0.76-keycut (9eae492bcf) | 2026-12-23 | tests/test_unit_key_engine_reads.py: an edit of an engine file that no reader reads keeps the key, a changed limit moves it, the earlier key is still looked up, other engine reaches and every stage key are unchanged | A one-line edit of any engine source no longer makes every world flora region again; the unit key holds only the engine limit files that its readers use and what they include. Units stored under the earlier key are found again. Not yet seen in play. |
 | shipped | the v0.0.76-dev3 snapshot build | v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338) | 2026-12-24 12:06 +0200 | the delivered build's commit cad533837 holds the fix commit 9eae492bc (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by a build | the v0.0.76 release build | v0.0.76 (5f696ee) | 2026-12-25 | the world-flora region unit key worked out in the container from the build sources of the v0.0.76 builds in the build volume (worker unitkeys77) | The world-flora region unit key is fb8119641e75 on the build sources from v0.0.76-dev3 (fedc02b) to the release (31a9c92, cad5338, 42f582c, 4c818dd, 5f696ee) and the release commit dc3173656d, seven trees, while 105 engine files differ between the dev3 source and dc3173656d (101 between 31a9c92 and the release): the engine edits no longer move it. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -101,6 +102,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-23 06:56 +0200: seen again in v0.0.76-dev3: Seen again on the v0.0.76-dev3 line: the world-flora region unit key holds the whole engine source folder (631 files), because tools/prepare_world_flora.py reads the engine limits (tools/engine_limits.py, tools/map_engine_limits.py) when ...
 - 2026-12-24: deferred by the maintainer: deferred by the maintainer to v0.0.77, among the first to be solved there (the v0.0.76 release triage; not new in v0.0.76)
 - 2026-12-24 12:06 +0200: shipped: the v0.0.76-dev3 snapshot build, v0.0.76-dev3 (cad533837, build 2026_12_24_v0.0.76-dev3_full-v0.0.76-dev3-try4_cad5338); the delivered build's commit cad533837 holds the fix commit 9eae492bc (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-25: confirmed by a build: the v0.0.76 release build, v0.0.76 (5f696ee); the world-flora region unit key worked out in the container from the build sources of the v0.0.76 builds in the build volume (worker unitkeys77): The world-flora region unit key is fb8119641e75 on the build sources from v0.0.76-dev3 (fedc02b) to the release (31a9c92, cad5338, 42f582c, 4c818dd, 5f696ee) and the release commit dc3173656d, seven trees, while 105 engine files differ ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -415,6 +417,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
 - [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
+- [EMU-SLOT-HELD-DURING-LEASE-WAIT-77](EMU-SLOT-HELD-DURING-LEASE-WAIT-77.md): An emulator test session keeps its emulator slot while it waits for a processor lease, so higher-priority checks wait behind a session that is not running
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only
 - [GATE-PRIVACY-NOT-IN-PREGATE-52](GATE-PRIVACY-NOT-IN-PREGATE-52.md): The privacy word check runs only in the full gate: the quick pre-gate checks passed text the gate then refused
@@ -431,6 +434,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
+- [IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77](IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77.md): The image step's layout write took twice the processor time per unit of the previous release
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores
 - [KIT-ROUTE-CLONES-SLOW-75](KIT-ROUTE-CLONES-SLOW-75.md): The release kit's source archive and kit validation each clone the whole repository over a shared folder, taking about 50 and 30 minutes
 - [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): A MiniWind of one room built the whole town: no scope converted only the start room

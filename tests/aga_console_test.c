@@ -633,6 +633,7 @@ static void every_entry_translates(void){
        !strcmp(bar1+1,"soulgem")?" soulgem":   /* ENCHANTING-61: the inventory command's soul gem words */
        (!strcmp(bar1+1,"set race") || !strcmp(bar1+1,"set playerrace"))?" playerrace":
        !strcmp(bar1+1,"pan cam")?" pan":
+       !strcmp(bar1+1,"goto waypoint")?" waypoint":   /* DBG-READMAP-ROUTE-77: dbg goto's waypoint word, kept */
        !strcmp(bar1+1,"combat hit")?" hit":   /* PLAYER-READY-MOVEMENT-39: the test blow, its own row */
        !strcmp(bar1+1,"combat melee")?" melee":"");   /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the hit mode, its own row */
   /* DBG-SUPERSPEED-62: the camera and cast words keep their own word; a bare switch with a state gets the other
@@ -649,6 +650,9 @@ static void every_entry_translates(void){
               /* dbg inventory use / equip, dbg magic select: the word after the window's (DBG-WINDOW-KEYS-75) */
               !strcmp(handler,"aw_winkeys")))
        snprintf(expect,sizeof expect,"%s%s\n",handler,sub);
+   /* dbg exitmenu, dbg menurows: the window keys command's menu words, a row of one word, keep it
+    * (DBG-NEWGAME-MAINMENU-ALIASES-77; dbg menu pick is aw_winkeys pick above) */
+   if(!sub && !strcmp(handler,"aw_winkeys"))snprintf(expect,sizeof expect,"%s %s\n",handler,bar1+1);
    if(AW_DebugPureToggle(bar3+1) && (state=AW_DebugToggleState(bar1+1,handler))!=NULL){
        expect[strlen(expect)-1]=0;strcat(expect,!strcmp(state,handler)?" 1\n":" on\n");}
    if(!strcmp(handler,"aw_cull") && (!strcmp(bar1+1,"fog rule") || !strcmp(bar1+1,"cut groups")))
@@ -735,6 +739,21 @@ int main(int count,char **values){
    route_is(4,use,"aw_noclip_use 1\n");
    use[3]="off";route_is(4,use,"aw_noclip_use 0\n");
    use[3]="maybe";route_is(4,use,NULL);
+ }
+ { /* DBG-NEWGAME-MAINMENU-ALIASES-77: the reset commands' other names reach them with their word; the menu's words
+    * reach the window keys command with theirs, a label of two words quoted again as one */
+   char *newgame[]={"dbg","newgame","skipintro"},*back[]={"dbg","backtomainmenu"},*mainmenu[]={"dbg","mainmenu"},
+        *pick[]={"dbg","menu","pick","New game"},*picks[]={"dbg","menu","pick","New","game"},*rows[]={"dbg","menurows"},
+        *exitmenu[]={"dbg","exitmenu"};
+   route_is(2,newgame,"aw_complete_game_restart\n");
+   route_is(3,newgame,"aw_complete_game_restart skipintro\n");
+   route_is(2,back,"aw_restart_game\n");
+   route_is(2,mainmenu,"aw_restart_game\n");
+   route_is(4,pick,"aw_winkeys pick \"New game\"\n");
+   route_is(5,picks,"aw_winkeys pick New game\n");
+   route_is(2,rows,"aw_winkeys menurows\n");
+   route_is(2,exitmenu,"aw_winkeys exitmenu\n");
+   pick[3]="x;quit";route_is(4,pick,NULL);
  }
  { /* AUTODIALOGUE-STEP-EQUALS-REFUSED-74: a guided step's TOPIC=INFO passes the autodialogue route as typed (its docs'
     * own form); '=' stays refused everywhere else, and a separator after it is refused there too */

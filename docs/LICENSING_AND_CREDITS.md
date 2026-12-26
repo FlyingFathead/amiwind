@@ -1,6 +1,6 @@
 # Licensing, provenance and credits
 
-_Last updated with AmiWind v0.0.48-dev2 (23 October 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,7 +16,7 @@ _Last updated with AmiWind v0.0.48-dev2 (23 October 2026)._
 
 <!-- contents end -->
 
-**Last updated:** 16 October 2026 (Europe/Helsinki).
+**Last updated:** 26 December 2026 (Europe/Helsinki).
 
 **All AmiWind code is free and open source under the GNU General Public
 License (GPL). Different parts use different GPL versions, as described below.**
@@ -180,6 +180,10 @@ Created by **FlyingFathead a.k.a. Horstator**.
 Thanks to: **ChaosWhisperer**, and to the people of the SAKU (Finnish Amiga Users Group) community, especially
 **tohtoris** and **jvaltane**, for beta testing and tips on hardware implementation, and **jtsiren** for positive
 feedback.
+
+<!-- BEGIN GENERATED CREDITS-THANKS: tools/credits_text.py render from config/amiwind-credits.txt; do not edit by hand -->
+The game's own credits (the title menu's Credits, then AmiWind; the full text is in [About AmiWind](ABOUT.md#credits-in-the-game)) thank ChaosWhisperer and the SAKU community (Finnish Amiga Users Group); the OpenMW project; UESP, the Unofficial Elder Scrolls Pages; and the beta testers.
+<!-- END GENERATED CREDITS-THANKS -->
 
 - Bethesda Softworks and the Morrowind creators for the original game, and
   Jeremy Soule for its soundtrack. The original is available from

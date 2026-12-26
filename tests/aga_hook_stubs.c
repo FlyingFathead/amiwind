@@ -743,6 +743,12 @@ WEAK int AW_MenuDelayMs(void){return 0;}
 WEAK double AW_MenuDelayHeld(void){return 0;}
 /* dbg completegamerestart (aw_intro.c): a fixture without aw_movie.c has no movie to close */
 WEAK void AW_MovieCancel(void){}
+/* dbg menurows, menu pick and exitmenu (aw_menu.c, DBG-NEWGAME-MAINMENU-ALIASES-77): a fixture without aw_movie.c has no
+ * video playing, and one without console.c no reply count of its own */
+WEAK int AW_MovieActive(void){return 0;}
+WEAK int con_asked_reply;
+/* aw_winkeys.c hands the menu's words to aw_menu.c: a fixture without aw_menu.c has no menu to work */
+WEAK void AW_MenuScriptWords(const char *what,const char *label){(void)what;(void)label;}
 /* ACTOR-WATER-WALKING-NOT-APPLIED-75: a path search's cell on water (aw_walk.c AW_WalkWaterCell): a fixture without
  * aw_walk.c has no Water Walking, so never a floor on the water */
 WEAK int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z)

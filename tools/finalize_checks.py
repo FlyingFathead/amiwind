@@ -38,6 +38,10 @@ CHECKS = {
     'check_engine_map_limits': {'early': 'module-store-maps',
                                 'why': 'tried right after a module\'s world stage on its own frame maps; the island\'s '
                                        'maps and the rooms need the image'},
+    # ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77: the room play needs over the gate's count (tools/entity_headroom.py)
+    'check_entity_headroom': {'early': None,
+                              'why': BUILT_MAPS + ' (the room maps\' levelled creatures, the actor table and the '
+                                                  'gate count\'s report of the same maps, the row above)'},
     'require_frame_map_heap': {'early': None, 'why': BUILT_MAPS},
     'require_room_map_heap': {'early': None, 'why': BUILT_MAPS},
     # the rooms' fine dressing under its budget against the room heap gate (chim.room_dressing.image_check)

@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.76-dev2 (23 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -229,7 +229,12 @@ for, searchable, with the buttons All, NPCs and Creatures and the selected one's
 Fight. `dbg gym spawn ID` spawns that record at once; `dbg gym spawn ID model` its model only (a
 placeholder to look at). The one chosen appears 30 map units in front of the player, facing him, through
 `dbg spawn`'s own path: the record as the game makes it, with its stats, its behaviour (an aggressive one
-attacks) and its carried items.
+attacks) and its carried items. Since v0.0.77 (SPAWNED-ACTORS-STACK-ON-ONE-SPOT-77) that spot is one where no
+one stands: with a person or creature already there, the next one is placed to his right, his left or behind
+him, as the game's own placing goes round, and with all four taken on a ring of spots around him (30, 50 and
+70 map units out), each on walkable ground and reached from him without a wall in the way; so several spawned
+from one place stand apart instead of inside one another. The gym's one partner, alone at the ring, still
+stands in front of him.
 
 The spawnable records are the island actor table's: the outdoor people and placed rows, and every creature a
 levelled or placed list can give. A person or creature that lives only in rooms is written into each room's map

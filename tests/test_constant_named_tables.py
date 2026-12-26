@@ -6,7 +6,9 @@ table edit then re-keys the room unit (build_room reads the table) and no reside
 never do). Anything that could read the table keeps its bytes in the key: a reached unit that names the constant or the
 file or a folder holding it, a whole-module read, an import of the constant, a broken module, an uncertain reach, a
 second binding, a constant that does more than build a path. Stage keys and the earlier key form keep the bytes too,
-and on the repository the resident keys count every other file exactly as before."""
+and on the repository the resident keys count every other file exactly as before. (In this test's repository the room
+unit keeps the table's bytes: the rule that carries the rows its room places, tests/test_room_roof_rows.py, holds only
+for the repository's own room converters.)"""
 import hashlib
 import json
 from pathlib import Path
@@ -243,7 +245,8 @@ class ConstantNamedTable(unittest.TestCase):
 
 class OnTheRepository(unittest.TestCase):
     """The rule on the repository's own code: the resident workers' keys count the room roof table as its fixed value
-    and every other file they count exactly as the earlier form does; the room converter keeps the table's bytes."""
+    and every other file they count exactly as the earlier form does; the room converter is not left by it (it reads
+    the table, by the rows of its room: tests/test_room_roof_rows.py)."""
 
     @classmethod
     def setUpClass(cls):
@@ -278,12 +281,15 @@ class OnTheRepository(unittest.TestCase):
                 self.assertEqual({path for path in now if now[path] != before[path]} - {TABLE}, set())
                 self.assertEqual(now[TABLE], RULES[TABLE]['recorded'])
 
-    def test_the_room_converter_keeps_the_bytes(self):
+    def test_the_room_converter_is_not_left_by_this_rule(self):
+        """build_room reads the table, so this rule never leaves it; its key counts the table by the rows its room
+        places instead (build_cache ROOM_ROOF_ROWS, tests/test_room_roof_rows.py): as that rule's recorded value."""
         python, data, _, units = self.index.entry_units(ROOT / 'tools/prepare_area.py', 'build_room')
         why = []
         self.assertFalse(self.index.constant_table_left(TABLE, python, data, units, why))
+        self.assertEqual(self.index.constant_tables_left(python, data, units), {})
         selected = self.index.entry_selection(ROOT / 'tools/prepare_area.py', 'build_room')[0]
-        self.assertEqual(selected[TABLE], self.index.files[TABLE])
+        self.assertEqual(selected[TABLE], build_cache.ROOM_ROOF_ROWS['recorded'])
 
 
 if __name__ == '__main__':

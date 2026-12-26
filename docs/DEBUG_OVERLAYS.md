@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -927,10 +927,15 @@ code overlays, and the operating system may maintain its own disk cache.
 
 `dbg help` groups AUDIO, VIDEO, PLAYTESTING, WORLD / TRAVEL, SKY / LIGHTING,
 UI / CONSOLE, INPUT and DIAGNOSTICS, with a dashed line beneath each heading.
-The catalogue is limited to 96 KiB and 384 bytes per row including termination;
+The catalogue is limited to 128 KiB and 384 bytes per row including termination;
 malformed or missing metadata produces a diagnostic, while direct legacy
 handler names remain available. Both loose files and bounded packed members are
-supported. Normal image creation must include the matching catalogue.
+supported. Normal image creation must include the matching catalogue. A test
+keeps the shipped catalogue at least 8 KiB below the limit
+(tests/test_debug_catalogue_package.py), more than twice the largest growth of
+the list in one development round, so a merge that nears the limit is caught
+before an image is built and the limit is raised or rows are shortened in the
+next round.
 
 The earlier no-argument-only proposal is extended: `dbg shroompicker` and
 `dbg shroompicker 1` use the confirmed Seyda checkpoint; `2` through `10` select

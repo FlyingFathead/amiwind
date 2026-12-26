@@ -223,6 +223,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [MACRO-LIBRARY-REFUSES-DEV3-LINE-76](MACRO-LIBRARY-REFUSES-DEV3-LINE-76.md): The macro library check refuses five entries of the current line: each lacks a browser title row, one also takes an undeclared shortcut
 - [MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74](MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74.md): Several actor-health test macros fail on their own steps: a fight length the engine refuses, a target out of sight, a fight too long to win
 - [MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74](MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74.md): The in-play smoke macro waits for a console line that is printed with an extra space, so it always times out
+- [MAP-CROSSING-FALSE-ALARMS-77](MAP-CROSSING-FALSE-ALARMS-77.md): The map's crossing check flags bridges and overhead walkways on drawn routes, and an unchanged save looks refused
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
 - [NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74](NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74.md): A development build cannot start until the previous snapshot's release kit has been checked
 - [NOTES-MOURNHOLD-WAY-STALE-67](NOTES-MOURNHOLD-WAY-STALE-67.md): The development notes of v0.0.67 said the way to Mournhold was not in the build, while the trip to Mournhold and back already worked

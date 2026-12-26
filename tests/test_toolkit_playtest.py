@@ -410,6 +410,148 @@ class RunTests(ServerCase):
             self.assertEqual(self.ask('/playtest/start', START, method=method)[0], 501)
 
 
+NOTICE = {'item': {'id': 'WALK-WEDGED-TEST-77'}, 'macro': {'title': 'Seyda Neen to Caius', 'name': 'quests/main/walk'},
+          'what': 'movement stalled (in the way: a wall); the walk ended: blocked', 'leg': {'n': 9, 'of': 9},
+          'point': {'n': 6, 'of': 12}, 'tries': {'n': 4, 'of': 4}, 'target': {'global': [-15888, -16304, 754]}, 'rise': -375,
+          'last': {'map': 'balmora', 'type': 'Exterior', 'cell': '-2,-2', 'region': 'West Gash', 'local': [1071, -989, 139],
+                   'global': [-15313, -17373, 139], 'facing': 105, 'tilt': 0, 'from': 'console line 2466'},
+          'clips': [{'file': 'failure-final.mp4', 'covers': ['first_stall', 'final'], 'seconds': 34.6,
+                     'note': 'one clip covers both', 'source': '/somewhere/private/shots/x.mp4'},
+                    {'file': 'failure-first-stall.mp4', 'covers': ['first_stall'], 'seconds': 35}],
+          'map_still': None, 'map_still_why': 'no map still: the map drawing is not in this build',
+          'console_log': 'awctl/console.log', 'inspect': 'http://localhost:8090/amiwind-toolkit/map.html?run=x',
+          'retry': [{'id': 'quests.main.walk', 'label': 'the start of Seyda Neen to Caius', 'play': 'quests/main/walk',
+                     'how': 'J:/somewhere'}, {'id': '../bad', 'label': 'refused'},
+                    {'id': 'quests.main.from_moon', 'label': 'the save moonmoth (Fort Moonmoth on)'}]}
+
+
+class FailureTests(ServerCase):
+    """A failed run's notice and clips on the page, and a retry from one of its saved parts (docs/FAILURE_CLIPS.md)."""
+
+    def failed_run(self, notice=NOTICE):
+        self.ready()
+        run = self.ask('/playtest/start', START)[1]['run']
+        self.starter.take()
+        self.starter.log('a line\n')
+        pf.write_doc(self.starter.home(), pf.NOTICE, notice)
+        (self.starter.home() / 'failure-final.mp4').write_bytes(b'0123456789')
+        (self.starter.home() / 'failure-notice.txt').write_text('FAILED  WALK-WEDGED-TEST-77\n', encoding='utf-8')
+        self.starter.state('failed', why='the play did not pass', started=time.time() - 60, ended=time.time())
+        return run
+
+    def test_the_notice_as_the_page_shows_it(self):
+        run = self.failed_run()
+        f = self.ask('/playtest/status.json')[1]['run']['failure']
+        self.assertEqual((f['item'], f['macro'], f['leg'], f['point'], f['tries'], f['target'], f['rise']),
+                         ('WALK-WEDGED-TEST-77', 'Seyda Neen to Caius', {'n': 9, 'of': 9}, {'n': 6, 'of': 12},
+                          {'n': 4, 'of': 4}, [-15888, -16304, 754], -375))
+        self.assertEqual(f['place']['local'], [1071, -989, 139])
+        self.assertEqual((f['place']['map'], f['place']['type'], f['place']['cell'], f['place']['facing']),
+                         ('balmora', 'Exterior', '-2,-2', 105))
+        self.assertEqual(f['clips'], [{'name': 'failure-final', 'covers': ['first_stall', 'final'], 'seconds': 34.6,
+                                       'note': 'one clip covers both', 'short': ''}])     # the clip that is not there: left out
+        self.assertEqual(f['retry'], [{'id': 'quests.main.walk', 'label': 'the start of Seyda Neen to Caius'},
+                                      {'id': 'quests.main.from_moon', 'label': 'the save moonmoth (Fort Moonmoth on)'}])
+        self.assertEqual((f['inspect'], f['map_still'], f['text']), ('map.html?run=%s' % run, False, True))
+        self.assertNotIn('somewhere', json.dumps(f))                                     # no path of the machine
+        self.assertEqual(self.ask('/playtest/runs.json')[1]['runs'][0]['failure'], f)
+        code, clip = self.ask('/playtest/run/%s/failure-final' % run, headers={'Range': 'bytes=0-3'})
+        self.assertEqual((code, clip, self.headers['Content-Type']), (206, b'0123', 'video/mp4'))
+        self.assertEqual(self.ask('/playtest/run/%s/failure-notice' % run)[1]['item'], NOTICE['item'])
+        self.assertEqual(self.ask('/playtest/run/%s/failure-text' % run)[1], b'FAILED  WALK-WEDGED-TEST-77\n')
+        for name in ('failure-first-stall', 'failure-map', 'failure-final.mp4', 'retry-options.json'):
+            self.assertEqual(self.ask('/playtest/run/%s/%s' % (run, name))[0], 404, name)
+
+    def test_a_run_without_a_notice(self):
+        self.ready()
+        self.ask('/playtest/start', START)
+        self.starter.take()
+        self.starter.state('finished', ended=time.time())
+        self.assertIsNone(self.ask('/playtest/status.json')[1]['run']['failure'])
+
+    def test_a_retry_from_a_saved_part(self):
+        run = self.failed_run()
+        for body, want in (({'run': run}, 400), ({'run': run, 'part': 'quests.main.walk', 'more': 1}, 400),
+                           ({'run': run, 'part': '../bad'}, 400), ({'run': run, 'part': 'not.listed'}, 404),
+                           ({'run': 'pt-20260101-000000-0000', 'part': 'quests.main.walk'}, 404)):
+            self.assertEqual(self.ask('/playtest/retry', body)[0], want, body)
+            self.assertFalse((self.folder / pf.REQUEST).exists())
+        code, a = self.ask('/playtest/retry', {'run': run, 'part': 'quests.main.from_moon'})
+        self.assertEqual(code, 200, a)
+        req = json.loads((self.folder / pf.REQUEST).read_text(encoding='utf-8'))
+        old = json.loads((self.starter.home() / pf.REQUEST).read_text(encoding='utf-8'))
+        self.assertEqual(req['id'], a['run'])
+        self.assertEqual({k: req[k] for k in ('machine', 'build', 'play', 'record', 'pace')},
+                         {k: old[k] for k in ('machine', 'build', 'play', 'record', 'pace')})
+        self.assertEqual(req['saves_in'], {'run': run, 'part': 'quests.main.from_moon'})
+        self.assertEqual(req['shown']['from'], 'the save moonmoth (Fort Moonmoth on)')
+        self.assertEqual(self.ask('/playtest/retry', {'run': run, 'part': 'quests.main.walk'})[0], 409)   # one at a time
+        r = self.ask('/playtest/status.json')[1]['run']
+        self.assertEqual(r['retry_of'], {'run': run, 'part': 'the save moonmoth (Fort Moonmoth on)'})
+
+    def test_a_retry_of_a_run_that_has_not_ended_or_whose_play_is_gone(self):
+        self.ready()
+        run = self.ask('/playtest/start', START)[1]['run']
+        self.starter.take()
+        pf.write_doc(self.starter.home(), pf.NOTICE, NOTICE)
+        self.starter.state('running')
+        self.assertEqual(self.ask('/playtest/retry', {'run': run, 'part': 'quests.main.walk'})[0], 409)
+        self.starter.state('failed', ended=time.time())
+        self.starter.run = None
+        self.starter.state('idle')
+        self.starter.choices(plays=PLAYS[1:])                                   # the play is not in the list any more
+        self.assertEqual(self.ask('/playtest/retry', {'run': run, 'part': 'quests.main.walk'})[0], 400)
+        self.starter.choices()
+        self.assertEqual(self.ask('/playtest/retry', {'run': run, 'part': 'quests.main.walk'})[0], 200)
+
+
+# the end-to-end rows a starter lists (tools/playtest_chains.py; TOOLKIT-PLAYTEST-LANE-FILTER-E2E-77)
+E2E = [{'id': 'e2e.main.honest', 'label': 'Main quest end to end', 'group': 'End to end', 'lane': 'honest', 'minutes': None,
+        'script': 'end to end: Main quest, honest lane, 0 parts', 'about': 'Main quest in one session, only honest parts.',
+        'e2e': {'quest': 'Main quest', 'reach': 'rung 0 has no honest segment yet', 'last': '', 'parts': 0, 'playable': False}},
+       {'id': 'e2e.main.assisted', 'label': 'Main quest end to end', 'group': 'End to end', 'lane': 'assisted', 'minutes': 95.5,
+        'script': 'end to end: Main quest, assisted lane, 85 parts', 'about': 'Main quest in one session.',
+        'e2e': {'quest': 'Main quest', 'reach': 'all of it: 85 parts, to rung 83',
+                'last': 'Last tries: 1 of 85 parts passed in a row; then rung 1 (quests/main/opening_seyda_to_caius) FAILED on v9.9.9',
+                'parts': 85, 'playable': True}}]
+
+
+class EndToEndTests(ServerCase):
+    def test_the_end_to_end_rows_in_the_list(self):
+        self.starter.choices(plays=E2E + PLAYS)
+        self.starter.state('idle')
+        code, a = self.ask('/playtest/choices.json')
+        rows = {p['id']: p for p in a['plays']}
+        self.assertEqual((code, a['errors'], list(rows)), (200, [], ['e2e.main.honest', 'e2e.main.assisted', 'opening', 'gym-doors']))
+        self.assertEqual((rows['e2e.main.assisted']['e2e'], rows['e2e.main.assisted']['playable']), (E2E[1]['e2e'], True))
+        self.assertEqual((rows['e2e.main.honest']['playable'], rows['e2e.main.honest']['e2e']['reach']),
+                         (False, 'rung 0 has no honest segment yet'))
+        self.assertEqual((rows['opening']['e2e'], rows['opening']['playable']), (None, True))   # any other play: playable
+
+    def test_one_with_nothing_to_play_is_never_started(self):
+        self.starter.choices(plays=E2E + PLAYS)
+        self.starter.state('idle')
+        code, a = self.ask('/playtest/start', dict(START, play='e2e.main.honest'))
+        self.assertEqual((code, a['ok']), (400, False))
+        self.assertEqual(a['error'], 'that play has nothing to play yet: rung 0 has no honest segment yet')
+        self.assertEqual(self.names(), ['choices.json', 'state.json'])
+        code, a = self.ask('/playtest/start', dict(START, play='e2e.main.assisted'))
+        self.assertEqual((code, a['ok']), (200, True), a)
+        shown = json.loads((self.folder / 'request.json').read_text(encoding='utf-8'))['shown']
+        self.assertEqual((shown['play'], shown['lane'], shown['script']),
+                         ('Main quest end to end', 'assisted', 'end to end: Main quest, assisted lane, 85 parts'))
+
+    def test_a_row_that_does_not_say_it_is_playable_is_not(self):
+        odd = [dict(E2E[1], id='says-yes', e2e=dict(E2E[1]['e2e'], playable='yes')),
+               dict(E2E[1], id='no-e2e', e2e='a word'),
+               dict(E2E[1], id='long', e2e=dict(E2E[1]['e2e'], reach='x' * 900, parts=-3))]
+        self.starter.choices(plays=odd)
+        rows = {p['id']: p for p in pf.read_choices(self.folder)['plays']}
+        self.assertFalse(rows['says-yes']['playable'])
+        self.assertEqual((rows['no-e2e']['e2e'], rows['no-e2e']['playable']), (None, True))
+        self.assertEqual((len(rows['long']['e2e']['reach']), rows['long']['e2e']['parts']), (400, 0))
+
+
 class SourceTests(unittest.TestCase):
     def test_the_server_part_starts_nothing_and_removes_nothing(self):
         text = (ROOT / 'tools' / 'playtest_folder.py').read_text(encoding='utf-8')
@@ -442,7 +584,7 @@ class PageTests(unittest.TestCase):
         self.assertIsNone(re.search(r'(src|href)\s*=\s*["\']?(https?:)?//', html))  # nothing from outside this server
         self.assertIsNone(re.search(r'\b[A-Z]:[\\/]', html))
         self.assertEqual(html.count('method:'), 1)                                  # one way to send, used for two addresses
-        self.assertEqual(sorted(set(re.findall(r"post\('([^']+)'", html))), ['/playtest/start', '/playtest/stop'])
+        self.assertEqual(sorted(set(re.findall(r"post\('([^']+)'", html))), ['/playtest/retry', '/playtest/start', '/playtest/stop'])
         self.assertNotIn('/live/video', html)                                       # the player is the Live Feed's own
 
     def test_the_page_has_the_live_pages_colours_and_no_light_set(self):
@@ -519,6 +661,74 @@ console.log(JSON.stringify({
         self.assertIn('href="/playtest/run/pt-1/game.log"', got['row'])
         self.assertIn('href="/playtest/run/pt-1/recording"', got['row'])
         self.assertEqual(got['bottom'], [True, False])
+
+    def test_a_failed_runs_part_of_the_page(self):
+        html = self.html
+        part = html[html.index("// ---- the page's own text"):html.index("// ---- end of the page's own text")]
+        f = {'item': 'WALK-77', 'macro': 'Seyda <Neen>', 'what': 'movement stalled', 'leg': {'n': 9, 'of': 9}, 'point': {'n': 6, 'of': 12},
+             'tries': {'n': 4, 'of': 4}, 'target': [-15888, -16304, 754], 'rise': -375,
+             'place': {'map': 'balmora', 'type': 'Exterior', 'cell': '-2,-2', 'local': [1071, -989, 139], 'facing': 105, 'tilt': 0},
+             'clips': [{'name': 'failure-final', 'covers': ['first_stall', 'final'], 'seconds': 34.6, 'note': 'one clip covers both', 'short': ''}],
+             'clips_why': None, 'map_still': False, 'map_still_why': 'no map still: not in this build', 'text': True,
+             'inspect': 'map.html?run=pt-1', 'retry': [{'id': 'quests.main.from_moon', 'label': 'Fort <Moonmoth>'}], 'retry_why': None}
+        got = self.node(part + r'''
+const f = %s, r = {id: 'pt-1', state: 'failed', play: 'P', log: 8, failure: f};
+const inside = {id: 'pt-2', state: 'failed', play: 'Q', failure: Object.assign({}, f, {place: {map: 'inn', type: 'Interior', cell: 'Inn, Cellar', local: [3, 3, 5], facing: 227, tilt: 10}, clips: [], clips_why: 'no recording', retry: [], retry_why: 'no saved part'})};
+console.log(JSON.stringify({text: failText(f), inside: failText(inside.failure)[2], box: failHtml(r, true, true), row: rowHtml(r, false, false),
+  none: failHtml(inside, true, true), plain: failHtml({id: 'x', failure: null}, true, true),
+  again: factsText({build: 'dev', pace: {mode: 'fast'}, record: false, retry_of: {run: 'pt-0', part: 'Fort Moonmoth'}}, 0)}));
+''' % json.dumps(f))
+        self.assertEqual(got['text'], ['WALK-77: Seyda <Neen>, leg 9 of 9, waypoint 6 of 12: movement stalled',
+                                       'Target -15888 -16304 754, rise -375, tries 4 of 4',
+                                       'Last place: map balmora, Exterior, cell -2,-2, local 1071 -989 139, facing 105'])
+        self.assertEqual(got['inside'], 'Last place: map inn, Interior, cell "Inn, Cellar", local 3 3 5, facing 227, tilt 10')
+        box = got['box']
+        self.assertIn('Seyda &lt;Neen&gt;', box)
+        self.assertIn('<video controls preload="metadata" src="/playtest/run/pt-1/failure-final"></video>', box)
+        self.assertIn('Clip of the first stall and the final failure, 35 s; one clip covers both', box)
+        for href in ('/playtest/run/pt-1/game.log">Console log', 'map.html?run=pt-1">Inspect route',
+                     '/playtest/run/pt-1/failure-notice">Notice', '/playtest/run/pt-1/failure-text">Message text'):
+            self.assertIn('href="%s" target="_blank" rel="noopener">%s</a>' % tuple(href.split('">')), box)
+        self.assertNotIn('Console log', got['none'])                               # a run without a log: no link to one
+        self.assertIn('<button type="button" class="retry" data-run="pt-1" data-part="quests.main.from_moon">Retry from Fort &lt;Moonmoth&gt;</button>', box)
+        self.assertIn('no map still: not in this build', box)
+        self.assertNotIn('<video', got['row'])                                     # the list links the clips, no players
+        self.assertIn('href="/playtest/run/pt-1/failure-final" target="_blank" rel="noopener">Clip of the first stall and the final failure</a>', got['row'])
+        self.assertIn('data-part="quests.main.from_moon" disabled>', got['row'])   # nothing can start now: the button waits
+        self.assertIn('No clip: no recording', got['none'])
+        self.assertIn('No retry: no saved part', got['none'])
+        self.assertEqual(got['plain'], '')
+        self.assertTrue(got['again'].endswith('again from Fort Moonmoth'))
+
+    def test_the_retry_button_on_the_page(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node is not installed')
+        code = self.STAND_IN.split('(async () => {\n  const out = {};')[0] + r'''
+(async () => {
+  const out = {};
+  const failure = {item: 'X', macro: 'M', what: 'stalled', leg: null, point: null, tries: null, target: null, rise: null, place: null,
+    clips: [], clips_why: 'none', map_still: false, map_still_why: 'no map still', text: false, inspect: 'map.html?run=pt-1',
+    retry: [{id: 'quests.main.from_moon', label: 'Fort Moonmoth'}], retry_why: null};
+  serve['/playtest/status.json'] = Object.assign({}, base, {run: run({state: 'failed', why: 'the play did not pass', started: 990, ended: 999, log: 8, failure})});
+  serve['/playtest/log/pt-1'] = {ok: true, from: 0, next: 4, size: 4, text: 'one\n', reset: false, ended: true};
+  (0, eval)(html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>')).replace(/^const /gm, 'var '));
+  await settle();
+  out.fail = [!at('fail').hidden, at('fail').innerHTML.includes('data-part="quests.main.from_moon">Retry from Fort Moonmoth')];
+  await at('fail').listeners.click({target: {dataset: {run: 'pt-1', part: 'quests.main.from_moon'}, disabled: false}}); await settle();
+  await at('fail').listeners.click({target: {dataset: {}}}); await settle();
+  out.posts = posts.slice();
+  serve['/playtest/status.json'] = Object.assign({}, base, {busy: true, run: run({id: 'pt-3', state: 'asked'})});
+  await next(); out.busy = at('fail').hidden;
+  console.log(JSON.stringify(out));
+})().catch(e => { console.error(e); process.exit(1); });
+'''
+        r = subprocess.run([node, '-e', code, str(KIT / 'playtest.html')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        self.assertEqual(got['fail'], [True, True])
+        self.assertEqual(got['posts'], [['/playtest/retry', {'run': 'pt-1', 'part': 'quests.main.from_moon'}, 'application/json']])
+        self.assertTrue(got['busy'])                                               # while a run waits or plays: no retry box
 
     # The whole page script on a small stand-in document: what is shown and sent while a run is asked for, plays and ends.
     STAND_IN = r'''
@@ -635,6 +845,69 @@ const seen = () => ({ machine: !at('machine-row').hidden, record: !at('record-ro
         self.assertEqual((board['still'], board['feed'], board['rec']), ('/live/frame/s-2?v=a-1', '', ''))
         self.assertIn('on Board', facts)
         self.assertEqual(got['next_still'], '/live/frame/s-2?v=b-2')
+
+
+    def test_the_type_row(self):
+        """TOOLKIT-PLAYTEST-LANE-FILTER-E2E-77: the Type row directly under What to play and above the list it filters;
+        its counts, the list of one type, an end-to-end row's text and a row with nothing to play."""
+        html = self.html
+        self.assertRegex(html, r'<label for="play">What to play</label>\s*<div id="type-row"><span class="small" id="type-h">Type</span>'
+                               r'<span id="types" role="group" aria-labelledby="type-h"></span></div>\s*<select id="play"></select>')
+        part = html[html.index("// ---- the page's own text"):html.index("// ---- end of the page's own text")]
+        got = self.node(part + r'''
+const plays = %s;
+console.log(JSON.stringify({types: typesHtml(plays, 'honest'), picked: [typeOf('assisted'), typeOf('both'), typeOf(null)],
+  honest: ofType(plays, 'honest').map(p => p.id), assisted: ofType(plays, 'assisted').map(p => p.id), all: ofType(plays, 'all').length,
+  list: playsHtml(ofType(plays, 'honest')), e2e: aboutText(plays[1]), none: aboutText(plays[0])}));
+''' % json.dumps(E2E + PLAYS))
+        self.assertEqual(got['types'], '<button type="button" class="type" data-type="honest" aria-pressed="true">Honest (2)</button>'
+                                       '<button type="button" class="type" data-type="assisted" aria-pressed="false">Assisted (2)</button>'
+                                       '<button type="button" class="type" data-type="all" aria-pressed="false">All (4)</button>')
+        self.assertEqual(got['picked'], ['assisted', 'all', 'all'])
+        self.assertEqual((got['honest'], got['assisted'], got['all']), (['e2e.main.honest', 'opening'], ['e2e.main.assisted', 'gym-doors'], 4))
+        self.assertEqual(got['list'], '<optgroup label="End to end"><option value="e2e.main.honest">Main quest end to end (honest, nothing to play yet)</option>'
+                                      '</optgroup><optgroup label="Main quest"><option value="opening">The opening (honest)</option></optgroup>')
+        self.assertEqual(got['e2e'], 'uses debug help on the way · about 96 min at the fast pace · 85 parts in one session · all of it: 85 parts, to '
+                                     'rung 83 · Last tries: 1 of 85 parts passed in a row; then rung 1 (quests/main/opening_seyda_to_caius) FAILED on v9.9.9')
+        self.assertEqual(got['none'], 'plays only as a player can · length not known · rung 0 has no honest segment yet · '
+                                      'Nothing to play yet: it cannot be started')
+
+    def test_the_type_row_on_the_page(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node is not installed')
+        code = self.STAND_IN.split('(async () => {\n  const out = {};')[0] + r'''
+(async () => {
+  const out = {};
+  serve['/playtest/choices.json'] = Object.assign({}, serve['/playtest/choices.json'], {plays: %s});
+  serve['/playtest/status.json'] = base;
+  (0, eval)(html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>')).replace(/^const /gm, 'var '));
+  await settle();
+  const shown = () => [at('types').innerHTML.match(/aria-pressed="true">([^<]*)/)[1], at('play').innerHTML.match(/value="[^"]*"/g).join(' '), at('play').value, !at('go').disabled];
+  out.all = shown();
+  const pick = t => at('types').listeners.click({target: {closest: () => ({dataset: {type: t}})}});
+  pick('honest'); out.honest = shown(); out.honest_text = at('a-text').textContent;
+  at('play').value = 'opening'; at('start').listeners.input(); out.opening = shown();
+  pick('assisted'); out.assisted = shown();
+  at('types').listeners.click({target: {closest: () => null}}); out.missed = shown();
+  await at('start').listeners.submit({preventDefault() {}}); await settle();
+  out.posts = posts.slice();
+  console.log(JSON.stringify(out));
+})().catch(e => { console.error(e); process.exit(1); });
+''' % json.dumps(E2E + PLAYS)
+        r = subprocess.run([node, '-e', code, str(KIT / 'playtest.html')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        every = 'value="e2e.main.honest" value="e2e.main.assisted" value="opening" value="gym-doors"'   # End to end on top
+        # All by default (the browser keeps nothing here): every play, the first one has nothing to play, Start waits
+        self.assertEqual(got['all'], ['All (4)', every, 'e2e.main.honest', False])
+        self.assertEqual(got['honest'], ['Honest (2)', 'value="e2e.main.honest" value="opening"', 'e2e.main.honest', False])
+        self.assertIn('Nothing to play yet: it cannot be started', got['honest_text'])
+        self.assertEqual(got['opening'], ['Honest (2)', 'value="e2e.main.honest" value="opening"', 'opening', True])
+        # the play picked is not of the type: the first of the type is picked, an end-to-end run at the top
+        self.assertEqual(got['assisted'], ['Assisted (2)', 'value="e2e.main.assisted" value="gym-doors"', 'e2e.main.assisted', True])
+        self.assertEqual(got['missed'], got['assisted'])                       # a click beside the buttons changes nothing
+        self.assertEqual(got['posts'][0][1]['play'], 'e2e.main.assisted')
 
 
 class ListTests(unittest.TestCase):

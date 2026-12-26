@@ -1,0 +1,99 @@
+#% macro 1
+#% what: The entity table in a long fight in Vivec: eight summons, hostile creatures spawned and arrows shot outside, then the St. Delyn Underworks, the table read at each step
+#% title: Entity slots in a fight
+#% feature: performance
+#% register: none
+#% todo: ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, god, give-items, console-equip, force-cast, state-set
+#% start: map seyda
+#% place: map vivec_city exterior base
+#% place: map vdi014 interior base cell "Vivec, St. Delyn Underworks"
+#% expect: loaded; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77 in play: how full the entity table gets in the heaviest places of Vivec with what
+# play adds there. Vivec outside (vivec_city-chim) is the heaviest home map at its load (140 of 600 by the image's count,
+# 58 residents) and the 2 x 2 window adds up to 29 actors of the actor table around it; the St. Delyn Underworks
+# (vdi014) is the heaviest room of Vivec (102 with its 17 levelled creatures). Each step reads dbg edicts (the
+# console's edictcount), whose last line is "edicts: MAP N of 600 used (the map's high-water mark), L live, R freed and
+# reusable, W freed waiting their half second, S to spare; session peak P in MAP": the numbers of the step's place.
+# Outside: the eight summon slots filled (a summoning effect landed on the player for 120 s each, no cast), six hostile
+# creatures spawned in front of the player, and a fight with the player's long bow (iron arrows), so summons,
+# spawned foes, bodies and shots are all in the table at once; the table is read after each of them and once more a
+# minute on. chim actors prints the actors' count and, on its last line, how many spawns were refused for want of a
+# slot (the engine refuses an actor that would leave fewer than the 74 slots kept for items, lights, drops, the
+# companion and the arena; before that change the session ended). Expected: no refusal and every step far under 526,
+# the line where an actor is refused.
+echo entity slots: Vivec outside, a long fight
+waitfor loaded timeout 300
+dbg god on
+dbg tp vivec
+waitfor loaded timeout 300
+sleep 20
+dbg pos
+dbg edicts
+waitfor line "edicts: " timeout 10
+echo entity slots: the eight summons
+dbg mwscript summon 102 120
+waitfor line "Summon: effect 102 on you" timeout 10
+dbg mwscript summon 103 120
+waitfor line "Summon: effect 103 on you" timeout 10
+dbg mwscript summon 104 120
+waitfor line "Summon: effect 104 on you" timeout 10
+dbg mwscript summon 105 120
+waitfor line "Summon: effect 105 on you" timeout 10
+dbg mwscript summon 106 120
+waitfor line "Summon: effect 106 on you" timeout 10
+dbg mwscript summon 107 120
+waitfor line "Summon: effect 107 on you" timeout 10
+dbg mwscript summon 108 120
+waitfor line "Summon: effect 108 on you" timeout 10
+dbg mwscript summon 109 120
+waitfor line "Summon: effect 109 on you" timeout 10
+sleep 5
+dbg edicts
+waitfor line "edicts: " timeout 10
+echo entity slots: six hostile creatures
+dbg spawn kagouti
+waitfor line "(kagouti, ref " timeout 30
+dbg spawn alit
+waitfor line "(alit, ref " timeout 30
+dbg spawn nix-hound
+waitfor line "(nix-hound, ref " timeout 30
+dbg spawn mudcrab
+waitfor line "(mudcrab, ref " timeout 30
+dbg spawn kagouti
+waitfor line "(kagouti, ref " timeout 30
+dbg spawn rat
+waitfor line "(rat, ref " timeout 30
+sleep 5
+dbg edicts
+waitfor line "edicts: " timeout 10
+echo entity slots: the player's arrows
+player->additem "long bow" 1
+player->additem "iron arrow" 60
+player->equip "long bow"
+player->equip "iron arrow"
+dbg npcattack kagouti noloot limit 120
+waitfor line "dbg npcattack: at map" timeout 180
+dbg edicts
+waitfor line "edicts: " timeout 10
+sleep 60
+dbg edicts
+waitfor line "edicts: " timeout 10
+chim actors
+waitfor line "refused for want of an entity slot" timeout 10
+echo entity slots: the St. Delyn Underworks
+dbg tp "Vivec, St. Delyn Underworks"
+waitfor loaded timeout 300
+sleep 10
+dbg pos
+dbg edicts
+waitfor line "edicts: " timeout 10
+chim actors
+waitfor line "refused for want of an entity slot" timeout 10
+dbg god off
+assert health > 0

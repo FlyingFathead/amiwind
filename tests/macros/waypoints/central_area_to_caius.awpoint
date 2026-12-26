@@ -1,0 +1,52 @@
+AWPOINT 1
+TITLE Balmora (central area) to Caius Cosades' House, one more route (checked)
+# from: central Balmora, on the canal west of the Odai: map balmora, Exterior, cell -3,-2, global -20295 -14061 156
+# to: Caius Cosades' House, its door (reference 32637): map balmora, Exterior, cell -2,-2, global -15259 -12649 565
+# drawn by: the maintainer
+# taken into the library from the map page's saved paths (the map inbox), where it is path-20261226-031823;
+# the map id balmora as the main quest's first rung names it for the door
+# committed: 2026-12-26 03:18:23 UTC
+# note: One more route to get to Caius from central Balmora
+# note: proofread: One more route to Caius Cosades' house from central Balmora.
+# note: checked by the coordinator: his points kept; the end added on the landing in front of the door, which the walk then uses
+# note+  (FIND door ref 32637)
+# name=path-20261226-031823 colour=#4da3ff
+# kind=manual map=bbdf79c7a05e9263
+EXTERIOR
+FOLLOWGROUND on
+-20295 -14061 156
+# comment: his points 1 to 3 and 7 to 8 are on the canal's edge (ex_hlaalu_canal_01 and _11, top 192, cell -3,-2), the street le
+# comment+ vel beside the water
+-20036 -13202 192
+-19977 -12988 192
+# comment: his legs 3 to 6 cross the Odai on the Hlaalu bridges (ex_hlaalu_bridge_04 and _01); the river bed under them is at -1
+# comment+ 45 to -154, so the map's land reads a 53 degree drop there, which the bridge spans; his 285 is the bridges' top as pl
+# comment+ aced, which is their posts or rails (the model's 266); the walking deck is lower (158 to 197 in the model); not chang
+# comment+ ed: the walk in the game finds the deck
+-19514 -12964 285
+-19141 -12983 285
+-18823 -12983 285
+-18573 -12924 192
+-18480 -12816 192
+-18108 -12312 169
+-17843 -12254 167
+-17614 -12267 168
+-17233 -12280 160
+-17141 -12531 167
+-17040 -12859 168
+-16862 -13023 168
+# comment: his legs 15 to 17 climb the stairs to the upper town (ex_hlaalu_steps_04, top 481, cell -2,-2), up to 39 degrees on t
+# comment+ he map's land: a stair climb
+-16336 -12989 229
+-15787 -12994 401
+-15492 -12984 400
+-15304 -12941 400
+# comment: his leg 19 to 20 goes north into the middle of the double steps in front of Caius' door (ex_hlaalu_dsteps_03, from -1
+# comment+ 5360 to -15157 east to west and -12797 to -12686 south to north, top 562); which ends of them rise and whether the mi
+# comment+ ddle can be climbed from the front is not checked (their axis is not in the map's data)
+-15232 -12671 401
+-15253 -12653 565
+# comment: added: the end, the door of Caius Cosades' house, reference 32637 (hlaalu_loaddoor_ 02, global -15259 -12649 565, cel
+# comment+ l -2,-2), on the landing at the top of the double steps; his point 20 is on the ground under them, at 401; the walk e
+# comment+ nds by using the door (the FIND line)
+FIND door ref 32637

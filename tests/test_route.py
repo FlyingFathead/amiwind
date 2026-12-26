@@ -66,12 +66,17 @@ class Engine(unittest.TestCase):
         frame = host[host.index('void _Host_Frame (float time)'):]
         self.assertLess(frame.index('AW_ExecFrame ();'), frame.index('aw_route_frame ();'))
         self.assertLess(frame.index('aw_route_frame ();'), frame.index('Cbuf_Execute ()'))
-        # set only by a recording's or a play's start, NULL again at every end, at the boot and at New Game
-        self.assertEqual(sorted(set(re.findall(r'aw_route_frame=(\w+);', self.route))),
-                         ['NULL', 'play_frame', 'record_frame'])
+        # set only while a recording, a play or dbg writemap's trail runs (DBG-WRITEMAP-ROUTE-77: one pointer, one
+        # dispatcher), NULL again at every end, at the boot and at New Game
+        self.assertEqual(sorted(set(re.findall(r'aw_route_frame=(\w+);', self.route))), ['NULL', 'route_frame'])
+        sets = function(self.route, 'static void frame_set(void){')
+        self.assertIn('if(aw_trail_on || rt.mode!=RT_OFF)aw_route_frame=route_frame;\n    else aw_route_frame=NULL;', sets)
+        frame = function(self.route, 'static void route_frame(void){')
+        self.assertIn('if(aw_trail_on)trail_frame();', frame)
+        self.assertIn('if(rt.mode==RT_RECORD)record_frame();\n    else if(rt.mode==RT_PLAY)play_frame();', frame)
         end = function(self.route, 'static void end_run(void){')
         self.assertIn('free(rt.r);', end)
-        self.assertIn('aw_route_frame=NULL;', end)
+        self.assertIn('frame_set();', end)
         self.assertIn('end_run();', function(self.route, 'static void route_reset(int new_game){'))
         init = function(self.route, 'void AW_DbgRouteInit(void){')
         self.assertIn('AW_ResetRegister("dbg route",route_reset,NULL);', init)
@@ -94,15 +99,25 @@ class Engine(unittest.TestCase):
         ix = uncommented(code('aw_interact.c'))
         finish = function(ix, 'static void finish(const char *outcome,const char *detail){')
         self.assertEqual(finish.count('done_said(outcome);'), 1)
-        # after the done line (the route's point lines are no end), the done line's own text left as it was
-        self.assertLess(finish.index('say("%s: done: %s'), finish.index('if(!next)done_said(outcome);'))
+        # after the done line (the route's point lines are no end, nor a waypoint walk's last point before its FIND,
+        # DBG-READMAP-ROUTE-77), the done line's own text left as it was
+        self.assertLess(finish.index('say("%s: done: %s'), finish.index('if(!next && !find_next)done_said(outcome);'))
         self.assertIn('done_said("failed: not reached");', function(ix, 'static void route_next(void){'))
 
     def test_the_door_is_the_one_aimed_before_the_load(self):
+        # one watch of the place for the recording and dbg writemap's trail alike (DBG-WRITEMAP-ROUTE-77)
+        watch = function(self.route, 'static int watch_frame(watch_t *w,int *world,float at[3],int *by_door,'
+                                     'unsigned long *door_used){')
+        self.assertIn('if(AW_SceneAimedLoadDoor(&door,NULL,NULL,0) && door){w->door=door;w->door_at=realtime;}', watch)
+        self.assertIn('*by_door=w->door && w->last_play-w->door_at<=DOOR_SEEN;', watch)
+        self.assertIn('if(!in_play()){w->loaded=1;return -1;}', watch)
         rec = function(self.route, 'static void record_frame(void){')
-        self.assertIn('if(AW_SceneAimedLoadDoor(&door,NULL,NULL,0) && door){rt.door=door;rt.door_at=realtime;}', rec)
-        self.assertIn('int by_door=rt.door && rt.last_play-rt.door_at<=DOOR_SEEN;', rec)
-        self.assertIn('if(!in_play())return;', rec)
+        self.assertIn('if((changed=watch_frame(&rt.w,&world,at,&by_door,&door))<0)return;', rec)
+        self.assertIn('watch_keep(&rt.w,world,at);', rec)
+        trail = function(self.route, 'static void trail_frame(void){')
+        self.assertIn('if((changed=watch_frame(&tr.w,&world,at,&by_door,&door))<0)return;', trail)
+        self.assertIn('watch_keep(&tr.w,world,at);', trail)
+        self.assertEqual(self.route.count('AW_SceneAimedLoadDoor('), 1)
 
     def test_the_lists_name_it(self):
         make = (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8')

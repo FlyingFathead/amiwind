@@ -102,7 +102,22 @@
  * of the way when the progress region is reached. A lattice point holds one height, so the floor under an overhang is
  * reached by no plan that stood on the overhang first: the landing ends the plan, and the walk plans on from where he
  * lands. The route is never straightened across a drop step: its top and its landing are route points (DROP_AT is
- * the top's index; DROP_FROM and DROP_TO the two points). */
+ * the top's index; DROP_FROM and DROP_TO the two points).
+ *
+ * THE BACK-OUT (WALK-WEDGED-BALMORA-CAIUS-77). A plan with no way on its widest lattice leaves the player where the walk
+ * took him; in a pocket (a house wall and a hillside too steep to walk, every step from his place closed) no plan from
+ * there ever finds one. His TRAIL is the way he came: the places he stood on (the box's origin, on the ground) while the
+ * walk ran, a point each AW_LR_TRAIL_STEP on the level, the newest AW_LR_TRAIL of them (a place more than
+ * AW_LR_TRAIL_JUMP from the newest starts a new trail: a teleport, a load). The back-out walks it back, newest point
+ * first, each step judged by the rules above (AW_LocalStep from where the way back stands, at most AW_LR_STEP long, on
+ * the straight line to the trail point), and looks at each point it reaches at least AW_LR_BACK_CLEAR from where he was
+ * stuck for another way open: AW_LR_BACK_LOOK walked so along one of the 8 headings 45 degrees apart, none within
+ * AW_LR_BACK_APART of the way into the pocket (toward the newer point) or of the way on back (toward the older one).
+ * The first such point is the pick (AW_LR_FOUND; the way back to it, from where he was stuck, in ROUTE), from where the
+ * walk plans again to its goal. AW_LR_NONE (WHY): a step of the way back closed (he came in by a way he cannot walk back:
+ * down a slope too steep to climb, off a ledge), the trail walked back to its end with no other way open from any of
+ * its points, no trail, or AW_LR_BACK_TRACES probes spent. AW_LocalBackRun traces at most BUDGET probes a call (past
+ * it by one step's own at most, AW_LR_STEP_PROBES less one); nothing is allocated. */
 #ifndef AW_LOCALROUTE_H
 #define AW_LOCALROUTE_H
 
@@ -264,6 +279,54 @@ int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float 
 enum {AW_LR_FOLLOW_GOING,AW_LR_FOLLOW_END};
 int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
                    float *along,float *off);
+
+/* his trail and the back-out (THE BACK-OUT above) */
+#define AW_LR_TRAIL 32             /* trail points kept (the oldest replaced): 496 units of it at the spacing */
+#define AW_LR_TRAIL_STEP 16.0f     /* a trail point each this far on the level from the newest */
+#define AW_LR_TRAIL_JUMP 128.0f    /* farther than this from the newest at once: a new trail */
+#define AW_LR_BACK_CLEAR 24.0f     /* a pick at least this far from where he was stuck (level) */
+#define AW_LR_BACK_LOOK 32.0f      /* another way open this far, in AW_LR_STEP steps */
+#define AW_LR_BACK_APART 0.64f     /* cos 50 degrees: a heading this near the trail's way at a point is the trail's */
+#define AW_LR_BACK_TRACES 1500     /* probes one back-out takes at most */
+typedef struct {float p[AW_LR_TRAIL][3];int n,next;} aw_lr_trail_t;
+void AW_LocalTrailClear(aw_lr_trail_t *t);
+/* AT (the box's origin, standing on the ground) added when it lies AW_LR_TRAIL_STEP from the newest on the level (the
+ * trail begun again past AW_LR_TRAIL_JUMP): 1 added */
+int AW_LocalTrailAdd(aw_lr_trail_t *t,const float at[3]);
+/* point K, 0 the newest; NULL past the oldest */
+const float *AW_LocalTrailAt(const aw_lr_trail_t *t,int k);
+/* the K newest points dropped (point K the newest then) */
+void AW_LocalTrailCut(aw_lr_trail_t *t,int k);
+/* why a back-out ended: the pick found; no trail; a step of the way back closed (KIND, BLOCKER); the trail walked back to
+ * its end; its probes spent */
+enum {AW_LR_BACK_FOUND,AW_LR_BACK_NO_TRAIL,AW_LR_BACK_CLOSED,AW_LR_BACK_ENDED,AW_LR_BACK_SPENT};
+typedef struct {
+    const aw_lr_io_t *io;
+    float trail[AW_LR_TRAIL][3];int n;   /* his trail, newest first (a copy) */
+    float from[3];                       /* where he was stuck */
+    float at[3];                         /* where the way back stands now */
+    float look[3];                       /* where the look along a heading stands now */
+    int k;                               /* the trail point walked back to next */
+    int dir,j;                           /* the heading looked along (8: none, walking back) and its steps made */
+    int state,why,kind,blocker;          /* AW_LR_RUNNING, AW_LR_FOUND or AW_LR_NONE; WHY (AW_LR_BACK_*); a closed
+                                          * step's kind and what it met */
+    int pick;                            /* AW_LR_FOUND: the trail point of the pick (0 the newest) */
+    float way[2];                        /* ... the heading of the other way open there */
+    float route[AW_LR_TRAIL+1][3];       /* the way back: where he was stuck, then each trail point reached */
+    int points;
+    float length;                        /* its length on the level */
+    long traces,looked;                  /* probes; headings looked along */
+    long closed[AW_LR_KINDS];            /* the headings looked along, by what closed them */
+} aw_lr_back_t;
+/* a back-out in B from FROM (the box's origin where he is stuck) along trail T (copied), by IO's probes */
+void AW_LocalBackBegin(aw_lr_back_t *b,const aw_lr_trail_t *t,const float from[3],const aw_lr_io_t *io);
+/* on, BUDGET probes at most: AW_LR_RUNNING, or its end (AW_LR_FOUND, AW_LR_NONE) */
+int AW_LocalBackRun(aw_lr_back_t *b,int budget);
+/* the way into the pocket remembered as failed (FOUND only): at the pick and at the points of the way back after it
+ * inward, each heading toward the next one in, MOST at most (AW_LR_BACK_FAILS), into T at NOW as the map's (kept while
+ * the scene lasts); the count added */
+#define AW_LR_BACK_FAILS 3
+int AW_LocalBackFails(const aw_lr_back_t *b,aw_lr_fails_t *t,int most,double now);
 
 /* another floor (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, the arrival at a point): the height DZ between the player's box's
  * middle and the goal's, FLAT apart on the level, is the same floor when within half the box's height (AW_LR_LEVEL) and

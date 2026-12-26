@@ -836,7 +836,7 @@ def room_table(data):
 
 def image_step(data, id1, out=None, jobs=1):
     """The image step: id1/npc-ambient.lut from DATA's Morrowind.esm through the unit cache (keyed by the master's
-    SHA-256 and this module's source); the report beside it in OUT (npc-ambient-table.json). One unit: the whole
+    SHA-256 and the code the unit runs); the report beside it in OUT (npc-ambient-table.json). One unit: the whole
     island compiles in seconds on one core (the report's seconds), so it is not split. The records' package sequences
     (id1/npc-packages.lut, ACTOR-PACKAGES-NOT-HELD-66) come out of the same unit; the rooms their cells name are
     numbered from the masters in DATA, whose SHA-256 key the unit too."""
@@ -844,12 +844,21 @@ def image_step(data, id1, out=None, jobs=1):
     from mwad.esm import sha256_file
     from mwad.paths import child_ci
     from mwad.masters import master_path
-    from pass_cache import UnitCache
+    import pass_cache
+    import unit_store
     master = master_path(Path(data))
     rooms, room_masters = room_table(data)
     inputs = {'master_sha256': sha256_file(master), 'room_masters': room_masters}
-    cache = UnitCache.open('npc-ambient-table', {'format': 'AWAM%d' % VERSION, 'packages': 'AWRP%d' % PK_VERSION},
-                           __file__)
+    # keyed on the code the unit runs and the settings it reads (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77): the
+    # tables (build_master) and the room numbers they carry (room_table: the inputs hold only the masters' SHA-256);
+    # this module's path keyed its import-time code and its main flow
+    cache = unit_store.bake_keyed_cache(
+        'npc-ambient-table', {'format': 'AWAM%d' % VERSION, 'packages': 'AWRP%d' % PK_VERSION},
+        pass_cache.source_digest((__file__, 'room_table'), (__file__, 'build_master')),
+        pass_cache.previous_digests((__file__, 'room_table'), (__file__, 'build_master')),
+        (__file__,),
+        pass_cache.covered_lines((__file__, 'room_table'), (__file__, 'build_master')),
+        entries=((__file__, 'room_table'), (__file__, 'build_master')))
     target = Path(id1) / NAME
     t0 = time.time()
     print('Ambient table: start (1 unit cache lookup, 1 core if built: one unit)', flush=True)

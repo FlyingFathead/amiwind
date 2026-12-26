@@ -546,6 +546,7 @@ static pending_t	waitq[MAX_KEPT];
 static int			nwaitq;
 static unsigned long	kept_full, kept_enabled;
 #define SPAWN_DISABLED	(-1)
+#define SPAWN_FULL		(-2)	/* no entity slot to spare: refused, the session goes on (ActorRoom) */
 static int			budget_n = 1;		/* chim actors budget N: spawns per tick (0: all at once) */
 /* chim actors warm 1 (default 0, experimental): a queued actor's first-time loads (its model file, then its voice)
  * each take a tick of their own before the tick that spawns it, so no single tick pays a model load, a voice load
@@ -686,7 +687,77 @@ static void Enabled (unsigned reference)
 		}
 }
 
-static int SpawnOne (pending_t *q)
+/* ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77: an actor takes an entity slot only while the slots held for what play adds
+ * besides actors stay free: the companion and the arena foe, four fighters' held weapon and shield, the dropped items
+ * and the carried lights (the map gate's runtime reserve, tools/map_engine_limits.py runtime_edicts, and the sum
+ * aw_combat.c ITEMS_KEPT keeps; tests/test_aw_actors_native.py holds them equal). Before, every actor's spawn (a window
+ * cell's, a room's levelled creature, and through AW_ActorsSpawnVisitor a summon, a follower or visitor, a script's
+ * placement, a rest's creature, a resurrection, dbg spawn) went straight to ED_Alloc, which ends the session when the
+ * table is full, while the dropped items, the script-placed objects and the Halloween stage were refused. A spare slot
+ * is one never used on this map or a freed one past ED_Alloc's half second (its own rule); the common case, a table
+ * far from full, looks at no edict. */
+#define ACTORS_EDICTS_KEPT	(2 + 4 * AW_ITEMS_KINDS + AW_INVENTORY_DROPS + AW_ITEMS_CARRIERS)
+static unsigned long	full_refused;		/* actors refused for want of a spare slot, this session */
+static float			full_said_ref = -2;	/* the last refused reference named on the console, and when */
+static double			full_said_at;
+int AW_ActorsEdictRoom (int spare);		/* the rule alone, for its test: SPARE slots let one more actor in */
+int AW_ActorsEdictRoom (int spare)
+{
+	return spare > ACTORS_EDICTS_KEPT;
+}
+static int ActorRoom (void)
+{
+	int i, spare = MAX_EDICTS - sv.num_edicts;
+	edict_t *e;
+	if (AW_ActorsEdictRoom (spare))
+		return 1;
+	for (i=svs.maxclients+1 ; i<sv.num_edicts && !AW_ActorsEdictRoom (spare) ; i++)
+	{
+		e = EDICT_NUM(i);
+		if (e->free && (e->freetime < 2 || sv.time - e->freetime > 0.5))
+			spare++;
+	}
+	return AW_ActorsEdictRoom (spare);
+}
+/* The refusal on the console: what (the spawn's kind, its reference, record id and model, read from its text) and
+ * where (its place in session units, the map), with the table's use. The same reference again only after 5 s: the
+ * window's queue asks again every tick while it waits. */
+static void Refused (const pending_t *q, const char *kind)
+{
+	char id[64], model[MAX_QPATH], at[64];
+	float ref = q->table ? (float)q->rec.key : q->ref;
+	int i, live = 0;
+	full_refused++;
+	if (!q->table && ref <= 0)
+	{
+		TextValue (q->text, "aw_ref", at, sizeof(at));
+		ref = at[0] ? Q_atof (at) : 0;
+	}
+	if (ref == full_said_ref && sv.time - full_said_at < 5)
+		return;
+	full_said_ref = ref;
+	full_said_at = sv.time;
+	TextValue (q->text, "aw_source_id", id, sizeof(id));
+	TextValue (q->text, "model", model, sizeof(model));
+	if (q->table)
+		snprintf (at, sizeof(at), "%.0f %.0f %.0f", q->rec.origin[0] + q->offset[0], q->rec.origin[1] + q->offset[1],
+			q->rec.origin[2]);
+	else
+	{
+		TextValue (q->text, "origin", at, sizeof(at));
+		if (!at[0])
+			snprintf (at, sizeof(at), "%s", q->visitor ? "its row's place" : "?");
+	}
+	for (i=0 ; i<sv.num_edicts ; i++)
+		if (!EDICT_NUM(i)->free)
+			live++;
+	Con_Printf ("actors: no entity slot to spare for %s %s (ref %.0f, model %s) at %s in %s: %ld of %ld used, %ld live; "
+		"refused, the session goes on (%d kept free for items, lights, drops, companion and arena)\n", kind,
+		id[0] ? id : "?", ref, model[0] ? model : "?", at, sv.name, (long)sv.num_edicts, (long)MAX_EDICTS, (long)live,
+		ACTORS_EDICTS_KEPT);
+}
+
+static int SpawnOne (pending_t *q, const char *kind)
 {
 	edict_t *ent;
 	dfunction_t *func;
@@ -695,6 +766,11 @@ static int SpawnOne (pending_t *q)
 	float ref, placed[3];
 	char *data;
 
+	if (!ActorRoom ())
+	{
+		Refused (q, kind);
+		return SPAWN_FULL;
+	}
 	ent = ED_Alloc ();
 	if (NUM_FOR_EDICT (ent) < MAX_EDICTS)
 		home_own[NUM_FOR_EDICT (ent)] = 0;		/* a window join's actor: its cell's, never the home frame's */
@@ -1514,7 +1590,7 @@ static void LevelledEntity (edict_t *ent)
 	q.rec.flags = 0;
 	q.levelled = b.hash;		/* its record's script (MWSCRIPT-UNPLACED-ATTACH-62) */
 	q.loaded = at_load != 0;	/* spawned at once (the map is loading): brings none back (JoinList) */
-	if (SpawnOne (&q) > 0)
+	if (SpawnOne (&q, "a room's levelled creature") > 0)		/* SPAWN_FULL: its point stays as it was */
 		table.spawnable++;
 	free (q.text);
 }
@@ -1731,7 +1807,9 @@ static void SpawnQueued (void)
 		if (warm_on && limit > 0 && WarmStep (&pending[best]))
 			break;		/* this tick loaded; the spawn comes on a later one */
 		{
-			int r = SpawnOne (&pending[best]);
+			int r = SpawnOne (&pending[best], "a window cell's actor");
+			if (r == SPAWN_FULL)
+				break;		/* no slot to spare: it waits in the queue for a later tick (its cell's leave drops it) */
 			if (r == SPAWN_DISABLED && KeepDisabled (&pending[best]))
 				pending[best] = pending[--npending];		/* its text moved to the kept list */
 			else
@@ -2447,6 +2525,13 @@ static void Command (void)
 			Con_Printf ("chim actors summon: no resident to copy\n");
 			return;
 		}
+		if (!ActorRoom ())
+		{
+			full_refused++;
+			Con_Printf ("chim actors summon: no entity slot to spare in %s (%ld of %ld used, %d kept free); refused\n",
+				sv.name, (long)sv.num_edicts, (long)MAX_EDICTS, ACTORS_EDICTS_KEPT);
+			return;
+		}
 		copy = ED_Alloc ();
 		memcpy (&copy->v, &src->v, progs->entityfields * 4);
 		copy->v.origin[0] = p->v.origin[0];
@@ -2514,6 +2599,8 @@ static void Command (void)
 		warm_on, wst.models, wst.model_time*1000, wst.voices, wst.voice_time*1000, wst.sounds, wst.sound_time*1000, wst.worst*1000);
 	Con_Printf ("chim actors: %ld disabled actors kept for a script's Enable (of %d; %lu not kept: list full), %lu enabled "
 		"and spawned at once\n", (long)nwaitq, MAX_KEPT, kept_full, kept_enabled);
+	Con_Printf ("chim actors: %lu refused for want of an entity slot (%d of %ld kept free for items, lights, drops, "
+		"companion and arena)\n", full_refused, ACTORS_EDICTS_KEPT, (long)MAX_EDICTS);
 }
 
 /* The change list in a save (aw_save.c, AWS4 feature 8; aw_save.h): every change entry plus the actors alive in
@@ -2930,9 +3017,10 @@ edict_t *AW_ActorsSpawnVisitor (const char *text, unsigned long length)
 	q.scale = 1.0f;
 	q.visitor = 1;
 	spawned_last = NULL;
-	ok = SpawnOne (&q);
+	/* SPAWN_FULL: NULL, as for any actor not spawned; every caller (aw_mwhost.c) says so and goes on */
+	ok = SpawnOne (&q, "a placed or arriving actor (a summon, follower, script's placement, rest's or dbg spawn)");
 	free (q.text);
-	if (!ok || !spawned_last)
+	if (ok <= 0 || !spawned_last)
 		return NULL;
 	ClientLists (1);
 	st.visitors++;

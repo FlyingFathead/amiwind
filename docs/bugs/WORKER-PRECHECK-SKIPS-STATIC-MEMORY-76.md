@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.76-dev1 |
-| Last checked | 22 December 2026, in v0.0.76-dev1, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
+| Last checked | 26 December 2026 09:34 UTC, in v0.0.77-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.77-dev2. |
 | Filed | By the developer, on 22 December 2026 at 10:46 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the engine pre-check of the work branches (the static memory check of the engine build) |
@@ -25,6 +25,25 @@
 | Unknown because | a fault of the branch pre-check, not of a game build |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | v0.0.76-dev1 | noticed | v0.0.76-dev1 line, gate 18179 | - | - | - | developer | - |
+| 2026-12-22T10:46Z | v0.0.76-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-12-26 11:34 +0200 | v0.0.77-dev2 | seen again | 16a08d7e5b | - | - | - | gate | Seen again on a later development line: a branch whose engine pre-check passed in its own sandbox was refused by the gate's engine build for a grown static block of 240 bytes, recorded with its reason and gated again. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-22: reported in v0.0.76-dev1
+- 2026-12-26 11:34 +0200: seen again in v0.0.77-dev2: Seen again on a later development line: a branch whose engine pre-check passed in its own sandbox was refused by the gate's engine build for a grown static block of 240 bytes, recorded with its reason and gated again.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -159,6 +178,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [MACRO-LIBRARY-REFUSES-DEV3-LINE-76](MACRO-LIBRARY-REFUSES-DEV3-LINE-76.md): The macro library check refuses five entries of the current line: each lacks a browser title row, one also takes an undeclared shortcut
 - [MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74](MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74.md): Several actor-health test macros fail on their own steps: a fight length the engine refuses, a target out of sight, a fight too long to win
 - [MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74](MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74.md): The in-play smoke macro waits for a console line that is printed with an extra space, so it always times out
+- [MAP-CROSSING-FALSE-ALARMS-77](MAP-CROSSING-FALSE-ALARMS-77.md): The map's crossing check flags bridges and overhead walkways on drawn routes, and an unchanged save looks refused
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
 - [MWAD-TEXT-WRITER-LF-35](MWAD-TEXT-WRITER-LF-35.md): Some JSON and text writers do not pin LF and UTF-8
 - [NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74](NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74.md): A development build cannot start until the previous snapshot's release kit has been checked

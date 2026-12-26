@@ -1126,8 +1126,8 @@ class SettingsTests(unittest.TestCase):
         post = inspect.getsource(toolkit_serve.Handler.do_POST)
         self.assertIn("if parts == ['faces', 'rankings.json']:", post)
         self.assertIn("parts[:2] == ['live', 'feed']", post)
-        # and the Playtest page's start and stop, which write request.json and stop.json into the --playtest folder
-        self.assertIn("if parts in (['playtest', 'start'], ['playtest', 'stop']):", post)
+        # and the Playtest page's start, retry and stop, which write request.json and stop.json into the --playtest folder
+        self.assertIn("if parts in (['playtest', 'start'], ['playtest', 'retry'], ['playtest', 'stop']):", post)
         # and the Dev Tracker's paths, which take nothing: every POST under /tracker/ answers 404 and writes nothing
         self.assertIn("if parts and parts[0] == 'tracker':\n            return self.tracker_post(parts[1:])", post)
         tracker = inspect.getsource(toolkit_serve.Handler.tracker_post)

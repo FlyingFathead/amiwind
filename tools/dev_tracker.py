@@ -909,7 +909,15 @@ def bug_entry(b, bugs, by_id, families, rel, raw, links, today=None):
             'page': raw is not None, 'text': md_html(page_text(raw), links) if raw is not None else None,
             'ab': part(lambda: ab_rows(b, by_id, rel, links)) if b.get('state') in ('fixed', 'closed') else None,
             'earlier': [md_inline(br.closing_text(c, by_id), links) for c in b.get('closed_history') or [] if isinstance(c, dict)],
-            'work': part(lambda: bug_work(b, today)) or [], 'json': pretty_json(b)}
+            'work': part(lambda: bug_work(b, today)) or [], 'json': pretty_json(b),
+            'location': part(lambda: _location(b))}
+
+
+def _location(b):
+    """The entry's Location (tools/map_issues.py entry_location): its place rows and its sightings' places, and
+    whether the Map can show it."""
+    import map_issues
+    return map_issues.entry_location(b)
 
 
 class BugTable:

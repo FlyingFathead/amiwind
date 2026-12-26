@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -85,12 +85,13 @@ script and a world built again from nothing ([the roadmap](docs/ROADMAP.md)).
 
 ## Current development version
 
-**v0.0.77-dev1**, the first snapshot of v0.0.77 ([its notes](docs/releases/notes/RELEASE-v0.0.77-dev1.md)):
-the next part of save parity with the original (the selected spell, the powers used, the breath left and a stored
-item's condition and charge, from a field-by-field comparison with OpenMW's save); creatures
-on both sides of a town's edge are joined; the title menu's Credits row plays the credits video; the look range is the
-original's; and a build reuses more. Its emulator presets are `AmiWind-v0.0.77-dev1-FS-UAE.fs-uae` and
-`AmiWind-v0.0.77-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Nothing of it is seen in play yet.
+**v0.0.77-dev2**, the second snapshot of v0.0.77 ([its notes](docs/releases/notes/RELEASE-v0.0.77-dev2.md)):
+a map in the Toolkit drawn from the player's own game files, with routes drawn on it that the game walks; console
+commands that print the character and the inventory so a save and its load can be compared line by line; an entity
+table that turns an actor away instead of ending the session; creatures that are made, summoned or placed each on a spot
+of their own; a title menu with three styles and a choice of credits; and unit caches keyed by the code their units run.
+Its emulator presets are `AmiWind-v0.0.77-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev2-WinUAE.uae`, both with 32 MB of
+Fast RAM. Nothing of it is seen in play yet.
 
 **What v0.0.77 is for.** Full save parity with the original: everything the original game and OpenMW keep in a save,
 kept by AmiWind too, field by field, without a save that grows without end; the creature and character models
@@ -103,13 +104,20 @@ repaired so that they keep the original's shape; and the main quest played to it
   menu shows four rows at a time in a box as high as before, with a scrollbar for the rest, and its Credits row plays the
   credits video; `dbg vanish photo` turns vanish and photo mode on in one switch; the image
   stage of a build uses the free cores and the unit caches are keyed by the code their units run.
+- v0.0.77-dev2: the Toolkit's Map page shows the game's map, made at build time from the player's own game files, and
+  draws paths on it that are saved as waypoint files; `dbg goto waypoint` walks a saved route with the player's own
+  movement and `dbg writemap` records where a run went; `dbg printstats` and `dbg printinventory` print the whole
+  character and the whole inventory and compare them across a save and its load; an actor's spawn on a full entity
+  table is turned away instead of ending the session, and the build checks each map's room in it; spawned, summoned and
+  placed creatures each get a free spot; the title menu has a style setting, a greyed Extras row and a choice between
+  the Morrowind credits video and AmiWind's own credits pages; a failed automated run keeps short videos of its first
+  stall and its final failure; and the unit caches are keyed by the code their units run.
 
 **Seen working in play**: nothing of this version yet. The changes are made and tested by the native and Python tests.
 
 **Being worked on now:** the rest of the save parity comparison, with a public table of every field; the creature and
-character models; a map in the Toolkit with a path editor for the automated playthrough's routes; recorded routes that
-the automated playthrough follows; a failure clip made by itself when a run fails; an AmiWind credits page; a choice of title
-menu styles.
+character models; recorded routes that the automated playthrough follows, drawn on the Toolkit's map and walked in the
+game; and seeing in play what the two snapshots changed.
 
 ## Earlier releases
 
@@ -190,7 +198,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.77**, in development as the snapshot v0.0.77-dev1; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.77**, in development as the snapshot v0.0.77-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -266,6 +274,10 @@ Created by **FlyingFathead a.k.a. Horstator**.
 Thanks to: **ChaosWhisperer**, and to the people of the SAKU (Finnish Amiga Users Group) community, especially
 **tohtoris** and **jvaltane**, for beta testing and tips on hardware implementation, and **jtsiren** for positive
 feedback.
+
+<!-- BEGIN GENERATED CREDITS-THANKS: tools/credits_text.py render from config/amiwind-credits.txt; do not edit by hand -->
+The game's own credits (the title menu's Credits, then AmiWind; the full text is in [About AmiWind](docs/ABOUT.md#credits-in-the-game)) thank ChaosWhisperer and the SAKU community (Finnish Amiga Users Group); the OpenMW project; UESP, the Unofficial Elder Scrolls Pages; and the beta testers.
+<!-- END GENERATED CREDITS-THANKS -->
 
 AmiWind runs on the CHIM engine, built on GPLv2 code from **id Software's Quake** (John Carmack and the id team) and
 its Amiga port **AmiQuake** (Peter McGavin, NovaCoder, Stephen Leary). The CHIM builder that converts your own

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 25 December 2026, in v0.0.76-dev2 |
 | Last checked | 25 December 2026, in v0.0.76-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 25 December 2026, in v0.0.76-dev2. |
+| Status reason | The fix shipped in v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78), 26 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 25 December 2026 at 21:41 UTC, in v0.0.76 |
 | Closed | Not closed |
 | Where | the debug spawn command and the shared place rule for summons and scripted placement; seen at the north-west coast, West Gash Region; reproduced by the automated run of the macro mechanics/animation/anim_table_slots_many_kinds (tests/macros/mechanics/animation/anim_table_slots_many_kinds.session, the step at line 157; page docs/macros/features.md) |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE (the automated session runner), JIT, 2 MB Chip, 32 MB Fast |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.77-dev2 (fa445ba8f6, gate 18309; merged into the dev2 line from v0.0.77-spawnspot 580a94b471) | 2026-12-26 | tests/test_spawn_spot_native.py with the native fixture tests/aga_spawn_spot_test.c runs the engine's own spot search in a box world: six spawns from one place, a summon beside a standing actor, a wall and an actor in the way, the ring past a wall and a ledge, a corridor full of bodies, and the copies of one PlaceAtPC; six of its seven tests fail on the engine before and all pass after. The macro mechanics/animation/anim_table_slots_many_kinds now stands each group in a half ring and takes its still with the view turned to them; it is written, not run. | People and creatures made in one place, by the spawn command, by a summon or by the copies of PlaceAtPC and PlaceAtMe, now each get a spot of their own: a spot where someone already stands counts as taken, the next of the four directions is tried, then a ring of spots around the player or reference, each on walkable ground and reached without a wall in the way. Before, they all came onto the same spot, one inside the other. Not yet seen in play. |
+| shipped | the v0.0.77-dev2 snapshot build | v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78) | 2026-12-26 16:25 +0200 | the delivered build's commit 67e0a7827 holds the fix commits fa445ba8f, 580a94b47 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-25: reported in v0.0.76-dev2
+- 2026-12-26: fixed in source: a gated commit, v0.0.77-dev2 (fa445ba8f6, gate 18309; merged into the dev2 line from v0.0.77-spawnspot 580a94b471); tests/test_spawn_spot_native.py with the native fixture tests/aga_spawn_spot_test.c runs the engine's own spot search in a box world: six spawns from one place, a summon beside a standing actor, a wall and an actor in the way, the ring past a wall and a ledge, a corridor full of bodies, and the copies of one PlaceAtPC; six of its seven tests fail on the engine before and all pass after. The macro mechanics/animation/anim_table_slots_many_kinds now stands each group in a half ring and takes its still with the view turned to them; it is written, not run.: People and creatures made in one place, by the spawn command, by a summon or by the copies of PlaceAtPC and PlaceAtMe, now each get a spot of their own: a spot where someone already stands counts as taken, the next of the four directions ...
+- 2026-12-26 16:25 +0200: shipped: the v0.0.77-dev2 snapshot build, v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78); the delivered build's commit 67e0a7827 holds the fix commits fa445ba8f, 580a94b47 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

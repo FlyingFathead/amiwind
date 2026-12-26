@@ -1968,6 +1968,8 @@ class DiagnosticOutputTests(unittest.TestCase):
             'tools/toolkit_serve.py':'the Toolkit Monitor (not a builder stage) shows logs to a person, read-only',
             'tools/playtest_folder.py': 'the Toolkit Playtest page (not a builder stage) shows the game log of its own '
                                         'playtest to a person, read-only (TOOLKIT-PLAYTEST-LAUNCHER-75)',
+            'tools/failure_clip.py': 'the failure clips of a test session (not a builder stage) read the game console of '
+                                     'its own emulator run and write their own watch and cut logs (RUN-FAILURE-CLIP-AUTO-77)',
             'tools/monitor_read.py': 'the Toolkit Monitor reader (not a builder stage) shows logs to a person, read-only',
             'tools/chim_visibility_forecast.py': 'the start-up plan\'s forecast of the CHIM visibility units (in the '
                                                  'builder before the first stage, not a stage) reads the unit lines '
@@ -1992,7 +1994,13 @@ class DiagnosticOutputTests(unittest.TestCase):
                                          'lists (SAVE-LOAD-EQUIVALENCE-REGRESSION-76)',
             'tools/save_ancestry.py': 'the save ancestry record (not a builder stage) reads the game console of a '
                                       'finished run, read-only, for the steps its batches completed '
-                                      '(SAVE-ANCESTRY-75)'}
+                                      '(SAVE-ANCESTRY-75)',
+            'tools/run_trail.py': 'the run trail (not a builder stage) reads the game console of a finished emulator '
+                                  'run, read-only, for the walked route\'s points, stops and failures '
+                                  '(DBG-WRITEMAP-ROUTE-77)',
+            'tools/waypoint_presets.py': 'the waypoint library\'s walks command (not a builder stage) reads the game '
+                                         'console of a finished emulator run, read-only, for which route files were '
+                                         'walked to their end (DBG-READMAP-ROUTE-77)'}
         found = []
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             relative = path.relative_to(ROOT).as_posix()

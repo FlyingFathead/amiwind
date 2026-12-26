@@ -101,4 +101,109 @@ int AW_DbgRouteLegs(const aw_route_t *r,int seg);
 /* X as one decimal ("-71280.5", "0.0") into OUT: its length */
 int AW_DbgRouteNumber(char *out,int size,float x);
 
+/* WAYPOINT FILES (DBG-READMAP-ROUTE-77; dbg goto waypoint NAME, aw_interact.c; docs/WAYPOINT_PATHS.md): a way meant to be walked (drawn on the map page or written by hand), walked by dbg goto's own walk point
+ * after point, the way dbg goto route walks its points. A route above is what a walk did; a waypoint file is what a walk
+ * is to do: two files and two formats, never one read as the other. Text, one line each, at most AW_WAYPOINT_LINE bytes
+ * (a CR before the line end left out):
+ *   AWPOINT 1                          the first line
+ *   TITLE TEXT                         the route's title, if it has one: at most one, before the first point (before or
+ *                                        after the place line), 1 to AW_WAYPOINT_TITLE characters of printable ASCII;
+ *                                        dbg goto waypoint names the route by it at its start, in its status and in its
+ *                                        done line (the file's name when it has none)
+ *   EXTERIOR                           the place: the open world, its points in the original's global units (the
+ *   INTERIOR "MAP"                       debug HUD's global); or the room of map MAP (sv.name, as a route's seg room MAP)
+ *                                        in its own units (the HUD's local)
+ *   # TEXT                             a comment, on any line after the first; a blank line is passed over too; never
+ *                                        shown
+ *   X Y Z                              a point: three signed whole numbers (up to AW_WAYPOINT_DIGITS digits), blanks apart
+ *   NOTE TEXT                          a note of the point before it (comments and blank lines between pass), printed
+ *                                        when the walk reaches that point: 1 to AW_WAYPOINT_NOTE characters of printable
+ *                                        ASCII (the console font's), at most AW_WAYPOINT_NOTES a point; the one kind of
+ *                                        line that reaches the game. Nothing is done on its words (no swim, no spell)
+ *   FOLLOWGROUND on                    the walk follows the surface it moves on (AWPOINT-FOLLOWGROUND-77): a point's Z
+ *                                        is the ground's height where it was drawn, never a target: the point is reached
+ *                                        on the level within the walk's reach, on the floor the player stands on, or
+ *                                        swimming at the water's surface where its ground lies under the water. On when
+ *                                        the line is absent too (every file before it reads the same); at most one,
+ *                                        after the place line and before the first point. off (a Z to be reached: the
+ *                                        fly and dive legs, AWPOINT-Z-FLY-LEGS-77) is refused: not yet
+ *   FIND npc ID, FIND npc ref N        the walk's end after its last point (DBG-READMAP-ROUTE-77): that person or door
+ *   FIND door ID, FIND door ref N        found as dbg goto ID usable finds it (the copy in the scene in play, or the
+ *                                        reference N), walked to and faced in use reach; ID a record id (in quotes
+ *                                        when it holds a blank, 1 to 63 characters), N a reference; at most one, after
+ *                                        the last point, nothing but comments after it
+ * One point at least, AW_WAYPOINT_POINTS at most; any other line, a NOTE before the first point, an empty or a longer
+ * one, a fifth for one point, a second TITLE, a TITLE after a point, an empty or a longer one, a FOLLOWGROUND anywhere
+ * else or of another value, a FIND before a point or with another kind or target, anything after the FIND, refuses
+ * the whole file by its number. Read a line at a time (no table of the points in
+ * memory): the whole file once before anything is walked, then one leg of AW_ROUTE_LEG points at a time. */
+#define AW_WAYPOINT_SCHEMA "AWPOINT 1"
+/* a name: 1 to 39 of A-Z a-z 0-9 - _, the library's FROM-to-TO; the image keeps a file whose NAME.txt is over the
+ * Amiga's 30 as h + its hash (tools/macro_library.py image_name, aw_script.c AW_ScriptImageName) */
+#define AW_WAYPOINT_NAME 40
+#define AW_WAYPOINT_EXT ".awpoint"
+#define AW_WAYPOINT_POINTS 4096    /* points of one file at most */
+#define AW_WAYPOINT_LINE 128       /* a line at most, its line end apart (NOTE and its 120 fit) */
+#define AW_WAYPOINT_NOTE 120       /* a note's text at most */
+#define AW_WAYPOINT_NOTES 4        /* notes of one point at most */
+#define AW_WAYPOINT_TITLE 80       /* the title's text at most */
+#define AW_WAYPOINT_DIGITS 7       /* digits of a number at most (the debug HUD's widest global is 6) */
+#define AW_WAYPOINT_FIND_ID 64     /* a FIND line's record id, its end byte included (dbg goto's AW_IX_ID) */
+#define AW_WAYPOINT_REF_DIGITS 10  /* a FIND line's reference at most (32 bits) */
+enum {AW_WAYPOINT_FIND_NONE,AW_WAYPOINT_FIND_NPC,AW_WAYPOINT_FIND_DOOR};
+typedef struct {
+    int line;                      /* the lines read so far */
+    int stage;                     /* 0 the schema line next, 1 the place line next, 2 the points, 3 after the FIND */
+    int interior;                  /* 1 INTERIOR, 0 EXTERIOR */
+    char map[AW_ROUTE_MAP];        /* INTERIOR's map */
+    int points;                    /* the points read so far */
+    int notes;                     /* the NOTE lines of the last point so far */
+    int notes_all;                 /* the NOTE lines of the file so far */
+    char title[AW_WAYPOINT_TITLE+1];   /* its TITLE ("": none) */
+    int ground;                    /* the FOLLOWGROUND on line's number (0: none; the walk follows the ground all the same) */
+    int find,find_line;            /* the FIND line's kind (AW_WAYPOINT_FIND_, NONE: none) and its number */
+    unsigned long find_ref;        /* its reference (0: by its record id) */
+    char find_id[AW_WAYPOINT_FIND_ID];   /* its record id ("": by its reference) */
+} aw_waypoint_read_t;
+/* a FIND kind's word: "npc", "door" ("" none) */
+const char *AW_WaypointFindWord(int kind);
+/* 1 when NAME is a waypoint file's name (1 to 39 of A-Z a-z 0-9 - _) */
+int AW_WaypointNameOk(const char *name);
+/* WORD, NAME or NAME.awpoint (the ending in any case), as its NAME into STEM (AW_WAYPOINT_NAME bytes): 1 a name */
+int AW_WaypointStem(const char *word,char *stem,int size);
+void AW_WaypointReadBegin(aw_waypoint_read_t *w);
+/* the file's next LINE as fgets reads it (its line end there or not): 1 a point (AT), 2 a note of point w->points (its
+ * text into NOTE, AW_WAYPOINT_NOTE+1 bytes, when NOTE is not NULL), 0 neither (the schema, the place, a comment, a
+ * blank line), -1 refused (WHY "line N: ..."; nothing of the file may be walked) */
+int AW_WaypointReadLine(aw_waypoint_read_t *w,const char *line,long at[3],char *note,char *why,int size);
+/* the file's bytes counted as dbg goto waypoint reads them, N bytes at a time from H (AW_WAYPOINT_HASH0 first):
+ * FNV-1a, 32 bits, printed on its start line so a run's record names the very file it walked (tools/awpoint.py
+ * fnv1a, tools/waypoint_presets.py) */
+#define AW_WAYPOINT_HASH0 2166136261UL
+unsigned long AW_WaypointHash(unsigned long h,const char *bytes,int n);
+/* after the last line: 1 when the file held its place and a point; 0 refused (WHY) */
+int AW_WaypointReadEnd(const aw_waypoint_read_t *w,char *why,int size);
+
+/* THE ROUTE INDEX (DBG-READMAP-ROUTE-77; docs/WAYPOINT_PATHS.md "Names and the index"): index.txt beside the
+ * waypoint files, written by the tools only (tools/waypoint_index.py add: the Toolkit map page's save, the presets'
+ * add): plain ASCII, LF line ends, the first line AW_WAYPOINT_INDEX_HEAD, # a comment, then one route a line, its
+ * fields apart by TABs, the line at most AW_WAYPOINT_INDEX_LINE bytes (waypoint_index.LINE_MAX):
+ *   id (r001, r002 ..., never used again), file (NAME.awpoint, at most 30 characters), title (at most 80), from, to
+ *   (at most 64 each), replaces (the id this route revises, or empty), description (at most 256)
+ * dbg goto waypoint takes a route by its id, its file's name or its title (case not counted); by its title the newest
+ * line (the highest id) that no other line replaces, the newest of that title when every one is replaced
+ * (waypoint_index.find_title). A longer line than the writer writes keeps its id and file (the first fields) and is
+ * never matched by its title. */
+#define AW_WAYPOINT_INDEX "index.txt"
+#define AW_WAYPOINT_INDEX_HEAD "# awpoint index v1"
+#define AW_WAYPOINT_INDEX_LINE 512
+#define AW_WAYPOINT_INDEX_FIELDS 7
+enum {AW_WPI_ID,AW_WPI_FILE,AW_WPI_TITLE,AW_WPI_FROM,AW_WPI_TO,AW_WPI_REPLACES,AW_WPI_DESCRIPTION};
+/* WORD as an index id (r and 3 to 6 digits, as waypoint_index.ID): 1 and its number in *N */
+int AW_WaypointIndexId(const char *word,unsigned long *n);
+/* LINE (an index line as fgets read it, its line end cut here) split at its TABs, in place, into FIELD (up to
+ * AW_WAYPOINT_INDEX_FIELDS; the rest ""): the fields found, AW_WAYPOINT_INDEX_FIELDS+1 when it has more; 0 a
+ * comment, a blank line or the head */
+int AW_WaypointIndexFields(char *line,char **field);
+
 #endif

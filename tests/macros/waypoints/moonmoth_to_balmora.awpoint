@@ -1,0 +1,29 @@
+AWPOINT 1
+TITLE Fort Moonmoth to Balmora using regular roads (from the macro's road points)
+# from: Fort Moonmoth, at the Balmora signpost of Fort Moonmoth (reference 363253, cell -1,-3)
+# to: Balmora, the door of the house of Caius Cosades (reference 32637, cell -2,-2)
+# drawn by: the macro's road points, not drawn yet (tests/macros/quests/main/opening_seyda_to_caius.awdbg, legs 8, 9)
+# each point as its seg_road_point call names it: the original's global units (the debug HUD's global)
+EXTERIOR
+# leg 8 of the rung (its line 305): to the Balmora signpost east of Balmora, reference 323901, cell -2,-3
+-7312 -19024 744
+-8368 -19344 656
+-9648 -19312 688
+-10256 -18992 639
+-10320 -18928 623
+# leg 9 of the rung (its line 320): to the door of the house of Caius Cosades, reference 32637, cell -2,-2
+-10352 -18864 620
+-12176 -18864 414
+-13904 -18960 306
+-14416 -18800 379
+-15920 -17296 1129
+NOTE next: down the stairs into Balmora to the ground below them; up to v0.0.76 the road's points
+NOTE stood on the steps, where no walk could stand; the approach by the south gate is still to be drawn
+# the stairs (map balmora, Exterior, cell -2,-2): the four points on their steps up to v0.0.76 (-15888 -16304 754,
+# -15792 -16208 699, -15792 -16144 649, -15696 -16048 593) gave way to the ground below them, where the v0.0.76
+# walk from the point above ended by itself (his box's middle at local 1150 -952 133; the point is the floor
+# under him, as the stairs' foot after it); the macro's road changed the same way
+-15877 -16096 466
+-15728 -15888 462
+-15312 -12880 400
+-15248 -12816 405

@@ -94,6 +94,6 @@ void AW_MenuDelayInit(void);
 extern int aw_menudelay_keep;
 /* the tags (one function each) */
 enum {AW_SI_POINTER_MOVE=1,AW_SI_POINTER_PRESS,AW_SI_POINTER_RELEASE,AW_SI_POINTER_RPRESS,AW_SI_POINTER_RRELEASE,
-      AW_SI_CHARMENU,AW_SI_READER,AW_SI_TAGS};
+      AW_SI_CHARMENU,AW_SI_READER,AW_SI_MENU,AW_SI_TAGS};   /* AW_SI_MENU: dbg menu pick, dbg exitmenu (aw_menu.c) */
 
 #endif

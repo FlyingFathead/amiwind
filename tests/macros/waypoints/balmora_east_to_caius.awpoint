@@ -1,0 +1,85 @@
+AWPOINT 1
+TITLE East of Balmora to Caius Cosades' House by the town's streets
+# from: east of Balmora, by its signpost 323901: map balmora, Exterior, cell -2,-3, global -10352 -18864 620
+# to: Caius Cosades' House, its door (reference 32637): map balmora, Exterior, cell -2,-2, global -15259 -12649 565
+# drawn by: the macro's road points and the maintainer's two routes into the town, joined on the map
+# Leg 9 of the main quest's first rung (quests/main/opening_seyda_to_caius): from where leg 8 ends, by the
+# Balmora signpost east of the town (map balmora, cell -2,-3, West Gash Region), along the street level round
+# the south of the town, over the Odai on the bridge south of it, in by the gate in the west wall, along the
+# canal and over the Odai again into the upper town, up its stairs and the double steps to Caius Cosades' door
+# (the FIND line: the walk ends facing it within use reach; the rung uses it after the walk). Up to v0.0.76
+# leg 9 went up the hillside above the town (global -15920 -17296 1129, 750 units above the road) and down
+# beside a house into a corner no walk could leave (map balmora, Exterior, cell -2,-2, global -16193 -16244
+# 558); this route keeps to the town's streets instead.
+# The land of the v0.0.77-dev1 build's game map under each point is within 4 units of its height, but on a
+# bridge, where the height is the bridge's top as placed and the walk finds its deck; the joins between the
+# parts are on the street (418 and 901 units, no steeper than 5 degrees). The map id is balmora, as the rung's
+# place rows name it here.
+EXTERIOR
+FOLLOWGROUND on
+# leg 9's own first four road points (the rung's), on the road west from the signpost down to the Odai's east
+# bank south of the town
+-10352 -18864 620
+-12176 -18864 414
+-13904 -18960 306
+-14416 -18800 379
+# from here the maintainer's drawn route seyda_neen_to_caius (r006), from south-east of the town to the canal:
+# its points as drawn, on the street level south of the town wall
+-14501 -19209 344
+-15145 -19149 368
+-15247 -19548 313
+-15735 -19807 326
+-17419 -19795 206
+-17678 -19783 208
+-18226 -19801 298
+NOTE on the bridge over the Odai south of Balmora
+# the bridge's four points stand at its deck (298), not on the water under it
+-19058 -19759 298
+-19917 -19807 298
+-20337 -19849 298
+-20648 -19817 215
+-21256 -19532 238
+-21364 -19307 230
+-22041 -19165 322
+-22419 -18790 378
+-22532 -18691 393
+-22867 -18079 410
+-22840 -17847 395
+NOTE next: through the gate in Balmora's town wall (about -22803 -17635)
+-22746 -17304 428
+-21851 -17044 488
+-21254 -17024 488
+-20377 -16832 256
+-20258 -16693 174
+-20358 -15543 160
+-20375 -14958 160
+# from here the maintainer's checked route central_area_to_caius, whole: the canal's edge (ex_hlaalu_canal_01
+# and _11, top 192, cell -3,-2), the Hlaalu bridges over the Odai (their top as placed, 285; the walk finds
+# the deck), the street, the stairs to the upper town (ex_hlaalu_steps_04, top 481) and the double steps in
+# front of the door (ex_hlaalu_dsteps_03, top 562)
+-20295 -14061 156
+-20036 -13202 192
+-19977 -12988 192
+NOTE next: over the Hlaalu bridges across the Odai into the upper town
+-19514 -12964 285
+-19141 -12983 285
+-18823 -12983 285
+-18573 -12924 192
+-18480 -12816 192
+-18108 -12312 169
+-17843 -12254 167
+-17614 -12267 168
+-17233 -12280 160
+-17141 -12531 167
+-17040 -12859 168
+-16862 -13023 168
+NOTE next: up the stairs to the upper town; the points' heights are the ground under them
+-16336 -12989 229
+-15787 -12994 401
+-15492 -12984 400
+-15304 -12941 400
+NOTE next: up the double steps to the landing before Caius Cosades' door, the route's end
+-15232 -12671 401
+# the end, on the landing at the top of the double steps, before the door; the FIND line walks to the door
+-15253 -12653 565
+FIND door ref 32637

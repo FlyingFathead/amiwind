@@ -173,6 +173,26 @@ class SaveAncestryTests(unittest.TestCase):
         self.assertEqual(code, 2, lines)
         self.assertIn('is missing', lines[0])
 
+    def test_the_other_name_and_the_menus_new_game_are_new_games(self):
+        """DBG-NEWGAME-MAINMENU-ALIASES-77: dbg newgame is dbg completegamerestart; New game picked in the title menu
+        with its own keys (dbg menu pick, its question answered) starts one too; a pick that started none, or a
+        done line without the pick step, is no new game."""
+        run = self.runs.run('n', 'regression/anc_map', ['dbg newgame skipintro'] + PLAYED, NEW_GAME_LINE)
+        rec = self.write(run, 'regression/anc_map')
+        self.assertEqual((rec['start']['kind'], rec['uninterrupted']), ('new-game', True))
+        self.assertIn('dbg newgame skipintro', rec['start']['how'])
+        picks = ['dbg backtomainmenu', 'dbg menu pick "New game"', 'dbg menu pick yes']
+        done = ['menu pick: done: New game: the question "Start a new game?" (Cancel / New game)',
+                'menu pick: done: yes: play has the keys (the new game starts)']
+        run = self.runs.run('p', 'regression/anc_map', picks + PLAYED, done)
+        rec = self.write(run, 'regression/anc_map')
+        self.assertEqual((rec['start']['kind'], rec['uninterrupted']), ('new-game', True))
+        self.assertIn("the menu's own keys (dbg menu pick yes)", rec['start']['how'])
+        run = self.runs.run('q', 'regression/anc_map', picks[:2] + PLAYED, done[:1])
+        self.assertEqual(self.write(run, 'regression/anc_map')['start']['kind'], 'map')
+        run = self.runs.run('r', 'regression/anc_map', PLAYED, done)
+        self.assertEqual(self.write(run, 'regression/anc_map')['start']['kind'], 'map')
+
     def test_a_map_start_is_no_new_game(self):
         run = self.runs.run('m', 'regression/anc_map', PLAYED)
         rec = self.write(run, 'regression/anc_map')

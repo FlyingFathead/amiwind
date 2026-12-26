@@ -6,12 +6,18 @@ The Toolkit server (tools/toolkit_serve.py --playtest DIR) starts no program. It
 and a starter, a program of your own on the machine that can run the emulator, reads it, plays and writes back what
 happens. Every file is a UTF-8 JSON object with "format" and "schema" 1, written under a temporary name and renamed:
 
-  choices.json   the starter's: the builds, the plays and the machines there are, each with an id and a label
+  choices.json   the starter's: the builds, the plays and the machines there are, each with an id and a label; an
+                 end-to-end play (a quest line in one session, tools/playtest_chains.py) carries e2e {quest, reach,
+                 last, parts, playable}, and one with nothing to play yet is listed and never started
   state.json     the starter's: its beat, the state, the run, its live session, the script and the step, why
   request.json   the server's: one run asked for; the starter moves it into the run's folder when it takes it
   stop.json      the server's: the run to stop
   runs/ID/       the starter's, one folder a run: request.json, state.json (its last write is the result), game.log,
-                 recording.mp4 (or .webm, .mkv)
+                 recording.mp4 (or .webm, .mkv); after a failure failure-notice.json, failure-notice.txt and the clips
+                 failure-first-stall.mp4 / failure-final.mp4 (and failure-map.png), docs/FAILURE_CLIPS.md
+
+A retry (retry(): POST /playtest/retry) is a request like a start, of an ended run's own build, play and pace, with
+saves_in {run, part}: a part its failure notice lists, which the starter resolves from its own files.
 
 The server takes from a page only ids choices.json holds and numbers inside their ranges: never a path, a command or
 free text. It serves from a run's folder only the files named here. A machine is an id, a label and the kind of picture it
@@ -55,6 +61,20 @@ ROWS_MAX = 2000               # the most builds or plays taken from choices.json
 SHOWN_RUNS = 20               # the earlier runs listed
 LOG_PART = 64 * 1024          # the most log one answer carries
 TRIES, WAIT_S = 5, 0.05       # a file caught while it is renamed is read, or written, again
+# A FAILED RUN'S FILES (docs/FAILURE_CLIPS.md, tools/failure_clip.py): the starter puts them in runs/ID/ beside the log.
+# The page names them by these words only; the notice's retry list is the only source of a retry's part.
+NOTICE = 'failure-notice.json'
+FORMATS[NOTICE] = 'aw-failure-notice'
+DOC_MAX[NOTICE] = 256 << 10
+FAILURE_FILES = {'failure-first-stall': ('failure-first-stall.mp4', 'video/mp4'),
+                 'failure-final': ('failure-final.mp4', 'video/mp4'),
+                 'failure-map': ('failure-map.png', 'image/png'),
+                 'failure-notice': (NOTICE, 'application/json'),
+                 'failure-text': ('failure-notice.txt', 'text/plain; charset=utf-8')}
+CLIP_WORDS = {'failure-first-stall.mp4': 'failure-first-stall', 'failure-final.mp4': 'failure-final'}
+COVERS = ('first_stall', 'final')
+INSPECT = 'map.html?run=%s'   # the Map page's run layer, beside playtest.html (amiwind-toolkit/)
+RETRY_MAX = 12
 
 
 class Refused(ValueError):
@@ -148,6 +168,17 @@ def _machines(rows, errors):
     return out
 
 
+def _e2e(value):
+    """An end-to-end play's own fields (tools/playtest_chains.py rows): {quest, reach, last, parts, playable}, each of
+    its type; None for any other play. A row that does not say it is playable is not."""
+    if not isinstance(value, dict):
+        return None
+    parts = _number(value.get('parts'))
+    return {'quest': _text(value.get('quest'), 80), 'reach': _text(value.get('reach'), 400),
+            'last': _text(value.get('last'), 600), 'parts': int(parts) if parts and parts > 0 else 0,
+            'playable': value.get('playable') is True}
+
+
 def read_choices(folder):
     """{'builds', 'plays', 'machines', 'errors'}: the rows of choices.json that follow the format, in its order; errors
     says what is wrong with the others. Refused (503) when there is no choices.json."""
@@ -174,7 +205,9 @@ def read_choices(folder):
                     continue
                 minutes = _number(row.get('minutes'))
                 clean.update(group=_text(row.get('group'), 80), lane=row['lane'], script=_text(row.get('script'), 200),
-                             about=_text(row.get('about')), minutes=minutes if minutes and minutes > 0 else None)
+                             about=_text(row.get('about'), 900), minutes=minutes if minutes and minutes > 0 else None,
+                             e2e=_e2e(row.get('e2e')))
+                clean['playable'] = clean['e2e']['playable'] if clean['e2e'] else True
             seen.add(clean['id'])
             out[kind].append(clean)
     out['machines'] = _machines(doc.get('machines'), out['errors'])
@@ -209,13 +242,71 @@ def run_folder(folder, run):
 
 
 def run_file(folder, run, name):
-    """The plain file NAME (game.log, or "recording": the first of RECORDINGS there is) of the run RUN; Refused (404)."""
+    """The plain file NAME (game.log, "recording": the first of RECORDINGS there is, or a word of FAILURE_FILES) of the
+    run RUN; Refused (404)."""
     root = run_folder(folder, run)
-    for one in (RECORDINGS if name == 'recording' else (LOG,) if name == LOG else ()):
+    names = (RECORDINGS if name == 'recording' else (LOG,) if name == LOG else
+             (FAILURE_FILES[name][0],) if name in FAILURE_FILES else ())
+    for one in names:
         path = root / one
         if path.is_file() and not path.is_symlink():
             return path
-    raise Refused('the run has no %s' % ('recording' if name == 'recording' else 'log' if name == LOG else 'such file'), 404)
+    raise Refused('the run has no %s' % ('recording' if name == 'recording' else 'log' if name == LOG else
+                                         name.replace('-', ' ') if name in FAILURE_FILES else 'such file'), 404)
+
+
+def _xyz(value):
+    vals = [v for v in (value if isinstance(value, list) else []) if _number(v) is not None]
+    return vals[:3] if len(vals) >= 3 else None
+
+
+def failure(folder, run):
+    """What the page shows of a failed run's notice (runs/RUN/failure-notice.json): the work item, what failed, where (the
+    console's own place line), the target, the clips there are, the map still, the Inspect route and the saved parts a
+    retry can start from. Plain words and numbers only, never a path; None when the run has no notice."""
+    try:
+        root = run_folder(folder, run)
+        doc = read_doc(root, NOTICE)
+    except Refused:
+        return None
+    if doc is None:
+        return None
+    item = doc.get('item') if isinstance(doc.get('item'), dict) else {}
+    macro = doc.get('macro') if isinstance(doc.get('macro'), dict) else {}
+    last = doc.get('last') if isinstance(doc.get('last'), dict) else None
+    place = None
+    if last:
+        place = {'map': _text(last.get('map'), 80), 'type': last.get('type') if last.get('type') in
+                 ('Interior', 'Exterior') else None, 'cell': _text(last.get('cell'), 120),
+                 'region': _text(last.get('region'), 80), 'local': _xyz(last.get('local')),
+                 'global': _xyz(last.get('global')), 'facing': _number(last.get('facing')),
+                 'tilt': _number(last.get('tilt')), 'from': _text(last.get('from'), 80)}
+    clips = []
+    for c in doc.get('clips') if isinstance(doc.get('clips'), list) else []:
+        word = CLIP_WORDS.get(c.get('file')) if isinstance(c, dict) else None
+        if word and (root / c['file']).is_file() and not (root / c['file']).is_symlink():
+            clips.append({'name': word, 'covers': [k for k in (c.get('covers') or []) if k in COVERS],
+                          'seconds': _number(c.get('seconds')), 'note': _text(c.get('note'), 200),
+                          'short': _text(c.get('short'), 200)})
+    retry = []
+    for o in doc.get('retry') if isinstance(doc.get('retry'), list) else []:
+        if isinstance(o, dict) and is_id(o.get('id')) and len(retry) < RETRY_MAX:
+            retry.append({'id': o['id'], 'label': _text(o.get('label'), 200) or o['id']})
+    still = doc.get('map_still') == FAILURE_FILES['failure-map'][0] and (root / doc['map_still']).is_file()
+
+    def leg(key):
+        v = doc.get(key) if isinstance(doc.get(key), dict) else {}
+        n, of = _number(v.get('n')), _number(v.get('of'))
+        return {'n': n, 'of': of} if n is not None and of is not None else None
+    tries = leg('tries')
+    target = doc.get('target') if isinstance(doc.get('target'), dict) else {}
+    return {'item': _text(item.get('id'), 90), 'macro': _text(macro.get('title') or macro.get('name'), 200),
+            'what': _text(doc.get('what'), 400), 'leg': leg('leg'), 'point': leg('point'), 'tries': tries,
+            'target': _xyz(target.get('global')), 'rise': _number(doc.get('rise')), 'place': place,
+            'clips': clips, 'clips_why': None if clips else _text(doc.get('clips_why'), 300) or 'no clip was made',
+            'map_still': bool(still), 'map_still_why': None if still else _text(doc.get('map_still_why'), 300),
+            'text': (root / FAILURE_FILES['failure-text'][0]).is_file(), 'inspect': INSPECT % run,
+            'retry': retry, 'retry_why': None if retry else _text(doc.get('retry_why'), 300) or 'no saved part'}
 
 
 def _asked(doc):
@@ -223,8 +314,11 @@ def _asked(doc):
     doc = doc or {}
     shown = doc.get('shown') if isinstance(doc.get('shown'), dict) else {}
     pace = doc.get('pace') if isinstance(doc.get('pace'), dict) else {}
+    saves_in = doc.get('saves_in') if isinstance(doc.get('saves_in'), dict) else {}
     return {'at': _number(doc.get('at')), 'build': _text(shown.get('build')) or _text(doc.get('build')),
             'play': _text(shown.get('play')) or _text(doc.get('play')), 'script_name': _text(shown.get('script')),
+            'retry_of': {'run': saves_in['run'], 'part': _text(shown.get('from'), 200) or _text(saves_in.get('part'), 90)}
+            if is_id(saves_in.get('run')) else None,
             'machine': _text(shown.get('machine')) or _text(doc.get('machine')),
             'picture': shown.get('picture') if shown.get('picture') in PICTURES else LOCAL['picture'],
             'lane': shown.get('lane') if shown.get('lane') in LANES else None, 'record': doc.get('record') is True,
@@ -241,6 +335,7 @@ def _row(folder, run, state, asked):
             row[key] = run_file(folder, run, name).stat().st_size
         except (Refused, OSError):
             row[key] = None
+    row['failure'] = failure(folder, run) if row['state'] in ENDED else None
     return row
 
 
@@ -358,6 +453,8 @@ def check_start(choices, body):
         if not rows:
             raise Refused('no such %s in the starter\'s list' % kind)
         picked[kind] = rows[0]
+    if not picked['play']['playable']:
+        raise Refused('that play has nothing to play yet: %s' % (picked['play']['e2e'] or {}).get('reach', 'no part'))
     if not isinstance(body['record'], bool):
         raise Refused('record is true or false')
     if body['record'] and picked['machine']['picture'] != 'video':
@@ -382,6 +479,12 @@ def start(folder, body, now=None):
     (409), a choice that is not in the list or a number out of its range (400). The caller holds a lock: one start at a
     time."""
     now = time.time() if now is None else now
+    _free(folder, now)
+    return _ask(folder, check_start(read_choices(folder), body), now)
+
+
+def _free(folder, now):
+    """Refused unless a starter is there and no run waits or runs: one playtest at a time."""
     run, state, request = _now(folder)
     if state['state'] in BUSY or request is not None:
         name = status(folder, now=now)['run'] or {}
@@ -391,10 +494,34 @@ def start(folder, body, now=None):
     if not seen['there']:
         raise Refused('no starter is running%s' % ('' if seen['seen_s'] is None else ' (last heard from %d s ago)'
                                                    % seen['seen_s']), 503)
-    asked = check_start(read_choices(folder), body)
+
+
+def _ask(folder, asked, now):
     run = 'pt-%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.gmtime(now)), secrets.token_hex(2))
     write_doc(folder, REQUEST, dict({'id': run, 'at': now, 'good_for_s': GOOD_FOR_S}, **asked))
     return run
+
+
+def retry(folder, body, now=None):
+    """request.json for a retry of an ended run from one of its saved parts (BODY {"run", "part"}): the run's own
+    machine, build, play, recording and pace, checked against the starter's list again, and saves_in {run, part}, which
+    the starter resolves from its own runs/RUN/retry-options.json. Only a part the run's failure notice lists is taken.
+    Refused as start() is, and 404 for a run or a part there is not."""
+    now = time.time() if now is None else now
+    if not isinstance(body, dict) or set(body) != {'run', 'part'} or not is_id(body['run']) or not is_id(body['part']):
+        raise Refused('a retry is {"run": the run\'s id, "part": the saved part\'s id} and nothing else')
+    root = run_folder(folder, body['run'])
+    if _clean_state(read_doc(root, STATE))['state'] not in ENDED:
+        raise Refused('that run has not ended', 409)
+    part = next((p for p in (failure(folder, body['run']) or {}).get('retry') or [] if p['id'] == body['part']), None)
+    if part is None:
+        raise Refused('that run has no saved part %s to start again from' % body['part'], 404)
+    old = read_doc(root, REQUEST) or {}
+    _free(folder, now)
+    asked = check_start(read_choices(folder), {k: old.get(k) for k in ('machine', 'build', 'play', 'record', 'pace')})
+    asked['shown']['from'] = part['label']
+    asked['saves_in'] = {'run': body['run'], 'part': part['id']}
+    return _ask(folder, asked, now)
 
 
 def stop(folder, body, now=None):

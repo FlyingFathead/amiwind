@@ -8,7 +8,8 @@ hillside, a rope between two posts with one side open, a big rock, a narrow pass
 (first away from the goal), a fence corner with a long way round, a dead end (named by what closed it), a point
 refused from below and reached by a ramp, a goal on another floor, the goal past the lattice, ground with no collision
 loaded, deep water, a failed approach not walked again (by its heading; a person's expires), the grid route weighed
-against the checked way over the whole journey left, and the route followed round its corners. The probes of a frame
+against the checked way over the whole journey left, the route followed round its corners, and a pocket the walk
+cannot leave forward, backed out of along the player's own trail (WALK-WEDGED-BALMORA-CAIUS-77). The probes of a frame
 and of a plan stay within their budget. And one real ground (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): the land and rocks
 east of Seyda Neen as a build's collision stands on them (tests/aga_localroute_seyda.h), walked plan after plan round
 the big rock on the land, never over its top. Here: the engine's half (aw_interact.c's LOCAL stage, aw_pathfind.c's
@@ -74,6 +75,29 @@ class Search(unittest.TestCase):
         native = (ROOT / 'tests' / 'aga_localroute_test.c').read_text(encoding='utf-8')
         for words in ('    seyda_rock();\n', 'assert(on==0);', 'assert(nones==0);', 'assert(at[0]/0.25f>SEYDA_PAST);',
                       '#include "aga_localroute_seyda.h"'):
+            self.assertIn(words, native, words)
+        # WALK-WEDGED-BALMORA-CAIUS-77: the pocket the walk cannot leave forward: no way on any lattice from where he
+        # is held, none of its steps open; backed out along his trail; from there to the goal; come in off a ledge, the
+        # way back closed and said
+        held = [l for l in out.splitlines() if l.startswith('aga_localroute_test: pocket, held (')]
+        self.assertEqual(len(held), 3, out)
+        for line in held:
+            self.assertIn(' none ', line)
+            self.assertIn(' 1 points expanded,  0 route points', line)
+        backed = [l for l in out.splitlines() if 'the pocket backed out' in l]
+        self.assertEqual(len(backed), 1, out)
+        self.assertIn(' found, ', backed[0])
+        reached = [l for l in out.splitlines() if 'the pocket, then to the goal' in l]
+        self.assertEqual(len(reached), 1, out)
+        self.assertIn(' reached at ', reached[0])
+        ledge = [l for l in out.splitlines() if 'the pocket come in off a ledge' in l]
+        self.assertEqual(len(ledge), 1, out)
+        self.assertIn(' none: the way back closed after ', ledge[0])
+        for words in ('    pocket();\n', 'assert(st==AW_LR_NONE && s.stood==0 && s.closed[AW_LR_STEEP]>0);',
+                      'assert(b.state==AW_LR_FOUND && b.why==AW_LR_BACK_FOUND && b.pick>=1 && b.pick<b.n);',
+                      'assert(st==AW_LR_FOUND && s.goal_inside);',
+                      'assert(b.state==AW_LR_NONE && b.why==AW_LR_BACK_CLOSED && b.kind!=AW_LR_OPEN && b.pick<0);',
+                      'st=plan(at,goal,0,8,AW_LocalSize(k),&fails,0);'):
             self.assertIn(words, native, words)
 
     def test_no_allocation_and_no_engine_in_the_search(self):
@@ -160,10 +184,15 @@ class Engine(unittest.TestCase):
         self.assertIn('if(ix.stage==IX_LOCAL){ix.lr_replans++;ix.lr_k=0;lr_plan(p);return 1;}', local)
         self.assertIn('lr_leg(p,', local)
         self.assertIn('lr_target(p,', local)
-        # a plan with no way: the next, wider lattice, then the grid route or the detour, then blocked by name
+        # a plan with no way: the next, wider lattice, then (WALK-WEDGED-BALMORA-CAIUS-77) a back-out along his own
+        # trail, then the grid route or the detour, then blocked by name
         planned = function(self.glue, 'static void lr_planned(edict_t *p,int st){')
         self.assertIn('if(ix.lr_k+1<AW_LR_SIZES){ix.lr_k++;lr_plan(p);return;}', planned)
-        self.assertIn('lr_blocked(p,"no way to %s within the local route\'s lattices', planned)
+        self.assertLess(planned.index('if(backout_start(p))return;'), planned.index('lr_no_way(p);'))
+        no_way = function(self.glue, 'static void lr_no_way(edict_t *p){')
+        self.assertIn('lr_blocked(p,"no way to %s within the local route\'s lattices', no_way)
+        self.assertLess(no_way.index('if(detour(p,ix.lr_why))return;'), no_way.index('lr_blocked(p,"no way to %s'))
+        self.assertLess(no_way.index('else if(grid_back(p))return;'), no_way.index('lr_blocked(p,"no way to %s'))
 
     def test_the_route_is_walked_by_the_keys_and_judged_along_it(self):
         frame = function(self.glue, 'static void local_frame(edict_t *p,usercmd_t *cmd){')
@@ -467,6 +496,91 @@ class Drops(unittest.TestCase):
         rung = (ROOT / 'tests' / 'macros' / 'quests' / 'main' / 'from_corprus_cured_to_caius_recalled.awdbg').read_text(
             encoding='utf-8')
         self.assertIn('steps off the ledge', rung)
+
+
+class BackOut(unittest.TestCase):
+    """WALK-WEDGED-BALMORA-CAIUS-77: the main quest's first rung ended in v0.0.76 at its last leg in Balmora (map
+    balmora, Exterior, cell -2,-2, local 1071 -989 139, global -16193 -16244 558, facing E 105, tilt 0), held between a
+    house wall and the hillside: three plans, 1 point expanded, 0 stood on, and the run ended blocked where it stood.
+    The walker never backed out the way it came. Now a plan with no way on the widest lattice backs him out along his
+    own trail first (aw_localroute.h THE BACK-OUT; natively the pocket case of tests/aga_localroute_test.c): by his own
+    keys, bounded at three a run, each said with the place."""
+
+    def setUp(self):
+        self.glue = uncommented(code('aw_interact.c'))
+        self.pf = uncommented(code('aw_pathfind.c'))
+        self.core = uncommented(code('aw_localroute.c'))
+
+    def test_the_trail_is_kept_while_the_run_walks(self):
+        frame = function(self.glue, 'static void ix_frame(usercmd_t *cmd){')
+        self.assertLess(frame.index('if(box_hold(cmd))return;'),
+                        frame.index('if(!(ix.bo && ix.stage==IX_LOCAL))AW_PathfindTrailAdd(p);'))
+        self.assertLess(frame.index('AW_PathfindTrailAdd(p);'), frame.index('switch(ix.stage){'))
+        add = function(self.pf, 'int AW_PathfindTrailAdd(edict_t *p){')
+        self.assertIn('if(!((int)p->v.flags&FL_ONGROUND) || p->v.waterlevel>=2)return 0;', add)
+        self.assertIn('lr_scene_now();', add)
+        scene = function(self.pf, 'static void lr_scene_now(void){')
+        self.assertIn('AW_LocalTrailClear(&lr_trail);', scene)
+        self.assertIn('AW_PathfindTrailClear();', function(self.glue, 'static void interact_reset(int new_game){'))
+        header = code('aw_localroute.h')
+        for define in (r'#define AW_LR_TRAIL 32\b', r'#define AW_LR_TRAIL_STEP 16\.0f\b', r'#define AW_LR_TRAIL_JUMP 128\.0f\b',
+                       r'#define AW_LR_BACK_CLEAR 24\.0f\b', r'#define AW_LR_BACK_LOOK 32\.0f\b',
+                       r'#define AW_LR_BACK_TRACES 1500\b', r'#define AW_LR_BACK_FAILS 3\b'):
+            self.assertRegex(header, define)
+
+    def test_the_way_back_is_judged_by_the_step_rule(self):
+        back = function(self.core, 'static void back_step(aw_lr_back_t *b){')
+        self.assertIn('kind=AW_LocalStep(b->io,b->at,', back)
+        self.assertIn('b->why=AW_LR_BACK_CLOSED;b->kind=kind;', back)
+        look = function(self.core, 'static void look_step(aw_lr_back_t *b){')
+        self.assertIn('if(along_trail(b,h)){b->dir++;return;}', look)
+        self.assertIn('kind=AW_LocalStep(b->io,b->look,', look)
+        run = function(self.core, 'int AW_LocalBackRun(aw_lr_back_t *b,int budget){')
+        self.assertIn('if(b->traces>=stop)return AW_LR_RUNNING;', run)
+        self.assertIn('if(b->traces>=AW_LR_BACK_TRACES){b->state=AW_LR_NONE;b->why=AW_LR_BACK_SPENT;break;}', run)
+        self.assertIn('return AW_LocalBackRun(&lr_back,AW_LR_FRAME_TRACES);',
+                      function(self.pf, 'int AW_PathfindBackoutRun(edict_t *p){'))
+
+    def test_the_back_out_is_walked_by_the_keys_bounded_and_said(self):
+        start = function(self.glue, 'static int backout_start(edict_t *p){')
+        self.assertIn('if(ix.backouts>=IX_BACKOUTS){', start)
+        self.assertIn('ix.backouts++;ix.bo=1;', start)
+        self.assertRegex(self.glue, r'#define IX_BACKOUTS 3\b')
+        frame = function(self.glue, 'static void backout_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('cmd->forwardmove=0;cmd->sidemove=0;cmd->upmove=0;', frame)   # its pick: the keys let go
+        self.assertIn('AW_LocalFollow(b->route,b->points,p->v.origin,&ix.bo_seg,AW_LR_LOOK,reach,to,&along,&off)', frame)
+        self.assertIn('if(realtime-ix.lr_best_at>AW_IX_STALL_SECONDS || off>AW_LR_OFF_TRACK){', frame)
+        self.assertIn('cmd->forwardmove=walk_speed();', frame)
+        for body in (frame, function(self.glue, 'static void backout_done(edict_t *p,const aw_lr_back_t *b){'),
+                     function(self.glue, 'static void backout_picked(edict_t *p,const aw_lr_back_t *b,int st){')):
+            self.assertNotRegex(body, r'v\.(origin|velocity)\[\d\]\s*=')
+            self.assertNotIn('to_teleport(', body)
+        local = function(self.glue, 'static void local_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertLess(local.index('if(ix.bo){backout_frame(p,cmd);return;}'), local.index('if(ix.lr_searching){'))
+        done = function(self.glue, 'static void backout_done(edict_t *p,const aw_lr_back_t *b){')
+        self.assertIn('fails=AW_PathfindBackoutTaken();ix.lr_fails+=fails;', done)
+        self.assertIn('lr_plan(p);', done)
+        self.assertIn('backed out of a pocket: from local %ld %ld %ld', done)
+        picked = function(self.glue, 'static void backout_picked(edict_t *p,const aw_lr_back_t *b,int st){')
+        self.assertIn('backing out of a pocket along his own trail', picked)
+        self.assertIn('place_words(p,place,sizeof(place));', picked)
+        failed = function(self.glue, 'static void backout_failed(edict_t *p,const aw_lr_back_t *b,const char *why){')
+        self.assertIn('lr_no_way(p);', failed)
+        self.assertIn('place_words(p,place,sizeof(place));', failed)
+        no_way = function(self.glue, 'static void lr_no_way(edict_t *p){')
+        self.assertIn('drop_refused(p,s),ix.bo_said);', no_way)
+        self.assertIn('ix.bo=0;', function(self.glue, 'static void lr_plan(edict_t *p){'))
+        taken = function(self.pf, 'int AW_PathfindBackoutTaken(void){')
+        self.assertIn('n=AW_LocalBackFails(&lr_back,&lr_fails,AW_LR_BACK_FAILS,realtime);', taken)
+        self.assertIn('AW_LocalTrailCut(&lr_trail,lr_back.pick);', taken)
+        words = function(self.glue, 'static void route_words(char *out,int size){')
+        self.assertIn('back-out%s of a pocket along his trail', words)
+
+    def test_the_page_says_it(self):
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        for words in ('Backing out of a pocket (since v0.0.77).', 'first backs the player out of the pocket he is in',
+                      'Three back-outs a run at most.', 'goto: path: backed out of a pocket: from local X Y Z'):
+            self.assertIn(words, doc, words)
 
 
 class Lists(unittest.TestCase):

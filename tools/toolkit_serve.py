@@ -8,7 +8,7 @@ machine only (127.0.0.1) and read-only, serves the toolkit pages plus the files
 you point it at, so the World Map loads everything at once and the Local view
 opens any map without picking a folder. Python standard library only. Its only
 writes: the Faces page's rankings file, only when started with --faces SET, and
-the Playtest page's start and stop requests, only with --playtest DIR.
+the Playtest page's start, retry and stop requests, only with --playtest DIR.
 
   --data DIR   world-progress.json and the local layers (island.png/.json,
                island-world.png/.json, island-cells.json); missing ones are skipped
@@ -66,6 +66,20 @@ The Monitor (amiwind-toolkit/monitor.html), read-only: follow a build as it runs
                most every 15 s per container and only while a page shows the machine view
   --machine-hwinfo FILE  with --machine-jobs, also the whole computer's CPU use from a HWiNFO sensor log (CSV): the
                newest row's "Total CPU Usage" with its age; stale after 2 minutes; only the header and the last 16 KB are read
+  With --machine-jobs each listed container also says what it does, who started it and when, the tickets it works on
+  (or why none) and its image (a row click shows them above its strips; tools/machine_what.py): its record, else its
+  amiwind.* labels (what, started, started-by, tickets, no-ticket, branch, base), else its services entry, else what
+  its own name says for certain (a gate, a pregate, a build run), else "no description"; one more `docker ps` per
+  refresh reads the labels. With --machine-io each also gets its activity: how long since it last used more than 0.05
+  cores or read or wrote a byte, idle (red) past its limit.
+  --machine-records PREFIX=DIR  with --machine-jobs, the job records: a container named PREFIX + JOB has its record at
+               DIR/JOB.json ("what", "started", "tickets", "brief", "started_by", "branch", "base", "no_ticket"), which
+               wins over its labels; read only
+  --machine-services FILE  with --machine-jobs, a services list (JSON {"services": [{"name", "why", "container",
+               "ticket", "idle_minutes"}]}): the entry naming a container gives its line, tickets and idle limit; read only
+  --machine-gates DIR  with --machine-jobs, the gate's own records folder (claim-N/owner, par-N-repo.out): a gate
+               container's branch and gated commit, and the tickets of the work items naming that branch; read only
+  --machine-idle-minutes M  with --machine-io, the idle limit (default the settings file's "machine_idle_minutes", else 30)
   --bind ADDRESS    the address to listen on (default 127.0.0.1: this machine only). Another address, such as this
                machine's LAN address, lets a phone on your network open the Toolkit; anyone on that network can then
                read what the server serves (the Toolkit, your data, your build logs), so only do it on a network you trust
@@ -97,10 +111,12 @@ Live Feed (amiwind-toolkit/live.html), read-only: scripted test sessions as they
 
 Playtest (amiwind-toolkit/playtest.html): start one automated playtest at a time and follow it.
   --playtest DIR     the folder the page and a starter of your own share (tools/playtest_folder.py,
-               docs/PLAYTEST_PAGE.md). The server starts no program: a start and a stop asked for on the page are
-               written there as request.json and stop.json, taken only as JSON from a page of this server itself and
-               only for choices the starter's own list holds and numbers inside their ranges; the starter plays, and
-               its state, game log and recording are shown. Without it the page says that no starter is set up
+               docs/PLAYTEST_PAGE.md). The server starts no program: a start, a retry and a stop asked for on the
+               page are written there as request.json and stop.json, taken only as JSON from a page of this server
+               itself and only for choices the starter's own list holds, numbers inside their ranges and (a retry) a
+               saved part the failed run's notice lists; the starter plays, and its state, game log and recording are
+               shown, and after a failure its clips and notice (docs/FAILURE_CLIPS.md). Without it the page says that
+               no starter is set up
 Dev Tracker (amiwind-toolkit/tracker.html, tools/dev_tracker.py, docs/DEV_TRACKER.md): the bug register as one table
   that sorts and filters, always served (/tracker/bugs.json, each bug's report page at /tracker/page/ID.md, an entry as
   a document for the page's entry panel at /tracker/entry/bug/ID.json and /tracker/entry/todo/ID.json), read only.
@@ -135,6 +151,27 @@ Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters,
                only as JSON from a page of this server itself (its own address, never another site's page)
   --faces-reference DIR  optional: reference stills named by record id (fargoth.png), shown beside each character
   --faces-who NAME   who the saved ranks and marks are recorded as (default: reviewer)
+Map (amiwind-toolkit/map.html; tools/map_serve.py, docs/TOOLKIT_MAP.md): the game's map made from your own
+  game files (the build's game-map stage, or tools/game_map.py make), its coordinates, the bug register's places, and
+  paths drawn, saved and checked on it (docs/TOOLKIT_MAP.md). Its folders are Toolkit settings (python3
+  tools/map_serve.py settings --game-map DIR --inbox DIR --library DIR --runs DIR --notify FILE, kept in the settings
+  file under "map", read again when it changes); each option below wins over the file; the inbox defaults to
+  ~/.amiwind-toolkit/map/inbox, the library to this checkout's tests/macros/waypoints.
+  --game-map DIR     the folder tools/game_map.py made (index.json, maps/ID/...), served read only
+  --map-inbox DIR    the Map's inbox, where the page writes: Save as .awpoint (saved/ and its index.txt, every change
+               a new file, never overwritten), Save as an example (examples/), Commit path (paths/), comments (comments/) and
+               Mark spot for an entry (places/) (docs/TOOLKIT_MAP.md "The Map's inbox"); a folder inside a git
+               checkout is refused
+  --map-notify FILE  an events file (JSON lines): one line for every file the page writes, so a watcher sees it
+  --map-library DIR  the waypoint library the page draws (read only; default tests/macros/waypoints)
+  --map-runs DIR     run folders with a trail.json (aw-run-trail-1): the page draws them as recorded movement
+  The Issues layer (/map-issues/) is read from the repository's bug register itself (tools/map_issues.py).
+  --map-route-image IMAGE  the route check (Assisted and Validate): tools/map_route_check.py in a throwaway container of
+               IMAGE, one check at a time, with --map-route-data DIR (your Data Files) and --map-route-builds DIR (build
+               runs with a chim-world) or --map-route-volume VOLUME[:PATH]; --map-route-timeout S (300) and
+               --map-route-masters LIST (the masters the build was made with)
+  Map writes are taken only as JSON from a page of this server itself, from this machine (or a browser the Dev
+  Tracker's access lets write), with the token the page is given.
 
 The header's NOW RUNNING panel and the activity dots on its page buttons (amiwind-toolkit/header.js, tools/toolkit_now.py,
 docs/AMIWIND_TOOLKIT.md "The header"), always served: GET /api/now, one small document of what runs now, made from the
@@ -181,6 +218,8 @@ import playtest_folder  # noqa: E402  (the folder the Playtest page and a starte
 import dev_tracker  # noqa: E402  (the Dev Tracker's rows: the bug register and the optional work items)
 import tracker_notes  # noqa: E402  (the Dev Tracker's maintainer notes: their folder, their checks, who may write)
 import toolkit_now  # noqa: E402  (the header's NOW RUNNING panel and activity dots: /api/now)
+import map_serve  # noqa: E402  (the Map page: the game map's files, saved paths, examples, trails, the route check)
+import machine_what  # noqa: E402  (what each container of the machine view does: records, labels, services, names)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILES =('world-progress.json', 'island.png', 'island.json', 'island-world.png', 'island-world.json',
@@ -811,6 +850,7 @@ class MachineIo:
         self.tried = {}      # name -> epoch of the last attempt (a container that gave no reading waits a period too)
         self.rates = {}      # name -> (epoch, rates)
         self.history = {}    # name -> {'kind', 'readings': [[epoch, cores, memory, dr, dw, fr, fw], ...]}
+        self.activity = machine_what.Activity()   # when each one last did something (kept past the history's hour)
         self.busy = False
         self.cost = {'reads': 0, 'seconds': 0.0}   # wall seconds the readings took, for the page's note
 
@@ -853,6 +893,7 @@ class MachineIo:
                                              + [rates.get(k) if rates else None for k in
                                                 ('disk_read_bps', 'disk_write_bps', 'file_read_bps', 'file_write_bps')])
                     del entry['readings'][:-self.keep]
+                    self.activity.observe(name, entry['readings'][-1])
                     if rates:
                         self.rates[name] = (now, rates)
         finally:
@@ -869,6 +910,7 @@ class MachineIo:
             for gone in [n for n in set(self.last) | set(self.tried) | set(self.history) if n not in names]:
                 for table in (self.last, self.tried, self.rates, self.history):
                     table.pop(gone, None)
+                self.activity.forget(gone)
             due = any(n not in self.tried or now - self.tried[n] >= self.every for n in names)
             start = due and not self.busy
             if start:
@@ -1268,6 +1310,45 @@ def read_settings(path):
     return data if isinstance(data, dict) else {}
 
 
+MACHINE_IDLE_MINUTES = 30   # the machine view's idle limit unless --machine-idle-minutes or the settings file says
+_idle_kept = {}            # the settings file's (path, write time, size) -> its machine_idle_minutes, read once per change
+
+
+def idle_minutes_of(value):
+    """VALUE as an idle limit in minutes (a number from 1 to a week), else None."""
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    return value if ok and 1 <= value <= machine_what.IDLE_MINUTES_MAX else None
+
+
+def machine_idle_limit():
+    """(minutes, where from) of the machine view's idle limit: --machine-idle-minutes ('option'), else the settings
+    file's "machine_idle_minutes" ('settings'), else MACHINE_IDLE_MINUTES ('default'). A services entry's own
+    "idle_minutes" still wins for its container (machine_what.add_activity)."""
+    if Handler.machine_idle_minutes:
+        return Handler.machine_idle_minutes, 'option'
+    path = Handler.machine_settings
+    if path is not None:
+        try:
+            st = Path(path).stat()
+            key = (str(path), st.st_mtime_ns, st.st_size)
+        except OSError:
+            key = None
+        if key is not None:
+            if key not in _idle_kept:
+                _idle_kept.clear()
+                _idle_kept[key] = idle_minutes_of(read_settings(path).get('machine_idle_minutes'))
+            if _idle_kept[key]:
+                return _idle_kept[key], 'settings'
+    return MACHINE_IDLE_MINUTES, 'default'
+
+
+def machine_branch_tickets(branch):
+    """The ids of the work items (--tracker-todo, the Dev Tracker's own reading of the file) whose "branch" is BRANCH:
+    the tickets of a gate that gates that branch."""
+    todo = Handler.tracker_todo
+    return machine_what.todo_branch_tickets(todo.read()[2])(branch) if todo is not None else []
+
+
 def posters_setting(settings, every=None, jobs=None):
     """(seconds between preview rounds, previews made at once) from the command line, else the settings file's
     "gallery_posters" ({"every": S, "jobs": N}, or false for off), else the defaults (Handler.POSTERS_EVERY, None =
@@ -1555,6 +1636,9 @@ class Handler(SimpleHTTPRequestHandler):
     machine_io = None   # MachineIo: read and write per container in the machine view (--machine-io), or None
     machine_cpu = None   # MachineCpu: the CPU percent of everything the server's system sees (set with --machine-jobs)
     machine_hwinfo = None   # --machine-hwinfo FILE: a HWiNFO sensor log whose newest Total CPU Usage joins the view
+    machine_what = None   # machine_what.Describer: what each listed container does (set with --machine-jobs), or None
+    machine_idle_minutes = None   # --machine-idle-minutes M: the machine view's idle limit, or None (settings, default)
+    machine_settings = None   # the settings file whose "machine_idle_minutes" is read (--settings FILE or the default)
     mesh_cache = None   # Mesh Compare: the folder of mesh exports, or None
     mesh_exporter = None   # Mesh Compare: a MeshExporter when --mesh-data-files is given, or None
     chim_worlds = {}   # --chim-world NAME=DIR: CHIM world folders served read-only at /chim-world/NAME/
@@ -1603,6 +1687,7 @@ class Handler(SimpleHTTPRequestHandler):
     tracker_media_cache = (None, {})   # (the gallery list's ETag, {entry id: its slim rows, newest first})
     tracker_media_lock = threading.Lock()
     TRACKER_MEDIA_SHOWN = 24           # the stills and clips an entry's panel shows; the gallery's page has them all
+    map_service = None   # the Map page's routes (map_serve.MapService), made in main(); a plain one answers otherwise
     now_extra = None   # --now-extra FILE: lines of the operator's own for the header's NOW RUNNING panel, or None
     now_board = None   # the /api/now document's maker (toolkit_now.NowBoard), made on the first ask from the options
     now_lock = threading.Lock()
@@ -1925,9 +2010,17 @@ class Handler(SimpleHTTPRequestHandler):
                         doc['vm_cpu_percent'] = self.machine_cpu.percent()
                     if self.machine_hwinfo is not None:
                         doc['hwinfo'] = hwinfo_cpu(self.machine_hwinfo)
+                    # what each container does (CONTAINER-DESCRIPTION-IN-TOOLKIT-77): its record, labels, services
+                    # entry or name; one `docker ps` in the same refresh, so cached with the rest
+                    if self.machine_what is not None:
+                        self.machine_what.add(doc)
+                        self.machine_ticket_kinds(doc)
                 type(self).machine_cache = (time.time(), doc)
             if self.machine_io is not None and doc.get('ok'):
                 doc = self.machine_io.update(json.loads(json.dumps(doc)))
+                # how long since each container last did something, from the same readings; past its limit = idle
+                # (CONTAINER-DESCRIPTION-IN-TOOLKIT-77)
+                machine_what.add_activity(doc, self.machine_io.activity, self.machine_io.clock(), *machine_idle_limit())
             return self.send_json(doc)
         if len(parts) == 2 and parts[0] == 'machine' and parts[1].endswith('.json'):
             # one listed container's readings for its own strips (--machine-io); a name the view does not list is refused
@@ -2833,6 +2926,20 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         return known, brief
 
+    def machine_ticket_kinds(self, doc):
+        """The Dev Tracker entry each described job's ticket opens (CONTAINER-DESCRIPTION-IN-TOOLKIT-77): ticket_kinds
+        {id: 'bug', 'todo' or None (not in the tracker's table)} on every job with tickets, from the table the tracker
+        page itself reads; the tracker failing leaves every kind None and never fails the machine view."""
+        wanted = [j for j in doc.get('jobs') or [] if isinstance(j, dict) and j.get('tickets')]
+        if not wanted:
+            return
+        try:
+            known = self.tracker_known()[0]
+        except Exception:  # noqa: BLE001 - the tracker's register or work items unreadable: the kinds stay unknown
+            known = None
+        for j in wanted:
+            j['ticket_kinds'] = {t: (known(t) if known else None) for t in j['tickets']}
+
     def tracker_notes_get(self, parts):
         """/tracker/notes/state.json (whether this browser may write; with that: the token, the tags, the versions,
         every entry's notes summary and how many issues were filed from the page), /tracker/notes/thread/ID.json (an
@@ -2996,8 +3103,9 @@ class Handler(SimpleHTTPRequestHandler):
     def playtest_view(self, parts, query=''):
         """The Playtest page's endpoints (GET): /playtest/config.json, /playtest/status.json (the starter's beat and the
         run waiting, running or ended last), /playtest/choices.json, /playtest/runs.json (the earlier runs),
-        /playtest/log/<run>?from=N (whole lines of its game log from byte N; without it the last part), and the run's two
-        files, /playtest/run/<run>/game.log and /playtest/run/<run>/recording."""
+        /playtest/log/<run>?from=N (whole lines of its game log from byte N; without it the last part), and the run's
+        files, /playtest/run/<run>/game.log and /playtest/run/<run>/recording, and after a failure (docs/FAILURE_CLIPS.md)
+        /playtest/run/<run>/failure-first-stall, failure-final, failure-map, failure-notice and failure-text."""
         folder = Handler.playtest_dir
         if parts == ['config.json']:
             return self.send_json({'ok': True, 'folder': folder is not None, 'pause_ms': list(playtest_folder.PAUSE_MS),
@@ -3017,6 +3125,9 @@ class Handler(SimpleHTTPRequestHandler):
             if len(parts) == 3 and parts[0] == 'run' and parts[2] in (playtest_folder.LOG, 'recording'):
                 f = playtest_folder.run_file(folder, parts[1], parts[2])
                 return self.send_ranged(f, playtest_folder.RECORDINGS.get(f.name, 'text/plain; charset=utf-8'))
+            if len(parts) == 3 and parts[0] == 'run' and parts[2] in playtest_folder.FAILURE_FILES:
+                f = playtest_folder.run_file(folder, parts[1], parts[2])
+                return self.send_ranged(f, playtest_folder.FAILURE_FILES[parts[2]][1])
         except playtest_folder.Refused as e:
             return self.send_json({'ok': False, 'error': str(e)}, e.status)
         except ValueError as e:
@@ -3026,9 +3137,9 @@ class Handler(SimpleHTTPRequestHandler):
         return self.send_json({'ok': False, 'error': 'unknown'}, 404)
 
     def playtest_ask(self, what):
-        """POST /playtest/start and /playtest/stop (WHAT), behind the Faces write's own guard (page_write_refusal):
-        playtest_folder checks the body against the starter's list and the ranges and writes request.json or stop.json.
-        Answers the run's id."""
+        """POST /playtest/start, /playtest/retry and /playtest/stop (WHAT), behind the Faces write's own guard
+        (page_write_refusal): playtest_folder checks the body against the starter's list, the ranges and (a retry) the
+        ended run's failure notice, and writes request.json or stop.json. Answers the run's id."""
         try:
             length = int(self.headers.get('Content-Length') or -1)
         except ValueError:
@@ -3048,7 +3159,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({'ok': False, 'error': 'the %s is not JSON' % what}, 400)
         try:
             with Handler.playtest_lock:
-                run = {'start': playtest_folder.start, 'stop': playtest_folder.stop}[what](Handler.playtest_dir, body)
+                run = {'start': playtest_folder.start, 'retry': playtest_folder.retry,
+                       'stop': playtest_folder.stop}[what](Handler.playtest_dir, body)
         except playtest_folder.Refused as e:
             return self.send_json({'ok': False, 'error': str(e)}, e.status)
         except OSError as e:
@@ -3057,7 +3169,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         """The server's writes: the Faces page's ranking (POST /faces/rankings.json, with --faces) and the Playtest page's
-        start and stop (POST /playtest/start and /playtest/stop, with --playtest). Besides them, a relay's live stream
+        start, retry and stop (POST /playtest/start, /playtest/retry and /playtest/stop, with --playtest). Besides them, a
+        relay's live stream
         (POST /live/feed/<session>), kept in memory only. A POST to /tracker/ answers 404: the Dev Tracker takes nothing
         (read only). Any other POST is refused (405); PUT, DELETE and the other methods are not served at all."""
         parts = [p for p in unquote(urlsplit(self.path).path).split('/') if p]
@@ -3067,10 +3180,36 @@ class Handler(SimpleHTTPRequestHandler):
             return self.faces_save()
         if len(parts) == 3 and parts[:2] == ['live', 'feed']:
             return self.live_feed_take(parts[2])
-        if parts in (['playtest', 'start'], ['playtest', 'stop']):
+        if parts in (['playtest', 'start'], ['playtest', 'retry'], ['playtest', 'stop']):
             return self.playtest_ask(parts[1])
-        return self.send_json({'ok': False, 'error': 'read only: the only writes are the Faces page\'s ranking and the '
-                               'Playtest page\'s start and stop'}, 405)
+        if self.map_post(parts):
+            return None
+        return self.send_json({'ok': False, 'error': 'read only: the only writes are the Faces page\'s ranking, the '
+                               'Playtest page\'s start, retry and stop and the Map page\'s paths, examples, place '
+                               'proposals and route checks'}, 405)
+
+    def map_writer(self):
+        """True when this browser may write the Map page's paths: this machine, or one the Dev Tracker's access lets
+        write (--maintainer-dir with --maintainer-allow or --maintainer-local)."""
+        peer = self.tracker_peer()
+        if peer in ('127.0.0.1', '::1') or peer.startswith('127.') or peer == '::ffff:127.0.0.1':
+            return True
+        return bool(Handler.tracker_access and self.tracker_may())
+
+    def map_service_made(self):
+        if Handler.map_service is None:
+            Handler.map_service = map_serve.MapService(map_serve.Folders(settings=default_settings()),
+                                                       refusal=page_write_refusal, may_write=Handler.map_writer)
+        return Handler.map_service
+
+    def map_post(self, parts):
+        """POST /map-paths/save, /map-inbox/example, /map-inbox/path, /map-inbox/comment, /map-inbox/place and
+        /map-route/check (tools/map_serve.py); False for others."""
+        if not parts or parts[0] not in ('map-paths', 'map-route', 'map-inbox'):
+            return False
+        if not self.map_service_made().post(self, parts):
+            self.send_json({'ok': False, 'error': 'unknown'}, 404)
+        return True
 
     def do_GET(self):
         split = urlsplit(self.path)
@@ -3096,6 +3235,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.tracker_view(parts[1:])
         if parts == ['api', 'now']:
             return self.now_view()
+        if parts and parts[0] in ('game-map', 'map-paths', 'map-runs', 'map-route', 'map-issues', 'map-inbox',
+                                  'map-library'):
+            return self.map_service_made().get(self, parts, split.query)
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1] in INCLUSION_FILES:
             return self.send_inclusion(parts[1])
         if parts == ['amiwind-toolkit', 'version.json']:
@@ -3266,6 +3408,23 @@ def main(argv=None):
                    help='Monitor, with --machine-jobs: also the whole computer\'s CPU use from a HWiNFO sensor log (CSV) '
                         'you give: the newest row\'s "Total CPU Usage" column with its age (a log not written for 2 '
                         'minutes is shown as stale). Reads only the header line and the last 16 KB of the file; default off')
+    p.add_argument('--machine-records', metavar='PREFIX=DIR',
+                   help='Monitor, with --machine-jobs: the job records of the listed containers, so a row click shows '
+                        'what each one does: a container named PREFIX + JOB has its record at DIR/JOB.json (a JSON object '
+                        'with "what", "started", "tickets", "brief", "started_by", "branch", "base" and "no_ticket"); the '
+                        'record wins over the container\'s labels. Read only, again when a record changes; default off')
+    p.add_argument('--machine-services', type=Path, metavar='FILE',
+                   help='Monitor, with --machine-jobs: a services list (JSON {"services": [{"name", "why", "container", '
+                        '"ticket", "idle_minutes"}]}) whose entry with a container\'s name gives that container\'s line, '
+                        'its tickets and its own idle limit. Read only; default off')
+    p.add_argument('--machine-gates', type=Path, metavar='DIR',
+                   help='Monitor, with --machine-jobs: the folder the gate writes its records into (claim-N/owner, '
+                        'par-N-repo.out), so a gate container shows the branch and the commit it gates and the tickets of '
+                        'the work items naming that branch (--tracker-todo). Read only; default off')
+    p.add_argument('--machine-idle-minutes', type=float, metavar='M',
+                   help='Monitor, with --machine-io: a container with no activity (no more than %.2f cores, no byte read '
+                        'or written) for M minutes, watched at least that long, is shown idle in red; default the settings '
+                        'file\'s "machine_idle_minutes", else %d' % (machine_what.ACTIVE_CORES, MACHINE_IDLE_MINUTES))
     p.add_argument('--mesh-cache', type=Path, help='Mesh Compare: a folder of mesh exports (tools/mesh_export.py --out)')
     p.add_argument('--mesh-data-files', type=Path, help='Mesh Compare: your own Data Files, to export meshes into --mesh-cache')
     p.add_argument('--mesh-docker', metavar='IMAGE', help='Mesh Compare: export in a throwaway container of this image')
@@ -3322,8 +3481,8 @@ def main(argv=None):
                    help='the Faces page: who the saved ranks and marks are recorded as (default: reviewer)')
     p.add_argument('--playtest', type=Path, metavar='DIR',
                    help='the Playtest page (amiwind-toolkit/playtest.html): the folder it shares with a starter of your own '
-                        '(docs/PLAYTEST_PAGE.md); a start and a stop asked for on the page are written there, and the '
-                        'starter\'s state, game log and recording are shown')
+                        '(docs/PLAYTEST_PAGE.md); a start, a retry and a stop asked for on the page are written there, '
+                        'and the starter\'s state, game log, recording and a failed run\'s clips and notice are shown')
     p.add_argument('--tracker-register', type=Path, metavar='DIR',
                    help='the Dev Tracker (amiwind-toolkit/tracker.html): another register folder (bugs.json, '
                         'families.json and the ID.md report pages) instead of the repository\'s docs/bugs, with '
@@ -3354,6 +3513,32 @@ def main(argv=None):
     p.add_argument('--now-extra', type=Path, metavar='FILE',
                    help='the header\'s NOW RUNNING panel: lines of your own, one JSON object per line ({"kind", "text"}, '
                         'optional "detail", "link", "page", "since", "until"), read again when the file changes')
+    p.add_argument('--game-map', type=Path, metavar='DIR',
+                   help='the Map page: the folder tools/game_map.py made (index.json, maps/ID/), read only; without '
+                        'it the settings file\'s (python3 tools/map_serve.py settings --game-map DIR)')
+    p.add_argument('--map-inbox', type=Path, metavar='DIR',
+                   help='the Map page\'s inbox: saved paths and their index.txt, examples, committed paths, comments '
+                        'and place proposals (saved/, examples/, paths/, comments/, places/); a folder inside a git '
+                        'checkout is refused; without it the settings file\'s, else ~/.amiwind-toolkit/map/inbox')
+    p.add_argument('--map-notify', type=Path, metavar='FILE',
+                   help='the Map page: an events file (JSON lines, {t, at, source, kind, text}) that gets one line for '
+                        'every file the page writes; without it the settings file\'s, else none')
+    p.add_argument('--map-library', type=Path, metavar='DIR',
+                   help='the Map page: the waypoint library it draws, read only (default this checkout\'s '
+                        'tests/macros/waypoints)')
+    p.add_argument('--map-runs', type=Path, metavar='DIR',
+                   help='the Map page: run folders holding a trail.json (aw-run-trail-1), drawn as recorded movement')
+    p.add_argument('--map-route-image', metavar='IMAGE',
+                   help='the Map page\'s route check: tools/map_route_check.py in a throwaway container of IMAGE')
+    p.add_argument('--map-route-data', type=Path, metavar='DIR', help='the route check: your Data Files')
+    p.add_argument('--map-route-builds', type=Path, metavar='DIR',
+                   help='the route check: a folder of build runs, each with its chim-world')
+    p.add_argument('--map-route-volume', metavar='VOLUME[:PATH]',
+                   help='the route check: build runs kept in a Docker volume (PATH: the folder of runs inside it)')
+    p.add_argument('--map-route-timeout', type=float, default=map_serve.ROUTE_TIMEOUT, metavar='SECONDS',
+                   help='the route check: the longest one check may take (%d)' % map_serve.ROUTE_TIMEOUT)
+    p.add_argument('--map-route-masters', metavar='LIST',
+                   help='the route check: the masters the build was made with (AMIWIND_MASTERS, a comma list)')
     p.add_argument('--port', type=int, default=8031)
     p.add_argument('--open', action='store_true', help='open the toolkit in your browser')
     p.add_argument('--follow-checkout', action='store_true',
@@ -3388,6 +3573,23 @@ def main(argv=None):
         p.error('--machine-io needs --machine-jobs (it reads the containers the machine view lists)')
     if a.machine_hwinfo and not a.machine_jobs:
         p.error('--machine-hwinfo needs --machine-jobs (it adds a figure to the machine view)')
+    if (a.machine_records or a.machine_services or a.machine_gates) and not a.machine_jobs:
+        p.error('--machine-records, --machine-services and --machine-gates need --machine-jobs (they describe the jobs '
+                'it lists)')
+    if a.machine_idle_minutes is not None and not a.machine_io:
+        p.error('--machine-idle-minutes needs --machine-io (the activity comes from its readings)')
+    if a.machine_idle_minutes is not None and not idle_minutes_of(a.machine_idle_minutes):
+        p.error('--machine-idle-minutes wants minutes from 1 to %d' % machine_what.IDLE_MINUTES_MAX)
+    if a.machine_gates and not a.machine_gates.is_dir():
+        p.error('--machine-gates wants an existing folder (the one the gate writes its records into): %s' % a.machine_gates)
+    machine_records = None
+    if a.machine_records:
+        try:
+            machine_records = machine_what.records_option(a.machine_records)
+        except ValueError as e:
+            p.error(str(e))
+    if a.machine_services and not a.machine_services.is_file():
+        p.error('--machine-services wants an existing file (a JSON services list): %s' % a.machine_services)
     if a.follow_checkout:
         if not a.follow:
             p.error('--follow-checkout needs --follow RECORD')
@@ -3442,6 +3644,16 @@ def main(argv=None):
     Handler.machine_io = MachineIo(a.docker) if a.machine_io else None
     Handler.machine_cpu = MachineCpu() if a.machine_jobs else None
     Handler.machine_hwinfo = a.machine_hwinfo if a.machine_jobs else None
+    # what each listed container does: its labels always (the one `docker ps` of a refresh), the records and the
+    # services list when given (CONTAINER-DESCRIPTION-IN-TOOLKIT-77)
+    Handler.machine_what = machine_what.Describer(
+        a.docker, records=machine_records,
+        services=machine_what.Services(a.machine_services.resolve()) if a.machine_services else None,
+        gates=machine_what.Gates(a.machine_gates.resolve()) if a.machine_gates else None,
+        branch_tickets=machine_branch_tickets if a.tracker_todo else None) if a.machine_jobs else None
+    # the activity's idle limit: this option, else the settings file's machine_idle_minutes, else 30 minutes
+    Handler.machine_idle_minutes = a.machine_idle_minutes
+    Handler.machine_settings = a.settings or default_settings()
     worlds = {}
     for item in a.chim_world:
         name, sep, folder = item.partition('=')
@@ -3499,11 +3711,48 @@ def main(argv=None):
         Handler.tracker_token = secrets.token_urlsafe(24)
         if a.maintainer_allow:
             Handler.tracker_access.key()          # made now, so it is there to open; never printed
+    route_options = [o for o, v in (('--map-route-data', a.map_route_data), ('--map-route-builds', a.map_route_builds),
+                                    ('--map-route-volume', a.map_route_volume),
+                                    ('--map-route-masters', a.map_route_masters)) if v]
+    if route_options and not a.map_route_image:
+        p.error('%s need --map-route-image IMAGE' % ', '.join(route_options))
+    if a.game_map and not (a.game_map / 'index.json').is_file():
+        p.error('--game-map wants the folder tools/game_map.py make wrote (it holds index.json): %s' % a.game_map)
+    for option, folder in (('--map-inbox', a.map_inbox), ('--map-library', a.map_library), ('--map-runs', a.map_runs)):
+        if folder and folder.exists() and not folder.is_dir():
+            p.error('%s wants a folder: %s' % (option, folder))
+    if a.map_notify and (a.map_notify.is_dir() or not a.map_notify.resolve().parent.is_dir()):
+        p.error('--map-notify wants a file in an existing folder (the events file): %s' % a.map_notify)
+    if a.map_inbox and map_serve.inside_git(a.map_inbox) is not None:
+        p.error('--map-inbox: %s lies inside the checkout %s; give an inbox outside any checkout'
+                % (a.map_inbox, map_serve.inside_git(a.map_inbox)))
+    if a.map_library and not a.map_library.is_dir():
+        p.error('--map-library wants an existing folder of .awpoint files: %s' % a.map_library)
+    if a.map_runs and not a.map_runs.is_dir():
+        p.error('--map-runs wants an existing folder of runs: %s' % a.map_runs)
+    route = None
+    if a.map_route_image:
+        if not a.map_route_data or not a.map_route_data.is_dir():
+            p.error('--map-route-image needs --map-route-data DIR (your Data Files, an existing folder)')
+        if a.map_route_builds and not a.map_route_builds.is_dir():
+            p.error('--map-route-builds wants an existing folder of build runs: %s' % a.map_route_builds)
+        try:
+            route = map_serve.RouteChecker(a.map_route_image, a.map_route_data, a.map_route_builds, a.map_route_volume,
+                                           a.map_route_timeout, a.docker, name='aw-maproute-%d' % a.port,
+                                           masters=a.map_route_masters)
+        except ValueError as e:
+            p.error(str(e))
+    fixed = {k: v.resolve() for k, v in (('game_map', a.game_map), ('inbox', a.map_inbox), ('library', a.map_library),
+                                         ('runs', a.map_runs), ('notify', a.map_notify)) if v}
+    Handler.map_service = map_serve.MapService(map_serve.Folders(fixed, a.settings or default_settings()), route,
+                                               refusal=page_write_refusal, may_write=Handler.map_writer)
+    map_given = a.game_map or a.map_inbox or a.map_library or a.map_runs or a.map_notify or route
     if (not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
             and not a.gallery and not a.faces and not a.live and not a.playtest and not a.tracker_todo
-            and not a.tracker_register and not a.stalemate_file):
+            and not a.tracker_register and not a.stalemate_file and not map_given):
         p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
-                '--mesh-cache DIR, --gallery INDEX, --faces SET, --live DIR, --playtest DIR or --tracker-todo FILE)')
+                '--mesh-cache DIR, --gallery INDEX, --faces SET, --live DIR, --playtest DIR, --tracker-todo FILE or '
+                'the Map\'s --game-map DIR)')
     if (a.mesh_data_files or a.mesh_docker) and not a.mesh_cache:
         p.error('--mesh-data-files and --mesh-docker need --mesh-cache DIR (where the exports go)')
     if a.mesh_docker and not a.mesh_data_files:

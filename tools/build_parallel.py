@@ -1244,6 +1244,9 @@ DEPENDENCIES = {
     'books': (),
     # The items index (ITEMS-INDEX-57): the game data only; a build output, no stage reads it.
     'items-index': (),
+    # The Toolkit Map (tools/game_map.py stage, docs/TOOLKIT_MAP.md): the game data only; a build output for the
+    # Toolkit, no stage reads it, and it never fails the build.
+    'game-map': (),
     # The class questions (CHARGEN-CENSUS-57): the install's Morrowind.ini only.
     'chargen': (),
     # The item model table (ITEM-WORLD-MODELS-58): the game data and the census palette.

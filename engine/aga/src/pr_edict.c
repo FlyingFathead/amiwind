@@ -91,6 +91,11 @@ instead of being removed and recreated, which can cause interpolated
 angles and bad trails.
 =================
 */
+/* ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77: the session's highest use of the table (sv.num_edicts, the map's high-water
+ * mark: it never goes down while the map runs) and the map it was reached in, for edictcount (dbg edicts). The cost: one
+ * compare when the table grows, 68 bytes. */
+static int	ed_peak;
+static char	ed_peak_map[64];
 edict_t *ED_Alloc (void)
 {
 	int			i;
@@ -129,6 +134,14 @@ edict_t *ED_Alloc (void)
     }
 
 	sv.num_edicts++;
+	if (sv.num_edicts > ed_peak)
+	{
+		int	j;
+		ed_peak = sv.num_edicts;		/* the session's highest use and its map (ED_Count) */
+		for (j=0 ; j<(int)sizeof(ed_peak_map)-1 && sv.name[j] ; j++)
+			ed_peak_map[j] = sv.name[j];
+		ed_peak_map[j] = 0;
+	}
 	e = EDICT_NUM(i);
 	ED_ClearEdict (e);
 
@@ -620,7 +633,25 @@ void ED_Count (void)
 	Con_Printf ("view      :%3d\n", models);
 	Con_Printf ("touch     :%3d\n", solid);
 	Con_Printf ("step      :%3d\n", step);
-
+	{
+		/* ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77: the table's room, in one line a script can wait for: this map's
+		 * high-water mark against the limit, the freed slots ED_Alloc may reuse now and the ones still waiting their
+		 * half second, the slots to spare, and the session's peak with its map */
+		int reusable = 0, waiting = 0;
+		for (i=svs.maxclients+1 ; i<sv.num_edicts ; i++)
+		{
+			ent = EDICT_NUM(i);
+			if (!ent->free)
+				continue;
+			if (ent->freetime < 2 || sv.time - ent->freetime > 0.5)
+				reusable++;
+			else
+				waiting++;
+		}
+		Con_Printf ("edicts: %s %d of %d used (the map's high-water mark), %d live, %d freed and reusable, %d freed "
+			"waiting their half second, %d to spare; session peak %d in %s\n", sv.name, sv.num_edicts, MAX_EDICTS, active,
+			reusable, waiting, MAX_EDICTS - sv.num_edicts + reusable, ed_peak, ed_peak_map[0] ? ed_peak_map : "-");
+	}
 }
 
 /*

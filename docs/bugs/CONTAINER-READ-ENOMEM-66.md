@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 61 times; something has to be done
+## PERSISTING: reported 62 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -65,6 +65,7 @@
 - Reported with v0.0.76-dev1 at 2026-12-22 19:06 +0200: Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again.
 - Reported with v0.0.76-dev3 at 2026-12-23 09:55 +0200: Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load.
 - Reported with v0.0.76-dev4 at 2026-12-24 19:01 +0200: Seen again on 24 December 2026 in v0.0.76-dev4: a gate's test compile and a page service both failed with a memory allocation error while reading the shared work folder; freeing the virtual machine's file cache brought the large free memory blocks back, and the gate was run again.
+- Reported with v0.0.77-dev2 at 2026-12-26 10:17 +0200: A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -73,8 +74,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 24 December 2026 17:01 UTC, in v0.0.76-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 24 December 2026, in v0.0.76-dev4. |
+| Last checked | 26 December 2026 08:17 UTC, in v0.0.77-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.77-dev2. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -166,6 +167,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-22 19:06 +0200 | v0.0.76-dev1 | seen again | - | - | - | - | - | Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again. |
 | 2026-12-23 09:55 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | - | Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load. |
 | 2026-12-24 19:01 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on 24 December 2026 in v0.0.76-dev4: a gate's test compile and a page service both failed with a memory allocation error while reading the shared work folder; freeing the virtual machine's file cache brought the large free ... |
+| 2026-12-26 10:17 +0200 | v0.0.77-dev2 | seen again | - | - | - | - | gate | A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -232,6 +234,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-22 19:06 +0200: seen again in v0.0.76-dev1: Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again.
 - 2026-12-23 09:55 +0200: seen again in v0.0.76-dev3: Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load.
 - 2026-12-24 19:01 +0200: seen again in v0.0.76-dev4: Seen again on 24 December 2026 in v0.0.76-dev4: a gate's test compile and a page service both failed with a memory allocation error while reading the shared work folder; freeing the virtual machine's file cache brought the large free ...
+- 2026-12-26 10:17 +0200: seen again in v0.0.77-dev2: A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -240,7 +243,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 61 times; something has to be done](#persisting-reported-61-times-something-has-to-be-done)
+- [PERSISTING: reported 62 times; something has to be done](#persisting-reported-62-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -440,6 +443,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [MACRO-LIBRARY-REFUSES-DEV3-LINE-76](MACRO-LIBRARY-REFUSES-DEV3-LINE-76.md): The macro library check refuses five entries of the current line: each lacks a browser title row, one also takes an undeclared shortcut
 - [MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74](MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74.md): Several actor-health test macros fail on their own steps: a fight length the engine refuses, a target out of sight, a fight too long to win
 - [MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74](MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74.md): The in-play smoke macro waits for a console line that is printed with an extra space, so it always times out
+- [MAP-CROSSING-FALSE-ALARMS-77](MAP-CROSSING-FALSE-ALARMS-77.md): The map's crossing check flags bridges and overhead walkways on drawn routes, and an unchanged save looks refused
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
 - [MWAD-TEXT-WRITER-LF-35](MWAD-TEXT-WRITER-LF-35.md): Some JSON and text writers do not pin LF and UTF-8
 - [NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74](NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74.md): A development build cannot start until the previous snapshot's release kit has been checked

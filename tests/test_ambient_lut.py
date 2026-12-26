@@ -837,7 +837,7 @@ class AmbientSourceContractTests(unittest.TestCase):
         self.assertIn('wander_centre(s,e->v.origin);', wander[wander.index('int AW_AmbientWander(edict_t *e,'):])
         a = self.code('aw_actors.c')
         self.assertIn('void (*aw_actors_placed)(edict_t *ent, const float placed[3], int spawned);', a)
-        spawn = a[a.index('static int SpawnOne (pending_t *q)'):a.index('static int		table_on;')]
+        spawn = a[a.index('static int SpawnOne (pending_t *q, const char *kind)'):a.index('static int		table_on;')]
         # the placement taken after the spawn function, before the row moves the actor; told after the move
         self.assertLess(spawn.index('PR_ExecuteProgram (func - pr_functions);'), spawn.index('VectorCopy (ent->v.origin, placed);'))
         after = spawn[spawn.index('VectorCopy (ent->v.origin, placed);'):]   # the row's move comes after the copy

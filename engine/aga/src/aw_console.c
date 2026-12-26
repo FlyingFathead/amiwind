@@ -233,6 +233,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
         n=(int)strlen(sub);if(used+n+2>capacity)return 0;
         strcpy(out+used,sub);used+=n;
     }
+    /* dbg exitmenu and dbg menurows (DBG-NEWGAME-MAINMENU-ALIASES-77): the window keys command's menu words, aw_winkeys
+     * exitmenu and aw_winkeys menurows (dbg menu pick, a row of two words, is aw_winkeys pick above) */
+    if(!strcmp(r->command,"aw_winkeys") && !strchr(r->words,' ')){
+        n=(int)strlen(r->words);if(used+n+2>capacity)return 0;
+        out[used++]=' ';strcpy(out+used,r->words);used+=n;
+    }
     /* dbg pan cam (DBG-CAM-PAN-TRACK-68): the alias of dbg cam pan, the camera marks command's pan, no resident command */
     if(!strcmp(r->command,"aw_cam") && !strcmp(r->words,"pan cam")){
         if(used+5>capacity)return 0;
@@ -396,6 +402,11 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
     if(!strcmp(r->command,"aw_teleport") && !strcmp(r->words,"door roulette")){
         if(used+10>capacity)return 0;
         strcpy(out+used," roulette");used+=9;
+    }
+    /* dbg goto waypoint FILE [...] (DBG-READMAP-ROUTE-77): the goto command's walk of a waypoint file, a row of its own */
+    if(!strcmp(r->command,"aw_goto") && !strcmp(r->words,"goto waypoint")){
+        if(used+10>capacity)return 0;
+        strcpy(out+used," waypoint");used+=9;
     }
     /* dbg date (LORE-DATE-FORMAT-62): the clock command's date report, no resident command of its own */
     if(!strcmp(r->command,"aw_set_time") && !strcmp(r->words,"date")){

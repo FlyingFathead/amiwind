@@ -432,7 +432,8 @@ MAP_ID_RE = re.compile(r'^[a-z0-9_][a-z0-9_-]{0,63}$')
 MAP_FILE_RE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$')
 COORD_KEYS = {'global_xyz', 'local_xyz', 'heading', 'pitch', 'cell', 'region', 'aim', 'source'}
 COORD_SOURCES = (('hud', 'a picture\'s debug HUD'), ('console', 'the console'), ('save', 'a save'),
-                 ('session', 'a session report'), ('journey', 'a journey report'))
+                 ('session', 'a session report'), ('journey', 'a journey report'),
+                 ('map', 'a spot marked on the Toolkit Map'))   # tools/map_issues.py apply (the global position only)
 AIM_KEYS = {'name', 'record', 'ref'}
 # WHAT WAS LEFT-CLICKED IN `dbg hud on` MODE (the maintainer's decision, 5 December 2026: "insert if applicable /
 # available"): the HUD pins the clicked target (engine aw_inspect.c: the PINNED line, its class and name, the source

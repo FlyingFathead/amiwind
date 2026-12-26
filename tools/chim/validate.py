@@ -1438,14 +1438,35 @@ def _in_input_order(found):
 
 def check_cache(counted=False):
     """The validation's unit cache (pass_cache.PassCache 'chim-validate', AMIWIND_PASS_CACHE: the stage's
-    hashed pool), or None when off. Keyed by validate.py's sources and everything they read. counted: with a
-    hit/miss tally (the caller reads it with summary(), which removes it)."""
-    from pass_cache import PassCache, folder, source_digest
-    options = {'units': 'frame-checks, model-checks'}
-    if counted:
-        return PassCache.open('chim-validate', options, __file__)
+    hashed pool), or None when off. Keyed by the code its units' results come from, the frame's early checks
+    (early_frame_failures with _early_chunks), the chunk checks (_chunk_checks) and the model checks (_model_checks)
+    with what they reach, and by the settings that code reads (UNIT-CACHE-PLAIN-PATH-KEYS-MISS-WORKER-77: keyed on
+    this module's path, it held the module's import-time code and its stage flow, not the early checks, and 23 files
+    no unit reads). Which settings count follows from the code alone, so it is worked out once per process (each
+    frame's early check opens the cache) and their values are read at every opening. counted: with a hit/miss tally
+    (the caller reads it with summary(), which removes it)."""
+    import os
+    from pass_cache import PassCache, covered_lines, environment, folder, previous_digests, source_digest
     root = folder()
-    return None if root is None else PassCache('chim-validate', options, source_digest(__file__), root)
+    if root is None:
+        return None
+    if 'settings' not in check_cache.__dict__:
+        from unit_store import keyed_environment
+        check_cache.settings = sorted(keyed_environment(environment(__file__), (
+            (__file__, 'early_frame_failures'), (__file__, '_early_chunks'), (__file__, '_chunk_checks'),
+            (__file__, '_model_checks')))[0])
+    options = {'units': 'frame-checks, model-checks',
+               'environment': {name: os.environ.get(name) for name in check_cache.settings}}
+    if counted:
+        return PassCache.open('chim-validate', options, (__file__, 'early_frame_failures'), (__file__, '_early_chunks'),
+                              (__file__, '_chunk_checks'), (__file__, '_model_checks'))
+    return PassCache('chim-validate', options,
+                     source_digest((__file__, 'early_frame_failures'), (__file__, '_early_chunks'),
+                                   (__file__, '_chunk_checks'), (__file__, '_model_checks')), root,
+                     previous=previous_digests((__file__, 'early_frame_failures'), (__file__, '_early_chunks'),
+                                               (__file__, '_chunk_checks'), (__file__, '_model_checks')),
+                     covered=covered_lines((__file__, 'early_frame_failures'), (__file__, '_early_chunks'),
+                                           (__file__, '_chunk_checks'), (__file__, '_model_checks')))
 
 
 def _pool_map(function, tasks, jobs, cost):

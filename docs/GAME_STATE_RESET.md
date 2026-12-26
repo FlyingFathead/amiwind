@@ -1,6 +1,6 @@
 # Game state reset and failed loads
 
-_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 ## One reset for every game state
 
@@ -69,7 +69,7 @@ Game from the main menu ends the running game first and was never affected. `tes
 `dbg restartgame` ends the running game (scene loads, message boxes, story, sounds, the map's memory back to the
 level after start-up), then shows the start-up logo and the main menu, as at start-up, without quitting. It also
 works after a failed load. The console prints `Boot:` at start-up and `Restart:` after a restart with the memory in
-use, so the two can be compared.
+use, so the two can be compared. Since v0.0.77 `dbg backtomainmenu` and `dbg mainmenu` are the same command.
 
 ## dbg completegamerestart
 
@@ -79,7 +79,9 @@ beginning by New Game's own path: the intro video, then every reset New Game mak
 or a debug video still playing is closed first. Its last line, printed once the ship's opening has started, is
 `dbg completegamerestart: new game started (intro skipped)` (or `(intro played)`), the line a test script waits for;
 a ship that cannot start prints `dbg completegamerestart: FAILED:` with the reason instead. A build without the ship
-opening (a partial-area build, a build that starts at the character screen) refuses it and changes nothing.
+opening (a partial-area build, a build that starts at the character screen) refuses it and changes nothing. Since
+v0.0.77 `dbg newgame [skipintro]` is the same command. A new game started from the title menu's own New game row,
+the way a player starts one, is `dbg menu pick` ([the menus by script](FS-UAE-DEVELOPMENT.md#the-menus-by-script)).
 
 ## Failed loads
 

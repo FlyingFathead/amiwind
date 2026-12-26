@@ -225,6 +225,141 @@ static void limits(void){
     /* a facing out of the circle is brought into it */
     AW_DbgRouteClear(&r);assert(AW_DbgRouteBegin(&r,0,"gym",NULL,at,-90) && r.facing[0]==270);
 }
+/* DBG-READMAP-ROUTE-77: waypoint files (aw_route_rules.h WAYPOINT FILES), read a line at a time as fgets gives them */
+/* the notes read, each with the number of the point it belongs to */
+static char notes[16][AW_WAYPOINT_NOTE+1];static int note_point[16],notes_n;
+static int wp_text(const char *file,aw_waypoint_read_t *w,long pts[][3],int most,char *out_why,int size){
+    char line[AW_WAYPOINT_LINE+8],note[AW_WAYPOINT_NOTE+1];const char *p=file;int n,got=0,said;long at[3];
+    notes_n=0;
+    AW_WaypointReadBegin(w);
+    while(*p){
+        for(n=0;p[n] && p[n]!='\n' && n<(int)sizeof(line)-2;n++);
+        if(p[n]=='\n')n++;
+        memcpy(line,p,(size_t)n);line[n]=0;p+=n;
+        said=AW_WaypointReadLine(w,line,at,note,out_why,size);
+        if(said<0)return -1;
+        if(said==2){if(notes_n<16){strcpy(notes[notes_n],note);note_point[notes_n]=w->points;}notes_n++;continue;}
+        if(said>0){if(got<most)memcpy(pts[got],at,sizeof(at));got++;}
+    }
+    if(!AW_WaypointReadEnd(w,out_why,size))return -1;
+    return got;
+}
+static void waypoints(void){
+    aw_waypoint_read_t w;long pts[8][3];char stem[AW_WAYPOINT_NAME],big[AW_WAYPOINT_POINTS*16+64];int k;
+    /* names: 1 to 22 of A-Z a-z 0-9 - _, with or without the ending (any case); NAME.awpoint stays within 30 */
+    assert(AW_WaypointNameOk("pelagiad-to-fort-moonmoth") && AW_WaypointNameOk("a") &&
+           AW_WaypointNameOk("A12345678901234567890123456789012345678"));
+    assert(!AW_WaypointNameOk("A123456789012345678901234567890123456789") && !AW_WaypointNameOk("") &&
+           !AW_WaypointNameOk(NULL));
+    assert(!AW_WaypointNameOk("a/b") && !AW_WaypointNameOk("a.b") && !AW_WaypointNameOk("a b"));
+    assert(AW_WaypointStem("leg2.awpoint",stem,sizeof(stem)) && !strcmp(stem,"leg2"));
+    assert(AW_WaypointStem("Leg2.AWPOINT",stem,sizeof(stem)) && !strcmp(stem,"Leg2"));
+    assert(AW_WaypointStem("leg2",stem,sizeof(stem)) && !strcmp(stem,"leg2"));
+    assert(!AW_WaypointStem(".awpoint",stem,sizeof(stem)) && !AW_WaypointStem("a.route",stem,sizeof(stem)));
+    assert(!AW_WaypointStem("../x.awpoint",stem,sizeof(stem)) && !AW_WaypointStem("quests/main/leg2",stem,sizeof(stem)));
+    assert(AW_WaypointStem("fort-moonmoth-to-balmora.awpoint",stem,sizeof(stem)) && !strcmp(stem,"fort-moonmoth-to-balmora"));
+    assert(!AW_WaypointStem("A123456789012345678901234567890123456789.awpoint",stem,sizeof(stem)) && !stem[0]);
+    assert(!AW_WaypointStem(NULL,stem,sizeof(stem)) && !AW_WaypointStem("a",stem,1));
+    /* the open world: comments, blanks, CR LF, signs, tabs */
+    assert(wp_text("AWPOINT 1\n# leg 2 of the road\nEXTERIOR\n-10768 -67728 243\r\n\n  -10640\t-67792 216\n# end\n+5 0 -0",
+                   &w,pts,8,why,sizeof(why))==3);
+    assert(!w.interior && w.points==3 && w.line==8);
+    assert(pts[0][0]==-10768 && pts[0][1]==-67728 && pts[0][2]==243 && pts[1][0]==-10640 && pts[2][0]==5 && pts[2][2]==0);
+    /* a room: its map, as dbg route's seg room MAP names it */
+    assert(wp_text("AWPOINT 1\nINTERIOR \"bmcaius\"\n-8 -48 18\n",&w,pts,8,why,sizeof(why))==1);
+    assert(w.interior && !strcmp(w.map,"bmcaius"));
+    /* refused whole, by the line's number */
+    assert(wp_text("",&w,pts,8,why,sizeof(why))<0 && strstr(why,"empty"));
+    assert(wp_text("AWPOINT 2\nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 1: ",8));
+    assert(wp_text("# aw-map-path-1 name=x points=1\n1,2,3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 1: ",8));
+    assert(wp_text("AWPOINT 1\n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"no place line"));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n# nothing\n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"no point"));
+    assert(wp_text("AWPOINT 1\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 2: the place first",23));
+    assert(wp_text("AWPOINT 1\nINTERIOR bmcaius\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 2: ",8));
+    assert(wp_text("AWPOINT 1\nINTERIOR \"\"\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 2: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\nEXTERIOR\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 3: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\n1,2,3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 4: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 3: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3 4\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 3: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1.5 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 3: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 12345678\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 3: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 1234567\n",&w,pts,8,why,sizeof(why))==1 && pts[0][2]==1234567);
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n- 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 3: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3 # here\n",&w,pts,8,why,sizeof(why))<0);   /* comments are lines of their own */
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2\0013\n",&w,pts,8,why,sizeof(why))<0);
+    /* a line of 128 bytes passes, 129 is refused */
+    snprintf(big,sizeof(big),"AWPOINT 1\nEXTERIOR\n# %0126d\n1 2 3\n",0);
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))==1);
+    snprintf(big,sizeof(big),"AWPOINT 1\nEXTERIOR\n# %0127d\n1 2 3\n",0);
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 3: longer",14));
+    /* AW_WAYPOINT_POINTS points, one more refused */
+    snprintf(big,sizeof(big),"AWPOINT 1\nEXTERIOR\n");
+    for(k=0;k<AW_WAYPOINT_POINTS;k++)snprintf(big+strlen(big),sizeof(big)-strlen(big),"%d %d 0\n",k,-k);
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))==AW_WAYPOINT_POINTS);
+    snprintf(big+strlen(big),sizeof(big)-strlen(big),"1 1 1\n");
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))<0 && strstr(why,"more points"));
+    /* NOTE lines: each belongs to the point before it (comments and blanks between pass), at most 4 a point */
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n-11200 -71500 1200\nNOTE requires swimming or Water Walking to get across here\n"
+                   "# a comment is never a note\n\nNOTE   and a second one  \n5 6 7\n8 9 10\nNOTE at the third\n",
+                   &w,pts,8,why,sizeof(why))==3);
+    assert(notes_n==3 && w.notes_all==3);
+    assert(!strcmp(notes[0],"requires swimming or Water Walking to get across here") && note_point[0]==1);
+    assert(!strcmp(notes[1],"and a second one") && note_point[1]==1);
+    assert(!strcmp(notes[2],"at the third") && note_point[2]==3);
+    /* the same points with and without the notes: what is walked is the same */
+    {
+        long a[8][3],b[8][3];
+        assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE a\n4 5 6\nNOTE b\nNOTE c\n7 8 9\n",&w,a,8,why,sizeof(why))==3);
+        assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\n4 5 6\n7 8 9\n",&w,b,8,why,sizeof(why))==3);
+        assert(!memcmp(a,b,sizeof(long)*9));
+    }
+    /* 120 characters pass, 121 are refused; a note before any point, an empty one, a fifth, a character off the font */
+    snprintf(big,sizeof(big),"AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE %0120d\n",0);
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))==1 && strlen(notes[0])==120);
+    snprintf(big,sizeof(big),"AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE %0121d\n",0);
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 4: a NOTE longer",21));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\nNOTE too early\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 &&
+           !strncmp(why,"line 3: a NOTE before the first point",37));
+    assert(wp_text("AWPOINT 1\nNOTE too early\nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 2: ",8));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE\n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"without its text"));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE    \n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"without its text"));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE a\nNOTE b\nNOTE c\nNOTE d\n",&w,pts,8,why,sizeof(why))==1);
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE a\nNOTE b\nNOTE c\nNOTE d\nNOTE e\n",&w,pts,8,why,sizeof(why))<0 &&
+           !strncmp(why,"line 8: more than 4",19));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE a\nNOTE b\nNOTE c\nNOTE d\n4 5 6\nNOTE e\n",&w,pts,8,why,sizeof(why))==2);
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTE caf\351\n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"printable ASCII"));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nNOTES a\n",&w,pts,8,why,sizeof(why))<0);   /* no other word */
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nnote a\n",&w,pts,8,why,sizeof(why))<0);   /* NOTE in capitals */
+    /* the file's hash: FNV-1a 32 (its published vectors), the same in pieces as whole */
+    assert(AW_WaypointHash(AW_WAYPOINT_HASH0,"",0)==0x811c9dc5UL);
+    assert(AW_WaypointHash(AW_WAYPOINT_HASH0,"a",1)==0xe40c292cUL);
+    assert(AW_WaypointHash(AW_WAYPOINT_HASH0,"foobar",6)==0xbf9cf968UL);
+    assert(AW_WaypointHash(AW_WaypointHash(AW_WAYPOINT_HASH0,"foo",3),"bar",3)==0xbf9cf968UL);
+    /* TITLE: at most one, before the first point (before or after the place line), 1 to 80 printable characters */
+    assert(wp_text("AWPOINT 1\nTITLE Seyda Neen to Pelagiad using regular roads\nEXTERIOR\n1 2 3\n",&w,pts,8,why,
+                   sizeof(why))==1 && !strcmp(w.title,"Seyda Neen to Pelagiad using regular roads"));
+    assert(wp_text("AWPOINT 1\n# a comment first\nEXTERIOR\nTITLE   after the place  \n1 2 3\n",&w,pts,8,why,sizeof(why))==1 &&
+           !strcmp(w.title,"after the place"));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))==1 && !w.title[0]);   /* none */
+    {
+        long a[8][3],b[8][3];   /* a title changes nothing walked */
+        assert(wp_text("AWPOINT 1\nTITLE t\nEXTERIOR\n1 2 3\n4 5 6\n",&w,a,8,why,sizeof(why))==2);
+        assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\n4 5 6\n",&w,b,8,why,sizeof(why))==2 && !memcmp(a,b,sizeof(long)*6));
+    }
+    snprintf(big,sizeof(big),"AWPOINT 1\nTITLE %080d\nEXTERIOR\n1 2 3\n",0);
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))==1 && strlen(w.title)==80);
+    snprintf(big,sizeof(big),"AWPOINT 1\nTITLE %081d\nEXTERIOR\n1 2 3\n",0);
+    assert(wp_text(big,&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 2: a TITLE longer than 80",30));
+    assert(wp_text("AWPOINT 1\nTITLE one\nEXTERIOR\nTITLE two\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 &&
+           !strncmp(why,"line 4: a second TITLE",22));
+    assert(wp_text("AWPOINT 1\nEXTERIOR\n1 2 3\nTITLE late\n",&w,pts,8,why,sizeof(why))<0 &&
+           !strncmp(why,"line 4: a TITLE after a point",29));
+    assert(wp_text("AWPOINT 1\nTITLE\nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"TITLE without its text"));
+    assert(wp_text("AWPOINT 1\nTITLE  \t \nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"without its text"));
+    assert(wp_text("TITLE first\nAWPOINT 1\nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && !strncmp(why,"line 1: ",8));
+    assert(wp_text("AWPOINT 1\nTITLES x\nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))<0);
+    assert(wp_text("AWPOINT 1\nTITLE caf\351\nEXTERIOR\n1 2 3\n",&w,pts,8,why,sizeof(why))<0 && strstr(why,"printable"));
+}
 int main(void){
     names();
     numbers();
@@ -235,6 +370,7 @@ int main(void){
     refusals();
     legs();
     limits();
+    waypoints();
     puts("aga_route_test: ok");
     return 0;
 }

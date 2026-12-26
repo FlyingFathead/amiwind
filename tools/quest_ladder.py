@@ -493,10 +493,26 @@ QUESTS['quests/main/opening_restart_to_seyda'] = {
         {'id': 'end', 'kind': 'end'},
     ),
 }
+_OPENING = QUESTS['quests/main/opening_seyda_to_caius']['stages']
+# WALK-WEDGED-BALMORA-CAIUS-77 (since v0.0.77): rung 1 played again from a stop on its road (its resumes,
+# tests/macros/main-chain.json): from the named save the rung kept there over its load, the road's legs after the stop,
+# then the rung's own stages from Caius on. The start reads what the rung read after that load: the journal at 1 and
+# the package carried (the stop's own place: map vf0930, cell -1,-7, reference 363568 after leg 5; map vf0940, cell
+# -1,-3, reference 363253 after leg 7)
+for _name, _save, _legs, _where in (
+        ('from_road_pelagiad_to_caius', 'road_pelagiad', 4,
+         'the Balmora signpost north-west of Pelagiad (reference 363568) after leg 5'),
+        ('from_road_moonmoth_to_caius', 'road_moonmoth', 2,
+         'the Balmora signpost of Fort Moonmoth (reference 363253) after leg 7')):
+    QUESTS['quests/main/' + _name] = {
+        'title': 'the main quest\'s opening from its stop at %s: Report to Caius Cosades (A1_1_FindSpymaster), up to the '
+                 'orders to see Hasphat Antabolis (A1_2_AntabolisInformant)' % _where.split(' (')[0],
+        'stages': (dict(_OPENING[0], master='the named save %s of quests/main/opening_seyda_to_caius, kept at %s: '
+                                            'A1_1_FindSpymaster 1, bk_a1_1_caiuspackage carried' % (_save, _where)),
+                   dict(_OPENING[2], legs=_legs)) + _OPENING[3:]}
 # The same opening as a chain of segments (MACRO-LIBRARY-73): its stages, then the next rung before the end: the way
 # from Caius's house to Hasphat Antabolis in the Balmora Fighters Guild and his favor. The way is walked, every leg
 # (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the door out of Caius's house, the guild's door, Hasphat.
-_OPENING = QUESTS['quests/main/opening_seyda_to_caius']['stages']
 QUESTS['quests/main/opening_chain_to_hasphat'] = {
     'title': 'the main quest\'s opening as segments: Report to Caius Cosades (A1_1_FindSpymaster), the orders to see '
              'Hasphat Antabolis and his favor (A1_2_AntabolisInformant)',

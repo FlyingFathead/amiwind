@@ -131,6 +131,62 @@ setTimeout(async () => {
   out.machineJob = vm.runInContext('renderMachineJob({ok:true,name:"aw-kitcheck",kind:"job",io_every:15,readings:[[1000,0.1,1073741824,null,null,null,null],' +
     '[1015,0.13,1610612736,0,10000,4000000,0],[1030,0.12,1610612736,0,0,4000000,0]]})', context);
   out.machineJobHead = element('machinechart').children[0].textContent;
+  // what each job does (CONTAINER-DESCRIPTION-IN-TOOLKIT-77): a cut-off line under each name (its tickets as Dev Tracker
+  // links first, or why it has none, then the description), the activity column with an idle row in red and the Dev
+  // Tracker's warning triangle beside its name, and a row click opens its facts above its strips: from a record, a
+  // label, a gate (its branch and gated commit), a services entry, two idle sandboxes, nothing, and an older server that
+  // sends no description fields
+  const t0 = Date.now() / 1000;
+  const act = (state, since, last, what, quiet, watching, limit, from) => '{state:"' + state + '",since:' + (t0 - since) + ',last:' +
+    (last == null ? 'null' : t0 - last) + ',what:' + what + ',quiet_s:' + quiet + ',watching_s:' + watching + ',limit_s:' + limit + ',limit_from:"' + from + '"}';
+  vm.runInContext('renderMachine({ok:true,io:true,io_every:15,jobs:[' +
+    '{name:"aw-wk-job1",kind:"job",cpu_pct:12,cores:0.12,mem:"1GiB",what:"Shows what each container does",source:"record",' +
+    'started:"2026-12-26 00:49 +0200 / 2026-12-25 22:49 UTC",started_epoch:' + (t0 - 3700) + ',started_from:"record",' +
+    'started_by:"the coordinator",branch:"v0.0.77-job1",base:"9d28cf69538a8a4e7ff02c8c0c543b3a97f3304f",image:"amiwind-gate-node:002-upd",' +
+    'tickets:["A-TODO-77","A-BUG-77","NOT-KNOWN-77"],ticket_kinds:{"A-TODO-77":"todo","A-BUG-77":"bug","NOT-KNOWN-77":null},' +
+    'brief:"briefs/job1.md",job:"job1",purpose:"worker-sandbox",service:null,activity:' + act('active', 3700, 5, '{cores:0.4}', 5, 3700, 1800, 'default') + '},' +
+    '{name:"aw-wk-job2",kind:"job",cpu_pct:1,cores:0.01,what:"The line on its label",source:"label",started:null,started_epoch:null,tickets:[],' +
+    'no_ticket:"no ticket: a scratch probe",job:"job2",purpose:null},' +
+    '{name:"amiwind-gate-suite-77",kind:"gate",cpu_pct:300,cores:3,what:"Gate 77: its suite part.",source:"name",started:null,' +
+    'started_epoch:' + (t0 - 90) + ',started_from:"container",started_by:"gate run 77 of branch v0.0.77-x",image:"amiwind-gate-node:002",' +
+    'gate:{number:77,part:"suite",commit:"96d01a1738",branch:"v0.0.77-x",worktree:"x",claimed:"2026-12-26 01:29:17 +0200",dirty:0},' +
+    'tickets:["POSTER-SKIP-77"],ticket_kinds:{"POSTER-SKIP-77":"todo"},activity:' + act('watching', 600, null, 'null', 600, 600, 1800, 'settings') + '},' +
+    '{name:"aw-gallery-posters",kind:"job",cpu_pct:1,cores:0.01,what:"Makes the preview pictures",source:"service",service:"gallery_posters",' +
+    'started_by:"the service gallery_posters of the services list",job:"gallery73",purpose:"gallery-posters",tickets:["TOOLKIT-PROGRESS-GALLERY-73"],' +
+    'ticket_kinds:{"TOOLKIT-PROGRESS-GALLERY-73":"todo"},activity:' + act('watching', 600, null, 'null', 600, 600, 86400, 'services') + '},' +
+    '{name:"aw-wk-machinecpu77",kind:"job",cpu_pct:0,cores:0,what:"Shows the whole computer\'s CPU",source:"record",tickets:["MACHINE-CPU-77"],' +
+    'ticket_kinds:{"MACHINE-CPU-77":"todo"},activity:' + act('idle', 3600, 2520, '{file_read_bps:2048}', 2520, 3600, 1800, 'default') + '},' +
+    '{name:"aw-wk-staleclose77",kind:"job",cpu_pct:0,cores:0,what:"Closes the stale tracker entries",source:"label",tickets:[],no_ticket:"no ticket: none was recorded when it started",' +
+    'activity:' + act('idle', 1900, null, 'null', 1900, 1900, 1800, 'default') + '},' +
+    '{name:"aw-odd",kind:"job",cpu_pct:1,cores:0.01,what:null,source:"none",tickets:[],no_ticket:"no ticket: nothing names one",activity:null},' +
+    '{name:"aw-old",kind:"job",cpu_pct:1,cores:0.01}],cores_used:3.15,machine_cores:24})', context);
+  const textOf = n => n.children.length ? n.children.map(textOf).join('') : n.textContent;
+  const linksOf = n => [...(n.tag === 'a' ? [{text: n.textContent, href: n.href, target: n.target, rel: n.rel}] : []), ...n.children.flatMap(linksOf)];
+  out.whatHead = element('machinejobs').children[0].children[0].children.map(c => c.textContent);
+  out.whatRows = element('machinejobs').children[0].children.slice(1).map(tr => {
+    const n = tr.children[0], lineDiv = n.children.find(c => /^mwhat/.test(c.className)), tri = n.children.find(c => c.className === 'itri');
+    return {name: n.textContent, cls: tr.className, title: tr.title, nameTitle: n.title, line: textOf(lineDiv), lineLinks: linksOf(lineDiv),
+      triangle: tri ? {title: tri.title, svg: tri.innerHTML} : null, act: tr.children[6].textContent, actCls: tr.children[6].className,
+      actTitle: tr.children[6].title, cells: tr.children.length};
+  });
+  out.whatBoxAtStart = element('machinewhat').hidden;
+  const factsOf = () => Object.fromEntries(element('machinewhat').children.map(r => [r.children[0].textContent, textOf(r.children[1])]));
+  out.whatBox = {};
+  for (const name of ['aw-wk-job1', 'aw-wk-job2', 'amiwind-gate-suite-77', 'aw-gallery-posters', 'aw-wk-machinecpu77', 'aw-odd', 'aw-old']) {
+    await vm.runInContext('pickMachineJob(' + JSON.stringify(name) + ')', context);
+    out.whatBox[name] = {hidden: element('machinewhat').hidden, facts: factsOf(), links: linksOf(element('machinewhat')),
+      boxCls: element('machinewhat').className, picked: element('machinejobs').children[0].children.filter(tr => / picked/.test(tr.className)).length};
+  }
+  await vm.runInContext('pickMachineJob("aw-old")', context);       // the same row again closes the box
+  out.whatBoxClosed = element('machinewhat').hidden;
+  // without --machine-io: no activity column, the facts say so, and a row click asks for no readings
+  const before = requested.filter(p => p.startsWith('/monitor/machine/')).length;
+  vm.runInContext('renderMachine({ok:true,jobs:[{name:"aw-wk-solo",kind:"job",cpu_pct:1,cores:0.01,what:"Alone",source:"label",tickets:[],' +
+    'no_ticket:"no ticket: nothing names one"}],cores_used:0.01,machine_cores:24})', context);
+  await vm.runInContext('pickMachineJob("aw-wk-solo")', context);
+  out.noIo = {head: element('machinejobs').children[0].children[0].children.map(c => c.textContent), facts: factsOf(),
+    fetched: requested.filter(p => p.startsWith('/monitor/machine/')).length - before};
+  await vm.runInContext('pickMachineJob("aw-wk-solo")', context);
   // a finished-run timeline with a red stretch: select it, then fullscreen on and off (the overlay fallback)
   vm.runInContext('renderTimeline([{name:"chim",status:"passed",start:0,end:200}],{cores:[[0,1],[10,1],[60,1],[70,9],[200,9]],now:200,label:"t"})', context);
   out.redLine = element('timelinechart').innerHTML.includes('stroke="#ff4040"');

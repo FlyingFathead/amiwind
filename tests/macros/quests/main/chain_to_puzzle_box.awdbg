@@ -13,14 +13,13 @@
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -12176 -18864 414
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -13904 -18960 306
 #% place: exterior base cell "-2,-3" region "West Gash Region" global -14416 -18800 379
-#% place: exterior base cell "-2,-3" region "West Gash Region" global -15920 -17296 1129
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15888 -16304 754
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15792 -16208 699
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15792 -16144 649
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15696 -16048 593
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15728 -15888 462
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15312 -12880 400
-#% place: exterior base cell "-2,-2" region "West Gash Region" global -15248 -12816 405
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -14501 -19209 344
+#% place: exterior base cell "-3,-3" region "West Gash Region" global -19058 -19759 298
+#% place: exterior base cell "-3,-3" region "West Gash Region" global -22746 -17304 428
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -20295 -14061 156
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -19514 -12964 285
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -16336 -12989 229
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15253 -12653 565
 #% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
@@ -335,18 +334,11 @@ waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 9 of 9, the door of the house of Caius Cosades, reference 32637, cell -2,-2
-call quests/main/seg_road_point -10352 -18864 620
-call quests/main/seg_road_point -12176 -18864 414
-call quests/main/seg_road_point -13904 -18960 306
-call quests/main/seg_road_point -14416 -18800 379
-call quests/main/seg_road_point -15920 -17296 1129
-call quests/main/seg_road_point -15888 -16304 754
-call quests/main/seg_road_point -15792 -16208 699
-call quests/main/seg_road_point -15792 -16144 649
-call quests/main/seg_road_point -15696 -16048 593
-call quests/main/seg_road_point -15728 -15888 462
-call quests/main/seg_road_point -15312 -12880 400
-call quests/main/seg_road_point -15248 -12816 405
+# WALK-WEDGED-BALMORA-CAIUS-77 (since v0.0.77): leg 9 walks the waypoint file balmora_east_to_caius by Balmora's
+# streets (quests/main/seg_waypoint), never the hillside above the town where the v0.0.76 walk was held; why, with
+# the run's places: quests/main/opening_seyda_to_caius leg 9.
+call quests/main/seg_waypoint balmora_east_to_caius
+assert map balmora
 call quests/main/seg_caius_door
 call quests/main/seg_caius_report
 call quests/main/seg_caius_orders

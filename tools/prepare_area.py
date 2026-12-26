@@ -127,6 +127,34 @@ def room_roof_meshes(path=ROOM_ROOF_TABLE):
     return _ROOM_ROOF[path]
 
 
+def room_roof_unchanged():
+    """True while the room roof table lists the meshes it listed when the room keys last counted it whole
+    (build_cache ROOM_ROOF_ROWS 'recorded_rows'): then no room unit's inputs carry its rows (room_roof_inputs)."""
+    from build_cache import ROOM_ROOF_ROWS
+    return room_roof_meshes() == ROOM_ROOF_ROWS['recorded_rows']
+
+
+def room_roof_inputs(cell):
+    """The rows of the room roof table a room unit's inputs carry (build_cache ROOM_ROOF_ROWS, UNIT-KEY-WHOLE-FILE-63):
+    {} while the table lists the meshes it listed when the room keys last counted it whole (the inputs the rooms had
+    then); else {'room_roof': the listed meshes among the room's placements, sorted} when they differ from those of the
+    recorded ones, and {} when they do not, so a room is made again only when a mesh it places was listed or left out.
+    The placements are named as the room converters ask interior_visual_profile about them, and every placement of the
+    cell counts, those the converters leave out too, so the rows are never fewer than those the room reads. CELL: a
+    function giving the room's cell (as read_interior gives it), called only when the listed meshes changed; when it
+    gives None (the cell not at hand), the inputs carry every listed mesh ({'room_roof_listed': sorted})."""
+    from build_cache import ROOM_ROOF_ROWS
+    listed, recorded = room_roof_meshes(), ROOM_ROOF_ROWS['recorded_rows']
+    if listed == recorded:
+        return {}
+    found = cell()
+    if found is None:
+        return {'room_roof_listed': sorted(listed)}
+    placed = {'meshes/' + str(ref.get('model') or '').replace('\\', '/').lower() for ref in found['refs']}
+    now = sorted(placed & listed)
+    return {} if now == sorted(placed & recorded) else {'room_roof': now}
+
+
 def interior_visual_profile(model, area=None):
     """Visual/collision profile of one interior mesh ('meshes/...' path), or
     None when the mesh keeps the assembly default. Shared with the world
@@ -440,8 +468,12 @@ def room_unit(task):
     dressing = task[9] if len(task) > 9 else False
     palette = hashlib.sha256((Path(scene) / 'id1/gfx/palette.lmp').read_bytes()).hexdigest()
     from interior_plants import plant_mode
+    # the room roof table by the rows the room places (its key counts the table as recorded: build_cache ROOM_ROOF_ROWS);
+    # the cell is read as build_room reads it, only when the table's listed meshes changed
+    roof = room_roof_inputs(lambda: read_interior(master_path(data), entry['cell'],
+                                                  include_interior_entrances=entry.get('original_door_arrivals', False)))
     return cache, {'entry': entry, 'plants': plant_mode(), 'timings': timings, 'vis_mode': vis_mode, 'dressing': dressing,
-                   'palette': palette, 'tools': tool_digest(qbsp, vis, light), 'game_data': data_identity}
+                   'palette': palette, 'tools': tool_digest(qbsp, vis, light), 'game_data': data_identity, **roof}
 
 
 def build_room_cached(task):

@@ -64,10 +64,29 @@ class WiringTests(unittest.TestCase):
         self.assertIn('(!strcmp(r->command,"aw_winkeys") && strchr(r->words,\' \')) ||', code('aw_console.c'))
         rows = [l.split('|') for l in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
                 if '|aw_winkeys|' in l]
-        self.assertEqual(sorted(r[1] for r in rows), ['inventory equip', 'inventory repair', 'inventory use', 'magic select'])
+        self.assertEqual(sorted(r[1] for r in rows), ['exitmenu', 'inventory equip', 'inventory repair', 'inventory use',
+                                                      'magic select', 'menu pick', 'menurows'])
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
-        for words in ('dbg inventory use', 'dbg inventory equip', 'dbg magic select', 'dbg inventory repair'):
+        for words in ('dbg inventory use', 'dbg inventory equip', 'dbg magic select', 'dbg inventory repair',
+                      'dbg exitmenu', 'dbg menu pick', 'dbg menurows'):
             self.assertIn('| `%s` | - |' % words, page)
+
+    def test_the_menus_words_are_handed_to_the_menu(self):
+        """DBG-NEWGAME-MAINMENU-ALIASES-77: dbg menu pick LABEL -> aw_winkeys pick LABEL (the row of two words keeps its
+        second, the label quoted again when it has a space); dbg exitmenu and dbg menurows, rows of one word, keep it
+        (aw_winkeys exitmenu, aw_winkeys menurows); the window keys command hands the three to the menu (aw_menu.c),
+        which presses its own keys through the scripted input (dbg menudelay's pace) with a tag of its own."""
+        console = code('aw_console.c')
+        self.assertIn('if(!strcmp(r->command,"aw_winkeys") && !strchr(r->words,\' \')){', console)
+        glue = code('aw_winkeys.c')
+        self.assertIn('if(Cmd_Argc()>1 && (!strcmp(Cmd_Argv(1),"menurows") || !strcmp(Cmd_Argv(1),"pick") || '
+                      '!strcmp(Cmd_Argv(1),"exitmenu"))){\n        menu_words();return;}', glue)
+        self.assertIn('AW_MenuScriptWords(what,label);', body(glue, 'static void menu_words(void){'))
+        menu = code('aw_menu.c')
+        self.assertIn('r=AW_ScriptKey(key,0,AW_SI_MENU);', menu)
+        self.assertIn('AW_ScriptOnDone(AW_SI_MENU,menu_script_given);', menu)
+        self.assertIn('AW_SI_MENU,AW_SI_TAGS};', code('aw_menudelay.h'))
+        self.assertIn('void AW_MenuScriptWords(const char *what,const char *label);', code('quakedef.h'))
 
     def test_the_glue_presses_keys_and_does_nothing_itself(self):
         glue = code('aw_winkeys.c')

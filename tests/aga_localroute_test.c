@@ -8,7 +8,8 @@
  * judged on the route the search hands back: found, the way it goes (round the side that is open, away from the goal
  * first, through the gap), that every stretch of it is walkable by the same probes, the probes a frame and a plan, and
  * the dead end named by what closed it. Prints the probes, points expanded and time of each plan (the cost rows of
- * docs/performance/DEBUG_COST.md come from it). And one real ground: the land and rocks east of Seyda Neen as a build's
+ * docs/performance/DEBUG_COST.md come from it). A pocket the walk cannot leave forward, backed out of along the
+ * player's own trail (WALK-WEDGED-BALMORA-CAIUS-77). And one real ground: the land and rocks east of Seyda Neen as a build's
  * collision stands on them (aga_localroute_seyda.h), walked plan after plan round the big rock on the land. */
 #include <assert.h>
 #include <math.h>
@@ -24,7 +25,7 @@
 #define HZ 16.625f
 
 /* ---- the made-up ground ---- */
-enum {G_FLAT,G_SLOPE,G_RIDGE,G_TERRACE,G_SHELF,G_LIP};
+enum {G_FLAT,G_SLOPE,G_RIDGE,G_TERRACE,G_SHELF,G_LIP,G_WEDGE};
 typedef struct {int kind;float x0,y0,x1,y1,top;int stand;float bottom;} solid_t;   /* a box: a rock, a wall (stand: its
     top a floor); from far below, or from BOTTOM up when that is above 0 (an upper floor over a lower one) */
 typedef struct {float x,y,r,top;} post_t;                              /* a post or trunk, from the ground up */
@@ -34,6 +35,8 @@ static struct {
     float ridge_x0,ridge_x1,ridge_gap_y0,ridge_gap_y1,ridge_rise;   /* G_RIDGE: a steep band with a walkable ramp */
     float ter_x,ter_h,ramp_y0,ramp_y1;                              /* G_TERRACE: a step up at x, a ramp at y0..y1 */
     float lip_x,lip_h,lip_slope;      /* G_LIP: a floor climbing LIP_SLOPE a unit to a lip of LIP_H at x, a ramp at y0..y1 */
+    float wedge_box[4],wedge_n[2][2]; /* G_WEDGE: two banks meeting at 0 0 within the box X0 Y0 X1 Y1, their feet's
+                                       * inward normals */
     solid_t solid[16];int solids;
     post_t post[16];int posts;
     rope_t rope[4];int ropes;
@@ -74,6 +77,15 @@ static float terrain(float x,float y){
             if(x>=w.lip_x)return top;
             if(y>=w.ramp_y0 && y<=w.ramp_y1 && top-(w.lip_x-x)*0.5f>h)return top-(w.lip_x-x)*0.5f;
             return h;
+        }
+    case G_WEDGE:
+        /* WALK-WEDGED-BALMORA-CAIUS-77: the floor between two banks that meet at 0 0 (both feet's inner sides), each
+         * bank rising 2 a unit (63 degrees, too steep) from its foot; outside the box WEDGE_BOX the land, flat */
+        {
+            float in0=w.wedge_n[0][0]*x+w.wedge_n[0][1]*y,in1=w.wedge_n[1][0]*x+w.wedge_n[1][1]*y,out;
+            if(x<w.wedge_box[0] || y<w.wedge_box[1] || x>w.wedge_box[2] || y>w.wedge_box[3])return 0;
+            out=in0<in1?-in0:-in1;
+            return out>0?out*2.0f:0;
         }
     }
     return 0;
@@ -789,6 +801,132 @@ static void seyda_rock(void){
     assert(nones==0);       /* never on a top with no way down toward the goal */
     assert(at[0]/0.25f>SEYDA_PAST);
 }
+/* WALK-WEDGED-BALMORA-CAIUS-77 (aw_localroute.h THE BACK-OUT). 34. A pocket the walk enters and cannot leave forward:
+ *     a wedge between two banks too steep to walk (63 degrees) that meet at its apex, its floor between the headings 190
+ *     and 215 degrees from the apex, the banks 160 long, the land flat round them. The player walked in along the wedge's
+ *     middle until his box was held between the banks, half a unit short of where it just fits: no lattice heading lies
+ *     within the wedge's 25 degrees, so every step from his place meets a bank and no plan on any lattice finds a way
+ *     (the shape of the v0.0.76 rung's end in Balmora: map balmora, Exterior, cell -2,-2, local 1071 -989 139, global
+ *     -16193 -16244 558, facing E 105, tilt 0, between a house wall and the hillside; its plans 1 point expanded, 0 stood
+ *     on, steps closed solid 1 steep 2 failed before 1 corner 4). Backed out along his own trail he stands out of the
+ *     wedge, where another way is open, and the plans from there walk round the banks to the goal. And the same wedge
+ *     come into off a ledge (a platform 20 high over its mouth half, dropped off into it): the way back is closed, and
+ *     the back-out says by what */
+static float wedge_stand(float x,float y){   /* the box's middle standing at X Y, dropped from high above */
+    float z=0,nz=0;int bl,st=floor_probe(NULL,x,y,500,-500,&z,&nz,&bl);
+    assert(st==AW_LR_OPEN);
+    return z;
+}
+static void back_run(aw_lr_back_t *b,const aw_lr_trail_t *t,const float from[3]){
+    int st;long before;
+    AW_LocalBackBegin(b,t,from,&io);
+    do{
+        before=b->traces;
+        st=AW_LocalBackRun(b,AW_LR_FRAME_TRACES);
+        assert(b->traces-before<=AW_LR_FRAME_TRACES-1+AW_LR_STEP_PROBES);   /* a frame's budget, as the search's */
+    }while(st==AW_LR_RUNNING);
+    assert(b->traces<=AW_LR_BACK_TRACES-1+AW_LR_STEP_PROBES);
+}
+static void walk_in(aw_lr_trail_t *t,const float at[3],const float out[2]){   /* from 200 out along OUT to AT */
+    float p[3];int j,added=0;
+    AW_LocalTrailClear(t);
+    for(j=200;j>=1;j--){   /* a frame each unit walked */
+        p[0]=at[0]+out[0]*(float)j;p[1]=at[1]+out[1]*(float)j;p[2]=wedge_stand(p[0],p[1]);
+        added+=AW_LocalTrailAdd(t,p);
+    }
+    assert(added>=12 && t->n==added);   /* 200, 184 ... out: one each AW_LR_TRAIL_STEP */
+}
+static void trail_kept(void){
+    static aw_lr_trail_t t;float p[3]={0,0,HZ};int k;
+    AW_LocalTrailClear(&t);
+    for(k=0;k<40*16;k++){p[0]=(float)k;assert(AW_LocalTrailAdd(&t,p)==(k%16==0));}
+    assert(t.n==AW_LR_TRAIL && AW_LocalTrailAt(&t,0)[0]==39*16 && AW_LocalTrailAt(&t,AW_LR_TRAIL-1)[0]==8*16);
+    assert(AW_LocalTrailAt(&t,AW_LR_TRAIL)==NULL);
+    AW_LocalTrailCut(&t,3);
+    assert(t.n==AW_LR_TRAIL-3 && AW_LocalTrailAt(&t,0)[0]==36*16);
+    p[0]=36*16+AW_LR_TRAIL_JUMP+1;   /* a teleport: a new trail */
+    assert(AW_LocalTrailAdd(&t,p)==1 && t.n==1);
+}
+static void pocket(void){
+    const float pi=3.14159265f,a0=190*pi/180,a1=215*pi/180,mid=(a0+a1)*0.5f;
+    float out[2],h0,h1,det,fit[2],at[3],goal[3],pick[3],back2;
+    static aw_lr_trail_t trail;static aw_lr_back_t b;static aw_lr_fails_t fails;int st,k,plans=0,nones=0,failed;
+    trail_kept();
+    world_clear();w.ground=G_WEDGE;
+    w.wedge_box[0]=-160;w.wedge_box[1]=-240;w.wedge_box[2]=240;w.wedge_box[3]=160;   /* its mouth at x -160 */
+    w.wedge_n[0][0]=-(float)sin(a0);w.wedge_n[0][1]=(float)cos(a0);   /* the 190 degree bank's foot: inward toward 215 */
+    w.wedge_n[1][0]=(float)sin(a1);w.wedge_n[1][1]=-(float)cos(a1);   /* the 215 degree bank's: toward 190 */
+    out[0]=(float)cos(mid);out[1]=(float)sin(mid);
+    /* where the box just fits: its corners on the floor's side of both feet (each foot's normal against the box's half
+     * sizes); he stands half a unit out of it along the middle */
+    h0=HX*fabs(w.wedge_n[0][0])+HY*fabs(w.wedge_n[0][1]);h1=HX*fabs(w.wedge_n[1][0])+HY*fabs(w.wedge_n[1][1]);
+    det=w.wedge_n[0][0]*w.wedge_n[1][1]-w.wedge_n[0][1]*w.wedge_n[1][0];
+    fit[0]=(h0*w.wedge_n[1][1]-w.wedge_n[0][1]*h1)/det;fit[1]=(w.wedge_n[0][0]*h1-h0*w.wedge_n[1][0])/det;
+    at[0]=fit[0]+out[0]*0.5f;at[1]=fit[1]+out[1]*0.5f;at[2]=wedge_stand(at[0],at[1]);
+    assert(fabs(at[2]-HZ)<0.01f);   /* on the wedge's floor */
+    goal[0]=-200;goal[1]=240;goal[2]=wedge_stand(goal[0],goal[1]);   /* on the land north-west of the banks */
+    /* 1. held there: no way on any lattice, no step from his place open */
+    for(k=0;k<AW_LR_SIZES;k++){
+        st=plan(at,goal,0,8,AW_LocalSize(k),NULL,0);
+        said(k==0?"pocket, held (48 by 8)":k==1?"pocket, held (72 by 8)":"pocket, held (64 by 16)",st);
+        assert(st==AW_LR_NONE && s.stood==0 && s.closed[AW_LR_STEEP]>0);
+    }
+    /* 2. backed out along his trail, walked in along the middle: out of the wedge, another way open there */
+    walk_in(&trail,at,out);
+    back_run(&b,&trail,at);
+    memcpy(pick,b.route[b.points-1],sizeof(pick));
+    back2=(pick[0]-at[0])*(pick[0]-at[0])+(pick[1]-at[1])*(pick[1]-at[1]);
+    printf("aga_localroute_test: %-34s %s, %ld probes, %ld headings looked along, %.1f back over %d trail points to "
+           "%.1f %.1f %.1f, %.1f from where he was held, the way on heading %.0f\n","the pocket backed out",
+           b.state==AW_LR_FOUND?"found":"none",b.traces,b.looked,b.length,b.points-1,pick[0],pick[1],pick[2],
+           (float)sqrt(back2),(float)(atan2(b.way[1],b.way[0])*180/pi));
+    assert(b.state==AW_LR_FOUND && b.why==AW_LR_BACK_FOUND && b.pick>=1 && b.pick<b.n);
+    assert(back2>=96*96);               /* back past the wedge's narrow half, not a step out of where he was held */
+    assert(b.closed[AW_LR_STEEP]>0);   /* the headings looked along in the wedge met its banks */
+    s.points=b.points;memcpy(s.route,b.route,sizeof(b.route));
+    route_walkable();                   /* the way back: every stretch of it walkable */
+    /* the way into the wedge remembered as failed, as the walk remembers it */
+    AW_LocalFailsClear(&fails);
+    failed=AW_LocalBackFails(&b,&fails,AW_LR_BACK_FAILS,0);
+    assert(failed==AW_LR_BACK_FAILS);
+    {   /* the step from the pick back toward where he came from is refused, the way on is not */
+        float in[3],on[3];
+        in[0]=pick[0]-out[0]*8;in[1]=pick[1]-out[1]*8;in[2]=pick[2];
+        on[0]=pick[0]+b.way[0]*8;on[1]=pick[1]+b.way[1]*8;on[2]=pick[2];
+        assert(AW_LocalFailHit(&fails,pick,in,0) && !AW_LocalFailHit(&fails,pick,on,0));
+    }
+    /* 3. the plans from there, as the walk makes them (part of the way, then the next from its end): to the goal */
+    memcpy(at,pick,sizeof(at));k=0;st=AW_LR_NONE;
+    while(plans<8){
+        st=plan(at,goal,0,8,AW_LocalSize(k),&fails,0);plans++;
+        said("pocket, planned from the back-out",st);
+        if(st==AW_LR_NONE){nones++;if(++k<AW_LR_SIZES)continue;break;}
+        route_walkable();
+        memcpy(at,s.route[s.points-1],sizeof(at));k=0;
+        if(st==AW_LR_FOUND && s.goal_inside)break;
+    }
+    printf("aga_localroute_test: %-34s %s at %.1f %.1f %.1f in %d plans (%d with no way), %.1f from the goal\n",
+           "the pocket, then to the goal",st==AW_LR_FOUND && s.goal_inside?"reached":"NOT reached",at[0],at[1],at[2],
+           plans,nones,(float)sqrt((at[0]-goal[0])*(at[0]-goal[0])+(at[1]-goal[1])*(at[1]-goal[1])));
+    assert(st==AW_LR_FOUND && s.goal_inside);
+    /* the trail cut at the pick: its newest point is the pick's */
+    AW_LocalTrailCut(&trail,b.pick);
+    assert(fabs(AW_LocalTrailAt(&trail,0)[0]-pick[0])<0.5f && fabs(AW_LocalTrailAt(&trail,0)[1]-pick[1])<0.5f);
+    /* 4. the same wedge come into off a ledge: the way back closed by the ledge, said by what, nothing picked */
+    memcpy(at,b.from,sizeof(at));
+    w.solid[0].x0=-2000;w.solid[0].x1=at[0]+out[0]*60;w.solid[0].y0=-2000;w.solid[0].y1=2000;w.solid[0].top=20;
+    w.solid[0].stand=1;w.solids=1;
+    walk_in(&trail,at,out);
+    back_run(&b,&trail,at);
+    printf("aga_localroute_test: %-34s %s: the way back closed after %.1f at %.1f %.1f: %s\n","the pocket come in off a "
+           "ledge",b.state==AW_LR_FOUND?"found":"none",b.length,b.at[0],b.at[1],AW_LocalKindName(b.kind));
+    assert(b.state==AW_LR_NONE && b.why==AW_LR_BACK_CLOSED && b.kind!=AW_LR_OPEN && b.pick<0);
+    /* 5. no trail: nothing to back out along */
+    AW_LocalTrailClear(&trail);
+    AW_LocalBackBegin(&b,&trail,at,&io);
+    assert(b.state==AW_LR_NONE && b.why==AW_LR_BACK_NO_TRAIL && AW_LocalBackRun(&b,AW_LR_FRAME_TRACES)==AW_LR_NONE);
+    world_clear();
+}
 int main(void){
     setvbuf(stdout,NULL,_IONBF,0);   /* every line out before a failed check stops it */
     printf("aga_localroute_test: lattice %d/%d/%d points a side, %.0f/%.0f/%.0f apart, %lu/%lu/%lu bytes here (a long "
@@ -815,6 +953,7 @@ int main(void){
     grid_or_local();
     follow();
     side_walk();
+    pocket();
     seyda_rock();
     printf("aga_localroute_test: %-34s %ld probes at most (a step's own: %d at most)\n","a frame past its budget",
            most_over,AW_LR_STEP_PROBES-1);

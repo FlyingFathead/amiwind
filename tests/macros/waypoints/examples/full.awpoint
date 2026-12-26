@@ -1,0 +1,15 @@
+AWPOINT 1
+TITLE Seyda Neen dock road to Fargoth
+# from: Seyda Neen, on the road from the dock
+# to: Fargoth, wherever he stands in Seyda Neen
+# drawn by: an example of the format (docs/WAYPOINT_PATHS.md), not a walked route
+EXTERIOR
+FOLLOWGROUND on
+# the first two points are the road points of the main quest's first rung
+-10768 -67728 243
+-10640 -67792 216
+NOTE the road bends to the south-east here
+# a comment may sit anywhere after the first line
+-8912 -69104 540
+FIND npc fargoth
+# nothing but comments after the FIND

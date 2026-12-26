@@ -98,6 +98,11 @@
 
 /* the kinds on (0: the feed is off) */
 extern unsigned aw_events_mask;
+/* DBG-WRITEMAP-ROUTE-77, dbg writemap's trail (aw_route.c): the kinds it keeps (0: none) and its reader of each line's
+ * words (KIND the line's kind bit, TEXT the words after "Event: "); bound as the feed's own kinds are, printing only
+ * the kinds aw_events_mask has on. AW_EventsTrail(0,NULL) unbinds it. */
+extern unsigned aw_events_trail;
+void AW_EventsTrail(unsigned kinds,void (*reader)(unsigned kind,const char *text));
 /* aw_mwhost.c's hooks (NULL while off): HOW 0 a Journal command dated QUEST's entry at INDEX (the notice), 1 a
  * SetJournalIndex moved the kept index from WAS to INDEX; a TOPC row joined the known topics */
 extern void (*aw_event_journal)(const char *quest,int32_t index,int32_t was,int how);

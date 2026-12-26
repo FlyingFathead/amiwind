@@ -448,5 +448,19 @@ void AW_PathfindFailAdd(const float at[3],const float dir[2],int being);
 int AW_PathfindFails(void);
 void AW_PathfindFailsClear(void);
 void AW_PathfindBlockerName(int blocker,char *out,int size);
+/* WALK-WEDGED-BALMORA-CAIUS-77 (aw_localroute.h THE BACK-OUT): his trail in the scene in play, kept over the runs (a
+ * road's points are a run each; a scene change clears it by itself, AW_PathfindTrailClear at New Game).
+ * AW_PathfindTrailAdd: P's place now when he stands on the ground out of deep water (1 added); AW_PathfindTrailCount:
+ * its points. The back-out from where P stands along it: AW_PathfindBackoutBegin (its state: AW_LR_RUNNING, or
+ * AW_LR_NONE with no trail), AW_PathfindBackoutRun (AW_LR_FRAME_TRACES probes more, P's box), AW_PathfindBackout (it,
+ * its way back in ROUTE), AW_PathfindBackoutTaken (walked to its pick: the way into the pocket remembered as failed,
+ * AW_LR_BACK_FAILS at most, their count; the trail cut at the pick) */
+int AW_PathfindTrailAdd(struct edict_s *p);
+int AW_PathfindTrailCount(void);
+void AW_PathfindTrailClear(void);
+int AW_PathfindBackoutBegin(struct edict_s *p);
+int AW_PathfindBackoutRun(struct edict_s *p);
+const aw_lr_back_t *AW_PathfindBackout(void);
+int AW_PathfindBackoutTaken(void);
 
 #endif

@@ -1,0 +1,52 @@
+#% macro 1
+#% what: The title menu with its own keys: New game to the prison ship (the intro skipped with Escape), back to the title menu, Options opened and closed, the credits and both AmiWind pages, Extras refused
+#% title: Title menu round trip
+#% feature: menus-options
+#% register: EXTRAS-MENU-54
+#% todo: DBG-NEWGAME-MAINMENU-ALIASES-77, AMIWIND-CREDITS-PAGE-77, TITLE-MENU-SCROLL-LIST-77
+#% kind: full-gameplay
+#% level: B
+#% shortcuts: none
+#% start: title
+#% place: anywhere
+#% expect: screen menu
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-NEWGAME-MAINMENU-ALIASES-77: the title menu's rows by the menu's own path, each step a key a player presses (dbg
+# menu pick: Up and Down to the row, then Enter; dbg exitmenu: Escape), each checked by its done: line. New game and its
+# question start the game; its intro video is skipped with Escape (mechanics/menus-options/seg_title_new_game
+# skipintro); the prison ship comes. dbg backtomainmenu ends that game as at boot. Options opens on its Prefs tab and
+# Escape closes it; Credits opens its choice (AMIWIND-CREDITS-PAGE-77), AmiWind shows its first page, the second by its
+# title, Back returns to the choice and Escape to the title menu. Extras is greyed and refused (EXTRAS-MENU-54), and
+# Escape on the title menu with no game is refused. The run ends on the title menu with no game.
+on death call quests/main/stop_on_event death
+call mechanics/menus-options/seg_title_new_game skipintro
+echo round trip: back to the title menu as at boot
+dbg backtomainmenu
+waitfor line "Restart: game ended" timeout 120
+waitfor screen menu timeout 180
+echo round trip: Options opened and closed
+dbg menu pick Options
+waitfor line "menu pick: done: Options: Options (" timeout 30
+dbg menurows
+waitfor line "Menu tab 1: " timeout 10
+dbg exitmenu
+waitfor line "exitmenu: done: the title menu, no game" timeout 30
+echo round trip: the credits, both pages of AmiWind
+dbg menu pick Credits
+waitfor line "menu pick: done: Credits: the credits choice" timeout 30
+dbg menu pick AmiWind
+waitfor line "menu pick: done: AmiWind: the credits page" timeout 30
+dbg menu pick "Based on and thanks"
+waitfor line "menu pick: done: Based on and thanks: the credits page" timeout 30
+dbg menu pick Back
+waitfor line "menu pick: done: Back: the credits choice" timeout 30
+dbg exitmenu
+waitfor line "exitmenu: done: the title menu, no game" timeout 30
+echo round trip: Extras greyed, Escape with no game refused
+dbg menu pick Extras
+waitfor line "menu pick: REFUSED: Extras: not available yet" timeout 10
+dbg exitmenu
+waitfor line "exitmenu: REFUSED: the title menu: no game: use dbg newgame" timeout 10
+assert screen menu

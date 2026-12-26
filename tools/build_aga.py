@@ -69,6 +69,7 @@ import engine_profile
 import fpu_support
 import known_inputs
 import camera_marks
+import credits_text
 import gym_kits
 from fpu_support import LOADER as FPU_LOADER, SELECTOR as CPU_SELECTOR, ENGINE_060
 
@@ -448,13 +449,18 @@ def stage_debug_catalogues(id1, debug_luma=False):
     # teleport-names.txt: the named places of dbg tp NAME (engine aw_scene.c named_place), checked as the engine reads them.
     files = [('debug-commands.txt', b'AWDC1'), ('shroompicker.txt', b'AWSP1'), ('camera-marks.txt', b'AWCM1'),
              ('teleport-names.txt', b'AWTN1'), ('mwconsole-help.txt', b'AWMH1'), ('mwconsole-functions.txt', b'AWMF1'),
-             ('gym-kits.txt', b'AWGK1')]
+             ('gym-kits.txt', b'AWGK1'), ('amiwind-credits.txt', b'AWCR1')]
     # mwconsole-help.txt: dbg help mw, paged from the disk; mwconsole-functions.txt: the console's function table, read
     # a line at a time (MW-CONSOLE-COMMANDS-62; both written by tools/mwscript_console.py)
     # gym-kits.txt: the stats gym's kits by training type, read when a kit command runs and freed when it ends (the
     # engine's aw_gym.c kits_read; DBG-GYM-KITS-73), checked as the engine reads it (tools/gym_kits.py)
-    limits = {'debug-commands.txt': 98304, 'camera-marks.txt': 16384, 'mwconsole-help.txt': 32768,
-              'mwconsole-functions.txt': 32768, 'gym-kits.txt': gym_kits.FILE_LIMIT}
+    # amiwind-credits.txt: the title menu's AmiWind credits pages, read at the credits choice's first opening (the
+    # engine's aw_menu.c credits_load; AMIWIND-CREDITS-PAGE-77), checked as the engine reads it (tools/credits_text.py)
+    # debug-commands.txt: the engine's AW_DEBUG_CATALOGUE_BYTES (engine/aga/src/aw_helpwin.h), 128 KiB since
+    # v0.0.77-dev2 (DBG-CATALOGUE-HEADROOM-77)
+    limits = {'debug-commands.txt': 131072, 'camera-marks.txt': 16384, 'mwconsole-help.txt': 32768,
+              'mwconsole-functions.txt': 32768, 'gym-kits.txt': gym_kits.FILE_LIMIT,
+              'amiwind-credits.txt': credits_text.FILE_LIMIT}
     payloads = []
     for name, magic in files:
         raw = (ROOT/'config'/name).read_bytes()
@@ -475,6 +481,11 @@ def stage_debug_catalogues(id1, debug_luma=False):
                 gym_kits.parse(raw)
             except gym_kits.KitsError as error:
                 raise ValueError(f'Invalid gym kits: {error}') from None
+        if name == 'amiwind-credits.txt':
+            try:
+                credits_text.parse(raw)
+            except credits_text.CreditsError as error:
+                raise ValueError(f'Invalid credits: {error}') from None
         payloads.append((name, raw))
     for name, raw in payloads:
         (Path(id1)/name).write_bytes(raw)
@@ -4091,6 +4102,13 @@ def finalize_image(args):
     print('Engine map limits passed: %d maps; tightest: %s.' % (engine_map_limits['maps'], ', '.join(
         '%s %s %d/%d' % (key, row['top'][0]['map'], row['top'][0]['value'], row['limit'])
         for key, row in engine_map_limits['worst'].items() if row['top'])), flush=True)
+    # ENTITY-HEADROOM-TYPICAL-PLAYTHROUGH-77: the room play needs beyond the load peak (a room's levelled creatures, the
+    # window's actors around a home map, the play reserve) under the line where the engine refuses an actor (seconds)
+    from entity_headroom import check_maps as check_entity_headroom
+    entity_headroom = check_entity_headroom(boot/'id1/maps', engine_map_limits, out/'entity-headroom.json', jobs=jobs)
+    print('Entity headroom passed: %d maps under the actor line %d with the play reserve %d; tightest: %s.' % (
+        entity_headroom['maps'], entity_headroom['actor_line'], entity_headroom['play_reserve']['slots'], ', '.join(
+            '%s %d' % (row['map'], row['with_play']) for row in entity_headroom['tightest'][:3])), flush=True)
     # TAKEN-LIGHT-FLAME-61: every room flame of a carriable light names it, every lamp row of one outdoors is linked
     from effect_links import check_image;check_image(boot/'id1', args.data_files, out)
     # Every flight of stairs in every map can be walked up and down by the

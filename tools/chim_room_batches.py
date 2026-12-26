@@ -364,14 +364,18 @@ def open_units(scene, timings):
     return cache, {'plants': plant_mode(), 'timings': timings, 'gfx': digest, 'game_data': identity}
 
 
-def unit_inputs(entry, scene, timings, opened=None):
+def unit_inputs(entry, scene, timings, opened=None, cell=None):
     """(unit cache, inputs) of one room unit, or (None, None) when the cache is off or the game data identity is
     unknown. OPENED: open_units of the stage (opened here when not given). The inputs are the room's entry and the
-    shared inputs, the same key whichever way the cache was opened."""
+    shared inputs, the same key whichever way the cache was opened, and the rows of the room roof table the room places
+    when the table's listed meshes changed (prepare_area.room_roof_inputs; the key counts the table as recorded,
+    build_cache ROOM_ROOF_ROWS). CELL: the room's cell as build_shell is given it, needed only then; without it every
+    listed mesh is carried."""
     cache, shared = open_units(scene, timings) if opened is None else opened
     if cache is None:
         return None, None
-    return cache, dict(shared, entry=entry)
+    from prepare_area import room_roof_inputs
+    return cache, dict(shared, entry=entry, **room_roof_inputs(lambda: cell))
 
 
 # a room unit's scenery export splits over more workers in the stage's tail only when it has this many placed
@@ -414,8 +418,11 @@ def convert(data, scene, rooms, timings, jobs, refresh=None):
     results, todo, caches = {}, [], {}
     t0 = time.perf_counter()
     opened = open_units(scene, timings) if rooms else (None, None)
+    # a room's inputs carry the roof table rows it places once the table's listed meshes changed: then its cell
+    from prepare_area import room_roof_unchanged
+    held = refresh(rooms) if rooms and opened[0] is not None and refresh is not None and not room_roof_unchanged() else {}
     for entry in rooms:
-        caches[entry['map']] = unit_inputs(entry, scene, timings, opened)
+        caches[entry['map']] = unit_inputs(entry, scene, timings, opened, held.get(entry['map']))
 
     def restore(entry):
         cache, inputs = caches[entry['map']]

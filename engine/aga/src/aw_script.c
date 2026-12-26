@@ -490,6 +490,9 @@ static int image_name(const char *name,char *out,int size)
     memcpy(out,name,dir);
     return snprintf(out+dir,size-dir,"h%08lx%s",h,kept)<size-dir;
 }
+/* DBG-READMAP-ROUTE-77: the same rule for another reader of the library's files (aw_interact.c dbg goto waypoint) */
+int AW_ScriptImageName(const char *name,char *out,int size);
+int AW_ScriptImageName(const char *name,char *out,int size){return image_name(name,out,size);}
 
 /* NAME's file: the remote folder's awdbg/ first (only while the remote console is on: elsewhere the volume does not
  * exist, and looking would ask the player to insert it), then the game's awdbg/; each under NAME, then under its

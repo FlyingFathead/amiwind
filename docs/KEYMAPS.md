@@ -7,6 +7,7 @@ _Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 
 - [v0.0.29 F/V regression gate](#v0029-fv-regression-gate)
 - [The menu in play](#the-menu-in-play)
+  - [The title menu's style](#the-title-menus-style)
 - [Options](#options)
 - [Options > Controls](#options--controls)
 - [Configurable gameplay bindings](#configurable-gameplay-bindings)
@@ -54,8 +55,15 @@ quit the current game, warning that unsaved progress will be lost, and on Yes
 leaves for the title menu; New Game asks whether to start a new game and lose the
 current one; loading a saved game asks whether to load it and lose the current
 game. The title menu keeps its own rows and questions: New game, Load game,
-Options, Credits and Exit game. Credits plays the game's credits video with the
-title music under it; Esc ends it and the title menu is back.
+Options, Credits and Exit game, and a greyed Extras row below them, where the
+Vivec Arena Pit will be: the scroll shows it, but the keys, the wheel, the
+pointer and a click never select it. Credits opens a choice of credits: Morrowind plays
+the game's credits video with the title music under it (Esc ends it), and
+AmiWind shows AmiWind's credits pages. Left, Right and Tab move between the two
+buttons, Enter or a click picks one, and Esc goes back to the title menu with
+Credits selected. On the pages, Up, Down, Page Up, Page Down, Home, End, the
+mouse wheel and the scrollbar scroll the text; Left, Right, Tab or a click on a
+page's tab changes the page; Esc, Enter, Backspace or Back returns to the choice.
 
 The title menu's box shows four rows at a time and keeps the same height at
 every UI font size, so it stays clear of the game's title art; the rows scroll
@@ -64,6 +72,39 @@ selection (from the last row to the first and back) and the list follows it;
 the mouse wheel scrolls the list one row at a time, as do the bar's arrows; a
 click on the bar moves the list there and its thumb can be dragged; a click on
 a row picks it.
+
+### The title menu's style
+
+How the title menu is laid out is a saved setting, Prefs > Title menu (Enter or
+Right the next style, Left the one before) or `dbg ui titlemenu 1`, `2` or `3`;
+`dbg ui titlemenu` alone prints the style, every flag with its value and where
+the box and the version line are drawn.
+
+- 3, the default: the box of four rows centred, with its scrollbar, and the
+  AmiWind version line in the lower right corner in the console font, on a dark
+  rectangle sized to it.
+- 2: the same box at the left, the version line in the menus' font.
+- 1: every row at the left with no scrollbar, as before the list scrolled, the
+  version line in the menus' font.
+
+Each part of the title menu is a flag of its own, saved in `config.cfg`; a style
+sets all of them, and a flag set by hand (typed in the console) makes a custom
+layout, which `dbg ui titlemenu` and the Prefs row name as such. Whatever the
+flags say, every part stays on the screen and clear of the others: the box moves
+up or down out of the version line's way where they share columns, and both stay
+below the header of a partial-area build. The keys, the wheel, the scrollbar, the
+pointer and the console's `dbg menurows` and `dbg menu pick` work the same in
+every style.
+
+| Flag | What it sets | Style 1 | Style 2 | Style 3 (default) |
+|---|---|---|---|---|
+| `aw_title_box_place` | the box: 0 at the left, 1 centred, 2 at the right | 0 | 0 | 1 |
+| `aw_title_box_bottom` | the line the rows end at, 0 to 196 | 192 | 192 | 192 |
+| `aw_title_box_rows` | the rows shown at a time, 0 every row | 0 | 4 | 4 |
+| `aw_title_box_bar` | 1 the scrollbar while rows are hidden, 0 none | 0 | 1 | 1 |
+| `aw_title_version_place` | the version line: 0 lower right, 1 lower left, 2 upper right, 3 upper left | 0 | 0 | 0 |
+| `aw_title_version_font` | 0 the menus' font, 1 the console font | 0 | 0 | 1 |
+| `aw_title_version_shown` | 1 the version line shown, 0 hidden | 1 | 1 | 1 |
 
 ## Options
 
@@ -84,7 +125,7 @@ Prefs     Show crosshairs, Crosshair colour, Crosshair shape, Mouse cursor,
           Text box, Topic colours, Alchemy window, Aimed NPC names, NPC (name place),
           Objects (name place), Name labels, Always use best attack,
           Plant and mushroom picking,
-          Autosave history, Difficulty
+          Autosave history, Difficulty, Console stream, Title menu
 Audio     Master, Music, Effects, Dialogue (sliders)
 Controls  Mouse sensitivity (slider), Invert Y axis, the gameplay actions,
           Combat style, Dice rolls, Blocking, Weapon sway, Sneak key,
