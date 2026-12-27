@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.77-dev3._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.77-dev4._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -187,6 +187,7 @@ Each kind is set where its command takes effect:
 | `dbg setlvl` | `dbg setlevel` | [1..83; no argument: a list box to type the level in] the level, as the game's SetLevel sets it, with the health each level-up between gives (Endurance x fLevelUpHealthEndMult a level; off again going down); no attribute is raised; the sheet before and after on the console |
 | `dbg shroompicker` | - | [1..10/list] (default 1; preserves inventory and picked state) |
 | `dbg shroomtracker` | - | (picked mushrooms in this save; excludes empty plants) |
+| `dbg smite` | - | on [RADIUS] / off / status: debug help for route walks, never play: while on, every actor fighting the player within RADIUS map units (default 2048) dies at once by the game's own death (body, loot, sounds, OnDeath, crime rules as the player's kill); a line per death: who, how far, where (cost when on: one pass over the 16 fight slots a frame) |
 | `dbg soulgem` | - | [NAME [SOUL] / list] soul gems without a fight (docs/INVENTORY.md): NAME (petty, lesser, common, greater, grand, azura or its id) given, filled with the soul of creature SOUL (mudcrab, scamp, "golden saint") or empty, saved like any grant; list: the gems held with their souls; alone: soul traps, uses and recharges so far |
 | `dbg spawn` | - | [ID [model]] a person or creature in front of you where no one stands, else beside, behind or around you; no argument: a list box (find, All / NPCs / Creatures, Hostile / Not hostile on sight (Shift+Left/Right), level, health, Fight; Space: spawn in with base attributes, default on; Enter spawns); ID: the record as the game makes it; model: its model only |
 | `dbg stucktest` | - | [on / off / auto / now] [UNITS [SECONDS]]; alone: status. Am I stuck: walk, run, hop in 8 directions by his own keys; the first past UNITS (8) ends it, the run goes on; none in SECONDS (40): STUCK: place, view, body, fatigue, gains, a failure. auto (default): a goto or interact walk 3 s unmoving; on: any keys; now (cost: auto, one test a frame) |

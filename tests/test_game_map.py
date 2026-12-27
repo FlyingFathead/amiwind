@@ -287,34 +287,77 @@ def data_files():
     return None
 
 
-def placed_from_the_master(wanted):
+def master_land(data, cells, folder):
+    """The land's height (game_map.LandHeights) of the CELLS ({(x, y), ...}) and the cells around them, from
+    Morrowind.esm's own land records, written into FOLDER as a made map holds them."""
+    lands = game_map.read_master((data / 'Morrowind.esm').read_bytes())['lands']
+    (Path(folder) / 'heights').mkdir(parents=True, exist_ok=True)
+    for cx, cy in {(x + dx, y + dy) for x, y in cells for dx in (-1, 0, 1) for dy in (-1, 0, 1)}:
+        if (cx, cy) in lands:
+            (Path(folder) / 'heights' / ('%d_%d.f32' % (cx, cy))).write_bytes(
+                game_map.heights_of(lands[cx, cy][0]).astype('<f4').tobytes())
+    return game_map.LandHeights(folder)
+
+
+def placed_from_the_master(wanted, land_folder=None, doors=False, lava=False, switches=False):
     """The objects map_paths.crossings reads, and the raw references, for the references WANTED ({number: id}) of
-    Morrowind.esm: positions, rotations and models read from the records, the outlines from the models; a skip
-    without the player's own data."""
+    Morrowind.esm: positions, rotations and models read from the records, the outlines and the walking surfaces from
+    the models, with LAND_FOLDER the land under steps and stairs (master_land), with DOORS the doors that lead
+    somewhere in their cells and the cells around (their names and where they lead: the titles), with LAVA the
+    lava pools (the activators whose script hurts, tools/lava.py, by their lava faces: make's own steps), and with
+    SWITCHES the switches (tools/world_mechanisms.py switches, as make reads them); a skip without the player's own
+    data."""
     data = data_files()
     if data is None:
         raise unittest.SkipTest("requires the player's own Morrowind data")
     from mwad.esm import records, subrecords
-    cells, models = {}, {}
-    for tag, _, payload in records((data / 'Morrowind.esm').read_bytes()):
+    every, known = {}, {}
+    raw = (data / 'Morrowind.esm').read_bytes()
+    for tag, _, payload in records(raw):
         if tag == 'CELL':
             cell = game_map._cell(payload, subrecords)
-            refs = [r for r in cell['refs'] if r['number'] in wanted] if cell else []
-            if refs:
-                cells[cell['grid']] = dict(cell, refs=refs)
-        elif tag == 'STAT':
+            if cell:
+                every[cell['grid']] = cell
+        elif tag == 'STAT' or (doors and tag == 'DOOR') or ((lava or switches) and tag == 'ACTI'):
             s = dict(subrecords(payload))
             ident = game_map._z(s.get('NAME', b'')).casefold()
-            if ident in wanted.values():
-                models[ident] = {'type': 'STAT', 'model': game_map._z(s.get('MODL', b'')), 'organic': False}
+            if tag == 'DOOR' or ident in wanted.values():
+                known[ident] = {'type': tag, 'model': game_map._z(s.get('MODL', b'')), 'organic': False,
+                                'name': game_map._z(s.get('FNAM', b''))}
+    grids = {k for k, c in every.items() if any(r['number'] in wanted for r in c['refs'])}
+    if doors:
+        grids = {(x + dx, y + dy) for x, y in grids for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    cells = {}
+    for k in sorted(grids):
+        refs = [r for r in every.get(k, {'refs': []})['refs'] if r['number'] in wanted or (
+            doors and known.get(r['id'].casefold(), {}).get('type') == 'DOOR' and 'door_dest' in r)]
+        if refs:
+            cells[k] = dict(every[k], refs=refs)
+    models = {i: known[i] for i in {r['id'].casefold() for c in cells.values() for r in c['refs']}}
     outlines = {}
-    for obj in models.values():
-        model, outline, zmin, zmax, why, axis = game_map.model_outline((str(data), ['Morrowind.esm'], obj['model']))
+    for ident, obj in models.items():
+        model, outline, zmin, zmax, why, axis, walk, collision = game_map.model_outline((
+            str(data), ['Morrowind.esm'], obj['model'], obj['type'] == 'STAT', game_map.kind_of(ident, obj) == 'rock'))
         assert outline, why
-        outlines[model] = (outline, zmin, zmax, axis)
-    rows, _, _ = game_map.object_layers({'cells': cells, 'objects': models}, outlines)
-    objects = map_paths.object_rows({'format': map_paths.OBJECTS_FORMAT, 'objects': rows})
-    return objects, {r['number']: r for c in cells.values() for r in c['refs']}
+        outlines[model] = (outline, zmin, zmax, axis, walk, collision)
+    land = master_land(data, set(cells), land_folder) if land_folder else None
+    world, pools = {'cells': cells, 'objects': models}, None
+    if switches:
+        import world_mechanisms
+        world['switches'] = world_mechanisms.switches(raw)
+    if lava:
+        import lava as lava_module
+        world['molten'] = lava_module.molten_objects(raw)
+        pools = {}
+        for ident, obj in models.items():
+            if ident in world['molten']:
+                model, points, why = game_map.lava_surface((str(data), ['Morrowind.esm'], obj['model']))
+                assert points, why
+                pools[model] = points
+    rows, _, _ = game_map.object_layers(world, outlines, land, pools)
+    objects = [o for o in map_paths.object_rows({'format': map_paths.OBJECTS_FORMAT, 'objects': rows})
+               if o['ref'] in wanted]
+    return objects, {r['number']: r for c in cells.values() for r in c['refs'] if r['number'] in wanted}
 
 
 class RealBridge(unittest.TestCase):
@@ -342,8 +385,412 @@ class RealBridge(unittest.TestCase):
         self.assertEqual({h['why'] for h in under}, {'goes under the deck of'})
         bank = [[south[0], south[1] - 300, top - 200], [north[0], north[1] + 300, top - 200]]
         self.assertEqual(map_paths.crossings(bank, self.objects), [], 'bank to bank: on and off by its ends')
-        for p in pieces:                                 # follow ground takes the deck on every piece
-            self.assertIsNotNone(map_paths.deck_at(p[0], p[1], self.objects))
+        planks = []
+        for p in pieces:                                 # follow ground takes the deck on every piece: its planks
+            deck = map_paths.deck_at(p[0], p[1], self.objects)
+            self.assertIsNotNone(deck)
+            self.assertIsNotNone(deck['walk'], 'its walking surface is read from its model')
+            planks.append(map_paths.deck_height(deck, p[0], p[1]))
+        for z in planks:                                 # the planks, 120 to 140 under the posts' tops
+            self.assertTrue(top - 140 <= z <= top - 120, (top, planks))
+        self.assertEqual(map_paths.crossings(line(min(planks)), self.objects), [], 'walked on its planks')
+
+
+class RealRocks(unittest.TestCase):
+    """THE KINDS on the master: the West Gash rock on the way into Balmora (reference 32893, terrain_rock_wg_02, cell
+    -3,-3) and a Red Mountain rock (reference 247856, terrain_rock_rm_14, cell 5,9), both with their models under
+    meshes/f/ beside the plants, are rocks (they were drawn as trees and never checked): solid, drawn by their part
+    above the land; a leg through each at the land's height runs into it, the same leg high over it passes."""
+    REFS = {32893: 'terrain_rock_wg_02', 247856: 'terrain_rock_rm_14'}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        objects, cls.placed = placed_from_the_master(cls.REFS, cls.tmp.name)
+        cls.rows = {o['ref']: o for o in objects}
+        cls.land = game_map.LandHeights(cls.tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_rocks_in_the_way(self):
+        self.assertEqual(sorted(self.rows), sorted(self.REFS))
+        for n, ident in self.REFS.items():
+            o = self.rows[n]
+            self.assertEqual((o['kind'], o['id'].casefold(), o['solid']), ('rock', ident, True), n)
+            x0, y0, x1, y1 = o['box']
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            ground = self.land(cx, cy)
+            self.assertGreater(o['top'], ground + map_paths.STEP_UNITS, 'it stands above the land')
+            through = [[x0 - 600, cy, ground], [x1 + 600, cy, ground]]
+            self.assertEqual([(h['ref'], h['why']) for h in map_paths.crossings(through, list(self.rows.values()))],
+                             [(n, 'runs into')], n)
+            over = [[x0 - 600, cy, o['top'] + 400], [x1 + 600, cy, o['top'] + 400]]
+            self.assertEqual(map_paths.crossings(over, list(self.rows.values())), [], n)
+
+
+class PlaceIndex(unittest.TestCase):
+    """The place index of a made map (place_index): the place markers' regions and places, and the checklist's places
+    and interiors, each at its door from outside (or that of the interior it is reached through), each name and kind
+    once, sorted by name."""
+
+    def test_rows(self):
+        poi = [{'kind': 'exterior place', 'name': 'Ald Redaynia', 'region': 'Sheogorad', 'grids': [[-4, 21], [-3, 21]],
+                'converted': False},
+               {'kind': 'tomb', 'name': "Uvirith's Grave", 'region': 'Molag Amur Region', 'settlement': '',
+                'entrances': [{'grid': [9, -1], 'position': [77000.04, -3000.0, 700.06], 'exterior': '',
+                               'region': 'Molag Amur Region'}], 'reached_through': None, 'unreachable': False},
+               {'kind': 'tomb', 'name': "Uvirith's Grave, Lower", 'region': 'Molag Amur Region', 'settlement': '',
+                'entrances': [], 'reached_through': "Uvirith's Grave", 'unreachable': False},
+               {'kind': 'interior', 'name': 'Test Cell', 'region': '', 'settlement': '', 'entrances': [],
+                'reached_through': None, 'unreachable': True},
+               {'kind': 'exterior place', 'name': 'Molag Mar', 'region': 'Molag Amur Region', 'grids': [[13, -8]]}]
+        places = {'regions': [{'name': 'Molag Amur Region', 'x': 102400, 'y': 4096}],
+                  'places': [{'name': 'Molag Mar', 'x': 110592, 'y': -61440}]}
+        rows = game_map.place_index(poi, places, lambda x, y: 12.34 if x > 0 else None)
+        self.assertEqual(rows, [
+            ['Ald Redaynia', 'place', 'Sheogorad', -3, 21, -24576.0, 176128.0, None, False, None],
+            ['Molag Amur Region', 'region', 'Molag Amur Region', 12, 0, 102400, 4096, 12.3, False, None],
+            ['Molag Mar', 'place', 'Molag Amur Region', 13, -8, 110592, -61440, 12.3, False, None],
+            ['Test Cell', 'interior', '', None, None, None, None, None, True, None],
+            ["Uvirith's Grave", 'tomb', 'Molag Amur Region', 9, -1, 77000.0, -3000.0, 700.1, True, None],
+            ["Uvirith's Grave, Lower", 'tomb', 'Molag Amur Region', 9, -1, 77000.0, -3000.0, 700.1, True,
+             "Uvirith's Grave"]])
+        got = map_paths.place_index_rows({'format': map_paths.PLACE_INDEX_FORMAT, 'places': rows})
+        self.assertEqual([r['name'] for r in got], [r[0] for r in rows])
+        self.assertIn('place-index.json', game_map.__doc__)
+        self.assertIn('tools/poi_checklist.py', game_map.CODE)
+
+
+class RealPlaceIndex(unittest.TestCase):
+    """The place index made from the player's own masters (every one there of Morrowind, Tribunal and Bloodmoon, merged
+    as make merges them): the save form's cases give the game's own spelling."""
+
+    @classmethod
+    def setUpClass(cls):
+        data = data_files()
+        if data is None:
+            raise unittest.SkipTest("requires the player's own Morrowind data")
+        import poi_checklist
+        from mwad.masters import master_path
+        cls.tmp = tempfile.TemporaryDirectory()
+        masters = [m for m in ('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm') if (data / m).is_file()]
+        cls.bloodmoon = 'Bloodmoon.esm' in masters
+        raw = master_path(data, masters, merged_dir=Path(cls.tmp.name) / 'merged-masters').read_bytes()
+        places = game_map.place_markers(game_map.read_master(raw))
+        cls.rows = game_map.place_index(poi_checklist.build(raw, set()), places)
+        cls.index = map_paths.PlaceIndex(map_paths.place_index_rows({'format': map_paths.PLACE_INDEX_FORMAT,
+                                                                       'places': cls.rows}))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_places(self):
+        by_name = {}
+        for r in self.index.rows:
+            by_name.setdefault(r['name'], r)
+        self.assertGreater(len(self.rows), 1200)
+        self.assertEqual(by_name['Erabenimsun Camp']['kind'], 'place')
+        self.assertIsNotNone(by_name['Erabenimsun Camp']['cell'])
+        graves = [r for r in self.index.rows if r['name'] == "Uvirith's Grave"]     # a named place outside
+        self.assertTrue(graves and all(r['at'] is not None and r['cell'] for r in graves), graves)
+        yurts = [r for r in self.index.rows if r['name'].startswith('Erabenimsun Camp, ')]
+        self.assertTrue(yurts and all(r['interior'] and r['at'] for r in yurts), yurts)    # interiors at their doors
+        for name in ('Rotheran', 'Dagon Fel', 'Ald Redaynia', 'Tel Vos', 'Ahemmusa Camp', 'Molag Mar', 'Suran'):
+            self.assertIn(name, by_name)
+        if self.bloodmoon:
+            self.assertIn('Raven Rock, Bar', by_name)                    # a Bloodmoon interior
+            self.assertIn('Fort Frostmoth, Armory', by_name)
+
+    def test_his_cases(self):
+        title = self.index.title
+        self.assertEqual(title('Tel_Vos_to_Ahemmusa_Camp')['suggested'], 'Tel Vos to Ahemmusa Camp')
+        self.assertEqual(title("Uvirith's grave")['suggested'], "Uvirith's Grave")
+        self.assertEqual(self.index.check("Uvirith's grave")['how'], 'spelling')
+        self.assertEqual(self.index.check('Molag Maar')['place'], 'Molag Mar')
+        self.assertEqual(self.index.check('Erabenimsum')['place'], 'Erabenimsun Camp')
+        self.assertEqual(title('Erabenimsum Camp to Molag Maar')['suggested'], 'Erabenimsun Camp to Molag Mar')
+        self.assertEqual(title('Molag Mar to Suran')['parts'][1]['how'], 'same')
+        for name in ('Rotheran', 'Dagon Fel', 'Ald Redaynia'):
+            self.assertEqual(self.index.check(name)['how'], 'same', name)
+
+
+class RealLavaPools(unittest.TestCase):
+    """Three of the Molag Amur lava pools as the master places them (in_lava_1024 and in_lava_256, script lava):
+    each a row of the kind lava, 20 damage a second, its surface its top; 396172 (at 84288 20672) lies wholly over
+    the land, 379121 (at 91008 2976) partly, and 240384 (at 88576 21952) wholly under it. A leg through the open
+    pool at the lava's height crosses lava; the same leg high over it, and a leg over the buried one, do not."""
+    REFS = {396172: 'in_lava_1024', 379121: 'in_lava_1024', 240384: 'in_lava_256'}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        objects, cls.placed = placed_from_the_master(cls.REFS, cls.tmp.name, lava=True)
+        cls.rows = {o['ref']: o for o in objects}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    @staticmethod
+    def share(o):
+        box = o['box']
+        return sum((r[2] - r[0]) * (r[3] - r[1]) for r in o['lava']['visible']) / ((box[2] - box[0]) * (box[3] - box[1]))
+
+    def test_the_rows(self):
+        self.assertEqual(sorted(self.rows), sorted(self.REFS))
+        for ref, o in self.rows.items():
+            self.assertEqual((o['kind'], o['id'], o['lava']['dps']), ('lava', self.REFS[ref], 20.0), ref)
+            self.assertEqual(o['top'], round(self.placed[ref]['position'][2]), ref)   # the lava's surface
+        self.assertEqual([round(v) for v in self.rows[396172]['box']], [83776, 20160, 84800, 21184])
+        self.assertGreater(self.share(self.rows[396172]), 0.95)
+        self.assertTrue(0.4 < self.share(self.rows[379121]) < 0.95, self.share(self.rows[379121]))
+        self.assertEqual(self.rows[240384]['lava']['visible'], [])
+
+    def test_crossing_it(self):
+        objects = list(self.rows.values())
+        open_pool = self.rows[396172]
+        z = open_pool['top'] - 40
+        hits = map_paths.crossings([[83600, 20672, z], [85000, 20672, z]], objects)
+        self.assertEqual([(h['leg'], h['ref'], h['why']) for h in hits], [(0, 396172, map_paths.LAVA)])
+        self.assertTrue(900 <= hits[0]['inside'] <= 1100, hits[0])
+        self.assertEqual(map_paths.crossing_text(hits[0]), 'leg 1-2 crosses lava: in_lava_1024 (ref 396172)')
+        self.assertEqual(map_paths.crossings([[83600, 20672, z + 600], [85000, 20672, z + 600]], objects), [])
+        buried = self.rows[240384]
+        self.assertEqual(map_paths.crossings([[88400, 21952, buried['top']], [88750, 21952, buried['top']]],
+                                             objects), [])
+
+
+class Switches(unittest.TestCase):
+    """THE SWITCHES on a made-up Ghostgate: the place markers list each placed switch with its game name, record id,
+    reference, script and what it acts on (the nearest placed reference of that record within SWITCH_REACH; a far
+    one is not named); an activator that is no switch is not listed; make reads them (world_mechanisms in CODE)."""
+
+    @staticmethod
+    def world():
+        def ref(number, ident, x, y, z):
+            return {'number': number, 'id': ident, 'position': [x, y, z], 'rotation_radians': [0.0, 0.0, 0.0],
+                    'scale': 1.0}
+        acti = {'type': 'ACTI', 'organic': False}
+        return {'cells': {(2, 4): {'name': 'Ghostgate', 'region': 'red mountain region', 'water': 0.0, 'refs': [
+                    ref(296005, 'ex_gg_gateswitch_01', 20736.0, 38817.0, 1326.0),
+                    ref(248226, 'ex_gg_portcullis_01', 20736.0, 39380.0, 1408.0),
+                    ref(7, 't_lever_01', 20900.0, 38817.0, 1326.0)]},
+                          (5, 4): {'name': '', 'region': 'red mountain region', 'water': 0.0, 'refs': [
+                              ref(9, 'ex_gg_portcullis_01', 20736.0 + 3 * game_map.CELL, 39380.0, 1408.0)]}},
+                'regions': {'red mountain region': 'Red Mountain Region'},
+                'objects': {'ex_gg_gateswitch_01': dict(acti, model='x\\ex_gg_gateswitch_01.nif', name='Switch'),
+                            'ex_gg_portcullis_01': dict(acti, model='x\\ex_gg_portcullis_01.nif', name=''),
+                            't_lever_01': dict(acti, model='x\\t_lever.nif', name='Lever')},
+                'switches': {'ex_gg_gateswitch_01': {'id': 'ex_gg_gateswitch_01', 'name': 'Switch',
+                                                     'script': 'GG_OpenGate1',
+                                                     'acts': [('moves', 'ex_gg_portcullis_01')]}}}
+
+    def test_the_place_markers(self):
+        places = game_map.place_markers(self.world())
+        self.assertEqual(places['switches'], [{
+            'name': 'Switch', 'x': 20736.0, 'y': 38817.0, 'z': 1326.0, 'cell': [2, 4], 'id': 'ex_gg_gateswitch_01',
+            'reference': 296005, 'script': 'GG_OpenGate1',
+            'acts': [{'verb': 'moves', 'id': 'ex_gg_portcullis_01', 'ref': 248226}]}])
+        self.assertIn('switches', places['rules'])
+        self.assertEqual(game_map.place_markers(dict(self.world(), switches={}))['switches'], [])
+
+    def test_what_it_acts_on(self):
+        world = self.world()
+        mechanism = world['switches']['ex_gg_gateswitch_01']
+        switch = world['cells'][2, 4]['refs'][0]
+        far = dict(world, cells={k: c for k, c in world['cells'].items() if k != (2, 4)})   # only the one 3 cells off
+        self.assertEqual(game_map.switch_acts(mechanism, switch, game_map.switch_targets(far)),
+                         [{'verb': 'moves', 'id': 'ex_gg_portcullis_01', 'ref': None}])
+        self.assertEqual(game_map.switch_targets(world)['ex_gg_portcullis_01'],
+                         [(20736.0, 39380.0, 1408.0, 248226), (20736.0 + 3 * game_map.CELL, 39380.0, 1408.0, 9)])
+        self.assertEqual(game_map.switch_targets(dict(world, switches={})), {})
+
+    def test_the_rows(self):
+        square = [[-12, -12], [12, -12], [12, 12], [-12, 12]]
+        outlines = {'x\\ex_gg_gateswitch_01.nif': (square, 0.0, 120.0, None),
+                    'x\\ex_gg_portcullis_01.nif': ([[-256, -16], [256, -16], [256, 16], [-256, 16]], -100.0, 400.0,
+                                                   None),
+                    'x\\t_lever.nif': (square, 0.0, 120.0, None),
+                    'f\\Act_BM_stone_earth_01.NIF': ([[-100, -100], [100, -100], [100, 100], [-100, 100]], 0.0, 300.0,
+                                                     None)}
+        # a switch whose model is under meshes/f/ (a Skaal stone) is a switch, never flora (nor would it be flora
+        # without its script: the folder decides no kind)
+        world = self.world()
+        world['cells'][2, 4]['refs'].append({'number': 8399524, 'id': 'Act_BM_stone_earth_01',
+                                              'position': [21500.0, 38817.0, 1326.0],
+                                              'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0})
+        stone = {'type': 'ACTI', 'organic': False, 'model': 'f\\Act_BM_stone_earth_01.NIF', 'name': 'Earth Stone'}
+        world['objects']['act_bm_stone_earth_01'] = stone
+        world['switches']['act_bm_stone_earth_01'] = {'id': 'Act_BM_stone_earth_01', 'name': 'Earth Stone',
+                                                      'script': 'stoneEarthScript',
+                                                      'acts': [('enables', 'act_bm_earth_parts')]}
+        self.assertFalse(game_map.is_flora(stone, 'Act_BM_stone_earth_01'))
+        rows, flora, counts = game_map.object_layers(world, outlines)
+        by_ref = {r[6]: r for r in rows}
+        self.assertEqual(sorted(by_ref), [9, 248226, 296005, 8399524])  # the lever, as small: left out
+        self.assertEqual(flora, [])
+        switch = by_ref[296005]
+        self.assertEqual((switch[0], switch[1], switch[9]), ('switch', 'ex_gg_gateswitch_01',
+                                                             {'name': 'Switch', 'from': 'record'}))
+        self.assertEqual(switch[12], {'script': 'GG_OpenGate1',
+                                      'acts': [{'verb': 'moves', 'id': 'ex_gg_portcullis_01', 'ref': 248226}]})
+        self.assertEqual((by_ref[8399524][0], by_ref[8399524][12]),
+                         ('switch', {'script': 'stoneEarthScript',
+                                     'acts': [{'verb': 'enables', 'id': 'act_bm_earth_parts', 'ref': None}]}))
+        self.assertEqual(by_ref[248226][0], 'building')
+        self.assertEqual((counts['switch'], counts['switch_big'], counts['switch_flora'], counts['small']),
+                         (2, 1, 0, 1))      # the stone, 200 wide: an object of another kind in the way before
+        self.assertIn('switch', game_map.KINDS)
+        self.assertIn('switch', game_map.OBJECT_STYLE)
+        self.assertIn('tools/world_mechanisms.py', game_map.CODE)
+        self.assertGreaterEqual(game_map.TOOL_VERSION, 6)
+        self.assertIn('THE SWITCHES', game_map.__doc__)
+
+
+class RealGhostgateSwitches(unittest.TestCase):
+    """The Ghostgate's gate switches as the master places them (cells 2,4 and 2,5): ex_gg_gateswitch_01 at 296005 and
+    296007, one on each side of the first gate, moves ex_gg_portcullis_01 (248226); ex_gg_gateswitch_02 at 437731
+    and 296004, on each side of the second, moves ex_gg_portcullis_02 (248225). Each is a row of the kind switch with
+    its game name, record id and reference, never in the way; the portcullis it moves is."""
+    REFS = {296005: 'ex_gg_gateswitch_01', 296007: 'ex_gg_gateswitch_01', 437731: 'ex_gg_gateswitch_02',
+            296004: 'ex_gg_gateswitch_02', 248226: 'ex_gg_portcullis_01', 248225: 'ex_gg_portcullis_02'}
+    MOVES = {296005: 248226, 296007: 248226, 437731: 248225, 296004: 248225}
+
+    @classmethod
+    def setUpClass(cls):
+        objects, cls.placed = placed_from_the_master(cls.REFS, switches=True)
+        cls.rows = {o['ref']: o for o in objects}
+        cls.objects = objects
+
+    def test_the_rows(self):
+        self.assertEqual(sorted(self.rows), sorted(self.REFS))
+        for ref, target in self.MOVES.items():
+            o = self.rows[ref]
+            self.assertEqual((o['kind'], o['id'], o['title']['name']), ('switch', self.REFS[ref], 'Switch'), ref)
+            self.assertEqual(o['switch']['acts'], [{'verb': 'moves', 'id': self.REFS[target], 'ref': target}], ref)
+            self.assertFalse(o['gate'], ref)
+        for ref in (248226, 248225):
+            self.assertNotEqual(self.rows[ref]['kind'], 'switch', ref)
+
+    def test_never_in_the_way(self):
+        switch = self.placed[296005]['position']
+        z = switch[2]
+        past = map_paths.crossings([[switch[0] - 300, switch[1], z], [switch[0] + 300, switch[1], z]], self.objects)
+        self.assertFalse([h for h in past if h['kind'] == 'switch'], past)
+        gate = self.placed[248226]['position']
+        through = map_paths.crossings([[gate[0], gate[1] - 400, z], [gate[0], gate[1] + 400, z]], self.objects)
+        self.assertIn(248226, [h['ref'] for h in through], through)       # the closed portcullis is in the way
+
+
+class RealCantons(unittest.TestCase):
+    """Vivec's Foreign Quarter canton (reference 82613, ex_vivec_c_02) and Molag Mar's (186122, ex_vivec_c_01, the
+    same kind of model), each with the bridge piece that reaches it (82731 and 186125, ex_vivec_b_wb_01), as the master
+    places them, with the doors around them: their platforms are walked on (map_paths WALKED_BUILDING), a path from a
+    bridge onto a platform passes once its last point is on the platform, and each is titled by the interior most of
+    its doors lead into."""
+    REFS = {82613: 'ex_vivec_c_02', 82731: 'ex_vivec_b_wb_01', 186122: 'ex_vivec_c_01', 186125: 'ex_vivec_b_wb_01'}
+    # paths as they were drawn on the map, from a bridge to the canton: their last points on the water (0), as a map
+    # without the canton's platforms gave them
+    VIVEC = [[29968, -74734, 529], [29892, -76920, 0]]
+    MOLAG_MAR = [[105202, -61864, 575], [107654, -61889, 0]]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.objects, cls.placed = placed_from_the_master(cls.REFS, doors=True)
+        cls.by_ref = {o['ref']: o for o in cls.objects}
+
+    def follow_ground(self, path):
+        """PATH's last point put where follow ground puts it, coming from the point before (map_paths.deck_at)."""
+        x, y = path[-1][:2]
+        deck = map_paths.deck_at(x, y, self.objects, path[-2][2])
+        self.assertIsNotNone(deck)
+        return path[:-1] + [[x, y, map_paths.deck_height(deck, x, y, path[-2][2])]], deck
+
+    def test_platforms_walked_on_and_titles(self):
+        self.assertEqual(sorted(self.by_ref), sorted(self.REFS))
+        for n in (82613, 186122):
+            o = self.by_ref[n]
+            self.assertEqual((o['kind'], o['walked'], o['deck'], o['ground']), ('building', True, False, None), n)
+            self.assertIsNotNone(o['walk'], 'its walking surface is read from its model')
+        self.assertEqual(map_paths.object_title(self.by_ref[82613]),
+                         {'text': 'Vivec, Foreign Quarter Upper Waistworks', 'from': 'door', 'more': 3, 'to': None})
+        self.assertEqual(map_paths.object_title(self.by_ref[186122]),
+                         {'text': 'Molag Mar, Waistworks', 'from': 'door', 'more': 4, 'to': None})
+        # as drawn: the last point on the water, under the end of the bridge piece; the canton has nothing to stand on
+        # there in the game (its walking surface read from its collision: tool version 8; its drawn faces had levels
+        # 530 and 548 there, which its collision does not hold)
+        self.assertEqual(map_paths.walk_levels(self.by_ref[82613], 29892, -76920), [])
+        self.assertIn((82731, 'goes under the deck of'),
+                      [(h['ref'], h['why']) for h in map_paths.crossings(self.VIVEC, self.objects)])
+        self.assertEqual([(h['ref'], h['why']) for h in map_paths.crossings(self.MOLAG_MAR, self.objects)],
+                         [(186122, 'runs into')])
+        # follow ground again: the Vivec point on the end of the bridge's ramp over the platform, Molag Mar's on the
+        # canton's platform; both pass
+        vivec, on = self.follow_ground(self.VIVEC)
+        self.assertEqual(on['ref'], 82731)
+        self.assertTrue(650 < vivec[-1][2] < 750, vivec)
+        self.assertEqual(map_paths.crossings(vivec, self.objects), [])
+        molag, on = self.follow_ground(self.MOLAG_MAR)
+        self.assertEqual(on['ref'], 186122)
+        self.assertTrue(540 < molag[-1][2] < 620, molag)
+        self.assertEqual(map_paths.crossings(molag, self.objects), [])
+        for n, path in ((82613, vivec), (186122, molag)):    # on into the canton's body at the platform's height
+            mid = self.placed[n]['position']
+            hits = map_paths.crossings([path[-1], [mid[0], mid[1], path[-1][2]]], self.objects)
+            self.assertIn((n, 'runs into'), [(h['ref'], h['why']) for h in hits], n)
+        # where a walkway stands over the platform, the level the walker comes from (32 units north of the square the
+        # drawn faces had it at: the platform's collision ends a square before its drawn edge, at -77532 the walkway
+        # alone)
+        c = self.by_ref[82613]
+        levels = map_paths.walk_levels(c, 29892, -77500)
+        self.assertEqual(len(levels), 2, levels)
+        low, high = sorted(levels)
+        self.assertTrue(560 < low < 600 and 1750 < high < 1850, levels)
+        self.assertEqual((map_paths.deck_height(c, 29892, -77500, 576), map_paths.deck_height(c, 29892, -77500, 1800)),
+                         (low, high))
+
+
+class RealRedoranSteps(unittest.TestCase):
+    """Ald'ruhn's Redoran steps as the master places them (references 4640, ex_redoran_steps_01, and 4641,
+    ex_redoran_steps_02): no axis is read from their models (a broad flight with a parapet along each side, and one
+    that turns), so their walking surface and the land under them decide (game_map.py walk_grid, land_grid): a path
+    down both flights as it was drawn on the map passes; one straight across each, over its parapets, is flagged."""
+    REFS = {4640: 'ex_redoran_steps_01', 4641: 'ex_redoran_steps_02'}
+    DOWN = [[-12446, 56745, 2582], [-12518, 54197, 2343], [-12782, 53048, 2150], [-13720, 52447, 2087]]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.objects, cls.placed = placed_from_the_master(cls.REFS, cls.tmp.name)
+        cls.land = game_map.LandHeights(cls.tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_down_the_flights_passes_and_across_is_flagged(self):
+        self.assertEqual(sorted(o['ref'] for o in self.objects), sorted(self.REFS))
+        for o in self.objects:
+            self.assertEqual((o['stair'], o['axis'], o['deck']), (True, None, False), o['ref'])
+            self.assertIsNotNone(o['walk'], 'its walking surface is read from its model')
+            self.assertIsNotNone(o['ground'], 'and the land under it')
+        self.assertEqual(map_paths.crossings(self.DOWN, self.objects), [], 'down both flights')
+        old = [dict(o, walk=None, ground=None) for o in self.objects]
+        self.assertEqual([(h['leg'], h['ref'], h['why']) for h in map_paths.crossings(self.DOWN, old)],
+                         [(0, 4640, 'runs into the stairs (their axis unknown)'),
+                          (1, 4641, 'runs into the stairs (their axis unknown)'),
+                          (2, 4641, 'runs into the stairs (their axis unknown)')], 'before the walking surface')
+        for o in self.objects:
+            with self.subTest(ref=o['ref']):
+                x0, y0, x1, y1 = o['box']
+                cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+                a, b = [cx - 1200, cy], [cx + 1200, cy]
+                across = [a + [self.land(*a)], b + [self.land(*b)]]
+                self.assertEqual([(h['ref'], h['why']) for h in map_paths.crossings(across, self.objects)],
+                                 [(o['ref'], 'enters the stairs from the side')], 'across, from the land')
 
 
 class RealStairs(unittest.TestCase):
@@ -397,6 +844,35 @@ class Pieces(unittest.TestCase):
         self.assertEqual([abs(v) for v in axis], [1.0, 0.0])
         self.assertNotIn('-0.0', json.dumps(axis))
 
+    def test_a_walking_surface(self):
+        import numpy as np
+        # a plank 256 x 64 at z 10, a rail 8 wide at z 100 over its north edge (90 over the plank: no head room under
+        # it) and a roof at z 400 over its west half (head room under it), each two faces with the up side
+        # counter-clockwise
+        v = np.array([[-128, -32, 10], [128, -32, 10], [128, 32, 10], [-128, 32, 10],
+                      [-128, 24, 100], [128, 24, 100], [128, 32, 100], [-128, 32, 100],
+                      [-128, -32, 400], [0, -32, 400], [0, 32, 400], [-128, 32, 400]], dtype=float)
+        faces = [(0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7), (8, 9, 10), (8, 10, 11)]
+        s = game_map.walk_samples(v, faces)
+        got = {(float(x), float(y), float(z)) for x, y, z in s}
+        self.assertEqual(len(s), 32 * 7 + 32 + 16 * 8)          # the plank but under the rail, the rail, the roof
+        self.assertIn((-124.0, -28.0, 10.0), got)              # the plank under the roof
+        self.assertNotIn((-124.0, 28.0, 10.0), got)            # the plank under the rail
+        self.assertIn((-124.0, 28.0, 100.0), got)
+        self.assertIsNone(game_map.walk_samples(v, [(0, 2, 1)]))     # a face upside down: nothing to stand on
+        grid = game_map.walk_grid({'position': [1000.0, 2000.0, 50.0], 'rotation_radians': [0.0, 0.0, 0.0]}, s)
+        self.assertEqual(grid[:5], [864, 1952, 32, 9, 3])
+        deck = {'walk': grid}
+        self.assertEqual(map_paths.walk_levels(deck, 900, 1980), [60.0, 450.0])    # the plank first, then the roof
+        self.assertEqual(map_paths.walk_levels(deck, 1100, 1980), [60.0])
+        self.assertEqual(map_paths.walk_levels(deck, 1100, 2030), [60.0, 150.0])   # the plank's edge and the rail
+        self.assertEqual(map_paths.walk_levels(deck, 1100, 2100), [])
+        turned = game_map.walk_grid({'position': [0.0, 0.0, 0.0], 'rotation_radians': [0.0, 0.0, 1.5707963267948966]}, s)
+        self.assertLess(turned[3], turned[4], 'turned a quarter: its length along y')
+        self.assertIsNone(game_map.walk_grid({'position': [0.0, 0.0, 0.0], 'rotation_radians': [0.0, 0.0, 0.0]}, None))
+        self.assertEqual(game_map.land_grid(grid, lambda x, y: 5.4), [5] * 27)
+        self.assertIsNone(game_map.land_grid(grid, lambda x, y: None))
+
     def test_the_walk_limit_is_the_engines(self):
         self.assertEqual(game_map.engine_walkable_z(), map_paths.WALKABLE_Z)
 
@@ -420,7 +896,11 @@ class Pieces(unittest.TestCase):
 
     def test_flora_and_kinds(self):
         self.assertTrue(game_map.is_flora({'model': 'f\\flora_tree_01.nif', 'organic': False}))
-        self.assertTrue(game_map.is_flora({'model': 'o\\contain_barrel.nif', 'organic': True}))
+        # an organic container is no plant by that alone (Ahnassi's food barrel); a harvested plant is one by its name
+        self.assertFalse(game_map.is_flora({'type': 'CONT', 'model': 'o\\contain_barrel_01.nif', 'organic': True},
+                                           'barrel_01_ahnassi_food'))
+        self.assertTrue(game_map.is_flora({'type': 'CONT', 'model': 'o\\contain_saltrice_01.nif', 'organic': True},
+                                          'flora_saltrice_01'))
         self.assertFalse(game_map.is_flora({'model': 'x\\ex_hlaalu_b_01.nif', 'organic': False}))
         self.assertEqual(game_map.kind_of('ex_vivec_bridge_01', {'type': 'STAT', 'model': 'x\\a.nif'}), 'bridge')
         self.assertEqual(game_map.kind_of('ex_hlaalu_b_01', {'type': 'STAT', 'model': 'x\\a.nif'}), 'building')
@@ -430,6 +910,146 @@ class Pieces(unittest.TestCase):
         for ident in ('misc_de_plate_01', 'ex_t_plateau'):
             self.assertNotEqual(game_map.kind_of(ident, {'type': 'STAT', 'model': 'x\\%s.nif' % ident}), 'bridge', ident)
         self.assertEqual(game_map.kind_of('ex_de_railing_02', {'type': 'STAT', 'model': 'x\\a.nif'}), 'wall')
+
+    def test_the_kinds_by_record_and_model(self):
+        """THE KINDS: the record id and the model's name decide (KIND_RULES), never the model's folder: the game keeps
+        its rocks, Solstheim's ice and snow, signposts, logs and furniture under meshes/f/ beside its plants, and
+        the map drew every one of them as a plant (Red Mountain's rocks among its trees, the West Gash rock on the
+        way into Balmora unseen by the crossing check)."""
+        stat = lambda model: {'type': 'STAT', 'model': model, 'organic': False}
+        cases = {
+            'rock': [('terrain_rock_rm_17', 'f\\Terrain_rock_RM_17.NIF'), ('terrain_rock_wg_02', 'f\\Terrain_rock_WG_02.NIF'),
+                     ('terrain_rocks_wg_01', 'f\\Terrain_rocks_WG_01.NIF'), ('terrain_rock_ai_01', 'f\\terrain_rock_AI_01.NIF'),
+                     ('terrain_rock_ac_01', 'f\\terrain_rock_AC_01.nif'), ('terrain_rock_bc_01', 'f\\terrain_rock_BC_01.nif'),
+                     ('terrain_rock_gl_01', 'f\\terrain_rock_GL_01.nif'), ('terrain_rock_bm_01', 'f\\terrain_rock_BM_01.nif'),
+                     ('terrain_bm_ice_01', 'f\\terrain_bm_ice_01.nif'), ('terrain_bm_snow_01', 'f\\terrain_bm_snow_01.nif'),
+                     ('terrain_cairn_al_01', 'f\\terrain_cairn_al_01.nif'), ('terrain_boulder_01', 'f\\terrain_boulder_01.nif'),
+                     ('in_dae_rubble_01a', 'f\\furn_dae_rubble_01a.nif'), ('ex_t_menhir_l_01', 'x\\Ex_T_menhir_L_01.NIF'),
+                     ('ex_ai_boulder07', 'x\\ex_boulder_07.nif'), ('act_bm_stone_erlendr', 'f\\terrain_rock_BM_09.nif'),
+                     ('terrain_rock_ma_550', 'x\\terrain_rock_ma_550.nif'), ('ex_snow_drift', 'x\\ex_snow_pile.nif'),
+                     ('bm_ic_sno_mound_01', 'i\\bm_ic_sno_mound_01.nif'),
+                     ('act_terrain_lava_ventlg', 'x\\terrain_lava_ventlg.nif')],
+            'ground': [('terrain_bm_icelayer_01', 'f\\terrain_bm_icelayer_01.nif'),
+                       ('terrain_bm_icechunk_01', 'f\\terrain_bm_icechunk_01.nif'),
+                       ('terrain_bc_scum_01', 'f\\terrain_bc_scum_01.nif'), ('furn_de_rug_big_04', 'f\\furn_rug_big_04.nif'),
+                       ('furn_rug_redwolf', 'f\\furn_redwolf_rug.nif'), ('furn_mist256', 'f\\furn_mist.nif'),
+                       ('ex_barnacles_02', 'x\\ex_barnacles_02.nif')],
+            'flora': [('flora_kelp_01', 'f\\flora_kelp_01.nif'), ('flora_ashtree_04', 'f\\flora_ashtree_04.nif'),
+                      ('colony flora_tree_bm_snow_01_f3', 'f\\flora_tree_bm_snow_01.nif'),
+                      ('kollop_01_pearl', 'f\\furn_shell00.nif'), ('tramaroot_01', 'f\\contain_tramaroot_01.nif'),
+                      ('contain_trama_shrub_01', 'f\\contain_trama_shrub_01.nif'),
+                      ('contain_bm_hollowstump', 'f\\flora_bm_snowstump_01.nif'), ('act_bm_tree_01', 'f\\act_bm_tree_01.nif'),
+                      ('in_cave_plant00', 'o\\in_cave_plant00.nif'), ('furn_log_01', 'f\\furn_log_01.nif')],
+            'bridge': [('terrain_natural_bridge_01', 'f\\terrain_natural_bridge_01.nif'), ('ex_common_plat_end', 'x\\ex_common_plat_end.nif'),
+                       ('ex_ropebridge_stake_01', 'x\\ex_ropebridge_stake_01.nif')],
+            'building': [('ex_hlaalu_b_01', 'x\\ex_hlaalu_b_01.nif'), ('bm_ex_cave_mouth', 'x\\bm_ex_cave_mouth.nif'),
+                         ('ex_t_root_03', 'x\\ex_t_root_03.nif'), ('ex_dwrv_steamstack00', 'x\\ex_dwrv_steamstack00.nif')],
+            'other': [('active_sign_ald-ruhn_01', 'f\\active_signpost_ald-ruhn_01.nif'),
+                      ('furn_de_pathspear_01', 'f\\furn_pathspear_01.nif'),
+                      ('furn_bone_01', 'f\\furn_bone_01.nif'), ('furn_imp_flag_01', 'f\\furn_imp_flag_01.nif'),
+                      ('act_bm_earth_parts', 'f\\act_bm_earth_parts.nif'), ('ex_ashl_banner', 'f\\ex_ashl_banner.nif'),
+                      ('furn_banner_tavern_southwall', 'f\\furn_banner_tavern_01.nif'),
+                      ('ex_h_pcfort_bench_01', 'f\\furn_de_ex_bench_01.nif'),
+                      ('volcano_steam', 'x\\ex_volcano_steam.nif'), ('ex_gg_particles_01', 'x\\ex_gg_particles_01.nif'),
+                      ('ex_balmora_roadmarker_01', 'x\\ex_gnisis_roadmarker_01.nif'),
+                      ('sound_boat_creak00', 'editormarker.nif'), ('ex_v_ban_vivec_01', 'x\\ex_v_ban_vivec_01.nif'),
+                      ('ex_vivec_waterfall_01', 'x\\ex_vivec_waterfall_01.nif'), ('ex_rope_short', 'x\\ex_rope_short.nif')]}
+        for kind, pairs in cases.items():
+            for ident, model in pairs:
+                self.assertEqual(game_map.kind_of(ident, stat(model)), kind, ident)
+                self.assertEqual(game_map.is_flora(stat(model), ident), kind == 'flora', ident)
+        # the model's name alone decides as well (a record id that says nothing), its folder never does
+        self.assertEqual(game_map.kind_of('act_bm_snowdoor2', stat('f\\terrain_rock_BM_12.nif')), 'rock')
+        self.assertEqual(game_map.kind_of('thing_01', stat('f\\thing_01.nif')), 'other')
+        self.assertEqual(game_map.model_name('meshes\\f\\Terrain_rock_WG_02.NIF'), 'terrain_rock_wg_02')
+        # every rule names a kind the map draws (or the plants' layer), and says what it names
+        for kind, pattern, what in game_map.KIND_RULES:
+            self.assertIn(kind, game_map.KINDS + ('flora',), pattern)
+            self.assertTrue(what)
+        self.assertIn('ground', game_map.KINDS)
+        self.assertIn('tools/collision_source.py', game_map.CODE)
+        self.assertGreaterEqual(game_map.TOOL_VERSION, 7)
+        self.assertIn('THE KINDS', game_map.__doc__)
+        self.assertIn('THE COLLISION', game_map.__doc__)
+
+    def test_the_collision_field(self):
+        """collision_field: 0 for a model with no collision, its collision outline as placed when that reaches past
+        the drawn one's box by more than COLLISION_SLACK, else None (also for a collision not read)."""
+        ref = {'position': [1000.0, 2000.0, 0.0], 'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0}
+        drawn = [800, 1800, 1200, 2200]
+        none = {'source': 'none', 'reason': 'NC', 'outline': None, 'zmin': None, 'zmax': None, 'points': None}
+        post = {'source': 'rcn', 'reason': 'rcn', 'outline': [[-50, -50], [50, -50], [50, 50], [-50, 50]],
+                'zmin': 0.0, 'zmax': 100.0, 'points': None}
+        near = dict(post, outline=[[-190, -190], [190, -190], [190, 190], [-190, 190]])
+        self.assertEqual(game_map.collision_field(ref, none, drawn), 0)
+        self.assertEqual(sorted(zip(*[iter(game_map.collision_field(ref, post, drawn))] * 2)),
+                         [(950, 1950), (950, 2050), (1050, 1950), (1050, 2050)])
+        self.assertIsNone(game_map.collision_field(ref, near, drawn))     # within 16 units on every side
+        self.assertIsNone(game_map.collision_field(ref, dict(post, source='visual', outline=None), drawn))
+        self.assertIsNone(game_map.collision_field(ref, dict(none, source='unread'), drawn))
+        self.assertIsNone(game_map.collision_field(ref, None, drawn))
+
+    def test_a_deck_is_walked_on_its_collision(self):
+        """collision_shape with the drawn faces: the walking surface (walk_samples) of the collision triangles the game
+        stands the player on, not of the drawn planks; the drawn ones when the collision is the drawn faces; none for a
+        model with no collision. A deck's planks drawn at 100 over its collision box at 60: the walk is at 60."""
+        from unittest import mock
+        import collision_source
+        import mwad.scene
+        square = lambda z: [[-64.0, -64.0, z], [64.0, -64.0, z], [64.0, 64.0, z], [-64.0, 64.0, z]]   # noqa: E731
+        up = [(0, 1, 2), (0, 2, 3)]                                   # counter-clockwise seen from above
+        np = game_map.np
+        drawn, box = np.array(square(100.0)), (square(60.0), up)
+
+        def shape(source, faces=up):
+            result = None if source != 'rcn' else ('packet',)
+            with mock.patch.object(collision_source, 'model_collision', return_value=(source, result, source)), \
+                    mock.patch.object(mwad.scene, 'unpack_geometry', return_value=box):
+                return game_map.collision_shape(b'nif', None, drawn, faces=faces)
+
+        heights = lambda s: sorted({round(float(z)) for z in s[:, 2]})                         # noqa: E731
+        rcn, visual, none = shape('rcn'), shape('visual'), shape('none')
+        self.assertEqual(heights(rcn['walk']), [60], 'its collision, where the game stands the player')
+        self.assertEqual((rcn['zmin'], rcn['zmax']), (60.0, 60.0))
+        self.assertEqual(heights(visual['walk']), [100], 'the collision is the drawn faces')
+        self.assertIsNone(none['walk'], 'no collision: nothing to stand on')
+        self.assertNotIn('walk', shape('rcn', faces=None), 'not a deck: no walking surface asked')
+        self.assertGreaterEqual(game_map.TOOL_VERSION, 8)
+
+    def test_a_rock_above_the_land(self):
+        """exposed_outline: a rock's collision points more than a step over the land under them; None when fewer than
+        three are (a rock under the land)."""
+        ref = {'position': [1000.0, 2000.0, 0.0], 'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0}
+        # a pyramid 400 wide at -300, its tip at 300
+        points = [[x, y, -300] for x in (-200, 200) for y in (-200, 200)] + [[0, 0, 300], [-50, -50, 100],
+                                                                             [50, -50, 100], [50, 50, 100],
+                                                                             [-50, 50, 100]]
+        poly, top = game_map.exposed_outline(ref, points, lambda x, y: 0.0)
+        self.assertEqual((sorted(map(tuple, poly)), top), ([(950, 1950), (950, 2050), (1050, 1950), (1050, 2050)], 300.0))
+        self.assertIsNone(game_map.exposed_outline(ref, points, lambda x, y: 280.0))     # only the tip shows
+        self.assertEqual(len(game_map.exposed_outline(ref, points, None)[0]), 4)          # no land: all of it
+        self.assertEqual(len(game_map.exposed_outline(ref, points, lambda x, y: None)[0]), 4)
+
+    def test_a_hidden_marker_is_left_out(self):
+        """A hidden marker (a DivineMarker: no model in the game, OpenMW's isHiddenMarker) is never drawn nor in the
+        way, though its model has drawn triangles; a barnacle patch beside it is ground, and a placed thing no rule
+        names is other."""
+        square = [[-200, -200], [200, -200], [200, 200], [-200, 200]]
+        outlines = {'marker_divine.nif': (square, -114.0, 112.0, None),
+                    'x\\ex_barnacles_02.nif': (square, -5.0, 5.0, None),
+                    'f\\furn_de_signpost_02.nif': (square, 0.0, 200.0, None)}
+        place = lambda n, ident, x: {'number': n, 'id': ident, 'position': [x, 100.0, 0.0],
+                                     'rotation_radians': [0.0, 0.0, 0.0], 'scale': 1.0}
+        world = {'cells': {(0, 0): {'refs': [place(1, 'DivineMarker', 1000.0), place(2, 'ex_barnacles_02', 2000.0),
+                                             place(3, 'furn_de_signpost_02', 3000.0)]}},
+                 'objects': {'divinemarker': {'type': 'STAT', 'organic': False, 'model': 'marker_divine.nif'},
+                             'ex_barnacles_02': {'type': 'STAT', 'organic': False, 'model': 'x\\ex_barnacles_02.nif'},
+                             'furn_de_signpost_02': {'type': 'STAT', 'organic': False,
+                                                     'model': 'f\\furn_de_signpost_02.nif'}}}
+        rows, flora, counts = game_map.object_layers(world, outlines)
+        self.assertEqual([(r[6], r[0]) for r in rows], [(2, 'ground'), (3, 'other')])
+        self.assertEqual((flora, counts['hidden_marker']), ([], 1))
+        self.assertIn('src/mwad/markers.py', game_map.CODE)
 
     def test_the_map_is_not_in_the_repository(self):
         # game-derived files never ship: the public file list holds the tools, never a map folder's files

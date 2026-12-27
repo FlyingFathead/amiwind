@@ -43,6 +43,11 @@
        'The Layers box switches each layer on or off: place names (on), the cell grid, placed objects, trees and plants, height colours, slope and contours, the bug register\'s places (off).',
        'Draw: a click adds a point, a drag draws a line, dragging a point moves it, a click on a line inserts one, Delete or a right click removes it. Follow ground (on) fills in each point\'s height; under water it is the water\'s (a swim point).',
        'Save as .awpoint keeps every change as a new file in the Map\'s local folder, named from its title or its two ends and listed in its index.txt (dbg goto waypoint NAME); Commit path leaves it for finishing; Validate and Plan ask the route check of a build\'s world.'], 'TOOLKIT_MAP.md'],
+    vivec: ['Vivec Atlas', 'Vivec City from above, made from your game files: its cantons, bridges, decks, doors and path-grid points, to help a route author pick the right level, entrance or point.',
+      ['Click a district label or use the district menu; drag to move, the wheel zooms at the cursor.',
+       'Search by door reference, destination, person or class, or by global coordinates; an interior shows the entrance outside and the chain of doors to it.',
+       'Find a bridge and the height buttons pick the level where structures overlap; Copy location copies the reference and coordinates.',
+       'Opened from the Map (its Vivec button) it reads the map\'s own atlas data; opened on its own it is the page tools/vivec_map.py --html writes.'], 'VIVEC_MAP.md'],
     monitor: ['Build Monitor', 'A build as it runs: stages, cores in use, logs and recent results, read only.',
       ['Pick a run to follow its stages and logs.', 'The machine view lists the jobs using the cores.'], 'AMIWIND_TOOLKIT.md'],
     meshes: ['Mesh Compare', 'Two exports of the same mesh side by side (original and converted).',
@@ -80,13 +85,16 @@
        'Each bug\'s id opens its report page. The page reads the register again when it changes.'], 'DEV_TRACKER.md']};
   const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Map': 'map', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
     'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live',
-    'Playtest': 'playtest', 'Dev Tracker': 'tracker'};
+    'Playtest': 'playtest', 'Dev Tracker': 'tracker', 'Vivec Atlas': 'vivec'};
   // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,
   // so every page reaches every other page and the main page (index.html; a page that is a tab of it opens there by its #name).
   // tests/test_toolkit_gallery.py checks that each page here exists and mounts this header, and that index.html has a button for each.
   const PAGES = [['Main page', 'index.html', null], ['Game', 'game.html', 'game'], ['World', 'index.html#world', 'world'], ['Local', 'index.html#local', 'local'],
     ['3D Inspector', 'map-inspector.html', 'inspector'], ['Map', 'map.html', 'map'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
     ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Faces', 'faces.html', 'faces'],
+    // the Vivec atlas opens from the Map, not as a tab of the main page: listed so every page reaches it, with no tab key (the
+    // Map keeps its place between the 3D Inspector and the Build Monitor, and Playtest and the Dev Tracker stay last)
+    ['Vivec Atlas', 'vivec.html', null],
     ['Live Feed', 'live.html', 'live'], ['Playtest', 'playtest.html', 'playtest'], ['Dev Tracker', 'tracker.html', 'tracker']];
   // In a narrow window (NARROW) the list folds behind a three-line menu button that opens it as a column; the main page's
   // own buttons fold the same way (burger(), used by index.html).
@@ -344,9 +352,82 @@
   // click on a line instead of the link (the main page opens its tab). Each copy is a summary button (it opens and closes the
   // lines), the x that hides the panel, and the lines' box. Once per window; only over http(s). Returns {stop, tick, panel, menu,
   // list, menuList, summary, toggle, hide, state(), setState(state)} or null when nothing is asked.
+  // ---- THE OUT-OF-DATE PAGE WARNING (TOOLKIT-OUTDATED-PAGE-WARNING-77): a page left open while its server was restarted,
+  // moved to another tree or updated kept running the old page code against the new server (an empty map, saves to a
+  // server that was gone). The top page reads the server's identity (server.json: pid, start, tree) and the Toolkit's
+  // commit (version.json) when it opens and every SERVER_MS after (and when it is shown again); a different one = a bar
+  // with a Reload button; two misses in a row = a bar that the server is not answering, gone when it answers again ----
+  const SERVER_URL = '/amiwind-toolkit/server.json', VERSION_URL = '/amiwind-toolkit/version.json', SERVER_FORMAT = 'aw-toolkit-server-1';
+  const SERVER_MS = 20000, SERVER_MISSES = 2;
+  // FIRST: {server, commit} read when the page opened; NOW: the same read now (null when not read); MISSES: failed reads in a
+  // row -> '' (all well), 'down' (not answering) or 'changed' (restarted, another tree or another commit since)
+  function serverVerdict(first, now, misses) {
+    if (misses >= SERVER_MISSES || !now) return misses >= SERVER_MISSES ? 'down' : '';
+    if (!first || !first.server || !now.server) return '';
+    const a = first.server, b = now.server;
+    if (a.pid !== b.pid || a.started !== b.started || a.root !== b.root) return 'changed';
+    if (first.commit && now.commit && first.commit !== now.commit) return 'changed';
+    return '';
+  }
+  function serverText(verdict, now, since) {
+    if (verdict === 'down') return 'The Toolkit server is not answering' + (since ? ' (since ' + since + ')' : '') +
+      ': anything you save now does not reach it. This page keeps asking and says so when it answers again.';
+    if (verdict !== 'changed') return '';
+    const s = now && now.server || {}, tree = String(s.root || '').split(/[\\/]/).filter(Boolean).slice(-2).join('/');
+    return 'This page is out of date: the Toolkit server was restarted or updated since you opened it' +
+      (tree ? ' (now serving ' + tree + (now.commit ? ' at ' + String(now.commit).slice(0, 10) : '') + ')' : '') +
+      '. Reload to get the current page; open map paths are kept by this browser.';
+  }
+  let serverWatching = false;
+  function serverWatch() {
+    const doc = root.document, loc = root.location || {};
+    if (serverWatching || !doc || root.parent !== root || !/^https?:$/.test(loc.protocol || '') || typeof root.fetch !== 'function') return;
+    serverWatching = true;
+    let first = null, misses = 0, sticky = '', downSince = '', bar = null, timer = 0;
+    const read = async url => { const r = await root.fetch(url, {cache: 'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+    function show(verdict, now) {
+      const text = serverText(verdict, now, downSince);
+      if (!text) { if (bar) bar.hidden = true; return; }
+      if (!bar) {
+        bar = doc.createElement('div'); bar.className = 'awstale'; bar.setAttribute('role', 'alert');
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483001;padding:8px 16px;font:14px/1.4 system-ui,sans-serif;' +
+          'display:flex;gap:12px;align-items:center;box-shadow:0 -2px 12px #000a';
+        bar.innerHTML = '<span></span><button type="button" style="background:#203346;color:#edf3fa;border:1px solid #6a85a3;border-radius:5px;padding:3px 10px;cursor:pointer">Reload</button>';
+        bar.querySelector('button').onclick = () => root.location.reload();
+        doc.body.appendChild(bar);
+      }
+      bar.hidden = false;
+      bar.style.background = verdict === 'down' ? '#4a1c1c' : '#4a3a10';
+      bar.style.color = verdict === 'down' ? '#ffb4a8' : '#ffe28a';
+      bar.querySelector('button').hidden = verdict === 'down';
+      bar.firstChild.textContent = text;
+    }
+    async function tick() {
+      clearTimeout(timer);
+      let now = null;
+      try {
+        const server = await read(SERVER_URL);
+        if (!server || server.format !== SERVER_FORMAT) return;          // not this Toolkit's server (or an older one): nothing to watch
+        const v = await read(VERSION_URL).catch(() => null);
+        now = {server, commit: v && v.commit || null};
+        misses = 0; downSince = '';
+        if (!first) first = now;
+      } catch (e) {
+        misses += 1;
+        if (misses === SERVER_MISSES) downSince = new Date().toTimeString().slice(0, 8);
+      }
+      const verdict = serverVerdict(first, now, misses);
+      if (verdict === 'changed') sticky = 'changed';               // a changed server stays changed until the page is reloaded
+      show(verdict === 'down' ? 'down' : sticky || verdict, now || (first && sticky ? first : null));
+      timer = setTimeout(tick, SERVER_MS);
+    }
+    doc.addEventListener('visibilitychange', () => { if (!doc.hidden) tick(); });
+    if (doc.body) tick(); else doc.addEventListener('DOMContentLoaded', tick);
+  }
   function now(opts) {
     const doc = root.document, loc = root.location || {};
     opts = opts || {};
+    serverWatch();
     if (nowOn) return nowOn;
     if (!doc || !opts.bar || !/^https?:$/.test(loc.protocol || '') || typeof root.fetch !== 'function') return null;
     if (!doc.getElementById('aw-now-css')) { const st = doc.createElement('style'); st.id = 'aw-now-css'; st.textContent = NOW_CSS; doc.head.appendChild(st); }
@@ -528,7 +609,8 @@
   if (tag && tag.dataset && tag.dataset.subtitle) mount(tag.dataset.subtitle, tag.dataset.hide || '');
   const api = {VERSION_TEXT, LOGO, NOTE, markup, mount, help, nav, burger, HELP, KEYS, PAGES, NARROW, BURGER_CSS,
     NOW_URL, NOW_FORMAT, NOW_MS, NOW_HIDDEN_MS, NOW_SHOWN, NOW_CSS, DOT_PAGES, NOW_STATE_KEY, NOW_STATES, NOW_START, now, nowLines, nowDots,
-    nowPanel, nowSummary, nowLeftOut, paintDots, nowSpan, nowStamp, withServed};
+    nowPanel, nowSummary, nowLeftOut, paintDots, nowSpan, nowStamp, withServed,
+    SERVER_URL, VERSION_URL, SERVER_FORMAT, SERVER_MS, SERVER_MISSES, serverVerdict, serverText, serverWatch};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AmiWindToolkitHeader = api;
 })(typeof window !== 'undefined' ? window : this);

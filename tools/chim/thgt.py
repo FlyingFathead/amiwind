@@ -687,6 +687,17 @@ def facts_of_triangles(image, triangles):
             'water_slot': water_slot}
 
 
+# The tiles of the last frame's ground (chunk_triangles), one frame at a time: {'of': the frame's triangle list itself,
+# 'grid': (step, low, its length), 'by_tile': its tiles}. The list is held and compared by identity, never by id(): a
+# frame the pack has written is released, and the next frame's list can be made at the address it had, so an id() key
+# handed that frame the triangles of the frame before it (the round trip then refused those records and the pack wrote
+# them compact or plain instead: the same world in other bytes, from one run to the next). While it is held here no
+# other list can take its address; it costs the list's own array (by_tile holds its rows already).
+# THE INVARIANT THIS RESTS ON: each frame's triangle list is made fresh for that frame (chim.build.frame_input, the
+# 'visibility' spec: one comprehension) and never changed after it, and the pack reads the frames one after the other
+# in one thread (chim.world.build_frames). A row put in or taken out is seen (its length), a row replaced in place is
+# not, and nothing does that. Packing frames concurrently in one process would need an index per frame instead of
+# this one module-wide entry.
 _TILE_INDEX = {}
 
 
@@ -712,17 +723,18 @@ def chunk_triangles(ground, offset):
     then the offset taken off), so they are the values chunk_terrain was given."""
     if not ground or ground.get('triangles') is None:
         return None
-    key = id(ground['triangles'])
-    if key not in _TILE_INDEX:
+    triangles = ground['triangles']
+    grid = (ground['step'], tuple(ground['low']), len(triangles))
+    if _TILE_INDEX.get('of') is not triangles or _TILE_INDEX.get('grid') != grid:
         from chim.ground import tile_of
         by_tile = {}
-        for tri, m in ground['triangles']:
+        for tri, m in triangles:
             by_tile.setdefault(tile_of(tri, ground['step'], ground['low']), []).append((tri, m))
         _TILE_INDEX.clear()                 # one frame at a time (the pack walks frame by frame)
-        _TILE_INDEX[key] = by_tile
+        _TILE_INDEX.update(of=triangles, grid=grid, by_tile=by_tile)
     step, low = float(ground['step']), ground['low']
     i0, j0 = int(round((offset[0] - low[0]) / step)), int(round((offset[1] - low[1]) / step))
-    return _ChunkTiles(_TILE_INDEX[key], i0, j0, offset[0], offset[1])
+    return _ChunkTiles(_TILE_INDEX['by_tile'], i0, j0, offset[0], offset[1])
 
 
 def _record(p, image, render):

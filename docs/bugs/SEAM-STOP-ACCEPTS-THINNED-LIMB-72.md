@@ -1,12 +1,21 @@
 # SEAM-STOP-ACCEPTS-THINNED-LIMB-72: The seam check of the actor model reduction passes a limb pinched to a tenth of its thickness, although another measurement of the same check reports the thinning
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev5 at 2026-12-05 14:17 +0200: Confirmed on the current source with a synthetic limb squeezed to a tenth of its thickness in the middle: the check records the thinning and still passes the model; the newer outer-hull check rejects the same shape.
+- Reported with v0.0.77-dev3 at 2026-12-27 04:58 +0200: Seen again on the current line: the seam stop still judges width at half while the girth line is four fifths.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 5 December 2026 12:17 UTC, in v0.0.72-dev5, a report |
-| Status reason | Not seen or checked since v0.0.72-dev5 (4 releases); the last look: a sighting, 5 December 2026. |
+| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
+| Last checked | 27 December 2026 02:58 UTC, in v0.0.77-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev3. |
 | Filed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
 | Closed | Not closed |
 | Where | the actor model reduction's seam check |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 | v0.0.72-dev5 | filed | - | - | - | - | someone not recorded | - |
 | 2026-12-05 | v0.0.72-dev5 | noticed | v0.0.72-dev5 line (the source) | - | - | - | review | - |
 | 2026-12-05 14:17 +0200 | v0.0.72-dev5 | seen again | - | - | - | - | - | Confirmed on the current source with a synthetic limb squeezed to a tenth of its thickness in the middle: the check records the thinning and still passes the model; the newer outer-hull check rejects the same shape. |
+| 2026-12-27 04:58 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | review | Seen again on the current line: the seam stop still judges width at half while the girth line is four fifths. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev5
 - 2026-12-05 14:17 +0200: seen again in v0.0.72-dev5: Confirmed on the current source with a synthetic limb squeezed to a tenth of its thickness in the middle: the check records the thinning and still passes the model; the newer outer-hull check rejects the same shape.
+- 2026-12-27 04:58 +0200: seen again in v0.0.77-dev3: Seen again on the current line: the seam stop still judges width at half while the girth line is four fifths.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -59,6 +79,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [ACTOR-HULL-CHECK-UNREAD-PASSES-72](ACTOR-HULL-CHECK-UNREAD-PASSES-72.md): The actor model check after a stage lets a model it cannot read through even in its strictest mode, and by default does not measure a model that has no recorded baseline
 - [ACTOR-MODELS-WORSE-THAN-V067-72](ACTOR-MODELS-WORSE-THAN-V067-72.md): 60 reduced actor models measure worse in the outer-hull check than in v0.0.67: more open edges, more of their joins open, thinner limbs or a changed extent
 - [ACTOR-VERDICT-END-OTHER-SURFACE-72](ACTOR-VERDICT-END-OTHER-SURFACE-72.md): The whole-model check can count another surface near a part as that part's end, and pass a shortened part in one pose
+- [ACTOR-VERDICT-TEAR-UNMATCHED-JOINS-77](ACTOR-VERDICT-TEAR-UNMATCHED-JOINS-77.md): The actor verdict could pass a reduced model with a new opening at one join when a different join opens wider in the original
 - [AKULAKHAN-PALE-PANELS-TEXTURE-75](AKULAKHAN-PALE-PANELS-TEXTURE-75.md): In Akulakhan's Chamber some faces of Akulakhan's frame show flat pale grey-pink panels instead of their texture
 - [ASH-TREE-HOLES-62](ASH-TREE-HOLES-62.md): The reduced-polygon ash tree in the Ashlands shows holes in its surface
 - [ASTIUS-STAIRS-VERTICAL-PLANE-69](ASTIUS-STAIRS-VERTICAL-PLANE-69.md): Astius Hanotepelus' House, Balmora: a dark vertical plane stands across the staircase where the steps should be
@@ -94,13 +115,16 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [CRASH-BMODEL-NO-EDGES-CAVERN-72](CRASH-BMODEL-NO-EDGES-CAVERN-72.md): The game stops with "no edges in bmodel" when Dagoth Ur is struck down in the Facility Cavern
 - [CREATURE-MESH-HOLES-62](CREATURE-MESH-HOLES-62.md): The Alit model has a hole in its upper torso, and the inspect line shows health 0.0 while it fights
 - [EXPANSION-ROOMS-REFUSED-66](EXPANSION-ROOMS-REFUSED-66.md): Seven expansion rooms are not converted: the room stage refuses them
+- [EXTENT-RATIO-ROUNDED-BEFORE-LIMIT-77](EXTENT-RATIO-ROUNDED-BEFORE-LIMIT-77.md): The outer measures check rounded the size ratios before comparing them with the limit
 - [EXTENTS-RULE-OLD-INTERIORS-32](EXTENTS-RULE-OLD-INTERIORS-32.md): The v0.0.32 extent rule breaks the lightmaps of interiors converted before the grid fix
 - GEO-01 (no report page): Giant mushroom cap gaps after material-wise mesh reduction
 - GEO-03 (no report page): Canonical clipping stored reversed-winding fragments
 - [GHOSTFENCE-NO-ANIMATION-46](GHOSTFENCE-NO-ANIMATION-46.md): The Ghostfence's shimmering curtain does not move: its texture scroll is dropped by the converter
 - [HAIR-VERDICT-NO-END-MEASURE-72](HAIR-VERDICT-NO-END-MEASURE-72.md): The hair check of the model bake has no length measure, so a hair shortened by less than one unit passes it
 - [HAMMOCK-CANVAS-NOT-DRAWN-70](HAMMOCK-CANVAS-NOT-DRAWN-70.md): In the Ulummusa mine the hammocks are drawn as their frame only: the cloth between is missing
+- [HEAD-CULL-DROPS-PARTLY-SEEN-FACE-77](HEAD-CULL-DROPS-PARTLY-SEEN-FACE-77.md): A facial triangle with an exposed strip under the hair could be removed, leaving a hole the seam stop passed
 - [HELD-BLADE-EDGE-ON-61](HELD-BLADE-EDGE-ON-61.md): A held weapon seen edge-on from behind in third person shows only its hilt: the thin blade draws no pixels
+- [HULL-RATCHET-MISSES-SEAM-CLEARANCE-77](HULL-RATCHET-MISSES-SEAM-CLEARANCE-77.md): The actor hull comparison could pass a model whose seams opened wider or whose clearance shrank
 - [INLAND-SHORE-29](INLAND-SHORE-29.md): v0.0.29-dev1: Angular/jagged inland shoreline
 - [INTERIOR-HULL-CHAIN-33](INTERIOR-HULL-CHAIN-33.md): The Arena Pit's main structure collides through one chain of 36,545 clipnodes; every trace in the room walks it
 - [LAVA-POOL-NOT-LAVA-NAMED-66](LAVA-POOL-NOT-LAVA-NAMED-66.md): The hot-oil pools of two Sotha Sil rooms were refused as lava pools without upward lava faces, so both rooms were not converted

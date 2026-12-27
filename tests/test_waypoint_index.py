@@ -146,6 +146,31 @@ class Index(unittest.TestCase):
             self.assertEqual(wi.main(['check', str(self.dir)]), 1)
         self.assertIn('problem(s)', out.getvalue())
 
+    def test_the_range_of_generated_folders(self):
+        self.put('a.awpoint')
+        (self.dir / wi.INDEX).write_text(wi.HEADER + '\nr900001\ta.awpoint\tA\t\t\t\t\n', encoding='ascii')
+        self.assertIn('r900001 is in the range reserved for generated folders', '\n'.join(wi.check(self.dir)))
+        (self.dir / wi.QUEUE_MARK).write_text('# id\n', encoding='utf-8')
+        self.assertEqual(wi.check(self.dir), [])
+        self.assertEqual(wi.add(self.dir, self.put('b.awpoint'), 'B')['id'], 'r900002')
+        (self.dir / wi.INDEX).write_text(wi.HEADER + '\nr001\ta.awpoint\tA\t\t\t\t\n', encoding='ascii')
+        self.assertIn('r001 in a generated folder', '\n'.join(wi.check(self.dir)))
+        self.assertEqual((wi.reserved('r899999'), wi.reserved('r900000'), wi.reserved('q001')), (False, True, False))
+        self.assertEqual(wi.reserved_id(59), 'r900059')
+        with self.assertRaises(ValueError):
+            wi.reserved_id(0)
+
+    def test_a_map_folder_never_takes_an_id_of_the_range(self):
+        self.put('a.awpoint')
+        (self.dir / wi.INDEX).write_text(wi.HEADER + '\nr899999\ta.awpoint\tA\t\t\t\t\n', encoding='ascii')
+        with self.assertRaises(ValueError):
+            wi.add(self.dir, self.put('b.awpoint'), 'B')
+        mark = self.dir / 'empty'
+        mark.mkdir()
+        (mark / wi.QUEUE_MARK).write_text('# id\n', encoding='utf-8')
+        (mark / 'c.awpoint').write_bytes((self.dir / 'a.awpoint').read_bytes())
+        self.assertEqual(wi.add(mark, mark / 'c.awpoint', 'C')['id'], 'r900001')
+
     def test_list_and_a_clean_check(self):
         wi.add(self.dir, self.put('a.awpoint'), 'A')
         out = io.StringIO()

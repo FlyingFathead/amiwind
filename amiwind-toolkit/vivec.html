@@ -1,0 +1,1517 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vivec · AmiWind route atlas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    :root {
+      color-scheme: dark;
+      --line: #30404a;
+      --muted: #a5bcc6;
+      --gold: #ffdb94;
+      --ink: #eef2ea;
+      --dark: #101d26;
+      --blue: #87dfef;
+    }
+    body {
+      margin: 0;
+      background: #091824;
+      color: var(--ink);
+      font:
+        14px/1.42 system-ui,
+        sans-serif;
+      height: 100dvh;
+      display: grid;
+      grid-template-columns: 322px 1fr;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--dark);
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+      padding: 19px 17px;
+    }
+    header,
+    nav,
+    footer,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 15px;
+    }
+    h1 {
+      font:
+        normal 39px/1 Georgia,
+        serif;
+      letter-spacing: 0.02em;
+      margin: 4px 0 0;
+      color: #ffebc4;
+    }
+    h2 {
+      font:
+        normal 21px/1.2 Georgia,
+        serif;
+      margin: 7px 0;
+    }
+    h3,
+    .cap {
+      margin: 0;
+      color: var(--gold);
+      text-transform: uppercase;
+      font: bold 10px/1.5 system-ui;
+      letter-spacing: 1.8px;
+    }
+    section {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 15px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #384d59;
+      background: #1a2c38;
+      border-radius: 5px;
+      padding: 7px 9px;
+      max-width: 100%;
+    }
+    button,
+    select,
+    label {
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--gold);
+      color: #ffe4a8;
+    }
+    button:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+    input[type='checkbox'] {
+      accent-color: var(--gold);
+      vertical-align: middle;
+    }
+    input[type='search'] {
+      width: 100%;
+      background: #0a1821;
+      padding: 10px;
+      font-size: 14px;
+    }
+    input::placeholder {
+      color: #a8bbc4;
+    }
+    button {
+      font-size: 13px;
+    }
+    .primary {
+      background: #f5d294;
+      color: #162833;
+      font-weight: 650;
+      border-color: transparent;
+    }
+    .primary:hover {
+      background: #ffeac0;
+      color: #1c3442;
+    }
+    small,
+    .hint,
+    summary {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hint {
+      line-height: 1.6;
+      margin: 6px 0;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #districts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 10px;
+    }
+    #districts button {
+      padding: 6px 3px;
+    }
+    #districts button:last-child {
+      grid-column: span 2;
+      color: var(--gold);
+    }
+    #results,
+    #steps {
+      max-height: 220px;
+      overflow: auto;
+    }
+    #results button,
+    #steps button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #12232f;
+      border: 0;
+      border-radius: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 5px;
+    }
+    #results button:hover,
+    #steps button:hover {
+      background: #283b48;
+    }
+    #coords,
+    #pointer,
+    #detail,
+    #steps,
+    .mono {
+      font:
+        12px/1.55 ui-monospace,
+        monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #coords {
+      font-size: 14px;
+      color: var(--blue);
+      margin: 5px 0;
+    }
+    #detail {
+      color: #bcced6;
+      margin-bottom: 9px;
+    }
+    #routeHead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #target {
+      color: #f8c790;
+      font-size: 12px;
+      margin: 6px 0;
+    }
+    #target button {
+      padding: 1px 6px;
+    }
+    #message {
+      color: var(--gold);
+      font-size: 12px;
+      white-space: pre-wrap;
+      margin: 6px 0;
+    }
+    main {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    nav,
+    footer {
+      background: #0e1c26;
+      padding: 10px 14px;
+      gap: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    nav select {
+      font-size: 13px;
+    }
+    label {
+      white-space: nowrap;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      border-bottom: none;
+      color: #d1dde1;
+      font-size: 12px;
+    }
+    footer span {
+      white-space: nowrap;
+    }
+    i {
+      font-style: normal;
+      margin-right: 4px;
+    }
+    #stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #zoom {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      display: grid;
+      gap: 4px;
+    }
+    #zoom button {
+      background: #102532ed;
+      font-size: 19px;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+    }
+    #tip,
+    #pointer {
+      position: absolute;
+      pointer-events: none;
+      border: 1px solid #39505a;
+      background: #0b1b25ee;
+      border-radius: 5px;
+      padding: 6px 10px;
+    }
+    #tip {
+      white-space: pre-line;
+      font-size: 12px;
+      max-width: 290px;
+    }
+    #pointer {
+      bottom: 12px;
+      left: 12px;
+      color: #d8edf4;
+    }
+    #band {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--gold);
+    }
+    #zbar {
+      display: flex;
+      gap: 12px;
+      padding: 7px 15px;
+      background: #132636;
+      align-items: center;
+    }
+    #zbar span {
+      min-width: 140px;
+      font-size: 12px;
+    }
+    .dialog {
+      width: min(465px, 95vw);
+      border: 1px solid var(--line);
+      background: var(--dark);
+      color: var(--ink);
+    }
+    textarea {
+      width: 100%;
+      height: 180px;
+    }
+    @media (max-width: 790px) {
+      body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 60% 40%;
+      }
+      main {
+        grid-row: 1;
+      }
+      aside {
+        padding: 10px 14px;
+      }
+      nav,
+      footer {
+        font-size: 11px;
+        gap: 4px;
+        padding: 4px 6px;
+      }
+      nav select {
+        padding: 4px;
+      }
+      #pointer {
+        font-size: 10px;
+      }
+      header {
+        margin-bottom: 6px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      #districts {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      #districts button:last-child {
+        grid-column: span 1;
+      }
+    }
+  </style>
+  <aside>
+    <header>
+      <div>
+        <div class="cap">AmiWind &nbsp; / &nbsp; Route atlas</div>
+        <h1>Vivec</h1>
+      </div>
+      <button id="home">City view</button>
+    </header>
+    <input
+      id="search"
+      type="search"
+      placeholder="Door, NPC, room, ref or X Y Z"
+      aria-label="Find a place"
+      autocomplete="off"
+    />
+    <div id="results"></div>
+    <details id="jump" open>
+      <summary style="margin-top: 8px">Districts &amp; crossings</summary>
+      <div id="districts"></div>
+      <select id="bridges" style="width: 100%; margin-top: 6px; font-size: 13px" aria-label="Jump to bridge">
+        <option value="">Find a bridge…</option>
+      </select>
+    </details>
+    <button id="example" style="width: 100%; margin-top: 6px" hidden>Trace Alvela → upper back door</button>
+    <section id="inspect">
+      <h3 id="kind">Inspect a place</h3>
+      <h2 id="name">Choose a destination</h2>
+      <div id="coords"></div>
+      <div id="detail">Loading the city…</div>
+      <div id="stack" class="row"></div>
+      <div class="row" style="margin-top: 7px">
+        <button id="copy" hidden>Copy location</button><button id="add" hidden class="primary">Add point</button>
+        <button id="find" hidden>Set FIND</button><button id="link" hidden>Trace grid</button>
+      </div>
+      <div id="near" class="hint"></div>
+    </section>
+    <section>
+      <div id="routeHead">
+        <h3 id="count">Route · 0 points</h3>
+        <button id="undo">Undo</button>
+      </div>
+      <div id="target"></div>
+      <div id="steps"></div>
+      <div class="row" style="margin-top: 9px">
+        <button class="primary" id="send" hidden>Send to Map</button><button id="save">.awpoint ↓</button
+        ><button id="copyRoute">Copy route</button><button id="clear">Clear</button>
+        <button id="load">Load…</button><input type="file" id="file" hidden accept=".awpoint,.txt" />
+      </div>
+      <div id="message" role="status"></div>
+      <p class="hint">
+        Draft only. In play, Z is a hint. Check each leg with Validate on the build. Grid lines show editor links. Coloured surfaces may
+        include roofs and railings.
+      </p>
+    </section>
+    <section>
+      <details>
+        <summary>How to use this map</summary>
+        <p class="hint">
+          Wheel to zoom, drag to pan. Click to inspect, Shift-click to add a point. Pick a height if floors
+          overlap. A door or NPC sets the FIND target separately from its approach. Trace grid follows actual
+          directed links from the last grid node. A gap needs manual review. Interior suggestions count door
+          transitions, ignoring locks, quests and obstacles. NPCs show initial placements.
+        </p>
+        <div class="hint" id="source"></div>
+      </details>
+    </section>
+  </aside>
+  <main>
+    <nav>
+      <select id="level" aria-label="Height layer"></select>
+      <label><input type="checkbox" id="grid" checked />Path grid</label>
+      <label><input type="checkbox" id="doors" checked />Doors</label>
+      <label><input type="checkbox" id="actors" checked />NPCs</label>
+      <label><input type="checkbox" id="labels" checked />Names</label>
+      <label><input type="checkbox" id="cells" />Cells</label>
+      <button id="exit" hidden>Back to Map</button>
+    </nav>
+    <div id="zbar" hidden>
+      <span id="ztxt"></span
+      ><input type="range" id="band" min="-400" max="5400" value="576" step="8" aria-label="Height centre" />
+    </div>
+    <div id="stage">
+      <canvas id="chart"></canvas>
+      <div id="zoom">
+        <button id="plus" title="Zoom in">+</button><button id="minus" title="Zoom out">−</button>
+      </div>
+      <div id="pointer">North up · Global game units</div>
+      <div id="tip" hidden></div>
+    </div>
+    <footer>
+      <span><i style="color: #70c9bf">■</i>Canal</span><span><i style="color: #a0b3e5">■</i>Ramps / temple</span
+      ><span><i style="color: #f3ca85">■</i>Waist / plaza</span><span><i style="color: #c19be6">■</i>Upper</span
+      ><span><i style="color: #ff9878">◆</i>Door</span><span><i style="color: #a6ed98">●</i>NPC</span
+      ><span><i style="color: white">━</i>Grid</span><span><i style="color: #ffe23c">━</i>Draft</span>
+    </footer>
+  </main>
+  <dialog class="dialog" id="manual">
+    <p>Copy the selected text</p>
+    <textarea readonly id="text"></textarea><button onclick="this.parentNode.close()">Close</button>
+  </dialog>
+  <script src="header.js"></script>
+  <script>window.AmiWindToolkitHeader && window.AmiWindToolkitHeader.mount('Vivec Atlas');</script>
+  <script src="map-core.js"></script>
+  <script>
+    'use strict';
+    const $ = (id) => document.getElementById(id),
+      cv = $('chart'),
+      c = cv.getContext('2d'),
+      core = window.AwMapCore;
+    const districts = [
+      ['Foreign Quarter', 29888, -79744, 9300],
+      ['Silt strider', 32319, -72130, 6300],
+      ['Hlaalu', 22208, -84352, 9200],
+      ['Redoran', 29120, -86912, 9300],
+      ['Arena', 36544, -86912, 9300],
+      ['Telvanni', 43456, -84352, 9200],
+      ['St. Delyn', 29120, -93312, 9300],
+      ['St. Olms', 36544, -93312, 9300],
+      ['Temple', 32840, -100360, 10200],
+      ['Palace', 32856, -107020, 9100],
+      ['Ministry of Truth', 31100, -100370, 3900],
+    ];
+    // XY bookmarks only. Each displayed Z and reference comes from the loaded surface stack.
+    const crossings = [
+      ['North shore – Foreign Quarter', 29920, -76160],
+      ['Foreign Quarter – Redoran', 29888, -83328],
+      ['West shore – Hlaalu', 18752, -85056],
+      ['Hlaalu – Redoran', 25408, -85888],
+      ['Redoran – Arena · north', 32832, -85888],
+      ['Redoran – Arena · centre', 32832, -86912],
+      ['Redoran – Arena · south', 32832, -87936],
+      ['Arena – Telvanni', 40256, -85888],
+      ['Telvanni – east shore', 46912, -81888],
+      ['Redoran – St. Delyn · west', 30656, -90112],
+      ['Redoran – St. Delyn · east', 31360, -90112],
+      ['Arena – St. Olms · west', 35008, -90112],
+      ['Arena – St. Olms · east', 38720, -90112],
+      ['St. Delyn – St. Olms', 32832, -92288],
+      ['St. Delyn – Temple', 31680, -96640],
+      ['St. Olms – Temple', 33984, -96640],
+      ['Temple – Palace', 32864, -104064],
+    ];
+    function bridgeBand(z) {
+      return z >= 0 && z <= 850 ? 2 : z >= 1660 && z <= 2340 ? 5 : 0;
+    }
+    function bridge(i) {
+      const [name, x, y] = crossings[i],
+        stack = getStack(x, y);
+      focus(x, y, 4000);
+      if (!stack.length) return inspect(x, y);
+      for (const p of stack) {
+        p.via = p.name;
+        p.name = name;
+      }
+      setBand(bridgeBand(stack[0].z));
+      select(stack[0], stack);
+    }
+    function ministryRoute() {
+      const guard = lookup.find((p) => p.reference === 295994),
+        door = lookup.find((p) => p.reference === 117273);
+      if (!guard || !door) return null;
+      const closest = (p) => D.nodes.map((_, i) => node(i)).sort((a, b) => dist(a, p) - dist(b, p))[0];
+      const a = closest(guard),
+        b = closest(door),
+        tail = pathBetween(a.i, b.i);
+      if (!tail || dist(a, guard) > 250 || dist(b, door) > 250) return null;
+      return { points: [a, ...tail], door };
+    }
+    const bands = [
+      ['City · all heights', -400, 6000],
+      ['Underwater', -400, -1],
+      ['Docks & lower bridges', 0, 850],
+      ['Canal to waist · ramps', 520, 1820],
+      ['Temple terraces', 450, 1300],
+      ['Waist & plazas', 1660, 2340],
+      ['Foreign Quarter · upper', 2850, 3500],
+      ['Ministry of Truth', 2390, 3740],
+      ['Custom Z ± 96', 480, 672],
+    ];
+    const ink = ['#517d91', '#70c9bf', '#a0b3e5', '#f3ca85', '#c19be6'];
+    const classes = (z) => (z < 0 ? 0 : z < 850 ? 1 : z < 1640 ? 2 : z < 2400 ? 3 : 4);
+    const rgb = ink.map((s) =>
+      s
+        .slice(1)
+        .match(/../g)
+        .map((x) => parseInt(x, 16)),
+    );
+    let D,
+      raster,
+      land,
+      route = [],
+      target = null,
+      chosen = null,
+      undo = [],
+      adj = [],
+      atlas,
+      positions;
+    let named = [];
+    let W,
+      H,
+      dpr,
+      cx = 32800,
+      cy = -90600,
+      scale = 0.015,
+      drag = null,
+      marks = [],
+      shown = [],
+      rooms = [],
+      lookup = [],
+      pending = false;
+    const sx = (x) => W / 2 + (x - cx) * scale,
+      sy = (y) => H / 2 + (cy - y) * scale;
+    const wx = (x) => Math.round(cx + (x - W / 2) / scale),
+      wy = (y) => Math.round(cy - (y - H / 2) / scale);
+    const cell = (x, y) => Math.floor(x / 8192) + ',' + Math.floor(y / 8192);
+    const xyz = (p) => [p.x, p.y, p.z].map(Math.round);
+    const short = (s) => s.replace(/^Vivec, /i, '');
+    const active = (z) => z >= bands[+$('level').value][1] && z <= bands[+$('level').value][2];
+    const msg = (t) => ($('message').textContent = t);
+    const item = (root, title, fn, sub = '') => {
+      const b = document.createElement('button');
+      b.textContent = title;
+      b.onclick = fn;
+      if (sub) {
+        const s = document.createElement('small');
+        s.textContent = sub;
+        b.append(document.createElement('br'), s);
+      }
+      $(root).append(b);
+      return b;
+    };
+    async function unpack(s, Type) {
+      const bytes = Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+      return new Type(await new Response(stream).arrayBuffer());
+    }
+    function node(i) {
+      const [x, y, z, id] = D.nodes[i];
+      return { x, y, z, i, name: 'Grid ' + id, kind: 'Path grid' };
+    }
+    // With a build's standing hull (D.hull, tools/vivec_map.py --chim-world) a sample the hull does not hold is
+    // never a deck: getStack leaves it out; getStack(x, y, true) lists it too, held false and why.
+    const held = (a) => !hullCodes || hullCodes[a] === 0;
+    function getStack(x, y, all = false) {
+      const i = Math.floor((x - D.west) / D.step),
+        j = Math.floor((D.north - y) / D.step);
+      if (i < 0 || j < 0 || i >= D.width || j >= D.height) return [];
+      const k = j * D.width + i,
+        res = [];
+      for (let a = positions[k]; a < positions[k + 1]; a++) {
+        const z = raster[3 * a + 1],
+          part = D.parts[raster[3 * a + 2]],
+          ok = held(a);
+        if (!ok && !all) continue;
+        if (res.length && z - res.at(-1).z < 4 && res.at(-1).held === ok) continue;
+        const p = { x, y, z, name: part[0], reference: part[1], kind: ok ? 'Surface estimate' : 'Not walkable on this build', held: ok };
+        if (hullCodes && ok) p.hull = z + hullRises[a];
+        if (!ok) p.why = D.hull.names[hullCodes[a]];
+        res.push(p);
+      }
+      return res;
+    }
+    function paint() {
+      const w = D.width,
+        h = D.height,
+        b = atlas.getContext('2d'),
+        im = b.createImageData(w, h),
+        p = im.data;
+      const full = +$('level').value === 0,
+        [, lo, hi] = bands[+$('level').value];
+      // In overview, favour the canal and waist decks over the crown of each building.
+      const rank = (z) =>
+        z < 0 ? 1 : z <= 850 ? 6 : z < 1660 ? 4 : z < 2320 ? 5 : z < 2410 ? 2 : z < 3600 ? 3 : 1;
+      for (let k = 0; k < w * h; k++) {
+        const a = positions[k],
+          end = positions[k + 1],
+          q = k * 4;
+        if (a === end) continue;
+        let z = null,
+          score = -1,
+          barred = false;
+        for (let m = a; m < end; m++) {
+          const v = raster[m * 3 + 1];
+          if (v < lo || v > hi) continue;
+          if (!held(m)) {
+            barred = true;
+            continue;
+          }
+          const r = full ? rank(v) : 1;
+          if (r > score) {
+            score = r;
+            z = v;
+          }
+        }
+        if (z === null && barred) {
+          // sampled, but the build's standing hull holds no box there: not walkable on this build
+          p[q] = 118;
+          p[q + 1] = 40;
+          p[q + 2] = 52;
+          p[q + 3] = 220;
+          continue;
+        }
+        if (z === null) {
+          p[q] = 53;
+          p[q + 1] = 73;
+          p[q + 2] = 85;
+          p[q + 3] = 158;
+          continue;
+        }
+        const col = rgb[classes(z)],
+          light = full && rank(z) < 3 ? 0.49 : 0.82 + Math.sin(z * 0.014) * 0.085;
+        for (let j = 0; j < 3; j++) p[q + j] = col[j] * light;
+        p[q + 3] = 255;
+      }
+      b.putImageData(im, 0, 0);
+      draw();
+    }
+    function setBand(n) {
+      $('level').value = String(n);
+      $('zbar').hidden = n !== 8;
+      if (n === 8) {
+        const z = +$('band').value;
+        bands[n] = ['Custom Z ± 96', z - 96, z + 96];
+        $('ztxt').textContent = 'Z  ' + (z - 96) + ' to ' + (z + 96);
+      }
+      if (chosen && !active(chosen.z)) {
+        chosen = null;
+        showIntro();
+      }
+      paint();
+    }
+    function resize() {
+      const r = cv.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      W = r.width;
+      H = r.height;
+      dpr = devicePixelRatio || 1;
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      draw();
+    }
+    function focus(x, y, span) {
+      cx = x;
+      cy = y;
+      if (span) scale = Math.min(W, H) / span;
+      draw();
+    }
+    function home() {
+      setBand(0);
+      cx = 32800;
+      cy = -90500;
+      scale = Math.min(W / 32100, H / 41500);
+      draw();
+    }
+    function district(i) {
+      const [, x, y, span] = districts[i];
+      setBand(i === 10 ? 7 : 0);
+      focus(x, y, span);
+      if (i === 10) select(lookup.find((p) => p.reference === 117273));
+      else if (i === 1) select(lookup.find((p) => p.job === 'Caravaner'));
+      else {
+        chosen = null;
+        showIntro();
+      }
+    }
+    function zoom(f, x = W / 2, y = H / 2) {
+      const a = wx(x),
+        b = wy(y);
+      scale = Math.min(1.2, Math.max(0.005, scale * f));
+      cx = a - (x - W / 2) / scale;
+      cy = b + (y - H / 2) / scale;
+      draw();
+    }
+    function draw() {
+      if (!pending) {
+        pending = true;
+        requestAnimationFrame(() => {
+          pending = false;
+          if (atlas) render();
+        });
+      }
+    }
+    function stroke(points, col, width) {
+      c.beginPath();
+      for (const [x, y] of points) c.lineTo(x, y);
+      c.lineWidth = width;
+      c.strokeStyle = col;
+      c.stroke();
+    }
+    function dot(x, y, r, col, border = '#071823') {
+      c.beginPath();
+      c.arc(x, y, r, 0, 2 * Math.PI);
+      c.fillStyle = col;
+      c.fill();
+      if (border) {
+        c.lineWidth = 1.35;
+        c.strokeStyle = border;
+        c.stroke();
+      }
+    }
+    function nameTag(x, y, text, col = '#fff1d0', size = 12) {
+      c.font = '600 ' + size + 'px system-ui';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      const w = c.measureText(text).width + 14;
+      if (x + w / 2 < 0 || y < 0 || x - w / 2 > W || y > H) return;
+      c.fillStyle = 'rgba(7,21,30,.9)';
+      c.beginPath();
+      c.roundRect(x - w / 2, y - 10, w, 20, 4);
+      c.fill();
+      c.fillStyle = col;
+      c.fillText(text, x, y + 0.5);
+    }
+    function render() {
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.fillStyle = '#0a1d2a';
+      c.fillRect(0, 0, W, H);
+      const box = [sx(D.west), sy(D.north), D.width * D.step * scale, D.height * D.step * scale];
+      c.imageSmoothingEnabled = true;
+      c.drawImage(land, ...box);
+      const step = $('cells').checked ? 8192 : scale > 0.1 ? 512 : scale > 0.035 ? 2048 : 4096;
+      for (let x = Math.ceil(wx(0) / step) * step; x < wx(W); x += step) {
+        stroke(
+          [
+            [sx(x), 0],
+            [sx(x), H],
+          ],
+          $('cells').checked ? '#628094' : '#203544',
+          0.6,
+        );
+        if ($('cells').checked)
+          for (let y = Math.floor(wy(0) / step) * step; y > wy(H); y -= step)
+            nameTag(sx(x) + 23, sy(y) + 13, cell(x, y - 1), '#adc3d2', 10);
+      }
+      for (let y = Math.ceil(wy(H) / step) * step; y < wy(0); y += step)
+        stroke(
+          [
+            [0, sy(y)],
+            [W, sy(y)],
+          ],
+          $('cells').checked ? '#628094' : '#203544',
+          0.6,
+        );
+      c.imageSmoothingEnabled = scale < 0.09;
+      c.drawImage(atlas, ...box);
+      marks = [];
+      shown = [];
+      named = [];
+      const near = (x, y) => x >= -15 && y >= -15 && x < W + 15 && y < H + 15;
+      if ($('grid').checked) {
+        c.beginPath();
+        for (const [i, j] of D.edges) {
+          const a = D.nodes[i],
+            b = D.nodes[j];
+          if (!active(a[2]) || !active(b[2])) continue;
+          c.moveTo(sx(a[0]), sy(a[1]));
+          c.lineTo(sx(b[0]), sy(b[1]));
+        }
+        c.strokeStyle = '#0c2330aa';
+        c.lineWidth = scale > 0.035 ? 4 : 2.4;
+        c.stroke();
+        c.strokeStyle = '#f6ffff';
+        c.lineWidth = scale > 0.035 ? 1.55 : 0.85;
+        c.stroke();
+        if (scale > 0.028)
+          D.nodes.forEach(([a, b, z], i) => {
+            const x = sx(a),
+              y = sy(b);
+            if (!near(x, y) || !active(z)) return;
+            dot(x, y, scale > 0.08 ? 3.5 : 2.2, '#ecffff');
+            marks.push([x, y, 7, node(i)]);
+          });
+      }
+      for (const p of lookup) {
+        const x = sx(p.x),
+          y = sy(p.y),
+          door = p.kind === 'Door';
+        if (!near(x, y) || !active(p.z) || !$(door ? 'doors' : 'actors').checked) continue;
+        if (scale < 0.03 && !(p.job === 'Caravaner' || p.job === 'Gondolier' || p.reference === 117273)) continue;
+        if (door) {
+          c.save();
+          c.translate(x, y);
+          c.rotate(Math.PI / 4);
+          c.fillStyle = '#ff997b';
+          c.strokeStyle = '#261c1b';
+          c.lineWidth = 1.6;
+          c.fillRect(-4, -4, 8, 8);
+          c.strokeRect(-4, -4, 8, 8);
+          c.restore();
+        } else dot(x, y, 4.5, '#a6ed98');
+        marks.push([x, y, 8, p]);
+        shown.push([x, y, p]);
+      }
+      if ($('labels').checked) {
+        if (scale < 0.066 && +$('level').value !== 7) {
+          districts.slice(0, 10).forEach(([n, x, y], i) => {
+            const a = sx(x),
+              b = sy(y) + (i === 1 ? -18 : 0);
+
+            nameTag(a, b, n, '#fff1d0', scale < 0.018 ? 11 : 13);
+            named.push([a, b, i, c.measureText(n).width / 2 + 7]);
+          });
+        }
+        if (scale >= 0.066) {
+          const occupied = [];
+          for (const [x, y, p] of shown) {
+            const label = p.name.startsWith('Ministry')
+              ? '#' + p.reference
+              : short(p.name).replace(
+                  /^(Foreign Quarter|St\. Olms|St\. Delyn|Hlaalu|Telvanni|Redoran|Arena) /,
+                  '',
+                );
+            c.font = '600 11px system-ui';
+            const w = c.measureText(label).width + 14;
+            const X = Math.max(w / 2 + 3, Math.min(W - w / 2 - 3, x));
+            let Y = y - 18;
+            if (route.some((a) => Math.abs(sx(a.x) - X) < w / 2 + 10 && Math.abs(sy(a.y) - Y) < 20)) Y = y + 20;
+            if (occupied.some(([a, b, l]) => Math.abs(a - X) < (l + w) / 2 + 3 && Math.abs(b - Y) < 22)) continue;
+            occupied.push([X, Y, w]);
+            nameTag(X, Y, label, p.job ? '#b9f5ae' : '#ffb495', 11);
+          }
+        }
+      }
+      const points = route.map((p) => [sx(p.x), sy(p.y)]);
+      stroke(points, '#192027', 5);
+      stroke(points, '#ffe14d', 2.7);
+      points.forEach(([x, y], i) => {
+        dot(x, y, 8.7, '#ffe14d');
+        c.font = 'bold 10px system-ui';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillStyle = '#13232b';
+        c.fillText(i + 1, x, y + 0.5);
+      });
+      if (chosen) {
+        const x = sx(chosen.x),
+          y = sy(chosen.y);
+        c.beginPath();
+        c.arc(x, y, 12, 0, 2 * Math.PI);
+        c.lineWidth = 5;
+        c.strokeStyle = '#0a141c';
+        c.stroke();
+        c.strokeStyle = '#ffe679';
+        c.lineWidth = 2.5;
+        c.stroke();
+      }
+      const length = [50, 100, 250, 500, 1000, 2000, 5000, 10000, 20000].find((v) => v * scale > 55) || 20000;
+      stroke(
+        [
+          [W - 20 - length * scale, H - 19],
+          [W - 20, H - 19],
+        ],
+        '#b7d4de',
+        2,
+      );
+      c.fillStyle = '#c0d9e0';
+      c.textAlign = 'right';
+      c.textBaseline = 'bottom';
+      c.font = '11px system-ui';
+      c.fillText(length + ' units', W - 20, H - 23);
+      c.font = '600 12px system-ui';
+      c.fillText('↑  N', W - 24, 118);
+    }
+    function showIntro() {
+      $('jump').open = true;
+      $('kind').textContent = 'Inspect a place';
+      $('name').textContent = 'Choose a destination';
+      $('detail').textContent =
+        'Wheel to zoom, drag to pan. Click a surface or grid point for XYZ. Click a door for its reference and nearby nodes.';
+      for (const k of ['near', 'coords', 'stack']) $(k).replaceChildren();
+      for (const k of ['add', 'link', 'find', 'copy']) $(k).hidden = true;
+    }
+    const findable = (p) => p.kind === 'Door' || p.kind === 'NPC';
+    const findFor = (p) => ({ kind: p.kind.toLowerCase(), ref: p.reference });
+    const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+    function describe(p) {
+      return (
+        p.name +
+        (p.reference === 117273 ? ' · upper back door' : '') +
+        (p.job ? ' · ' + p.job : '') +
+        (p.reference ? ' · ref ' + p.reference : '') +
+        '\nGLOBAL ' +
+        xyz(p).join(' ') +
+        ' · cell ' +
+        cell(p.x, p.y)
+      );
+    }
+    function select(p, stack = []) {
+      if (!p) return;
+      chosen = p;
+      if (innerHeight < 900) $('jump').open = false;
+      msg('');
+      $('kind').textContent = p.kind;
+      $('name').textContent = short(p.name);
+      $('coords').textContent = 'XYZ  ' + xyz(p).join(' ');
+      $('detail').textContent =
+        'Cell ' +
+        cell(p.x, p.y) +
+        (p.reference ? '  ·  ref ' + p.reference : '') +
+        (p.job ? '\n' + p.job : '') +
+        (p.reference === 117273 ? '\nUpper back door · main quest' : '') +
+        (p.via ? '\n' + p.via : '') +
+        (p.kind === 'Surface estimate' ? '\nSampled surface · check clearance' : '') +
+        (p.hull !== undefined ? '\nHull Z ' + p.hull + ' on ' + D.hull.build : '');
+      $('copy').hidden = false;
+      $('add').hidden = findable(p);
+      $('find').hidden = !findable(p);
+      $('link').hidden = p.i === undefined || route.at(-1)?.i === undefined;
+      $('stack').replaceChildren();
+      $('near').replaceChildren();
+
+      if (stack.length > 1) {
+        for (const q of stack) {
+          const b = item('stack', 'Z ' + q.z, () => {
+            if (q.via) setBand(bridgeBand(q.z));
+            else if (!active(q.z)) setBand(0);
+            select(q, stack);
+          });
+          b.title = q.name + ' · ' + q.reference;
+          if (q === p) b.className = 'primary';
+        }
+      }
+      if (findable(p) || stack.length) {
+        $('near').textContent = 'Nearest grid nodes by 3D distance. Check the approach side.';
+        const nearest = D.nodes
+          .map((_, i) => node(i))
+          .filter((a) => active(a.z) && dist(a, p) < 1100)
+          .sort((a, b) => dist(a, p) - dist(b, p))
+          .slice(0, 3);
+        if (!nearest.length) $('near').textContent = 'No grid node on this layer within 1,100 units.';
+        for (const a of nearest) {
+          const b = item('near', xyz(a).join('  ') + '   ·   ' + Math.round(dist(a, p)) + ' u', () => {
+            select(a);
+            focus(a.x, a.y);
+          });
+          b.style.cssText = 'width:100%;padding:4px 6px;margin-top:3px;font:12px monospace;text-align:left';
+        }
+      }
+      draw();
+    }
+    function searchEntries() {
+      const out = lookup.slice(),
+        queue = lookup.filter((p) => p.kind === 'Door').map((p) => [p, p.name, []]);
+      const best = new Map(),
+        seen = new Set();
+      for (const [p, room, path] of queue) {
+        const key = room.toLowerCase(),
+          id = key + '#' + p.reference;
+        if (seen.has(id) || path.length > (best.get(key) ?? Infinity)) continue;
+        best.set(key, path.length);
+        seen.add(id);
+        if (path.length) out.push({ ...p, room, via: 'Inside → ' + path.join(' → ') });
+        for (const [next, ref] of rooms.get(key) || []) {
+          if (rooms.has(next.toLowerCase())) queue.push([p, next, [...path, short(next) + ' #' + ref]]);
+        }
+      }
+      return out;
+    }
+    function go(p) {
+      const band =
+        p.name.startsWith('Ministry') || p.reference === 295994
+          ? 7
+          : p.z < 0
+            ? 1
+            : p.z >= 2850 && p.z <= 3500
+              ? 6
+              : p.z >= 1660 && p.z <= 2340
+                ? 5
+                : p.z <= 850
+                  ? 2
+                  : 0;
+      setBand(band);
+      focus(p.x, p.y, 3600);
+      select(p);
+      $('search').value = '';
+      $('results').replaceChildren();
+      $('districts').hidden = false;
+    }
+    function search() {
+      const s = $('search').value.trim().toLowerCase(),
+        r = $('results');
+      r.replaceChildren();
+      $('districts').hidden = !!s;
+      if (!s) return;
+      const co = s.split(/[ ,]+/).map(Number);
+      if (co.length >= 2 && co.length <= 3 && co.every(Number.isFinite)) {
+        const [x, y, z] = co;
+        if (z !== undefined && Math.abs(z) > 9999999) {
+          r.textContent = 'Z is out of range.';
+          return;
+        }
+        if (x < D.west || y > D.north || x >= D.west + D.step * D.width || y <= D.north - D.step * D.height) {
+          r.textContent = 'Outside this city map.';
+          return;
+        }
+        item('results', 'Go to ' + co.join(' '), () => {
+          if (z !== undefined) go({ name: 'Global position', kind: 'Manual pin', x, y, z });
+          else {
+            focus(x, y, 3500);
+            setBand(0);
+            inspect(x, y);
+            $('search').value = '';
+            search();
+          }
+        });
+        return;
+      }
+      const tokens = s
+        .replace(/[#.,]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t && t !== 'ref');
+      const matches = (title) => tokens.every((t) => title.toLowerCase().includes(t));
+      crossings.forEach(([n], i) => {
+        if (matches('bridge ' + n))
+          item(
+            'results',
+            n,
+            () => {
+              $('search').value = '';
+              search();
+              bridge(i);
+            },
+            'Bridge',
+          );
+      });
+      districts.forEach(([n], i) => {
+        if (matches(n))
+          item(
+            'results',
+            n,
+            () => {
+              $('search').value = '';
+              search();
+              district(i);
+            },
+            'District view',
+          );
+      });
+      for (const p of entries) {
+        const title = p.room || p.name;
+        if (
+          !matches(
+            p.room
+              ? title
+              : [title, p.job, p.id, p.reference, p.reference === 117273 ? 'upper back door' : ''].join(' '),
+          )
+        )
+          continue;
+        item(
+          'results',
+          short(title),
+          () => go(p),
+          (p.room ? 'via ' + short(p.name) + ' · ' : '') +
+            '#' +
+            p.reference +
+            ' · Z ' +
+            Math.round(p.z) +
+            ' · ' +
+            cell(p.x, p.y),
+        );
+      }
+      if (!r.childElementCount) r.textContent = 'No match. Try a room, door ref or global XYZ.';
+    }
+    function pathBetween(start, end) {
+      const prev = new Map(),
+        cost = new Map([[start, 0]]),
+        open = new Set([start]);
+      while (open.size) {
+        let i;
+        for (const k of open) if (i === undefined || cost.get(k) < cost.get(i)) i = k;
+        open.delete(i);
+        if (i === end) {
+          const out = [];
+          while (i !== start) {
+            out.unshift(node(i));
+            i = prev.get(i);
+          }
+          return out;
+        }
+        for (const j of adj[i]) {
+          const value = cost.get(i) + dist(node(i), node(j));
+          if (value < (cost.get(j) ?? Infinity)) {
+            prev.set(j, i);
+            cost.set(j, value);
+            open.add(j);
+          }
+        }
+      }
+      return null;
+    }
+    function record() {
+      undo.push([route.slice(), target]);
+      if (undo.length > 100) undo.shift();
+    }
+    function update() {
+      $('steps').replaceChildren();
+      $('count').textContent = 'Route · ' + route.length + ' points';
+      $('undo').disabled = !undo.length;
+      $('clear').disabled = !route.length && !target;
+      for (const k of ['save', 'copyRoute', 'send']) $(k).disabled = !route.length;
+      route.forEach((p, i) =>
+        item(
+          'steps',
+          i + 1 + '.  ' + xyz(p).join(' '),
+          () => {
+            if (!active(p.z)) setBand(0);
+            select(p);
+            focus(p.x, p.y);
+          },
+          p.name,
+        ),
+      );
+      $('steps').scrollTop = $('steps').scrollHeight;
+      $('target').textContent = target ? core.findLine(target) + '  ' : '';
+      if (target)
+        item('target', '×', () => {
+          record();
+          target = null;
+          update();
+        });
+      $('link').hidden = chosen?.i === undefined || route.at(-1)?.i === undefined;
+      msg(route.length > 64 ? 'Validate accepts 64 points at a time. Split this draft.' : '');
+      draw();
+    }
+    function append(path) {
+      if (!path) return msg('No directed grid connection. Check the level or cell boundary. No segment added.');
+      if (!path.length) return msg('Already at this node.');
+      if (path.length > 1 && path.some((p) => !active(p.z))) setBand(0);
+      if (route.length + path.length > core.MAX_POINTS) return msg('Too many points.');
+      record();
+      route.push(...path);
+      update();
+    }
+    // The level each point is on, named in its comment: the path grid's node, the sampled surface (its record and
+    // reference) or a typed position. The game's reader takes FOLLOWGROUND on only, a point's Z the level the walk
+    // follows from there.
+    function levelComment(p) {
+      const z = Math.round(p.z);
+      if (p.i !== undefined) return 'level Z ' + z + ': path grid ' + D.nodes[p.i][3];
+      if (p.kind === 'Surface estimate')
+        return 'level Z ' + z + ': ' + (p.via || p.name) + ' ref ' + p.reference + ' (sampled surface' +
+          (p.hull !== undefined ? ', hull Z ' + p.hull + ' on ' + D.hull.build : '') + ')';
+      if (p.kind === 'Land estimate') return 'level Z ' + z + ': the land (128-unit sample)';
+      return p.comment || 'level Z ' + z + ': ' + (p.kind || 'typed position').toLowerCase();
+    }
+    function routeText() {
+      return core.awpointText({
+        name: 'vivec_draft',
+        title: 'Vivec route draft',
+        followground: true,
+        find: target,
+        comments: ['unverified exterior draft - validate against the build',
+          'each point on the level chosen in the Vivec atlas: its Z that level, its comment which one'],
+        points: route.map((p) => ({
+          g: xyz(p),
+          node: p.i !== undefined ? 'pin:PGRD ' + D.nodes[p.i][3] : p.node,
+          comment: levelComment(p),
+          notes: p.notes || [],
+        })),
+      });
+    }
+    async function copy(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        msg('Copied.');
+      } catch (err) {
+        $('text').value = text;
+        $('manual').showModal();
+        $('text').select();
+      }
+    }
+    function inspect(x, y) {
+      const stack = getStack(x, y),
+        visible = stack.filter((p) => active(p.z)),
+        barred = getStack(x, y, true).filter((p) => !p.held),
+        notWalkable = () =>
+          barred.length
+            ? '\nNot walkable on ' + D.hull.build + ': ' + barred.map((p) => 'Z ' + p.z + ' (' + p.why + ', ref ' + p.reference + ')').join(', ')
+            : '';
+      if (!visible.length) {
+        const i = Math.floor((x - D.west) / 128),
+          j = Math.floor((D.north - y) / 128);
+        const h = i >= 0 && j >= 0 && i < D.width / 8 && j < D.height / 8 ? coast[(j * D.width) / 8 + i] : -1;
+        if (h > 0 && active(h) && !stack.length && !barred.length)
+          select({ x, y, z: h, kind: 'Land estimate', name: 'Terrain · 128-unit sample' });
+        else {
+          chosen = null;
+          showIntro();
+          const here = barred.filter((p) => active(p.z));
+          $('name').textContent = here.length ? 'Not walkable on this build' : 'No surface at this height';
+          $('detail').textContent =
+            (stack.length
+              ? 'Other Z values here: ' + stack.map((p) => p.z).join(', ')
+              : here.length
+                ? 'The standing hull holds no box at this sampled surface. No waypoint added.'
+                : 'Water or no sample. No waypoint added.') + notWalkable();
+          draw();
+        }
+        return;
+      }
+      const preferred = visible.find((p) => p.z >= 0) || visible[0];
+      select(preferred, stack);
+      $('detail').textContent += notWalkable();
+    }
+    function hit(x, y) {
+      let result = null,
+        best = Infinity;
+      for (const [a, b, r, p] of marks) {
+        const d = Math.hypot(a - x, b - y);
+        if (d <= r && d <= best) {
+          result = p;
+          best = d;
+        }
+      }
+      return result;
+    }
+    let coast, entries, hullCodes = null, hullRises = null;
+    async function startAtlas(data, send, leave, initial) {
+      try {
+        if (data.format !== 'aw-vivec-1') throw Error('This is not an aw-vivec-1 map');
+        D = data;
+        raster = await unpack(D.raster, Int32Array);
+        coast = await unpack(D.coast, Int16Array);
+        if (D.hull) {
+          hullCodes = await unpack(D.hull.codes, Uint8Array);
+          hullRises = await unpack(D.hull.rises, Int8Array);
+          if (hullCodes.length * 3 !== raster.length || hullRises.length !== hullCodes.length)
+            throw Error('The hull marks do not match the surface samples');
+        }
+        positions = new Int32Array(D.width * D.height + 1);
+        let pixel = 0;
+        for (let a = 0; a < raster.length; a += 3) {
+          pixel += raster[a];
+          positions[pixel + 1]++;
+        }
+        for (let i = 1; i < positions.length; i++) positions[i] += positions[i - 1];
+        atlas = document.createElement('canvas');
+        atlas.width = D.width;
+        atlas.height = D.height;
+        land = document.createElement('canvas');
+        land.width = D.width / 8;
+        land.height = D.height / 8;
+        const lc = land.getContext('2d'),
+          im = lc.createImageData(land.width, land.height);
+        coast.forEach((v, i) => {
+          if (v > 0) {
+            const h = Math.min(26, v / 42);
+            im.data.set([38 + h, 62 + h, 62 + h, 255], i * 4);
+          }
+        });
+        lc.putImageData(im, 0, 0);
+        adj = D.nodes.map(() => []);
+        for (const [i, j] of D.edges) adj[i].push(j);
+        lookup = [
+          ...D.doors.map((p) => ({ ...p, kind: 'Door' })),
+          ...D.actors.map((p) => ({ ...p, kind: 'NPC' })),
+        ];
+        rooms = new Map(Object.entries(D.rooms).map(([k, v]) => [k.toLowerCase(), v]));
+        entries = searchEntries();
+        bands.forEach(([s], i) => $('level').add(new Option(s, i)));
+        districts.forEach(([n], i) => item('districts', n, () => district(i)));
+        crossings.forEach(([n, x, y], i) => {
+          const levels = getStack(x, y).map((p) => p.z);
+          if (levels.length) $('bridges').add(new Option(n + ' · ' + levels.join(' / '), i));
+        });
+        $('bridges').onchange = () => {
+          if ($('bridges').value !== '') bridge(+$('bridges').value);
+          $('bridges').selectedIndex = 0;
+        };
+        const example = ministryRoute();
+        if (example) {
+          $('example').hidden = false;
+          $('example').onclick = () => {
+            record();
+            route = example.points.slice();
+            target = findFor(example.door);
+            district(10);
+            update();
+            msg('Grid draft from the nearest node to Alvela. Validate before use.');
+          };
+        }
+        $('source').textContent =
+          D.masters.join(', ') +
+          ' · ' +
+          D.doors.length +
+          ' doors · ' +
+          D.nodes.length +
+          ' nodes · ' +
+          D.step +
+          '-unit structure samples' +
+          (D.hull
+            ? ' · ' + D.hull.counts.held + ' of ' + D.count + ' held by the standing hull of ' + D.hull.build +
+              ' (within ' + D.hull.step + ' units); the others are drawn dark red, not walkable on this build.'
+            : '.');
+        $('home').onclick = () => {
+          $('search').value = '';
+          search();
+          chosen = null;
+          showIntro();
+          home();
+        };
+        $('level').onchange = () => setBand(+$('level').value);
+        $('band').oninput = () => setBand(8);
+        for (const k of ['grid', 'doors', 'actors', 'cells', 'labels']) $(k).onchange = draw;
+        $('search').oninput = search;
+        $('search').onkeydown = (e) => {
+          if (e.key === 'Enter') $('results').querySelector('button')?.click();
+        };
+        $('plus').onclick = () => zoom(1.6);
+        $('minus').onclick = () => zoom(1 / 1.6);
+        $('add').onclick = () => append([chosen]);
+        $('link').onclick = () => append(pathBetween(route.at(-1).i, chosen.i));
+        $('find').onclick = () => {
+          record();
+          target = findFor(chosen);
+          update();
+        };
+        $('copy').onclick = () =>
+          copy(
+            chosen.kind + ' · ' + describe(chosen) +
+              (chosen.via ? '\n' + chosen.via : '') +
+              (findable(chosen) ? '\n' + core.findLine(findFor(chosen)) : '') +
+              (chosen.kind === 'Surface estimate' ? '\nSampled geometry. Validate against the build.' : ''),
+          );
+        $('undo').onclick = () => {
+          if (undo.length) {
+            [route, target] = undo.pop();
+            update();
+          }
+        };
+        $('clear').onclick = () => {
+          record();
+          route = [];
+          target = null;
+          update();
+        };
+        $('copyRoute').onclick = () => copy(routeText());
+        $('save').onclick = () => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([routeText()], { type: 'text/plain' }));
+          a.download = 'vivec_draft.awpoint';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        };
+        function importDraft(doc) {
+          const pts = doc.points.map((p) => {
+            const [x, y, z] = p.g;
+            const i = D.nodes.findIndex((n) => n[0] === x && n[1] === y && n[2] === z);
+            return { ...p, x, y, z, kind: 'Imported point', name: 'Imported point', ...(i >= 0 ? node(i) : {}) };
+          });
+          record();
+          route = pts;
+          target = doc.find || null;
+          update();
+          if (pts.length) {
+            chosen = null;
+            showIntro();
+            setBand(0);
+            focus(pts[0].x, pts[0].y, 9800);
+          }
+          msg('Imported a copy. Export uses FOLLOWGROUND on, each point\'s XYZ on its level. Z is a hint in play.');
+        }
+        $('load').onclick = () => $('file').click();
+        $('file').onchange = async () => {
+          try {
+            const f = $('file').files[0];
+            if (f) importDraft(core.awpointPath(await f.text(), 'imported'));
+          } catch (e) {
+            msg(e.message);
+          }
+          $('file').value = '';
+        };
+        if (send) {
+          $('send').hidden = false;
+          $('send').onclick = () => send(routeText());
+          $('exit').hidden = false;
+          $('exit').onclick = leave;
+        }
+        cv.onwheel = (e) => {
+          e.preventDefault();
+          zoom(Math.exp(Math.max(-1, Math.min(1, -e.deltaY * 0.0018))), e.offsetX, e.offsetY);
+        };
+        cv.onpointerdown = (e) => {
+          drag = { x: e.offsetX, y: e.offsetY, cx, cy };
+          cv.setPointerCapture(e.pointerId);
+        };
+        cv.onpointermove = (e) => {
+          const x = e.offsetX,
+            y = e.offsetY,
+            a = wx(x),
+            b = wy(y);
+          $('tip').hidden = true;
+          if (drag && (drag.moved || Math.hypot(x - drag.x, y - drag.y) > 4)) {
+            drag.moved = true;
+            cx = drag.cx - (x - drag.x) / scale;
+            cy = drag.cy + (y - drag.y) / scale;
+            draw();
+            return;
+          }
+          const p = hit(x, y),
+            zs = getStack(a, b)
+              .filter((v) => active(v.z))
+              .map((v) => v.z);
+          $('pointer').textContent =
+            'XY ' + a + ' ' + b + '  ·  ' + cell(a, b) + (zs.length ? '  ·  Z ' + zs.join(' / ') : '');
+          if (p) {
+            const t = $('tip');
+            t.hidden = false;
+            t.textContent = describe(p);
+            t.style.left = Math.max(0, Math.min(W - t.offsetWidth - 5, x + 14)) + 'px';
+            t.style.top = Math.max(0, Math.min(H - t.offsetHeight - 5, y + 16)) + 'px';
+          }
+        };
+        cv.onpointerleave = () => {
+          $('tip').hidden = true;
+        };
+        cv.onpointercancel = () => {
+          drag = null;
+        };
+        cv.onpointerup = (e) => {
+          if (drag && !drag.moved && e.button === 0) {
+            const x = e.offsetX,
+              y = e.offsetY,
+              p = hit(x, y);
+            const label = named.find(([a, b, i, w]) => Math.abs(a - x) < w && Math.abs(b - y) < 10);
+            if (label && !e.shiftKey) {
+              district(label[2]);
+              drag = null;
+              return;
+            }
+            if (p) select(p);
+            else inspect(wx(x), wy(y));
+            if (e.shiftKey && chosen && !findable(chosen)) {
+              if (!p && getStack(wx(x), wy(y)).filter((v) => active(v.z)).length > 1)
+                msg('Multiple levels. Choose Z before adding a point.');
+              else append([chosen]);
+            }
+          }
+          drag = null;
+        };
+        new ResizeObserver(resize).observe($('stage'));
+        showIntro();
+        resize();
+        home();
+        update();
+        if (initial?.points?.length) importDraft(initial);
+        window.atlasReady = true;
+      } catch (e) {
+        $('detail').textContent = 'Unable to open this atlas. ' + e.message;
+        console.error(e);
+      }
+    }
+    /*OFFLINE*/
+  </script>
+</html>

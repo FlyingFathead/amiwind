@@ -132,9 +132,11 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [MAP-EMPTY-WITH-UNSAVED-PATHS-77](MAP-EMPTY-WITH-UNSAVED-PATHS-77.md): The Toolkit map stays empty after a reload when unsaved drawn paths are restored
 - [MAP-EXAMPLE-NAME-TOO-LONG-77](MAP-EXAMPLE-NAME-TOO-LONG-77.md): The Toolkit map refuses to save an example whose place names make a file name over 39 characters
 - [MAP-EXAMPLE-NO-SUGGESTIONS-77](MAP-EXAMPLE-NO-SUGGESTIONS-77.md): The Toolkit map's example dialog gives no place suggestions
+- [MAP-EXAMPLE-PLACE-CHARS-REFUSED-77](MAP-EXAMPLE-PLACE-CHARS-REFUSED-77.md): The Toolkit map refuses to save an example whose place name holds brackets or other punctuation
 - [MAP-FAILED-X-TELLS-NOTHING-77](MAP-FAILED-X-TELLS-NOTHING-77.md): The Toolkit map's failed-walk mark is not joined to the route and its reason is unreadable
 - [MAP-ROUTE-CHECK-FLORA-ROCKS-UNSEEN-77](MAP-ROUTE-CHECK-FLORA-ROCKS-UNSEEN-77.md): The map page's route check misses rocks whose models are filed with the flora
 - [MAP-ROUTE-LEG-LATTICE-RAMP-STOP-77](MAP-ROUTE-LEG-LATTICE-RAMP-STOP-77.md): The straight-leg route check stops at the end of a bridge ramp that the game walks over
+- [MAP-WALKS-NOT-READ-BACK-77](MAP-WALKS-NOT-READ-BACK-77.md): The Toolkit map kept showing older route walk results because newer walks were not read back into its walk record
 - [MESH-EXPORT-FULL-67](MESH-EXPORT-FULL-67.md): tools/mesh_export.py writes no texture names in its material file and no texture coordinates
 - MONITOR-WARNINGS-ROW-54 (no report page): Requested: the Toolkit build monitor gathers every warning of a build in one yellow row, Warnings: N with a view of the lines
 - [MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md): The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted
@@ -186,9 +188,11 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [ROADMAP-WORLDS-ROWS-OVERLAP-73](ROADMAP-WORLDS-ROWS-OVERLAP-73.md): The roadmap's world rows count the same places twice and call five of them finished while their faults sit on the other rows
 - [ROOM-RESIDENTS-NOT-CACHED-48](ROOM-RESIDENTS-NOT-CACHED-48.md): The room stages bake every resident again on every run: 26 s of a 39 s rerun with every room unit reused
 - [ROUTE-UPLOAD-AFTER-PUSH-67](ROUTE-UPLOAD-AFTER-PUSH-67.md): The release route's upload to the download site is refused when the release was published on the code host first
+- [ROUTE-WALK-RESUMED-HELP-NOT-READ-77](ROUTE-WALK-RESUMED-HELP-NOT-READ-77.md): A resumed route walk could be recorded as a plain pass when debug help was switched on between its attempts
 - [SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76](SANDBOX-GUARD-SAME-COMMIT-SECOND-CLONE-76.md): The sandbox check reports work beyond a sandbox's branch when a second clone lists that same branch at the same commit
 - [SESSION-AW-VIEW-IN-SOLID-54](SESSION-AW-VIEW-IN-SOLID-54.md): The session tooling's aw_view puts the camera outside the room or inside a wall without a warning
 - [SETTLEMENT-SWEEP-TABLE-VERSION-68](SETTLEMENT-SWEEP-TABLE-VERSION-68.md): The settlement sweep check reads only the first version of the teleport place table, so it refuses the table every image has written since v0.0.66
+- [SHORTCUT-SCAN-MISSES-SPELLINGS-77](SHORTCUT-SCAN-MISSES-SPELLINGS-77.md): The playthrough shortcut scan could miss a debug command written with extra spaces or quotes
 - [SHOWSTOPPER-HOOK-EARLY-CHECK-ALARM-69](SHOWSTOPPER-HOOK-EARLY-CHECK-ALARM-69.md): A by-hand early release check that reported its expected problems was sent to the maintainer as a blocked, waiting-for-him alarm with speech, though nothing waited on him
 - [SHOWSTOPPER-HOOK-READ-TEXT-AS-RELEASE-STOP-70](SHOWSTOPPER-HOOK-READ-TEXT-AS-RELEASE-STOP-70.md): The show-stopper hook took release-failure lines found in a file read in the session (its own test cases) as a stopped release and asked for a wake-up alarm, though no release ran
 - [SHOWSTOPPER-HOOK-WITHDRAWN-BOX-LOOPS-70](SHOWSTOPPER-HOOK-WITHDRAWN-BOX-LOOPS-70.md): A next-step question box withdrawn later in the same turn kept the session's turn end refused, and the refusal repeated on every retry, so the session was held for many turns

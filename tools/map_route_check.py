@@ -6,7 +6,8 @@ a throwaway container (tools/toolkit_serve.py --map-route-image, one check at a 
 
   map_route_check.py --data-files DIR --world BUILD/chim-world --request FILE.json   (or --request - for stdin)
 
-THE REQUEST (JSON): {"mode": "assisted" | "validate", "points": [[x, y, z or null], ...], "swim": false}, the points
+THE REQUEST (JSON): {"mode": "assisted" | "validate", "points": [[x, y, z or null], ...], "swim": false, "walker":
+"v2" | "v1" (optional: walk_route's walker that plans an assisted leg, v2 when not given)}, the points
 in the original's global units (the debug HUD's GLOBAL); a point's z is its own height (a bridge deck, a recorded
 floor) or null when it has none (a pin dropped on the map: its floor is the one at the land).
   ASSISTED: between each pair of neighbouring points (the destinations) the planner finds a way the player walks
@@ -17,9 +18,12 @@ floor) or null when it has none (a pin dropped on the map: its floor is the one 
     nearest the height the walk comes at (a bridge stays on its deck; the land is never taken as the floor under a
     deck), and judged as walk_route judges a step: walked, or what stops it (a placed object's reference, a rise too
     high to step and too steep to walk, ground too steep to stand on, water, no floor), with where.
-THE ANSWER (stdout, one JSON line, format aw-map-route-check-1): per leg {i, ok, why, at, steepest (degrees), rise
+THE ANSWER (stdout, one JSON line, format aw-map-route-check-1): its "walker", and per leg {i, ok, why, at, steepest
+(degrees), rise
 (the floors' height gained or lost), swum, walked: [[x, y, floor z, status], ...] (the floors found, at most 400 a
-leg), points (assisted: the way)}. Nothing is written anywhere.
+leg), points (assisted: the way), measure (assisted, a way found: walk_route Plan.measure of the way, by walker v2's
+model whichever walker planned it, so the Map page compares the two walkers' ways on one scale: MEASURED)}. Nothing is
+written anywhere.
 """
 import argparse
 import contextlib
@@ -144,9 +148,20 @@ def validate_leg(scene, land, a, b, swim=False, levels=True, lattice=W.LATTICE):
     return out
 
 
-def assist_leg(scene, land, links, grids, a, b, swim=False, lattice=W.LATTICE):
+MEASURED =('length', 'cost', 'room_min', 'room_mean', 'under_32', 'under_64', 'unknown', 'rise', 'fall')
+
+
+def measured(m):
+    """The numbers of walk_route Plan.measure M the Map page shows (MEASURED), rounded to a tenth (a room not measured
+    stays None): the units walked, the cost, the least and the mean room round the player along the way, the units
+    walked with less than 32 and 64 units of room, by unknown ground, climbed and dropped."""
+    return {k: None if m.get(k) is None else round(float(m[k]), 1) for k in MEASURED}
+
+
+def assist_leg(scene, land, links, grids, a, b, swim=False, lattice=W.LATTICE, walker=None):
     """The planner's way from destination A to destination B ([x, y, z or None]), as tools/walk_route.py main plans
-    it: {ok, why, points: [[x, y, floor z], ...], rows: walk_route judge rows, detours, said}."""
+    it with WALKER (None: walk_route.DEFAULT_WALKER): {ok, why, points: [[x, y, floor z], ...], rows: walk_route
+    judge rows, detours, said}."""
     zs = [p[2] for p in (a, b) if p[2] is not None]
     levels = bool(zs)
     box = leg_box(a, b)
@@ -164,7 +179,7 @@ def assist_leg(scene, land, links, grids, a, b, swim=False, lattice=W.LATTICE):
                 for k, c in enumerate(cols):
                     grid.setdefault(c, []).append(p[2] + (q[2] - p[2]) * k / max(1, len(cols) - 1))
         plan = W.Plan(ground, tuple(a[:2]), tuple(b[:2]), None, grid, start_radius=2 * lattice,
-                      start_z=a[2] if levels else None, goal_z=b[2] if levels else None)
+                      start_z=a[2] if levels else None, goal_z=b[2] if levels else None, walker=walker)
         return ground, plan, plan.way()
     ground, plan, nodes, said = W.dry_first(planned, swim)
     if nodes is None:
@@ -178,7 +193,7 @@ def assist_leg(scene, land, links, grids, a, b, swim=False, lattice=W.LATTICE):
            'rows': [[round(r[0]), round(r[1], 1), r[2], r[3], round(r[4])] for r in rows], 'detours': left,
            'steepest': round(max([r[1] for r in rows] or [0.0]), 1), 'swum': round(swum),
            'rise': points[-1][2] - points[0][2] if points else None,
-           'walked': _walked(ground, kept)}
+           'walked': _walked(ground, kept), 'measure': measured(plan.measure(kept))}
     if swum and not swim:
         out.update(ok=False, why=describe('water'))
     return out
@@ -205,13 +220,19 @@ def check_request(req):
     return req['mode'], out, bool(req.get('swim'))
 
 
-def run(mode, points, swim, scene, master):
-    """Every leg of the request: MASTER(box, grids) gives (land, links) for a box (walk_route.read_master)."""
+def request_walker(req):
+    """The request's walker (walk_route.WALKERS; DEFAULT_WALKER when it names none), or a ValueError."""
+    return W.walker_name(req.get('walker'))
+
+
+def run(mode, points, swim, scene, master, walker=None):
+    """Every leg of the request: MASTER(box, grids) gives (land, links) for a box (walk_route.read_master); an
+    assisted leg planned by WALKER."""
     legs = []
     for i, (a, b) in enumerate(zip(points, points[1:])):
         grids = {}
         land, links = master(leg_box(a, b), grids)
-        leg = assist_leg(scene, land, links, grids, a, b, swim) if mode == 'assisted' else \
+        leg = assist_leg(scene, land, links, grids, a, b, swim, walker=walker) if mode == 'assisted' else \
             validate_leg(scene, land, a, b, swim)
         leg['i'] = i
         legs.append(leg)
@@ -227,7 +248,9 @@ def main(argv=None):
     t0 = time.time()
     try:
         text = sys.stdin.read(1 << 20) if a.request == '-' else Path(a.request).read_text(encoding='utf-8')
-        mode, points, swim = check_request(json.loads(text))
+        req = json.loads(text)
+        mode, points, swim = check_request(req)
+        walker = request_walker(req)
     except (OSError, ValueError) as error:
         print(json.dumps({'format': FORMAT, 'ok': False, 'error': 'the request: %s' % error}))
         return 2
@@ -244,10 +267,10 @@ def main(argv=None):
         def master(box, grids):
             land, links = W.read_master(data, box, grids_out=grids)[:2]
             return land, links
-        legs = run(mode, points, swim, baked, master)
+        legs = run(mode, points, swim, baked, master, walker)
         names = list(baked.names())
-    print(json.dumps({'format': FORMAT, 'ok': all(leg['ok'] for leg in legs), 'mode': mode, 'world': str(world),
-                      'frames': names, 'legs': legs, 'seconds': round(time.time() - t0, 1)}))
+    print(json.dumps({'format': FORMAT, 'ok': all(leg['ok'] for leg in legs), 'mode': mode, 'walker': walker,
+                      'world': str(world), 'frames': names, 'legs': legs, 'seconds': round(time.time() - t0, 1)}))
     return 0
 
 

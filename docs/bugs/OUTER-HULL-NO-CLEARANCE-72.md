@@ -352,6 +352,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 
 Related bugs in other categories:
 
+- [HULL-RATCHET-MISSES-SEAM-CLEARANCE-77](HULL-RATCHET-MISSES-SEAM-CLEARANCE-77.md): The actor hull comparison could pass a model whose seams opened wider or whose clearance shrank
 - [MESH-REDUCTION-SEAMS-62](MESH-REDUCTION-SEAMS-62.md): Reduced actor models lose seams and thin their limbs, and nothing compared them with the original
 
 <!-- END GENERATED CATEGORY -->

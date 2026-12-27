@@ -1,12 +1,22 @@
 # ACTOR-PACK-GUAR-MESH-BROKEN-64: The pack guar at Ahemmusa Camp is drawn with its body parts scattered apart
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.67 at 2026-11-20 16:16 +0200: Seen again in the v0.0.67 release: the plain guar and the named guars are drawn with their parts apart as well; every guar kind is checked and fixed together.
+- Reported with v0.0.77-dev3 at 2026-12-27 04:58 +0200: Measured again: the reduced pack guar keeps its outer size but loses five pieces and much of its least girth.
+- Reported with v0.0.77-dev3 at 2026-12-27 05:14 +0200: Correction to the line before: its numbers are the stored baseline row read again, not a new measurement of the current build.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 20 November 2026 14:16 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (9 releases); the last look: a sighting, 20 November 2026. |
+| Status | Open, since 11 November 2026, in v0.0.64 |
+| Last checked | 27 December 2026 03:14 UTC, in v0.0.77-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev3. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | Not closed |
 | Where | Ahemmusa Camp (Azura's Coast): Pack Guar guar_pack, ref 129885, model c_2f9da5e7f0c6.mdl |
@@ -38,13 +48,26 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-11 | v0.0.64 | noticed | v0.0.64 release image | - | - | - | maintainer | - |
 | 2026-11-12 | v0.0.65 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-20 16:16 +0200 | v0.0.67 | seen again | - | - | - | - | - | Seen again in the v0.0.67 release: the plain guar and the named guars are drawn with their parts apart as well; every guar kind is checked and fixed together. |
+| 2026-12-27 04:58 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | review | Measured again: the reduced pack guar keeps its outer size but loses five pieces and much of its least girth. |
+| 2026-12-27 05:14 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | review | Correction to the line before: its numbers are the stored baseline row read again, not a new measurement of the current build. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-11: reported in v0.0.64
 - 2026-11-20 16:16 +0200: seen again in v0.0.67: Seen again in the v0.0.67 release: the plain guar and the named guars are drawn with their parts apart as well; every guar kind is checked and fixed together.
+- 2026-12-27 04:58 +0200: seen again in v0.0.77-dev3: Measured again: the reduced pack guar keeps its outer size but loses five pieces and much of its least girth.
+- 2026-12-27 05:14 +0200: seen again in v0.0.77-dev3: Correction to the line before: its numbers are the stored baseline row read again, not a new measurement of the current build.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

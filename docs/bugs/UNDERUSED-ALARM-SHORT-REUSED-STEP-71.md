@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
-| Last checked | 2 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71 (5 releases); the last look: first noticed, 2 December 2026. |
+| Status | Open, since 2 December 2026, in v0.0.71 |
+| Last checked | 27 December 2026 10:39 UTC, in v0.0.77-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev4. |
 | Filed | By the developer, on 2 December 2026, time not recorded, in v0.0.71 |
 | Closed | Not closed |
 | Where | the build's idle-cores warning, stage cell-progress |
@@ -25,6 +25,25 @@
 | Unknown because | filed while the build runs: its image/build.json is not written yet |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | v0.0.71 | filed | - | - | - | - | the developer | - |
+| 2026-12-02 | v0.0.71 | noticed | 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884 | - | - | - | developer | - |
+| 2026-12-27 12:39 +0200 | v0.0.77-dev4 | seen again | 2026_12_27_v0.0.77-dev4_full-v0.0.77-dev4-try2_38497c6 | - | - | - | build | The slow-stage alert also compares a rebuilt stage with the time of its reuse: a stage rebuilt after the world stage changed was reported as several times slower than its recorded time, which was the time of a reuse. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-02: reported in v0.0.71
+- 2026-12-27 12:39 +0200: seen again in v0.0.77-dev4: The slow-stage alert also compares a rebuilt stage with the time of its reuse: a stage rebuilt after the world stage changed was reported as several times slower than its recorded time, which was the time of a reuse.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -99,6 +118,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ETA-MULTISET-STAGE-73](BUILD-ETA-MULTISET-STAGE-73.md): The build's time estimate stays at the same value while a stage that makes several sets of units runs, because it counts only the set it is on
 - [BUILD-EXCLUDE-STAGE-CLOSURE-33](BUILD-EXCLUDE-STAGE-CLOSURE-33.md): The quick test build table entered every conversion stage's fingerprint through the stage scheduler
 - [BUILD-FIGHTER-BAKE-SLOWER-62](BUILD-FIGHTER-BAKE-SLOWER-62.md): The image step's arena fighter bake took 130 s in the v0.0.62 release build against 44 s before (+198 %) with the same 4 units
+- [BUILD-FINAL-HDF-HASH-SERIAL-77](BUILD-FINAL-HDF-HASH-SERIAL-77.md): A full build hashed its finished disk image only at the very end, after the counts: about 80 s of reading on its own
 - [BUILD-FLORA-FALLBACK-RETRY-35](BUILD-FLORA-FALLBACK-RETRY-35.md): The routed-hull fallback of a flora overlay could not retry: the failed try's candidate folder was looked up from the wrong place
 - [BUILD-GAME-MAP-ONE-WORKER-77](BUILD-GAME-MAP-ONE-WORKER-77.md): The builder's game map stage runs on one worker for several minutes although it is given twelve
 - [BUILD-HAND-CATALOG-SERIAL-32](BUILD-HAND-CATALOG-SERIAL-32.md): The hand-catalog stage bakes every race and sex one after another
@@ -168,6 +188,8 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-POOL-COST-HISTORY-NEVER-WRITTEN-72](BUILD-POOL-COST-HISTORY-NEVER-WRITTEN-72.md): Four worker pools never write their cost history: their callers read the results beside a list, which leaves the pool unfinished before it records the times
 - BUILD-POOL-MEMORY-PEAK-48 (no report page): The CHIM and room stages ran side by side at 42 of 44 GiB and were both throttled to one worker for over ten minutes
 - BUILD-POOL-TINY-UNITS-48 (no report page): Stages hand their pools units too small to keep the cores busy (CHIM slices, the town stages)
+- [BUILD-POST-COUNTS-SERIAL-77](BUILD-POST-COUNTS-SERIAL-77.md): The counts after a passed image build ran one after another on one or two cores: about eight minutes of a full build
+- [BUILD-PREFLIGHT-EARLIER-CHECKOUTS-SERIAL-77](BUILD-PREFLIGHT-EARLIER-CHECKOUTS-SERIAL-77.md): The check before a build works out earlier runs' source analyses one after another on one core
 - [BUILD-PREFLIGHT-SERIAL-REPEATED-66](BUILD-PREFLIGHT-SERIAL-REPEATED-66.md): The build's unit reuse preflight runs on one core for about ten minutes, and the build runs it again in full right after its own check did
 - [BUILD-PREFLIGHT-SETTING-VALUES-64](BUILD-PREFLIGHT-SETTING-VALUES-64.md): The reuse check counted unit caches by their code digest only: a changed setting value could still bake every unit again after a clean check
 - [BUILD-PRERENDERED-PRUNE-ORDER-33](BUILD-PRERENDERED-PRUNE-ORDER-33.md): Prerendered store prune picks the superseded entry by folder name when two entries share a timestamp
@@ -264,6 +286,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-ACTOR-BAKE-REFIT-66](IMAGE-ROOM-ACTOR-BAKE-REFIT-66.md): The image step's CHIM room actor bake fitted all 2,594 room residents again in the v0.0.66-dev3 build, where the v0.0.66-dev2 run had every one of them cached
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
+- [IMAGE-SPLIT-AT-LAUNCH-SHARE-77](IMAGE-SPLIT-AT-LAUNCH-SHARE-77.md): The image step's door check cut the source manifest and the masters for the workers the stage had at its start: half the ranges, about twice the time
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
 - [IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77](IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77.md): The image step's layout write took twice the processor time per unit of the previous release
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores

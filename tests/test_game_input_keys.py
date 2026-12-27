@@ -60,6 +60,44 @@ class GameInputKeyTests(unittest.TestCase):
         (self.data / 'Tribunal.esm').write_bytes(b'TES3 stub plugin, master Morrowind.esm')
         (self.data / 'Tribunal.bsa').write_bytes(b'BSA stub expansion archive')
 
+    def test_map_cache_contents_are_not_game_inputs(self):
+        # An empty workspace, a populated cache, and a full cache must agree.
+        self.run = self.repository.parent / 'ws' / 'build' / 'example'
+        cache = self.run.parent.parent / 'cache' / 'game-map-v1'
+        step = self.steps()[0][1] + ['--cache', str(cache)]
+        def key():
+            with patch.object(self, 'steps', return_value=[('game-map', step)]):
+                keys, _, problems, _ = self.fingerprint()
+                self.assertFalse(problems.get('game-map'))
+                return keys['game-map']
+        before = key()
+        cache.mkdir(parents=True)
+        (cache / 'index.json').write_text('{}')
+        self.assertEqual(before, key())
+        with patch.object(build_cache, 'EXTERNAL_DIRECTORY_LIMIT', 1):
+            self.assertEqual(before, key())
+        (cache / 'index.json').write_text('{"old":1}')
+        self.assertEqual(before, key())
+        # The map reads installed expansions, including when the engine builds only the base game.
+        self.add_tribunal()
+        expanded = key()
+        self.assertNotEqual(before, expanded)
+        (self.data / 'Bloodmoon.bsa').write_bytes(b'archive')
+        both = key()
+        self.assertNotEqual(expanded, both)
+        (self.data / 'Meshes' / 'rock.nif').write_bytes(b'changed mesh')
+        self.assertNotEqual(both, key())
+
+    def test_map_reuse_requires_a_successful_map(self):
+        folder = self.run / 'game-map'
+        folder.mkdir(parents=True)
+        status = folder / 'game-map-status.json'
+        for text in ('bad', '[]', '{"state":"failed"}', '{"state":"no-data"}'):
+            status.write_text(text)
+            self.assertFalse(build_cache.map_was_made(self.run))
+        status.write_text('{"state":"made"}')
+        self.assertTrue(build_cache.map_was_made(self.run))
+
     def test_expansion_files_present_change_no_base_key(self):
         before = self.fingerprint()[0]
         self.add_tribunal()

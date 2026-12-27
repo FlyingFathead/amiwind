@@ -93,7 +93,25 @@ class Search(unittest.TestCase):
         ledge = [l for l in out.splitlines() if 'the pocket come in off a ledge' in l]
         self.assertEqual(len(ledge), 1, out)
         self.assertIn(' none: the way back closed after ', ledge[0])
-        for words in ('    pocket();\n', 'assert(st==AW_LR_NONE && s.stood==0 && s.closed[AW_LR_STEEP]>0);',
+        # WALK-WEDGED-BALMORA-CAIUS-77 (reopened): held with his box in the floor (r010's stall at the foot of a rock):
+        # backed out from where the walk's own unstick puts him, not closed 0 units back
+        held_in = [l for l in out.splitlines() if 'the pocket, his box in the floor' in l]
+        self.assertEqual(len(held_in), 1, out)
+        self.assertIn(' found, ', held_in[0])
+        # GOTO-WAYPOINT-BELOW-NO-DROP-77: q017's raised floor stepped off with drops; r010's slope slid down to the land,
+        # never climbed, a fall too deep refused at the landing, a point on the slope no end; outside a plan with drops
+        # the slope is closed as steep as before (no slide, no end on it)
+        for name, verdict in (("q017's raised floor: drops ", ' found '), ("r010's slope: drops to the land ", ' found '),
+                              ("r010's slope: no drops ", ' none '), ("r010's slope: a point on it ", ' none '),
+                              ("r010's slope: a point on it, no drops ", ' none ')):
+            row = [l for l in out.splitlines() if name in l]
+            self.assertEqual(len(row), 1, (name, out))
+            self.assertIn(verdict, row[0], name)
+        slide = [l for l in out.splitlines() if '  its slide ' in l]
+        self.assertEqual(len(slide), 1, out)
+        self.assertIn(', 80.5 down; ', slide[0])
+        for words in ('    pocket();\n', '    waypoint_cliff();\n', '    slide_down();\n',
+                      'assert(st==AW_LR_NONE && s.stood==0 && s.closed[AW_LR_STEEP]>0);',
                       'assert(b.state==AW_LR_FOUND && b.why==AW_LR_BACK_FOUND && b.pick>=1 && b.pick<b.n);',
                       'assert(st==AW_LR_FOUND && s.goal_inside);',
                       'assert(b.state==AW_LR_NONE && b.why==AW_LR_BACK_CLOSED && b.kind!=AW_LR_OPEN && b.pick<0);',
@@ -187,12 +205,37 @@ class Engine(unittest.TestCase):
         # a plan with no way: the next, wider lattice, then (WALK-WEDGED-BALMORA-CAIUS-77) a back-out along his own
         # trail, then the grid route or the detour, then blocked by name
         planned = function(self.glue, 'static void lr_planned(edict_t *p,int st){')
-        self.assertIn('if(ix.lr_k+1<AW_LR_SIZES){ix.lr_k++;lr_plan(p);return;}', planned)
+        # GOTO-LOCAL-SEARCH-PROBE-CAP-77: the next lattice in AW_LocalNextLattice's order (never one that repeats the
+        # plan just made point for point), said when one is skipped
+        self.assertIn('int next=AW_LocalNextLattice(ix.lr_k,s);', planned)
+        self.assertIn('ix.lr_k=next;lr_plan(p);return;', planned)
+        self.assertIn('if(next>ix.lr_k+1)say(', planned)
+        self.assertNotIn('ix.lr_k++', planned)
         self.assertLess(planned.index('if(backout_start(p))return;'), planned.index('lr_no_way(p);'))
         no_way = function(self.glue, 'static void lr_no_way(edict_t *p){')
-        self.assertIn('lr_blocked(p,"no way to %s within the local route\'s lattices', no_way)
-        self.assertLess(no_way.index('if(detour(p,ix.lr_why))return;'), no_way.index('lr_blocked(p,"no way to %s'))
-        self.assertLess(no_way.index('else if(grid_back(p))return;'), no_way.index('lr_blocked(p,"no way to %s'))
+        # GOTO-VALIDATED-ROUTE-RECOVERY-77: the blocked words formatted first and offered to the recovery, then the
+        # same end with exactly them
+        words = 'Q_snprintf(end,sizeof(end),"no way to %s within the local route\'s lattices'
+        self.assertIn(words, no_way)
+        self.assertLess(no_way.index(words), no_way.index('lr_blocked(p,"%s",end);'))
+        self.assertLess(no_way.index('if(detour(p,ix.lr_why))return;'), no_way.index(words))
+        self.assertLess(no_way.index('else if(grid_back(p))return;'), no_way.index(words))
+        # GOTO-LOCAL-SEARCH-PROBE-CAP-77: a widest plan cut at its probe limit is said as its budget spent, apart from a
+        # lattice searched to its end; both words offered to the recovery before the end
+        spent = no_way.index('if(s->spent)\n')
+        budget = 'Q_snprintf(end,sizeof(end),"the local route\'s search budget spent: no way to %s found'
+        self.assertLess(no_way.index('else if(grid_back(p))return;'), spent)
+        self.assertLess(spent, no_way.index(budget))
+        self.assertLess(no_way.index(budget), no_way.index(words))
+        self.assertLess(no_way.index(words), no_way.index('if(rv_blocked(p,end,sizeof(end)))return;'))
+        self.assertLess(no_way.index('if(rv_blocked(p,end,sizeof(end)))return;'), no_way.index('lr_blocked(p,"%s",end);'))
+        self.assertIn('a side, searched to its end) round local', no_way)
+        self.assertEqual(no_way.count('lr_blocked(p,"%s",end);'), 1)
+        words = function(self.glue, 'static void lr_words(const aw_lr_search_t *s,int st,char *out,int size){')
+        for w in ('"search budget spent, no way found"', '"part of the way, its search budget spent"',
+                  '"; %ld probes in %ld frames",s->traces,s->frames',
+                  '" (the plan\'s limit of %ld), %ld of the lattice\'s %d "'):
+            self.assertIn(w, words, w)
 
     def test_the_route_is_walked_by_the_keys_and_judged_along_it(self):
         frame = function(self.glue, 'static void local_frame(edict_t *p,usercmd_t *cmd){')
@@ -248,6 +291,32 @@ class Engine(unittest.TestCase):
         header = code('aw_localroute.h')
         self.assertRegex(header, r'#define AW_LR_FRAME_TRACES 16\b')
         self.assertRegex(header, r'#define AW_LR_PLAN_TRACES 3000\b')
+
+    def test_the_plan_limit_fits_the_lattice(self):
+        # GOTO-LOCAL-SEARCH-PROBE-CAP-77: the widest lattice's plan may search all of it (AW_LR_POINT_TRACES a point);
+        # up to v0.0.77-dev2 every plan stopped at AW_LR_PLAN_TRACES, about 300 of its 4096 points expanded
+        header = code('aw_localroute.h')
+        self.assertRegex(header, r'#define AW_LR_POINT_TRACES 8\b')
+        self.assertRegex(header, r'#define AW_LR_CLEAR_UNIT 4\.0f\b')
+        self.assertIn('long limit;', header)
+        self.assertIn('int spent,edge;', header)
+        self.assertIn('long traces,expanded,stood,frames;', header)
+        core = uncommented(code('aw_localroute.c'))
+        self.assertIn('return step>=AW_LR_STEP_WIDE?(long)size*(long)size*AW_LR_POINT_TRACES:AW_LR_PLAN_TRACES;', core)
+        self.assertIn('s->limit=AW_LocalPlanTraces(size,step);', core)
+        run = function(core, 'int AW_LocalSearchRun(aw_lr_search_t *s,int budget){')
+        self.assertIn('if(s->traces>=s->limit){s->spent=1;finish(s);return s->state;}', run)
+        self.assertNotIn('AW_LR_PLAN_TRACES', run)
+        self.assertIn('s->frames++;', run)
+        # the 72 by 72 lattice only after a plan on the 48 by 48 one that met its edge or had its goal past it
+        nxt = function(core, 'int AW_LocalNextLattice(int k,const aw_lr_search_t *s){')
+        self.assertIn('if(k==0 && s && !s->edge && s->goal_inside)return 2;', nxt)
+        judge = function(core, 'static int judge(aw_lr_search_t *s,int n,int d){')
+        self.assertIn('if(m<0){s->edge=1;return 0;}', judge)
+        # the raise not traced through a column the floor probe already dropped the box through; one byte a point more
+        self.assertIn('!column_clear(s,a[2]<=b[2]?n:m,z)', judge)
+        self.assertIn('keep_clear(s,m,top);', judge)
+        self.assertIn('+5', function(core, 'unsigned long AW_LocalSearchBytes(int size){'))
 
     def test_the_route_command_and_its_words(self):
         self.assertIn('if(!use && Cmd_Argc()>1 && !Q_strcasecmp(Cmd_Argv(1),(char *)"route")){route_command();return;}',
@@ -427,6 +496,9 @@ class Drops(unittest.TestCase):
         self.assertIn('const float over[3]={limit+AW_LR_RISE_MARGIN,limit*.5f,AW_LR_LIFT};', floor)
         self.assertIn('for(k=0;k<3 && kind==AW_LR_SOLID;k++){', floor)
         drop = function(self.core, 'static int drop_step(')
+        # GOTO-WAYPOINT-BELOW-NO-DROP-77: the fall judged by slide_fall (from where a slide began, at the landing)
+        self.assertIn('if(!slide_fall(s,n,d,m,z,steep))return 0;', drop)
+        drop += function(self.core, 'static int slide_fall(')
         for words in ('s->fall_look', 'AW_LR_FALL', 's->fall_least', 'drop_steps++', 'AW_LR_LIFT'):
             self.assertIn(words, drop, words)
         cost = function(self.core, 'static unsigned long step_cost(')
@@ -498,6 +570,101 @@ class Drops(unittest.TestCase):
         self.assertIn('steps off the ledge', rung)
 
 
+class WaypointBelow(unittest.TestCase):
+    """GOTO-WAYPOINT-BELOW-NO-DROP-77: on v0.0.77-dev2 q017's walk to its point 2 (map balmora, Exterior, cell -2,-2,
+    West Gash Region; the point at local 1298 -138 105, global -15285 -12842 422) ended on a raised floor beside it, at
+    local 1322 -185 212 (global -15189 -13029 848, facing W 271), 53 from it on the level and about 90 over the floor
+    under it (the box there at 117): its 27 plans took no drops, as a waypoint walk's point (its points on the ground)
+    never reached the other floor's check that asks for them. Now drop_wanted probes the floor under such a point from
+    the first plan to it. Compiled here as it is, the engine round it stubbed: q017's point takes drops to its floor's
+    band; a point a walk down a walkable slope reaches (a hillside), r010's point 38 at Molag Amur (map vf0944: 37 below
+    him on a slope too steep, 58 away: a walkable slope reaches lower) and a point with no floor under it in range do
+    not; a typed point keeps its rule. Natively: tests/aga_localroute_test.c waypoint_cliff and slide_down (35, 36)."""
+
+    def setUp(self):
+        self.raw = code('aw_interact.c')
+        self.glue = uncommented(self.raw)
+
+    def test_a_waypoint_below_takes_drops_from_the_first_plan(self):
+        wanted = function(self.glue, 'static int drop_wanted(edict_t *p,const float *goal,float *lo,float *hi){')
+        source = r"""
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "aw_localroute.h"
+#define AW_IX_DROPS_MAX 4
+typedef struct {struct {float origin[3];} v;} edict_t;
+static struct {
+    int path,far,window,lr_drops,spot,ground,lr_floor,being,measured;
+    float half,aim[3],lo[3],hi[3];
+} ix;
+static float floor_z,floor_nz,probe_top,probe_bottom;static int floor_kind;
+static int AW_PathfindFloorUnder(edict_t *p,float x,float y,float top,float bottom,float *z,float *nz){
+    (void)p;(void)x;(void)y;probe_top=top;probe_bottom=bottom;*z=floor_z;*nz=floor_nz;return floor_kind;
+}
+static float flat_to(edict_t *p,const float *to){
+    return (float)sqrt((to[0]-p->v.origin[0])*(to[0]-p->v.origin[0])+(to[1]-p->v.origin[1])*(to[1]-p->v.origin[1]));
+}
+static void eye_of(edict_t *p,float *eye){memcpy(eye,p->v.origin,3*sizeof(float));eye[2]+=20;}
+static float use_reach(void){return 72;}
+static float stop_distance(void){return 32;}
+static int AW_InteractDropWanted(float half,float dz,float reach,float stop){(void)half;(void)dz;(void)reach;(void)stop;
+                                                                         return 0;}
+static int AW_InteractDropWindow(int half,float lo,float hi,float reach,float stop,float *a,float *b){
+    (void)half;(void)lo;(void)hi;(void)reach;(void)stop;*a=*b=0;return 0;
+}
+""" + wanted + r"""
+static int ask(const char *name,float x,float y,float z,const float *goal,int kind,float fz,float fnz){
+    edict_t p;float lo=0,hi=0;int r;
+    p.v.origin[0]=x;p.v.origin[1]=y;p.v.origin[2]=z;floor_kind=kind;floor_z=fz;floor_nz=fnz;probe_top=probe_bottom=0;
+    r=drop_wanted(&p,goal,&lo,&hi);
+    printf("%s: %d band %.1f %.1f probed %.1f to %.1f\n",name,r,lo,hi,probe_top,probe_bottom);
+    return r;
+}
+int main(void){
+    float q017[3]={1298,-138.25f,105.5f},hill[3]={1150,0,70},r010[3]={1432,-139,595},typed[3]={1298,-138.25f,105.5f};
+    ix.path=1;ix.spot=1;ix.ground=1;
+    ask("q017",1322,-185,207.26f,q017,AW_LR_OPEN,116.625f,1);
+    ask("hill",1000,0,100,hill,AW_LR_OPEN,70,0.9f);
+    ask("r010",1419,-196,658.8f,r010,AW_LR_OPEN,622,0.66f);
+    ask("no floor",1322,-185,207.26f,q017,AW_LR_DROP,0,0);
+    ix.lr_drops=AW_IX_DROPS_MAX;
+    ask("spent",1322,-185,207.26f,q017,AW_LR_OPEN,116.625f,1);
+    ix.lr_drops=0;ix.ground=0;
+    ask("typed",1322,-185,207.26f,typed,AW_LR_OPEN,116.625f,1);
+    ix.lr_floor=1;
+    ask("typed, its floor seen",1322,-185,207.26f,typed,AW_LR_OPEN,116.625f,1);
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / 'wanted'
+            built = subprocess.run(['cc', '-std=gnu89', '-I' + str(SRC), '-x', 'c', '-', '-lm', '-o', str(exe)],
+                                   input=source, capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+        out = ran.stdout
+        # q017: its floor's band (the box there +- a step), the probe from a step over him down AW_LR_FALL_LOOK
+        self.assertIn('q017: 1 band 108.1 125.1 probed 215.8 to -304.7\n', out)
+        for row in ('hill: 0 ', 'r010: 0 ', 'no floor: 0 ', 'spent: 0 ', 'typed: 0 '):
+            self.assertIn(row, out, row)
+        self.assertIn('typed, its floor seen: 1 band 97.0 114.0 probed 0.0 to 0.0\n', out)   # the typed point's rule
+        setup = function(self.glue, 'static void drop_setup(edict_t *p,const float *goal){')
+        self.assertIn('"the point%s is %ld below him on another floor",ix.ground?"\'s floor":""', setup)
+        pf = uncommented(code('aw_pathfind.c'))
+        under = function(pf, 'int AW_PathfindFloorUnder(edict_t *p,float x,float y,float top,float bottom,float *z,')
+        self.assertIn('who.p=p;who.type=MOVE_NOMONSTERS;', under)
+        self.assertIn('return lr_floor(&who,x,y,top,bottom,z,nz,&blocker);', under)
+        self.assertIn('int AW_PathfindFloorUnder(struct edict_s *p,float x,float y,float top,float bottom,float *z,'
+                      'float *nz);', code('aw_pathfind.h'))
+        words = function(self.glue, 'static void lr_words(const aw_lr_search_t *s,int st,char *out,int size){')
+        self.assertIn('", slides %ld open"', words)
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('A waypoint walk (its points on the ground) takes drops from its first plan', doc)
+        self.assertIn('a floor too steep to stand on (steeper than about 46 degrees) is slid down', doc)
+
+
 class BackOut(unittest.TestCase):
     """WALK-WEDGED-BALMORA-CAIUS-77: the main quest's first rung ended in v0.0.76 at its last leg in Balmora (map
     balmora, Exterior, cell -2,-2, local 1071 -989 139, global -16193 -16244 558, facing E 105, tilt 0), held between a
@@ -537,6 +704,14 @@ class BackOut(unittest.TestCase):
         self.assertIn('kind=AW_LocalStep(b->io,b->look,', look)
         run = function(self.core, 'int AW_LocalBackRun(aw_lr_back_t *b,int budget){')
         self.assertIn('if(b->traces>=stop)return AW_LR_RUNNING;', run)
+        # WALK-WEDGED-BALMORA-CAIUS-77 (reopened): the way back starts where the walk's own unstick puts him, one probe
+        # a call within the budget, before any step of it
+        self.assertLess(run.index('if(b->unstick>=0)unstick_step(b);'), run.index('else if(b->dir<BACK_DIRS)look_step(b);'))
+        unstick = function(self.core, 'static void unstick_step(aw_lr_back_t *b){')
+        self.assertIn('p[0]+=(float)(k/3%3-1);p[1]+=(float)(k%3-1);p[2]+=(float)(k/9);', unstick)   # SV_CheckStuck's order
+        self.assertIn('if(b->io->sweep(b->io->context,p,p,&blocker)){', unstick)
+        self.assertIn('#define BACK_UNSTICK (18*9)', self.core)
+        self.assertIn('b->unstick=0;', function(self.core, 'void AW_LocalBackBegin('))
         self.assertIn('if(b->traces>=AW_LR_BACK_TRACES){b->state=AW_LR_NONE;b->why=AW_LR_BACK_SPENT;break;}', run)
         self.assertIn('return AW_LocalBackRun(&lr_back,AW_LR_FRAME_TRACES);',
                       function(self.pf, 'int AW_PathfindBackoutRun(edict_t *p){'))
@@ -756,8 +931,10 @@ class Evidence(unittest.TestCase):
 
     def test_the_search_keeps_it_and_the_lines_say_it(self):
         run = function(self.core, 'int AW_LocalSearchRun(aw_lr_search_t *s,int budget){')
-        self.assertIn('s->calls++;', run)
-        self.assertIn('if(s->traces>=AW_LR_PLAN_TRACES){s->spent=1;finish(s);return s->state;}', run)
+        # the frames it took (one a call that searched) and its own limit (b3d0fb50eb: the widest lattice's is 8 probes
+        # a point, the others the quick plan's AW_LR_PLAN_TRACES)
+        self.assertIn('s->frames++;', run)
+        self.assertIn('if(s->traces>=s->limit){s->spent=1;finish(s);return s->state;}', run)
         self.assertLess(run.index('popped(s,s->current);'), run.index('if(in_region(s,s->current)){'))
         self.assertIn('if(m<0){s->edge=1;return 0;}', function(self.core, 'static int judge(aw_lr_search_t *s,int n,'
                                                                             'int d){'))
@@ -772,7 +949,8 @@ class Evidence(unittest.TestCase):
             self.assertIn('(long)(s->ox+(s->size/2)*s->step),(long)(s->oy+(s->size/2)*s->step)', body)
             self.assertNotIn('AW_LocalSearchSpan(s)*.5f', body)
         native = (ROOT / 'tests' / 'aga_localroute_test.c').read_text(encoding='utf-8')
-        for words in ('    stop_evidence();\n', 'assert(st==AW_LR_NONE && s.spent && !s.edge && s.calls==calls);',
+        for words in ('    stop_evidence();\n', 'assert(st==AW_LR_NONE && s.frames==calls);',
+                      'assert(i<2?s.spent && !s.edge && s.limit==AW_LR_PLAN_TRACES:!s.spent && s.edge && s.traces<s.limit);',
                       'assert(st==AW_LR_NONE && !s.spent && s.expanded==1 && fabs(s.closest_flat-32)<0.01f);'):
             self.assertIn(words, native, words)
 

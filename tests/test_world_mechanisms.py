@@ -81,6 +81,25 @@ class WorldMechanisms(unittest.TestCase):
         self.assertEqual((rows['valve_01']['cells'], rows['valve_01']['runs']), (['Tomb'], False))
         self.assertEqual((rows['holder']['player'], rows['holder']['state']), (False, 'not in the tracker'))
 
+    def test_the_switches(self):
+        # the mechanisms the player works (OnActivate), read in one pass for the Toolkit Map: the script holder that
+        # is never worked (holder), the lever acting only on itself and the one only animating another stay out
+        got = wm.switches(plugin())
+        self.assertEqual(sorted(got), ['ex_gg_gateswitch_01', 'valve_01'])
+        self.assertEqual(got['ex_gg_gateswitch_01'], {'id': 'ex_gg_gateswitch_01', 'name': 'Switch',
+                                                      'script': 'GG_OpenGate1',
+                                                      'acts': [('moves', 'ex_gg_portcullis_01')]})
+        self.assertEqual(got['valve_01']['acts'], [('disables', 'steam_01'), ('unlocks', 'door_01')])
+        # by the census's own rule: every mechanism the player works, no other
+        self.assertEqual(set(got), {r['id'].casefold() for r in self.report()['mechanisms'] if r['player']})
+        # a later record replaces an earlier one: deleted, or given a script that acts on nothing
+        gone = plugin() + record('ACTI', sub('NAME', z('valve_01')) + sub('DELE', struct.pack('<i', 0)))
+        self.assertEqual(sorted(wm.switches(gone)), ['ex_gg_gateswitch_01'])
+        plain = plugin() + base('ACTI', 'ex_gg_gateswitch_01', 'Switch', 'SelfOnly')
+        self.assertEqual(sorted(wm.switches(plain)), ['valve_01'])
+        self.assertEqual(wm.acting('self_lever', 'begin x\nif ( OnActivate == 1 )\n "self_lever"->Disable\nendif\nend'),
+                         [])
+
     def test_traps_by_kind_and_spell(self):
         traps = self.report()['traps']
         self.assertEqual(traps['references'], 4)     # the deleted chest is not counted

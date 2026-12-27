@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_fight_rules.c alone, with the combat layer's movement rule (aw_combat_rules.c): the debug fight controller's and
  * autoheal's rules (dbg npcattack, npcloot, fightallhostiles, autoheal; DBG-NPC-ATTACK-LOOT-73, DBG-FIGHTALLHOSTILES-73,
- * DBG-AUTOHEAL-73, docs/COMBAT.md "Automated fights"). The words read and refused, the pick of a potion, when a heal is
+ * DBG-AUTOHEAL-73, docs/COMBAT.md "Automated fights"), and dbg smite's words and who it kills (ROUTE-WALK-DEBUG-ASSIST-77).
+ * The words read and refused, the pick of a potion, when a heal is
  * due, the view's turn, the moves the controller makes in each case, that its swings come as all three of the
  * original's attacks by the player's own movement rule, the counts across encounters, and the result lines. */
 #include <assert.h>
@@ -26,6 +27,38 @@ static int heal(const char *line,int *percent,int *how,char *why){
     return AW_FightHealArgs(argc,argv,percent,how,why,96);
 }
 
+static int smite_words(const char *line,float *radius,char *why){
+    char copy[128],*argv[8],*p;int argc=0;
+    strcpy(copy,line);
+    for(p=strtok(copy," ");p && argc<8;p=strtok(NULL," "))argv[argc++]=p;
+    return AW_SmiteArgs(argc,argv,radius,why,96);
+}
+/* dbg smite (ROUTE-WALK-DEBUG-ASSIST-77): on [RADIUS] / off / status; who dies: a living fight slot fighting the
+ * player within the radius, the gap as fightallhostiles measures it */
+static void smite(void){
+    float r=0;char why[96];
+    assert(smite_words("",&r,why)==AW_SMITE_STATUS && near(r,AW_SMITE_RADIUS));
+    assert(smite_words("on",&r,why)==AW_SMITE_ON && near(r,AW_SMITE_RADIUS) && near(AW_SMITE_RADIUS,AW_FIGHT_RADIUS));
+    assert(smite_words("ON 512",&r,why)==AW_SMITE_ON && near(r,512));
+    assert(smite_words("on 64",&r,why)==AW_SMITE_ON && near(r,64));
+    assert(smite_words("on 16384",&r,why)==AW_SMITE_ON && near(r,16384));
+    assert(smite_words("off",&r,why)==AW_SMITE_OFF);
+    assert(smite_words("Status",&r,why)==AW_SMITE_STATUS);
+    /* refused, each with its reason */
+    assert(smite_words("on 63",&r,why)==-1 && strstr(why,"64 to 16384"));
+    assert(smite_words("on 16385",&r,why)==-1 && strstr(why,"64 to 16384"));
+    assert(smite_words("on far",&r,why)==-1 && strstr(why,"64 to 16384"));
+    assert(smite_words("on 512 9",&r,why)==-1 && strstr(why,"at most a radius"));
+    assert(smite_words("off 512",&r,why)==-1 && strstr(why,"no other word"));
+    assert(smite_words("512",&r,why)==-1 && !strcmp(why,"512: expected on, off or status"));
+    assert(smite_words("everyone",&r,why)==-1 && strstr(why,"expected on, off or status"));
+    /* the rule: fighting (slot state 1), fighting the player, within the radius (equal is within) */
+    assert(AW_SmiteDue(1,1,100,2048) && AW_SmiteDue(1,1,2048,2048) && !AW_SmiteDue(1,1,2048.5f,2048));
+    assert(AW_SmiteDue(1,1,-12,2048));                     /* the bodies overlapping: the nearest of all */
+    assert(!AW_SmiteDue(1,0,100,2048));                    /* fighting another actor, or passive */
+    assert(!AW_SmiteDue(2,1,100,2048) && !AW_SmiteDue(0,1,100,2048));   /* dead already; no fight slot */
+    printf("aga_fight_test: dbg smite: on 2048 by default, 64 to 16384 given; a fighter of the player within it\n");
+}
 static void attack_words(void){
     aw_fight_args_t a;char why[96];
     assert(args(AW_FIGHT_CMD_ATTACK,"mudcrab",&a,why)==1);
@@ -1174,7 +1207,7 @@ int main(void){
     asin_deg();
     verdict();foe_in_line();line_flicker();knocked_down();ally_steps_in();
     line_held();line_clock();round_rule();round_follower();
-    attack_words();loot_words();all_words();heal_words();heal_pick();turning();swings();decide();counts();lines();
+    attack_words();loot_words();all_words();smite();heal_words();heal_pick();turning();swings();decide();counts();lines();
     aim();trace();stance();ready_words();body_search();body_world();arm_weapon();
     printf("aga_fight_test: ok\n");
     return 0;

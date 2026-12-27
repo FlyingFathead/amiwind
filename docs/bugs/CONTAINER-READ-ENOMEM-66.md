@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 62 times; something has to be done
+## PERSISTING: reported 64 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -66,6 +66,8 @@
 - Reported with v0.0.76-dev3 at 2026-12-23 09:55 +0200: Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load.
 - Reported with v0.0.76-dev4 at 2026-12-24 19:01 +0200: Seen again on 24 December 2026 in v0.0.76-dev4: a gate's test compile and a page service both failed with a memory allocation error while reading the shared work folder; freeing the virtual machine's file cache brought the large free memory blocks back, and the gate was run again.
 - Reported with v0.0.77-dev2 at 2026-12-26 10:17 +0200: A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit.
+- Reported with v0.0.77-dev3 at 2026-12-27 00:43 +0200: The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again.
+- Reported with v0.0.77-dev3 at 2026-12-27 05:10 +0200: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -74,8 +76,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 26 December 2026 08:17 UTC, in v0.0.77-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.77-dev2. |
+| Last checked | 27 December 2026 03:10 UTC, in v0.0.77-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev3. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -168,6 +170,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-23 09:55 +0200 | v0.0.76-dev3 | seen again | - | - | - | - | - | Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load. |
 | 2026-12-24 19:01 +0200 | v0.0.76-dev4 | seen again | - | - | - | - | - | Seen again on 24 December 2026 in v0.0.76-dev4: a gate's test compile and a page service both failed with a memory allocation error while reading the shared work folder; freeing the virtual machine's file cache brought the large free ... |
 | 2026-12-26 10:17 +0200 | v0.0.77-dev2 | seen again | - | - | - | - | gate | A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit. |
+| 2026-12-27 00:43 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | - | The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again. |
+| 2026-12-27 05:10 +0200 | v0.0.77-dev3 | seen again | - | - | - | - | gate | Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -235,6 +239,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-23 09:55 +0200: seen again in v0.0.76-dev3: Seen again: a whole bug register check that reads about 10,500 files through the shared folder mount of a container failed with Errno 12 (Cannot allocate memory) while reading a report page, under a high machine load.
 - 2026-12-24 19:01 +0200: seen again in v0.0.76-dev4: Seen again on 24 December 2026 in v0.0.76-dev4: a gate's test compile and a page service both failed with a memory allocation error while reading the shared work folder; freeing the virtual machine's file cache brought the large free ...
 - 2026-12-26 10:17 +0200: seen again in v0.0.77-dev2: A gate's copy of the tree for the Windows build-host check stopped on a directory read that ran out of memory, so one test could not find the engine source it reads; every other gate step passed on the same commit.
+- 2026-12-27 00:43 +0200: seen again in v0.0.77-dev3: The container's file reads failed again for lack of memory while many files were read at once; dropping the virtual machine's file cache cleared it again.
+- 2026-12-27 05:10 +0200: seen again in v0.0.77-dev3: Seen again: a test suite's file read in a container failed with out of memory while the machine was busy; a retry follows.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -243,7 +249,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 62 times; something has to be done](#persisting-reported-62-times-something-has-to-be-done)
+- [PERSISTING: reported 64 times; something has to be done](#persisting-reported-64-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -318,6 +324,9 @@ Pending with the repair.
 Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wrong tree or depends on the host is not a check; skips fail loudly. See [families](README.md#families).
 
 - [ALCHEMY-WINDOW-TEST-LINK-AFTER-NPC-POTIONS-74](ALCHEMY-WINDOW-TEST-LINK-AFTER-NPC-POTIONS-74.md): The alchemy window's native test does not link once the fighters' potion drinking is merged: the test's sources lack the parts that code calls
+- [ANCESTRY-CHANGED-START-SAVE-CREDITED-77](ANCESTRY-CHANGED-START-SAVE-CREDITED-77.md): The save history check could credit an uninterrupted chain through a starting save altered after its parent run
+- [ANCESTRY-OTHER-SAVE-LOAD-CREDITED-77](ANCESTRY-OTHER-SAVE-LOAD-CREDITED-77.md): The save history check could credit a run that loaded a save from another slot, profile or earlier session
+- [ANCESTRY-TITLE-ONLY-COUNTS-AS-NEW-GAME-77](ANCESTRY-TITLE-ONLY-COUNTS-AS-NEW-GAME-77.md): The save history check counted a run that only visited the title menu as one started from a new game
 - [ARRIVAL-CHECK-EMPTY-65](ARRIVAL-CHECK-EMPTY-65.md): The image's arrival check passes while it checks no door arrival
 - [AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74](AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74.md): A scripted conversation step stops with topic not found when the topic is offered but sorted below the rows the topic list shows
 - [AW-RESULT-RECIPE-SAVED-36](AW-RESULT-RECIPE-SAVED-36.md): The master builder's result of a failed build from a requested recipe does not validate (recipe.saved left in)
@@ -419,6 +428,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GYM-HELP-READ-AS-FIXED-KEY-74](GYM-HELP-READ-AS-FIXED-KEY-74.md): The stats gym's help line for the seed read as a fixed key hint to the test that keeps fixed key letters out of the game's texts
 - [GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74](GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74.md): The stats gym's combined lock and trap workout logs a pick try with no chance as a failure instead of impossible, except on a fresh pick
 - [GYM-TOUR-LOG-NOT-KEPT-74](GYM-TOUR-LOG-NOT-KEPT-74.md): The gym tours' runs lose the gym log the reference check reads, and pass on their script steps alone
+- [HAIR-CHECK-BLIND-TO-HAIR-TEXTURE-77](HAIR-CHECK-BLIND-TO-HAIR-TEXTURE-77.md): The hair check counts hair coverage only, so a character whose hair carries the wrong texture still passes it
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [INTAKE-LEAVES-FEATURE-SYNC-FAILING-76](INTAKE-LEAVES-FEATURE-SYNC-FAILING-76.md): Filing a fault against a hand-kept feature that plays as the original leaves the feature pages failing their check until the feature is moved back by hand
@@ -544,6 +554,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-EARLY-READS-TOWN-RUNS-FLAKY-72](TEST-EARLY-READS-TOWN-RUNS-FLAKY-72.md): The early-reads scheduler test (a town that runs in this build keeps the library waiting) failed once in a gate on a busy machine: the library's step record named early copies of both towns, while the same commit passed the test in the gate before
 - [TEST-ENV-LEAK-HULL-33](TEST-ENV-LEAK-HULL-33.md): A sequential run of the suite fails the CHIM unit fingerprint test: an earlier in-process test leaves AMIWIND_MODEL_HULL set
 - TEST-FACT-ROWS-WAITING-51 (no report page): The register's page test did not know the optional Waiting on and Deferred fact rows: the first bug page with a waiting reason failed the gate
+- [TEST-FAILURE-CLIP-DRYRUN-UNDER-LOAD-77](TEST-FAILURE-CLIP-DRYRUN-UNDER-LOAD-77.md): The failure-clip probe's dry run test counts fixed waits that run out on a loaded machine
 - [TEST-FIXTURE-GIT-ENV-LEAK-72](TEST-FIXTURE-GIT-ENV-LEAK-72.md): A release test's scratch repository inherits the caller's git environment and can re-initialise the caller's repository
 - [TEST-GODMODE-UNLISTED-36](TEST-GODMODE-UNLISTED-36.md): The dbg godmode test was never run by the gate (missing from the public file list) and its escape check failed
 - [TEST-HEAP-WATCHER-UNDER-LOAD-66](TEST-HEAP-WATCHER-UNDER-LOAD-66.md): The heap watcher native test failed in a full gate run and passed when run alone

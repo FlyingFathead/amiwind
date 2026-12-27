@@ -470,8 +470,10 @@ class OneReachAndTheDownPlayer(unittest.TestCase):
         self.assertLess(frame.index('if(down_hold(cmd))return;'), frame.index('switch(ix.stage){'))
         hold = function(glue, 'static int down_hold(usercmd_t *cmd){')
         for check in ('if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT && '
-                      # DBG-INTERACT-FIND-LADDER-75: the half round holds too
-                      'ix.stage!=IX_FAR &&\n       ix.stage!=IX_DOOR && ix.stage!=IX_LOCAL && ix.stage!=IX_SIDE)return 0;',
+                      # DBG-INTERACT-FIND-LADDER-75: the half round holds too; GOTO-VALIDATED-ROUTE-RECOVERY-77: and the
+                      # recovery's follow along a validated stretch
+                      'ix.stage!=IX_FAR &&\n       ix.stage!=IX_DOOR && ix.stage!=IX_LOCAL && ix.stage!=IX_SIDE && '
+                      'ix.stage!=IX_RECOVER)return 0;',
                       'if(ix.stage==IX_DOOR)ix.door_at=realtime;',
                       'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.down_at+IX_DOWN_WAIT',
                       'fail("interrupted",', 'if(ix.stage==IX_FACE){ix.aim_try=0;stage(IX_FACE);return 1;}',
@@ -494,8 +496,10 @@ class ScriptBoxOverTheWalk(unittest.TestCase):
         self.assertLess(frame.index('if(box_hold(cmd))return;'), frame.index('switch(ix.stage){'))
         hold = function(glue, 'static int box_hold(usercmd_t *cmd){')
         for check in ('int walking=ix.stage==IX_WALK || ix.stage==IX_ROUTE || ix.stage==IX_FAR || ix.stage==IX_DOOR || '
-                      # DBG-INTERACT-FIND-LADDER-75: the half round holds too
-                      'ix.stage==IX_ORBIT ||\n                ix.stage==IX_LOCAL || ix.stage==IX_SIDE;',
+                      # DBG-INTERACT-FIND-LADDER-75: the half round holds too; GOTO-VALIDATED-ROUTE-RECOVERY-77: and the
+                      # recovery's follow along a validated stretch
+                      'ix.stage==IX_ORBIT ||\n                ix.stage==IX_LOCAL || ix.stage==IX_SIDE || '
+                      'ix.stage==IX_RECOVER;',
                       'AW_InteractBoxHold(walking,AW_InteractScreen(AW_RemoteScreen()),!strcmp(sv.name,ix.scene),'
                       '!AW_PlayerDead())',
                       'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.box_at+AW_IX_BOX_WAIT',
@@ -574,8 +578,9 @@ class HingedDoorInTheWay(unittest.TestCase):
         glue = uncommented(code('aw_interact.c'))
         enum = re.search(r'enum \{(IX_OFF,[^}]*)\};', glue).group(1).split(',')
         words = re.search(r'stage_words\[\]=\{(.*?)\};', glue, re.S).group(1)
-        # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the local route's stage after it
-        self.assertEqual(enum[-2:], ['IX_DOOR', 'IX_LOCAL'])
+        # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the local route's stage after it; GOTO-VALIDATED-ROUTE-RECOVERY-77: the
+        # recovery's follow along a validated stretch after that
+        self.assertEqual(enum[-3:], ['IX_DOOR', 'IX_LOCAL', 'IX_RECOVER'])
         self.assertEqual(len(re.findall(r'"[^"]*"', words)), len(enum))
         self.assertIn('case IX_DOOR:door_frame(p,cmd);break;', function(glue, 'static void ix_frame(usercmd_t *cmd){'))
         self.assertIn('", %d door%s opened on the way"', function(glue, 'static void route_words(char *out,int size){'))
@@ -1289,8 +1294,9 @@ class PointOnTheWay(unittest.TestCase):
         stalled = spot.index('if(verdict!=AW_IX_GOING){')
         self.assertLess(spot.index('if(floor_off && ix.path){'), spot.index('if(verdict==AW_IX_ARRIVED){'))
         self.assertLess(stalled, spot.index('if(floor_off){\n            fail("not reached"'))
+        # (GOTO-VALIDATED-ROUTE-RECOVERY-77: the blocked end's words, offered to the recovery before the walk ends)
         self.assertLess(spot.index('if(floor_off){\n            fail("not reached"'),
-                        spot.index('else fail("blocked","the walk to the point stopped'))
+                        spot.index('Q_snprintf(end,sizeof(end),"the walk to the point stopped'))
         # in the air or held by an arrival: no stall counted (the walk's limit still runs), the forward key let go over it
         self.assertIn('landing=diag==AW_PF_CREDIT_STATE && (c.state==AW_BODY_AIRBORNE || c.state==AW_BODY_TRANSITION);',
                       spot)

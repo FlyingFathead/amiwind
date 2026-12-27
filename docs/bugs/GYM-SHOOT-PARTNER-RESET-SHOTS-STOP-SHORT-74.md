@@ -81,6 +81,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-AW-NEREVARINE-HANDS-EMPTY-72](DBG-AW-NEREVARINE-HANDS-EMPTY-72.md): The endgame debug start leaves Sunder and the tower shield in the pack: they are put on before the player's body has loaded again after the race change
 - [DBG-CAM-ORBIT-FAR-TARGET-68](DBG-CAM-ORBIT-FAR-TARGET-68.md): The debug orbit camera refuses a placed model farther than a few hundred units away although it fills the crosshair: it looks for its centre only in the collision near the player
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
+- [DBG-COMBAT-OFF-NO-DEBUG-MARK-77](DBG-COMBAT-OFF-NO-DEBUG-MARK-77.md): dbg combat off ends and stops every fight but leaves the save's debug-use mark clean
 - [DBG-COMBAT-OFF-STOPS-PICK-PROBE-75](DBG-COMBAT-OFF-STOPS-PICK-PROBE-75.md): dbg combat off also stops the lockpick and the probe on the strike key, without saying so
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse
 - [DBG-CONTAINER-AIM-OUT-OF-REACH-67](DBG-CONTAINER-AIM-OUT-OF-REACH-67.md): aw_placed container aim stands the player 40 units from the container, past the reach for a container on the floor, and aims above a small one
@@ -183,10 +184,13 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [MACRO-DEATH-CHECK-BEFORE-BOX-76](MACRO-DEATH-CHECK-BEFORE-BOX-76.md): The main quest run's death check reads the screen one second after the death, before the load-the-last-save box appears
 - [MACRO-PLACE-EXTERIOR-LOCAL-Z-75](MACRO-PLACE-EXTERIOR-LOCAL-Z-75.md): Some outdoor place rows of the test macros give a wrong town-map position, its height left at the world value
 - [MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76](MACRO-ROAD-POINT-UNDER-LAND-GHOSTGATE-76.md): A road point north of Ghostgate in three main quest macros lies under the land, so the automated walk never counts it reached
+- [MAP-SERVED-ROCKS-AS-FLORA-77](MAP-SERVED-ROCKS-AS-FLORA-77.md): The Toolkit's Map drew rocks and other objects as plants in its flora layer, on Red Mountain among others
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)
+- [MSQ-WAYPOINT-SEGMENT-AUTO-FIGHT-UNDECLARED-77](MSQ-WAYPOINT-SEGMENT-AUTO-FIGHT-UNDECLARED-77.md): The main quest's waypoint walking step started an automatic fight on a retry without counting it as outside help
 - [MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67](MWSCRIPT-MOVE-WAITS-FOR-CONSOLE-67.md): A script that moves the player to another place runs only after the console is closed
+- [NEWGAME-EMPTIES-MARK-AIDS-ON-77](NEWGAME-EMPTIES-MARK-AIDS-ON-77.md): Starting a new game while a debug aid such as dbg doorlocks off is still on gives the new game a clean debug-use mark
 - [NPC-GROUND-AUDIT-ALL-REVIEW-72](NPC-GROUND-AUDIT-ALL-REVIEW-72.md): The ground audit of the people in an area counts nearly all of them as needing review and keeps its rows where a test session cannot read them
 - [NPCGALLERY-TURN-FRAMING-70](NPCGALLERY-TURN-FRAMING-70.md): The model gallery's 360 turn does not keep the whole model in frame: a cliff racer's raised wing leaves the top of the picture
 - [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
@@ -198,9 +202,14 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields
 - [ROUTE-POINT-REACH-CUTS-CORNER-74](ROUTE-POINT-REACH-CUTS-CORNER-74.md): The test walk along a room's path grid counts a grid point reached from short of it and walks straight on into the furniture the grid goes round
+- [ROUTE-POINT-UNSTANDABLE-77](ROUTE-POINT-UNSTANDABLE-77.md): A route point on a slope too steep to stand on, or inside a rock, is not marked by the Map's route check, and the route walk fails there
+- [ROUTE-WALK-BRIDGE-STRAIGHT-77](ROUTE-WALK-BRIDGE-STRAIGHT-77.md): A route walk leaves a bridge deck and goes round below the bridge instead of crossing it
+- [ROUTE-WALK-NO-WATER-LEG-77](ROUTE-WALK-NO-WATER-LEG-77.md): A route walk stops at the shore when the next route point lies on the water, because the walk's local route has no way across water
 - [ROUTE-WALK-START-UNDER-DECK-77](ROUTE-WALK-START-UNDER-DECK-77.md): A route walk that starts on a raised deck places the player on the ground under it, because the saved point holds the ground's height
+- [ROUTE-WALK-STRIDER-STAIRS-77](ROUTE-WALK-STRIDER-STAIRS-77.md): A route walk cannot walk down the stairs of the Balmora silt strider port: the walk's local route finds no way down within its search
 - [SESSION-FAST-MB-NOT-POWER-OF-TWO-74](SESSION-FAST-MB-NOT-POWER-OF-TWO-74.md): A session with 48 MB of Fast RAM cannot boot
 - [SESSION-PLAYER-ATTACK-CONSOLE-71](SESSION-PLAYER-ATTACK-CONSOLE-71.md): A scripted test session cannot make the player attack: the attack command typed into the console starts no swing
+- [SMITE-ARMED-AFTER-LOAD-77](SMITE-ARMED-AFTER-LOAD-77.md): Loading a save while the debug kill aid is switched on could let a clean save gain aided kills without the debug-use mark
 - [SWEEP-GNISIS-LOAD-STALL-57](SWEEP-GNISIS-LOAD-STALL-57.md): Settlement sweep: the teleport to Gnisis shows no game-clock progress for 20 s (hang or a load over 20 s)
 - [SWEEP-SLOW-ARRIVALS-57](SWEEP-SLOW-ARRIVALS-57.md): Settlement sweep: 13 of 82 places run above 50 ms a frame just after arrival at 32 MB Fast
 - [TELEPORT-XY-006](TELEPORT-XY-006.md): No dbg tp X Y; map teleport could land underwater

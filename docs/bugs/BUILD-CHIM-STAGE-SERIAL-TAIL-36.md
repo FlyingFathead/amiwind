@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 21 times; something has to be done
+## PERSISTING: reported 23 times; something has to be done
 
 - Reported with v0.0.36-dev3 at 2026-10-11 01:43 +0300: maintainer via the Monitor: chim 19.0-29.1 min on about 1 core in the 270-frame coast build; validation 8 min, heap gate and zone walk 1 min each (file times)
 - Reported with v0.0.36-dev4 at 2026-10-11 10:20 +0300: perf guard seed: CHIM heap gate 295 s on 0.94 of 12 cores in the dev4 whole-city Vivec MiniWind (e7a8e82); the chim-speed repair has not reached the line
@@ -25,6 +25,8 @@
 - Reported with v0.0.72-dev1 at 2026-12-03 23:10 +0200: The full world build still packs its frames on one core for about four minutes (terrain records about 107 s).
 - Reported with v0.0.72-dev3 at 2026-12-04 18:51 +0200: Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes. Builder speed only; the build output is unaffected.
 - Reported with v0.0.74 at 2026-12-17 15:02 +0200: Seen again in the v0.0.74 release build: the CHIM world stage ran several minutes on a few of its cores in its serial phases.
+- Reported with v0.0.77-dev4 at 2026-12-27 12:21 +0200: In a development build of v0.0.77 the pack step of the world stage again ran on about one core for about ten minutes after the parallel part, most of it writing the terrain records.
+- Reported with v0.0.77-dev4 at 2026-12-27 13:10 +0200: The performance check of a development build of v0.0.77 again failed on the world stage's validation, which ran on about five of 23 cores for almost four minutes although its frames are independent.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -33,8 +35,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 October 2026, in v0.0.36-dev3 |
-| Last checked | 17 December 2026 13:02 UTC, in v0.0.74, a report |
-| Status reason | Seen within the last 3 releases: last seen 17 December 2026, in v0.0.74. |
+| Last checked | 27 December 2026 11:10 UTC, in v0.0.77-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 27 December 2026, in v0.0.77-dev4. |
 | Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | tools/chim/validate.py validate, chim/heap.py ring_peak, chim/zone_sim.py walk |
@@ -86,6 +88,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-03 23:10 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | The full world build still packs its frames on one core for about four minutes (terrain records about 107 s). |
 | 2026-12-04 18:51 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes. |
 | 2026-12-17 15:02 +0200 | v0.0.74 | seen again | - | - | - | - | - | Seen again in the v0.0.74 release build: the CHIM world stage ran several minutes on a few of its cores in its serial phases. |
+| 2026-12-27 12:21 +0200 | v0.0.77-dev4 | seen again | 2026_12_27_v0.0.77-dev4_full-v0.0.77-dev4-try2_38497c6 | - | - | - | build | In a development build of v0.0.77 the pack step of the world stage again ran on about one core for about ten minutes after the parallel part, most of it writing the terrain records. |
+| 2026-12-27 13:10 +0200 | v0.0.77-dev4 | seen again | 2026_12_27_v0.0.77-dev4_full-v0.0.77-dev4-try2_38497c6 | - | - | - | build | The performance check of a development build of v0.0.77 again failed on the world stage's validation, which ran on about five of 23 cores for almost four minutes although its frames are independent. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -115,6 +119,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-03 23:10 +0200: seen again in v0.0.72-dev1: The full world build still packs its frames on one core for about four minutes (terrain records about 107 s).
 - 2026-12-04 18:51 +0200: seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes.
 - 2026-12-17 15:02 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: the CHIM world stage ran several minutes on a few of its cores in its serial phases.
+- 2026-12-27 12:21 +0200: seen again in v0.0.77-dev4: In a development build of v0.0.77 the pack step of the world stage again ran on about one core for about ten minutes after the parallel part, most of it writing the terrain records.
+- 2026-12-27 13:10 +0200: seen again in v0.0.77-dev4: The performance check of a development build of v0.0.77 again failed on the world stage's validation, which ran on about five of 23 cores for almost four minutes although its frames are independent.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -123,7 +129,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 21 times; something has to be done](#persisting-reported-21-times-something-has-to-be-done)
+- [PERSISTING: reported 23 times; something has to be done](#persisting-reported-23-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 3 November 2026 (v0.0.59)](#status-3-november-2026-v0059)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -398,6 +404,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ETA-MULTISET-STAGE-73](BUILD-ETA-MULTISET-STAGE-73.md): The build's time estimate stays at the same value while a stage that makes several sets of units runs, because it counts only the set it is on
 - [BUILD-EXCLUDE-STAGE-CLOSURE-33](BUILD-EXCLUDE-STAGE-CLOSURE-33.md): The quick test build table entered every conversion stage's fingerprint through the stage scheduler
 - [BUILD-FIGHTER-BAKE-SLOWER-62](BUILD-FIGHTER-BAKE-SLOWER-62.md): The image step's arena fighter bake took 130 s in the v0.0.62 release build against 44 s before (+198 %) with the same 4 units
+- [BUILD-FINAL-HDF-HASH-SERIAL-77](BUILD-FINAL-HDF-HASH-SERIAL-77.md): A full build hashed its finished disk image only at the very end, after the counts: about 80 s of reading on its own
 - [BUILD-FLORA-FALLBACK-RETRY-35](BUILD-FLORA-FALLBACK-RETRY-35.md): The routed-hull fallback of a flora overlay could not retry: the failed try's candidate folder was looked up from the wrong place
 - [BUILD-GAME-MAP-ONE-WORKER-77](BUILD-GAME-MAP-ONE-WORKER-77.md): The builder's game map stage runs on one worker for several minutes although it is given twelve
 - [BUILD-HAND-CATALOG-SERIAL-32](BUILD-HAND-CATALOG-SERIAL-32.md): The hand-catalog stage bakes every race and sex one after another
@@ -467,6 +474,8 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-POOL-COST-HISTORY-NEVER-WRITTEN-72](BUILD-POOL-COST-HISTORY-NEVER-WRITTEN-72.md): Four worker pools never write their cost history: their callers read the results beside a list, which leaves the pool unfinished before it records the times
 - BUILD-POOL-MEMORY-PEAK-48 (no report page): The CHIM and room stages ran side by side at 42 of 44 GiB and were both throttled to one worker for over ten minutes
 - BUILD-POOL-TINY-UNITS-48 (no report page): Stages hand their pools units too small to keep the cores busy (CHIM slices, the town stages)
+- [BUILD-POST-COUNTS-SERIAL-77](BUILD-POST-COUNTS-SERIAL-77.md): The counts after a passed image build ran one after another on one or two cores: about eight minutes of a full build
+- [BUILD-PREFLIGHT-EARLIER-CHECKOUTS-SERIAL-77](BUILD-PREFLIGHT-EARLIER-CHECKOUTS-SERIAL-77.md): The check before a build works out earlier runs' source analyses one after another on one core
 - [BUILD-PREFLIGHT-SERIAL-REPEATED-66](BUILD-PREFLIGHT-SERIAL-REPEATED-66.md): The build's unit reuse preflight runs on one core for about ten minutes, and the build runs it again in full right after its own check did
 - [BUILD-PREFLIGHT-SETTING-VALUES-64](BUILD-PREFLIGHT-SETTING-VALUES-64.md): The reuse check counted unit caches by their code digest only: a changed setting value could still bake every unit again after a clean check
 - [BUILD-PRERENDERED-PRUNE-ORDER-33](BUILD-PRERENDERED-PRUNE-ORDER-33.md): Prerendered store prune picks the superseded entry by folder name when two entries share a timestamp
@@ -563,6 +572,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-ACTOR-BAKE-REFIT-66](IMAGE-ROOM-ACTOR-BAKE-REFIT-66.md): The image step's CHIM room actor bake fitted all 2,594 room residents again in the v0.0.66-dev3 build, where the v0.0.66-dev2 run had every one of them cached
 - [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): The image step's room heap check measures every room on one core
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
+- [IMAGE-SPLIT-AT-LAUNCH-SHARE-77](IMAGE-SPLIT-AT-LAUNCH-SHARE-77.md): The image step's door check cut the source manifest and the masters for the workers the stage had at its start: half the ranges, about twice the time
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
 - [IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77](IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77.md): The image step's layout write took twice the processor time per unit of the previous release
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores

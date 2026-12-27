@@ -177,6 +177,8 @@ static void mode_words(edict_t *p,char *out,int size){
         if(f&FL_NOTARGET)Q_snprintf(aids+strlen(aids),sizeof(aids)-strlen(aids),"%snotarget",aids[0]?", ":"");
         if((int)p->v.movetype==MOVETYPE_NOCLIP)Q_snprintf(aids+strlen(aids),sizeof(aids)-strlen(aids),"%snoclip",aids[0]?", ":"");
     }
+    /* ROUTE-WALK-DEBUG-ASSIST-77: dbg smite kills who fights the player in its radius (aw_smite.c), not this fight */
+    if(AW_SmiteOn())Q_snprintf(aids+strlen(aids),sizeof(aids)-strlen(aids),"%ssmite",aids[0]?", ":"");
     if(aids[0])Q_snprintf(out,size,"assisted: %s",aids);
     else Q_strcpy_bounded(out,"normal play",(size_t)size);
 }

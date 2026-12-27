@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1361,7 +1361,8 @@ seconds as "the attack button gave no swing", three times in a row in a fight wi
 often, and npcattack gave its one target up the same way. A wait of 30 seconds of real time without getting up (a
 lasting paralysis) ends the run as `the player stayed knocked down or paralysed`, after a line that says how long. The counts are the combat layer's own (its swings, hits, misses, blocks, health
 dealt and taken), added up across its encounters, and the heals are the ones autoheal used during the run. The last
-word is the run mode: `normal play`, or `assisted:` with each aid that was on (vanish, god mode, notarget, noclip).
+word is the run mode: `normal play`, or `assisted:` with each aid that was on (vanish, god mode, notarget, noclip,
+and since v0.0.77 smite, below).
 fightallhostiles writes one such line per enemy (`dbg fightallhostiles: enemy 2: OK: ...`) and a summary line with
 the enemies, kills and failures.
 
@@ -1381,6 +1382,30 @@ dbg npcloot: Ethys Savil (reference 217853): no aim on the body: in the use key'
 Autoheal writes each heal with the health before it, the line, the potion or spell, the count carried before and
 after, the effect's magnitude and seconds, and the health after; a cast names its cost and the magicka before and
 after, and whether the Restore Health effect landed.
+
+**Smite: debug help for a route walk (v0.0.77).** `dbg smite on [RADIUS]` is no fight played: while it is on, every
+actor that fights the player (the same combat-layer state `dbg fightallhostiles` reads: alive, its target the player,
+not passive) within RADIUS map units of him (the flat distance between the two bodies' sides; 2048 by default, 64 to
+16384) dies at once by the game's own death, as by the player's killing blow (`AW_CombatSpellHit` in
+`engine/aga/src/aw_combat.c`, the path a spell that kills takes): the body lies down with what it carries, the fall
+and the death voice play, its script's OnDeath and the dead count follow, an essential character's message shows, and
+the crime rules judge the kill as the player's. Nothing of the body, its loot or the crime rules is its own. It is
+looked at once a frame while the world runs (not while the game is paused or a window holds the world), before the
+fights' own frame, so an enemy in its radius never reaches `dbg fightallhostiles`. Each death writes one line with
+who, the record id and the reference, how far away it fought, and where, in the debug HUD's words (the map, Interior
+or Exterior, the cell and region, the player's local and global position and facing, the body's local position):
+
+```
+dbg smite: NAME (RECORD ID, reference R) fought the player G away: dead by the game's own death (N since on); at map MAP, Exterior, cell X,Y (REGION), the player at local X Y Z, global X Y Z, facing VIEW; it at local X Y Z
+```
+
+`dbg smite off` ends it and says how many it killed, `dbg smite` alone or `status` says whether it is on, its radius
+and the count, and New Game turns it off. Each death marks the save as one a debug command changed the world in, as
+`dbg kill` does. It stands in for the fight: the macro checker counts `dbg smite on` as the kill-hostiles shortcut,
+a fight's result line says `assisted: smite` while it is on, and the main quest's played runs never use it. Its use is
+the route walks' declared debug help ([From a drawn route to a verified one](WAYPOINT_PATHS.md#from-a-drawn-route-to-a-verified-one)): a walk run
+with it verifies that the path can be walked, never the play along it. Added in v0.0.77 and checked by the engine's own
+tests (its words and who it kills, `tests/aga_fight_test.c`); not yet seen in a running game.
 
 **Spells on the player.** While the combat readout is on, a fighter's cast says how it went (`Combat: NAME's SPELL
 is cast (roll R, chance C %)`, `... fails (...)` or `... is cast but leaves for no one`), a touch spell out of reach

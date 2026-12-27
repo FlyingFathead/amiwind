@@ -47,7 +47,22 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 <!-- END GENERATED TIMELINE -->
 
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [HEAD-CULL-DROPS-PARTLY-SEEN-FACE-77](HEAD-CULL-DROPS-PARTLY-SEEN-FACE-77.md) (open): A facial triangle with an exposed strip under the hair could be removed, leaving a hole the seam stop passed. Why: the reviewer's head culling finding names this face texture entry as related; a culled face triangle leaves a hole where the face should show
 
 ## Bugs in the same category
 

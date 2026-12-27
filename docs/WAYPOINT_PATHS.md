@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -13,7 +13,13 @@ _Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 - [What the walk prints](#what-the-walk-prints)
 - [Names and the index](#names-and-the-index)
 - [Where the routes are](#where-the-routes-are)
+- [The validated stretches](#the-validated-stretches)
+  - [What a walk does with it](#what-a-walk-does-with-it)
 - [Trying a route in a playtest](#trying-a-route-in-a-playtest)
+- [From a drawn route to a verified one](#from-a-drawn-route-to-a-verified-one)
+- [The road network](#the-road-network)
+- [Planned walks: walker v1 and v2](#planned-walks-walker-v1-and-v2)
+- [Linking the routes](#linking-the-routes)
 - [Refusals](#refusals)
 - [Later: fly and dive legs](#later-fly-and-dive-legs)
 
@@ -22,7 +28,9 @@ _Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 A waypoint path is a way to walk, written down point by point: a road, a path round an obstacle, the way through a
 town or a room. The game walks one with the player's own movement, never a teleport, and a run can write down where
 the player actually went. This page covers the file format line by line, the console commands, what a walk prints,
-how routes are named and indexed, where the routes ship, and what is planned next.
+how routes are named and indexed, where the routes ship, how a drawn route becomes a verified one, how the saved routes
+join into one road network, how a walk is planned on a build's collision with walker v1 or v2, how the routes are
+linked from what was walked, and what is planned next.
 
 ## The commands
 
@@ -90,7 +98,16 @@ FIND npc fargoth
   ([The FIND at the end](#the-find-at-the-end)).
 - `# TEXT`: a comment, anywhere after the first line, kept nowhere and never printed. It may sit right before or after
   the point it describes (`# door to Balmora, Caius's street`). A comment may hold bytes above 127, but a file that a
-  test session carries is best kept to ASCII. A blank line passes too.
+  test session carries is best kept to ASCII. A blank line passes too. The Toolkit map writes some comments of its own
+  for the tools that read the file: after a point on a bridge, a dock, a platform, a walkway or a silt strider's port,
+  `# deck: KIND ref N RECORD z Z` names the deck the point is walked on and Z, the height of the deck's walking
+  surface there, for example `# deck: building ref 41510 ex_hlaalu_striderport_01 z 1085`. The point's own line
+  stays as drawn (a point drawn before the map knew the deck has the land's height under it); the route checks, the
+  start check and the walk's setup step take the deck's Z from this line. A mark without its `z Z`, written before
+  the mark carried it, leaves the point's own Z the one walked. A copy walked across its bridges carries
+  `# bridge: KIND ref N RECORD; drawn points A-B ...` before the bridge's straight leg, and the walked copy a
+  `# drawn z Z` line after each point it walks at its measured deck's height, the Z it was drawn at
+  ([From a drawn route to a verified one](#from-a-drawn-route-to-a-verified-one)); the walk records read them.
 
 The keywords are written in capitals as shown; `npc`, `door`, `activator`, `ref` and `on` in lower case. A file that breaks any
 of these rules is refused whole before a step is walked, naming the line ([Refusals](#refusals)).
@@ -264,7 +281,7 @@ most 512 bytes, its seven fields apart by tabs:
 
 | Field | What it holds |
 |---|---|
-| id | `r001`, `r002` and on (`r` and 3 to 6 digits); an id is never used again |
+| id | `r001`, `r002` and on (`r` and 3 to 6 digits); an id is never used again. `r900001` and up only in a generated folder (one with a `queue.txt` beside its index, the links `tools/route_links.py` writes to walk), which holds no other: a walk of a generated link is never credited to a route of the map |
 | file | the `.awpoint` file's name, at most 30 characters |
 | title | the route's title, at most 80 characters |
 | from, to | the places at its ends, at most 64 characters each, or empty |
@@ -291,29 +308,373 @@ the game walks them. The image step reads each file as the game reads it, and a 
 30 characters or a file without its index line stops the build rather than reaching the game. A macro walks one with
 `call quests/main/seg_waypoint NAME`, and a test session carries the waypoint files its macros name.
 
+## The validated stretches
+
+The build writes `id1/route-stretches.lut` beside the path grids: for every exterior cell, the stretches of road that
+a validated walk used there. A stretch is one leg of a route (from one of its points to the next) as one validated walk
+walked it, kept as the places where the player stood, at least 64 units apart. A walk reads the table only after it
+stalls, and only the cells round the player. A missing, older, newer or damaged table is no table, and the walk goes
+on as it does without one. The engine's reader and its checks are in `engine/aga/src/aw_routenet.h`.
+
+The file is big-endian (the Amiga's byte order). Every number is unsigned unless it says i16. Every distance is in the
+original's units, and an exterior cell is 8192 of them a side, as in the path grids.
+
+| Part | Bytes | What it holds |
+|---|---|---|
+| Header | 32 | `AWVS`; u16 version (1); u16 spacing (64: the least distance on the level between two samples of a stretch); u32 cells, routes, stretches, pieces, samples; u32 FNV-1a (32 bit) of the cell rows and the route rows as stored |
+| Cell rows | 16 each | i16 cell x, i16 cell y; u32 the cell's first piece, in bytes from the file's start; u32 the bytes of the cell's pieces with their samples; u32 FNV-1a of those bytes. Sorted by cell x, then cell y, each cell once |
+| Route rows | 52 each | the route file's stem (as in `tests/macros/waypoints/STEM.awpoint`), 40 bytes NUL-padded, 1 to 39 used (a waypoint name's length); u32 the FNV-1a hash of its points and u32 the bytes it hashed (see below); u16 its points (at least 2); u16 0 |
+| Pieces | 16 each, then the samples | one stretch's samples inside one cell: u16 its route row; u16 the point the walk left (1 is the file's first point); u16 the point it reached next (one more, or one less when the walk ran the route reversed); u16 the stretch's number, the same on its pieces in other cells; u16 the index of the piece's first sample along the stretch (0 is the walk's first place on the trail after it left its point); u16 the piece's samples (at least 1); u16 the stretch's samples in all its pieces; u8 flags (1: run reversed, 2: the walk swam here); u8 0 |
+| Samples | 6 each | i16 x and i16 y from the cell's corner (0 to 8191), i16 z: the walk's trail, in the order he walked it |
+
+The size is 32 + 16 x cells + 52 x routes + 16 x pieces + 6 x samples bytes. The cells' pieces follow each other in
+the order of the cell rows, from the end of the route rows to the end of the file. A stretch's pieces together hold its
+samples 0 to the last, each once. Its last sample is where the walk's own check counted the point reached, and it may
+be nearer than 64 to the one before it.
+
+A route row names its route by its points, not by its file: the hash is the FNV-1a of the route's points written one
+per line as "x y z" and a line end, the three whole numbers in decimal with one blank between them, in the file's
+order, and nothing else of the file. A walk belongs to the route when the file it loads gives the same hash and the
+same length. A corrected title or note keeps the route's validated walks, and a moved, added or dropped point does not.
+
+A sample's z is the player's origin as the trail records it, about 76 units above the ground he stood on, and not the
+height of a floor. It is compared with the player's origin. Sample 0 of a stretch is the place where the walk's own
+check counted its from point reached, the same place as the last sample of the leg before. On a walk's first leg it
+is the walk's first place on the trail, past the place where the session put the player, because the placing was
+setup and not part of the walk.
+
+The reader refuses the whole table when the magic, the version, a count, the size, the rows' hash or their order is
+wrong. It refuses a cell when its bytes do not hash to its row, or when one of its pieces names a route or a stretch
+the table does not hold, a point the route does not have, a step other than one point, flags it does not know, or
+samples outside the stretch or the cell. A refused cell is left out. The reason is printed once.
+
+### What a walk does with it
+
+A waypoint walk reads the table only when it would otherwise end blocked: its local route found no way on the widest
+lattice, its stalls were spent, or the walk to the point stopped with no step left. That holds for a walk over the
+path grid outdoors, not a teleport-assisted one, and not while a FIND or a USE runs. Then the walk:
+
+1. Consults the table: the cells round the player, his own first, at most 12 KB of them. An entry is a sample of a
+   stretch on his floor within 256 units of him; when none leads on, 512, 1024, 2048 and then 8192. It leads on when a
+   later sample of the same stretch, its exit, lies within 128 units of the point owed or nearer to it than he is. The
+   cheapest wins, counting the way to the entry, along the stretch and from its exit to the point. The line names the
+   stretch and its route (this walk's own route when its points hash to the route's row), and why each nearer entry
+   was not used.
+2. Walks to the entry by its own local route, with the same probe budgets.
+3. Joins it: within a route point's reach on the level, on its floor, standing (in the water only where the stretch
+   was swum), and the first step on along it open.
+4. Follows the stretch's samples to its exit with the player's own forward key, aside for people as every walk is.
+5. Hands the point back: its own local route to the point and its own check. The recovery never counts a point,
+   never moves the player and never skips a point.
+
+A try that does not get him on marks its stretch as tried and consults again, at most three tries for a point. A try
+fails when there is no way to the entry, the join fails, he leaves the stretch's line, he makes no way along it for a
+second and a half, or the walk stalls again after the hand-back. After the last try, or when no stretch leads on, the
+walk ends blocked with its own words, followed by `recovery:` and each try with the reason it failed. A fight
+(someone fighting the player, or the player knocked down) holds the recovery with the keys let go for up to 60 seconds
+of play. If the fight still counts after that and every fighter is at least 1024 units away, the recovery goes on and
+keeps 512 units from where they stood. Otherwise the walk ends. On a map border the stretch is put into the next map's
+units; when the point owed is not in that map, the walk's own handoff takes over. Its lines start with
+`goto: recovery:` and end with the player's place.
+
+The recovery's memory is one block of about 18 KB: the cells read, the ranking and the stretch followed. It is
+allocated at the first Consult, freed when the point is handed back or the walk ends, and stays under 20 KB with the
+file's 1 KB buffer. Nothing is read or kept before a walk stalls. A missing, older, newer or damaged table is reported
+once a session, and every walk then ends as it does without one.
+
 ## Trying a route in a playtest
 
 `python3 tools/waypoint_presets.py try FILE [--start START] [--saves DIR] [--place X Y Z] [--how walk|run] [--no-path]
-[--out SESSION]`
+[--assist] [--out SESSION]`
 writes a test-harness session that walks one route once: a file of the library or a path to one (a route just drawn).
 The session carries the file, switches the trail on, walks the route by run over the path grid, waits up to 30 minutes
-for its done line and switches the trail off:
+for its done line (the harness's own wait for a console line after a mark) and switches the trail off:
 
 ```text
 awpoint waypoints/NAME N
 (the file's N lines)
 until loaded 180
 cmd dbg writemap on NAME
+mark
 cmd dbg goto waypoint NAME run path
-waitfor line goto: done timeout 1800
+saw 1800 goto: done
 cmd dbg writemap off
 ```
+
+A session's own steps wait for a console line with `mark` and `saw SECONDS TEXT`; `waitfor line "TEXT" timeout S`
+is a step of a macro or a batch, which the game runs, and at a session's top level it is refused.
 
 START is a library entry's start form (`map ID`, `save NAME from ENTRY` or `save file NAME from ENTRY` with the saves
 folder of a run of ENTRY, `in-play`); the walk starts where the player stands, so the start must put him at the
 route's first point. When no save stands there, `--place X Y Z` (the debug HUD's global, Z the floor under the
 feet) adds `dbg tp X Y Z` after the start: a setup step, said in the session's head, never part of the walk, which
-never teleports. `python3 tools/waypoint_presets.py walks RUN` then reads the walk from the run's console log.
+never teleports. `--assist` adds the declared debug help of a route walk (below, **Walked with debug help**).
+`python3 tools/waypoint_presets.py walks RUN` then reads the walk from the run's console log.
+
+## From a drawn route to a verified one
+
+A route drawn on the Toolkit's map goes through four states, each written by a tool, never by hand:
+
+1. **Drawn.** The map page saves it into its inbox: `saved/` with its index line, or `examples/` and `paths/` as it
+   was drawn ([The Map's inbox](TOOLKIT_MAP.md#the-maps-inbox)). The map shows it as waiting.
+2. **Checked.** Its points are read against the map (the crossing check, the heights under a deck, the steep legs:
+   `saved/checks.txt`) and put right where needed, in a checked copy that replaces the drawn line.
+   `python3 tools/route_walks.py checked SAVED ID --item examples/NAME.awpoint --note TEXT`, or
+   `... checked SAVED --copy FILE --title TITLE --replaces ID ...` to write the copy and its index line in the same
+   step, writes the finishing record beside the route, beside the route it replaces and beside the item it came from.
+   The map shows them as finished, NOT VERIFIED.
+3. **Walked.** `python3 tools/route_walks.py batch SAVED --out DIR` writes one test-harness session for every route that
+   no other index line replaces, and `DIR/walks-batch.txt`, the list to launch them from (the session, the start, the
+   setup place, the points, the length, the expected time at a new character's pace and the session's wait). A
+   session starts where the route does: from a kept save of the macro library that stands at its first point
+   (`--saves ENTRY=DIR`), else the map of the town that holds its first point (or the debug start's), then `dbg tp`
+   to the first point, a setup step said in the session's head. A route whose file the game refuses, or a route in a
+   room, gets no session: the list names it and why. Each session is run with `tools/engine_smoke.py --script SESSION
+   --map MAP` on the image under test.
+   With `--map MAP` (a game map, [the Toolkit map](TOOLKIT_MAP.md)) each start is first checked on the map, before
+   any walk: the surface the route's first point is walked on (a deck under it, read from the deck's collision, else
+   the land, or the water over it) against where the start puts the player (the `dbg tp` lands on the first floor at
+   or below its height; a save stands where it was made). A start more than a step (34 units) under or over that
+   surface gets no session, and the list says both heights and what they are, for example "the start lands on the
+   land at Z 435 (dbg tp to Z 499), 650 under the first point's surface, building ref 41510
+   ex_hlaalu_striderport_01 at Z 1085: more than a step (34)". `python3 tools/route_walks.py start FILE ... --map MAP`
+   makes the same check for route files alone (exit 1 when one is refused). The first point is walked at the Z its
+   `# deck:` line carries when it has one, and the `dbg tp` goes 64 over that Z. `python3 tools/route_walks.py decks
+   FILE --out COPY --map MAP` writes a copy of a route drawn before the map knew its decks, with a `# deck:` line
+   after each point at the land or the water under a deck, steps or stairs: the object and the Z of its walking
+   surface there (on the level nearest the point before, never simply the highest; the first point on the deck's
+   main level; steps and stairs on their tread). The file as drawn, and the file the Map page saves with its
+   `# deck:` lines, are never changed. In the copy, the point's own line stays as drawn, except the walked copy's
+   height of a point on a measured deck: a point whose `# deck:` line names an object whose walking surface this map
+   has read, at a level of it within a unit, gets that Z in its own line, X and Y as drawn, and its Z as drawn in a
+   `# drawn z Z` line after it, so the walk arrives on the platform, the stair and the landing it climbs, never on
+   the land under them (a `# heights:` comment before the place counts them, and the output names each point with
+   both heights). The walk record of that copy lists those points: "its Z from the measured walking surface at
+   points 1-6". The heights come only from a walking surface the map has read from the object's collision:
+   `start`, `decks` and `batch` refuse a map made before tools/game_map.py version 8 (exit 2, naming the map and its
+   version), and a point on an object whose walking surface the map has not read is said **UNMEASURED** (exit 1):
+   no height is given for it, never the object's top (the silt strider port's top is 1095, its platform 1085) nor
+   the land under it.
+   **Every bridge is walked in a straight line along its deck.** In the same copy, the route's consecutive points
+   on one bridge (a deck whose record says bridge, or a Vivec bridge piece; never a platform, a dock or a strider's
+   port) are one bridge stretch, and their lines are replaced by one straight leg: a `# bridge: KIND ref N RECORD;
+   drawn points A-B walked as one straight leg on its deck, Z ZA to ZB` line and two points, where the route comes
+   onto the deck and where it leaves it (on the line along the deck when the route runs within 30 degrees of it,
+   16 units inside its ends), each at the deck's height there with its `# deck:` line. Every 16 units of the leg is
+   checked to stand on the deck, with no rise between two of them that a step does not make. A stretch the straight
+   line cannot keep to (a deck that turns, one point of it with a NOTE, a node or a USE) is kept as drawn, with a
+   `# bridge: ...; drawn points A-B kept as drawn: WHY` line. The output names each stretch, its entry and exit. The
+   engine passes these comment lines by: the leg is walked by the walk's usual way between two points, so the
+   straight line is what the file asks for, not yet a mode of the walk itself.
+4. **Verified.** `python3 tools/route_walks.py walked SAVED RUN ...` reads the finished runs' console logs and adds one
+   record a walk to `saved/walks.txt`: **passed** when it reached its last point (and its FIND) with nothing standing
+   in for the player; **failed** at point N, with the place it ended at; **intervened** when anything between the walk's
+   start line and its done line stood in for the player (a teleport, `dbg levitate`'s flight, the assisted lane, a
+   STUCK's teleport, a debug step of the session or the console). The setup before the walk's start line never counts.
+   A walk read in part or in reverse records nothing. A failed walk that stopped on a bridge stretch, or on the leg
+   onto it, of the very file it walked says so first: "at the bridge KIND ref N RECORD: stopped on its deck (its
+   straight leg, points A-B)" or "stopped before its deck (the leg onto it, point N)", a failure at that bridge,
+   never a way round below it. Then `checks.txt` and every finishing record are written again:
+   a route is VERIFIED when its newest walk passed on the bytes its file holds now, and the records of the routes and
+   items it stands for say so.
+
+**Walked with debug help.** A route walk tests the path, not the character, so a fight or a fall on the way need not
+end it. `route_walks.py batch SAVED --out DIR --assist` (and `waypoint_presets.py try ... --assist`) writes every
+session with the declared debug help: one line in its head says it, and its setup steps run after the start and the
+`dbg tp`, before the walk's start line, so they never count as standing in for the player:
+
+```text
+# walked with debug help: god mode, every attribute and skill 100, fightallhostiles on, smite on: it verifies the path, never the play
+...
+cmd dbg god on
+wait 1
+cmd dbg maxstats
+wait 1
+cmd dbg fightallhostiles on
+wait 1
+cmd dbg smite on
+wait 1
+cmd dbg writemap on NAME
+mark
+cmd dbg goto waypoint NAME run path
+```
+
+God mode takes no damage; `dbg maxstats` raises every attribute and skill to 100 where it stands (`dbg aw nerevarine`
+is not used: it moves the player); `dbg fightallhostiles on` fights for the player
+([Automated fights](COMBAT.md#automated-fights-v0073)); `dbg smite on` kills at once, by the game's own death, every
+actor that fights the player within 2048 units. `walks-batch.txt` says whether its sessions carry the help.
+
+`route_walks.py walked` reads the help from the session the run ran (its `script.txt`), never from an option typed
+when the walk is read back: the head's line, and any debug help set up before the walk that the head does not declare
+(a step the macro checker counts as a shortcut, the start's teleport apart, or a fight played for the player), each
+such step named. The walk record carries it in its why field (the walk record format is unchanged), as one item:
+`walked with debug help: WORDS: it verifies the path, never the play`. A walk with it that passes makes the route
+VERIFIED as a path, and `checks.txt`, the finishing records and the Map say "passed with debug help" and name it; a
+failed or intervened walk names it beside its reason. It never verifies the play: the main quest's played runs use
+no debug help of any kind.
+
+Whether `dbg fightallhostiles` takes the walker off its route: it does not. Both write the player's movement each
+frame, the fight first (the keys it holds, its view turned toward its target) and the walk after it (the command it
+sends: its own speed forward, its own facing), so the walk's movement and facing are the ones sent; only a frame in
+which the walk counts a point reached and sends nothing of its own lets the fight's keys through for that frame. A
+fight's swing still goes out (the walk never touches the attack button), but toward where the walk faces; its
+approach never closes, so its target ends as not reached after ten seconds, and with `on` it picks the next. While a stalled walk's recovery holds for a
+fight, the walk sends no movement and leaves the facing alone, so the fight can turn and strike an enemy in reach but
+cannot walk to one. A run shows it as the fight's "not reached" lines between the walk's point lines, its trace line
+each second with a gap that does not close, and a trail that stays on the route. `dbg smite`, which acts before the
+fight in the same frame, kills an enemy in its radius before the fight takes it on.
+
+## The road network
+
+The routes saved on the Toolkit map page are pieces of road: one from a town to a crossroads, the next from there to a
+camp. `tools/route_network.py` joins every route of a saved folder that no other line of its index replaces into one
+network, and plans a walk between two places over it as one waypoint file.
+
+| Command | What it does |
+|---|---|
+| `python3 tools/route_network.py report SAVED` | The groups of routes joined together with the places at their ends, every join (a run of joins along a road two routes share on one line), the joins not made and why, the near misses (a route end within 2048 units of a route it does not join: where a link may be missing), the one-way legs, and the lone pieces (routes that join nothing) |
+| `python3 tools/route_network.py plan SAVED FROM TO [--out FILE]` | The shortest walk from FROM to TO: its pieces, the stretches it leaves out, the route check of the planned file, and the file itself (into FILE with `--out`) |
+| `python3 tools/route_network.py build SAVED [--out FILE]` | The counts (routes, points, joins, groups), and with `--out` the whole network as one file |
+
+Each takes `--map MAP`, the game map folder the map page draws from (`tools/game_map.py make`): with it, the joins are
+checked against the placed objects and the route ends are also named by the map's places. `--join UNITS` sets the join
+distance. Exit 0 is done; 1 a plan with no walk between the two places (it names the group each place is in); 2 a
+folder without an index, an unknown place (the known ones are listed) or a map folder that is not a map.
+
+How the routes join:
+
+- Two routes in the same place (outside, or the same room) join where a point of one lies within 256 units (level
+  distance) of a point of the other; when no point of the other is that near, within 256 units of one of its legs, and
+  a point is put on that leg where it comes nearest. Two legs that cross where the routes have no join near are joined
+  where they cross. 256 units are two squares of the land's height grid: the gaps between one route's end and the
+  next route's start measured 41 to 205 units, the gaps across a town wall or a gate more than 300.
+- A join is a leg nobody drew, so it is made only where a walker can take it: a rise of at most a step (34 units), or
+  a slope no steeper than 30 degrees, the line above which the route check lists a leg as steep. A drawn point's
+  height is its own. A point put on a leg takes, with the map, the ground's height there (or the water's surface over
+  it) when its leg is drawn on the ground at both ends and the spot is on no deck; otherwise it stands for the range of
+  its leg's two heights. The report says which height each such point was judged by.
+- With the map, a join is not made when it runs into a placed object (a wall, a gate, a building, stairs from the side),
+  when one of its points lies on the ground under a deck and the other more than a step higher, or when two legs cross
+  on a deck (which of them is on it is not known).
+- A route is walked as drawn and backwards, except a leg that walked backwards would climb steeper than the engine's
+  walk limit (46.4 degrees): that leg goes one way.
+
+A route's first point is named by its index line's `from`, its last by its `to`; with the map also by the named place
+whose cells hold it, and a route that ends at a door by the place the door leads to. FROM and TO are such a name,
+whole or the part before a comma or a bracket (`Vivec` finds `Vivec, Hlaalu`), case and punctuation not counted, or a
+route: `r005` is its first point as a start and its last point as an end, `r005:12` its point 12. A route end that both
+places name is walked to, never from.
+
+The plan is the shortest walk by level distance from any route end of FROM to any route end of TO. Each change of route
+counts 256 units more in the search, so the walk changes route only where that saves more than a join's reach, never
+zigzagging between two routes drawn along one road; the units printed are the walk's own. The planned file is a
+waypoint file like any other: the title `FROM to TO (planned)`, then a head that names its pieces in the order walked,
+
+```text
+# pieces: r005 1-118, r007 2-18, r008 1-15, r009 1-99
+```
+
+each a route and its points (`18-2` walked backwards, `33.42` a point put on leg 33, 42 % along it; a long list goes on
+in `# pieces+` lines), then its `# cut:` lines, its ends and how it was made, and the points with their notes. The last
+route's `FIND` comes last when the walk ends at that route's own end. A cut is a stretch the walk leaves out where two
+routes drawn along one road in opposite ways meet, a way into a camp and the next route's way back out of it: the
+line names both stretches, their units and the place they lead to, and the routes themselves still walk there. The
+planned file gets the route check of a saved route (steep legs; with the map, what the legs cross), and like every
+drawn route it is not verified until a walk in the game has passed it.
+
+The network file (`build --out`, format `aw-route-network-1`) holds the rules it was built by, the routes, every point
+of the network (its route, its point number, X, Y and Z, and the places it is named by), every leg in each way it is
+walked with its units and its cost in the search (a join's units plus 256), the joins, the joins not made and the
+groups.
+
+## Planned walks: walker v1 and v2
+
+`tools/walk_route.py` plans a walk over the open world on a build's standing collision: the points that a macro's
+`seg_road_point` calls walk. The map page's Plan button uses the same planner (`tools/map_route_check.py`), with the
+walker picked in the Walker box beside it ([the Map page](TOOLKIT_MAP.md)). The planner
+has two walkers, and every output names the one that planned it: a `# walker: v2` line before the macro's calls, and a
+`walker` field in the map page's answer.
+
+| Walker | How it chooses |
+|---|---|
+| v2 (the default) | It prefers room round the player. Each point of the planner's grid knows how far it is, up to 160 units, to the edge of valid movement: a wall, a rock, a stair's side, ground too steep, a drop, or water that is not swum. Each floor keeps its own room, so a wall under a bridge does not count against the bridge's deck. The edge of the planned area and missing collision count as unknown, not as walls. A unit walked with no room costs three times a unit in the open, falling smoothly to no extra cost at 160 units; this holds on a path grid link too. The search, the straightening of the found way and the splits made for the engine's own route rules all use this one cost. A straight line replaces the found way only when it is walkable and costs no more, so a way kept clear of a building is never straightened back along its wall. A narrow door or passage stays walkable, at its cost. |
+| v1 | The planner as it was before: a fixed extra cost next to a blocked point, and a straightened line kept off points next to a blocked one. It is kept for comparing routes. |
+
+Choose with `--walker v1` or `--walker v2` on `tools/walk_route.py`, or with `"walker": "v1"` in a map page route check
+request; without either, v2 plans. `walk_route.py` also prints a `measure:` line for the planned walk, and with
+`--compare` the same for the hand-drawn points. It gives the walk's length, its cost, the least and the mean room along
+it, the units walked with less than 32 and less than 64 units of room, the units walked by unknown ground, and the units
+climbed and dropped. Every walk is measured the v2 way, whichever walker planned it, so two walks compare on one scale.
+The starting values (160 units, three times the cost at no room, the fall-off by the square) are still to be tried in
+play.
+
+## Linking the routes
+
+Three tools join the saved routes into one network from what was walked, not only from what was drawn. Each keeps the
+drawing, the walked evidence and the verdict apart: a route is verified only when a walk in the game passed it whole,
+and a link between two routes only when its own walk passed.
+
+| Command | What it does |
+|---|---|
+| `python3 tools/route_spans.py SAVED RUN ... [--out FILE] [--samples]` | The walked evidence, span by span: what the player walked between two points a walk credited, read from the runs' console logs. A failed walk keeps every span before the point it failed at, and the way it walked toward that point. Each span is graded validated, assisted (god mode or the fight helper was on) or uncertain (a gap in the trail, a jump, a load that was not a map border), with its direction and its footsteps (`--samples`). A run read twice adds nothing. |
+| `python3 tools/route_stitch.py SAVED [--spans FILE] [--out FILE]` | The junctions along whole legs, not only at the route ends: crossings, ends, near passes, two routes along one road (an overlap, or a parallel pair), points two routes share. Each contact says whether its two sides are on one layer or one over the other (a bridge over a road: never joined), and which side has walked evidence. Two graphs side by side: the candidate one, where every contact on one layer joins its routes into a group, and the verified one, where only the walks join routes (two validated walks that met at one spot at one height, by direction). Between two groups of either, the nearest points within 2048 units are gaps; only the verified graph's gaps say a connector is still needed. |
+| `python3 tools/route_links.py SAVED --stitch FILE --spans FILE --world BUILD --data-files DIR --queue DIR [--out FILE]` | Each contact and gap, in each direction, as a short walk from the incoming route onto the outgoing one, checked on the build's collision, and the ones to walk in the game written as a queue of waypoint files. |
+| `python3 tools/route_samples.py select SPANS [--out FILE]`, `... near FILE X Y Z [--owed X Y Z]` | The walked samples that feed the recovery's network (docs/ROUTE_RECOVERY.md): the stretches validated walks passed, one walk per leg, the newest, samples at least 64 units apart with each credited point kept, by exterior cell, with their counts and sizes; assisted walks apart. `near` lists the stretches a stalled walk could join round a place, best first, and why the others were passed over (another floor, a stretch that ends there). |
+| `python3 tools/route_stretch_lut.py digest --spans SPANS --saved DIR --out config/route-stretches-walks.json`, `... write --digest FILE --out route-stretches.lut [--report FILE]`, `... check FILE` | The validated stretches table the recovery reads (`id1/route-stretches.lut`, version 1, `engine/aga/src/aw_routenet.h`): each stretch one leg of a route as the newest validated walk walked it, by exterior cell, a route named by its stem and its points (docs/ROUTE_RECOVERY.md). `digest` writes the repository's evidence, the kept legs only, which the image builds the table from; `check` makes the reader's checks and names a refusal by the reader's code. A stem over 39 bytes, a walked file the saved routes do not hold, a route whose points have changed since the walk and a leg too short to keep are left out with the reason. |
+
+A contact the drawing finds is only a candidate. The verified graph takes what the walks showed: each run of one
+walk's validated spans (never assisted) is a trace of the places the player walked through, in the walk's order,
+the spot where the session placed him left out. Two traces of two routes meet where they come within 64 units of each
+other at heights a step apart; the meeting verifies the way from one route to the other when the first walk came at
+least 64 units into the spot and the second went at least 64 units on from it, so a walk that ended there verifies
+nothing onward, and a walk in one direction never verifies the other. The gaps between the verified groups include
+the drawn contacts (each one then a connector still to be walked); a gap inside one candidate group is one the drawing
+hid. The connectors still needed are the fewest of those gaps, on one layer and nearest first, that join every
+verified group they can reach.
+
+A link's walk starts on the incoming route at least 512 units before the contact, at the first point a validated walk
+reached (looked for up to 2048 units back; when none is there, the walk says it starts on drawn points only), passes
+the contact and goes on along the outgoing route as far. A route is walked in its drawn direction, except where the
+contact is at its first point (walked back to it) or at its last (walked back from it); no walk in the drawn
+direction counts for a stretch walked back.
+
+Every stretch of that walk that no validated span covers is checked: the stretches touching the contact, the join of
+a gap, and every leg never walked. Assisted walks count apart and do not stand in for a validated one.
+
+1. The straight line, on the standing collision the planner walks (steps, rises, walls), from the place the player
+   actually stood at the contact where a walk passed it, else from the drawn point.
+2. When the straight line stops, walker v2 plans a way round between its ends; its points go into the walk, each
+   marked as generated.
+3. The engine's own local route search walks each stretch over the same collision, with the ground loaded round the
+   player as the game loads it, until it is within the engine's own arrival window of the point (1.2 times the
+   player's half width, at least 8 units on the map's scale).
+
+Ground with no collision baked, no land under it, or outside the planned area is unknown, never a pass; the distances
+the junctions were looked for within are never used as an arrival window. The checks are themselves checked against
+the game: the stretches of a queued walk that a validated walk already passed are checked too, and where the checks
+find no way on a stretch the game was walked along (or on the turn onto a leg a walk passed), the collision model
+disagrees with play there and its failures on that walk count as unknown. A direction is "failed offline" when a
+stretch has no way or the engine's search does not reach its end and the model agrees with every walked stretch it
+was asked about, "unknown" when ground was not read or the model disagreed with a walk, and "offline-checked"
+otherwise. None of these is a walk.
+
+The queue, in its order: the gaps first (per pair of groups the shortest, the nearer stage first, then the gap that
+joins more routes), then the crossings and overlaps where a side has no walked evidence, one per pair of routes and
+direction, the one nearest a validated span first; a direction that failed offline gives way to the next contact of
+its pair; then the connectors the verified graph still needs, each direction the queue does not walk yet between
+those two routes, whatever its offline verdict (a route that begins on another is walked from where the session
+placed the player, so its own walk never shows the way onto it). Each entry is a waypoint file with an index line (`index.txt`, the saved folder's format), so
+`tools/route_walks.py batch` makes a session for each, and `queue.txt` lists the contact, the direction, the verdict
+and what an entry waits for (`--waiting CONTACT=ITEM`, for example a gate that opens by a switch). The walks are
+`q001`, `q002` and on in `queue.txt` and the links file; the index gives each an id from `r900001` up (the
+`index_id` column beside it), and a walk record of such an id is never credited in a folder of the map's routes.
+
+The links file (`--out`, format `aw-route-links-1`) holds every direction with its walk and its checks, the queue, the
+missing connections (for the groups no gap joins: the shortest set of connections that would join them all, with the
+two nearest points and their places; no route is made for them), the contacts on another layer, and the rows for the
+map's overlay: drawn (a saved route), generated (a line the tool planned), awaiting a walk (a queued link), alternate
+(a link not queued), failed (failed offline, or its walk failed) and selected (a queued link whose walk passed, read
+from the queue folder's `walks.txt` once `tools/route_walks.py walked` has written it).
 
 ## Refusals
 

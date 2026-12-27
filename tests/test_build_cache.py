@@ -2000,7 +2000,11 @@ class DiagnosticOutputTests(unittest.TestCase):
                                   '(DBG-WRITEMAP-ROUTE-77)',
             'tools/waypoint_presets.py': 'the waypoint library\'s walks command (not a builder stage) reads the game '
                                          'console of a finished emulator run, read-only, for which route files were '
-                                         'walked to their end (DBG-READMAP-ROUTE-77)'}
+                                         'walked to their end (DBG-READMAP-ROUTE-77)',
+            'tools/route_spans.py': 'the route spans (not a builder stage) read the game console of finished walk '
+                                    'runs, read-only, for the walked evidence of the saved routes; the image step '
+                                    'reads only the committed digest config/route-stretches-walks.json '
+                                    '(ROUTE-PIECES-NETWORK-77)'}
         found = []
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             relative = path.relative_to(ROOT).as_posix()

@@ -61,11 +61,11 @@ class Base(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def make(self, fixed, may_write=True):
+    def make(self, fixed, may_write=True, route=None):
         register = ms.Register(load=lambda: [{'id': 'MAPTEST-NONE-77', 'title': 'a test entry', 'state': 'open'}],
                                rooms={}, files=[])
-        return ms.MapService(ms.Folders(fixed, settings=None, defaults={}), refusal=toolkit_serve.page_write_refusal,
-                             may_write=lambda h: may_write, register=register)
+        return ms.MapService(ms.Folders(fixed, settings=None, defaults={}), route=route,
+                             refusal=toolkit_serve.page_write_refusal, may_write=lambda h: may_write, register=register)
 
     def post(self, route, body=None, service=None, **headers):
         service = service or self.service
@@ -115,6 +115,76 @@ class Save(Base):
         self.assertEqual(self.get('/map-paths/file/..%2Fx.awpoint')[0], 404)
         self.assertEqual(self.get('/map-paths/file/index.txt')[0], 404)
 
+    def test_a_route_through_ghostgate_gets_its_switch_put_in(self):
+        """The maintainer's ask (2026-12-26): a route through Ghostgate presses its button by itself. r014's first leg,
+        south to north through the portcullis ex_gg_portcullis_01 (ref 248226, config/route-switches.json, read from
+        the game's records), is saved with a USE of the switch on its south side (ref 296005) before point 2, said in
+        the file's head and the answer; saved again with the USE already there, nothing more is put in; a route that
+        passes no gate is left as drawn."""
+        through = ((20744, 38900, 1330), (20792, 42003, 1684))
+        status, d = self.post('/map-paths/save', {'path': path_doc('ghostgate-test', points=through,
+                                                                    title='Ghostgate north')})
+        self.assertEqual(status, 200, d)
+        # Ghostgate's two portcullises, one behind the other: both switches, in the order the leg meets the gates
+        self.assertEqual(d['switches'], [{'point': 2, 'ref': 296005, 'gate': 248226, 'id': 'ex_gg_portcullis_01'},
+                                         {'point': 2, 'ref': 437731, 'gate': 248225, 'id': 'ex_gg_portcullis_02'}])
+        text = (self.inbox / 'saved' / 'ghostgate_north.awpoint').read_text(encoding='utf-8')
+        got = mp.parse_awpoint(text)
+        self.assertEqual(got['uses'], [[], [{'ref': 296005}, {'ref': 437731}]])
+        self.assertIn('# switch: ex_gg_portcullis_01 (ref 248226) passed: its switch ref 296005 used before point 2', text)
+        self.assertIn('2 switches put in (USE)', json.dumps(self.lines()[-1]))
+        doc = path_doc('ghostgate-test', points=through, title='Ghostgate north')
+        doc['points'][1]['uses'] = [{'ref': 296005}, {'ref': 437731}]
+        status, d = self.post('/map-paths/save', {'path': doc})
+        self.assertEqual(d['switches'], [])                                         # its USE is there already
+        status, d = self.post('/map-paths/save', {'path': path_doc()})
+        self.assertEqual(d['switches'], [])                                         # no gate on the way
+
+    def test_a_point_on_a_deck_is_saved_as_drawn_and_marked_with_the_deck_s_z(self):
+        """A follow-ground point at the land under a deck of the served map (the page had not read its objects) is
+        saved with its own Z as drawn, byte for byte, and a '# deck:' line naming the deck and the Z of its walking
+        surface there; the answer says which; the crossing check reads it on the deck. The same path saved before
+        without the marks gets a new file with them, its point lines unchanged; saved again, nothing new. The page's
+        own deck point keeps its mark; a path drawn on another map is left as it came."""
+        gm = self.dir / 'game-map'
+        root = gm / 'maps' / 'abc123'
+        root.mkdir(parents=True)
+        port = ['dock', 'ex_t_striderport_01', 0, 0, 1100, [0, 0, 512, 0, 512, 256, 0, 256], 41510, 400, None, None,
+                [0, 0, 256, 2, 1, [1085, 609], [864, 593]]]
+        (root / 'objects.json').write_text(json.dumps({'format': mp.OBJECTS_FORMAT, 'objects': [port]}), encoding='utf-8')
+        (gm / 'index.json').write_text(json.dumps({'id': 'abc123', 'root': 'maps/abc123',
+                                                   'layers': {'objects': 'objects.json'}}), encoding='utf-8')
+        service = self.make({'inbox': self.inbox, 'notify': self.events, 'game_map': gm})
+        name = 'dock ref 41510 ex_t_striderport_01'
+        drawn = path_doc(points=((100, 100, 435), (300, 100, 435), (900, 100, 435)))
+        status, d = self.post('/map-paths/save', {'path': drawn})          # no map served: saved as drawn, no marks
+        self.assertEqual((status, d['how'], d['decks']), (200, 'new', []))
+        first = (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8')
+        status, d = self.post('/map-paths/save', {'path': drawn}, service)
+        self.assertEqual((status, d['how']), (200, 'revision'))           # the marks make it a new file
+        self.assertEqual(d['decks'], [{'point': 1, 'z': 435, 'walked': 1085, 'deck': name + ' z 1085'},
+                                      {'point': 2, 'z': 435, 'walked': 864, 'deck': name + ' z 864'}])
+        self.assertEqual(d['warnings'], [])                    # walked on the deck: never under it
+        text = (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8')
+        self.assertIn('\n100 100 435\n# deck: %s z 1085\n300 100 435\n# deck: %s z 864\n900 100 435\n' % (name, name),
+                      text)
+        points = [l for l in first.split('\n') if mp.POINT_LINE.match(l)]
+        self.assertEqual([l for l in text.split('\n') if mp.POINT_LINE.match(l)], points)   # byte for byte
+        self.assertEqual(points, ['100 100 435', '300 100 435', '900 100 435'])
+        self.assertIn('2 points marked on the deck under them', self.lines()[-1]['text'])
+        status, d = self.post('/map-paths/save', {'path': drawn}, service)
+        self.assertEqual((d['how'], len(d['decks'])), ('unchanged', 2))   # the same marks: nothing new written
+        page = path_doc(name='page', title='Up the port', points=((100, 100, 1085), (900, 100, 435)))
+        page['points'][0].update(zsrc='world', deck=name + ' z 1085')
+        status, d = self.post('/map-paths/save', {'path': page}, service)
+        self.assertEqual((status, d['decks']), (200, []))
+        self.assertIn('\n100 100 1085\n# deck: %s z 1085\n900 100 435\n' % name,
+                      (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8'))
+        other = path_doc(name='elsewhere', title='Another map', map='ffff', points=((100, 100, 435), (900, 100, 435)))
+        status, d = self.post('/map-paths/save', {'path': other}, service)
+        self.assertEqual((status, d['decks']), (200, []))
+        self.assertEqual(self.post('/map-paths/save', {'path': path_doc(name='none-here')})[1]['decks'], [])  # no map
+
     def test_a_path_into_a_placed_object_is_saved_with_a_warning(self):
         gm = self.dir / 'game-map'
         root = gm / 'maps' / 'abc123'
@@ -150,6 +220,112 @@ class Save(Base):
         self.assertEqual((listed['r002']['verified'], listed['r002']['in_game']),
                          (True, 'passed on v0.0.77-dev1 run followmap-r002-1 2026-12-26 11:00 UTC'))
         self.assertEqual(listed['r002']['map_check'], 'no crossing to look at')
+
+    def test_the_newest_walk_for_the_map_marks(self):
+        """/map-paths/list.json carries each saved route's newest walk for the Map's marks (route_checks.walk_mark): a
+        failed one its point, the route's waypoints and where it stopped; a passed one where it ended; a route not
+        walked none, drawn as before; a file changed since its walk says so."""
+        import route_checks as rc
+        saved = self.inbox / 'saved'
+        a = self.post('/map-paths/save', {'path': path_doc()})[1]
+        b = self.post('/map-paths/save', {'path': path_doc(name='other', title='Seyda Neen to the lighthouse',
+                                                           points=((100, 900, 5), (300, 900, 0), (500, 900, 0)))})[1]
+        c = self.post('/map-paths/save', {'path': path_doc(name='third', title='Seyda Neen to the silt strider',
+                                                           points=((100, 1900, 5), (300, 1900, 0)))})[1]
+        self.assertEqual([d['id'] for d in (a, b, c)], ['r001', 'r002', 'r003'])
+
+        def record(d, **extra):
+            name = d['file'].split('/')[-1]
+            size, fnv = rc.file_key(saved / name)
+            r = {'id': d['id'], 'result': 'passed', 'build': 'v0.0.77-dev2 67e0a78', 'run': d['id'],
+                 'utc': '2026-12-26 12:23 UTC', 'file': name, 'bytes': size, 'fnv1a': fnv, 'point': None,
+                 'place': 'map seyda, Exterior, cell 0,0 (Bitter Coast Region / Seyda Neen), local 300 200 0, global '
+                          '300 200 0, facing E 090 P:0', 'why': None}
+            r.update(extra)
+            return r
+        stop = 'map seyda, Exterior, cell 0,0 (Bitter Coast Region), local 180 900 4, global 180 900 4, facing E 090 P:0'
+        why = ('failed: blocked: point 300 900 0 (waypoint 2 of 3) the walk toward its map stopped 55 from it, in the '
+               'way: the map (a wall or a fixed shape)')
+        rc.append_walks(saved, [record(a), record(b, result='failed', point=2, place=stop, why=why)])
+        listed = {p['id']: p['check'] for p in self.get('/map-paths/list.json')[1]['paths']}
+        self.assertEqual(listed['r002']['walk'], {
+            'result': 'failed', 'point': 2, 'of': 3, 'target': [300, 900, 0], 'global': [180, 900, 4], 'place': stop,
+            'why': why, 'help': None, 'build': 'v0.0.77-dev2 67e0a78', 'run': 'r002', 'utc': '2026-12-26 12:23 UTC',
+            'changed': False})
+        self.assertEqual((listed['r002']['verified'], listed['r001']['verified']), (False, True))
+        self.assertEqual({k: listed['r001']['walk'][k] for k in ('result', 'point', 'of', 'global', 'why', 'changed')},
+                         {'result': 'passed', 'point': None, 'of': 2, 'global': [300, 200, 0], 'why': None,
+                          'changed': False})
+        self.assertIsNone(listed['r003']['walk'])                     # not walked: no mark, drawn as before
+        with open(saved / a['file'].split('/')[-1], 'a', encoding='utf-8', newline='\n') as f:
+            f.write('# a note added since its walk\n')
+        listed = {p['id']: p['check'] for p in self.get('/map-paths/list.json')[1]['paths']}
+        self.assertEqual((listed['r001']['verified'], listed['r001']['walk']['changed']), (False, True))
+
+    def test_lava_a_warning_in_a_pool_information_on_lava_rock(self):
+        gm = self.dir / 'game-map'
+        root = gm / 'maps' / 'lava1'
+        root.mkdir(parents=True)
+        pool = ['lava', 'in_t_lava_01', 0, 0, 150, [0, 0, 400, 0, 400, 400, 0, 400], 78, 150, None, None, None, None,
+                {'dps': 20.0, 'visible': [[0, 0, 400, 300]]}]
+        (root / 'objects.json').write_text(json.dumps({'format': mp.OBJECTS_FORMAT, 'objects': [pool]}), encoding='utf-8')
+        squares = [1] * 256
+        squares[2 * 16 + 3] = 3                                       # x 1536 to 2048, y 1024 to 1536: lava rock
+        (root / 'squares.u16').write_bytes(b''.join(v.to_bytes(2, 'little') for v in squares))
+        (gm / 'index.json').write_text(json.dumps({
+            'id': 'lava1', 'root': 'maps/lava1', 'cells': [[0, 0]],
+            'textures': [{'n': 1, 'id': 'T_grass', 'texture': 'tx_t_grass.tga', 'lava': False},
+                         {'n': 3, 'id': 'T_lava03', 'texture': 'Tx_T_lava03.tga', 'lava': True}],
+            'layers': {'objects': 'objects.json', 'squares': 'squares.u16'}}), encoding='utf-8')
+        service = self.make({'inbox': self.inbox, 'notify': self.events, 'game_map': gm})
+        status, d = self.post('/map-paths/save', {'path': path_doc(points=((-100, 200, 100), (500, 200, 100)))}, service)
+        self.assertEqual((status, d['warnings']), (200, ['leg 1-2 crosses lava: in_t_lava_01 (ref 78)']))
+        self.assertIn('\n# warning: leg 1-2 crosses lava: in_t_lava_01 (ref 78)\n',
+                      (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8'))
+        # over its buried part (outside its visible part) and over the lava rock: no warning; the rock is said in the
+        # route checks list as information
+        status, d = self.post('/map-paths/save', {'path': path_doc(points=((-100, 350, 100), (500, 350, 100),
+                                                                           (1800, 1300, 0)))}, service)
+        self.assertEqual((status, d['warnings']), (200, []))
+        checks = (self.inbox / 'saved' / 'checks.txt').read_text(encoding='utf-8')
+        self.assertIn('\t1 to look at\t0\tleg 1 in_t_lava_01 (ref 78) (lava: it hurts)\t', checks)
+        self.assertIn('\tno crossing to look at; on lava rock ground (a land texture; it does not hurt): leg 2-3 '
+                      '(T_lava03)\t', checks)
+
+    def test_place_names_said_never_refused(self):
+        gm = self.dir / 'game-map'
+        root = gm / 'maps' / 'pl1'
+        root.mkdir(parents=True)
+        (root / 'place-index.json').write_text(json.dumps({'format': mp.PLACE_INDEX_FORMAT, 'places': [
+            ['Molag Mar', 'place', 'Molag Amur Region', 13, -8, 110592, -61440, 400, False, None],
+            ['Erabenimsun Camp', 'place', 'Molag Amur Region', 13, -1, 110592, -4096, 1300, False, None],
+            ['Seyda Neen', 'place', 'Bitter Coast Region', -2, -9, -12000, -70000, 100, False, None]]}),
+            encoding='utf-8')
+        (gm / 'index.json').write_text(json.dumps({'id': 'pl1', 'root': 'maps/pl1',
+                                                   'layers': {'place_index': 'place-index.json'}}), encoding='utf-8')
+        service = self.make({'inbox': self.inbox, 'notify': self.events, 'game_map': gm})
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='Molag Maar to Erabenimsum Camp'),
+                                                  'from': 'Molag Mar', 'to': 'erabenimsun camp'}, service)
+        self.assertEqual(status, 200)
+        self.assertEqual(d['names'], ['title: "Molag Maar" names no place; the nearest: Molag Mar',
+                                      'title: "Erabenimsum Camp" names no place; the nearest: Erabenimsun Camp',
+                                      'to: "erabenimsun camp" is "Erabenimsun Camp" in the game'])
+        self.assertEqual(d['title'], 'Molag Maar to Erabenimsum Camp')       # kept as typed
+        text = (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8')
+        self.assertIn('\n# place: title: "Molag Maar" names no place; the nearest: Molag Mar\n', text)
+        self.assertIn('with 3 place names to look at', self.lines()[-1]['text'])
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='Molag Mar to Seyda Neen', name='other'),
+                                                  'from': 'Molag Mar', 'to': 'Seyda Neen'}, service)
+        self.assertEqual((status, d['names']), (200, []))
+        self.assertNotIn('# place:', (self.inbox / 'saved' / d['file'].split('/')[-1]).read_text(encoding='utf-8'))
+        # a map made before the place index: its place markers are read instead
+        (gm / 'index.json').write_text(json.dumps({'id': 'pl0', 'root': 'maps/pl1', 'layers': {'places': 'places.json'}}),
+                                       encoding='utf-8')
+        (root / 'places.json').write_text(json.dumps({'regions': [], 'doors': [], 'places': [
+            {'name': 'Molag Mar', 'x': 110592, 'y': -61440, 'cells': [[13, -8]], 'names': ['Molag Mar']}]}),
+            encoding='utf-8')
+        status, d = self.post('/map-paths/save', {'path': path_doc(title='To Molag Maar', name='third')}, service)
+        self.assertEqual(d['names'], ['title: "Molag Maar" names no place; the nearest: Molag Mar'])
 
     def test_no_title_named_from_its_ends_and_described(self):
         saved = self.inbox / 'saved'
@@ -271,6 +447,56 @@ class Inbox(Base):
         self.assertTrue(all(i['state'] == 'waiting' for i in items if i['kind'] != 'places'))
 
 
+class Overlay(Base):
+    """GET /map-paths/links.json: the validation overlay, the route network's "overlay" rows of the inbox's
+    saved/links.json read as given; a row the page cannot draw is left out and named, never mended; without the file
+    an empty layer and why; a file that is no route network is refused with why; read again when the file changes."""
+
+    ROWS = [{'status': 'drawn', 'kind': 'route', 'id': 'r002', 'line': [[1, 2, 3], [4, 5, 6]]},
+            {'status': 'alternate', 'kind': 'crossing', 'id': 'j1:r002>r003', 'queue': None, 'verdict': 'unknown',
+             'line': [[1, 2, 3], [4.5, 5, 6.25]]},
+            {'status': 'awaiting a walk', 'kind': 'gap', 'id': 'g1:r002>r003', 'queue': 'r001',
+             'verdict': 'offline-checked', 'line': [[1, 2, 3], [7, 8, 9], [10, 11, 12]]},
+            {'status': 'generated', 'kind': 'detour', 'id': 'j1:r003>r002:0', 'line': [[0, 0, 0], [1, 1, 1]]},
+            {'status': 'failed', 'kind': 'end', 'id': 'j2:r002>r004', 'queue': None, 'verdict': 'failed offline',
+             'line': [[0, 0, 0], [1, 1, 1]]},
+            {'status': 'walked', 'kind': 'end', 'id': 'x1', 'line': [[0, 0, 0], [1, 1, 1]]},
+            {'status': 'failed', 'kind': 'end', 'id': 'x2', 'line': [[0, 0, 0]]}]
+
+    def write(self, doc):
+        saved = self.inbox / 'saved'
+        saved.mkdir(parents=True, exist_ok=True)
+        (saved / ms.LINKS_FILE).write_text(json.dumps(doc), encoding='utf-8')
+
+    def test_the_rows_as_the_network_gives_them(self):
+        status, d = self.get('/map-paths/links.json')
+        self.assertEqual((status, d['ok'], d['file'], d['overlay'], d['counts']), (200, True, None, [], {}))
+        self.assertIn('no saved/links.json in the Map\'s inbox yet', d['why'])
+        self.write({'format': ms.LINKS_FORMAT, 'links': [{'contact': 'j1'}], 'queue': [], 'overlay': self.ROWS})
+        status, d = self.get('/map-paths/links.json')
+        self.assertEqual((status, d['ok'], d['file'], d['format'], d['why']),
+                         (200, True, 'saved/links.json', 'aw-route-links-1', None))
+        want = [dict(r, verdict=r.get('verdict'), queue=r.get('queue')) for r in self.ROWS[:5]]
+        self.assertEqual(d['overlay'], want)                          # as given: no status worked out again
+        self.assertEqual(d['counts'], {'drawn': 1, 'alternate': 1, 'generated': 1, 'awaiting a walk': 1, 'failed': 1})
+        self.assertEqual(d['dropped'], [{'row': 6, 'why': 'its status is none of drawn, alternate, generated, '
+                                                           'awaiting a walk, failed'},
+                                        {'row': 7, 'why': 'its line is not 2 to 8192 points of X Y Z'}])
+        self.assertEqual(d['dropped_count'], 2)
+        # changed: read again
+        self.write({'format': ms.LINKS_FORMAT, 'overlay': self.ROWS[:1]})
+        self.assertEqual([r['id'] for r in self.get('/map-paths/links.json')[1]['overlay']], ['r002'])
+        # another file of that name: refused, never drawn
+        self.write({'format': 'aw-something-else', 'overlay': self.ROWS})
+        status, d = self.get('/map-paths/links.json')
+        self.assertEqual((status, d['ok'], d['overlay']), (200, False, []))
+        self.assertIn('not a route network file (format aw-route-links-1)', d['why'])
+        (self.inbox / 'saved' / ms.LINKS_FILE).write_text('{not json', encoding='utf-8')
+        self.assertFalse(self.get('/map-paths/links.json')[1]['ok'])
+        with self.assertRaises(ValueError):
+            ms.overlay_rows({'format': ms.LINKS_FORMAT})
+
+
 class Settings(unittest.TestCase):
     def test_folders_and_the_events_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -328,6 +554,17 @@ class GameMapFiles(Base):
         self.assertEqual(self.get('/game-map/maps/abc123/tiles/0/-9_-9.webp', service)[0], 404)   # not made: none
         self.assertFalse(ms.PATH_PART.match('-1_0.webp'))     # the other routes keep the stricter rule
 
+    def test_state_names_the_map_served_now(self):
+        # An open page compares state.json's "map" with the map it loaded (map.html checkServedMap): another map put in
+        # the folder's place is named at once, with no restart of the server.
+        gm = self.dir / 'game-map'
+        gm.mkdir()
+        (gm / 'index.json').write_text(json.dumps({'id': 'bbdf79c7a05e9263', 'root': 'maps/bbdf79c7a05e9263'}), encoding='utf-8')
+        service = self.make({'game_map': gm})
+        self.assertEqual(self.get('/map-paths/state.json', service)[1]['map'], 'bbdf79c7a05e9263')
+        (gm / 'index.json').write_text(json.dumps({'id': 'caa8ebcbabd85142', 'root': 'maps/caa8ebcbabd85142'}), encoding='utf-8')
+        self.assertEqual(self.get('/map-paths/state.json', service)[1]['map'], 'caa8ebcbabd85142')
+
     def test_every_route_the_toolkit_hands_over_is_answered(self):
         # A route the Toolkit hands to the map service that the service does not answer left the browser without a reply.
         src = (ROOT / 'tools' / 'toolkit_serve.py').read_text(encoding='utf-8')
@@ -358,6 +595,47 @@ class Route(unittest.TestCase):
                 r.lock.release()
             r.runner = lambda c, t, timeout: (None, 'the check took longer than 300 s and was stopped')
             self.assertEqual(r.check('run-1', {})[0], 504)
+
+
+class FakeRoute:
+    """A route checker that answers without a container, keeping each request it was given."""
+    image = 'amiwind-builder:test'
+
+    def __init__(self):
+        self.asked = []
+
+    def command(self, run, count=True):
+        if not isinstance(run, str) or not ms.RUN_NAME.match(run):
+            raise ValueError('a build run is named with A-Z a-z 0-9 . _ -')
+
+    def runs(self):
+        return ['run-1']
+
+    def check(self, run, request):
+        self.asked.append((run, request))
+        return 200, {'format': 'aw-map-route-check-1', 'ok': True, 'walker': request.get('walker', 'v2'), 'legs': []}
+
+
+class RouteWalker(Base):
+    def test_the_walker_beside_plan_reaches_the_check(self):
+        import walk_route
+        self.assertEqual(ms.ROUTE_WALKERS[0], walk_route.DEFAULT_WALKER)       # the planner's default first
+        self.assertEqual(sorted(ms.ROUTE_WALKERS), sorted(walk_route.WALKERS))
+        fake = FakeRoute()
+        service = self.make({'inbox': self.inbox, 'notify': self.events}, route=fake)
+        self.assertEqual(self.get('/map-paths/state.json', service)[1]['walkers'], ['v2', 'v1'])
+        body = {'run': 'run-1', 'mode': 'assisted', 'points': [[0, 0, None], [512, 0, None]], 'swim': False}
+        for walker in ('v1', 'v2'):
+            status, answer = self.post('/map-route/check', dict(body, walker=walker), service)
+            self.assertEqual((status, answer['walker']), (200, walker))
+            self.assertEqual(fake.asked[-1][1]['walker'], walker)
+        self.assertEqual(self.post('/map-route/check', body, service)[0], 200)
+        self.assertNotIn('walker', fake.asked[-1][1])                          # none named: the planner's default
+        asked = len(fake.asked)
+        status, answer = self.post('/map-route/check', dict(body, walker='v3'), service)
+        self.assertEqual(status, 400)
+        self.assertIn('walker is v2 or v1', answer['error'])
+        self.assertEqual(len(fake.asked), asked)                               # refused before the check
 
 
 if __name__ == '__main__':

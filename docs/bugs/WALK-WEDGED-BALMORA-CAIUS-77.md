@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 26 December 2026, in v0.0.77-dev2 |
 | Last checked | 26 December 2026 17:37 UTC, in v0.0.77-dev2, a report |
-| Status reason | Fixed in source in v0.0.77-dev3 line, branch v0.0.77-dropwp (d46e744, e4402c2), 26 December 2026; not in a release yet. Came back 1 time; last between v0.0.77-dev2 and v0.0.77-dev2. |
+| Status reason | The fix shipped in v0.0.77-dev4 (38497c68c, build 2026_12_27_v0.0.77-dev4_full-v0.0.77-dev4-try2_38497c6), 27 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.77-dev2 and v0.0.77-dev2. |
 | Filed | By the developer, on 25 December 2026 at 21:58 UTC, in v0.0.76 |
 | Closed | Not closed |
 | Reopened | &bull; 26 December 2026, 17:37 UTC, version v0.0.77-dev2 |
@@ -39,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit, not yet gated | v0.0.77-dev3 line, branch v0.0.77-dropwp (d46e744, e4402c2) | 2026-12-26 | tests/aga_localroute_test.c pocket part 3b, tests/test_local_route.py BackOut and Search: each fails on 06d4d03207 and passes on e4402c2; a replay of the stall on the v0.0.77-dev2 world | Fixed in source, not seen in play. The way back out of a pocket judged its first step from where the player was held, and the probes found his box a few units inside a rock at a slope's foot, so it closed 0 units back. It now starts from the first clear place, in the order the player's own unstick tries them (up to 17 units higher, a unit to either side), one probe each. In the replay it now leaves the rock and walks back to the trail's first point. The walk into the rock's notch after a plan ended short is a separate approach fault, fixed elsewhere. |
+| shipped | the v0.0.77-dev4 snapshot build | v0.0.77-dev4 (38497c68c, build 2026_12_27_v0.0.77-dev4_full-v0.0.77-dev4-try2_38497c6) | 2026-12-27 14:20 +0200 | the delivered build's commit 38497c68c holds the fix commits d46e744, e4402c2 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -64,6 +65,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-26 19:37 +0200: seen again in v0.0.77-dev2: On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket between the rocks and could then neither go on nor back out along its own trail.
 - 2026-12-26 19:37 +0200: v0.0.77-dev2: Came back in v0.0.77-dev2 after its fix (v0.0.77-dev2, closed internally) did not hold: On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket ...
 - 2026-12-26T17:37Z: came back in v0.0.77-dev2 (closed internally in v0.0.77-dev2 before): On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket between the rocks and could then neither go on nor back out along its own trail.
+- 2026-12-27 14:20 +0200: shipped: the v0.0.77-dev4 snapshot build, v0.0.77-dev4 (38497c68c, build 2026_12_27_v0.0.77-dev4_full-v0.0.77-dev4-try2_38497c6); the delivered build's commit 38497c68c holds the fix commits d46e744, e4402c2 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

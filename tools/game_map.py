@@ -33,19 +33,59 @@ THE LAYERS beside the tiles (the page draws and switches them; none is baked int
   heights17.f32         every 4th of them (17 x 17 per cell), the same way (the Height layer at mid zoom);
   names.json            every exterior cell's name, region and water height;
   places.json           the game's place markers by its own rules (place_markers): the regions' names, the world
-                        map's markers of the named exterior cells, the local map's door markers;
+                        map's markers of the named exterior cells, the local map's door markers; and the switches
+                        (see THE SWITCHES), for the page's Switches layer and the route tools to name one;
+  place-index.json      every named place in the game's own spelling, for the save form's lookups (place_index):
+                        the regions, the named exterior places, and every interior (tools/poi_checklist.py build: its
+                        kind, its region) at its first door from outside, or at that of the interior it is reached
+                        through;
   objects.json          the placed objects that shape a way, as outlines on the ground: buildings, walls, bridges,
-                        docks, doors and big rocks (each the convex outline of its model's points, as placed: the
-                        reference's position, rotation and scale; tools/prepare_scenery.py model_geometry), each row
+                        docks, doors, rocks, ground pieces and the rest, each of the kind its record id and model name
+                        give it (see THE KINDS; each the convex outline of its model's points, as placed: the
+                        reference's position, rotation and scale; tools/prepare_scenery.py model_geometry; a rock's,
+                        that of its part above the land), each row
                         with its reference number, its bottom's and top's height and, for steps and stairs, the axis
-                        they are walked along (OBJECT_ROW); the page's crossing check reads them
-                        (tools/map_paths.py crossings);
-  flora.json            trees, bushes and grass the same way (models under meshes/f/, flora_ models, organic
-                        containers), its own layer: off by default on the page so it does not hide the ground;
+                        they are walked along (OBJECT_ROW); its title, the game name of its record (a door, a
+                        container, an activator) or else the interior a door on it leads into (object_titles); and a
+                        deck's walking surface, read from its model's faces (walk_samples, walk_grid); whether and
+                        where it stops the player in the game (see THE COLLISION); the page's
+                        crossing check reads them (tools/map_paths.py crossings); a lava pool is a row of the kind
+                        lava (see THE LAVA), a switch one of the kind switch (see THE SWITCHES);
+  flora.json            the trees and plants (see THE KINDS) the same way, its own layer: off by default on the page so
+                        it does not hide the ground;
   pins.json             known places from the master's references (the Seyda Neen census office's doors, Balmora's
                         silt strider, Pelagiad's tavern door, Fort Moonmoth's door) at their exact positions.
 THE ROADS: each land texture whose record name or file name says road or cobble is a road (index "textures": road);
 the page highlights those squares and lets you pick more from the same list.
+THE LAVA: a placed object whose record's script hurts an actor standing on it (tools/lava.py molten_objects: the
+in_lava_* pools of the Red Mountain and the Ashlands) is a lava pool, a row of the kind lava in objects.json: its
+outline is the plan of its model's upward lava faces as placed (tools/lava.py footprint), its top the lava's surface,
+and its last field {dps, visible}: the damage a second and the visible part of the pool, the rectangles where the
+land lies below the surface (tools/lava_map.py visible_rects; a pool's buried part is ground, WORLDMAP-LAVA-MISMATCH-36).
+A land texture whose record name or file name says lava (tools/lava.py is_lava_texture) is lava rock ground (index
+"textures": lava): the cooled rock of Molag Amur and the Red Mountain, which the game never hurts on (only the pools'
+script does). The page draws both in red, each its own layer, and the crossing check names a leg into a pool.
+THE SWITCHES: a placed activator that the player works (its script reads OnActivate) and whose script moves, turns,
+enables, disables, locks, unlocks or activates another object (tools/world_mechanisms.py switches: the Ghostgate's
+gate switches, levers, cranks, valves, the Skaal stones) is a switch, kept however small its outline and never
+taken for flora (a Skaal stone's model is under meshes/f/): a row of the kind switch in
+objects.json whose last field is {script, acts [{verb, id, ref}]}, what its script does to which object (ref the
+nearest placed reference of that record within SWITCH_REACH units, else null), and a row of places.json "switches"
+with its game name, record id, reference and place. The page draws them in their own layer with a tip like a door's;
+the crossing check never counts one as in the way (it is worked, not walked into).
+THE KINDS: what a placed object is comes from its record id and its model's file name together, by KIND_RULES in
+their order (kind_rule), never from the model's folder alone: the game keeps its rocks (terrain_rock_*), Solstheim's
+ice and snow, cairns, signposts, banners and furniture under meshes/f/ beside its plants. A tree or plant (the flora_
+records and models, and the plants KIND_RULES names one by one) goes to flora.json; a rock, a ground piece (flat on
+the land or the water, walked over), a bridge, a dock, a wall, a building and the rest to objects.json; an object no
+rule names is of the kind other, never a plant.
+THE COLLISION: whether an object stops the player is the game's own rule for its model (tools/collision_source.py
+model_collision: the triangles under a root RootCollisionNode, else the drawn ones; none for a model the player walks
+through, an NC string or an empty RootCollisionNode). A row whose model has no collision says so (its collision field
+0) and is never in the way; a row whose collision triangles reach other than its drawn ones carries their outline,
+which the crossing check uses. A rock's outline and top are those of its collision points more than a step above the
+land under them (exposed_outline: a rock is mostly buried, and its buried part is ground); a rock with none above it
+is left out, counted rock_buried.
 THE OVERVIEW: the game's own world map (world/map.awm, tools/prepare_world_ui.py map_asset) covers the box of every
 exterior cell record (record_bounds) at most 512 pixels a side, and the engine puts the player on it at
 ((x - x0) * w / (x1 - x0), (y1 - y) * h / (y1 - y0)) (the engine's world UI, map_player). The index carries that
@@ -65,7 +105,8 @@ builder's own copy of the game, like every other game-derived input.
 STILL draws a map picture around a path, a recorded walk or a run's trail (tools/map_paths.py reads them), with the
 page's legend colours, for a failure message; with --objects the placed objects' outlines too, and every leg of a path
 that runs into one (map_paths.crossings) in the failed colour with the object's name.
-CROSSINGS checks paths against the placed objects (map_paths.crossings) and prints every leg that runs into one.
+CROSSINGS checks paths against the placed objects (map_paths.crossings) and prints every leg that runs into one or
+crosses a lava pool, and, as information, the legs over lava rock ground (map_paths.lava_ground_legs).
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -95,8 +136,19 @@ for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
 
 import numpy as np  # noqa: E402
 
+from mwad.markers import is_hidden_marker  # noqa: E402  (OpenMW's isHiddenMarker: a DivineMarker has no model)
+
 FORMAT = 'aw-game-map-1'
-TOOL_VERSION = 2           # 2: the objects' rows carry the reference, the bottom and a stair's axis
+TOOL_VERSION = 8           # 2: the objects' rows carry the reference, the bottom and a stair's axis; 3: their title
+#                            (the record's own name, or the interior a door on a building leads into) and a deck's
+#                            walking surface read from its model; 4: the lava pools as rows of their own kind, with
+#                            their visible part, and the lava rock textures; 5: the place index (place-index.json);
+#                            6: the switches (rows of the kind switch, places.json "switches"); 7: the kinds from the
+#                            record id and model name (KIND_RULES: the rocks under meshes/f/ are rocks, no longer
+#                            flora), the kind ground, each row's collision (collision_shape), a rock's part above
+#                            the land, the hidden markers (a DivineMarker) left out; 8: a deck's walking surface
+#                            read from its collision triangles (collision_shape walk), the planks the player stands on
+#                            in the game
 CELL = 8192
 TILE = 256
 SQUARES = 16
@@ -109,10 +161,26 @@ SEA_LEVEL = 0.0             # the sea's height where an exterior cell names no w
 ROAD = re.compile(r'road|cobble', re.I)
 CELL_PX = (256, 512, 1024, 2048)
 OBJECT_TYPES = ('STAT', 'DOOR', 'ACTI', 'CONT')
-KINDS = ('building', 'wall', 'bridge', 'dock', 'rock', 'door', 'other')
+KINDS = ('building', 'wall', 'bridge', 'dock', 'rock', 'door', 'other', 'lava', 'switch', 'ground')
 PLATFORM = re.compile(r'(?:^|[_/ ])plat(?:form)?(?:[_.\d ]|$)')   # a walk-on platform: a bridge's or a dock's deck
-MIN_AREA = 64 * 64          # an object's outline smaller than this (square units) is left out (a crate, a lamp)
-ROCK_AREA = 192 * 192       # a rock smaller than this is left out (the big rocks shape a way)
+MIN_AREA = 64 * 64          # an object's outline smaller than this (square units) is left out (a crate, a lamp); a
+#                             rock's, its part above the land (exposed_outline)
+COLLISION_SLACK = 16        # a collision outline whose box differs from the drawn one's by more than this (units) on a
+#                             side is carried in its row (collision_field)
+COLLISION_POINTS = 4096     # at most this many of a rock model's collision points are kept (collision_points)
+SWITCH_REACH = CELL         # what a switch acts on: its record's nearest placed reference at most this far (units)
+# a deck's walking surface (walk_samples, walk_grid): its model's faces that can be stood on (within 60 degrees of
+# level) with a walker's head room over them, sampled every WALK_STEP of the model's units, then put on a world grid
+# of WALK_GRID squares, each holding the levels found in it (a level is the heights within a step of each other), the
+# most sampled first, at most WALK_LEVELS of them
+WALK_STEP = 8.0
+WALK_UP = 0.5
+WALK_GRID = 32
+WALK_LEVELS = 4
+# a building's title from its door (object_titles): an interior door at most DOOR_AT units off the outline names the
+# building, the rock or the piece it is on; walls, bridges and docks are never named by a door
+DOOR_AT = 64.0
+NAMED_BY_DOOR = ('building', 'rock', 'other')
 LIGHT = (-1.0, 1.0, 1.4142135623730951)   # from the north-west, 45 degrees up (normalised where used)
 PINS = (
     ('Seyda Neen, Census and Excise Office door', {'cell': 'seyda neen', 'door_to': 'census and excise office'}),
@@ -172,10 +240,13 @@ def file_hashes(files, memo_path, jobs):
 
 # The code the map is made with: this file and every module of the repository it reads the game through. The key holds
 # their contents, never the version or the build's label (a VERSION change or a dev, rc or final build reuses the map).
-CODE = ('tools/game_map.py', 'tools/map_paths.py', 'tools/player_hull.py', 'tools/npc_geometry.py', 'tools/resample.py',
+CODE = ('tools/game_map.py', 'tools/map_paths.py', 'tools/lava.py', 'tools/lava_map.py', 'tools/poi_checklist.py',
+        'tools/world_mechanisms.py', 'tools/player_hull.py', 'tools/collision_source.py',
+        'tools/collision_source_env.py',
+        'tools/npc_geometry.py', 'tools/resample.py',
         'tools/prepare_scenery.py', 'tools/prepare_world_ui.py', 'src/mwad/esm.py', 'src/mwad/audit.py',
         'src/mwad/masters.py', 'src/mwad/archives.py', 'src/mwad/scene.py', 'src/mwad/paths.py',
-        'engine/aga/src/quakedef.h')
+        'src/mwad/markers.py', 'engine/aga/src/quakedef.h')
 
 
 def code_digest(root=ROOT):
@@ -618,11 +689,71 @@ def stair_axis(v):
     return [1, 0] if best == 0 else [0, 1]
 
 
+def walk_samples(v, faces, step=WALK_STEP):
+    """A model's walking surface: [[x, y, z], ...] (float32, the model's own units), one row for each face that can be
+    stood on (its normal within 60 degrees of straight up, WALK_UP) at each sample point of a STEP grid, where the next
+    face above that point is more than a walker's height over it (map_paths.WALKER_HEIGHT) or there is none: the planks
+    of a bridge, the top of its rails and posts (thin, they are outnumbered on the world grid: walk_grid), a ramp along
+    its slope; a plank under a rail or a floor under a roof that is too low has no head room and is left out. V the
+    points (N x 3), FACES (i0, i1, i2, ...) with the up side counter-clockwise; None when nothing can be stood on."""
+    import map_paths
+    f = np.array([fc[:3] for fc in faces], dtype=np.int64)
+    if not len(f):
+        return None
+    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+    n = np.cross(b - a, c - a)
+    size = np.linalg.norm(n, axis=1)
+    keep = size > 1e-9
+    a, b, c, up = a[keep], b[keep], c[keep], n[keep, 2] / size[keep] > WALK_UP
+    x0, y0 = math.floor(float(v[:, 0].min()) / step) * step, math.floor(float(v[:, 1].min()) / step) * step
+    nx = int(math.ceil((float(v[:, 0].max()) - x0) / step)) + 1
+    where, height, upward = [], [], []
+    for k in range(len(a)):
+        p, q, r = a[k], b[k], c[k]
+        d = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1])
+        if abs(d) < 1e-9:
+            continue                                   # an upright face: no height of its own at a point
+        i0 = math.ceil((min(p[0], q[0], r[0]) - x0) / step - 0.5)
+        i1 = math.floor((max(p[0], q[0], r[0]) - x0) / step - 0.5)
+        j0 = math.ceil((min(p[1], q[1], r[1]) - y0) / step - 0.5)
+        j1 = math.floor((max(p[1], q[1], r[1]) - y0) / step - 0.5)
+        if i1 < i0 or j1 < j0:
+            continue
+        ii, jj = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1))
+        ii, jj = ii.ravel(), jj.ravel()
+        px, py = x0 + (ii + 0.5) * step, y0 + (jj + 0.5) * step
+        l1 = ((q[1] - r[1]) * (px - r[0]) + (r[0] - q[0]) * (py - r[1])) / d
+        l2 = ((r[1] - p[1]) * (px - r[0]) + (p[0] - r[0]) * (py - r[1])) / d
+        ok = (l1 >= -1e-6) & (l2 >= -1e-6) & (1 - l1 - l2 >= -1e-6)
+        if ok.any():
+            where.append(jj[ok] * nx + ii[ok])
+            height.append(l1[ok] * p[2] + l2[ok] * q[2] + (1 - l1[ok] - l2[ok]) * r[2])
+            upward.append(np.full(int(ok.sum()), bool(up[k])))
+    if not where:
+        return None
+    where, height, upward = np.concatenate(where), np.concatenate(height), np.concatenate(upward)
+    order = np.lexsort((height, where))
+    where, height, upward = where[order], height[order], upward[order]
+    out = []
+    cuts = np.flatnonzero(np.diff(where)) + 1
+    for w, z, u in zip(np.split(where, cuts), np.split(height, cuts), np.split(upward, cuts)):
+        for k in np.flatnonzero(u):
+            above = z[k + 1:]
+            above = above[above > z[k] + 2]            # a face touching it from above (a rail standing on a plank)
+            if not len(above) or above[0] > z[k] + map_paths.WALKER_HEIGHT:
+                out.append((x0 + (w[0] % nx + 0.5) * step, y0 + (w[0] // nx + 0.5) * step, z[k]))
+    return np.array(out, dtype=np.float32) if out else None
+
+
 def model_outline(task):
-    """Worker: (model, outline [[x, y], ...] in the model's own units, zmin, zmax, why, axis) of one model file, the
-    convex outline of its drawn points (prepare_scenery.model_geometry, the scenery's root rule); AXIS the axis a
-    stair is walked along (stair_axis) when the model's name says steps or stairs, else None."""
-    data_files, masters, model = task
+    """Worker: (model, outline [[x, y], ...] in the model's own units, zmin, zmax, why, axis, walk, collision) of one
+    model file, the convex outline of its drawn points (prepare_scenery.model_geometry, the scenery's root rule); AXIS
+    the axis a stair is walked along (stair_axis) when the model's name says steps or stairs, else None; WALK its
+    walking surface (walk_samples of its collision triangles, collision_shape; of the drawn ones when its collision is
+    not read) when the task's fourth item asks for it (a deck's model), else None; COLLISION the
+    game's collision rule for it (collision_shape), with its points when the task's fifth item asks for them (a rock's
+    model)."""
+    data_files, masters, model = task[:3]
     try:
         from mwad.scene import unpack_geometry
         from prepare_scenery import model_geometry, nif_reader
@@ -630,37 +761,187 @@ def model_outline(task):
         if 'nif' not in _WORKER:
             _WORKER['nif'] = nif_reader()
         name = model.replace('\\', '/')
-        packet = model_geometry(assets.read(name if name.lower().startswith('meshes/') else 'meshes/' + name),
-                                _WORKER['nif'])[0]
-        v = np.array(unpack_geometry(packet)[0], dtype=np.float64)[:, :3]
+        raw = assets.read(name if name.lower().startswith('meshes/') else 'meshes/' + name)
+        packet = model_geometry(raw, _WORKER['nif'])[0]
+        verts, faces = unpack_geometry(packet)[:2]
+        v = np.array(verts, dtype=np.float64)[:, :3]
         outline = hull(np.round(v[:, :2]).astype(np.int64).tolist())
         axis = stair_axis(v) if STAIR.search(name.rsplit('/', 1)[-1]) else None
-        return model, outline, float(v[:, 2].min()), float(v[:, 2].max()), None, axis
+        wanted = len(task) > 3 and bool(task[3])
+        try:
+            collision = collision_shape(raw, _WORKER['nif'], v, len(task) > 4 and bool(task[4]),
+                                        faces=faces if wanted else None)
+            walk = collision.pop('walk', None)
+        except Exception as error:  # noqa: BLE001 (its outline still drawn and checked as before; counted)
+            collision = {'source': 'unread', 'reason': '%s: %s' % (type(error).__name__, str(error)[:120]),
+                         'outline': None, 'zmin': None, 'zmax': None, 'points': None}
+            walk = walk_samples(v, faces) if wanted else None      # its collision not read: its drawn faces
+        return model, outline, float(v[:, 2].min()), float(v[:, 2].max()), None, axis, walk, collision
     except Exception as error:  # noqa: BLE001 (listed per model)
-        return model, None, 0.0, 0.0, '%s: %s' % (type(error).__name__, str(error)[:120]), None
+        return model, None, 0.0, 0.0, '%s: %s' % (type(error).__name__, str(error)[:120]), None, None, None
 
 
-def is_flora(obj):
-    """Trees, bushes, grass and plants: a model under meshes/f/, a flora_ model, an organic container."""
-    model = obj['model'].replace('\\', '/').lower()
-    if model.startswith('meshes/'):
-        model = model[7:]
-    return bool(obj['organic']) or model.startswith('f/') or model.rsplit('/', 1)[-1].startswith('flora')
+def collision_shape(raw, N, drawn, points=False, faces=None):
+    """The game's collision rule for the model RAW whose drawn points are DRAWN (N x 3, its own units): the triangles
+    under a root RootCollisionNode, else the drawn ones; none for an NC string or an empty RootCollisionNode
+    (tools/collision_source.py model_collision, OpenMW's rule): {'source': 'rcn' | 'visual' | 'none', 'reason',
+    'outline' (the collision triangles' convex outline when they are not the drawn ones, else None), 'zmin', 'zmax'
+    (theirs; None for none), 'points' (with POINTS: their points, collision_points; else None)}. Collision triangles
+    that make no outline count as none. With FACES (the drawn faces, a deck's model), also 'walk': the walking
+    surface the player stands on in the game, walk_samples of the collision triangles (the drawn ones for 'visual'),
+    None for none: a deck's height is its collision's top, never a drawn plank the collision does not hold."""
+    import collision_source
+    from mwad.scene import unpack_geometry
+    source, result, reason = collision_source.model_collision(raw, N)
+    out = {'source': source, 'reason': reason, 'outline': None, 'zmin': None, 'zmax': None, 'points': None}
+    if faces is not None:
+        out['walk'] = None
+    if source == 'none':
+        return out
+    got = None if result is None else unpack_geometry(result[0])
+    v = drawn if got is None else np.array(got[0], dtype=np.float64)[:, :3]
+    if result is not None:
+        out['outline'] = hull(np.round(v[:, :2]).astype(np.int64).tolist())
+        if len(out['outline']) < 3:
+            return dict(out, source='none', outline=None, reason=reason + '; its collision triangles make no outline')
+    out['zmin'], out['zmax'] = float(v[:, 2].min()), float(v[:, 2].max())
+    if points:
+        out['points'] = collision_points(v)
+    if faces is not None:
+        out['walk'] = walk_samples(v, faces if got is None else got[1])
+    return out
+
+
+def collision_points(v):
+    """The distinct points of V (N x 3) rounded to the unit, [[x, y, z], ...], at most COLLISION_POINTS of them (every
+    k-th of a larger model's, in their order)."""
+    p = np.unique(np.round(np.asarray(v, dtype=np.float64)[:, :3]), axis=0)
+    if len(p) > COLLISION_POINTS:
+        p = p[::int(math.ceil(len(p) / COLLISION_POINTS))]
+    return p.astype(np.int64).tolist()
+
+
+def lava_surface(task):
+    """Worker: (model, points, why) of a lava pool's model file: the points of its upward lava faces in the model's
+    own units (tools/lava.py pool_points: the faces whose texture says lava), [[x, y, z], ...], or None and why."""
+    data_files, masters, model = task[:3]
+    try:
+        import lava
+        from mwad.scene import unpack_geometry
+        from prepare_scenery import model_geometry, nif_reader
+        assets = _assets(data_files, masters)
+        if 'nif' not in _WORKER:
+            _WORKER['nif'] = nif_reader()
+        name = model.replace('\\', '/')
+        packet, materials = model_geometry(assets.read(name if name.lower().startswith('meshes/') else
+                                                       'meshes/' + name), _WORKER['nif'])[:2]
+        verts, faces = unpack_geometry(packet)[:2]
+        points = lava.pool_points(verts, faces, materials)
+        if not len(points):
+            return model, None, 'no upward lava face'
+        return model, np.round(np.asarray(points, dtype=np.float64), 2).tolist(), None
+    except Exception as error:  # noqa: BLE001 (listed per model)
+        return model, None, '%s: %s' % (type(error).__name__, str(error)[:120])
+
+
+class LavaLand:
+    """The land as tools/lava_map.py reads it ({(cell x, cell y): 65 x 65 heights [y][x]}, .get only) from a height
+    function LAND(x, y) (LandHeights, or None: no land known, nothing buried): the cell's heights at its 128-unit
+    points, between which both read the same bilinear height."""
+
+    def __init__(self, land):
+        self.land, self.cells = land, {}
+
+    def get(self, key, default=None):
+        if self.land is None:
+            return default
+        if key not in self.cells:
+            cx, cy = key
+            grid = [[self.land(cx * CELL + i * VERTEX, cy * CELL + j * VERTEX) for i in range(VERTS)]
+                    for j in range(VERTS)]
+            self.cells[key] = None if any(v is None for row in grid for v in row) else grid
+        got = self.cells[key]
+        return default if got is None else got
+
+
+def lava_pool(ref, points, land):
+    """(outline [[x, y], ...], surface z, visible [[x0, y0, x1, y1], ...]) of a lava pool placed by REF: the plan of
+    its upward lava faces POINTS (lava_surface) as placed (tools/lava.py footprint), the lava's surface height, and
+    the part of it the land does not bury (tools/lava_map.py visible_rects against LAND, a LavaLand)."""
+    import lava
+    import lava_map
+    from prepare_scenery import reference_rotation
+    outline, top = lava.footprint(points, reference_rotation(ref), ref.get('scale', 1.0), ref['position'])
+    outline = [[math.floor(x + 0.5), math.floor(y + 0.5)] for x, y in outline]
+    return outline, top, lava_map.visible_rects({'hull': outline, 'top': top}, land)
+
+
+# --- the kinds (THE KINDS): a placed object's kind from its record id and its model's file name together ------------
+# Each rule: (kind, pattern, what it names). A rule matches when its pattern is found in the record id or in the
+# model's file name (without its folder and extension: meshes/f/ holds rocks, ice, signposts and furniture beside the
+# plants, so the folder decides nothing); the first rule that matches gives the kind (a door record is a door before
+# any of them); an object no rule names is 'other', never a plant. docs/TOOLKIT_MAP.md "The kinds" lists them.
+KIND_RULES = (
+    ('flora', r'(^|\s)flora_', 'trees, bushes, grass, kelp, ferns, reeds, mushrooms, logs and stumps: the game\'s '
+                               'flora_ records and models (tools/world_flora.py flora_kind reads the same models)'),
+    ('flora', r'^(kollop_|tramaroot_|contain_trama_shrub|contain_bm_hollowstump$|in_cave_plant|act_bm_tree_|furn_log_)',
+     'the plants without the flora_ name, one by one: the pearl kollop shells, the trama roots and shrubs, the hollow '
+     'stump, the cave plants placed outside, the Bloodmoon tree activators, the fallen logs (furn_log_)'),
+    ('ground', r'icelayer|icechunk|_scum_|(^|_)rugs?(_|$)|^furn_mist|barnacle',
+     'flat on the land or the water and walked over: Solstheim\'s ice sheets and floating ice, the Bitter Coast\'s '
+     'pond scum, rugs, a mist plane, the barnacle patches on the coasts\' stones (ex_barnacles, at most 18 units '
+     'high)'),
+    ('other', r'banner|_ban_|(^|_)flag(_|\d|$)|roadmarker|(^|_)rope(_|$)|(^|_)(bench|table|stool|chair)(_|\d|$)',
+     'banners and flags (the Ashlander camps\' ex_ banners, Vivec\'s ex_v_ban_ banners and a tavern\'s banner on a '
+     'wall among them), the towns\' ex_ road markers, ropes, the benches, tables, stools and chairs set outside (a '
+     'fort\'s ex_ bench and table among them): no building, no wall'),
+    ('other', r'(^|_)steam(_|$)|smoke|particles|_mist|waterfall|blight|^sound_|editormarker|'
+              r'^(divine|temple|prison|north)marker$',
+     'the effects and the markers: steam (not a Dwemer steam stack), smoke, the Ghostfence\'s particles, waterfalls and '
+     'their mist (Vivec\'s ex_vivec_waterfall), the blight cloud, the sound and editor markers (not the road markers, '
+     'stones in the game); most have nothing drawn in the game, or no collision, and leave the map or the way'),
+    ('bridge', r'(^|[_ ])plat(form)?([_\d ]|$)', 'the planks a bridge or a dock is made of (ex_common_plat_end, _cent)'),
+    ('bridge', r'bridge', 'bridges, a natural stone arch among them'),
+    ('dock', r'dock|pier', 'docks and piers'),
+    ('wall', r'wall|railing|fence', 'walls, railings and fences'),
+    ('rock', r'rock|boulder|cairn|menhir|rubble|iceberg|^terrain_ma_\d|^terrain_bm_(ice|snow)_\d|^(terrain_)?volcano$|'
+             r'lava_?pot|lava_vent|snow_(pile|drift)|sno_mound',
+     'rocks (terrain_rock_* under meshes/f/, terrain_ashland_rock, terrain_rock_ma, the coastal rocks), boulders, '
+     'cairns, the rock spires of Azura\'s Coast and Sheogorad (ex_t_menhir), rubble, icebergs, Molag Amur\'s terrain '
+     'pieces and lava vents, Solstheim\'s ice and snow mounds and drifts, the volcano\'s summit, the rims of the lava '
+     'craters'),
+    ('building', r'^(bm_)?ex_', 'the exterior pieces: houses, towers, ruins, tents, the Telvanni roots, a Bloodmoon cave '
+                                'mouth'),
+)
+_KIND_RULES = tuple((kind, re.compile(pattern, re.I), what) for kind, pattern, what in KIND_RULES)
+
+
+def model_name(model):
+    """A model path's file name without its folder and extension, lower case: f\\Terrain_rock_WG_02.NIF ->
+    terrain_rock_wg_02."""
+    return model.replace('\\', '/').rsplit('/', 1)[-1].rsplit('.', 1)[0].lower()
+
+
+def kind_rule(ident, obj):
+    """(kind, rule) of the placed object of record IDENT ({type, model, ...}): 'door' for a door record, else the first
+    of KIND_RULES whose pattern is in the record id or the model's name (rule its index), else ('other', None)."""
+    if obj.get('type') == 'DOOR':
+        return 'door', None
+    names = (ident.lower(), model_name(obj.get('model') or ''))
+    for n, (kind, pattern, _) in enumerate(_KIND_RULES):
+        if any(pattern.search(s) for s in names):
+            return kind, n
+    return 'other', None
 
 
 def kind_of(ident, obj):
-    text = (ident + ' ' + obj['model']).lower().replace('\\', '/')
-    if obj['type'] == 'DOOR':
-        return 'door'
-    if PLATFORM.search(text):           # ex_common_plat_end, _cent: the planks a bridge or a dock is made of
-        return 'bridge'
-    for kind, words in (('bridge', ('bridge',)), ('dock', ('dock', 'pier')), ('wall', ('wall', 'railing', 'fence')),
-                        ('rock', ('rock',))):
-        if any(w in text for w in words):
-            return kind
-    if ident.lower().startswith('ex_') or '/ex_' in text:
-        return 'building'
-    return 'other'
+    """The kind of a placed object of record IDENT (kind_rule)."""
+    return kind_rule(ident, obj)[0]
+
+
+def is_flora(obj, ident=''):
+    """A tree or plant (kind_rule 'flora'), read from the record id IDENT and the model's name."""
+    return kind_of(ident, obj) == 'flora'
 
 
 def placed(ref, outline, zmin, zmax, axis=None):
@@ -680,37 +961,306 @@ def placed(ref, outline, zmin, zmax, axis=None):
             float(world[:, 2].min()), turned)
 
 
+def land_at(land, xs, ys):
+    """The land's heights under the points XS, YS (arrays) from LAND (LandHeights or any land(x, y) -> height or None),
+    NaN where it has none."""
+    if hasattr(land, 'many'):
+        return land.many(xs, ys)
+    return np.array([np.nan if (h := land(float(x), float(y))) is None else h for x, y in zip(xs, ys)],
+                    dtype=np.float64)
+
+
+def exposed_outline(ref, points, land):
+    """(outline [[x, y], ...], top z) of the part of a rock that stands above the land: its collision POINTS (its
+    model's units, collision_points) placed by REF, those more than a step (map_paths.STEP_UNITS) above the land under
+    them (LAND; where it has none, or without LAND, every point counts); None when fewer than three are (a rock under
+    the land, or one that barely shows: its buried part is ground, walked over)."""
+    import map_paths
+    from prepare_scenery import reference_rotation
+    p = np.asarray(points, dtype=np.float64) @ reference_rotation(ref).T * ref.get('scale', 1.0) + \
+        np.array(ref['position'])
+    if land is not None and len(p):
+        ground = land_at(land, p[:, 0], p[:, 1])
+        p = p[np.isnan(ground) | (p[:, 2] > ground + map_paths.STEP_UNITS)]
+    if len(p) < 3:
+        return None
+    poly = hull(np.round(p[:, :2]).astype(np.int64).tolist())
+    return (poly, float(p[:, 2].max())) if len(poly) >= 3 else None
+
+
+def collision_field(ref, collision, flat_box):
+    """The row's collision field (OBJECT_ROW) of an object placed by REF whose model's collision rule is COLLISION
+    (collision_shape, or None: not read, as for a map's older outlines) and whose drawn outline's box is FLAT_BOX: 0
+    when its model has no collision (never in the way); its collision outline as placed, [x0, y0, x1, y1, ...], when
+    that box differs from the drawn one's by more than COLLISION_SLACK on a side; else None (the drawn outline is its
+    collision; its collision 'unread': None, its outline checked as drawn)."""
+    if not collision or collision['source'] == 'unread':
+        return None
+    if collision['source'] == 'none':
+        return 0
+    if not collision.get('outline'):
+        return None
+    poly = placed(ref, collision['outline'], collision['zmin'], collision['zmax'])[0]
+    box = [min(p[0] for p in poly), min(p[1] for p in poly), max(p[0] for p in poly), max(p[1] for p in poly)]
+    if all(abs(a - b) <= COLLISION_SLACK for a, b in zip(box, flat_box)):
+        return None
+    return [v for p in poly for v in p]
+
+
+def walk_grid(ref, samples):
+    """A deck's walking surface as placed by REF, on the world grid: [x0, y0, WALK_GRID, nx, ny, square, ...] with
+    x0 y0 the grid's south-west corner (global units, a multiple of WALK_GRID) and nx x ny squares, west to east and
+    then south to north; a square is null (nothing to stand on there), a height, or a list of heights, the most
+    sampled level first (walk_samples' points turned, scaled and moved as the reference places them, the heights of
+    each square joined into levels within a step of each other, map_paths.STEP_UNITS). None without SAMPLES."""
+    if samples is None or not len(samples):
+        return None
+    import map_paths
+    from prepare_scenery import reference_rotation
+    w = samples.astype(np.float64) @ reference_rotation(ref).T * ref.get('scale', 1.0) + np.array(ref['position'])
+    gx, gy = np.floor(w[:, 0] / WALK_GRID).astype(np.int64), np.floor(w[:, 1] / WALK_GRID).astype(np.int64)
+    i0, j0 = int(gx.min()), int(gy.min())
+    nx, ny = int(gx.max()) - i0 + 1, int(gy.max()) - j0 + 1
+    square = (gy - j0) * nx + (gx - i0)
+    order = np.lexsort((w[:, 2], square))
+    square, z = square[order], w[order, 2]
+    cells = [None] * (nx * ny)
+    cuts = np.flatnonzero(np.diff(square)) + 1
+    for s, h in zip(np.split(square, cuts), np.split(z, cuts)):
+        levels = [part for part in np.split(h, np.flatnonzero(np.diff(h) > map_paths.STEP_UNITS) + 1)]
+        levels.sort(key=lambda part: (-len(part), float(part[0])))
+        kept = [int(round(float(np.median(part)))) for part in levels[:WALK_LEVELS]]
+        cells[int(s[0])] = kept[0] if len(kept) == 1 else kept
+    return [i0 * WALK_GRID, j0 * WALK_GRID, WALK_GRID, nx, ny] + cells
+
+
+def destination_name(world, ref):
+    """Where a door (REF, with its DODT) leads, named as the game names a cell (OpenMW Door::getDestination,
+    World::getCellName): its DNAM (an interior's name), else the destination exterior cell's name, else its region's
+    name, else the game's sDefaultCellname."""
+    if ref.get('door_to'):
+        return ref['door_to']
+    wild = world.get('settings', {}).get('sDefaultCellname') or 'Wilderness'
+    x, y = ref['door_dest'][0], ref['door_dest'][1]
+    c = world['cells'].get((math.floor(x / CELL), math.floor(y / CELL)))
+    if c is None:
+        return wild
+    return c['name'] or world.get('regions', {}).get(c['region']) or wild
+
+
+def record_title(world, ref, obj):
+    """The title a placed object's record gives it: {'name': its game name (FNAM), 'from': 'record'} and, for a door
+    that leads somewhere, 'to' the place (destination_name), as the game's own tip shows a door (its name, "to", the
+    place: OpenMW Door::getToolTipInfo); None for a record without a name that leads nowhere (a static: object_titles
+    may name it by its door)."""
+    title = {'name': obj['name'], 'from': 'record'} if obj.get('name', '').strip() else {}
+    if obj['type'] == 'DOOR' and 'door_dest' in ref:
+        title['to'] = destination_name(world, ref)
+    return title or None
+
+
+def object_titles(world, rows):
+    """Each row of ROWS (object_layers) of a kind in NAMED_BY_DOOR whose record has no name of its own (a static) is
+    titled by the interior a door on it leads into: the interior doors (a DNAM) placed inside its outline, or else at
+    most DOOR_AT units off it; the interior most of those doors lead into names it (on a tie, the one whose door is
+    inside the outline and nearest its middle), and the other interiors they lead into are counted ({'name', 'from':
+    'door', 'more': N}). Nothing else is named: no name is made up."""
+    import map_paths
+    doors = {}
+    for (cx, cy), c in world['cells'].items():
+        for ref in c['refs']:
+            obj = world['objects'].get(ref['id'].casefold())
+            if obj and obj['type'] == 'DOOR' and ref.get('door_to') and 'door_dest' in ref:
+                x, y = ref['position'][0], ref['position'][1]
+                doors.setdefault((math.floor(x / 1024), math.floor(y / 1024)), []).append((x, y, ref['door_to']))
+    named = 0
+    for row in rows:
+        if row[0] not in NAMED_BY_DOOR or (len(row) > 9 and row[9] and row[9].get('name')):
+            continue
+        flat = row[5]
+        poly = [[flat[i], flat[i + 1]] for i in range(0, len(flat) - 1, 2)]
+        xs, ys = flat[0::2], flat[1::2]
+        mid = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+        found = []
+        for gx in range(math.floor((min(xs) - DOOR_AT) / 1024), math.floor((max(xs) + DOOR_AT) / 1024) + 1):
+            for gy in range(math.floor((min(ys) - DOOR_AT) / 1024), math.floor((max(ys) + DOOR_AT) / 1024) + 1):
+                for x, y, name in doors.get((gx, gy), ()):
+                    off = map_paths.point_poly_distance((x, y), poly)
+                    if off <= DOOR_AT:
+                        found.append((off > 0, math.hypot(x - mid[0], y - mid[1]), name))
+        if not found:
+            continue
+        doors_to, names = {}, []
+        for got in sorted(found):
+            doors_to.setdefault(got[2], []).append(got)
+        # the interior most of its doors lead into (a Vivec canton's waistworks), then the door inside its outline
+        # and nearest its middle
+        names = sorted(doors_to, key=lambda name: (-len(doors_to[name]), doors_to[name][0]))
+        title = {'name': names[0], 'from': 'door'}
+        if len(names) > 1:
+            title['more'] = len(names) - 1
+        while len(row) < 10:
+            row.append(None)
+        row[9] = dict(row[9] or {}, **title)
+        named += 1
+    return named
+
+
 OBJECT_ROW = ('kind, id, cell x, cell y, top z, outline x0 y0 x1 y1 ... (global units), reference number, bottom z, '
-              'stair axis [x, y] or null (the way a stair is walked: tools/map_paths.py crossings)')
+              'stair axis [x, y] or null (the way a stair is walked: tools/map_paths.py crossings), title {name, from '
+              '"record" (its game name) or "door" (the interior a door on it leads into), more (other interiors), to '
+              '(where a door leads)} or null, walking surface [x0, y0, step, nx, ny, square, ...] or null (a deck\'s, '
+              'a stair\'s or a Vivec canton\'s, read from its model: game_map.py walk_grid), the land under each square '
+              'or null (steps and stairs: land_grid), lava {dps, visible [[x0, y0, x1, y1], ...]} or null (a lava '
+              'pool, the kind lava: its damage a second and the part of it the land does not bury), for a switch (the '
+              'kind switch) {script, acts [{verb, id, ref}]} (what its script does to which object: switch_acts), '
+              'collision: 0 (its model has no collision in the game: never in the way), its collision outline x0 y0 '
+              'x1 y1 ... (where that is not its drawn one) or null (its outline is its collision: collision_field); a '
+              'row ends early when its last fields are null')
 
 
-def object_layers(world, outlines):
+def switch_targets(world):
+    """{folded record id: [(x, y, z, reference number), ...]} of the placed exterior references of every record a
+    switch acts on (world 'switches', tools/world_mechanisms.py switches)."""
+    wanted = {t for m in (world.get('switches') or {}).values() for _, t in m['acts']}
+    out = {}
+    for c in world['cells'].values():
+        for ref in c['refs']:
+            ident = ref.get('id', '').casefold()
+            if ident in wanted and 'position' in ref:
+                out.setdefault(ident, []).append((*ref['position'], ref.get('number', 0)))
+    return out
+
+
+def switch_acts(mechanism, ref, targets):
+    """What the placed switch REF (a reference of MECHANISM, world_mechanisms.switches) acts on: [{'verb', 'id', 'ref'}]
+    in its script's order, 'ref' the nearest placed exterior reference of that record at most SWITCH_REACH units from
+    the switch (TARGETS, switch_targets), else None (placed in an interior, made by a script, or far off)."""
+    here = ref['position']
+    out = []
+    for verb, ident in mechanism['acts']:
+        near = min(((math.dist(here, p[:3]), p[3]) for p in targets.get(ident, ())), default=None)
+        out.append({'verb': verb, 'id': ident, 'ref': near[1] if near and near[0] <= SWITCH_REACH else None})
+    return out
+
+
+def land_grid(walk, land):
+    """The land's height (LAND(x, y), LandHeights; None where none) at the middle of each square of a walking surface
+    WALK (walk_grid), rounded, in the same order: where a walker steps onto stairs from (map_paths.stair_walked)."""
+    x0, y0, step, nx, ny = walk[:5]
+    out = []
+    for j in range(ny):
+        for i in range(nx):
+            h = land(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step)
+            out.append(None if h is None else int(round(h)))
+    return out if any(v is not None for v in out) else None
+
+
+def object_layers(world, outlines, land=None, pools=None):
     """(objects, flora, counts): every exterior reference whose record has a model with an outline, as
-    [kind, id, cx, cy, top z, [x0, y0, x1, y1, ...], reference, bottom z, axis] rows (OBJECT_ROW); the flora in its
-    own list. OUTLINES: {model: (outline, zmin, zmax[, axis])}."""
+    [kind, id, cx, cy, top z, [x0, y0, x1, y1, ...], reference, bottom z, axis, title, walk, ground, lava] rows
+    (OBJECT_ROW, without the last fields that are null); the flora in its own list. TITLE is the record's
+    (record_title), else the interior a door on it leads into (object_titles); WALK the walking surface (walk_grid) of
+    a deck, a stair or a building walked on outside (map_paths.walked_on: a Vivec canton) when its model's samples are
+    there; GROUND, for steps and stairs, the land under each of its squares (land_grid, with LAND the map's
+    LandHeights; map_paths.land_under). A reference of a molten object (world 'molten', tools/lava.py
+    molten_objects) whose model's lava faces are in POOLS ({model: points}, lava_surface) is a lava pool: a row of the
+    kind lava, its outline and top the lava's (lava_pool), LAVA {dps, visible}. A reference of a switch (world
+    'switches', tools/world_mechanisms.py switches: an activator the player works whose script acts on another
+    object) is a row of the kind switch however small, its last field {script, acts} (switch_acts). The kind is
+    kind_rule's (KIND_RULES: the record id and the model's name), a tree or plant goes to the flora; a rock whose
+    model's collision points are known is drawn as its part above LAND (exposed_outline; none above it: left out,
+    counted rock_buried); every other row carries its collision field (collision_field: 0 for a model with no
+    collision). OUTLINES: {model: (outline, zmin, zmax[, axis[, walk samples[, collision]]])}, collision as
+    collision_shape gives it."""
+    import map_paths
     objects, flora, counts = [], [], {'small': 0, 'no_outline': 0}
+    molten, lava_land = world.get('molten') or {}, LavaLand(land)
+    switches = world.get('switches') or {}
+    targets = switch_targets(world) if switches else {}
     for (cx, cy), cell in sorted(world['cells'].items()):
         for ref in cell['refs']:
             obj = world['objects'].get(ref['id'].casefold())
             if obj is None or not obj['model']:
                 continue
+            if is_hidden_marker(ref['id']):     # no model in the game (a DivineMarker): never drawn, never in the way
+                counts['hidden_marker'] = counts.get('hidden_marker', 0) + 1
+                continue
             got = outlines.get(obj['model'])
             if not got or not got[0]:
                 counts['no_outline'] += 1
                 continue
-            poly, top, bottom, axis = placed(ref, *got)
+            poly, top, bottom, axis = placed(ref, *got[:4])
             flat = [v for p in poly for v in p]
-            if is_flora(obj):
-                flora.append(['flora', ref['id'], cx, cy, round(top), flat, ref.get('number', 0), round(bottom), None])
-                continue
+            title = record_title(world, ref, obj)
+            collision = got[5] if len(got) > 5 else None
+            mechanism = switches.get(ref['id'].casefold()) if obj['type'] == 'ACTI' else None
             kind = kind_of(ref['id'], obj)
-            if kind != 'door' and area(poly) < (ROCK_AREA if kind == 'rock' else MIN_AREA):
-                counts['small'] += 1
+            if mechanism is not None:       # before the flora: a switch is a switch whatever its name
+                objects.append(['switch', ref['id'], cx, cy, round(top), flat, ref.get('number', 0), round(bottom),
+                                None, title, None, None,
+                                {'script': mechanism['script'], 'acts': switch_acts(mechanism, ref, targets)}])
+                counts['switch'] = counts.get('switch', 0) + 1
+                # one the map drew before: as an object of another kind in the way, or among the flora
+                counts['switch_big'] = counts.get('switch_big', 0) + (area(poly) >= MIN_AREA and kind != 'flora')
+                counts['switch_flora'] = counts.get('switch_flora', 0) + (kind == 'flora')
                 continue
-            objects.append([kind, ref['id'], cx, cy, round(top), flat, ref.get('number', 0), round(bottom), axis])
+            if kind == 'flora':
+                flora.append(_trimmed(['flora', ref['id'], cx, cy, round(top), flat, ref.get('number', 0),
+                                       round(bottom), None, title]))
+                continue
+            if kind == 'rock' and collision and collision.get('points'):
+                # a rock: its part above the land (exposed_outline), its drawn outline kept for none
+                shown = exposed_outline(ref, collision['points'], land)
+                if shown is None:
+                    counts['rock_buried'] = counts.get('rock_buried', 0) + 1
+                    continue
+                poly, top = shown
+                flat = [v for p in poly for v in p]
+            contract = molten.get(ref['id'].casefold())
+            if contract is not None:
+                points = (pools or {}).get(obj['model'])
+                if points is None:          # its lava faces not read: an object like any other, counted
+                    counts['lava_unread'] = counts.get('lava_unread', 0) + 1
+                else:
+                    outline, surface, visible = lava_pool(ref, points, lava_land)
+                    objects.append(['lava', ref['id'], cx, cy, round(surface),
+                                    [v for p in outline for v in p], ref.get('number', 0), round(bottom), None, title,
+                                    None, None, {'dps': contract['dps'], 'visible': visible}])
+                    counts['lava'] = counts.get('lava', 0) + 1
+                    counts['lava_buried'] = counts.get('lava_buried', 0) + (not visible)
+                    continue
+            if kind != 'door' and area(poly) < MIN_AREA:
+                counts['rock_small' if kind == 'rock' else 'small'] = \
+                    counts.get('rock_small' if kind == 'rock' else 'small', 0) + 1
+                continue
+            walk = walk_grid(ref, got[4]) if len(got) > 4 and map_paths.walked_on(kind, ref['id']) else None
+            stair = walk is not None and land is not None and map_paths.land_under(kind, ref['id'])
+            hit = None if kind == 'rock' and collision and collision.get('points') else \
+                collision_field(ref, collision, [min(p[0] for p in poly), min(p[1] for p in poly),
+                                                 max(p[0] for p in poly), max(p[1] for p in poly)])
+            objects.append(_trimmed([kind, ref['id'], cx, cy, round(top), flat, ref.get('number', 0), round(bottom),
+                                     axis, title, walk, land_grid(walk, land) if stair else None, None, hit]))
             counts[kind] = counts.get(kind, 0) + 1
+            counts['walked_on'] = counts.get('walked_on', 0) + (walk is not None)
+            # walked on, in the way, and no walking surface read: a point on it is unmeasured (map_paths.unmeasured_at)
+            counts['walk_unread'] = counts.get('walk_unread', 0) + (
+                walk is None and hit != 0 and map_paths.walked_on(kind, ref['id']))
+            counts['no_collision'] = counts.get('no_collision', 0) + (hit == 0)
+            counts['collision_outline'] = counts.get('collision_outline', 0) + isinstance(hit, list)
+            counts['collision_unread'] = counts.get('collision_unread', 0) + bool(
+                collision and collision['source'] == 'unread')
+    counts['named_by_door'] = object_titles(world, objects)
+    counts['named'] = sum(1 for r in objects if len(r) > 9 and r[9] and r[9].get('name'))
     counts['flora'] = len(flora)
     return objects, flora, counts
+
+
+def _trimmed(row):
+    """ROW without its trailing null fields past the ninth (an older reader takes the first nine as they were)."""
+    while len(row) > 9 and row[-1] is None:
+        row.pop()
+    return row
 
 
 # --- the known places and the overview -----------------------------------------------------------------------------
@@ -744,7 +1294,10 @@ def place_markers(world):
                (MapWindow::addVisitedLocation); its name shows on hover in the game;
       doors    the local map's door markers: every placed door that leads somewhere (its DODT), named by where it
                leads as the game names a cell (Door::getDestination, World::getCellName): its DNAM (an interior's name),
-               else the destination exterior cell's name, else its region's name, else the game's sDefaultCellname."""
+               else the destination exterior cell's name, else its region's name, else the game's sDefaultCellname;
+      switches not a marker of the game's: every placed switch (world 'switches', tools/world_mechanisms.py switches),
+               named by its record (FNAM), with its record id, reference, script and what it acts on (switch_acts),
+               for the page's Switches layer and the route tools."""
     cells, regions = world['cells'], world['regions']
     wild = world.get('settings', {}).get('sDefaultCellname') or 'Wilderness'
     middle = {}
@@ -766,28 +1319,95 @@ def place_markers(world):
                            'cells': [[cx, cy] for cx, cy, _ in members],
                            'names': sorted({n for _, _, n in members})})
 
-    def cell_name(x, y):
-        c = cells.get((math.floor(x / CELL), math.floor(y / CELL)))
-        if c is None:
-            return wild
-        return c['name'] or regions.get(c['region']) or wild
     doors = []
     for (cx, cy), c in sorted(cells.items()):
         for ref in c['refs']:
             obj = world['objects'].get(ref['id'].casefold())
             if not obj or obj['type'] != 'DOOR' or 'door_dest' not in ref:
                 continue
-            name = ref.get('door_to') or cell_name(ref['door_dest'][0], ref['door_dest'][1])
+            name = destination_name(world, ref)
             x, y, z = ref['position']
             doors.append({'name': name, 'x': round(x, 1), 'y': round(y, 1), 'z': round(z, 1), 'cell': [cx, cy],
                           'id': ref['id'], 'reference': ref['number'], 'interior': bool(ref.get('door_to'))})
+    switches, found = world.get('switches') or {}, []
+    targets = switch_targets(world) if switches else {}
+    for (cx, cy), c in sorted(cells.items()):
+        for ref in c['refs']:
+            mechanism = switches.get(ref['id'].casefold())
+            obj = world['objects'].get(ref['id'].casefold())
+            if mechanism is None or not obj or obj['type'] != 'ACTI' or 'position' not in ref:
+                continue
+            x, y, z = ref['position']
+            found.append({'name': mechanism['name'] or obj.get('name', ''), 'x': round(x, 1), 'y': round(y, 1),
+                          'z': round(z, 1), 'cell': [cx, cy], 'id': ref['id'], 'reference': ref['number'],
+                          'script': mechanism['script'], 'acts': switch_acts(mechanism, ref, targets)})
     return {'format': 'aw-game-map-places-1', 'default_cell_name': wild, 'regions': region_rows,
-            'places': place_rows, 'doors': doors,
+            'places': place_rows, 'doors': doors, 'switches': found,
             'rules': {'regions': 'REGN FNAM at the middle of the exterior cells whose CELL RGNN names it',
                       'places': 'named exterior cells (CELL NAME), one marker per name before the first comma at the '
                                 'average of their cell middles (OpenMW MapWindow::addVisitedLocation)',
                       'doors': 'placed doors with a destination (DODT), named DNAM, else the destination exterior '
-                               'cell\'s name, else its region, else sDefaultCellname (OpenMW Door::getDestination)'}}
+                               'cell\'s name, else its region, else sDefaultCellname (OpenMW Door::getDestination)',
+                      'switches': 'placed activators the player works whose script moves, turns, enables, disables, '
+                                  'locks, unlocks or activates another object (tools/world_mechanisms.py switches), '
+                                  'named by their record (FNAM); acts: each call\'s verb, the record it names and its '
+                                  'nearest placed reference within %d units, else null' % SWITCH_REACH}}
+
+
+PLACE_ROW = ('name, kind (region, place, or an interior\'s kind by tools/poi_checklist.py: house, tomb, cave ...), '
+             'region, cell x, cell y, x, y, z (a region\'s or a place\'s middle, z the land there; an interior\'s first '
+             'door from outside, or that of the interior it is reached through; null where none is known), interior '
+             '(true or false), through (the interior it is reached through, or null)')
+
+
+def place_index(poi, places, land=None):
+    """The rows of the place index (PLACE_ROW), sorted by name: every region and named place of the place markers
+    (PLACES, place_markers) and every place of the checklist POI (tools/poi_checklist.py build: the named exterior
+    cells and the interiors), each name and kind once; LAND(x, y) the land's height (LandHeights) or None."""
+    rows, seen = [], {}
+
+    def height(x, y):
+        z = land(x, y) if land is not None else None
+        return None if z is None else round(float(z), 1)
+
+    def add(name, kind, region, x, y, z, interior, through):
+        if not name:
+            return
+        had = seen.get((name.lower(), kind))
+        if had is not None:
+            had[2] = had[2] or region or ''              # a marker's place takes the checklist's region
+            return
+        cell = [math.floor(x / CELL), math.floor(y / CELL)] if x is not None else [None, None]
+        rows.append([name, kind, region or '', cell[0], cell[1], None if x is None else round(x, 1),
+                     None if y is None else round(y, 1), z, bool(interior), through])
+        seen[(name.lower(), kind)] = rows[-1]
+    for r in places.get('regions', []):
+        add(r['name'], 'region', r['name'], r['x'], r['y'], height(r['x'], r['y']), False, None)
+    for p in places.get('places', []):
+        add(p['name'], 'place', '', p['x'], p['y'], height(p['x'], p['y']), False, None)
+    by_name = {}
+    for p in poi:
+        by_name[p['name']] = p
+    for p in poi:
+        if p['kind'] == 'exterior place':
+            grids = p.get('grids') or []
+            if not grids:
+                continue
+            x = sum((g[0] + 0.5) * CELL for g in grids) / len(grids)
+            y = sum((g[1] + 0.5) * CELL for g in grids) / len(grids)
+            add(p['name'], 'place', p.get('region'), x, y, height(x, y), False, None)
+            continue
+        door = (p.get('entrances') or [None])[0]
+        through = p.get('reached_through')
+        if door is None and through:
+            door = ((by_name.get(through) or {}).get('entrances') or [None])[0]
+        if door is None:
+            add(p['name'], p['kind'], p.get('region'), None, None, None, True, through)
+        else:
+            x, y, z = door['position']
+            add(p['name'], p['kind'], p.get('region'), float(x), float(y), round(float(z), 1), True, through)
+    rows.sort(key=lambda r: (r[0].lower(), r[0], r[1]))
+    return rows
 
 
 def overview_size(bounds):
@@ -879,6 +1499,23 @@ class LandHeights:
         return float(h[j, i] * (1 - fu) * (1 - fv) + h[j, i + 1] * fu * (1 - fv) + h[j + 1, i] * (1 - fu) * fv +
                      h[j + 1, i + 1] * fu * fv)
 
+    def many(self, xs, ys):
+        """The heights at the points XS, YS (arrays) as __call__ reads them, NaN where the map has no land."""
+        xs, ys = np.asarray(xs, dtype=np.float64), np.asarray(ys, dtype=np.float64)
+        out = np.full(xs.shape, np.nan)
+        cx, cy = np.floor(xs / CELL).astype(np.int64), np.floor(ys / CELL).astype(np.int64)
+        for key in set(zip(cx.tolist(), cy.tolist())):
+            h = self.grid(*key)
+            if h is None:
+                continue
+            m = (cx == key[0]) & (cy == key[1])
+            u, v = (xs[m] - key[0] * CELL) / VERTEX, (ys[m] - key[1] * CELL) / VERTEX
+            i, j = np.minimum(u.astype(np.int64), VERTS - 2), np.minimum(v.astype(np.int64), VERTS - 2)
+            fu, fv = u - i, v - j
+            out[m] = (h[j, i] * (1 - fu) * (1 - fv) + h[j, i + 1] * fu * (1 - fv) + h[j + 1, i] * (1 - fu) * fv +
+                      h[j + 1, i + 1] * fu * fv)
+        return out
+
 
 # --- make ----------------------------------------------------------------------------------------------------------
 
@@ -954,6 +1591,12 @@ def make(a):
     raw = master_path(data, masters, merged_dir=out / 'merged-masters').read_bytes()
     world = read_master(raw)
     overview = overview_box(raw)
+    import lava
+    world['molten'] = lava.molten_objects(raw)        # the objects whose script hurts an actor standing on them
+    import world_mechanisms
+    world['switches'] = world_mechanisms.switches(raw)  # the activators the player works to move, open or turn things
+    import poi_checklist
+    poi = poi_checklist.build(raw, set())               # every named place and interior, for the place index
     del raw
     lands = world['lands']
     if not lands:
@@ -988,12 +1631,27 @@ def make(a):
             if obj and obj['model']:
                 models.add(obj['model'])
     models = sorted(models) if not a.no_objects else []
-    results, outlines, why = {}, {}, {}
+    import map_paths
+    decks = {obj['model'] for c in world['cells'].values() for r in c['refs']        # decks, stairs, cantons
+             for obj in [world['objects'].get(r['id'].casefold())]
+             if obj and obj['model'] and kind_of(r['id'], obj) != 'flora' and
+             map_paths.walked_on(kind_of(r['id'], obj), r['id'])}
+    rocky = {obj['model'] for c in world['cells'].values() for r in c['refs']       # the rocks: their collision points
+             for obj in [world['objects'].get(r['id'].casefold())]
+             if obj and obj['model'] and kind_of(r['id'], obj) == 'rock'}
+    pooled = sorted({obj['model'] for c in world['cells'].values() for r in c['refs']     # the lava pools' models
+                     if r['id'].casefold() in world['molten']
+                     for obj in [world['objects'].get(r['id'].casefold())] if obj and obj['model']}
+                    ) if not a.no_objects else []
+    results, outlines, why, pools = {}, {}, {}, {}
     colours, missing, tile_bytes, done = {}, set(), 0, 0
     with ProcessPoolExecutor(max_workers=jobs, mp_context=get_context('spawn'), initializer=worker_start,
                              initargs=(os.getpid(),)) as pool:
         cell_futures = [pool.submit(render_cell, t) for t in tasks]
-        model_futures = [pool.submit(model_outline, (str(data), list(masters), m)) for m in models]
+        # the decks' models first: their walking surface is the longest work of a model
+        model_futures = [pool.submit(model_outline, (str(data), list(masters), m, m in decks, m in rocky))
+                         for m in sorted(models, key=lambda m: m not in decks)]
+        lava_futures = [pool.submit(lava_surface, (str(data), list(masters), m)) for m in pooled]
         for f in cell_futures:
             r = f.result()
             results[tuple(r['cell'])] = r
@@ -1004,11 +1662,17 @@ def make(a):
             if done % 250 == 0 or done == len(tasks):
                 say('cells drawn: %d of %d (%.0f s)' % (done, len(tasks), time.time() - t0))
         for f in model_futures:
-            model, outline, zmin, zmax, error, axis = f.result()
+            model, outline, zmin, zmax, error, axis, walk, collision = f.result()
             if outline:
-                outlines[model] = (outline, zmin, zmax, axis)
+                outlines[model] = (outline, zmin, zmax, axis, walk, collision)
             else:
                 why[model] = error
+        for f in lava_futures:
+            model, points, error = f.result()
+            if points:
+                pools[model] = points
+            else:
+                why[model] = 'lava pool: ' + str(error)
     t2 = time.time()
     work = []
     for lv in levels:
@@ -1032,12 +1696,15 @@ def make(a):
     (folder / 'heights17.f32').write_bytes(b''.join(results[k]['heights17'].tobytes() for k in keys))
     places = place_markers(world)
     write_json(folder / 'places.json', places)
+    named = place_index(poi, places, LandHeights(folder))
+    write_json(folder / 'place-index.json', {'format': 'aw-game-map-place-index-1', 'row': PLACE_ROW,
+                                             'places': named}, compact=True)
     (folder / 'squares.u16').write_bytes(b''.join(results[k]['squares'].astype('<u2').tobytes() for k in keys))
     write_json(folder / 'names.json', {
         'format': 'aw-game-map-names-1', 'regions': world['regions'],
         'cells': [{'cell': list(k), 'name': c['name'], 'region': c['region'], 'water': c['water']}
                   for k, c in sorted(world['cells'].items())]})
-    objects, flora, object_counts = object_layers(world, outlines)
+    objects, flora, object_counts = object_layers(world, outlines, LandHeights(folder), pools)
     row = OBJECT_ROW
     write_json(folder / 'objects.json', {'format': 'aw-game-map-objects-1', 'kinds': list(KINDS), 'row': row,
                                          'objects': objects}, compact=True)
@@ -1047,7 +1714,11 @@ def make(a):
     for number in sorted(set(world['textures']) | {0}):
         ident, name = ('(default)', DEFAULT_TEXTURE) if number == 0 else world['textures'][number]
         textures.append({'n': number, 'id': ident, 'texture': name, 'road': bool(ROAD.search(ident + ' ' + name)),
+                         'lava': lava.is_lava_texture(ident) or lava.is_lava_texture(name),
                          'rgb': colours.get(number), 'used': number in colours, 'missing': number in missing})
+    lava_ground = {t['n'] for t in textures if t['lava']}
+    every_square = np.concatenate([results[k]['squares'].reshape(-1) for k in keys]) if keys else np.zeros(0)
+    object_counts['lava_ground_squares'] = int(np.isin(every_square, list(lava_ground)).sum())
     index = {
         'format': FORMAT, 'tool': 'tools/game_map.py', 'tool_version': TOOL_VERSION, 'id': map_id, 'key': key,
         'key_base': base, 'assets': assets, 'loose_assets': loose_used,
@@ -1062,15 +1733,23 @@ def make(a):
         'cells': [list(k) for k in keys],
         'textures': textures,
         'road_rule': 'a land texture whose record name or file name holds road or cobble',
+        'lava_rule': 'a lava pool is a placed object whose script hurts an actor standing on it (objects of the kind '
+                     'lava, drawn where the land does not bury them); a land texture whose record name or file name '
+                     'holds lava is lava rock ground, which does not hurt',
+        'kind_rules': [{'kind': k, 'pattern': p, 'names': w} for k, p, w in KIND_RULES],
+        'collision_rule': 'the game\'s own collision of each model (the triangles under a root RootCollisionNode, '
+                          'else the drawn ones; none for an NC string or an empty RootCollisionNode); a rock is drawn '
+                          'and checked as its part more than a step above the land',
         'water': 'each exterior cell\'s own water height (its CELL WHGT, in names.json), else sea_level',
         'sea_level': SEA_LEVEL,
         'layers': {'tiles': 'tiles/{z}/{x}_{y}.' + ext, 'heights': 'heights/{x}_{y}.f32', 'heights9': 'heights9.f32',
-                   'heights17': 'heights17.f32', 'places': 'places.json',
+                   'heights17': 'heights17.f32', 'places': 'places.json', 'place_index': 'place-index.json',
                    'squares': 'squares.u16', 'names': 'names.json', 'objects': 'objects.json', 'flora': 'flora.json',
                    'pins': 'pins.json'},
         'engine': engine_numbers(),
         'frames': None,
-        'counts': {'tiles': counts, 'objects': object_counts, 'models': len(models),
+        'counts': {'tiles': counts, 'objects': object_counts, 'places': len(named),
+                   'switches': len(places['switches']), 'models': len(models),
                    'models_without_outline': len(why), 'textures_missing': sorted(missing)},
         'bytes': {'tiles': tile_bytes},
     }
@@ -1090,9 +1769,18 @@ def make(a):
             'no land under it' if p['land'] is None else '%.0f above the land' % p['above_land']))
     if not checked:
         say('no known place found (the masters hold none of them)')
-    say('the map %s: %d tiles in %d levels, %.1f MB of tiles, %d objects, %d flora, %d models without an outline, '
-        '%d missing textures; %.1f s' % (map_id, sum(counts.values()), len(levels), tile_bytes / 1e6, len(objects),
-                                         len(flora), len(why), len(missing), time.time() - t0))
+    say('the map %s: %d tiles in %d levels, %.1f MB of tiles, %d objects (%d with a title, %d of them from a door; '
+        '%d decks with their walking surface, %d walked on without one (UNMEASURED); %d lava pools; %d switches; %d '
+        'rocks, %d more under the land, %d too small above it; %d ground pieces; %d with no collision, %d with a '
+        'collision outline of their own), %d flora, %d named places, %d switches placed, %d models without an '
+        'outline, %d missing textures; %.1f s' % (
+            map_id, sum(counts.values()), len(levels), tile_bytes / 1e6, len(objects), object_counts['named'],
+            object_counts['named_by_door'], object_counts.get('walked_on', 0), object_counts.get('walk_unread', 0),
+            object_counts.get('lava', 0),
+            object_counts.get('switch', 0), object_counts.get('rock', 0), object_counts.get('rock_buried', 0),
+            object_counts.get('rock_small', 0), object_counts.get('ground', 0), object_counts.get('no_collision', 0),
+            object_counts.get('collision_outline', 0), len(flora), len(named), len(places['switches']), len(why),
+            len(missing), time.time() - t0))
     return 0
 
 
@@ -1196,7 +1884,9 @@ COLOURS = dict(LEGEND)
 OBJECT_STYLE = {'building': ((184, 164, 136), (58, 47, 34)), 'wall': ((154, 146, 134), (43, 39, 35)),
                 'bridge': ((220, 192, 126), (74, 56, 22)), 'dock': ((173, 138, 98), (58, 41, 22)),
                 'rock': ((133, 130, 123), (42, 41, 38)), 'door': ((191, 90, 242), (36, 9, 47)),
-                'other': ((170, 164, 152), (52, 48, 42))}
+                'other': ((170, 164, 152), (52, 48, 42)), 'lava': ((255, 59, 31), (255, 214, 160)),
+                'switch': ((100, 210, 255), (6, 48, 63)), 'ground': ((196, 214, 222), (70, 86, 94))}
+LAVA_LEGEND = 'lava pool (hurts; its part not under the land)'
 
 
 def open_map(folder):
@@ -1225,7 +1915,7 @@ def crossings(a):
     if not objects:
         say('the map %s has no placed objects (made with --no-objects): nothing to check against' % index['id'])
         return 2
-    bad = 0
+    bad, ground = 0, map_paths.lava_ground_of(index, root)
     for f in a.awpoint:
         p = map_paths.parse_awpoint(Path(f).read_text(encoding='utf-8'))
         hits = map_paths.crossings(p['points'], objects)
@@ -1234,6 +1924,9 @@ def crossings(a):
         for h in hits:
             print('  %s, going in at %d %d, %d units inside (%s)' % (map_paths.crossing_text(h), h['at'][0], h['at'][1],
                                                                      h['inside'], h['kind']))
+        rock = map_paths.lava_ground_legs(p['points'], ground)
+        if rock:
+            print('  (information) ' + map_paths.lava_ground_text(rock))
     return 1 if bad else 0
 
 
@@ -1302,8 +1995,16 @@ def still(a):
 
     def at(p):
         return ((p[0] - box[0]) / u, (box[3] - p[1]) / u)
+    pools = 0
     for o in sorted(objects, key=lambda o: o['top']):        # the lower first, as the page draws them
         if o['box'][2] < box[0] or o['box'][0] > box[2] or o['box'][3] < box[1] or o['box'][1] > box[3]:
+            continue
+        if o['kind'] == 'lava':                              # its visible part, solid, as the page's Lava pools
+            fill, edge = OBJECT_STYLE['lava']
+            for x0, y0, x1, y1 in (o['lava'] or {}).get('visible') or []:
+                draw.rectangle([at((x0, y1)), at((x1, y0))], fill=fill)
+            draw.polygon([at(p) for p in o['poly']], outline=edge)
+            pools += 1
             continue
         stair = o['stair'] and o['axis']
         fill, edge = OBJECT_STYLE.get(o['kind'], OBJECT_STYLE['other'])
@@ -1327,7 +2028,7 @@ def still(a):
         draw.rectangle([px - 5, py - 5, px + 5, py + 5], outline=(0, 0, 0), fill=colour)
         draw.text((px + 7, py - 6), str(label), fill=(255, 255, 255))
     y = 6
-    for label, colour in LEGEND:
+    for label, colour in LEGEND + ((LAVA_LEGEND, OBJECT_STYLE['lava'][0]),) if pools else LEGEND:
         draw.rectangle([6, y + 2, 18, y + 10], fill=colour)
         draw.text((24, y), label, fill=(255, 255, 255))
         y += 14

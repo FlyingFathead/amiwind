@@ -15,9 +15,12 @@
   const NOTE = /^[\x20-\x7e]{1,120}$/, TITLE = /^[\x20-\x7e]{1,80}$/;
   const NODE = /^(door|place|transport|aw|path|pin):[\x20-\x7e]{1,100}$/;
   const EXAMPLE_PLACE = /^[A-Za-z0-9][A-Za-z0-9 ',_-]{0,39}$/;
+  // a From or To that is a stretch of road or path, not a named place: the place check says nothing about it
+  // (map_paths.py ROAD_STRETCH, the same words)
+  const ROAD_STRETCH = /\b(?:road|roads|path|paths|trail|track|roadside|crossroads?)\b/i;
   const POINT_LINE = /^([+-]?\d{1,7})[ \t]+([+-]?\d{1,7})[ \t]+([+-]?\d{1,7})[ \t]*$/;
   const HEAD_ROWS = ['from', 'to', 'drawn by', 'saved', 'committed', 'state'];
-  const OWN_ROWS = ['name=', 'from:', 'to:', 'drawn by:', 'saved:', 'committed:', 'state:', 'note:', 'note+', 'warning:'];
+  const OWN_ROWS = ['name=', 'from:', 'to:', 'drawn by:', 'saved:', 'committed:', 'state:', 'note:', 'note+', 'warning:', 'place:'];
   const bytes = s => (typeof TextEncoder !== 'undefined') ? new TextEncoder().encode(s).length : unescape(encodeURIComponent(s)).length;
   // The engine's walk limit: engine/aga/src/quakedef.h AW_WALKABLE_Z (the map's index.json "engine" carries it),
   // the step a walker climbs: 8.5 map units (tools/player_hull.py STEP_HEIGHT) = 34 global units.
@@ -49,12 +52,16 @@
   // (GROUND the land's height or null where there is none; WATER that place's water level from the map; LANDCELL: X Y
   // lies in a land cell, so a null GROUND is a height not read yet, never water): {g, zsrc 'land' | 'water'}; off,
   // the ground's height as the start of its own Z: {g, zsrc 'own'}
-  // DECK (deckAt) the bridge, dock, platform or walkway the point is on: follow ground takes it, not the land or the
-  // water under it, at its top as an upper bound ("world": the map reads the piece's highest point, its posts, rails or
-  // parapet; the deck's own height comes from the build's world, which Validate writes in)
-  function placePoint(x, y, ground, water, followground, landCell, deck) {
+  // DECK (deckAt) the bridge, dock, platform, walkway, steps or stairs the point is on: follow ground takes it, not the
+  // land or the water under it, at its walking surface there as the map reads it from the collision (deckHeight;
+  // "world": the deck's own height comes from the build's world, which Validate writes in); a deck whose walking
+  // surface the map has not read gives no height (unmeasured, never its top): the point is put on the ground as drawn
+  // and its tip says so (unmeasuredAt)
+  // NEAR: the height the walker comes from (the path's point before), which of a deck's levels it is put on
+  function placePoint(x, y, ground, water, followground, landCell, deck, near) {
     if (followground === false) return {g: gameUnits(x, y, ground), zsrc: 'own', notes: []};
-    if (deck) return {g: gameUnits(x, y, deck.top), zsrc: 'world', notes: []};
+    const h = deck ? deckHeight(deck, x, y, near) : null;
+    if (h !== null) return {g: gameUnits(x, y, h), zsrc: 'world', notes: [], deck: deckMark(deck, h)};
     if ((ground === null || ground === undefined) && landCell) return {g: gameUnits(x, y, 0), zsrc: 'land', notes: []};
     const s = surface(ground, water);
     return {g: gameUnits(x, y, s.z), zsrc: s.swim ? 'water' : 'land', notes: []};
@@ -209,6 +216,31 @@
     if (typeof node !== 'string' || !NODE.test(node.trim())) throw new Error('a node is KIND:ID (door, place, transport, aw, path or pin)');
     return node.trim();
   }
+  // a point's deck mark, its '# deck:' line: the deck a follow-ground point is walked on and the Z of its walking
+  // surface there, KIND ref N RECORD z Z (map_paths.py DECK_MARK, deck_mark, clean_deck, deck_z); the point's own Z
+  // stays as drawn. A mark without its ' z Z' (written before the mark carried it) leaves the point's own Z walked.
+  const DECK_MARK = /^([a-z_]{1,16}) ref ([0-9]{1,9}) ([\x21-\x7e][\x20-\x7e]{0,63}?)(?: z ([+-]?[0-9]{1,7}))?$/;
+  function cleanDeck(mark) {
+    if (mark === null || mark === undefined || mark === '') return null;
+    if (typeof mark !== 'string' || !DECK_MARK.test(mark.trim())) throw new Error('a deck mark is KIND ref N RECORD z Z (a kind, a reference number, a record id of 1 to 64 printable ASCII, the Z of its walking surface)');
+    return mark.trim();
+  }
+  // Z: the height of the deck's walking surface under the point (undefined or null: no ' z' part)
+  function deckMark(o, z) {
+    const ident = String(o.id).replace(/[^\x20-\x7e]/g, '?').trim().slice(0, 64).trim() || '?';
+    return cleanDeck((/^[a-z_]{1,16}$/.test(String(o.kind)) ? o.kind : 'other') + ' ref ' + Math.max(0, Math.trunc(Number(o.ref) || 0)) + ' ' + ident +
+      (z === null || z === undefined ? '' : ' z ' + int(z)));
+  }
+  // the Z a deck mark carries, or null (no mark, or one without it); the mark without it (which deck), or null
+  function deckZ(mark) { const m = typeof mark === 'string' ? DECK_MARK.exec(mark.trim()) : null; return m && m[4] !== undefined ? Number(m[4]) : null; }
+  function deckName(mark) { const m = typeof mark === 'string' ? DECK_MARK.exec(mark.trim()) : null; return m ? m[1] + ' ref ' + m[2] + ' ' + m[3] : null; }
+  // the points a deck mark is kept on (map_paths.py DECK_ZSRC): never a height the build gave (floor) or a point's own
+  const DECK_ZSRC = ['land', 'water', 'world'];
+  const deckKept = p => p.zsrc === undefined || DECK_ZSRC.includes(p.zsrc);
+  // the height a point of PATH is walked at (map_paths.py walked_z): the deck's Z from its mark on a follow-ground
+  // path, else its own Z as drawn; and the path's points as walked (walked_points), the points themselves unchanged
+  function walkedZ(path, pt) { const w = path && path.followground !== false && pt ? deckZ(pt.deck) : null; return w === null ? pt.g[2] : w; }
+  function walkedPoints(path) { return path.points.map(pt => [pt.g[0], pt.g[1], walkedZ(path, pt)]); }
   // the path's end: FIND after its last point, who or what to find there (tools/map_paths.py clean_find, find_line,
   // parse_find): {kind: 'npc' | 'door', record: ID} or {kind, ref: N}; null for none
   // FOLLOWGROUND on|off: after the place, before the first point; absent means on. On: every point a walk point on the
@@ -384,6 +416,10 @@
       lines.push(int(p.g[0]) + ' ' + int(p.g[1]) + ' ' + int(p.g[2]));
       const node = cleanNode(p.node);
       if (node) lines.push('# node: ' + node);
+      // the deck a follow-ground point is walked on, with its Z (a point whose height came from the build or is its
+      // own has none: map_paths.py path_awpoint); the point's line above stays as drawn
+      const deck = path.followground !== false && deckKept(p) ? cleanDeck(p.deck) : null;
+      if (deck) lines.push('# deck: ' + deck);
       const remark = cleanComment(p.comment);
       if (remark) lines.push(...noteLines(COMMENT, remark));
       for (const n of cleanNotes(p.notes)) lines.push('NOTE ' + n);
@@ -411,7 +447,7 @@
     const lines = text.split('\n');
     if (lines.length && lines[lines.length - 1] === '') lines.pop();
     if (!lines.length) throw new Error('empty (no AWPOINT 1 line)');
-    const out = {place: null, title: null, name: null, colour: null, comments: [], head: {}, note: null, points: [], notes: [], nodes: [], point_comments: [], find: null, followground: true, uses: []};
+    const out = {place: null, title: null, name: null, colour: null, comments: [], head: {}, note: null, points: [], notes: [], nodes: [], decks: [], point_comments: [], find: null, followground: true, uses: []};
     let groundLine = false, pending = [], useAt = 0;   // the USE lines before the next point, the last one's line
     const bodies = [], remarks = [];   // the comments as written (commentBody), and each point's comment lines
     for (let k = 0; k < lines.length; k++) {
@@ -427,6 +463,9 @@
           const body = p.slice(1).trim(), raw = commentBody(p);
           if (body.startsWith('node: ') && out.points.length && out.nodes[out.nodes.length - 1] === null) {
             try { out.nodes[out.nodes.length - 1] = cleanNode(body.slice(6)); continue; } catch (e) { /* a plain comment */ }
+          }
+          if (body.startsWith('deck: ') && out.points.length && out.decks[out.decks.length - 1] === null) {
+            try { out.decks[out.decks.length - 1] = cleanDeck(body.slice(6)); continue; } catch (e) { /* a plain comment */ }
           }
           if (out.points.length && isLabelLine(raw, COMMENT)) { remarks[remarks.length - 1].push(raw); continue; }
           bodies.push(raw);
@@ -489,7 +528,7 @@
       if (out.points.length >= MAX_POINTS) throw new Error('line ' + no + ': more points than a waypoint file holds (' + MAX_POINTS + ')');
       const m = POINT_LINE.exec(p);
       if (!m) throw new Error('line ' + no + ': a point is X Y Z: three signed whole numbers of up to 7 digits');
-      out.points.push([1, 2, 3].map(i => Number(m[i]))); out.notes.push([]); out.nodes.push(null); remarks.push([]);
+      out.points.push([1, 2, 3].map(i => Number(m[i]))); out.notes.push([]); out.nodes.push(null); out.decks.push(null); remarks.push([]);
       out.uses.push(pending); pending = [];
     }
     if (out.place === null) throw new Error('no place line (EXTERIOR or INTERIOR "MAP")');
@@ -650,6 +689,9 @@
         if (notes.length) row.notes = notes;
         const node = cleanNode(p.node);
         if (node) row.node = node;
+        const deck = cleanDeck(p.deck);
+        // the deck it is walked on and its Z, beside its own Z as drawn (map_paths.py check_path)
+        if (deck && path.followground !== false && DECK_ZSRC.includes(row.zsrc)) row.deck = deck;
         const remark = cleanComment(p.comment);
         if (remark) row.comment = remark;
         const uses = cleanUses(p.uses);   // ROUTE-SWITCH-PRESS-77
@@ -661,6 +703,9 @@
     const find = cleanFind(path.find);
     if (find) out.find = find;
     out.followground = path.followground !== false;
+    const from = cleanEnd(path.from), to = cleanEnd(path.to);       // typed in the form (else worked out at a save)
+    if (from) out.from = from;
+    if (to) out.to = to;
     if (path.note && String(path.note).trim()) {
       if (String(path.note).length > MAX_FREE_NOTE) throw new Error('a note is at most ' + MAX_FREE_NOTE + ' characters');
       out.note = String(path.note);
@@ -671,11 +716,23 @@
     if (!doc || doc.format !== PATH_FORMAT) throw new Error('not an aw-map-path-1 file');
     if (!NAME.test(doc.name || '')) throw new Error('a name is 1 to 39 of A-Z a-z 0-9 _ -');
     if (!Array.isArray(doc.points) || !doc.points.length || doc.points.length > MAX_POINTS) throw new Error('a path has 1 to ' + MAX_POINTS + ' points');
-    return {name: doc.name, title: cleanTitle(doc.title), colour: COLOUR.test(doc.colour || '') ? doc.colour : '#4da3ff',
+    const out = {name: doc.name, title: cleanTitle(doc.title), colour: COLOUR.test(doc.colour || '') ? doc.colour : '#4da3ff',
       kind: doc.kind || 'manual', note: typeof doc.note === 'string' ? doc.note : null, find: cleanFind(doc.find),
       followground: doc.followground !== false,
       points: doc.points.map(p => ({g: p.g.map(int), zsrc: p.zsrc || 'land', notes: cleanNotes(p.notes), node: cleanNode(p.node),
-        comment: cleanComment(p.comment), uses: cleanUses(p.uses)}))};
+        deck: doc.followground !== false && DECK_ZSRC.includes(p.zsrc || 'land') ? cleanDeck(p.deck) : null, comment: cleanComment(p.comment),
+        uses: cleanUses(p.uses)}))};
+    const from = cleanEnd(doc.from), to = cleanEnd(doc.to);
+    if (from) out.from = from;
+    if (to) out.to = to;
+    return out;
+  }
+  // a path's from or to as typed in the form: ASCII, trimmed, at most 64 characters (tools/waypoint_index.py FIELD_MAX);
+  // null for none
+  function cleanEnd(value) {
+    if (typeof value !== 'string') return null;
+    const t = asciiText(value).replace(/\s+/g, ' ').trim().slice(0, 64).trim();
+    return t || null;
   }
   // ---- the open paths kept in this browser (per viewer, localStorage) so a reload loses nothing unsaved: each path
   // as pathSave writes it, those UNSAVED says are not saved (the page: its text differs from what it was last saved,
@@ -718,18 +775,31 @@
       },
     };
   }
-  // an .awpoint read back as a path of the page (its title, note, notes and nodes)
+  // an .awpoint read back as a path of the page (its title, note, notes, nodes and deck marks: a follow-ground point
+  // keeps its own Z as drawn and its '# deck:' mark beside it, map_paths.py awpoint_path)
   function awpointPath(text, fallbackName) {
     const got = parseAwpoint(text);
     if (got.place !== 'EXTERIOR') throw new Error('an interior path is not drawn on the world map');
+    const fg = got.followground;
     return {name: got.name || fallbackName || 'imported', title: got.title, colour: got.colour || '#4da3ff', kind: 'manual',
-      note: got.note, head: got.head, find: got.find, followground: got.followground,
-      points: got.points.map((g, k) => ({g, zsrc: got.followground ? 'land' : 'own', notes: got.notes[k], node: got.nodes[k],
-        comment: got.point_comments[k], uses: got.uses[k]}))};
+      note: got.note, head: got.head, find: got.find, followground: fg,
+      points: got.points.map((g, k) => ({g, zsrc: fg ? 'land' : 'own', notes: got.notes[k], node: got.nodes[k],
+        deck: fg ? got.decks[k] : null, comment: got.point_comments[k], uses: got.uses[k]}))};
   }
+  // a place name cleaned, never refused for its characters (map_paths.py example_place, the same rules; "Road (local)"
+  // was refused for its brackets): accents dropped, anything but letters, digits, spaces and ' , _ - made a space, the
+  // spaces run together, the ends trimmed of punctuation, over 40 characters cut at the last whole word
   function examplePlace(name) {
-    if (typeof name !== 'string' || !EXAMPLE_PLACE.test(name.trim())) throw new Error('a place name is 1 to 40 letters, digits, spaces, \' , _ -');
-    return name.trim();
+    if (typeof name !== 'string') throw new Error('a place name is text');
+    let text = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ',_-]/g, ' ');
+    const trim = s => s.replace(/ +/g, ' ').replace(/^[ ',_-]+|[ ',_-]+$/g, '');
+    text = trim(text);
+    if (text.length > 40) {
+      const cut = text.slice(0, 41).lastIndexOf(' ');
+      text = trim(cut > 0 ? text.slice(0, cut) : text.slice(0, 40));
+    }
+    if (!/[A-Za-z0-9]/.test(text) || !EXAMPLE_PLACE.test(text)) throw new Error('a place name needs a letter or a digit');
+    return text;
   }
   // a place's words in lower case joined by - (the library's FROM-to-TO names; map_paths.py example_slug)
   function exampleSlug(name) {
@@ -737,12 +807,31 @@
     if (!words) throw new Error('a place name needs a letter or a digit');
     return words.join('-');
   }
+  // a longer FROM-to-TO is shortened by whole words, never refused (MAP-EXAMPLE-NAME-TOO-LONG-77; map_paths.py
+  // example_name, the same name): each end keeps its last words in its share of 30 characters, then '-' and four hex
+  // digits of the full name's FNV-1a; the place names stay word for word in the file's from/to lines and title
+  function fnv1a32(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    return h;
+  }
+  function fitWords(slug, most) {
+    if (slug.length <= most) return slug;
+    let out = '';
+    for (const word of slug.split('-').reverse()) {
+      const longer = out ? word + '-' + out : word;
+      if (longer.length > most) break;
+      out = longer;
+    }
+    return out || slug.slice(0, most).replace(/^-+|-+$/g, '');
+  }
   function exampleName(start, end) {
     const a = exampleSlug(start), b = exampleSlug(end);
     if (a === b) throw new Error('the start and the end are the same place');
     const name = a + '-to-' + b;
-    if (!NAME.test(name)) throw new Error('FROM-to-TO is at most 39 characters (' + name + ' is ' + name.length + '): shorten the place names');
-    return name;
+    if (NAME.test(name)) return name;
+    const room = 39 - '-to-'.length - '-0000'.length, keepA = Math.min(a.length, Math.max(Math.floor(room / 2), room - b.length));
+    return fitWords(a, keepA) + '-to-' + fitWords(b, room - keepA) + '-' + (fnv1a32(name) & 0xffff).toString(16).padStart(4, '0');
   }
   // ---- a saved path's file name and ends, as tools/waypoint_index.py and tools/map_serve.py make them ----
   const WAYPOINT_EXT = '.awpoint', WAYPOINT_NAME_MAX = 30, WAYPOINT_STEM_MAX = WAYPOINT_NAME_MAX - WAYPOINT_EXT.length;
@@ -908,11 +997,22 @@
   // numbers and rules; tests/test_toolkit_map.py keeps the two agreeing) ----
   const OBJECTS_FORMAT = 'aw-game-map-objects-1';
   const WALKER_HEIGHT = 133;                       // global units: the engine's standing hull (tools/player_hull.py)
-  const OPEN_KINDS = ['door'], DECK_KINDS = ['bridge', 'dock'], DECK_DEPTH = 128;
+  // DECK_DEPTH: a point this far below a deck's top is still on its planks (posts and rails stand up to 160 above them:
+  // map_paths.py DECK_DEPTH); WALKWAY_NAME: decks whatever their kind, the Vivec-style bridge pieces among them
+  // DECK_SLACK: with its walking surface (walkLevels), a point within this of a level there is on it (map_paths.py)
+  // WORKED_KINDS: worked, not walked into (a switch's pylon or lever): never in the way (map_paths.py)
+  // GROUND_KINDS: flat on the land or the water, walked over (an ice sheet, pond scum, a rug): never in the way
+  const OPEN_KINDS = ['door'], WORKED_KINDS = ['switch'], GROUND_KINDS = ['ground'], DECK_KINDS = ['bridge', 'dock'], DECK_DEPTH = 176, DECK_SLACK = 64;
   const STAIR_ALONG = Math.cos(35 * (Math.PI / 180)), STAIR_END = 0.25, INSIDE_MIN = 16, DOOR_NEAR = 96, DOOR_REACH = 256;
-  const STAIR_NAME = /step|stair/i, WALKWAY_NAME = /canal|walkway|ramp|striderport/i, GATE_NAME = /gate/i;
+  const STAIR_NAME = /step|stair/i, WALKWAY_NAME = /canal|walkway|ramp|striderport|^ex_vivec_bt?_/i, GATE_NAME = /gate/i;
+  const WALKED_BUILDING = /^ex_vivec_c_/i;        // a building walked on outside: the Vivec cantons (map_paths.py)
+  // a placed object walked on, never a wall's gate (map_paths.is_deck)
+  const isDeck = (kind, id) => !GATE_NAME.test(id) && (DECK_KINDS.includes(kind) || WALKWAY_NAME.test(id));
   // a game map's objects.json (tools/game_map.py OBJECT_ROW) -> [{kind, id, ref, top, bottom, poly, box, axis, stair,
-  // deck, gate}] (map_paths.object_rows)
+  // deck, gate, title, walk, ground, walked, lava, switch, solid, hit, hitbox}] (map_paths.object_rows; lava a lava
+  // pool's {dps, visible}, switch a switch's {script, acts [{verb, id, ref}]}; solid false when its model has no
+  // collision in the game, hit and hitbox the outline the crossing check tests: its collision outline when the row
+  // carries one, else its outline)
   function objectRows(value) {
     if (!value || typeof value !== 'object' || value.format !== OBJECTS_FORMAT) throw new Error('not a game map objects file (' + OBJECTS_FORMAT + ')');
     const out = [];
@@ -922,24 +1022,115 @@
       for (let i = 0; i + 1 < flat.length; i += 2) poly.push([Number(flat[i]), Number(flat[i + 1])]);
       const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
       const ref = row.length > 6 ? row[6] : null, bottom = row.length > 7 ? row[7] : null, axis = row.length > 8 ? row[8] : null;
-      const kind = String(row[0]), id = String(row[1]), gate = GATE_NAME.test(id);
+      const title = row.length > 9 && row[9] && typeof row[9] === 'object' && !Array.isArray(row[9]) ? row[9] : null;
+      const w = row.length > 10 ? row[10] : null;
+      const walk = Array.isArray(w) && w.length >= 5 && w.length === 5 + Math.trunc(w[3]) * Math.trunc(w[4]) ? w : null;
+      const g = row.length > 11 ? row[11] : null, ground = walk && Array.isArray(g) && g.length === walk.length - 5 ? g : null;
+      const kind = String(row[0]), id = String(row[1]), gate = GATE_NAME.test(id) && !WORKED_KINDS.includes(kind);   // a gate's switch is no wall's gate
+      const l = kind === 'lava' && row.length > 12 && row[12] && typeof row[12] === 'object' && !Array.isArray(row[12]) ? row[12] : null;
+      const lava = l ? {dps: Number(l.dps || 0), visible: (Array.isArray(l.visible) ? l.visible : [])
+        .filter(r => Array.isArray(r) && r.length === 4 && r[2] > r[0] && r[3] > r[1]).map(r => r.map(Number))} : null;
+      const s = kind === 'switch' && row.length > 12 && row[12] && typeof row[12] === 'object' && !Array.isArray(row[12]) ? row[12] : null;
+      const sw = s ? {script: String(s.script || ''), acts: (Array.isArray(s.acts) ? s.acts : [])
+        .filter(a => a && typeof a === 'object' && !Array.isArray(a))
+        .map(a => ({verb: String(a.verb || ''), id: String(a.id || ''), ref: Number.isInteger(a.ref) && a.ref > 0 ? a.ref : null}))} : null;
+      const c = row.length > 13 ? row[13] : null, hit = [];
+      if (Array.isArray(c) && c.length >= 6) for (let i = 0; i + 1 < c.length; i += 2) hit.push([Number(c[i]), Number(c[i + 1])]);
+      const hp = hit.length ? hit : poly, hx = hp.map(p => p[0]), hy = hp.map(p => p[1]);
       out.push({kind, id, ref: Math.trunc(Number(ref || 0)), top: Number(row[4]),
         bottom: bottom === null || bottom === undefined ? null : Number(bottom), poly,
         box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
         axis: Array.isArray(axis) && axis.length === 2 ? axis : null, stair: STAIR_NAME.test(id) && !gate,
-        deck: !gate && (DECK_KINDS.includes(kind) || WALKWAY_NAME.test(id)), gate});
+        deck: isDeck(kind, id), gate, title, walk, ground, walked: WALKED_BUILDING.test(id) && !gate, lava, switch: sw,
+        solid: c !== 0, hit: hp, hitbox: [Math.min(...hx), Math.min(...hy), Math.max(...hx), Math.max(...hy)]});
     }
     return out;
   }
-  // the highest deck whose outline holds X Y, or null: where follow ground takes the deck (map_paths.deck_at)
-  function deckAt(x, y, list) {
-    let best = null;
+  // a record id as words, its exterior or interior prefix left out (map_paths.readable_id)
+  function readableId(id) {
+    let parts = String(id).split(/[_\s]+/).filter(Boolean);
+    if (parts.length > 1 && ['ex', 'in'].includes(parts[0].toLowerCase())) parts = parts.slice(1);
+    const text = parts.join(' ') || String(id);
+    return text.slice(0, 1).toUpperCase() + text.slice(1);
+  }
+  // the title an object is shown with: its record's game name, else the interior a door on it leads into, else its id
+  // as words with its kind: {text, from 'record' | 'door' | 'id', more, to} (map_paths.object_title)
+  function objectTitle(o) {
+    const t = o.title || {};
+    if (t.name) return {text: t.name, from: t.from || 'record', more: Math.trunc(Number(t.more || 0)), to: t.to || null};
+    return {text: readableId(o.id) + ' (' + o.kind + ')', from: 'id', more: 0, to: t.to || null};
+  }
+  // the levels a deck can be stood on at X Y from its walking surface, the most sampled first: [] where it has none
+  // there, null without a walking surface (map_paths.walk_levels)
+  function walkLevels(o, x, y) {
+    const w = o.walk;
+    if (!w) return null;
+    const step = w[2], nx = Math.trunc(w[3]), ny = Math.trunc(w[4]), i = Math.floor((x - w[0]) / step), j = Math.floor((y - w[1]) / step);
+    if (!(i >= 0 && i < nx && j >= 0 && j < ny)) return [];
+    const v = w[5 + j * nx + i];
+    return v === null || v === undefined ? [] : Array.isArray(v) ? v.map(Number) : [Number(v)];
+  }
+  // follow ground's height on the deck O at X Y: its walking surface's level there nearest NEAR, else its main level;
+  // null where it has none, and null for a deck whose walking surface the map has not read: unmeasured, never its top
+  // (map_paths.deck_height)
+  const hasNear = near => near !== null && near !== undefined && Number.isFinite(Number(near));
+  function deckHeight(o, x, y, near) {
+    const lv = walkLevels(o, x, y);
+    if (lv === null || !lv.length) return null;
+    return hasNear(near) ? nearestOf(lv, Number(near)) : lv[0];
+  }
+  // tools/game_map.py TOOL_VERSION from which every walked-on object carries its walking surface read from its
+  // collision (map_paths.SURFACE_TOOL_VERSION), and why a map's index gives no deck, stair or canton heights, or ''
+  // (map_paths.surface_problem)
+  const SURFACE_TOOL_VERSION = 8;
+  function surfaceProblem(index) {
+    const v = index && typeof index === 'object' ? index.tool_version : null;
+    if (!Number.isInteger(v) || v < SURFACE_TOOL_VERSION)
+      return 'the map ' + (index && index.id) + ' was made by tools/game_map.py version ' + (v === null || v === undefined ? 'unknown' : v) +
+        ': its decks\', stairs\' and cantons\' walking surfaces are not read from their collision (version ' + SURFACE_TOOL_VERSION +
+        ' reads them), so a point on one is unmeasured; make the map again (tools/game_map.py make)';
+    if (!(index.layers || {}).objects) return 'the map ' + index.id + ' was made without its placed objects: no deck, stair or canton height';
+    return null;
+  }
+  // the object is walked on: a deck, steps or stairs, a building walked on outside (map_paths.walked_row)
+  const walkedRow = o => !!(o.deck || o.stair || o.walked);
+  const holds = (o, x, y) => o.solid !== false && o.box[0] <= x && x <= o.box[2] && o.box[1] <= y && y <= o.box[3] &&
+    pointPolyDistance([x, y], o.poly) === 0;
+  // X Y Z lies on the ground or the water under the deck O (map_paths.under_deck)
+  function underDeck(o, x, y, z) {
+    const lv = walkLevels(o, x, y);
+    if (lv === null) return z < o.top - DECK_DEPTH;
+    return lv.length > 0 && z < Math.max(...lv) - DECK_SLACK && lv.every(h => Math.abs(z - h) > DECK_SLACK);
+  }
+  // the deck whose outline holds X Y with a place to stand there, or null: where follow ground takes the deck
+  // (map_paths.deck_at): of several, the one whose level is nearest NEAR (the height the walker comes from), the
+  // higher of two as near; without NEAR the highest. A deck, a building walked on outside (a Vivec canton), with
+  // STAIRS the steps and stairs too; never one whose walking surface the map has not read (unmeasuredAt); a piece
+  // without collision in the game is stood on by no one: no deck
+  function deckAt(x, y, list, near, stairs) {
+    let best = null, bestKey = null;
+    const n = hasNear(near) ? Number(near) : null;
     for (const o of list || []) {
-      if (o.deck && o.box[0] <= x && x <= o.box[2] && o.box[1] <= y && y <= o.box[3] && pointPolyDistance([x, y], o.poly) === 0 &&
-          (!best || o.top > best.top)) best = o;
+      if ((o.deck || o.walked || (stairs && o.stair)) && holds(o, x, y)) {
+        const z = deckHeight(o, x, y, near);
+        if (z === null) continue;
+        const key = n === null ? [-z, 0] : [Math.abs(z - n), -z];
+        if (!best || key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) { best = o; bestKey = key; }
+      }
     }
     return best;
   }
+  // the deck or canton (with STAIRS the steps and stairs too) whose outline holds X Y and whose walking surface the map
+  // has not read, or null: a point there is unmeasured, given no height (map_paths.unmeasured_at)
+  function unmeasuredAt(x, y, list, stairs) {
+    for (const o of list || []) if ((o.deck || o.walked || (stairs && o.stair)) && walkLevels(o, x, y) === null && holds(o, x, y)) return o;
+    return null;
+  }
+  // the height a follow-ground point at X Y Z picks the level of the deck O by (map_paths.deck_near): its own Z on or
+  // above the deck, else (the height under it, a path saved before the map knew the deck) PREV, the walked height of
+  // the point before (walkedZ), and without one (the first point) undefined: the deck's main level, the top of a
+  // strider's port
+  function deckNear(o, x, y, z, prev) { return o && underDeck(o, x, y, z) ? (prev === null ? undefined : prev) : z; }
   // the part [t0, t1] of the segment A-B inside the convex outline POLY, or null (Cyrus-Beck; either winding)
   function clipConvex(a, b, poly) {
     const n = poly.length;
@@ -973,6 +1164,62 @@
     for (let i = 0; i < n; i++) best = Math.min(best, segmentDistance(p, poly[(i - 1 + n) % n], poly[i]));
     return best;
   }
+  // the leg walks up or down stairs whose axis is unknown on their walking surface (map_paths.stair_walked)
+  const STAIR_SAMPLE = 16, STAIR_RISE = 2 * STEP_UNITS;
+  // the land's height under the stairs O at X Y from its row, or null (map_paths.ground_at)
+  function groundAt(o, x, y) {
+    const w = o.walk, g = o.ground;
+    if (!w || !g) return null;
+    const nx = Math.trunc(w[3]), ny = Math.trunc(w[4]), i = Math.floor((x - w[0]) / w[2]), j = Math.floor((y - w[1]) / w[2]);
+    if (!(i >= 0 && i < nx && j >= 0 && j < ny)) return null;
+    const v = g[j * nx + i];
+    return v === null || v === undefined ? null : Number(v);
+  }
+  const nearestOf = (levels, to) => levels.reduce((p, h) => Math.abs(h - to) < Math.abs(p - to) ? h : p);
+  // the leg keeps to the platforms and walkways of a building walked on outside (map_paths.walked_building)
+  function walkedBuilding(a, b, run, got, o) {
+    const [t0, t1] = got, n = Math.max(1, Math.ceil((t1 - t0) * run / STAIR_SAMPLE));
+    let h = null;
+    for (let k = 0; k <= n; k++) {
+      const t = t0 + (t1 - t0) * k / n, x = a[0] + t * (b[0] - a[0]), y = a[1] + t * (b[1] - a[1]), z = a[2] + t * (b[2] - a[2]);
+      if (h === null) h = z;
+      const lv = walkLevels(o, x, y);
+      if (!lv || !lv.length) continue;
+      const near = lv.filter(v => Math.abs(v - h) <= STAIR_RISE || Math.abs(v - z) <= STAIR_RISE);
+      if (near.length) h = nearestOf(near, h);
+      else if (lv.every(v => v < h - STAIR_RISE)) h = z;
+      else return false;
+    }
+    return true;
+  }
+  // the level a walker steps onto at X Y (map_paths.on_stairs): POINT a point of the path on the stairs
+  function onStairs(o, levels, x, y, z, point) {
+    const g = groundAt(o, x, y);
+    if (point) return Math.abs(nearestOf(levels, z) - z) <= DECK_SLACK || (g !== null && Math.abs(z - g) <= DECK_SLACK) ? nearestOf(levels, z) : null;
+    const start = g === null ? z : g, near = nearestOf(levels, start);
+    return Math.abs(near - start) <= DECK_SLACK ? near : null;
+  }
+  function stairWalked(a, b, run, got, o) {
+    const [t0, t1] = got, n = Math.max(1, Math.ceil((t1 - t0) * run / STAIR_SAMPLE));
+    let level = null, last = null;
+    for (let k = 0; k <= n; k++) {
+      const t = t0 + (t1 - t0) * k / n, x = a[0] + t * (b[0] - a[0]), y = a[1] + t * (b[1] - a[1]), z = a[2] + t * (b[2] - a[2]);
+      const lv = walkLevels(o, x, y);
+      if (!lv || !lv.length) continue;
+      last = [t, x, y, z];
+      if (level === null) {
+        level = onStairs(o, lv, x, y, z, t0 <= 1e-9 && k === 0);
+        if (level === null) return false;
+        continue;
+      }
+      const near = nearestOf(lv, level);
+      if (Math.abs(near - level) > STAIR_RISE) return false;
+      level = near;
+    }
+    if (level === null) return true;
+    const [t, x, y, z] = last;
+    return onStairs(o, [level], x, y, z, t1 >= 1 - 1e-9 && t >= t1 - 1e-9) !== null;
+  }
   function stairAlong(a, b, run, got, o) {
     const ax = o.axis[0], ay = o.axis[1], dx = (b[0] - a[0]) / run, dy = (b[1] - a[1]) / run;
     if (Math.abs(dx * ax + dy * ay) < STAIR_ALONG) return false;
@@ -985,6 +1232,56 @@
     return true;
   }
   const overlaps = (box, b, m) => !(box[0] > b[2] + m || box[2] < b[0] - m || box[1] > b[3] + m || box[3] < b[1] - m);
+  // ---- lava: a pool (objectRows kind 'lava') is crossed where a place of the leg (every LAVA_SAMPLE units) lies in
+  // its visible part at most a step over its surface; the land's lava rock (the textures whose "lava" is true) is
+  // information only, the game hurts no one there (map_paths.py lava_crossing, LavaGround, lava_ground_legs) ----
+  const LAVA = 'crosses lava', LAVA_SAMPLE = 16, LAVA_GROUND_SAMPLE = 64;
+  // a lava texture file or record name (tools/lava.py is_lava_texture): its name holds lava
+  const isLavaTexture = name => /lava/i.test(String(name || '').replace(/\\/g, '/').split('/').pop());
+  function lavaCrossing(a, b, run, o) {
+    const visible = o.lava ? o.lava.visible : null, n = Math.max(1, Math.ceil(run / LAVA_SAMPLE));
+    let first = null, count = 0;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, x = a[0] + t * (b[0] - a[0]), y = a[1] + t * (b[1] - a[1]), z = a[2] + t * (b[2] - a[2]);
+      if (z > o.top + STEP_UNITS) continue;
+      const inside = visible === null ? pointPolyDistance([x, y], o.poly) === 0 : visible.some(r => r[0] <= x && x <= r[2] && r[1] <= y && y <= r[3]);
+      if (inside) { count++; if (!first) first = [int(x), int(y)]; }
+    }
+    return count ? [first, int(count * run / n)] : null;
+  }
+  // CELLS the index's cells ([cx, cy] in order), SQUARES their 16 x 16 texture numbers (squares.u16), TEXTURES the
+  // index's textures -> {names: {n: id}, cells: Map 'cx,cy' -> 256 numbers, at(x, y) -> the lava texture's id or null}
+  function lavaGround(cells, squares, textures) {
+    const names = {}, kept = new Map();
+    for (const t of textures || []) if (t.lava) names[t.n] = String(t.id);
+    if (Object.keys(names).length) (cells || []).forEach(([cx, cy], k) => {
+      const part = Array.from(squares.slice(k * 256, (k + 1) * 256));
+      if (part.some(v => v in names)) kept.set(cx + ',' + cy, part);
+    });
+    return {names, cells: kept, at(x, y) {
+      const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), part = kept.get(cx + ',' + cy);
+      if (!part) return null;
+      const i = Math.min(15, Math.floor((x - cx * CELL) / 512)), j = Math.min(15, Math.floor((y - cy * CELL) / 512));
+      return names[part[j * 16 + i]] === undefined ? null : names[part[j * 16 + i]];
+    }};
+  }
+  function lavaGroundLegs(points, ground) {
+    if (!ground || !ground.cells.size) return [];
+    const out = [];
+    for (let i = 0; i + 1 < points.length; i++) {
+      const a = points[i], b = points[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / LAVA_GROUND_SAMPLE));
+      const got = new Set();
+      for (let k = 0; k <= n; k++) { const v = ground.at(a[0] + k / n * (b[0] - a[0]), a[1] + k / n * (b[1] - a[1])); if (v !== null) got.add(v); }
+      if (got.size) out.push({leg: i, textures: [...got].sort()});
+    }
+    return out;
+  }
+  function lavaGroundText(legs, numbers) {
+    if (!legs.length) return '';
+    const first = legs.map(l => numbers ? numbers[l.leg] : l.leg + 1), names = [...new Set(legs.flatMap(l => l.textures))].sort();
+    return 'on lava rock ground (a land texture; it does not hurt): leg' + (legs.length > 1 ? 's ' : ' ') +
+      first.map(f => f + '-' + (f + 1)).join(', ') + ' (' + names.join(', ') + ')';
+  }
   // POINTS [[x, y, z], ...], OBJECTS objectRows -> [{leg, id, ref, kind, why, at: [x, y], inside}]
   function crossings(points, objects) {
     const doors = objects.filter(o => o.kind === 'door'), out = [];
@@ -996,8 +1293,16 @@
       const doorA = near.some(o => pointPolyDistance(a, o.poly) <= DOOR_NEAR), doorB = near.some(o => pointPolyDistance(b, o.poly) <= DOOR_NEAR);
       const hits = [];
       for (const o of objects) {
-        if (OPEN_KINDS.includes(o.kind) || !overlaps(o.box, box, 0)) continue;
-        const got = clipConvex(a, b, o.poly);
+        if (OPEN_KINDS.includes(o.kind) || WORKED_KINDS.includes(o.kind) || GROUND_KINDS.includes(o.kind)) continue;
+        if (o.kind === 'lava') {
+          if (!overlaps(o.box, box, 0)) continue;
+          const l = lavaCrossing(a, b, run, o);
+          if (l) hits.push({leg: i, id: o.id, ref: o.ref, kind: o.kind, why: LAVA, at: l[0], inside: l[1]});
+          continue;
+        }
+        // a model with no collision in the game is walked through; the test is on its collision outline (objectRows)
+        if (o.solid === false || !overlaps(o.hitbox || o.box, box, 0)) continue;
+        const got = clipConvex(a, b, o.hit || o.poly);
         if (!got) continue;
         let t0 = got[0], t1 = got[1];
         if (doorA) t0 = Math.max(t0, Math.min(1, DOOR_REACH / run));
@@ -1007,15 +1312,17 @@
         let why;
         if (o.deck) {
           // on and off by the deck's ends: on it; a point of the leg on the deck counts only on the ground or the water under it
-          const low = [[a, got[0] <= 1e-9], [b, got[1] >= 1 - 1e-9]].filter(([p, inside]) => inside && p[2] < o.top - DECK_DEPTH);
+          const low = [[a, got[0] <= 1e-9], [b, got[1] >= 1 - 1e-9]].filter(([p, inside]) => inside && underDeck(o, p[0], p[1], p[2]));
           if (!low.length) continue;
           why = 'goes under the deck of';
         } else if (o.bottom !== null && o.bottom > z + WALKER_HEIGHT) continue;
         else if (o.top <= z + STEP_UNITS) continue;
         else why = o.gate ? 'passes the gate' : 'runs into';
+        if (o.walked && o.walk && walkedBuilding(a, b, run, got, o)) continue;
         if (o.stair && !o.deck) {
           if (o.axis && stairAlong(a, b, run, got, o)) continue;
-          why = o.axis ? 'enters the stairs from the side' : 'runs into the stairs (their axis unknown)';
+          if (!o.axis && o.walk && stairWalked(a, b, run, got, o)) continue;
+          why = o.axis || o.walk ? 'enters the stairs from the side' : 'runs into the stairs (their axis unknown)';
         }
         hits.push({leg: i, id: o.id, ref: o.ref, kind: o.kind, why, at: [int(a[0] + t0 * (b[0] - a[0])), int(a[1] + t0 * (b[1] - a[1]))],
           inside: int((t1 - t0) * run)});
@@ -1029,7 +1336,11 @@
   // lighter the higher their top; an object under a pixel and a half across is left out ----
   const OBJ_STYLE = {building: ['#b8a488', '#3a2f22'], wall: ['#9a9286', '#2b2723'], bridge: ['#dcc07e', '#4a3816'],
     dock: ['#ad8a62', '#3a2916'], rock: ['#85827b', '#2a2926'], door: ['#bf5af2', '#24092f'], other: ['#aaa498', '#34302a'],
-    flora: ['#3caa46', '#1d4a20']};
+    flora: ['#3caa46', '#1d4a20'], lava: ['#ff3b1f', '#ffd6a0'], switch: ['#64d2ff', '#06303f'], ground: ['#c4d6de', '#46565e']};
+  // the Lava pools and Lava rock ground layers (map.html), the page's legend and the still's (tools/game_map.py)
+  // the pools blaze (clear red, an orange glow, a yellow rim on every visible part); the harmless lava rock is a muted
+  // brown hatch, so the two never read as the same thing
+  const LAVA_STYLE = {pool: OBJ_STYLE.lava[0], edge: OBJ_STYLE.lava[1], rock: 'rgba(160,82,52,.5)', glow: 'rgba(255,140,0,.95)', rim: '#ffd84d'};
   function shadeHex(hex, f) {
     const n = parseInt(hex.slice(1), 16);
     const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)));
@@ -1039,12 +1350,25 @@
     const st = OBJ_STYLE[o.kind] || OBJ_STYLE.other;
     return {fill: shadeHex(st[0], Math.max(-0.3, Math.min(0.3, o.top / 6000))), edge: st[1]};
   }
+  // what a switch's script does (ACTS, tools/game_map.py switch_acts), a line per object it acts on, its verbs in the
+  // script's order: "moves ex_gg_portcullis_01 (ref 248226)"; an object with no placed reference near it says so
+  function switchActs(acts) {
+    const by = [];
+    for (const a of acts || []) {
+      const key = a.id + '|' + (a.ref || '');
+      let e = by.find(x => x.key === key);
+      if (!e) by.push(e = {key, id: a.id, ref: a.ref, verbs: []});
+      if (!e.verbs.includes(a.verb)) e.verbs.push(a.verb);
+    }
+    return by.map(e => e.verbs.join(' and ') + ' ' + e.id + (e.ref ? ' (ref ' + e.ref + ')' : ' (none placed near it)'));
+  }
   const byTop = list => list.slice().sort((a, b) => a.top - b.top);
   // CTX a 2D context; LIST objectRows (byTop for the order); TO(x, y) -> [px, py]; BOX the visible [x0, y0, x1, y1];
   // UNITS the units of a screen pixel; OPTS {fill: one colour for all, edge: draw the edges}. -> how many were drawn
   function drawObjects(ctx, list, to, box, units, opts = {}) {
     let n = 0;
     for (const o of list) {
+      if (o.kind === 'lava') continue;                // the Lava pools layer's (drawLava)
       if (o.box[2] < box[0] || o.box[0] > box[2] || o.box[3] < box[1] || o.box[1] > box[3]) continue;
       if (Math.max(o.box[2] - o.box[0], o.box[3] - o.box[1]) < 1.5 * units) continue;
       if (!o.style) o.style = objectStyle(o);
@@ -1053,8 +1377,38 @@
       ctx.closePath();
       ctx.fillStyle = opts.fill || o.style.fill; ctx.fill();
       if (opts.edge) { ctx.strokeStyle = o.style.edge; ctx.stroke(); }
+      if (opts.edge && o.hit && o.hit !== o.poly) {      // its collision outline, where that is not its drawn one: dotted
+        ctx.beginPath();
+        o.hit.forEach((p, i) => { const s = to(p[0], p[1]); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+        ctx.closePath(); ctx.setLineDash([3, 3]); ctx.strokeStyle = o.style.edge; ctx.stroke(); ctx.setLineDash([]);
+      }
       n++;
     }
+    return n;
+  }
+  // the lava pools of LIST (objectRows kind 'lava'): each one's visible part solid in clear red, its outline in a light
+  // edge from mid zoom (EDGE), so a buried part reads as the land it is; as drawObjects -> how many were drawn
+  function drawLava(ctx, list, to, box, units, edge) {
+    let n = 0;
+    ctx.save();
+    for (const o of list) {
+      if (o.kind !== 'lava' || o.box[2] < box[0] || o.box[0] > box[2] || o.box[3] < box[1] || o.box[1] > box[3]) continue;
+      ctx.fillStyle = LAVA_STYLE.pool;
+      ctx.shadowColor = LAVA_STYLE.glow; ctx.shadowBlur = 10;
+      for (const r of o.lava ? o.lava.visible : []) {
+        const p = to(r[0], r[3]), q = to(r[2], r[1]), w = Math.max(1, q[0] - p[0]), h = Math.max(1, q[1] - p[1]);
+        ctx.fillRect(p[0], p[1], w, h);
+        if (w >= 4 && h >= 4) { ctx.strokeStyle = LAVA_STYLE.rim; ctx.lineWidth = 1.5; ctx.strokeRect(p[0], p[1], w, h); }
+      }
+      ctx.shadowBlur = 0;
+      if (edge || !o.lava) {
+        ctx.beginPath();
+        o.poly.forEach((p, i) => { const s = to(p[0], p[1]); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+        ctx.closePath(); ctx.strokeStyle = LAVA_STYLE.edge; ctx.lineWidth = 1; ctx.stroke();
+      }
+      n++;
+    }
+    ctx.restore();
     return n;
   }
   // the object under the global point X Y: the one with the highest top whose outline holds it, or null
@@ -1068,12 +1422,441 @@
   }
   function crossingText(hit, numbers) {
     const first = numbers ? numbers[hit.leg] : hit.leg + 1;
-    return 'leg ' + first + '-' + (first + 1) + ' ' + hit.why + ' ' + hit.id + (hit.ref ? ' (ref ' + hit.ref + ')' : '') +
+    return 'leg ' + first + '-' + (first + 1) + ' ' + hit.why + (hit.why === LAVA ? ':' : '') + ' ' + hit.id + (hit.ref ? ' (ref ' + hit.ref + ')' : '') +
       (hit.why === 'passes the gate' ? '; gate: opening not checked' : '');
   }
 
-  const api = {LAYER_KEY, makeRegistry, layers, registerLayer: def => layers.register(def), layerState, gridCells, nodeAt,
-    pathNetwork, objectRows, deckAt, clipConvex, pointPolyDistance, crossings, crossingText, WALKER_HEIGHT, OBJ_STYLE, objectStyle,
+  // ---- the served map under an open page: the map the server serves now (its /map-paths/state.json "map", the id
+  // of tools/map_serve.py's game map folder) against the one the page loaded. {from, to} when they differ, else null
+  // (no server, no map served, the same one, or a map opened from a folder). A changed map is opened again in full:
+  // the old map's tiles, heights and objects are never drawn beside the new one's (map.html checkServedMap) ----
+  function servedMapChange(loaded, state) {
+    const now = state && typeof state.map === 'string' && state.map ? state.map : null;
+    return now && typeof loaded === 'string' && loaded && now !== loaded ? {from: loaded, to: now} : null;
+  }
+
+  // ---- the place index: the game's own spelling of every named place, for the save form's title, from, to and
+  // notes (tools/map_paths.py PlaceIndex and its helpers, the same answers: tests/test_toolkit_map.py). Nothing is
+  // ever put in by itself: every answer offers the game's spelling, the page puts it in on a click ----
+  const PLACE_INDEX_FORMAT = 'aw-game-map-place-index-1', PLACE_KINDS_FIRST = ['place', 'region'];
+  const CONNECTIVES = new Set(['to', 'from', 'via', 'around', 'through', 'past', 'then', 'and', 'or', 'by', 'using', 'along',
+    'the', 'a', 'an', 'of', 'in', 'at', 'on', 'near', 'into', 'onto', 'over', 'up', 'down', 'back', 'with', 'without', 'road',
+    'roads', 'way', 'route']);
+  const TITLE_SPAN = 8, NEAR_SPAN = 4, NEAR_START_LETTERS = 6;
+  // a made map's place index (rows [name, kind, region, cell x, cell y, x, y, z, interior, through]) as
+  // {name, kind, region, cell, at, interior, through}
+  function placeIndexRows(value) {
+    if (!value || value.format !== PLACE_INDEX_FORMAT) throw new Error('not a place index (' + PLACE_INDEX_FORMAT + ')');
+    const out = [];
+    for (const raw of value.places || []) {
+      const r = raw.slice();
+      while (r.length < 10) r.push(null);
+      if (typeof r[0] !== 'string' || !r[0].trim()) continue;
+      const cell = r[3] !== null && r[4] !== null ? [Math.trunc(r[3]), Math.trunc(r[4])] : null;
+      const at = r[5] !== null && r[6] !== null ? [Number(r[5]), Number(r[6]), r[7] === null ? null : Number(r[7])] : null;
+      out.push({name: r[0], kind: r[1] || 'place', region: r[2] || '', cell, at, interior: !!r[8], through: r[9] || null});
+    }
+    return out;
+  }
+  // a map made before it held one: its place markers (places.json), each name once
+  function placesFromMarkers(places) {
+    const out = [], seen = new Set();
+    const add = (name, kind, region, cell, at, interior) => {
+      if (typeof name === 'string' && name.trim() && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        out.push({name, kind, region: region || '', cell, at, interior, through: null});
+      }
+    };
+    if (!places || typeof places !== 'object') return out;
+    for (const r of places.regions || []) add(r.name, 'region', r.name, null, [Number(r.x), Number(r.y), null], false);
+    for (const p of places.places || []) {
+      const cells = p.cells || [], cell = cells.length ? [Math.trunc(cells[0][0]), Math.trunc(cells[0][1])] : null;
+      for (const name of [p.name].concat(p.names || [])) add(name, 'place', '', cell, [Number(p.x), Number(p.y), null], false);
+    }
+    for (const d of places.doors || []) add(d.name, d.interior ? 'interior' : 'place', '', d.cell ? d.cell.slice() : null,
+      [Number(d.x), Number(d.y), d.z !== undefined && d.z !== null ? Number(d.z) : null], !!d.interior);
+    return out;
+  }
+  function placeKey(text) {
+    const t = String(text === null || text === undefined ? '' : text).replace(/[\u2019\u2018`]/g, "'").replace(/[_-]+/g, ' ');
+    return t.replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  const placeCompact = key => key.replace(/[^a-z0-9]/g, '');
+  const nearLimit = n => n < 4 ? 0 : n <= 6 ? 1 : 2;
+  // the optimal string alignment distance of A and B, or MOST + 1 when it is more than MOST
+  function editDistance(a, b, most) {
+    if (Math.abs(a.length - b.length) > most) return most + 1;
+    let prev2 = null, prev = Array.from({length: b.length + 1}, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i].concat(new Array(b.length).fill(0));
+      let low = cur[0];
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+        if (prev2 !== null && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+        cur[j] = v;
+        low = Math.min(low, v);
+      }
+      if (low > most) return most + 1;
+      prev2 = prev; prev = cur;
+    }
+    return prev[b.length] <= most ? prev[b.length] : most + 1;
+  }
+  const cmp = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; };
+  // ROWS (placeIndexRows or placesFromMarkers) -> {rows, matches(typed, n, prefix), check(typed), title(title),
+  // lines(title, from, to), tail(text, caret)}: the lookups of map_paths.PlaceIndex
+  function placeIndex(rows) {
+    rows = (rows || []).slice();
+    const keyed = rows.map(r => { const k = placeKey(r.name); return [r, k, placeCompact(k)]; }), byCompact = new Map();
+    for (const [r, , c] of keyed) { if (!byCompact.has(c)) byCompact.set(c, []); byCompact.get(c).push(r); }
+    const rank = r => PLACE_KINDS_FIRST.includes(r.kind) ? PLACE_KINDS_FIRST.indexOf(r.kind) : PLACE_KINDS_FIRST.length;
+    const outRow = (r, how, distance) => ({name: r.name, kind: r.kind, region: r.region, cell: r.cell, at: r.at, interior: r.interior,
+      through: r.through, how, distance});
+    function matches(typed, n, prefix) {
+      n = n === undefined ? 8 : n; prefix = prefix !== false;
+      const text = String(typed === null || typed === undefined ? '' : typed).trim(), k = placeKey(text), c = placeCompact(k);
+      if (c.length < 2) return [];
+      const lim = nearLimit(c.length), got = [];
+      for (const [r, rk, rc] of keyed) {
+        let how, tier, d = 0;
+        if (rc === c) { how = r.name === text ? 'same' : 'spelling'; tier = 0; }
+        else if (rk.startsWith(k) || rc.startsWith(c)) { how = 'starts'; tier = 1; }
+        else if ((' ' + rk).includes(' ' + k)) { how = 'word'; tier = 2; }
+        else if (rc.includes(c)) { how = 'contains'; tier = 3; }
+        else if (!lim) continue;
+        else {
+          d = editDistance(c, rc, lim);
+          if (d <= lim) { how = 'near'; tier = 4; }
+          else if (prefix && rc.length > c.length) {
+            d = Math.min(...[c.length - 1, c.length, c.length + 1].filter(m => m > 0 && m <= rc.length).map(m => editDistance(c, rc.slice(0, m), lim)));
+            if (d > lim) continue;
+            how = 'near start'; tier = 5;
+          } else continue;
+        }
+        got.push([[tier, d, rank(r), r.name.length, r.name.toLowerCase(), r.name], r, how, d]);
+      }
+      got.sort((a, b) => cmp(a[0], b[0]));
+      return got.slice(0, n).map(([, r, how, d]) => outRow(r, how, d));
+    }
+    function check(typed) {
+      const text = String(typed === null || typed === undefined ? '' : typed).trim();
+      if (!text) return {typed: text, how: 'empty', place: null, nearest: []};
+      const got = matches(text, 4);
+      if (got.length && (got[0].how === 'same' || got[0].how === 'spelling')) return {typed: text, how: got[0].how, place: got[0].name, nearest: []};
+      if (got.length) return {typed: text, how: 'near', place: got[0].name, nearest: got.slice(1).map(g => g.name)};
+      return {typed: text, how: 'none', place: null, nearest: []};
+    }
+    function title(value) {
+      const text = String(value === null || value === undefined ? '' : value).replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+      const words = [...text.matchAll(/[^\s,;:()/]+/g)].map(m => [m.index, m.index + m[0].length]), parts = [];
+      let i = 0;
+      while (i < words.length) {
+        let found = null;
+        for (let j = Math.min(words.length, i + TITLE_SPAN) - 1; j >= i; j--) {
+          const span = text.slice(words[i][0], words[j][1]), list = byCompact.get(placeCompact(placeKey(span)));
+          if (list) {
+            const best = list.slice().sort((a, b) => cmp([a.name !== span ? 1 : 0, rank(a), a.name], [b.name !== span ? 1 : 0, rank(b), b.name]))[0];
+            found = [j, {start: words[i][0], end: words[j][1], typed: span, how: best.name === span ? 'same' : 'spelling', place: best.name, nearest: []}];
+            break;
+          }
+        }
+        const first = text.slice(words[i][0], words[i][1]);
+        if (found === null && /^[A-Z]/.test(first) && !CONNECTIVES.has(first.toLowerCase())) {
+          for (let j = Math.min(words.length, i + NEAR_SPAN) - 1; j >= i; j--) {
+            const span = text.slice(words[i][0], words[j][1]), last = text.slice(words[j][0], words[j][1]).toLowerCase();
+            if (j > i && CONNECTIVES.has(last)) continue;
+            const longEnough = placeCompact(placeKey(span)).length >= NEAR_START_LETTERS;
+            const got = matches(span, 3).filter(g => g.how === 'near' || (g.how === 'near start' && longEnough));
+            if (got.length) {
+              found = [j, {start: words[i][0], end: words[j][1], typed: span, how: 'near', place: got[0].name, nearest: got.slice(1).map(g => g.name)}];
+              break;
+            }
+          }
+        }
+        if (found === null) { i++; continue; }
+        parts.push(found[1]);
+        i = found[0] + 1;
+      }
+      let suggested = '', at = 0;
+      for (const p of parts) { suggested += text.slice(at, p.start) + p.place; at = p.end; }
+      return {text, parts, suggested: suggested + text.slice(at)};
+    }
+    function lines(t, from, to) {
+      const out = [], got = t ? title(t) : null;
+      if (got && got.text !== String(t).trim()) out.push('title: "' + String(t).trim() + '" is "' + got.text + '" with blanks');
+      for (const p of got ? got.parts : []) {
+        if (p.how === 'spelling') out.push('title: "' + p.typed + '" is "' + p.place + '" in the game');
+        else if (p.how === 'near') out.push('title: "' + p.typed + '" names no place; the nearest: ' + [p.place].concat(p.nearest).join(', '));
+      }
+      for (const [field, value] of [['from', from], ['to', to]]) {
+        const c = check(value);
+        // "Road (local)", "a nearby road", "path": a stretch of road, not a place to look up (map_paths.py ROAD_STRETCH)
+        if ((c.how === 'near' || c.how === 'none') && ROAD_STRETCH.test(String(value || ''))) continue;
+        if (c.how === 'spelling') out.push(field + ': "' + c.typed + '" is "' + c.place + '" in the game');
+        else if (c.how === 'near') out.push(field + ': "' + c.typed + '" names no place; the nearest: ' + [c.place].concat(c.nearest).join(', '));
+        else if (c.how === 'none') out.push(field + ': "' + c.typed + '" names no place');
+      }
+      return out;
+    }
+    // the place being typed at CARET in TEXT (a note, or a title as it is typed): the last 1 to NEAR_SPAN words of its
+    // line before the caret that a place's name begins or holds (or, from a capital, a near spelling of one), the
+    // longest first, never from a word such as to, from or via: {start, end, typed, matches}, or null
+    function tail(text, caret) {
+      text = String(text || ''); caret = caret === undefined ? text.length : caret;
+      const lineStart = text.lastIndexOf('\n', caret - 1) + 1, line = text.slice(lineStart, caret);
+      const words = [...line.matchAll(/[^\s,;:()/]+/g)].map(m => [m.index, m.index + m[0].length]);
+      if (!words.length || words[words.length - 1][1] !== line.length) return null;     // a blank typed: nothing
+      for (let i = Math.max(0, words.length - NEAR_SPAN); i < words.length; i++) {
+        const typed = line.slice(words[i][0]), first = line.slice(words[i][0], words[i][1]);
+        if (CONNECTIVES.has(first.toLowerCase()) || placeCompact(placeKey(typed)).length < 3) continue;
+        const got = matches(typed, 8).filter(g => ['same', 'spelling', 'starts', 'word'].includes(g.how) || /^[A-Z]/.test(first));
+        if (got.length) return {start: lineStart + words[i][0], end: caret, typed, matches: got};
+      }
+      return null;
+    }
+    return {rows, matches, check, title, lines, tail};
+  }
+
+  // ---- the planner's walkers (tools/walk_route.py WALKERS, DEFAULT_WALKER first; tools/map_serve.py ROUTE_WALKERS):
+  // the choice beside Plan asks the route check for one of them, or for both, one check after the other; the Planned
+  // layer draws each walker's way in its own colour and dashes, v2 in the planned colour of the legend ----
+  const WALKERS = ['v2', 'v1'];
+  const PLANNED_COLOURS = {v2: LEGEND.planned, v1: '#64d2ff'};
+  const PLANNED_DASH = {v2: [9, 5], v1: [3, 5]};
+  // the walkers a choice of the Walker box asks for, in the order they are asked: 'both' both (v2 first), a walker's
+  // name that one, anything else the default
+  function planWalkers(choice) { return choice === 'both' ? WALKERS.slice() : WALKERS.includes(choice) ? [choice] : [WALKERS[0]]; }
+  // one route check answer D (tools/map_route_check.py, mode assisted) as a line of the Planned layer: {walker (the
+  // answer's own, else WALKER), points (the legs' ways joined, rounded), ok, length (the units of the ways the planner
+  // found, by its measure; null when no leg was measured), room (the least room round the player along them, the
+  // measure's room_min; null when none was measured), stops ([{leg (1 = the first leg), why}] the legs it found no way
+  // for or found blocked), seconds}
+  function planLine(d, walker) {
+    const legs = (d && Array.isArray(d.legs)) ? d.legs : [], points = [], stops = [];
+    let length = null, room = null;
+    legs.forEach((leg, k) => {
+      for (const g of (k && points.length ? (leg.points || []).slice(1) : (leg.points || []))) points.push(g.map(Math.round));
+      if (!leg.ok) stops.push({leg: (Number.isInteger(leg.i) ? leg.i : k) + 1, why: leg.why || 'no way'});
+      const m = leg.measure;
+      if (m && Number.isFinite(m.length)) length = (length || 0) + m.length;
+      if (m && Number.isFinite(m.room_min)) room = room === null ? m.room_min : Math.min(room, m.room_min);
+    });
+    return {walker: (d && WALKERS.includes(d.walker)) ? d.walker : walker || WALKERS[0], points, ok: !!(d && d.ok) && !stops.length,
+      length: length === null ? null : Math.round(length), room: room === null ? null : Math.round(room), stops,
+      seconds: d && Number.isFinite(d.seconds) ? d.seconds : null};
+  }
+  // a Planned line's numbers in words: "walker v2: 812 units, least room 46, every stretch has a way" or "... 2 stretches
+  // without a way: 3 why; 5 why"
+  function planText(line) {
+    const s = line.stops;
+    return 'walker ' + line.walker + ': ' + (line.length === null ? 'no length measured' : line.length + ' units') +
+      (line.room === null ? '' : ', least room ' + line.room) + ', ' +
+      (s.length ? s.length + ' stretch' + (s.length > 1 ? 'es' : '') + ' without a way: ' + s.map(x => x.leg + ' ' + x.why).join('; ') : 'every stretch has a way');
+  }
+
+  // ---- a saved route's newest walk in the game (/map-paths/list.json check.walk: tools/map_serve.py walk_mark from
+  // the walk records of walks.txt, tools/route_checks.py): what the Map marks for it. FAILED: red dashes over the
+  // route's own colour (its colour= line is never written) and a red X where the walk stopped; PASSED: a green check
+  // where it ended (walked with debug help: the path verified, never the play, said in its tip and tag); INTERVENED (a debug step stood in for the player: never a pass): an amber ring where it ended. A
+  // route not walked yet has no mark and is drawn as before. A walk of an earlier version of the route's file (changed
+  // since): its mark dimmed and no dashes, the route is walked again to count ----
+  const WALK_COLOUR = {failed: LEGEND.failed, passed: LEGEND.verified, intervened: '#ff9f0a'};
+  const WALK_DASH = [7, 7];
+  function walkMark(walk, title) {
+    if (!walk || typeof walk !== 'object' || !Object.prototype.hasOwnProperty.call(WALK_COLOUR, walk.result)) return null;
+    const g = walk.global, at = Array.isArray(g) && g.length === 3 && g.every(v => typeof v === 'number' && isFinite(v)) ? g.slice() : null;
+    const n = Number.isInteger(walk.point) && walk.point > 0 ? walk.point : null;
+    const of = Number.isInteger(walk.of) && walk.of > 0 ? walk.of : null, failed = walk.result === 'failed';
+    const where = n ? 'waypoint ' + n + (of ? ' of ' + of : '') : '';
+    // HELP: the debug help the walk was run with (route_checks.walk_help: god mode, raised stats, fights, smite, set up
+    // before the walk): a passed walk with it verifies the path, never the play, and says so
+    const help = typeof walk.help === 'string' && walk.help.trim() ? walk.help.trim() : '';
+    const head = failed ? 'the walk in the game FAILED' + (where ? ' at ' + where : '') :
+      walk.result === 'passed' ? 'walked in the game to its end' + (of ? ' (' + of + ' waypoints)' : '') +
+        (help ? ' with debug help: the path verified, never the play' : '') :
+        'walked in the game with help (intervened): not a pass';
+    const why = typeof walk.why === 'string' && walk.why.trim() && walk.why !== '-' ? walk.why.trim().replace(/^failed:\s*/, '') : '';
+    // the waypoint the failed walk did not reach (tools/route_checks.py walk_mark target), and how far short the
+    // player stopped: the Map joins the X to it with red dashes and rings it
+    const t = walk.target, target = failed && Array.isArray(t) && t.length === 3 && t.every(v => typeof v === 'number' && isFinite(v)) ? t.slice() : null;
+    const short = target && at ? Math.round(Math.hypot(target[0] - at[0], target[1] - at[1])) : null;
+    const lines = [(title ? title + ': ' : '') + head];
+    if (failed && short !== null) {
+      lines.push('The player stopped at the red X, ' + short + ' units short of waypoint ' + (n || '?') +
+        ' (the red ring; the red dashes lead to it), and went no further.');
+      const dz = Math.round(target[2] - at[2]);
+      if (Math.abs(dz) > 64) lines.push('Waypoint ' + (n || '?') + ' is ' + Math.abs(dz) + ' units ' + (dz < 0 ? 'below' : 'above') +
+        ' where the player stood (' + Math.round(Math.atan2(Math.abs(dz), Math.max(1, short)) * 180 / Math.PI) + ' degrees over the ' + short + ' units' +
+        (dz < 0 ? ': a drop' : ': a climb') + ').');
+      if (target[2] === 0) lines.push('Waypoint ' + (n || '?') + ' lies on the water (height 0): a swim point.');
+    }
+    if (why) lines.push((failed ? 'why: ' : 'what stood in: ') + walkWhyText(why));
+    if (help) lines.push('debug help: ' + help);
+    if (at) lines.push((failed ? 'stopped at' : 'ended at') + ' global ' + at.join(' '));
+    if (typeof walk.place === 'string' && walk.place.trim() && walk.place !== '-') lines.push('place: ' + walk.place.trim());
+    lines.push('run ' + (walk.run || '?') + ', ' + (walk.utc || '?') + (walk.build ? ', build ' + walk.build : ''));
+    if (walk.changed) lines.push('the route\'s file changed since this walk: it counts once it is walked again');
+    return {result: walk.result, colour: WALK_COLOUR[walk.result], at, point: failed ? n : null, of, target, short,
+      dashes: failed && !walk.changed, dim: !!walk.changed, tip: lines.join('\n'), help: help || null,
+      tag: failed ? 'walk FAILED' + (where ? ' at ' + where : '') :
+        walk.result === 'passed' ? (help ? 'walked with debug help' : 'walked to its end') : 'walk INTERVENED'};
+  }
+  // a failed walk's reason in plain words: the walker's "no way to point X Y Z (waypoint N of M) within the local
+  // route's lattices (the widest A by B points C apart, D units a side)" said as what it means; any other reason as
+  // written
+  function walkWhyText(why) {
+    // (a walk record may cut the words short: the square's size is then left out)
+    const m = /^blocked: point (-?\d+ -?\d+ -?\d+) \(waypoint (\d+) of (\d+)\) no way to point -?\d+ -?\d+ -?\d+ \(waypoint \d+ of \d+\) within the local route's lattices/.exec(why);
+    if (!m) return why;
+    const side = /apart, (\d+) units/.exec(why);
+    return 'the walker looked for a way on to waypoint ' + m[2] + ' of ' + m[3] + ' (at ' + m[1] + ') in a square ' +
+      (side ? side[1] + ' units a side ' : '') + 'around where it stood, and found none: nothing it can walk (or swim) joins the two';
+  }
+  // MARK (walkMark) drawn with CTX: PARTS.line, over the route's LINE ([[x, y, ...], ...] global, the route as drawn
+  // with WIDTH) the red dashes and a red ring on the waypoint the walk did not reach; PARTS.end, the X, the check or
+  // the ring at the walk's place (a passed walk without one: the route's last point). TO: global to screen. Returns
+  // {x, y, r} of the end mark on the screen, or null when none was drawn (nothing at all for a route not walked)
+  function drawWalk(ctx, mark, line, to, width, parts) {
+    if (!mark) return null;
+    parts = parts || {line: true, end: true};
+    line = Array.isArray(line) ? line : [];
+    ctx.save();
+    ctx.globalAlpha = mark.dim ? 0.45 : 1;
+    if (parts.line && mark.dashes && line.length > 1) {
+      ctx.strokeStyle = mark.colour; ctx.lineWidth = width || 2.5; ctx.setLineDash(WALK_DASH); ctx.beginPath();
+      line.forEach((g, i) => { const s = to(g[0], g[1]); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (parts.line && mark.point && line[mark.point - 1]) {
+      const s = to(line[mark.point - 1][0], line[mark.point - 1][1]);
+      ctx.strokeStyle = mark.colour; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s[0], s[1], 10, 0, 7); ctx.stroke();
+    }
+    let out = null;
+    const end = mark.at || (mark.result !== 'failed' && line.length ? line[line.length - 1] : null);
+    // a failed walk's X joined to the waypoint it did not reach: red dashes from the X, a red ring and its number;
+    // not for a walk of an earlier file (mark.dashes false): its waypoint numbers are the old file's
+    if (parts.end && end && mark.target && mark.dashes) {
+      const a = to(end[0], end[1]), b = to(mark.target[0], mark.target[1]);
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.strokeStyle = mark.colour; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(b[0], b[1], 9, 0, 7); ctx.stroke();
+      if (mark.point) {
+        ctx.font = 'bold 12px sans-serif'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(String(mark.point), b[0] + 12, b[1] - 10);
+        ctx.fillStyle = mark.colour; ctx.fillText(String(mark.point), b[0] + 12, b[1] - 10);
+      }
+    }
+    if (parts.end && end) {
+      const [x, y] = to(end[0], end[1]);
+      const shape = () => {
+        ctx.beginPath();
+        if (mark.result === 'failed') { ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); }
+        else if (mark.result === 'passed') { ctx.moveTo(x - 6, y); ctx.lineTo(x - 2, y + 5); ctx.lineTo(x + 7, y - 6); }
+        else ctx.arc(x, y, 8, 0, 7);
+        ctx.stroke();
+      };
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 6; shape();         // a dark edge: seen on any ground
+      ctx.strokeStyle = mark.colour; ctx.lineWidth = 3; shape();
+      out = {x, y, r: 10};
+    }
+    ctx.restore();
+    return out;
+  }
+
+  // ---- the validation overlay (the Map's "Validation" layer; GET /map-paths/links.json, tools/map_serve.py
+  // overlay_rows): the route network file's "overlay" rows (saved/links.json, aw-route-links-1), each drawn as the
+  // file gives it and never worked out again here. A saved route's row is a wide translucent band, so the route's own
+  // colour stays as drawn over it; a join between routes is a line of its status's colour, dashed while it is a
+  // candidate by its verdict (not checked, or checked offline and not walked yet); the selected one is white. A failed
+  // walk keeps its red X (the Walk results layer, walkMark) ----
+  const OVERLAY_STATUS = {
+    drawn: {colour: LEGEND.verified, label: 'human-drawn route'},
+    alternate: {colour: '#0a84ff', label: 'human-drawn alternate route'},
+    generated: {colour: '#30d5e8', label: 'automatically generated connection'},
+    'awaiting a walk': {colour: '#ffd60a', label: 'awaiting a walk in the game'},
+    failed: {colour: LEGEND.failed, label: 'failed traversal'},
+  };
+  const OVERLAY_STATUSES = Object.keys(OVERLAY_STATUS);
+  const OVERLAY_SELECTED = '#ffffff';
+  const OVERLAY_VERDICT = {
+    'unknown': {dash: [2, 4], text: 'not checked yet: a candidate'},
+    'offline-checked': {dash: [9, 4], text: 'checked offline: a candidate until it is walked in the game'},
+    'failed offline': {dash: [], text: 'failed the offline check'},
+  };
+  const OVERLAY_TEXT = /^[\x20-\x7e]{1,80}$/;
+  const OVERLAY_POINTS_MAX = 8192;
+  const overlayPoint = p => Array.isArray(p) && p.length === 3 && p.every(v => typeof v === 'number' && isFinite(v) && Math.abs(v) <= 1e7);
+  // ROW as drawn: [{status, kind, id, line, verdict, queue}, null] or [null, why] (map_serve.py overlay_row's twin)
+  function overlayRow(row) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return [null, 'not an object'];
+    if (!OVERLAY_STATUSES.includes(row.status)) return [null, 'its status is none of ' + OVERLAY_STATUSES.join(', ')];
+    for (const key of ['kind', 'id'])
+      if (typeof row[key] !== 'string' || !OVERLAY_TEXT.test(row[key])) return [null, 'its ' + key + ' is not 1 to 80 printable characters'];
+    const line = row.line;
+    if (!Array.isArray(line) || line.length < 2 || line.length > OVERLAY_POINTS_MAX || !line.every(overlayPoint))
+      return [null, 'its line is not 2 to ' + OVERLAY_POINTS_MAX + ' points of X Y Z'];
+    const out = {status: row.status, kind: row.kind, id: row.id, line};
+    for (const key of ['verdict', 'queue']) {
+      const v = row[key] === undefined ? null : row[key];
+      if (v !== null && (typeof v !== 'string' || !OVERLAY_TEXT.test(v))) return [null, 'its ' + key + ' is not 1 to 80 printable characters'];
+      out[key] = v;
+    }
+    return [out, null];
+  }
+  // ROWS (the served answer's "overlay", or a file's) as drawn: {rows, dropped: [{row: its place, why}]}
+  function overlayRows(rows) {
+    const out = {rows: [], dropped: []};
+    (Array.isArray(rows) ? rows : []).forEach((row, k) => {
+      const [got, why] = overlayRow(row);
+      if (got) out.rows.push(got); else out.dropped.push({row: k + 1, why});
+    });
+    return out;
+  }
+  // how ROW is drawn: its status's colour (white when SELECTED), a band under a saved route, a line for a join, dashed
+  // while its verdict makes it a candidate
+  function overlayStyle(row, selected) {
+    const st = OVERLAY_STATUS[row.status] || {colour: '#8e8e93'}, route = row.kind === 'route';
+    const v = row.verdict === null || row.verdict === undefined ? null : OVERLAY_VERDICT[row.verdict] || {dash: [2, 4]};
+    return {colour: selected ? OVERLAY_SELECTED : st.colour, width: route ? (selected ? 10 : 8) : (selected ? 4.5 : 2.5),
+      alpha: route ? (selected ? 0.55 : 0.35) : 0.95, dash: route || !v ? [] : v.dash.slice(),
+      candidate: !!v && row.verdict !== 'failed offline'};
+  }
+  function overlayText(row) {
+    const st = OVERLAY_STATUS[row.status], v = row.verdict, a = row.line[0], b = row.line[row.line.length - 1];
+    const lines = ['Validation: ' + (st ? st.label : row.status) + ' (' + row.status + ')', row.kind + ' ' + row.id];
+    if (v !== null && v !== undefined) lines.push('verdict ' + v + ': ' + (OVERLAY_VERDICT[v] ? OVERLAY_VERDICT[v].text : 'as the route network gives it'));
+    if (row.queue) lines.push('in the walk queue as ' + row.queue);
+    lines.push(row.line.length + ' points, from ' + a.map(Math.round).join(' ') + ' to ' + b.map(Math.round).join(' '));
+    return lines.join('\n');
+  }
+  // ROWS drawn with CTX (TO: global to screen; the canvas W x H): the saved routes' bands, then the joins, then the row
+  // whose id is SELECTED; returns [{x, y, r, row}] for each of their points on the screen
+  function drawOverlay(ctx, rows, to, selected, W, H) {
+    const hits = [], on = (x, y) => x >= -20 && y >= -20 && x <= W + 20 && y <= H + 20;
+    const pass = (row, sel) => {
+      const st = overlayStyle(row, sel), pts = row.line.map(g => to(g[0], g[1]));
+      ctx.globalAlpha = st.alpha; ctx.lineWidth = st.width; ctx.strokeStyle = st.colour; ctx.setLineDash(st.dash);
+      ctx.beginPath(); pts.forEach((s, i) => { if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); }); ctx.stroke();
+      for (const s of pts) if (on(s[0], s[1])) hits.push({x: s[0], y: s[1], r: 5, row});
+    };
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const row of rows) if (row.kind === 'route' && row.id !== selected) pass(row, false);
+    for (const row of rows) if (row.kind !== 'route' && row.id !== selected) pass(row, false);
+    for (const row of rows) if (row.id === selected) pass(row, true);
+    ctx.restore();
+    return hits;
+  }
+
+  const api = {LAYER_KEY, makeRegistry, layers, registerLayer: def => layers.register(def), layerState, gridCells, nodeAt, servedMapChange,
+    pathNetwork, objectRows, isDeck, readableId, objectTitle, walkLevels, deckHeight, underDeck, groundAt, stairWalked, DECK_SLACK, deckAt, unmeasuredAt, walkedRow, SURFACE_TOOL_VERSION, surfaceProblem, deckNear, deckMark, cleanDeck, DECK_MARK, deckZ, deckName, DECK_ZSRC, walkedZ, walkedPoints, clipConvex, pointPolyDistance, crossings, crossingText, WALKER_HEIGHT, OBJ_STYLE, objectStyle,
+    LAVA, LAVA_STYLE, isLavaTexture, lavaCrossing, lavaGround, lavaGroundLegs, lavaGroundText, drawLava,
+    PLACE_INDEX_FORMAT, placeIndexRows, placesFromMarkers, placeKey, editDistance, placeIndex, cleanEnd,
+    WALK_COLOUR, WALK_DASH, walkMark, walkWhyText, drawWalk, OVERLAY_STATUS, OVERLAY_STATUSES, OVERLAY_SELECTED, OVERLAY_VERDICT,
+    OVERLAY_POINTS_MAX, overlayRow, overlayRows, overlayStyle, overlayText, drawOverlay, WORKED_KINDS, GROUND_KINDS, switchActs,
+    WALKERS, PLANNED_COLOURS, PLANNED_DASH, planWalkers, planLine, planText,
     byTop, drawObjects, objectAt, CELL, MAP_SCALE, VERTS, VERTEX, SQUARES, AWPOINT, PATH_FORMAT, ROUTE, TRAIL, MAX_POINTS, MAX_NOTES, MAX_NOTE,
     MAX_TITLE, MAX_LINE, MAP_MAX, MAX_FREE_NOTE, MAX_COMMENT, cleanComment, OWN_ROWS, WALKABLE_Z, STEP_UNITS, CLIMB, SLOPE_RISE, LEGEND, LEGEND_TEXT,
     slopeRise, toScreen, toWorld, gameUnits, surface, placePoint, swimPoint, cellOf, cellLocal, overviewPixel, bytes,

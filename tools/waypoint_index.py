@@ -11,7 +11,10 @@ the game's waypoints/). Plain ASCII with line feeds, so the Amiga reads it as it
 The first line is "# awpoint index v1"; other lines that start with # are comments, empty lines are passed by. One
 route a line, seven fields separated by a TAB, in this order:
 
-    id           r001, r002 ... in that folder, never reused (the next one is one above the highest in the file)
+    id           r001, r002 ... in that folder, never reused (the next one is one above the highest in the file);
+                 r900001 and up only in a generated folder (one with a queue.txt beside its index: the links
+                 tools/route_links.py writes to walk), which holds no other, so a generated walk is never credited
+                 to a route of the map by its id
     file         the file's name with its .awpoint: a to z, 0 to 9 and _, at most 30 characters (classic FFS)
     title        the route's title (at most 80 characters)
     from, to     the places at its two ends, or empty (at most 64 characters each)
@@ -44,6 +47,11 @@ FIELD_MAX = {'title': 80, 'from': 64, 'to': 64, 'description': 256}
 LINE_MAX = 512
 SUFFIX_MAX = 999                        # NAME_2 ... NAME_999
 ID = re.compile(r'^r([0-9]{3,6})$')
+# ids from RESERVED_FROM up belong to generated folders only (tools/route_links.py's queue of links to walk, marked by
+# its QUEUE_MARK list): a folder of the maintainer's routes never holds one, so a walk of a generated route can never
+# be credited to a route of the map by its id
+RESERVED_FROM = 900000
+QUEUE_MARK = 'queue.txt'
 FILE = re.compile(r'^[a-z0-9_]{1,%d}\%s$' % (STEM_MAX, EXT))
 DEFAULT_STEM = 'route'
 
@@ -142,6 +150,24 @@ def next_id(rows):
     return 'r%03d' % (max([number(r['id']) or 0 for r in rows] or [0]) + 1)
 
 
+def reserved(row_id):
+    """True for an id of the range reserved for generated folders (RESERVED_FROM and above)."""
+    n = number(row_id)
+    return n is not None and n >= RESERVED_FROM
+
+
+def reserved_id(k):
+    """The K-th id (1 and up) of a generated folder: r900001 ..."""
+    if not 1 <= k < 10 ** 6 - RESERVED_FROM:
+        raise ValueError('a generated folder holds ids r%d to r999999' % (RESERVED_FROM + 1))
+    return 'r%d' % (RESERVED_FROM + k)
+
+
+def generated(folder):
+    """True when FOLDER is a generated one (it holds QUEUE_MARK)."""
+    return (Path(folder) / QUEUE_MARK).is_file()
+
+
 def line_of(row):
     """ROW as its index line (no line feed)."""
     return '\t'.join(row[k] for k in FIELDS)
@@ -195,11 +221,17 @@ def add(folder, path_file, title, frm=None, to=None, replaces=None, desc=None):
     replaces = (replaces or '').strip()
     if replaces and not any(r['id'] == replaces for r in rows):
         raise ValueError('replaces %s: the index has no such id' % replaces)
-    row = {'id': next_id(rows), 'file': name, 'title': field('title', title) or name[:-len(EXT)],
+    rid = next_id(rows)
+    if generated(folder) and not reserved(rid):
+        rid = reserved_id(1)
+    row = {'id': rid, 'file': name, 'title': field('title', title) or name[:-len(EXT)],
            'from': field('from', frm), 'to': field('to', to), 'replaces': replaces,
            'description': field('description', desc)}
     if any(r['id'] == row['id'] for r in rows):
         raise ValueError('%s is in the index already' % row['id'])
+    if reserved(row['id']) and not generated(folder):
+        raise ValueError('%s: ids from r%d up are for generated folders only (a %s beside the index)'
+                         % (row['id'], RESERVED_FROM, QUEUE_MARK))
     line = line_of(row)
     if len(line.encode('ascii')) > LINE_MAX:
         raise ValueError('the line for %s is over %d bytes' % (name, LINE_MAX))
@@ -221,6 +253,7 @@ def check(folder):
     except ValueError as error:
         return [str(error)]
     problems, ids, files, last = [], {}, {}, 0
+    gen = generated(folder)
     for r in rows:
         where = '%s line %d' % (INDEX, r['line'])
         n = number(r['id'])
@@ -230,6 +263,12 @@ def check(folder):
             problems.append('%s: %s is not above the id before it (ids are never reused)' % (where, r['id']))
         else:
             last = n
+        if n is not None and reserved(r['id']) and not gen:
+            problems.append('%s: %s is in the range reserved for generated folders (r%d and up), and this folder is '
+                            'not one (no %s)' % (where, r['id'], RESERVED_FROM, QUEUE_MARK))
+        elif n is not None and gen and not reserved(r['id']):
+            problems.append('%s: %s in a generated folder (it holds %s): its ids are r%d and up, never a route '
+                            'of the map\'s' % (where, r['id'], QUEUE_MARK, RESERVED_FROM + 1))
         if r['id'] in ids:
             problems.append('%s: the id %s again (line %d)' % (where, r['id'], ids[r['id']]))
         ids.setdefault(r['id'], r['line'])

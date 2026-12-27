@@ -399,5 +399,22 @@ const ok = d => ({status: 200, ok: true, json: async () => d});
   for (const k of H.DOT_PAGES) assert(index.includes('id="tab-' + k + '"') && H.PAGES.some(p => p[2] === k), 'a button for ' + k);
   for (const name of fs.readdirSync(kit).filter(n => /\.(html|js)$/.test(n) && n !== 'header.js'))
     assert(!fs.readFileSync(path.join(kit, name), 'utf8').includes('/api/now'), name + ' does not ask on its own');
+  // ---- TOOLKIT-OUTDATED-PAGE-WARNING-77: a page left open across a server restart, a move to another tree or a new commit
+  // says so; two misses in a row say the server is not answering; one miss or the same server says nothing ----
+  const srv = (pid, started, root) => ({format: H.SERVER_FORMAT, pid, started, root, port: 8090});
+  const at = {server: srv(1, 100, 'J:/w/a'), commit: 'aaa'};
+  assert.strictEqual(H.serverVerdict(at, {server: srv(1, 100, 'J:/w/a'), commit: 'aaa'}, 0), '', 'the same server: nothing');
+  assert.strictEqual(H.serverVerdict(at, null, 1), '', 'one miss: nothing yet');
+  assert.strictEqual(H.serverVerdict(at, null, H.SERVER_MISSES), 'down', 'two misses: not answering');
+  assert.strictEqual(H.serverVerdict(at, {server: srv(2, 100, 'J:/w/a'), commit: 'aaa'}, 0), 'changed', 'another process');
+  assert.strictEqual(H.serverVerdict(at, {server: srv(1, 200, 'J:/w/a'), commit: 'aaa'}, 0), 'changed', 'restarted');
+  assert.strictEqual(H.serverVerdict(at, {server: srv(1, 100, 'J:/w/b'), commit: 'aaa'}, 0), 'changed', 'another tree');
+  assert.strictEqual(H.serverVerdict(at, {server: srv(1, 100, 'J:/w/a'), commit: 'bbb'}, 0), 'changed', 'another commit');
+  assert.strictEqual(H.serverVerdict(null, {server: srv(1, 100, 'J:/w/a')}, 0), '', 'the first read is the page\'s own');
+  assert(/out of date/.test(H.serverText('changed', {server: srv(2, 1, 'J:/AmiWind/worktrees/v0.0.77/x'), commit: 'abcdef1234567'})) &&
+    H.serverText('changed', {server: srv(2, 1, 'J:/AmiWind/worktrees/v0.0.77/x'), commit: 'abcdef1234567'}).includes('v0.0.77/x at abcdef1234'), 'names what it serves now');
+  assert(/not answering/.test(H.serverText('down', null, '21:40:00')) && H.serverText('', null) === '');
+  assert(header.indexOf('serverWatch();') > header.indexOf('function now(opts)') && /root\.parent !== root/.test(header.slice(header.indexOf('function serverWatch'), header.indexOf('function now(opts)'))),
+    'every page that starts the panel watches its server, the top window only');
   console.log('PASS toolkit now' + (given ? ' (the server\'s documents)' : ' (its own documents)'));
 })().catch(e => { console.error(e); process.exit(1); });

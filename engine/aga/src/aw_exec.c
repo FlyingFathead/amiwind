@@ -95,6 +95,9 @@ unsigned (*aw_exec_events)(void);
 /* DBG-FIGHTALLHOSTILES-73: the debug fight controller and autoheal (aw_fight.c) take their frame here; NULL while
  * neither is on (and in the fixtures) */
 void (*aw_fight_frame)(void);
+/* ROUTE-WALK-DEBUG-ASSIST-77: dbg smite (aw_smite.c) takes its frame just before them, so one who fights the player
+ * within its radius is dead before a fight picks it; NULL while it is off (and in the fixtures) */
+void (*aw_smite_frame)(void);
 /* DBG-AUTODIALOGUE-73: dbg autodialogue's run (aw_autodial.c) takes its frame beside them; NULL while no run is on */
 void (*aw_autodial_frame)(void);
 /* DBG-INTERACT-FIND-LADDER-75: the player's own magic used for a dbg interact run (aw_ownmagic.c), beside them: its
@@ -656,6 +659,7 @@ void AW_ExecFrame(void)
      * frame's commands, a batch running or not, a window open or not (the body's window is worked through its keys);
      * one pointer test while neither is on */
     if(aw_menudelay_frame)aw_menudelay_frame();   /* dbg menudelay's waiting scripted inputs, before those below */
+    if(aw_smite_frame)aw_smite_frame();   /* dbg smite (aw_smite.c): a fighter of the player in its radius dies first */
     if(aw_fight_frame)aw_fight_frame();
     if(aw_autodial_frame)aw_autodial_frame();   /* dbg autodialogue's pointer and button, the same way */
     if(aw_ownmagic_frame)aw_ownmagic_frame();   /* the magic of a dbg interact run, the same way */

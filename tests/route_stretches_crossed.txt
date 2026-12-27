@@ -1,0 +1,167 @@
+# The validated stretches tables of the table builder's own test writer (tests/test_route_stretch_lut.py
+# variants(), version 1, route rows of 52 bytes), kept here so this reader is checked against them as well as
+# against tests/route_stretches_fixture.py: good.lut in hex with that reader's view of it, then every table it
+# refuses as its edits of good.lut (EDIT: bytes written at an offset; the length cuts or ends it), with the scope
+# and the code that reader gives it, and the waypoint files its routes were made from (ROUTEFILE, whole in hex:
+# each route row holds the FNV-1a hash and the bytes of its file's points as "x y z" lines). The view's route
+# line is its name, points, hash and bytes. tests/route_stretches_fixture.py crossed() writes them back, checked
+# by their SHA-256; tests/aga_routenet_test.c reads them (tests/test_route_recovery.py).
+TABLE good.lut 598 4e041f5ef3eb907d90e7112fc627ac5b10cc37992409a4125904467abc121384
+ROUTEFILE road_one.awpoint 92 2b5d3edd0400081146d68e7891518d928af91e47e082d9a4ba4bbf7086529991
+ROUTEHEX 4157504f494e5420310a5449544c4520726f61645f6f6e650a4558544552494f520a232061206e6f74650a3730303020
+ROUTEHEX 3130303020300a38303030203130303020300a39303030203130303020300a3130303030203130303020300a
+ROUTEFILE seyda_neen_to_pelagi_2.awpoint 98 408f8c457a1514a563bd47b24d0d8d34a771dc067c8e131bf69ed95af7d55ac8
+ROUTEHEX 4157504f494e5420310a5449544c452073657964615f6e65656e5f746f5f70656c6167695f320a4558544552494f520a
+ROUTEHEX 232061206e6f74650a2d33303030202d35303020300a2d33303030202d3135303020300a2d33303030202d3235303020
+ROUTEHEX 300a
+HEX 41575653000100400000000300000002000000050000000600000035df7d2252ffffffff000000b80000009e117acf99
+HEX 000000000000015600000068bee437e500010000000001be000000985f40ed75726f61645f6f6e650000000000000000
+HEX 000000000000000000000000000000000000000000000000f496b0ac000000310004000073657964615f6e65656e5f74
+HEX 6f5f70656c6167695f32000000000000000000000000000000000000c36fefee00000029000300000001000200010003
+HEX 0000000b000b030014481a24004c14481a88004c14481aec004c14481b50004c14481bb4004c14481c18004c14481c7c
+HEX 004c14481ce0004c14481d44004c14481da8004c14481e0c004c00010003000200040000000a000a0300144816a0004c
+HEX 14481704004c14481768004c144817cc004c14481830004c14481894004c144818f8004c1448195c004c144819c0004c
+HEX 14481a24004c00000001000200000000000a000a00001bbc03e8004c1c2003e8004c1c8403e8004c1ce803e8004c1d4c
+HEX 03e8004c1db003e8004c1e1403e8004c1e7803e8004c1edc03e8004c1f4003e8004c000000020003000100000002000b
+HEX 00001f4003e8004c1fa403e8004c000000020003000100020009000b0000000803e8004c006c03e8004c00d003e8004c
+HEX 013403e8004c019803e8004c01fc03e8004c026003e8004c02c403e8004c032803e8004c00000003000400020000000b
+HEX 000b0000032803e8004c038c03e8004c03f003e8004c045403e8004c04b803e8004c051c03e8004c058003e8004c05e4
+HEX 03e8004c064803e8004c06ac03e8004c071003e8004c
+VIEW header 3 2 5 6 53 64
+VIEW route road_one 4 4103516332 49
+VIEW route seyda_neen_to_pelagi_2 3 3278893038 41
+VIEW cell -1 -1 184 158 293261209
+VIEW piece 1 2 1 3 0 11 11 3
+VIEW sample -3000 -1500 76
+VIEW sample -3000 -1400 76
+VIEW sample -3000 -1300 76
+VIEW sample -3000 -1200 76
+VIEW sample -3000 -1100 76
+VIEW sample -3000 -1000 76
+VIEW sample -3000 -900 76
+VIEW sample -3000 -800 76
+VIEW sample -3000 -700 76
+VIEW sample -3000 -600 76
+VIEW sample -3000 -500 76
+VIEW piece 1 3 2 4 0 10 10 3
+VIEW sample -3000 -2400 76
+VIEW sample -3000 -2300 76
+VIEW sample -3000 -2200 76
+VIEW sample -3000 -2100 76
+VIEW sample -3000 -2000 76
+VIEW sample -3000 -1900 76
+VIEW sample -3000 -1800 76
+VIEW sample -3000 -1700 76
+VIEW sample -3000 -1600 76
+VIEW sample -3000 -1500 76
+VIEW cell 0 0 342 104 3202627557
+VIEW piece 0 1 2 0 0 10 10 0
+VIEW sample 7100 1000 76
+VIEW sample 7200 1000 76
+VIEW sample 7300 1000 76
+VIEW sample 7400 1000 76
+VIEW sample 7500 1000 76
+VIEW sample 7600 1000 76
+VIEW sample 7700 1000 76
+VIEW sample 7800 1000 76
+VIEW sample 7900 1000 76
+VIEW sample 8000 1000 76
+VIEW piece 0 2 3 1 0 2 11 0
+VIEW sample 8000 1000 76
+VIEW sample 8100 1000 76
+VIEW cell 1 0 446 152 1598090613
+VIEW piece 0 2 3 1 2 9 11 0
+VIEW sample 8200 1000 76
+VIEW sample 8300 1000 76
+VIEW sample 8400 1000 76
+VIEW sample 8500 1000 76
+VIEW sample 8600 1000 76
+VIEW sample 8700 1000 76
+VIEW sample 8800 1000 76
+VIEW sample 8900 1000 76
+VIEW sample 9000 1000 76
+VIEW piece 0 3 4 2 0 11 11 0
+VIEW sample 9000 1000 76
+VIEW sample 9100 1000 76
+VIEW sample 9200 1000 76
+VIEW sample 9300 1000 76
+VIEW sample 9400 1000 76
+VIEW sample 9500 1000 76
+VIEW sample 9600 1000 76
+VIEW sample 9700 1000 76
+VIEW sample 9800 1000 76
+VIEW sample 9900 1000 76
+VIEW sample 10000 1000 76
+VARIANT short.lut table AW_VS_SHORT 10 e6dda47ff9fc77ff5de6fdcbff37b433ac15b491df59a444d0d76a0f10ff233e 10 bytes: shorter than the header
+VARIANT magic.lut table AW_VS_NOT_A_TABLE 598 399f88576fe1bc05819bb3396076fb9aa6d1e68e914708cf9798239ee7e1658d it starts b'AWVX', not b'AWVS'
+EDIT 3 58
+VARIANT version_old.lut table AW_VS_OLD 598 25897b5cca2d6fa44d95851ab92fe226c88babce72446fc0957576a92df26e12 version 0, this reads 1
+EDIT 5 00
+VARIANT version_newer.lut table AW_VS_NEWER 598 950a4fccc9ab08f0d55d65b929b06d2d687737bad8822bdbf7857c28e1dea4e0 version 2, this reads 1
+EDIT 5 02
+VARIANT counts_no_cell.lut table AW_VS_COUNTS 598 741fd02793c72343360906f86f71587581a191528dc33364da9511dc7c2a7ea8 0 cells, 2 routes, 5 stretches, 6 pieces, 53 samples, spacing 64
+EDIT 11 00
+VARIANT counts_stretches_over.lut table AW_VS_COUNTS 598 ea2eb04e520ba7c27ac206ed56f84b7eb2ef9d613f0a093e90cb74ee1a35f180 3 cells, 2 routes, 65537 stretches, 6 pieces, 53 samples, spacing 64
+EDIT 17 01
+EDIT 19 01
+VARIANT size_one_more.lut table AW_VS_SIZE 599 18c0610d774ab00a11f4c62eba51099537a1cda3edbe63baab8bb77660a79e32 599 bytes, the counts make 598
+EDIT 598 00
+VARIANT size_samples.lut table AW_VS_SIZE 598 ba5dd1c7cbafecad034b48748653ffcde984701dd515df26eaf848f089bc0ed9 598 bytes, the counts make 604
+EDIT 27 36
+VARIANT rows_hash.lut table AW_VS_INDEX 598 f9768bb83c635fe0feb39d93bde4433c036aaeb840eb186b9d24fda76951764b the rows hash to a443dc80, the header says df7d2252
+EDIT 80 78
+VARIANT route_name_unpadded.lut table AW_VS_INDEX 598 60ef5188659019f13f82ae2fe54af1742f4fae04e1cc9d101b980279a44e62c1 route row 0: b'road_one\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00x', 4 points, is no row (a name of 1 to 39 bytes, NUL-padded; at least 2 points)
+EDIT 28 a2dec74a
+EDIT 119 78
+VARIANT route_one_point.lut table AW_VS_INDEX 598 d012683b81d8a33c1e7c38887196c5d36fce7c5aaa5ae711df456c120ff2365f route row 0: b'road_one', 1 points, is no row (a name of 1 to 39 bytes, NUL-padded; at least 2 points)
+EDIT 28 456dd9f1
+EDIT 129 01
+VARIANT rows_order.lut table AW_VS_ORDER 598 f11d7fb2f9dc690da75b80d5ba09a46ec4cb94202eb800dcd1227aab57caa180 cell 0,0: its block at 342 of 104 bytes does not follow the one before (at 184)
+EDIT 28 ab4dadfe00000000
+EDIT 38 0156
+EDIT 43 68bee437e5ffffffff
+EDIT 54 00b8
+EDIT 59 9e117acf99
+VARIANT block_not_following.lut table AW_VS_ORDER 598 95b8a72b43994decce69934b9a99a8d5da7005d7df66c37c2f31e36380a6ab5c cell -1,-1: its block at 190 of 158 bytes does not follow the one before (at 184)
+EDIT 28 9c41620e
+EDIT 39 be
+EDIT 44 dd6fa74a
+VARIANT cell_block_hash.lut cell AW_VS_CELL_BAD 598 8c561540590dcf75295ecb9498c4ded04d00e8dd75ee4ca91124983390ad8caa cell -1,-1 CELL_BAD: cell -1,-1: its block hashes to 823089da, its row says 117acf99
+EDIT 200 0001
+VARIANT piece_route.lut cell AW_VS_PIECE_BAD 598 2759a4e9b85cd1aa28475e0b2d2c003d2a593efd0c3d01c27e724d1744f2a875 cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: route 2, stretch 3 (the table holds 2, 5)
+EDIT 28 e0e77594
+EDIT 44 bb8db1d4
+EDIT 185 02
+VARIANT piece_stretch.lut cell AW_VS_PIECE_BAD 598 5f4f7843d01c36481d38f8df4a475ed98c912d45719ce04d4cd4cb5b82783bea cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: route 1, stretch 5 (the table holds 2, 5)
+EDIT 28 f41c6f81
+EDIT 44 a00c2933
+EDIT 191 05
+VARIANT piece_point.lut cell AW_VS_PIECE_BAD 598 751c4990d314400a827ff9be7681a3363a16a507e9bfaa05cdeb37453b8b75c3 cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: points 2 to 999, its route has 3
+EDIT 28 4e8669eb
+EDIT 44 3aa6d270
+EDIT 188 03e7
+VARIANT piece_two_points.lut cell AW_VS_PIECE_BAD 598 6eca645f1ce6508617a13b461717d518e08ff85e5257ec6a1fbbd4d73e7c511c cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: 1 to 3 with REVERSE on
+EDIT 28 08413cc4
+EDIT 44 8f0bcd96
+EDIT 187 01
+EDIT 189 03
+VARIANT piece_past_total.lut cell AW_VS_PIECE_BAD 598 1651f8f7434a638bf12d3be8a79bde4ea9705eba3b51f4e941a123f895569a5c cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: samples 0 to 10 of 1
+EDIT 28 75887ca1
+EDIT 44 0345cd27
+EDIT 197 01
+VARIANT piece_flag_unknown.lut cell AW_VS_PIECE_BAD 598 939b66942a993c303974430c9113c281fbe28f283119453e4aada85b93b17e32 cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: flags 0x4 (it knows 0x3)
+EDIT 28 b0b9ea77
+EDIT 44 ee82b0de
+EDIT 198 04
+VARIANT piece_reverse_against.lut cell AW_VS_PIECE_BAD 598 4cce0355fb5b1eda287e52e7ff2c9862c5f7d61a9dabee7b982216523a17f36a cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: 2 to 1 with REVERSE off
+EDIT 28 c3f59b32
+EDIT 44 d39cfca8
+EDIT 198 02
+VARIANT sample_x_8192.lut cell AW_VS_PIECE_BAD 598 9e981ba12356491d4889a1b010198fcaf6a163f39f50289b28e774f7b3822dcf cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: sample 0 at 8192 6692 is outside the cell
+EDIT 28 83d210e8
+EDIT 44 c2894bc5
+EDIT 200 2000
+VARIANT sample_y_negative.lut cell AW_VS_PIECE_BAD 598 df2257213dac33b5af465f1ae4d7a5a682b681590371a76c93f5d57ef8af4b9e cell -1,-1 PIECE_BAD: cell -1,-1 piece at 184: sample 0 at 5192 -1 is outside the cell
+EDIT 28 dbb1533f
+EDIT 44 fb1327e1
+EDIT 202 ffff

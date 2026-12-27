@@ -81,6 +81,7 @@ SITES = {
     'aw_set_time': [('aw_wait.c', 'static void set_time(void)', 'TIME')],
     'aw_setattr': [('aw_levelup.c', 'static void setattr_command(void)', 'STATS')],
     'aw_shroompicker': [('aw_scene.c', 'static void shroompicker_command(void)', 'TELEPORT')],
+    'aw_smite': [('aw_smite.c', 'static void smite_command(void)', 'WORLD')],
     'aw_teleport': [LOAD],
     'aw_teleport_map': [('aw_worldui.c', 'static void confirm_teleport(void)', 'TELEPORT')],
     'aw_timeofday': [('aw_wait.c', 'static void timeofday(void)', 'TIME')],

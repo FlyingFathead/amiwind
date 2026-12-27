@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.77-dev3 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -85,17 +85,19 @@ script and a world built again from nothing ([the roadmap](docs/ROADMAP.md)).
 
 ## Current development version
 
-**v0.0.77-dev3**, the third snapshot of v0.0.77 ([its notes](docs/releases/notes/RELEASE-v0.0.77-dev3.md)):
-a walked route counts as arrived only on its last stretch, a walk that crosses into another map keeps no goal of the old
-map and has the border's move measured, a walk that stalls going straight on takes a fresh goal, a back-out that moved nothing is reported as none, and a
-local route search that stops says why and how near it came; a drawn route can name a switch to use on the way, such as
-Ghostgate's two portcullis switches; and the image step of a build takes less time. The snapshot before it,
-[v0.0.77-dev2](docs/releases/notes/RELEASE-v0.0.77-dev2.md), brought a map in the Toolkit drawn from the player's own
-game files, with routes drawn on it that the game walks; console commands that print the character and the inventory so
-a save and its load can be compared line by line; an entity table that turns an actor away instead of ending the
-session; creatures that are made, summoned or placed each on a spot of their own; a title menu with three styles and a
-choice of credits; and unit caches keyed by the code their units run.
-Its emulator presets are `AmiWind-v0.0.77-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev3-WinUAE.uae`, both with 32 MB of
+**v0.0.77-dev4**, the fourth snapshot of v0.0.77 ([its notes](docs/releases/notes/RELEASE-v0.0.77-dev4.md)):
+the automated route walks are sturdier and the routes have a network to walk over. A waypoint below the player gets a
+plan with drops; a stalled walk recovers along stretches that earlier walks validated; route heights on decks are read
+from the walking surface; the local route search searches its widest lattice to its end; and a walk may declare debug
+help, `dbg smite`, and then verifies the path only. The Toolkit's Map cleans the place names of a route, draws lava and
+takes route walks, and a new Toolkit page maps the walkways of Vivec by level. The snapshot before it,
+[v0.0.77-dev3](docs/releases/notes/RELEASE-v0.0.77-dev3.md), made a walked route count as arrived only on its last
+stretch, kept a walk across a map border from carrying a goal of the old map, and let a drawn route name a switch to use
+on the way; [v0.0.77-dev2](docs/releases/notes/RELEASE-v0.0.77-dev2.md) brought a map in the Toolkit drawn from the
+player's own game files, with routes drawn on it that the game walks, console commands that print the character and the
+inventory so a save and its load can be compared line by line, a title menu with three styles and a choice of credits,
+and unit caches keyed by the code their units run.
+Its emulator presets are `AmiWind-v0.0.77-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev4-WinUAE.uae`, both with 32 MB of
 Fast RAM. Nothing of it is seen in play yet.
 
 **What v0.0.77 is for.** Full save parity with the original: everything the original game and OpenMW keep in a save,
@@ -122,6 +124,12 @@ repaired so that they keep the original's shape; and the main quest played to it
   as none; a local route search that stops says why, at its probe limit or with its queue empty, and names the
   nearest point it reached; a drawn route's `USE` lines name a switch the walk uses on the way; and the image step
   takes the partitions from its cache in one pass.
+- v0.0.77-dev4: a waypoint below the player gets a plan with drops, a slide down a too steep slope counts as a step and
+  the back-out starts from the first clear place; a stalled walk recovers along validated stretches, with a table of
+  them built by the image step; route heights on decks come from the walking surface, with one straight leg over each
+  bridge; the local route search searches its widest lattice to its end; `dbg smite` and walk records that declare their
+  debug help; the Toolkit's Map cleans place names, draws lava and takes route walks; and a Toolkit page maps the
+  walkways of Vivec by level.
 
 **Seen working in play**: nothing of this version yet. The changes are made and tested by the native and Python tests.
 
@@ -208,7 +216,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.77**, in development as the snapshot v0.0.77-dev3; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.77**, in development as the snapshot v0.0.77-dev4; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

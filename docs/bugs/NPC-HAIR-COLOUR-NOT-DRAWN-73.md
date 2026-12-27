@@ -351,4 +351,8 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [WEREWOLF-RACE-SCALE-68](WEREWOLF-RACE-SCALE-68.md): A werewolf is drawn at one size whatever the race of the player or the character turned
 - [WEST-GASH-DARK-PLANES-AT-MUDCRAB-73](WEST-GASH-DARK-PLANES-AT-MUDCRAB-73.md): Large flat black triangles are drawn across the water around a mudcrab on the West Gash shore
 
+Related bugs in other categories:
+
+- [HAIR-CHECK-BLIND-TO-HAIR-TEXTURE-77](HAIR-CHECK-BLIND-TO-HAIR-TEXTURE-77.md): The hair check counts hair coverage only, so a character whose hair carries the wrong texture still passes it
+
 <!-- END GENERATED CATEGORY -->

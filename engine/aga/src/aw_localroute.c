@@ -13,6 +13,8 @@
 #define F_QUEUED 4
 #define F_OBJECT 8            /* stood on an object's top, not the land (the floor probe's *blocker) */
 #define F_LIP 16              /* a step between it and a point stood on refused as a rise (judge's rules 2 and 4) */
+#define F_SLIDE 32            /* slid on, not stood on: a floor too steep to stand on, reached down a slide (aw_localroute.h
+                               * SLIDES; a plan with drops only) */
 #define Z_UNIT 8.0f           /* the heights are kept in 1/8 units from the start's */
 
 static const char *const kind_names[AW_LR_KINDS]={"open","solid","steep","drop","rise","water","not loaded",
@@ -25,6 +27,18 @@ static const unsigned char order[8]={0,2,4,6,1,3,5,7};   /* the side steps first
 int AW_LocalSize(int k){return k<=0?AW_LR_SIZE0:k==1?AW_LR_SIZE1:AW_LR_SIZE2;}
 float AW_LocalSpacing(int k){return k>=2?AW_LR_STEP_WIDE:AW_LR_STEP;}
 float AW_LocalSearchSpan(const aw_lr_search_t *s){return (float)(s->size-1)*s->step;}
+/* GOTO-LOCAL-SEARCH-PROBE-CAP-77 (aw_localroute.h THE BUDGET): the widest lattice searched to its end, the others the
+ * quick plan's limit */
+long AW_LocalPlanTraces(int size,float step){
+    return step>=AW_LR_STEP_WIDE?(long)size*(long)size*AW_LR_POINT_TRACES:AW_LR_PLAN_TRACES;
+}
+/* the next lattice after K's plan S with no way: the one of the same spacing and more points only when S met its edge or
+ * its goal lay past it (else it repeats S point for point), then the widest; none after the widest */
+int AW_LocalNextLattice(int k,const aw_lr_search_t *s){
+    if(k>=AW_LR_SIZES-1)return -1;
+    if(k==0 && s && !s->edge && s->goal_inside)return 2;
+    return k+1;
+}
 
 /* ---- failed approaches ---- */
 static float flat2(const float *a,const float *b){
@@ -74,8 +88,8 @@ int AW_LocalFailsOnLine(const aw_lr_fails_t *t,const float a[3],const float goal
 /* ---- the lattice ---- */
 unsigned long AW_LocalSearchBytes(int size){
     unsigned long n=(unsigned long)size*(unsigned long)size;
-    /* g, heights, heap, places in it, from, flags, open, tried */
-    return n*(sizeof(unsigned long)+sizeof(short)+2*sizeof(unsigned short)+4);
+    /* g, heights, heap, places in it, from, flags, open, tried, the column clear over it */
+    return n*(sizeof(unsigned long)+sizeof(short)+2*sizeof(unsigned short)+5);
 }
 static void point_of(const aw_lr_search_t *s,int n,float out[3]){
     out[0]=s->ox+(float)(n%s->size)*s->step;out[1]=s->oy+(float)(n/s->size)*s->step;
@@ -93,15 +107,16 @@ static float goal_flat(const aw_lr_search_t *s,int n){
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: point N stood on the floor the target is used from (a plan with drops) */
 static int landed(const aw_lr_search_t *s,int n){
     float z;
-    if(!(s->drop_most>0) || !(s->flags[n]&F_STOOD))return 0;
+    if(!(s->drop_most>0) || !(s->flags[n]&F_STOOD) || (s->flags[n]&F_SLIDE))return 0;
     z=s->z0+(float)s->z[n]/Z_UNIT;
     return z>=s->land_lo && z<=s->land_hi;
 }
 static int in_region(const aw_lr_search_t *s,int n){
     float p[3],flat;
     point_of(s,n,p);flat=(float)sqrt(flat2(p,s->goal));
-    /* a plan with drops (aw_localroute.h DROPS): the target's floor; the goal's reach on another floor is no end */
-    if(s->drop_most>0)return landed(s,n) || (!s->goal_inside && flat<=s->region);
+    /* a plan with drops (aw_localroute.h DROPS): the target's floor; the goal's reach on another floor is no end; a
+     * point slid on is none (GOTO-WAYPOINT-BELOW-NO-DROP-77: nobody stands there) */
+    if(s->drop_most>0)return !(s->flags[n]&F_SLIDE) && (landed(s,n) || (!s->goal_inside && flat<=s->region));
     if(!s->goal_inside)return flat<=s->region;
     return flat<=s->reach && (!s->goal_level || AW_LocalLevelOk(p[2]-s->goal[2],flat));
 }
@@ -165,8 +180,9 @@ void AW_LocalSearchBegin(aw_lr_search_t *s,void *block,int size,float step,const
     s->z=(short *)b;b+=n*sizeof(short);
     s->heap=(unsigned short *)b;b+=n*sizeof(unsigned short);
     s->at=(unsigned short *)b;b+=n*sizeof(unsigned short);
-    s->from=b;b+=n;s->flags=b;b+=n;s->open=b;b+=n;s->tried=b;
+    s->from=b;b+=n;s->flags=b;b+=n;s->open=b;b+=n;s->tried=b;b+=n;s->clear=b;
     memset(s->from,NO_STEP,n);
+    s->limit=AW_LocalPlanTraces(size,step);   /* GOTO-LOCAL-SEARCH-PROBE-CAP-77 */
     s->ox=start[0]-(float)c*step;s->oy=start[1]-(float)c*step;s->z0=start[2];
     s->goal[0]=goal[0];s->goal[1]=goal[1];s->goal[2]=goal[2];s->goal_level=goal_level;
     s->reach=reach<step*0.75f?step*0.75f:reach;
@@ -204,6 +220,16 @@ static void close_step(aw_lr_search_t *s,int n,int d,int m,int kind,int blocker,
     }
 }
 static int has_step(const aw_lr_search_t *s,int n,int d){return (s->tried[n]>>d&1) && (s->open[n]>>d&1);}
+/* GOTO-LOCAL-SEARCH-PROBE-CAP-77 (aw_localroute.h THE COST OF A POINT): point N just stood on by a floor probe that
+ * dropped the box from TOP: its column clear from its height up to there (rounded down, at most 255 / AW_LR_CLEAR_UNIT);
+ * and whether the box raised at N to the box height Z stays in that column */
+static void keep_clear(aw_lr_search_t *s,int n,float top){
+    float over=(top-(s->z0+(float)s->z[n]/Z_UNIT))*AW_LR_CLEAR_UNIT;
+    s->clear[n]=(unsigned char)(over>=255.f?255:over>0?(int)over:0);
+}
+static int column_clear(const aw_lr_search_t *s,int n,float z){
+    return s->clear[n] && s->z0+(float)s->z[n]/Z_UNIT+(float)s->clear[n]/AW_LR_CLEAR_UNIT>=z;
+}
 /* the most a step in direction D rises or falls (judge's rule 2 below) */
 static float step_limit(const aw_lr_search_t *s,int d){
     float run=(d&1)?s->step*1.41421356f:s->step,limit=run*AW_LR_SLOPE_RISE;
@@ -288,28 +314,54 @@ static int low_corner(const aw_lr_search_t *s,int n,int d,float high){
 static int drop_of(const aw_lr_search_t *s,int n,int d,int m){
     return s->drop_most>0 && (float)(s->z[n]-s->z[m])/Z_UNIT>step_limit(s,d)+0.01f;
 }
-/* GOTO-NO-DROP-TO-LOWER-FLOOR-76 (aw_localroute.h DROPS): no floor at B within a step of A's height: its floor looked
- * for again from the same TOP down by the plan's LOOK. A walkable floor no deeper than the fall taken is a drop step
- * from N in direction D to M, one way: the box swept level over the edge at A's height (the walk off the ledge), the
- * fall below B this probe's own trace. 1 open */
-static int drop_step(aw_lr_search_t *s,int n,int d,int m,const float a[3],float b[3],float top){
-    float z,nz,fall,lo[3],hi[3];int kind,blocker=-1;
-    s->traces++;
-    kind=s->io->floor(s->io->context,b[0],b[1],top,a[2]-s->fall_look,&z,&nz,&blocker);
-    if(kind==AW_LR_OPEN && nz<AW_LR_WALKABLE_Z)kind=AW_LR_STEEP;
-    if(kind!=AW_LR_OPEN){close_step(s,n,d,m,kind,blocker,0);return 0;}
-    fall=a[2]-z;
+/* GOTO-WAYPOINT-BELOW-NO-DROP-77 (aw_localroute.h SLIDES): the height of the place the slide down to point N began, the
+ * last point on N's way stood on, not slid on (N itself when it is stood on): he is off the ground from there until he
+ * lands, so a landing's fall is counted from it (aw_move.c player_fall: the height fallen since he left the ground) */
+static float slide_top(const aw_lr_search_t *s,int n){
+    int k=0,e;
+    while((s->flags[n]&F_SLIDE) && s->from[n]!=NO_STEP && k++<s->cells && (e=neighbour(s,n,(s->from[n]+4)&7))>=0)n=e;
+    return s->z0+(float)s->z[n]/Z_UNIT;
+}
+/* SLIDES: the fall from where the slide to a landing at Z from N began: deeper than the plan takes, refused as too deep
+ * to fall (the shallowest kept for the words, a landing only: STEEP, a point slid on, is no landing). 1 taken */
+static int slide_fall(aw_lr_search_t *s,int n,int d,int m,float z,int steep){
+    float fall=slide_top(s,n)-z;
+    if(steep){   /* still sliding: no landing yet; never past the depth a drop's floor is looked for */
+        if(fall>s->fall_look){close_step(s,n,d,m,AW_LR_FALL,-1,0);return 0;}
+        return 1;
+    }
     if(fall>s->drop_most){   /* a fall he would not survive: refused, the shallowest kept for the words */
         if(!(s->fall_least>0) || fall<s->fall_least)s->fall_least=fall;
         close_step(s,n,d,m,AW_LR_FALL,-1,0);return 0;
     }
+    return 1;
+}
+/* GOTO-NO-DROP-TO-LOWER-FLOOR-76 (aw_localroute.h DROPS): no floor at B within a step of A's height: its floor looked
+ * for again from the same TOP down by the plan's LOOK. A walkable floor no deeper than the fall taken is a drop step
+ * from N in direction D to M, one way: the box swept level over the edge at A's height (the walk off the ledge), the
+ * fall below B this probe's own trace. GOTO-WAYPOINT-BELOW-NO-DROP-77 (SLIDES): a floor there too steep to stand on is
+ * a slide on from where he lands (M slid on), the fall counted at the landing; the fall from N slid on counted from
+ * where its slide began. 1 open */
+static int drop_step(aw_lr_search_t *s,int n,int d,int m,const float a[3],float b[3],float top){
+    float z,nz,lo[3],hi[3];int kind,blocker=-1,steep=0;
+    s->traces++;
+    kind=s->io->floor(s->io->context,b[0],b[1],top,a[2]-s->fall_look,&z,&nz,&blocker);
+    if(kind==AW_LR_OPEN && nz<AW_LR_WALKABLE_Z){
+        if((s->flags[m]&F_STOOD) && !(s->flags[m]&F_SLIDE))kind=AW_LR_STEEP;   /* a point stood on is never slid on */
+        else steep=1;
+    }
+    if(kind!=AW_LR_OPEN){close_step(s,n,d,m,kind,blocker,0);return 0;}
+    if((s->flags[m]&F_SLIDE) && !steep){close_step(s,n,d,m,AW_LR_RISE,-1,0);return 0;}   /* another level */
+    if(!slide_fall(s,n,d,m,z,steep))return 0;   /* a fall: down from A, whether it lands or slides on */
     if(s->flags[m]&F_STOOD){
         if(fabs(z-b[2])>1.0f){close_step(s,n,d,m,AW_LR_RISE,-1,0);return 0;}   /* another level, stood on before */
     }else{
         float k=(z-s->z0)*Z_UNIT;
         if(k>32767.f || k<-32767.f){close_step(s,n,d,m,AW_LR_RISE,-1,0);return 0;}
         s->z[m]=(short)(k<0?k-0.5f:k+0.5f);s->flags[m]|=F_STOOD;s->stood++;
+        if(steep)s->flags[m]|=F_SLIDE;
         if(blocker>=0)s->flags[m]|=F_OBJECT;   /* landed on an object's top, not the land (as judge) */
+        keep_clear(s,m,top);
     }
     b[2]=s->z0+(float)s->z[m]/Z_UNIT;
     blocker=-1;   /* what the floor stood on, not a blocker of the sweep */
@@ -318,12 +370,25 @@ static int drop_step(aw_lr_search_t *s,int n,int d,int m,const float a[3],float 
     if(!s->io->sweep(s->io->context,lo,hi,&blocker)){close_step(s,n,d,m,AW_LR_SOLID,blocker,0);return 0;}
     s->tried[n]|=(unsigned char)(1u<<d);s->open[n]|=(unsigned char)(1u<<d);
     s->closed[AW_LR_OPEN]++;s->drop_steps++;
+    if(steep || (s->flags[n]&F_SLIDE))s->slide_steps++;
     return 1;
+}
+/* SLIDES: the step from N in direction D from height ZA onto a floor at ZB (STEEP: too steep to stand on, a point slid
+ * on) is one the player takes: from a point stood on, onto a floor too steep no higher than his (he slides from
+ * there); from a point slid on, on down the slope (onto one too steep at least the walkable slope's rise over half the
+ * run's square, down within 45 degrees of its fall line at the walkable limit, never across it), or onto a walkable
+ * floor no higher (the landing). 1 taken */
+static int slide_ok(const aw_lr_search_t *s,int n,int d,float za,float zb,int steep){
+    float run=(d&1)?s->step*1.41421356f:s->step;
+    if(!(s->flags[n]&F_SLIDE))return steep && zb<=za+1.0f/Z_UNIT;
+    if(steep)return za-zb>=run*AW_LR_SLOPE_RISE*0.70710678f;
+    return zb<=za+1.0f/Z_UNIT;
 }
 /* judge the step from point N in direction D (aw_localroute.h): 1 open */
 static int judge(aw_lr_search_t *s,int n,int d){
-    float a[3],b[3],lo[3],hi[3],z,nz,run,rise,top,limit;int m=neighbour(s,n,d),kind,blocker=-1,wide=0;
-    if(m<0){s->edge=1;return 0;}   /* the lattice's edge (said: GOTO-LOCAL-SEARCH-PROBE-CAP-77) */
+    float a[3],b[3],lo[3],hi[3],z,nz,run,rise,top,limit;int m=neighbour(s,n,d),kind,blocker=-1,wide=0,steep=0,slide;
+    int sliding;
+    if(m<0){s->edge=1;return 0;}   /* the lattice's edge (GOTO-LOCAL-SEARCH-PROBE-CAP-77: said, and decides) */
     if(s->tried[n]>>d&1){   /* judged from the other side already */
         if(!(s->open[n]>>d&1))s->near=1;
         return s->open[n]>>d&1;
@@ -334,14 +399,20 @@ static int judge(aw_lr_search_t *s,int n,int d){
     run=(d&1)?s->step*1.41421356f:s->step;
     limit=run*AW_LR_SLOPE_RISE;
     if(limit<AW_LR_STEP_HEIGHT)limit=AW_LR_STEP_HEIGHT;
+    sliding=(s->flags[n]&F_SLIDE)!=0;   /* SLIDES: N slid on (a plan with drops only) */
     /* 1. the floor at B, from A's height: once found it is kept (from another neighbour at another height its
      *    floor is looked for again; another floor there is another level, not this point's) */
     if(!(s->flags[m]&F_STOOD) || fabs(b[2]-a[2])>limit+AW_LR_RISE_MARGIN){
         /* a plan with drops takes a fall past the limit as a drop step; one without, a slope then a step down (rule 4) */
         kind=floor_at(s->io,b[0],b[1],a,limit,s->drop_most>0?0.f:AW_LR_STEP_HEIGHT,&top,&z,&nz,&blocker,&s->traces);
-        if(kind==AW_LR_OPEN && nz<AW_LR_WALKABLE_Z)kind=AW_LR_STEEP;
+        if(kind==AW_LR_OPEN && nz<AW_LR_WALKABLE_Z){
+            kind=AW_LR_STEEP;
+            /* GOTO-WAYPOINT-BELOW-NO-DROP-77 (SLIDES): in a plan with drops a floor too steep to stand on is slid on (B
+             * slid on, judged below), never a point stood on before */
+            if(s->drop_most>0 && !((s->flags[m]&F_STOOD) && !(s->flags[m]&F_SLIDE))){kind=AW_LR_OPEN;steep=1;}
+        }
         if(kind==AW_LR_DROP && s->drop_most>0)return drop_step(s,n,d,m,a,b,top);   /* a plan with drops */
-        if(kind==AW_LR_SOLID){   /* a slope then a step up: past the limit, rule 4's alone */
+        if(kind==AW_LR_SOLID && !sliding){   /* a slope then a step up: past the limit, rule 4's alone */
             int k2,b2=-1;float t2,z2,n2;
             k2=climb_at(s->io,b[0],b[1],a,limit,&t2,&z2,&n2,&b2,&s->traces);
             if(k2==AW_LR_OPEN && fabs(z2-a[2])>limit){
@@ -350,38 +421,51 @@ static int judge(aw_lr_search_t *s,int n,int d){
             }
         }
         if(kind!=AW_LR_OPEN){close_step(s,n,d,m,kind,blocker,0);return 0;}
+        /* SLIDES: a slide up, or across the slope, refused before B's floor is kept (steep, as before) */
+        if((steep || sliding) && !slide_ok(s,n,d,a[2],z,steep)){close_step(s,n,d,m,AW_LR_STEEP,-1,0);return 0;}
         if(s->flags[m]&F_STOOD){
             if(fabs(z-b[2])>1.0f){close_step(s,n,d,m,AW_LR_RISE,-1,0);return 0;}   /* another level */
         }else{
             float k=(z-s->z0)*Z_UNIT;
             if(k>32767.f || k<-32767.f){close_step(s,n,d,m,AW_LR_RISE,-1,0);return 0;}
             s->z[m]=(short)(k<0?k-0.5f:k+0.5f);s->flags[m]|=F_STOOD;s->stood++;
+            if(steep)s->flags[m]|=F_SLIDE;
             if(blocker>=0)s->flags[m]|=F_OBJECT;   /* an object's top, not the land */
+            keep_clear(s,m,top);
         }
         b[2]=s->z0+(float)s->z[m]/Z_UNIT;
         blocker=-1;   /* what the floor stood on, not a blocker of the sweeps */
     }
+    /* SLIDES: a step onto a point slid on, or off one, only down (slide_ok), one way, the landing's fall counted from
+     * where the slide began; rules 2 and 4 are a walk's, not a slide's */
+    if(s->flags[m]&F_SLIDE)steep=1;
+    slide=steep || sliding;
+    if(slide){
+        if(!slide_ok(s,n,d,a[2],b[2],steep)){close_step(s,n,d,m,AW_LR_STEEP,-1,0);return 0;}
+        if(!slide_fall(s,n,d,m,b[2],steep))return 0;
+    }
     /* 2. the rise within the step height or the walkable slope over the run */
     rise=b[2]-a[2];
-    if(fabs(rise)>limit+0.001f){
+    if(!slide && fabs(rise)>limit+0.001f){
         wide=fabs(rise)<=limit+AW_LR_STEP_HEIGHT+0.001f;   /* a slope then a step: rule 4 judges it */
         if(!wide){close_step(s,n,d,m,AW_LR_RISE,-1,1);return 0;}
     }
-    /* 3. the box raised at the lower point to the higher one's height, then across */
+    /* 3. the box raised at the lower point to the higher one's height, then across; GOTO-LOCAL-SEARCH-PROBE-CAP-77: the
+     *    raise not traced where the lower point's floor probe dropped the box through it (column_clear) */
     if(a[2]<=b[2]){memcpy(lo,a,sizeof(lo));memcpy(hi,b,sizeof(hi));}else{memcpy(lo,b,sizeof(lo));memcpy(hi,a,sizeof(hi));}
     z=hi[2]+AW_LR_LIFT;
-    if(hi[2]-lo[2]>0.01f){
+    if(hi[2]-lo[2]>0.01f && !column_clear(s,a[2]<=b[2]?n:m,z)){
         float s0[3],s1[3];
         s0[0]=s1[0]=lo[0];s0[1]=s1[1]=lo[1];s0[2]=lo[2]+AW_LR_LIFT;s1[2]=z;
         s->traces++;
-        if(!s->io->sweep(s->io->context,s0,s1,&blocker)){close_step(s,n,d,m,AW_LR_SOLID,blocker,1);return 0;}
+        if(!s->io->sweep(s->io->context,s0,s1,&blocker)){close_step(s,n,d,m,AW_LR_SOLID,blocker,!slide);return 0;}
     }
     lo[2]=z;hi[2]=z;
     s->traces++;
-    if(!s->io->sweep(s->io->context,lo,hi,&blocker)){close_step(s,n,d,m,AW_LR_SOLID,blocker,1);return 0;}
+    if(!s->io->sweep(s->io->context,lo,hi,&blocker)){close_step(s,n,d,m,AW_LR_SOLID,blocker,!slide);return 0;}
     /* 4. a rise past the step height, or a diagonal past a corner that far down: the floor between, as the walk climbs
      *    it (LOCALROUTE-LIP-BETWEEN-POINTS-76) */
-    {
+    if(!slide){
         int dip=(d&1) && low_corner(s,n,d,a[2]>b[2]?a[2]:b[2]);
         if(fabs(rise)>AW_LR_STEP_HEIGHT-KEPT_OFF || dip){   /* both ends' heights kept */
             int probes=0;
@@ -390,7 +474,8 @@ static int judge(aw_lr_search_t *s,int n,int d){
         }
     }
     s->tried[n]|=(unsigned char)(1u<<d);s->open[n]|=(unsigned char)(1u<<d);
-    s->tried[m]|=(unsigned char)(1u<<((d+4)&7));s->open[m]|=(unsigned char)(1u<<((d+4)&7));
+    if(!slide){s->tried[m]|=(unsigned char)(1u<<((d+4)&7));s->open[m]|=(unsigned char)(1u<<((d+4)&7));}
+    else s->slide_steps++;
     s->closed[AW_LR_OPEN]++;
     return 1;
 }
@@ -454,6 +539,10 @@ int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float 
 static unsigned long step_cost(const aw_lr_search_t *s,int n,int d,int m){
     float run=(d&1)?s->step*1.41421356f:s->step,dz=(float)fabs((float)(s->z[m]-s->z[n])/Z_UNIT),c,slope;
     c=run;
+    if((s->flags[n]|s->flags[m])&F_SLIDE){   /* SLIDES: its run and its height, the drop's own cost on the step onto it */
+        if(s->near)c*=AW_LR_NEAR;
+        return (unsigned long)((c+dz*AW_LR_CLIMB+((s->flags[n]&F_SLIDE)?0.f:AW_LR_DROP_COST))*COST_UNIT+0.5f);
+    }
     if(drop_of(s,n,d,m)){   /* a drop step (aw_localroute.h DROPS): its run, its height and the drop's own cost */
         if(s->near)c*=AW_LR_NEAR;
         return (unsigned long)((c+dz*AW_LR_CLIMB+AW_LR_DROP_COST)*COST_UNIT+0.5f);
@@ -504,6 +593,7 @@ static int line_ok(const aw_lr_search_t *s,int a,int b){
         if(!has_step(s,n,d))return 0;
         m=neighbour(s,n,d);
         if(m<0 || drop_of(s,n,d,m))return 0;   /* never across a drop step: its top and its landing stay points */
+        if((s->flags[n]|s->flags[m])&F_SLIDE)return 0;   /* nor a slide (SLIDES) */
         if(e>=0 && !beside_ok(s,n,d,e))return 0;
         n=m;
     }
@@ -511,26 +601,35 @@ static int line_ok(const aw_lr_search_t *s,int a,int b){
 }
 static void make_route(aw_lr_search_t *s,int end){
     /* the points from the start to END (the queue's array holds them, end first: the search is over) */
-    int count=0,n=end,i,k;unsigned short *chain=s->heap;float p[3],q[3];
+    int count=0,n=end,i,k,top=-1,land=-1;unsigned short *chain=s->heap;float p[3],q[3];
     while(n>=0 && count<s->cells){
         chain[count++]=(unsigned short)n;
         if(s->from[n]==NO_STEP)break;
         n=neighbour(s,n,(s->from[n]+4)&7);
     }
     for(i=0;i<count/2;i++){unsigned short t=chain[i];chain[i]=chain[count-1-i];chain[count-1-i]=t;}
-    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the route's first drop step, its top and its landing */
+    /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the route's first drop step, its top and its landing. GOTO-WAYPOINT-BELOW-NO-DROP-77
+     * (SLIDES): or its first slide that ends more than a step lower: from the point stood on it began at to the point it
+     * lands on (the points slid on between are not walked: he slides); a shallower one stays route points */
     s->drop_at=-1;
-    for(k=-1,i=1;i<count && k<0;i++)
-        if(s->from[chain[i]]!=NO_STEP && drop_of(s,chain[i-1],s->from[chain[i]],chain[i])){
-            point_of(s,chain[i-1],s->drop_from);point_of(s,chain[i],s->drop_to);k=i;
+    for(i=1;i<count && top<0;i++){
+        if(s->from[chain[i]]==NO_STEP)continue;
+        if((s->flags[chain[i]]&F_SLIDE) && !(s->flags[chain[i-1]]&F_SLIDE)){
+            for(k=i;k<count && (s->flags[chain[k]]&F_SLIDE);k++);
+            if(k<count && (float)(s->z[chain[i-1]]-s->z[chain[k]])/Z_UNIT>AW_LR_STEP_HEIGHT){top=i-1;land=k;}
+            else i=k;
         }
+        else if(!(s->flags[chain[i-1]]&F_SLIDE) && drop_of(s,chain[i-1],s->from[chain[i]],chain[i])){top=i-1;land=i;}
+    }
+    if(top>=0){point_of(s,chain[top],s->drop_from);point_of(s,chain[land],s->drop_to);}
     s->length=0;
     for(i=1;i<count;i++){point_of(s,chain[i-1],p);point_of(s,chain[i],q);s->length+=(float)sqrt(flat2(p,q));}
     s->points=0;
     point_of(s,chain[0],s->route[s->points++]);
     for(i=0;i<count-1;){
         k=i+1;
-        while(k+1<count && line_ok(s,chain[i],chain[k+1]))k++;
+        if(i==top)k=land;   /* the drop's top, then its landing */
+        else while(k+1<count && (top<0 || i>top || k+1<=top) && line_ok(s,chain[i],chain[k+1]))k++;
         if(s->points>=AW_LR_POINTS){s->state=AW_LR_PARTIAL;break;}   /* the next plan from the last one kept */
         point_of(s,chain[k],s->route[s->points++]);
         i=k;
@@ -552,7 +651,7 @@ static void finish(aw_lr_search_t *s){
  * way the farther along it) */
 static void consider(aw_lr_search_t *s,int n){
     float flat=goal_flat(s,n),score,p[3];
-    if(flat>s->start_left-AW_LR_GAIN)return;
+    if(flat>s->start_left-AW_LR_GAIN || (s->flags[n]&F_SLIDE))return;   /* never an end slid on (SLIDES) */
     point_of(s,n,p);
     score=(float)s->g[n]/COST_UNIT+AW_LR_GREED*(flat+AW_LR_FAIL_COST*
                                                 (float)AW_LocalFailsOnLine(s->fails,p,s->goal,s->now));
@@ -570,10 +669,11 @@ static void popped(aw_lr_search_t *s,int n){
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget){
     long limit=s->traces+budget;
     if(s->state!=AW_LR_RUNNING)return s->state;
-    s->calls++;
+    s->frames++;
     while(s->traces<limit){
         int k,m;
-        if(s->traces>=AW_LR_PLAN_TRACES){s->spent=1;finish(s);return s->state;}
+        /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plan's limit reached before its search ended: spent */
+        if(s->traces>=s->limit){s->spent=1;finish(s);return s->state;}
         if(s->current<0){
             if(!s->heap_n){finish(s);return s->state;}
             s->current=unqueue(s);s->flags[s->current]|=F_CLOSED;s->dir=0;s->near=0;s->expanded++;
@@ -696,7 +796,7 @@ void AW_LocalBackBegin(aw_lr_back_t *b,const aw_lr_trail_t *t,const float from[3
     memset(b,0,sizeof(*b));
     b->io=io;b->state=AW_LR_RUNNING;b->kind=AW_LR_OPEN;b->blocker=-1;b->pick=-1;b->dir=BACK_DIRS;
     memcpy(b->from,from,sizeof(b->from));memcpy(b->at,from,sizeof(b->at));
-    memcpy(b->route[0],from,sizeof(b->route[0]));b->points=1;
+    memcpy(b->route[0],from,sizeof(b->route[0]));b->points=1;b->unstick=0;
     for(k=0;(p=AW_LocalTrailAt(t,k))!=NULL;k++)memcpy(b->trail[k],p,sizeof(b->trail[0]));
     b->n=k;
     if(!b->n){b->state=AW_LR_NONE;b->why=AW_LR_BACK_NO_TRAIL;}
@@ -735,6 +835,23 @@ static void look_step(aw_lr_back_t *b){
         b->state=AW_LR_FOUND;b->why=AW_LR_BACK_FOUND;b->pick=b->k-1;b->way[0]=h[0];b->way[1]=h[1];
     }
 }
+/* WALK-WEDGED-BALMORA-CAIUS-77 (aw_localroute.h THE BACK-OUT): where the way back starts, one probe a call: where he is
+ * stuck (UNSTICK 0), else place UNSTICK - 1 of the walk's own unstick (sv_phys.c SV_CheckStuck: Z 0 to 17 up, X and Y
+ * a unit to either side, in its order; his own place not twice), the box at AW_LR_LIFT over it clear of everything */
+#define BACK_UNSTICK (18*9)
+static void unstick_step(aw_lr_back_t *b){
+    float p[3];int blocker=-1;
+    memcpy(p,b->from,sizeof(p));
+    if(b->unstick>0){
+        int k=b->unstick-1;
+        if(k==4){k=5;b->unstick++;}   /* 0 0 0: his own place, tried first */
+        p[0]+=(float)(k/3%3-1);p[1]+=(float)(k%3-1);p[2]+=(float)(k/9);
+    }
+    p[2]+=AW_LR_LIFT;
+    b->traces++;
+    if(b->io->sweep(b->io->context,p,p,&blocker)){p[2]-=AW_LR_LIFT;memcpy(b->at,p,sizeof(b->at));b->unstick=-1;return;}
+    if(++b->unstick>BACK_UNSTICK){b->state=AW_LR_NONE;b->why=AW_LR_BACK_CLOSED;b->kind=AW_LR_SOLID;b->blocker=blocker;}
+}
 /* one step of the way back toward the next trail point (at most AW_LR_STEP, on the straight line to it); the point
  * reached: into the route, and looked at once it lies AW_LR_BACK_CLEAR from where he was stuck */
 static void back_step(aw_lr_back_t *b){
@@ -758,7 +875,8 @@ int AW_LocalBackRun(aw_lr_back_t *b,int budget){
     while(b->state==AW_LR_RUNNING){
         if(b->traces>=stop)return AW_LR_RUNNING;
         if(b->traces>=AW_LR_BACK_TRACES){b->state=AW_LR_NONE;b->why=AW_LR_BACK_SPENT;break;}
-        if(b->dir<BACK_DIRS)look_step(b);
+        if(b->unstick>=0)unstick_step(b);   /* WALK-WEDGED-BALMORA-CAIUS-77: where the way back starts */
+        else if(b->dir<BACK_DIRS)look_step(b);
         else back_step(b);
     }
     return b->state;

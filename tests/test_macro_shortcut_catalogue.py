@@ -77,7 +77,8 @@ ROWS = {
     'set playerrace': 'character-preset',
     'set race': 'character-preset', 'setattr': 'set-stats', 'setattribute': 'set-stats', 'setlevel': 'set-stats',
     'setlvl': 'set-stats', 'settattr': 'set-stats', 'shroompicker': 'teleport', 'shroomtracker': 'read',
-    'skill progress': 'set-stats', 'soulgem': 'give-items', 'spawn': 'state-set', 'stats restore': 'set-stats',
+    'skill progress': 'set-stats', 'smite': 'kill-hostiles', 'soulgem': 'give-items', 'spawn': 'state-set',
+    'stats restore': 'set-stats',
     'stucktest': 'test', 'torch': 'give-items', 'torchgallery': 'teleport', 'torchtest': 'teleport',
     'tpscene': 'teleport', 'travel': 'played', 'travelend': 'setting', 'ver': 'read', 'version': 'read',
     'wait': 'rules',
@@ -161,7 +162,7 @@ ROWS = {
 T, G, N, V, W = {'teleport'}, {'god'}, {'noclip'}, {'vanish'}, {'waypoint'}
 GI, SS, CP, FC, FT = {'give-items'}, {'set-stats'}, {'character-preset'}, {'force-cast'}, {'force-target'}
 K, MR, TS, CK, FI, U = {'kill'}, {'mark-recall'}, {'time-set'}, {'checkpoint'}, {'fault-inject'}, {'unlock'}
-SET, CE = {'state-set'}, {'console-equip'}
+SET, CE, KH = {'state-set'}, {'console-equip'}, {'kill-hostiles'}
 NONE = set()
 
 # each classed row's lines: (console line, the shortcuts the rules must find in it), its dbg words and the command its
@@ -298,6 +299,9 @@ LINES = {
                      ('dbg shroompicker list', NONE)],
     'skill progress': [('dbg skill progress raise acrobatics', SS), ('aw_levelup raise acrobatics', SS),
                        ('dbg skill progress', NONE)],
+    # ROUTE-WALK-DEBUG-ASSIST-77: on kills every actor fighting the player in its radius; off, status and alone read
+    'smite': [('dbg smite on', KH), ('dbg smite on 1024', KH), ('aw_smite on', KH), ('aw_smite on 512', KH),
+              ('dbg smite', NONE), ('dbg smite off', NONE), ('dbg smite status', NONE), ('aw_smite off', NONE)],
     'soulgem': [('dbg soulgem grand "golden saint"', GI), ('aw_inventory soulgem give grand "golden saint"', GI),
                 ('dbg soulgem list', NONE), ('dbg soulgem', NONE)],
     'stats restore': [('dbg stats restore', SS), ('aw_levelup restore', SS)],

@@ -140,6 +140,7 @@ PLAYTESTING|settattr|aw_setattr|same as setattr
 PLAYTESTING|shroompicker|aw_shroompicker|[1..10/list] (default 1; preserves inventory and picked state)
 PLAYTESTING|shroomtracker|aw_shroomtracker|(picked mushrooms in this save; excludes empty plants)
 PLAYTESTING|skill progress|aw_levelup|same as levelup
+PLAYTESTING|smite|aw_smite|on [RADIUS] / off / status: debug help for route walks, never play: while on, every actor fighting the player within RADIUS map units (default 2048) dies at once by the game's own death (body, loot, sounds, OnDeath, crime rules as the player's kill); a line per death: who, how far, where (cost when on: one pass over the 16 fight slots a frame)
 PLAYTESTING|soulgem|aw_inventory|[NAME [SOUL] / list] soul gems without a fight (docs/INVENTORY.md): NAME (petty, lesser, common, greater, grand, azura or its id) given, filled with the soul of creature SOUL (mudcrab, scamp, "golden saint") or empty, saved like any grant; list: the gems held with their souls; alone: soul traps, uses and recharges so far
 PLAYTESTING|spawn|chim|[ID [model]] a person or creature in front of you where no one stands, else beside, behind or around you; no argument: a list box (find, All / NPCs / Creatures, Hostile / Not hostile on sight (Shift+Left/Right), level, health, Fight; Space: spawn in with base attributes, default on; Enter spawns); ID: the record as the game makes it; model: its model only
 PLAYTESTING|stats restore|aw_levelup|same as restorestats

@@ -59,8 +59,23 @@
  *
  * THE BUDGET (aw_npcpath.c's precedent): AW_LocalSearchRun traces at most BUDGET probes a call (the engine gives it
  * AW_LR_FRAME_TRACES a frame; the last step judged in it may run past by its own probes, at most AW_LR_STEP_PROBES less
- * one) and AW_LR_PLAN_TRACES a plan (past by as much); the lattice, its queue and the route are one block allocated when
- * the search begins (AW_LocalSearchBytes) and freed at the run's end; nothing is allocated during the search.
+ * one) and the plan's LIMIT a plan (past by as much; AW_LocalPlanTraces): AW_LR_PLAN_TRACES on the two lattices
+ * AW_LR_STEP apart, and on the widest, the last one tried, AW_LR_POINT_TRACES for each of its points, enough to search
+ * all of it (GOTO-LOCAL-SEARCH-PROBE-CAP-77). A plan that reaches its limit before its search ends is SPENT: its words
+ * say so, apart from a lattice searched to its end with no way. Up to v0.0.77-dev2 every plan stopped at 3000 probes,
+ * about 300 points expanded of the widest lattice's 4096, and said "no way": in Balmora, beside the strider port (map
+ * balmora, Exterior, cell -3,-3, local -257 -1467 120, global -21510 -18156 480), the first point of a drawn route lay 32
+ * units east on the port's top (its height in the file the ground's under it, the walk following X and Y), whose way up
+ * goes round the port and up its ramp, about 1000 units, and all three lattices ended "no way" at 3000 probes each;
+ * searched to its end, the widest finds it (tests/test_local_route_world.py StriderPort, natively walkway_ramp in
+ * tests/aga_localroute_test.c). AW_LocalNextLattice orders the lattices: the 72 by 72 one after the 48 by 48 one only
+ * when that one's search met its edge or its goal lay past it (the same points the same spacing apart round the same
+ * start, the same goal's reach: inside the edge it expands the same points in the same order, its probes the same; up to
+ * v0.0.77-dev2 such a second plan repeated the first one's 3000 probes exactly), else the widest next.
+ * THE COST OF A POINT: a step's raise (rule 3) is not traced where the lower point's own floor probe already dropped the
+ * box through that height (its column kept clear up to the top it was dropped from, to 1/AW_LR_CLEAR_UNIT: the same box
+ * through the same space, the trace the same both ways). The lattice, its queue and the route are one block allocated
+ * when the search begins (AW_LocalSearchBytes) and freed at the run's end; nothing is allocated during the search.
  *
  * FAILED APPROACHES (AW_LR_FAILS): a stall on a local route leaves where the player stood and the way he faced; a step
  * from within AW_LR_FAIL_NEAR of that place in that heading (within 45 degrees) is refused without a trace in every
@@ -104,13 +119,36 @@
  * lands. The route is never straightened across a drop step: its top and its landing are route points (DROP_AT is
  * the top's index; DROP_FROM and DROP_TO the two points).
  *
+ * SLIDES (GOTO-WAYPOINT-BELOW-NO-DROP-77), in a plan with drops only: a floor too steep to stand on (OpenMW's
+ * sMaxSlope 46 degrees; here AW_LR_WALKABLE_Z) holds no one; he slides down it until he lands on a walkable floor, off
+ * the ground all the way (sv_phys.c: no FL_ONGROUND on it). So a step from a point stood on onto such a floor no higher
+ * than his is a SLIDE STEP, one way (the point slid on: never an end, never a partial plan's end, never on a straight
+ * line of the route); from a point slid on only down: onto a floor too steep at least AW_LR_SLOPE_RISE x run x 0.707
+ * lower (within 45 degrees of the fall line at the walkable limit, never across the slope), onto a walkable floor no
+ * higher (the landing), or a drop step off it (a floor too steep found by a drop step is slid on too). Climbing such a
+ * floor stays closed as steep, as in every plan. A new kind of step for plans with drops only: in a plan without drops
+ * every step onto such a floor is closed as steep, as before (the STEEP rule there is unchanged; slide_down's plans
+ * without drops in tests/aga_localroute_test.c). The fall is counted at the landing, from the point stood on the slide
+ * began at (the height fallen since he left the ground, aw_move.c player_fall), deeper than MOST refused as too deep to
+ * fall; the box is swept as in rule 3 (no rule 4: no walk climbs it). Cost: its run and its height, AW_LR_DROP_COST on
+ * the step onto it once. In the route a slide that lands more than a step lower is the route's drop (DROP_FROM the point
+ * it began at, DROP_TO its landing, the points slid on between not walked); a shallower one stays route points. Up to
+ * v0.0.77-dev3 a floor too steep closed every step onto it, in a plan with drops too: the way down a slope too steep
+ * to walk to the land at its foot was never planned (r010's walk at Molag Amur, map vf0944, a slope of 47 to 50
+ * degrees down to the land; q017's in Balmora, a raised floor's edge too steep above the floor its point is on).
+ *
  * THE BACK-OUT (WALK-WEDGED-BALMORA-CAIUS-77). A plan with no way on its widest lattice leaves the player where the walk
  * took him; in a pocket (a house wall and a hillside too steep to walk, every step from his place closed) no plan from
  * there ever finds one. His TRAIL is the way he came: the places he stood on (the box's origin, on the ground) while the
  * walk ran, a point each AW_LR_TRAIL_STEP on the level, the newest AW_LR_TRAIL of them (a place more than
  * AW_LR_TRAIL_JUMP from the newest starts a new trail: a teleport, a load). The back-out walks it back, newest point
  * first, each step judged by the rules above (AW_LocalStep from where the way back stands, at most AW_LR_STEP long, on
- * the straight line to the trail point), and looks at each point it reaches at least AW_LR_BACK_CLEAR from where he was
+ * the straight line to the trail point). Where the way back starts: where he is stuck, or, his box there in a solid by
+ * the probes (a zero-length sweep at AW_LR_LIFT over it), the first place clear of it in the order the walk's own
+ * unstick tries them (sv_phys.c SV_CheckStuck: 0 to 17 units up, and a unit to either side on x and on y), one probe
+ * each; none clear: AW_LR_BACK_CLOSED, solid (up to v0.0.77-dev3 the way back was judged from inside the solid, and its
+ * first step closed 0 units back: r010's stall at the foot of a rock at Molag Amur, map vf0944, his box 3 units into
+ * it). It looks at each point it reaches at least AW_LR_BACK_CLEAR from where he was
  * stuck for another way open: AW_LR_BACK_LOOK walked so along one of the 8 headings 45 degrees apart, none within
  * AW_LR_BACK_APART of the way into the pocket (toward the newer point) or of the way on back (toward the older one).
  * The first such point is the pick (AW_LR_FOUND; the way back to it, from where he was stuck, in ROUTE), from where the
@@ -147,7 +185,12 @@
 #define AW_LR_STEP_WIDE 16.0f      /* the widest lattice's spacing: a gap narrower than two of it may be missed there
                                     * (the first two lattices find it) */
 #define AW_LR_FRAME_TRACES 16      /* probes a frame while a plan is searched (the keys let go meanwhile) */
-#define AW_LR_PLAN_TRACES 3000     /* probes one plan takes at most, then its best point so far */
+#define AW_LR_PLAN_TRACES 3000     /* probes one plan on a lattice AW_LR_STEP apart takes at most, then its best point */
+#define AW_LR_POINT_TRACES 8       /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: the widest lattice's probes a point: its plan takes
+                                    * at most this times its points (32,768: 2,048 frames), then its best point. Measured
+                                    * on the dev2 build's ground there, 6.3 to 7.5 probes for each point expanded (r010
+                                    * 19,480 for 2,792, r017 8,054 for 1,079, r014 6,153 for 983, searched to its end) */
+#define AW_LR_CLEAR_UNIT 4.0f      /* a point's column kept clear over it in 1/4 units (THE COST OF A POINT above) */
 #define AW_LR_GAIN 32.0f           /* a partial plan's end at least this much nearer the goal (level) */
 #define AW_LR_POINTS 64            /* a route's points kept (straightened); past them, the next plan */
 #define AW_LR_FAILS 16             /* failed approaches remembered (the oldest replaced) */
@@ -213,20 +256,24 @@ typedef struct {
     short *z;
     unsigned long *g;
     unsigned char *from,*flags,*open,*tried;
+    unsigned char *clear;         /* its column known clear over its height (1/AW_LR_CLEAR_UNIT, 0 unknown) */
     unsigned short *heap,*at;
     int heap_n;
     int current,dir,near;         /* the point being expanded, its next step, something closed one of its steps */
     int state,end,best;
     float best_score;
-    /* counts for the plan's line */
-    long traces,expanded,stood;
-    /* GOTO-LOCAL-SEARCH-PROBE-CAP-77 evidence (the plan's line says them; nothing decides by them): the frames of search
-     * it took (AW_LocalSearchRun's calls, a plan searched ahead of the walk too); SPENT: it ended at AW_LR_PLAN_TRACES,
-     * else its queue ran empty or it reached the region; EDGE: a step was tried off the lattice's edge; the popped point
-     * nearest the goal on the level (CLOSEST its index, CLOSEST_FLAT its distance, CLOSEST_AT its place) and WHY, per
-     * heading from it (0 east, counterclockwise), the kind that closed that step there (0: not closed from it) */
-    long calls;
-    int spent,edge,closest;
+    /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plan's probe limit (AW_LocalPlanTraces); SPENT 1 when it ended there before
+     * its search did, else its queue ran empty or it reached the region; EDGE 1 when a point expanded lay on the
+     * lattice's edge (a step from it led off the lattice; AW_LocalNextLattice decides by it) */
+    long limit;
+    int spent,edge;
+    /* counts for the plan's line (FRAMES: the calls of AW_LocalSearchRun that searched, one a frame in the engine, a
+     * plan searched ahead of the walk too) */
+    long traces,expanded,stood,frames;
+    /* GOTO-LOCAL-SEARCH-PROBE-CAP-77 evidence (the plan's line says it; nothing decides by it): the popped point nearest
+     * the goal on the level (CLOSEST its index, CLOSEST_FLAT its distance, CLOSEST_AT its place) and WHY, per heading
+     * from it (0 east, counterclockwise), the kind that closed that step there (0: not closed from it) */
+    int closest;
     float closest_flat,closest_at[3];
     unsigned char why[8];
     long closed[AW_LR_KINDS];
@@ -237,10 +284,11 @@ typedef struct {
     float length;                 /* the route's level length (all of it, past AW_LR_POINTS too) */
     float left;                   /* the estimate left from its end to the goal, failed approaches counted */
     /* DROPS (above): MOST the deepest fall taken (0: no drops), LOOK how far down a drop's floor is looked for, the
-     * landing's box heights; the drop steps found open, the shallowest landing refused as too deep (0 none), the
-     * route's drop (DROP_AT the index of its top, -1 none; its two lattice points) */
+     * landing's box heights; the drop steps found open, the slide steps (SLIDES above: onto, along and off a floor
+     * too steep to stand on), the shallowest landing refused as too deep (0 none), the route's drop (DROP_AT the index
+     * of its top, -1 none; its two lattice points: a drop step's, or a slide's top and landing) */
     float drop_most,fall_look,land_lo,land_hi;
-    long drop_steps;
+    long drop_steps,slide_steps;
     float fall_least;
     int drop_at;
     float drop_from[3],drop_to[3];
@@ -265,6 +313,10 @@ float AW_LocalSearchSpan(const aw_lr_search_t *s);
 /* the size of lattice K (0 .. AW_LR_SIZES-1) and its spacing */
 int AW_LocalSize(int k);
 float AW_LocalSpacing(int k);
+/* GOTO-LOCAL-SEARCH-PROBE-CAP-77 (THE BUDGET above): the probes a plan on a lattice of SIZE points a side, STEP apart,
+ * takes at most; and the lattice tried after lattice K whose plan S had no way (-1: none, K the widest) */
+long AW_LocalPlanTraces(int size,float step);
+int AW_LocalNextLattice(int k,const aw_lr_search_t *s);
 
 /* one step judged on its own, by the search's rules (1 to 4 above), from the box's origin A (standing there) to the
  * point BX BY: AW_LR_OPEN with B where the box stands there, else what closed it (*BLOCKER as the probes say); the
@@ -326,6 +378,7 @@ typedef struct {
     float at[3];                         /* where the way back stands now */
     float look[3];                       /* where the look along a heading stands now */
     int k;                               /* the trail point walked back to next */
+    int unstick;                         /* the next place where the way back may start (THE BACK-OUT above); -1 found */
     int dir,j;                           /* the heading looked along (8: none, walking back) and its steps made */
     int state,why,kind,blocker;          /* AW_LR_RUNNING, AW_LR_FOUND or AW_LR_NONE; WHY (AW_LR_BACK_*); a closed
                                           * step's kind and what it met */

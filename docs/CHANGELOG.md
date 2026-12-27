@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.77-dev3 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev4 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77-dev4: fourth snapshot of v0.0.77, 27 December 2026](#v0077-dev4-fourth-snapshot-of-v0077-27-december-2026)
 - [v0.0.77-dev3: third snapshot of v0.0.77, 26 December 2026](#v0077-dev3-third-snapshot-of-v0077-26-december-2026)
 - [v0.0.77-dev2: second snapshot of v0.0.77, 26 December 2026](#v0077-dev2-second-snapshot-of-v0077-26-december-2026)
 - [v0.0.77-dev1: first snapshot of v0.0.77, 26 December 2026](#v0077-dev1-first-snapshot-of-v0077-26-december-2026)
@@ -301,6 +302,33 @@ _Last updated with AmiWind v0.0.77-dev3 (26 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.77-dev4: fourth snapshot of v0.0.77, 27 December 2026
+
+The fourth development snapshot of v0.0.77 ([release notes](releases/notes/RELEASE-v0.0.77-dev4.md)). Emulator presets:
+`AmiWind-v0.0.77-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev4-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **The Toolkit Map:** place names are cleaned and a stretch of road is a route end; a failed walk is drawn joined to the
+  waypoint it did not reach; lava pools and lava rock ground are layers of their own; switches are drawn; object kinds
+  are read from the record id and the model name; a point on a deck keeps its own height and its deck's height is marked
+  beside it; the route walks tool writes a session for each saved route and reads the walks back.
+- **The route network:** the walked evidence of the saved routes by span, the junctions and gaps between routes, a
+  verified graph, offline-checked links with a queue of walks, the saved routes joined into one road network, and the
+  table of validated stretches that the image step builds from a digest kept in the repository.
+- **The walker:** a waypoint below gets a plan with drops, a slide down a slope too steep to stand on counts as a step,
+  and the back-out starts from the first clear place; a stalled walk recovers along validated stretches, a fight holds
+  the walk, and a map border converts the stretch.
+- **Route walks with declared debug help:** `dbg smite` ends the actors that fight the player within a radius by the
+  game's own death, and walk records say which help was used; such a walk verifies the path and is never a played quest.
+- **The local route search:** its widest lattice is searched to its end, a spent budget is said, and a repeated lattice
+  is skipped.
+- **Route heights on decks:** no height where the walking surface is not read, the nearest level, one straight leg over
+  each bridge, and the walked copy carries the measured deck heights.
+- **The builder:** the map stage's cache folder is not one of its inputs, every installed master is, and a failed map is
+  never reused; a terrain pack finds a frame's ground tiles by the list itself.
+- **The Vivec atlas:** a Toolkit page of the levelled walkways of Vivec, with every sample checked against the build's
+  standing hull.
 
 ## v0.0.77-dev3: third snapshot of v0.0.77, 26 December 2026
 

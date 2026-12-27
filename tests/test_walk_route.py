@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The walk's points over cells with no path grid (tools/walk_route.py; GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75), on made-up
 ground: a test scene that answers floor() and trace() as audit_walkability.Scene does (frame-local map units, the
-player's box already grown into its solids, as in the baked standing hull)."""
+player's box already grown into its solids, as in the baked standing hull). Both walkers (ROUTE-CLEARANCE-COST-77):
+the classes of the ways run walker v1 (the planner as it was) and again walker v2 (the default), and v1's routes on
+the scenes below are compared with the ones kept in walk_route_v1_fixture.json, made by the planner before v2."""
+import json
 import math
 import os
 import re
@@ -96,12 +99,24 @@ class Decks(Scene):
         return out
 
 
-def planned(scene, start, goal, box, goal_ref=None, land=None, grid=(), segment=W.SEGMENT):
+def planned(scene, start, goal, box, goal_ref=None, land=None, grid=(), segment=W.SEGMENT, walker=None):
     land = land or (lambda x, y: scene.ground(x * W.SCALE, y * W.SCALE) / W.SCALE)
     g = W.Ground(scene, land, box)
-    plan = W.Plan(g, start, goal, goal_ref, grid)
+    plan = W.Plan(g, start, goal, goal_ref, grid, walker=walker)
     nodes = plan.way()
     return g, plan, nodes, (plan.thin(nodes, segment) if nodes else None)
+
+
+class WalkerCase(unittest.TestCase):
+    """A class of tests run with WALKER as the plans' default walker (W.DEFAULT_WALKER for the test, then back)."""
+    WALKER = 'v1'
+
+    def setUp(self):
+        self.default = W.DEFAULT_WALKER
+        W.DEFAULT_WALKER = self.WALKER
+
+    def tearDown(self):
+        W.DEFAULT_WALKER = self.default
 
 
 class Lines(unittest.TestCase):
@@ -135,7 +150,7 @@ class Lines(unittest.TestCase):
         self.assertTrue(callable(FrameScene.floor) and callable(FrameScene.trace))
 
 
-class Ways(unittest.TestCase):
+class Ways(WalkerCase):
     def test_open_ground_is_one_straight_stretch(self):
         g, plan, nodes, kept = planned(Scene(), (0, 0), (1024, 0), (-256, -256, 1280, 256))
         self.assertEqual(len(kept), 2)
@@ -383,7 +398,7 @@ class Ways(unittest.TestCase):
         self.assertIn('no way', plan.why)
 
 
-class Descend(unittest.TestCase):
+class Descend(WalkerCase):
     """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (rung 77): --descend, the way DOWN what the walk does not go up (a ledge
     dropped off, ground too steep to stand on slid down), one way only, within the height asked for and under the
     game's fall damage line, each named. On the v0.0.75-dev11 hull the valley from the Ghostgate Shrine meets Citadel
@@ -456,7 +471,7 @@ class Descend(unittest.TestCase):
                 W.main(['--data-files', 'x', '--world', 'y', '--from', '0', '0', '--to', '1', '1', '--descend', bad])
 
 
-class EngineRoute(unittest.TestCase):
+class EngineRoute(WalkerCase):
     """GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the route the engine itself plans for a walk (aw_pathfind_rules.c AW_RoutePlan,
     engine_route), and the stretches cut where it would leave the line for a grid far off it (engine_split)."""
     # a grid by a town east of a long walk north: three points in a row, linked both ways (rung 1's leg 5 in cell
@@ -593,6 +608,307 @@ class Output(unittest.TestCase):
                 self.assertEqual(W.world_folder(given), want)
             with self.assertRaises(SystemExit):
                 W.world_folder(run / 'nothing')
+
+
+class WaysV2(Ways):
+    """The same ways with walker v2 (ROUTE-CLEARANCE-COST-77): every rule of the walk holds; two tests differ, where
+    v2's one cost model chooses otherwise than v1 did."""
+    WALKER = 'v2'
+
+    def test_steep_ground_is_gone_round_and_a_walkable_slope_is_walked(self):
+        def cone(x, y):
+            return max(0.0, 1.3 * (60.0 - math.hypot(x - 128.0, y)))
+        g, plan, nodes, kept = planned(Scene(cone), (0, 0), (1024, 0), (-256, -768, 1280, 768))
+        self.assertTrue(all(r[2] == 0 and r[1] < 46.4 for r in plan.judge(kept)), plan.judge(kept))
+        self.assertGreater(plan.judge([kept[0], kept[-1]])[0][2], 0)
+        # 38 degrees: v1's thinning straightened the search's way into one climb straight up (no steeper than the
+        # 40-degree line); in v2 a line replaces the way only when it costs no more, and the climb straight up costs
+        # more (STEEP_COST over 35 degrees) than the search's diagonal way across the slope, so the diagonal is kept
+        def ramp(x, y):
+            return 0.78 * min(max(x - 32.0, 0.0), 128.0)
+        g, plan, nodes, kept = planned(Scene(ramp), (0, 0), (1024, 0), (-256, -256, 1280, 256))
+        rows = plan.judge(kept)
+        self.assertTrue(all(r[1] <= 40 and r[2] == 0 for r in rows), rows)
+        self.assertLess(plan.cost.path(kept), plan.cost.stretch(kept[0], kept[-1]))
+        self.assertAlmostEqual(g.feet(kept[-1]), 0.78 * 128 / W.SCALE, delta=2)
+
+    def test_a_path_grid_link_is_preferred(self):
+        # on open ground a grid link beside the line is walked (GRID_COST under the line's cost); the clearance
+        # penalty holds on a link too, so a link hugging a block is not followed for its own sake
+        land = lambda x, y: 0.0                                                # noqa: E731
+        g = W.Ground(Scene(), land, (-256, -768, 1280, 768))
+        grid = set(W.line_nodes(g.index(0, 96), g.index(1024, 96))[0])
+        nodes = W.Plan(g, (0, 0), (1024, 0), None, grid).way()
+        self.assertGreater(sum(1 for n in nodes if n in grid), 10)
+        g = W.Ground(Scene(boxes=[wall(448, -192, 576, 192, 5)]), land, (-256, -768, 1280, 768))
+        grid = set(W.line_nodes(g.index(0, 240), g.index(1024, 240))[0])
+        plan = W.Plan(g, (0, 0), (1024, 0), None, grid)
+        self.assertIsNotNone(plan.way())
+        n, m = g.index(512, 240), g.index(544, 240)                           # a link 48 from the block
+        self.assertTrue(plan.on_grid(m))
+        self.assertEqual(plan.cost.clearance.room(m), 48.0)
+        self.assertAlmostEqual(plan.cost.step(n, m), W.LATTICE * (W.GRID_COST + W.clearance_penalty(48.0)))
+
+
+class DescendV2(Descend):
+    WALKER = 'v2'
+
+
+class EngineRouteV2(EngineRoute):
+    WALKER = 'v2'
+
+    def test_a_detour_is_cut_within_the_way_s_cost(self):
+        grids = {(0, 0): ([(2600.0, 200.0, 0.0), (2600.0, 2800.0, 0.0)], [[1], [0]])}
+        g, plan, nodes, kept = planned(Scene(), (1000, 0), (1000, 3000), (744, -256, 1256, 3256))
+        out, cut, left = W.engine_split(plan, kept, grids, set(nodes))
+        self.assertEqual((cut, left), (1, []))
+        way = plan.way_costs(nodes)[-1]
+        self.assertLessEqual(plan.cost.path(out), way * (1 + W.COST_EPS))
+        self.assertAlmostEqual(sum(plan.budget[(a, b)] for a, b in zip(out, out[1:])), way, places=6)
+
+
+def lane(walker=None):
+    """A building front along the line (original units: y 64-128, x 128-896) with the ends 64 from it."""
+    g = W.Ground(Scene(boxes=[wall(128, 64, 896, 128, 22544)]), lambda x, y: 0.0, (-256, -768, 1280, 768))
+    plan = W.Plan(g, (0, 0), (1024, 0), start_radius=2 * W.LATTICE, walker=walker)
+    nodes = plan.way()
+    return g, plan, nodes, plan.thin(nodes)
+
+
+class Room(unittest.TestCase):
+    """Walker v2's clearance field (W.Clearance) and its one cost model (W.Cost): ROUTE-CLEARANCE-COST-77."""
+
+    def test_the_room_grows_a_step_at_a_time_from_a_wall_and_stops_at_the_preferred(self):
+        g = W.Ground(Scene(boxes=[wall(480, -1024, 544, 1024, 7)]), lambda x, y: 0.0, (-256, -256, 1280, 256))
+        f = W.Clearance(g)
+        self.assertEqual(g.node(g.index(496, 16))[0], 'blocked')
+        self.assertEqual([f.room(g.index(x, 16)) for x in (464, 432, 400, 368, 336, 304, 272)],
+                         [16.0, 48.0, 80.0, 112.0, 144.0, 160.0, 160.0])
+        self.assertEqual(f.by(g.index(400, 16)), 7)                           # measured to the wall
+        self.assertEqual(f.room(g.index(496, 16)), 0.0)                       # no room in it
+        # the lattice's own edge is no wall: unknown, the room not cut by it
+        edge = g.index(272, -240)
+        self.assertEqual((f.room(edge), f.unknown(edge)), (160.0, True))
+        self.assertFalse(f.unknown(g.index(272, 16)))
+
+    def test_tiles_meet_without_a_seam(self):
+        scene = Scene(boxes=[wall(0, 64, 256, 512, 1), wall(256, -512, 512, 64, 2), wall(700, -100, 760, 300, 3)])
+        g = W.Ground(scene, lambda x, y: 0.0, (-128, -768, 1280, 768))
+        small, whole = W.Clearance(g, tile=4), W.Clearance(g, tile=1000)
+        for i in range(g.nx):
+            for j in range(g.ny):
+                self.assertEqual(small.room((i, j)), whole.room((i, j)), (i, j))
+                self.assertEqual(small.unknown((i, j)), whole.unknown((i, j)), (i, j))
+
+    def test_each_floor_has_its_own_room(self):
+        # a deck high over flat ground (map units: x 200-300, y -40..40, its top 100 over the ground) on a pillar
+        # (x 240-256, y -8..8): the pillar is a wall for the ground round it, not for the deck over it
+        half = -MINS[2]
+        deck = (200.0, -40.0, 300.0, 40.0, 100.0 - 4 - half, 100.0 + half, 9)
+        pillar = (240.0, -8.0, 256.0, 8.0, -100.0, 100.0 - 4 - half, 10)
+        g = W.Ground(Decks(boxes=[deck, pillar]), lambda x, y: 0.0, (-256, -384, 1600, 384), levels=True)
+        f = W.Clearance(g)
+        beside = g.index(944, 16)                                             # the ground west of the pillar
+        self.assertEqual(g.node(g.index(976, 16))[0], 'raised')               # the pillar's column: the deck
+        self.assertEqual((f.room(beside), f.by(beside)), (16.0, 10))
+        over = (*beside, 1)                                                   # the deck over that ground
+        self.assertAlmostEqual(g.feet(over), 400, delta=2)
+        self.assertEqual(f.room(over), 144.0)                                 # to the deck's edge, 160 away
+        self.assertEqual(f.by(over), 'rise')
+
+    def test_the_penalty_and_the_cost_of_a_step_and_a_line(self):
+        self.assertEqual([round(1 + W.clearance_penalty(c), 2) for c in range(0, 161, 16)],
+                         [3.0, 2.62, 2.28, 1.98, 1.72, 1.5, 1.32, 1.18, 1.08, 1.02, 1.0])
+        self.assertEqual(W.clearance_penalty(400), 0.0)
+        g, plan, nodes, kept = lane()
+        c = plan.cost
+        n = g.index(400, 16)
+        for di, dj in W.NEIGHBOURS:                                           # a step is a line of one piece
+            m = (n[0] + di, n[1] + dj)
+            self.assertAlmostEqual(c.step(n, m), c.stretch(n, m))
+        a, b = g.index(-200, -400), g.index(1200, -200)                       # in the open: its length, no more
+        self.assertAlmostEqual(c.stretch(a, b), math.hypot(*(p - q for p, q in zip(g.at(b), g.at(a)))))
+        a, b = g.index(0, 16), g.index(1024, 16)                              # by the front: dearer
+        self.assertGreater(c.stretch(a, b), 1.5 * math.hypot(*(p - q for p, q in zip(g.at(b), g.at(a)))))
+
+    def test_the_heuristic_stays_a_lower_bound(self):
+        g, plan, nodes, kept = lane()
+        acc = plan.way_costs(nodes)
+        for k, n in enumerate(nodes):
+            self.assertLessEqual(plan._h(n), acc[-1] - acc[k] + 1e-9)
+
+    def test_a_way_keeps_its_room_by_a_building_and_the_thinning_keeps_it(self):
+        # the design's section 8: the search keeps off the front, and no straight line beside the wall replaces it
+        g1, plan1, nodes1, kept1 = lane('v1')
+        g2, plan2, nodes2, kept2 = lane('v2')
+        self.assertEqual(len(kept1), 2)                                       # v1: straight along the front
+        old, new = plan2.measure(kept1), plan2.measure(kept2)
+        self.assertGreater(len(kept2), 2)
+        self.assertGreater(new['room_min'], old['room_min'])                # v1 80 from the front, v2 144
+        self.assertGreater(new['room_mean'], old['room_mean'] + 32)
+        self.assertLess(new['cost'], old['cost'])
+        self.assertLessEqual(new['cost'], plan2.way_costs(nodes2)[-1] * (1 + W.COST_EPS))
+        self.assertGreater(plan2.cost.stretch(kept2[0], kept2[-1]), new['cost'])   # the straight line: refused
+        self.assertIn(22544, old['near'])
+
+    def test_a_narrow_doorway_stays_walkable(self):
+        walls = [wall(480, -768, 544, -32, 1), wall(480, 32, 544, 768, 2)]   # a gap of 64 through a wall across
+        g = W.Ground(Scene(boxes=walls), lambda x, y: 0.0, (-256, -768, 1280, 768))
+        plan = W.Plan(g, (0, -300), (1024, 300))
+        nodes = plan.way()
+        self.assertIsNotNone(nodes, plan.why)
+        self.assertTrue(any(abs(g.at(n)[1]) < 32 and 480 <= g.at(n)[0] <= 544 for n in nodes))
+        self.assertEqual(plan.measure(nodes)['room_min'], 16.0)
+
+    def test_the_default_walker_is_v2_and_v1_is_kept(self):
+        g = W.Ground(Scene(), lambda x, y: 0.0, (-256, -256, 1280, 256))
+        self.assertEqual((W.DEFAULT_WALKER, W.Plan(g, (0, 0), (1024, 0)).walker), ('v2', 'v2'))
+        self.assertEqual(W.Plan(g, (0, 0), (1024, 0), walker='v1').walker, 'v1')
+        with self.assertRaises(ValueError):
+            W.Plan(g, (0, 0), (1024, 0), walker='v3')
+        self.assertEqual(W.macro_lines([(1, 2, 3)], walker='v2'),
+                         ['# walker: v2', 'call quests/main/seg_road_point 1 2 3'])
+        import contextlib
+        import io
+        ends = ['--data-files', 'x', '--world', 'y', '--from', '0', '0', '--to', '1', '1']
+        self.assertEqual(W.parser().parse_args(ends).walker, 'v2')
+        self.assertEqual(W.parser().parse_args(ends + ['--walker', 'v1']).walker, 'v1')
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            W.main(ends + ['--walker', 'v3'])
+
+
+class MapRouteCheck(unittest.TestCase):
+    """The Map page's route check (tools/map_route_check.py): the request's walker, v2 when it names none."""
+
+    def test_the_request_s_walker_plans_the_assisted_legs(self):
+        import map_route_check as M
+        self.assertEqual([M.request_walker(r) for r in ({}, {'walker': 'v1'}, {'walker': 'v2'})], ['v2', 'v1', 'v2'])
+        with self.assertRaises(ValueError):
+            M.request_walker({'walker': 'v3'})
+        scene = Scene(boxes=[wall(128, 64, 896, 128, 22544)])
+        legs = {w: M.run('assisted', [[0.0, 0.0, None], [1024.0, 0.0, None]], False, scene,
+                         lambda box, grids: (lambda x, y: 0.0, []), w) for w in ('v1', 'v2', None)}
+        self.assertTrue(all(leg[0]['ok'] for leg in legs.values()))
+        self.assertEqual(len(legs['v1'][0]['points']), 2)                     # straight along the front
+        self.assertGreater(len(legs['v2'][0]['points']), 2)                   # off it
+        self.assertEqual(legs[None], legs['v2'])
+
+    def test_an_assisted_leg_carries_its_measure_for_the_map_page(self):
+        # the Map page compares the two walkers' ways by these numbers (map-core.js planLine): walk_route's own
+        # Plan.measure of the way, by v2's model whichever walker planned it
+        import map_route_check as M
+        scene = Scene(boxes=[wall(128, 64, 896, 128, 22544)])
+        legs = {w: M.run('assisted', [[0.0, 0.0, None], [1024.0, 0.0, None]], False, scene,
+                         lambda box, grids: (lambda x, y: 0.0, []), w)[0] for w in ('v1', 'v2')}
+        for w, leg in legs.items():
+            self.assertEqual(sorted(leg['measure']), sorted(M.MEASURED), w)
+            self.assertGreater(leg['measure']['length'], 900.0, w)          # 1024 apart, the ends found near them
+            self.assertIsNotNone(leg['measure']['room_min'], w)
+        # v2 keeps off the wall's front: more room at its narrowest than v1's straight line along it, and longer
+        self.assertGreater(legs['v2']['measure']['room_min'], legs['v1']['measure']['room_min'])
+        self.assertGreater(legs['v2']['measure']['length'], legs['v1']['measure']['length'])
+        blocked = M.run('assisted', [[0.0, 0.0, None], [1024.0, 0.0, None]], False,
+                        Scene(boxes=[wall(480, -4096, 544, 4096, 7)]), lambda box, grids: (lambda x, y: 0.0, []), 'v2')[0]
+        self.assertFalse(blocked['ok'])
+        self.assertNotIn('measure', blocked)                                   # no way, nothing measured
+
+
+# ---- walker v1's routes as the planner made them before walker v2 (walk_route_v1_fixture.json)
+FIXTURE = ROOT / 'tests' / 'walk_route_v1_fixture.json'
+
+
+def v1_scenes():
+    """{name: () -> (ground, start, goal, plan options, segment, grids for engine_split or None)}: the scenes of the
+    tests above."""
+    flat = lambda x, y: 0.0                                                    # noqa: E731
+
+    def by_scene(scene, box, **ground):
+        return W.Ground(scene, lambda x, y: scene.ground(x * W.SCALE, y * W.SCALE) / W.SCALE, box, **ground)
+
+    def river(x, y):
+        return -200.0 if 384 < x < 640 else 0.0
+    deck = (320 * W.SCALE, -48 * W.SCALE, 704 * W.SCALE, 48 * W.SCALE, -100.0, -MINS[2] + 4.0, 11)
+    pier = (480 * W.SCALE, 96 * W.SCALE, 544 * W.SCALE, 160 * W.SCALE, -100.0, 400.0, 12)
+    tops = [(88, 22.625), (96, 28.625), (104, 34.625), (112, 40.625), (120, 46.625), (128, 46.625), (136, 40.625),
+            (144, 34.625), (152, 28.625), (160, 22.625)]
+    stair = [(x, -40.0, x + 8.0, 40.0, -100.0, z, 30 + k) for k, (x, z) in enumerate(tops)]
+    half = -MINS[2]
+    slabs = [(40.0 + 8 * k, -40.0, 48.0 + 8 * k, 40.0, 5.0 * (k + 1) - 4 - half, 5.0 * (k + 1) + half, 40 + k)
+             for k in range(20)]
+    high = (200.0, -40.0, 300.0, 40.0, 100.0 - 4 - half, 100.0 + half, 9)
+    house = (1008 * W.SCALE, -64 * W.SCALE, 1104 * W.SCALE, 64 * W.SCALE, -100.0, 100.0, 363600)
+    wide, narrow = (-256, -768, 1280, 768), (-256, -256, 1280, 256)
+    out = {
+        'open': lambda: (by_scene(Scene(), narrow), (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'wall_gap': lambda: (by_scene(Scene(boxes=[wall(480, -1024, 544, 160, 7)]), (-256, -1024, 1280, 1024)),
+                             (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'corner': lambda: (by_scene(Scene(boxes=[wall(0, 64, 256, 512, 1), wall(256, -512, 512, 64, 2)]),
+                                    (-128, -768, 768, 768)), (128, -256), (384, 256), {}, W.SEGMENT, None),
+        'cone': lambda: (by_scene(Scene(lambda x, y: max(0.0, 1.3 * (60.0 - math.hypot(x - 128.0, y)))), wide),
+                         (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'bump': lambda: (by_scene(Scene(lambda x, y: max(0.0, 0.966 * (60.0 - math.hypot(x - 128.0, y)))), wide),
+                         (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'ramp': lambda: (by_scene(Scene(lambda x, y: 0.78 * min(max(x - 32.0, 0.0), 128.0)), narrow),
+                         (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'wall_ramp': lambda: (by_scene(Scene(lambda x, y: 0.9 * min(max(x - 32.0, 0.0), 128.0)), narrow),
+                              (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'pond': lambda: (W.Ground(Scene(), lambda x, y: -200.0 if math.hypot(x - 512, y) < 256 else 0.0, wide),
+                         (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'deck': lambda: (W.Ground(Scene(boxes=[deck]), river, wide), (0, -400), (1024, -400), {}, W.SEGMENT, None),
+        'stair': lambda: (W.Ground(Scene(boxes=stair + [(120.0, -400.0, 136.0, 400.0, -100.0, 45.0, 7)]), flat,
+                                   wide), (0, 0), (1024, 0), {}, W.SEGMENT, None),
+        'levels': lambda: (W.Ground(Decks(boxes=slabs + [high]), flat, (-256, -384, 1280, 384), levels=True),
+                           (0, 0), (1024, 0), {'start_z': 0.0, 'goal_z': 400.0}, W.SEGMENT, None),
+        'swim': lambda: (W.Ground(Scene(boxes=[pier]), river, wide, swim=True), (0, 0), (1024, 0), {}, W.SEGMENT,
+                         None),
+        'known_start': lambda: (W.Ground(Scene(), flat, narrow), (0, 0), (1024, 0), {'start_radius': 64},
+                                W.SEGMENT, None),
+        'segment': lambda: (by_scene(Scene(), (-256, -256, 3300, 256)), (0, 0), (3000, 0), {}, 1024, None),
+        'sign': lambda: (by_scene(Scene(boxes=[wall(1008, -16, 1040, 16, 363600), wall(944, -160, 960, 160, 9)]),
+                                  (-256, -768, 1600, 768)), (0, 0), (1024, 0), {'goal_ref': 363600}, W.SEGMENT, None),
+        'house': lambda: (by_scene(Scene(boxes=[house]), (-256, -768, 1600, 768)), (0, 0), (1040, 0),
+                          {'goal_ref': 363600}, W.SEGMENT, None),
+        'ledge': lambda: (by_scene(Scene(lambda x, y: 200.0 if x < 128.0 else 140.0), narrow), (0, 0), (1024, 0),
+                          {'descend': 300.0}, W.SEGMENT, None),
+        'slope': lambda: (by_scene(Scene(lambda x, y: 200.0 - 1.732 * min(max(x - 128.0, 0.0), 40.0)), narrow),
+                          (0, 0), (1024, 0), {'descend': 300.0}, W.SEGMENT, None),
+        'detour': lambda: (by_scene(Scene(), (744, -256, 1256, 3256)), (1000, 0), (1000, 3000), {}, W.SEGMENT,
+                           {(0, 0): ([(2600.0, 200.0, 0.0), (2600.0, 2800.0, 0.0)], [[1], [0]])}),
+    }
+
+    def grid_scene():
+        g = by_scene(Scene(boxes=[wall(448, -192, 576, 192, 5)]), wide)
+        return g, (0, 0), (1024, 0), {'grid': set(W.line_nodes(g.index(0, 240), g.index(1024, 240))[0])}, \
+            W.SEGMENT, None
+    out['grid'] = grid_scene
+    return out
+
+
+def v1_routes(walker=None):
+    """{name: {way, kept, split}} of every v1_scenes scene: the search's nodes, the thinned points and (with grids)
+    the points engine_split leaves, as lists; WALKER passed to the Plan only when given (the planner before v2 had
+    none)."""
+    out = {}
+    for name, make in sorted(v1_scenes().items()):
+        g, start, goal, options, segment, grids = make()
+        plan = W.Plan(g, start, goal, **options, **({'walker': walker} if walker else {}))
+        nodes = plan.way()
+        kept = plan.thin(nodes, segment) if nodes else None
+        row = {'way': [list(n) for n in nodes] if nodes else None, 'kept': [list(n) for n in kept] if kept else None}
+        if grids and kept:
+            row['split'] = [list(n) for n in W.engine_split(plan, kept, grids, set(nodes))[0]]
+        out[name] = row
+    return out
+
+
+class TodayV1(unittest.TestCase):
+    def test_walker_v1_gives_the_routes_the_planner_gave_before_v2(self):
+        kept = json.loads(FIXTURE.read_text(encoding='utf-8'))
+        self.assertEqual(kept['format'], 'aw-walk-route-v1-fixture-1')
+        got = v1_routes('v1')
+        self.assertEqual(sorted(got), sorted(kept['routes']))
+        for name in sorted(got):
+            self.assertEqual(got[name], kept['routes'][name], name)
 
 
 if __name__ == '__main__':

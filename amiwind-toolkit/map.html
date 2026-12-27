@@ -13,6 +13,8 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif;display:flex;flex-direction:column}
 button,select,input,textarea{background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:5px;padding:3px 7px;font:inherit}
 button{cursor:pointer}button:hover{border-color:var(--muted)}button:disabled{opacity:.5;cursor:default}
+button.submitall{background:#e8b923;color:#14110a;border:2px solid #ffd84d;font-weight:700;font-size:16px;letter-spacing:.04em;padding:8px 18px;border-radius:7px}
+button.submitall:hover{background:#ffd23f;border-color:#fff1a8}
 label{white-space:nowrap}
 #bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:#13202d}
 #bar .grp{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
@@ -29,6 +31,10 @@ label{white-space:nowrap}
 #side h2:first-child{margin-top:2px}
 .small{font-size:12px;color:var(--muted)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+#placesug{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--edge);border-radius:5px;max-width:320px;max-height:240px;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#placesug div{padding:3px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#placesug div.on,#placesug div:hover{background:var(--field);outline:1px solid var(--accent)}
+#pnames button{padding:0 6px;margin-left:4px}
 .badge{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;border:1px solid}
 .badge.yes{color:#7ee2a8;border-color:#3f8f62;background:#173226}.badge.no{color:#ffd28a;border-color:#8f6d3f;background:#33281a}
 #servedcheck{font-size:12px;line-height:1.45;margin:2px 0 6px}#servedcheck ul{margin:2px 0 0 16px;padding:0}
@@ -51,6 +57,8 @@ textarea{width:100%;max-width:100%;box-sizing:border-box;resize:vertical;font:12
 #status{padding:4px 12px;border-top:1px solid var(--line);background:#13202d;font:12px ui-monospace,monospace;color:var(--muted);white-space:nowrap;overflow:auto}
 #status b{color:var(--ink);font-weight:600}
 #msg{color:var(--accent)}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:none;max-width:calc(100% - 32px);padding:8px 14px;border-radius:6px;border:1px solid #3f8f62;background:#173226;color:#7ee2a8;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#toast.on{display:block}#toast.bad{border-color:#8f3f3f;background:#331a1a;color:#ff8a80}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;box-sizing:border-box;width:min(520px,calc(100vw - 32px));max-width:none;overflow-x:hidden}
 dialog .row > label{min-width:0;display:block;white-space:normal}
 dialog .row > label > textarea{display:block;margin-top:4px}
@@ -79,6 +87,7 @@ canvas.panning{cursor:grabbing !important}
   <div class="grp">
     <button id="zoomout" title="Zoom out (-)">&minus;</button><button id="zoomin" title="Zoom in (+)">+</button>
     <button id="whole" title="The whole map, framed as the game's own world map (world/map.awm)">Whole map</button>
+    <button id="vivec" title="Inspect Vivec by height, then bring a route back here">Vivec</button>
     <input id="folder" type="file" webkitdirectory hidden><button id="folderbtn" title="Open a map folder tools/game_map.py made, when the server serves none">Open a map folder&hellip;</button>
   </div>
   <div class="sep"></div>
@@ -98,7 +107,7 @@ canvas.panning{cursor:grabbing !important}
   <span id="msg" class="small" role="status"></span>
 </div>
 <div id="wrap">
-  <div id="mapbox"><canvas id="map"></canvas><div id="tip"></div><div id="cornerread"></div>
+  <div id="mapbox"><canvas id="map"></canvas><div id="tip"></div><div id="cornerread"></div><div id="toast" role="alert"></div>
     <div id="empty">No game map here yet. The build makes one from your own game files (its game-map folder), or make it yourself:<br>
       <code>python3 tools/game_map.py make --data-files "Data Files" --out MAPDIR</code><br>
       then <code>python3 tools/map_serve.py settings --game-map MAPDIR</code> (a running Toolkit server reads it within seconds),<br>
@@ -111,7 +120,10 @@ canvas.panning{cursor:grabbing !important}
     <div id="paths"></div>
     <div id="pathform" hidden>
       <div class="row"><label>Name <input id="pname" size="18" maxlength="39"></label><input id="pcolour" type="color" value="#4da3ff" title="Colour"></div>
-      <div class="row"><label style="flex:1">Title <input id="ptitle" maxlength="80" style="width:100%" placeholder="optional, e.g. Seyda Neen to Pelagiad using regular roads"></label></div>
+      <div class="row"><label style="flex:1">Title <input id="ptitle" maxlength="80" style="width:100%" autocomplete="off" placeholder="optional, e.g. Seyda Neen to Pelagiad using regular roads"></label></div>
+      <div class="row"><label style="flex:1" title="The place the path starts at, as the game names it: as you type, the places of that name are offered (pick one with a click, or the arrow keys and Enter); empty: the named place nearest its first point">From <input id="pfrom" maxlength="64" style="width:100%" autocomplete="off"></label>
+        <label style="flex:1" title="The place the path ends at, the same way; empty: the named place nearest its last point">To <input id="pto" maxlength="64" style="width:100%" autocomplete="off"></label></div>
+      <div class="small" id="pnames" title="The place names of the title, from and to checked against the game's own (the map's place index): a name in another spelling, or one that names no place, is said here with the game's spelling to use on a click. Never refused: a save keeps what you typed and says it in its file."></div>
       <div class="row"><label style="flex:1" class="small">A note about the whole path (optional, kept word for word)
         <textarea id="pnote" rows="2" maxlength="4000" placeholder="anything about it: which way, what to watch for; the coordinator finishes the rest"></textarea></label></div>
       <div class="row small"><label title="On: you place X and Y; the height is filled in for you, the ground's, or where the ground is under water the water's (a swim point). Off: each point keeps a height of its own (Z), typed in its panel."><input type="checkbox" id="pground" checked> Follow ground</label><span id="pgroundnote"></span></div>
@@ -119,12 +131,13 @@ canvas.panning{cursor:grabbing !important}
         <input id="pfind" size="16" maxlength="70" placeholder="record id, or ref 12345" title="A record id (in quotes in the file when it holds a blank), or ref and a placed reference's number">
         <button id="pfindpick" type="button" title="Then click a door on the map (the place names layer, up close): the path ends by finding that door">pick a door</button></div>
       <div class="row small" id="plen"></div>
-      <div class="small" id="pcross" title="Each leg that runs into a placed building, wall or rock, or onto steps from their side (the map's Buildings and rocks; bridges, docks and doors are walked through). Saved with a warning line, never refused."></div>
+      <div class="small" id="pcross" title="To look at: each leg that runs into a placed building, wall or rock, onto steps from their side, into a lava pool, or with a point under a deck (the map's Buildings and rocks and Lava pools; lava rock ground is said as information; bridges, docks, walkways, doors, ground pieces and objects with no collision in the game are walked on, over or through). A hint from the objects' outlines: saved with a warning line, never refused."></div>
       <div class="row">
         <button id="saveawpoint" title="Keep the path in the Map's local folder (the inbox's saved/) and its index.txt, named from its title (no title: the places at its two ends, e.g. seyda_neen_to_balmora.awpoint); a changed path is a new file replacing the last one, never overwritten (dbg goto waypoint NAME in the game)">Save as .awpoint</button>
         <button id="commit" title="Leave the path as it is, with whatever you wrote, in the Map's inbox: the coordinator titles it, checks it and files it">Commit path</button>
         <button id="example" title="Save it as an example route from one place to another (the inbox's examples, for the waypoint library)">Save as an example</button>
       </div>
+      <div class="row"><button id="submitall" class="submitall" style="flex:1" title="Everything at once: look the title, the two ends and the note over, then the path is saved as .awpoint, committed to the inbox and saved as an example in one go, for the coordinator to check">SUBMIT ALL</button></div>
       <div class="row">
         <button id="copy" title="Copy the .awpoint text">Copy</button>
         <button id="dlawpoint" title="Download NAME.awpoint through the browser">Download .awpoint</button>
@@ -135,6 +148,7 @@ canvas.panning{cursor:grabbing !important}
         <label class="small">Build world <select id="build"></select></label>
         <label class="small"><input type="checkbox" id="swim"> may swim</label>
         <button id="validate" title="Each stretch walked as drawn, on the build's own world">Validate</button>
+        <label class="small" title="The planner's walker for Plan: v2 keeps room round the player (the default), v1 is the planner as it was before, kept for comparing; both plans with each, one after the other, and the Planned layer shows the two ways in two colours">Walker <select id="walker"><option value="v2" selected>v2</option><option value="v1">v1</option><option value="both">v2 and v1</option></select></label>
         <button id="assist" title="The planner's way between the destinations, shown in the Planned layer beside your line">Plan</button>
         <button id="takeplan" title="Use the plan as this path's points (undo brings your line back)" hidden>Take the plan</button>
       </div>
@@ -192,6 +206,9 @@ canvas.panning{cursor:grabbing !important}
 </div>
 <div id="profilebox"><canvas id="profile"></canvas></div>
 <div id="status">Move the pointer over the map.</div>
+<dialog id="citydlg" style="width:97vw;height:96vh;padding:0;max-height:none" aria-label="Vivec route atlas">
+  <iframe id="cityframe" title="Vivec route atlas" style="display:block;width:100%;height:100%;border:none"></iframe>
+</dialog>
 <dialog id="commitdlg"><form method="dialog">
   <p>Commit this path to the Map's inbox as it is. A title, a note and point notes are all optional: the coordinator titles it, checks it and files it into the waypoint library. Until then the map shows it as waiting.</p>
   <div class="row"><label style="flex:1" class="small">A note about it (kept word for word)<textarea id="commitnote" rows="4" maxlength="4000"></textarea></label></div>
@@ -212,6 +229,15 @@ canvas.panning{cursor:grabbing !important}
   <div class="row"><label>From <input id="exfrom" maxlength="40"></label><label>To <input id="exto" maxlength="40"></label></div>
   <div class="row"><label style="flex:1">Title <input id="extitle" maxlength="80" style="width:100%"></label></div>
   <div class="row"><button value="ok">Save as an example</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+<dialog id="alldlg"><form method="dialog">
+  <p><b>Submit all.</b> Look it over: on Submit the path is saved, committed to the inbox and saved as an example, all at once, for the coordinator to check.</p>
+  <div class="row"><label style="flex:1">Title <input id="alltitle" maxlength="80" style="width:100%" autocomplete="off"></label></div>
+  <div class="row"><label>From <input id="allfrom" maxlength="40" autocomplete="off"></label><label>To <input id="allto" maxlength="40" autocomplete="off"></label></div>
+  <div class="row"><label style="flex:1" class="small">A note about it (kept word for word)<textarea id="allnote" rows="3" maxlength="4000"></textarea></label></div>
+  <div class="small" id="allcheck" style="white-space:pre-line"></div>
+  <div class="row small"><label><input type="checkbox" id="allsave" checked> Save as .awpoint</label><label><input type="checkbox" id="allcommit" checked> Commit to the inbox</label><label><input type="checkbox" id="allexample" checked> Save as an example</label></div>
+  <div class="row"><button value="ok" class="submitall">Submit all</button><button value="cancel" formnovalidate>Cancel</button></div>
 </form></dialog>
 <dialog id="markdlg"><form method="dialog">
   <p>Mark this spot for a register entry: <b id="markat"></b>. It is written as a place proposal for the register.</p>
@@ -240,19 +266,36 @@ let view = {x: 0, y: 0, s: 1 / 64};            // the centre (global) and screen
 let W = 0, H = 0, DPR = 1, drawQueued = false;
 const tiles = new Map(), missing = new Set();
 let landCells = new Set(), cellOrder = new Map(), waterOf = new Map(), nameOf = new Map(), regionOf = new Map();
+let placeIdx = C.placeIndex([]);          // the game's place names (C.placeIndex over the map's place index layer)
 let places = null, objects = null, flora = null, squares = null, roadSet = new Set(), heights9 = null, heights17 = null;
+let lavaSet = new Set(), lavaRock = null, lavaHatch = null;
 const heights65 = new Map(), heightPending = new Set(), heightCanvas = new Map(), contourCache = new Map();
 let islandLo = 0, islandHi = 1000;
 let paths = [], sel = -1, selPt = -1, undoStack = [], redoStack = [], drag = null, stroke = null;
 let runs = [], trail = null, trailCompare = null, issues = null, doorIssues = new Map(), hoverProfile = null, pointer = null, marking = null;
 let inbox = null, library = null, commenting = null;
-const say = (t, bad) => { $('msg').textContent = t || ''; $('msg').style.color = bad ? '#ff8a80' : ''; };
+// LOOK: the crossing check's tone, things to look at (a leg drawn through a placed object): never the error colour,
+// which is kept for what was refused or failed
+const LOOK = '#ffb340', LOOK_TEXT = '#ffd28a';
+// TONE: true for a refusal or a failure (the error colour), 'look' for something to look at, else the plain colour
+const say = (t, tone) => { $('msg').textContent = t || ''; $('msg').style.color = tone === 'look' ? LOOK_TEXT : tone ? '#ff8a80' : ''; };
+// A save's confirmation on the map itself, for 9 seconds: the status line above is small and the next action
+// overwrites it (TOOLKIT-MAP-SAVE-CONFIRMATION-77).
+// any script fault on this page is shown on the status line with its file and line, in every browser
+window.addEventListener('error', e => say('page fault: ' + e.message + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ')', true));
+window.addEventListener('unhandledrejection', e => say('page fault: ' + ((e.reason && e.reason.message) || e.reason), true));
+let toastTimer = 0;
+const toast = (t, bad) => {
+  const el = $('toast'); el.textContent = t; el.className = 'on' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = ''; }, 9000);
+};
 const STORE = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 let layerOn = null;                                // C.layerState over every registered layer, made once they are in
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 // ---- the map's files: from the server (/game-map/) or a folder picked here ----
-function serverSource() { return {name: 'server', get: rel => fetch('/game-map/' + rel).then(r => r.ok ? r : Promise.reject(new Error('HTTP ' + r.status)))}; }
+// index.json is asked for afresh every time (the served map can change); the files under maps/ID/ are the map's own
+function serverSource() { return {name: 'server', get: rel => fetch('/game-map/' + rel, rel === 'index.json' ? {cache: 'no-store'} : undefined).then(r => r.ok ? r : Promise.reject(new Error('HTTP ' + r.status)))}; }
 function folderSource(files) {
   const by = new Map();
   for (const f of files) { const parts = (f.webkitRelativePath || f.name).split('/'); parts.shift(); by.set(parts.join('/'), f); }
@@ -261,18 +304,35 @@ function folderSource(files) {
 const rel = name => idx.root + '/' + name;
 const getJSON = name => src.get(rel(name)).then(r => r.json());
 const getBuf = name => src.get(rel(name)).then(r => r.arrayBuffer());
-async function openMap(source) {
+// KEEP: the view {x, y, s} to keep (the served map changed under the page: checkServedMap), else the page's start view
+async function openMap(source, keep) {
   src = source;
+  $('cityframe').removeAttribute('src');
   try { idx = await src.get('index.json').then(r => r.json()); }
-  catch (e) { idx = null; $('empty').hidden = false; if (source.name !== 'server') say('no index.json in that folder', true); return; }
+  catch (e) {
+    idx = null; $('empty').hidden = false;
+    if (source.name !== 'server') { say('no index.json in that folder', true); return; }
+    // the server restarting or busy: say why, and ask again until it answers (the page never stays empty silently)
+    say('the map index did not load (' + ((e && e.message) || e) + '): asking the server again in 3 s', true);
+    setTimeout(() => { if (src === source && !idx) openMap(source, keep); }, 3000);
+    return;
+  }
   if (idx.format !== 'aw-game-map-1') { idx = null; say('index.json is not a game map (aw-game-map-1)', true); return; }
-  $('empty').hidden = true; mapId = idx.id; tiles.clear(); missing.clear(); heights65.clear(); heightCanvas.clear(); contourCache.clear();
-  objects = flora = squares = null;
+  // everything read from the map before is let go: tiles, heights, objects and names of one map never mix with another's
+  $('empty').hidden = true; mapId = idx.id; tiles.clear(); missing.clear(); heights65.clear(); heightPending.clear(); heightCanvas.clear(); contourCache.clear();
+  objects = flora = squares = null; waterOf = new Map(); nameOf = new Map(); regionOf = new Map();
   landCells = new Set(idx.cells.map(c => c[0] + ',' + c[1])); cellOrder = new Map(idx.cells.map((c, k) => [c[0] + ',' + c[1], k]));
   roadSet = new Set(idx.textures.filter(t => t.road).map(t => t.n));
+  // lava rock: the textures the map marks lava (a map made before it marked them: their names, tools/lava.py's rule)
+  lavaSet = new Set(idx.textures.filter(t => t.lava === undefined ? C.isLavaTexture(t.id) || C.isLavaTexture(t.texture) : t.lava).map(t => t.n));
+  lavaRock = null;
   const names = await getJSON(idx.layers.names).catch(() => null);
   if (names) for (const c of names.cells) { const k = c.cell[0] + ',' + c.cell[1]; waterOf.set(k, c.water); nameOf.set(k, c.name); regionOf.set(k, names.regions[c.region] || c.region); }
   places = await getJSON(idx.layers.places).catch(() => null);
+  // the game's place names for the save form (the map's place index; a map made before it: its place markers)
+  const named = idx.layers.place_index ? await getJSON(idx.layers.place_index).catch(() => null) : null;
+  try { placeIdx = C.placeIndex(named ? C.placeIndexRows(named) : C.placesFromMarkers(places)); }
+  catch (e) { placeIdx = C.placeIndex(C.placesFromMarkers(places)); }
   heights9 = await getBuf(idx.layers.heights9).then(b => new Float32Array(b)).catch(() => null);
   heights17 = await getBuf(idx.layers.heights17).then(b => new Float32Array(b)).catch(() => null);
   if (heights9) { let lo = Infinity, hi = -Infinity; for (const v of heights9) { if (v < lo) lo = v; if (v > hi) hi = v; } islandLo = Math.floor(lo); islandHi = Math.ceil(hi); }
@@ -280,12 +340,32 @@ async function openMap(source) {
   const e = idx.engine || {};
   $('mapinfo').textContent = 'Map ' + idx.id + ', made ' + idx.made + ' from ' + idx.masters.map(m => m.name).join(', ') + '; ' + idx.levels.length +
     ' levels, ' + idx.levels[0].px_per_cell + ' to ' + idx.levels[idx.levels.length - 1].px_per_cell + ' pixels a cell. The walk limit is ' +
-    (e.walkable_z_source || 'AW_WALKABLE_Z') + ' ' + e.walkable_z + ' (' + e.slope_degrees + ' degrees).';
+    (e.walkable_z_source || 'AW_WALKABLE_Z') + ' ' + e.walkable_z + ' (' + e.slope_degrees + ' degrees).' +
+    (C.surfaceProblem(idx) ? ' ' + C.surfaceProblem(idx).replace(/^./, c => c.toUpperCase()) + '.' : '');
   fillRoadPicker(); mapIssues();
-  if (q.has('at')) { const [x, y] = q.get('at').split(',').map(Number); view.x = x; view.y = y; view.s = Number(q.get('zoom')) || 1 / 4; }
+  if (keep) { view.x = keep.x; view.y = keep.y; view.s = keep.s; }
+  else if (q.has('at')) { const [x, y] = q.get('at').split(',').map(Number); view.x = x; view.y = y; view.s = Number(q.get('zoom')) || 1 / 4; }
   else frameWhole();
   draw();
 }
+// the served map can change under an open page (a newer build's map put in its place): the page asks the server which
+// map it serves (state.json "map", C.servedMapChange) every MAP_WATCH ms while it is shown, and at once when a tile of
+// a land cell fails to load; another map is opened again in place, the view and the open paths kept
+const MAP_WATCH = 30000;
+let mapWatchAt = 0, mapWatching = false;
+async function checkServedMap(why) {
+  if (!src || src.name !== 'server' || !mapId || mapWatching || Date.now() - mapWatchAt < 3000) return;
+  mapWatchAt = Date.now(); mapWatching = true;
+  try {
+    const change = C.servedMapChange(mapId, await serverState(true));
+    if (!change) return;
+    await openMap(serverSource(), {x: view.x, y: view.y, s: view.s});
+    if (mapId === change.to) say('the served map changed from ' + change.from + ' to ' + change.to + ' (' + why + '): opened again here, the view and the paths kept', 'look');
+    else say('the served map changed to ' + change.to + ' and could not be opened here: reload the page', true);
+    renderSide(); layerChanged(); refreshServed();
+  } finally { mapWatching = false; }
+}
+setInterval(() => { if (!document.hidden) checkServedMap('checked every ' + MAP_WATCH / 1000 + ' s'); }, MAP_WATCH);
 function frameWhole() {
   const b = idx.overview ? idx.overview.bounds_units : idx.bounds_units;
   view.x = (b[0] + b[2]) / 2; view.y = (b[1] + b[3]) / 2;
@@ -323,10 +403,13 @@ function tileImage(lv, tx, ty) {
   const key = lv.z + '/' + tx + '_' + ty;
   if (tiles.has(key)) return tiles.get(key);
   if (missing.has(key) || !tileExists(lv, tx, ty)) return null;
-  const img = new Image(); img.ready = false; tiles.set(key, img);
+  const img = new Image(), forMap = mapId; img.ready = false; tiles.set(key, img);
   src.get(rel('tiles/' + lv.z + '/' + tx + '_' + ty + '.' + idx.tile_format)).then(r => r.blob()).then(b => {
     img.onload = () => { img.ready = true; draw(); }; img.src = URL.createObjectURL(b);
-  }).catch(() => { tiles.delete(key); missing.add(key); });
+  }).catch(() => {
+    if (forMap === mapId) { tiles.delete(key); missing.add(key); }   // an answer about another map's tile is not kept
+    checkServedMap('a tile of a land cell did not load');
+  });
   return img;
 }
 function drawTiles() {
@@ -387,9 +470,11 @@ async function heightsAlong(points) {           // the 65-point grids of the cel
     const a = points[i], b = points[i + 1] || a, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2048));
     for (let k = 0; k <= n; k++) { const c = C.cellOf(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); need.add(c[0] + ',' + c[1]); }
   }
+  const forMap = mapId;                         // heights that come back for another map than the open one are not kept
   await Promise.all([...need].filter(k => landCells.has(k) && !heights65.has(k)).map(k => {
     const [cx, cy] = k.split(',').map(Number);
-    return getBuf('heights/' + cx + '_' + cy + '.f32').then(b => heights65.set(k, new Float32Array(b))).catch(() => heights65.set(k, null));
+    return getBuf('heights/' + cx + '_' + cy + '.f32').then(b => { if (forMap === mapId) heights65.set(k, new Float32Array(b)); })
+      .catch(() => { if (forMap === mapId) heights65.set(k, null); });
   }));
 }
 
@@ -486,17 +571,47 @@ function fillRoadPicker() {
   const s = $('roadpick'); if (!s || !idx) return;
   s.innerHTML = idx.textures.filter(t => t.used).map(t => '<option value="' + t.n + '"' + (roadSet.has(t.n) ? ' selected' : '') + '>' + esc(t.id + ' (' + t.texture + ')') + '</option>').join('');
 }
-function drawRoads() {
-  if (squares === null) { squares = 'loading'; getBuf(idx.layers.squares).then(b => { squares = new Uint16Array(b); draw(); }).catch(() => { squares = false; }); return; }
-  if (!squares || squares === 'loading' || ppc() < 16) return;
-  const sq = C.CELL / C.SQUARES; ctx.fillStyle = 'rgba(255,214,10,.42)';
+// the ground squares' textures (squares.u16), read once for the map the first time a layer or a check needs them
+function squaresReady() {
+  if (!idx) return false;                          // no map yet (the first draw comes before index.json): asked again once it is in
+  if (squares === null) { const forMap = mapId; squares = 'loading'; getBuf(idx.layers.squares).then(b => { if (forMap === mapId) { squares = new Uint16Array(b); draw(); renderSide(); } }).catch(() => { if (forMap === mapId) squares = false; }); }
+  return !!squares && squares !== 'loading';
+}
+// the squares of the visible cells whose texture is in SET filled with FILL (a colour or a pattern)
+function fillSquares(set, fill) {
+  const sq = C.CELL / C.SQUARES; ctx.fillStyle = fill;
   for (const [cx, cy] of visibleCells()) {
     const k = cellOrder.get(cx + ',' + cy); if (k === undefined) continue;
-    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) if (roadSet.has(squares[k * 256 + j * 16 + i]))
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) if (set.has(squares[k * 256 + j * 16 + i]))
       ctx.fillRect(sx(cx * C.CELL + i * sq), sy(cy * C.CELL + (j + 1) * sq), sq * view.s + 0.5, sq * view.s + 0.5);
   }
 }
-function lazyJSON(name, set) { set('loading'); getJSON(name).then(d => { set(d); draw(); }).catch(() => set(false)); }
+function drawRoads() {
+  if (!squaresReady() || ppc() < 16) return;
+  fillSquares(roadSet, 'rgba(255,214,10,.42)');
+}
+// the land's lava rock (the Lava rock ground layer): a light red hatch, so the slope heat, the routes and the labels
+// read through it; cooled rock, which the game never hurts on (the pools are the Lava pools layer)
+function drawLavaRock() {
+  if (!lavaSet.size || !squaresReady() || ppc() < 16) return;
+  if (!lavaHatch) {
+    const c = document.createElement('canvas'); c.width = c.height = 8;
+    const g = c.getContext('2d'); g.strokeStyle = C.LAVA_STYLE.rock; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, 8); g.lineTo(8, 0); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(6, 10); g.lineTo(10, 6); g.stroke();
+    lavaHatch = ctx.createPattern(c, 'repeat');
+  }
+  fillSquares(lavaSet, lavaHatch);
+}
+// the lava pools (the Lava pools layer): objects.json's rows of the kind lava, their visible part in clear red
+function drawLavaPools() {
+  if (objects === null) lazyJSON(idx.layers.objects, d => { objects = d; if (d !== 'loading') { renderSide(); settleGround(); } });
+  if (!objects || objects === 'loading' || ppc() < 2) return;
+  C.drawLava(ctx, lavaList(), (x, y) => [sx(x), sy(y)], box(), 1 / view.s, ppc() >= 32);
+}
+function lavaList() { if (!objects.lavaRows) objects.lavaRows = objectList(objects).filter(o => o.kind === 'lava'); return objects.lavaRows; }
+function solidList() { if (!objects.solidRows) objects.solidRows = objectList(objects).filter(o => o.kind !== 'lava'); return objects.solidRows; }
+// a file read for one map is never kept once another map is open (the served map changed meanwhile: checkServedMap)
+function lazyJSON(name, set) { const forMap = mapId; set('loading'); getJSON(name).then(d => { if (forMap === mapId) { set(d); draw(); } }).catch(() => { if (forMap === mapId) set(false); }); }
 // the placed objects (objects.json, flora.json: tools/game_map.py OBJECT_ROW, read by C.objectRows): solid by kind
 // with an edge from mid zoom, the lower first, so a town's houses, its bridges and docks and Vivec's cantons read as
 // structures at every zoom (C.drawObjects); COLOUR one translucent colour for all (the flora)
@@ -510,13 +625,36 @@ function drawOutlines(layer, minPpc, colour) {
   C.drawObjects(ctx, objectList(layer), (x, y) => [sx(x), sy(y)], box(), 1 / view.s, {fill: colour, edge: !colour && ppc() >= 32});
 }
 function objectUnder(x, y) {
-  if (!objects || objects === 'loading' || !layerOn.on('objects') || ppc() < 8) return null;
-  return C.objectAt(objectList(objects), x, y);
+  if (!objects || objects === 'loading' || ppc() < 8) return null;
+  const solid = layerOn.on('objects') ? C.objectAt(solidList(), x, y) : null, pool = layerOn.on('lava') ? C.objectAt(lavaList(), x, y) : null;
+  return solid && pool ? (solid.top >= pool.top ? solid : pool) : solid || pool;
 }
-function objectTip(o) {
-  return o.id + ' (' + o.kind + (o.stair ? ', steps or stairs' : '') + ')' + (o.ref ? '\nreference ' + o.ref : '') +
+// the hover box of a placed object: its title on top (C.objectTitle: the record's game name, else the interior a door on
+// it leads into, else its id as words with its kind; a door's "to" the place it leads), then the id, the reference and
+// the heights as before; a deck with its walking surface says its level under the pointer
+const TITLE_FROM = {record: 'its game name', door: 'the interior a door on it leads into', id: 'no name in the game: its id'};
+function objectTip(o, x, y) {
+  const t = C.objectTitle(o), lv = x === undefined ? null : C.walkLevels(o, x, y);
+  return t.text + (t.more ? ' (and ' + t.more + ' other interior' + (t.more > 1 ? 's' : '') + ')' : '') + (t.to ? '\nto ' + t.to : '') +
+    '\n' + o.id + ' (' + o.kind + (o.stair ? ', steps or stairs' : o.walked ? ', its platforms walked on' : '') + '; title: ' + TITLE_FROM[t.from] + ')' + (o.ref ? '\nreference ' + o.ref : '') +
     '\ntop Z ' + Math.round(o.top) + (o.bottom === null ? '' : ', bottom Z ' + Math.round(o.bottom)) +
-    (o.axis ? '\nwalked along ' + o.axis.map(v => v.toFixed(2)).join(' ') : '');
+    (lv === null ? (C.walkedRow(o) && o.solid !== false ? '\nits walking surface not read on this map: a point on it is unmeasured' : '') :
+      lv.length ? '\nwalked on at Z ' + lv.map(Math.round).join(', ') + ' here (its walking surface)' : '\nnothing to stand on here') +
+    (o.axis ? '\nwalked along ' + o.axis.map(v => v.toFixed(2)).join(' ') : '') + (o.lava ? lavaTip(o, x, y) : '') +
+    (o.switch ? switchTip(o.switch) : '') +
+    (o.solid === false ? '\nno collision in the game: walked through (not in the way)' :
+      C.GROUND_KINDS.includes(o.kind) ? '\nground: walked over (not in the way)' :
+      o.hit && o.hit !== o.poly ? '\nin the way where its collision is (the dotted outline), not its drawn shape' : '');
+}
+// a switch's lines (an object of the kind switch, or a row of the place markers' switches): its script and what it does
+function switchTip(s) {
+  return '\nswitch: worked in the game (its script ' + s.script + ')' + C.switchActs(s.acts).map(l => '\n  ' + l).join('');
+}
+// a lava pool's lines: its damage, its surface, and whether the place under the pointer is lava or land over it
+function lavaTip(o, x, y) {
+  const here = x === undefined ? null : o.lava.visible.some(r => r[0] <= x && x <= r[2] && r[1] <= y && y <= r[3]);
+  return '\nlava pool: hurts ' + o.lava.dps + ' a second to stand in; its surface at Z ' + Math.round(o.top) +
+    (!o.lava.visible.length ? '\nburied: the land lies over all of it' : here === null ? '' : here ? '\nlava here' : '\nthe land lies over it here (ground, not lava)');
 }
 
 // ---- the place markers, as the game draws them (tools/game_map.py place_markers): the Place names layer (regions
@@ -547,6 +685,22 @@ function drawDoors() {
   }
   drawLabels(labels);
 }
+// the Switches layer (from mid zoom): every placed switch of the place markers (tools/game_map.py place_markers
+// "switches": the activators the player works whose script moves, opens or turns something), a diamond in the switch
+// colour with a tip like a door's: its game name, record id, reference, script and what it acts on
+const SWITCH_ZOOM = 60;
+function drawSwitches() {
+  if (!places || !places.switches || ppc() < SWITCH_ZOOM) return;
+  const labels = [], beside = $('namesmode').value === 'beside', [fill] = C.OBJ_STYLE.switch;
+  for (const s of places.switches) {
+    const x = sx(s.x), y = sy(s.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+    ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    markerHits.push({x, y, r: 7, kind: 'switch', item: s});
+    if (beside && ppc() >= 300) labels.push({x: x + 7, y, text: s.name || s.id, rank: 1, kind: 'switch', item: s, colour: '#c8eeff'});
+  }
+  drawLabels(labels);
+}
 function drawLabels(labels) {
   for (const l of labels) { ctx.font = l.font || '12px system-ui'; l.w = ctx.measureText(l.text).width + 6; l.h = 15; if (l.kind === 'region') l.x -= l.w / 2; l.y -= 8; }
   for (const l of C.placeLabels(labels)) {
@@ -564,11 +718,11 @@ function hitMarker(px, py) {
 }
 function markerText(m) {
   if (m.text) return typeof m.text === 'function' ? m.text() : m.text;
-  const it = m.item, z = it.z !== undefined ? it.z : landAt(it.x, it.y), [cx, cy] = C.cellOf(it.x, it.y);
-  const head = m.kind === 'door' ? 'door to ' + it.name : m.kind === 'region' ? it.name : it.name + (it.names && it.names.length > 1 ? ' (' + it.names.length + ' cells of this name)' : '');
-  const id = m.kind === 'door' ? '\nid ' + it.id + (it.reference !== undefined ? ', reference ' + it.reference : '') : it.region ? '\nregion ' + it.region : '';
+  const it = m.item, z = it.z !== undefined ? it.z : landAt(it.x, it.y), [cx, cy] = C.cellOf(it.x, it.y), named = m.kind === 'door' || m.kind === 'switch';
+  const head = m.kind === 'door' ? 'door to ' + it.name : m.kind === 'switch' ? (it.name || C.readableId(it.id)) + ' (a switch)' : m.kind === 'region' ? it.name : it.name + (it.names && it.names.length > 1 ? ' (' + it.names.length + ' cells of this name)' : '');
+  const id = named ? '\nid ' + it.id + (it.reference !== undefined ? ', reference ' + it.reference : '') : it.region ? '\nregion ' + it.region : '';
   const inside = m.kind === 'door' && doorIssues.get(it.name.toLowerCase());
-  return head + id + '\nX ' + Math.round(it.x) + '  Y ' + Math.round(it.y) + '  Z ' + (z === null ? '-' : Math.round(z)) + '   cell ' + cx + ',' + cy +
+  return head + id + (m.kind === 'switch' ? switchTip(it) : '') + '\nX ' + Math.round(it.x) + '  Y ' + Math.round(it.y) + '  Z ' + (z === null ? '-' : Math.round(z)) + '   cell ' + cx + ',' + cy +
     (inside ? '\n' + inside.length + ' register entr' + (inside.length > 1 ? 'ies' : 'y') + ' in this room: ' + inside.map(e => e.id).join(', ') : '');
 }
 
@@ -672,40 +826,58 @@ function pathCrossings(p) {
   if (!idx) return null;
   if (objects === null) lazyJSON(idx.layers.objects, d => { objects = d; if (d !== 'loading') { renderSide(); settleGround(); } });
   if (!objects || objects === 'loading') return objects === false ? [] : null;
-  const key = mapId + '|' + p.points.map(pt => pt.g.join(' ')).join(',');
-  if (p.crossKey !== key) { p.crossKey = key; p.cross = C.crossings(p.points.map(pt => pt.g), objectList(objects)); }
+  // each point at its walked height: a deck's Z from its mark, its own Z kept as drawn (C.walkedPoints)
+  const key = mapId + '|' + p.points.map(pt => pt.g.join(' ') + (pt.deck ? '|' + pt.deck : '')).join(',');
+  if (p.crossKey !== key) { p.crossKey = key; p.cross = C.crossings(C.walkedPoints(p), objectList(objects)); }
   return p.cross;
+}
+// the legs of a path over the land's lava rock (C.lavaGroundLegs): information, never a crossing (the game hurts only in
+// a lava pool); '' while the ground squares are not read or there is none
+function pathLavaRock(p) {
+  if (!squaresReady() || !lavaSet.size) return '';
+  if (!lavaRock) lavaRock = C.lavaGround(idx.cells, squares, idx.textures.map(t => Object.assign({}, t, {lava: lavaSet.has(t.n)})));
+  const key = mapId + '|' + p.points.map(pt => pt.g.join(' ') + (pt.deck ? '|' + pt.deck : '')).join(',');
+  if (p.rockKey !== key) { p.rockKey = key; p.rock = C.lavaGroundText(C.lavaGroundLegs(C.walkedPoints(p), lavaRock)); }
+  return p.rock;
 }
 function drawCrossings(p) {
   const cross = pathCrossings(p), pts = p.points;
   if (!cross || !cross.length) return;
-  ctx.strokeStyle = C.LEGEND.failed;
+  ctx.strokeStyle = LOOK;                       // to look at, never the failed colour
   for (const h of cross) {
     const a = pts[h.leg].g, b = pts[h.leg + 1].g, x = sx(h.at[0]), y = sy(h.at[1]);
     ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(sx(a[0]), sy(a[1])); ctx.lineTo(sx(b[0]), sy(b[1])); ctx.stroke();
     ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke();
     markerHits.push({x, y, r: 9, kind: 'crossing', item: h, text: C.crossingText(h) + ' (' + h.kind + ')\ngoing in at X ' + h.at[0] + '  Y ' + h.at[1] +
-      ', ' + h.inside + ' units inside\nmove a point off it, or around it; saved with a warning line'});
+      ', ' + h.inside + ' units inside\nto look at: move a point off it, around it, or onto the deck; saved with a warning line, never refused'});
   }
 }
 // the three layers of a route, apart (each its switch and colour, all at once if wanted): Drawn, the paths as drawn
 // (drawPaths of every path but a recorded one); Planned, what the route check's planner made of a path (p.planned,
 // never written over the drawn points until Take the plan); Walked, the recorded walks and the runs' trails
 const isWalked = p => p.kind === 'recorded';
+// each walker's way its own colour and dashes (C.PLANNED_COLOURS, C.PLANNED_DASH: v2 the legend's planned colour); a
+// plan made before the walker choice (no lines) is one line in the planned colour
 function drawPlanned() {
   for (const p of paths) {
     const pl = p.planned;
     if (!pl || pl.points.length < 2) continue;
-    ctx.strokeStyle = C.LEGEND.planned; ctx.lineWidth = paths[sel] === p ? 3.5 : 2.5; ctx.setLineDash([9, 5]); ctx.beginPath();
-    pl.points.forEach((g, i) => { if (i) ctx.lineTo(sx(g[0]), sy(g[1])); else ctx.moveTo(sx(g[0]), sy(g[1])); });
-    ctx.stroke(); ctx.setLineDash([]);
-    for (const g of [pl.points[0], pl.points[pl.points.length - 1]]) {
-      const x = sx(g[0]), y = sy(g[1]); ctx.fillStyle = C.LEGEND.planned; ctx.fillRect(x - 3, y - 3, 6, 6);
-    }
-    const mid = pl.points[Math.floor(pl.points.length / 2)];
-    markerHits.push({x: sx(mid[0]), y: sy(mid[1]), r: 8, kind: 'planned', item: p, click: () => { sel = paths.indexOf(p); selPt = -1; changed(); },
-      text: 'planned for ' + (p.title || p.name) + ': ' + pl.points.length + ' points on ' + pl.build + (pl.ok ? '' : ' (blocked in part)') +
-        '\nTake the plan uses it as the path'});
+    const lines = pl.lines && pl.lines.length ? pl.lines : [{walker: null, points: pl.points, ok: pl.ok, length: null, room: null, stops: []}];
+    lines.forEach((line, k) => {
+      if (line.points.length < 2) return;
+      const colour = C.PLANNED_COLOURS[line.walker] || C.LEGEND.planned;
+      ctx.strokeStyle = colour; ctx.lineWidth = paths[sel] === p ? 3.5 : 2.5; ctx.setLineDash(C.PLANNED_DASH[line.walker] || [9, 5]); ctx.beginPath();
+      line.points.forEach((g, i) => { if (i) ctx.lineTo(sx(g[0]), sy(g[1])); else ctx.moveTo(sx(g[0]), sy(g[1])); });
+      ctx.stroke(); ctx.setLineDash([]);
+      for (const g of [line.points[0], line.points[line.points.length - 1]]) {
+        const x = sx(g[0]), y = sy(g[1]); ctx.fillStyle = colour; ctx.fillRect(x - 3, y - 3, 6, 6);
+      }
+      const mid = line.points[Math.floor(line.points.length * (k + 1) / (lines.length + 1))];
+      markerHits.push({x: sx(mid[0]), y: sy(mid[1]), r: 8, kind: 'planned', item: p, click: () => { sel = paths.indexOf(p); selPt = -1; changed(); },
+        text: 'planned for ' + (p.title || p.name) + ': ' + line.points.length + ' points on ' + pl.build + (line.ok ? '' : ' (blocked in part)') +
+          (line.walker ? '\n' + C.planText(line) : '') +
+          (!line.walker || line.walker === pl.walker ? '\nTake the plan uses it as the path' : '\nTake the plan uses walker ' + pl.walker + '\'s way, not this one')});
+    });
   }
 }
 // what is drawn above the layers whatever their switches: the line being drawn, the profile's point, a spot marked
@@ -726,6 +898,8 @@ function drawPaths(which) {
       if (leg && !leg.ok && leg.at) { const x = sx(leg.at[0]), y = sy(leg.at[1]); ctx.strokeStyle = C.LEGEND.failed; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
     }
     if (p.kind !== 'recorded') drawCrossings(p);
+    const walked = servedWalk(p);                                // a saved route's failed walk: red dashes over its colour
+    if (walked) C.drawWalk(ctx, walked.mark, pts.map(q => q.g), (x, y) => [sx(x), sy(y)], k === sel ? 3.5 : 2.5, {line: true});
     if (p.library && p.library.state === 'failed' && pts[p.library.point - 1]) { const f = pts[p.library.point - 1]; ctx.strokeStyle = C.LEGEND.failed; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(f.g[0]), sy(f.g[1]), 9, 0, 7); ctx.stroke(); }
     pts.forEach((pt, i) => {
       const x = sx(pt.g[0]), y = sy(pt.g[1]);
@@ -780,24 +954,49 @@ function hitSegment(px, py) {
 // the sea's: names.json, the map stage's rule) and the point a swim point. Off: the ground's height as the start of
 // the point's own Z (typed in its panel; the game reads it once fly legs land).
 function waterAt(x, y) { const [cx, cy] = C.cellOf(x, y), w = waterOf.get(cx + ',' + cy); return typeof w === 'number' ? w : (idx && typeof idx.sea_level === 'number' ? idx.sea_level : 0); }
-function pointAt(x, y, followground) {
+// NEAR: the height the walker comes from (the point before, or the point's own while it is moved), which of a deck's
+// levels (a pier under its roof, a canton's walkway under the one above it) the point is put on
+function pointAt(x, y, followground, near) {
   const [cx, cy] = C.cellOf(x, y), fg = followground !== undefined ? followground : sel < 0 || paths[sel].followground !== false;
   // a land cell whose heights are not read yet: the ground's, once they are (settleGround), never a swim point
-  return C.placePoint(x, y, landAt(x, y), waterAt(x, y), fg, landCells.has(cx + ',' + cy), deckUnder(x, y));
+  return C.placePoint(x, y, landAt(x, y), waterAt(x, y), fg, landCells.has(cx + ',' + cy), deckUnder(x, y, near), near);
 }
-// the deck (a bridge, dock, platform or walkway) under X Y once the placed objects are read, else null
-function deckUnder(x, y) { return objects && objects !== 'loading' ? C.deckAt(x, y, objectList(objects)) : null; }
+// the height of the selected path's last point (where a point added next is walked from), else undefined
+function lastZ() { const p = sel >= 0 ? paths[sel] : null; return p && p.points.length ? C.walkedZ(p, p.points[p.points.length - 1]) : undefined; }
+// the deck (a bridge, dock, platform or walkway, a Vivec canton, steps or stairs) under X Y once the placed objects are
+// read, else null; one whose walking surface the map has not read is no deck: unmeasuredUnder (no height, never its top)
+function deckUnder(x, y, near) { return objects && objects !== 'loading' ? C.deckAt(x, y, objectList(objects), near, true) : null; }
+function unmeasuredUnder(x, y) { return objects && objects !== 'loading' ? C.unmeasuredAt(x, y, objectList(objects), true) : null; }
 // the selected path's follow-ground points put on the finest heights once their cells are read (a point placed on
-// the coarse heights first moves to the exact ground, silently)
+// the coarse heights first moves to the exact ground, silently), and marked on the decks they are walked on once the
+// placed objects are read: a point on a deck (or at the land or the water under it, drawn before the map knew it)
+// keeps its own Z as drawn and gets the deck and the Z of its walking surface in its mark (by its walked height on the
+// deck; under it by the walked height of the point before, the first point on the deck's main level: C.deckNear,
+// map_paths.py mark_decks); never a height Validate gave, never a point's line moved onto a deck
 async function settleGround() {
   const p = paths[sel];
   if (!p || p.followground === false || !p.points.length || !idx) return;
   await heightsAlong(p.points.map(x => x.g));
-  let moved = false;
+  const read = !!objects && objects !== 'loading';
+  let moved = false, prev;
   for (const pt of p.points) {
-    if (pt.zsrc !== 'land' && pt.zsrc !== 'water' && pt.zsrc !== 'world') continue;     // never a height Validate gave
-    const s = pointAt(pt.g[0], pt.g[1], true);
-    if (s.g[2] !== pt.g[2] || s.zsrc !== pt.zsrc) { pt.g = s.g; pt.zsrc = s.zsrc; moved = true; }
+    if (pt.zsrc === 'land' || pt.zsrc === 'water' || pt.zsrc === 'world') {
+      const z = C.walkedZ(p, pt), x = pt.g[0], y = pt.g[1];
+      const near = read ? C.deckNear(deckUnder(x, y, z), x, y, z, prev) : z, deck = read ? deckUnder(x, y, near) : null;
+      if (deck) {
+        const mark = C.deckMark(deck, C.deckHeight(deck, x, y, near));
+        if (mark !== (pt.deck || null)) { pt.deck = mark; moved = true; }
+      } else if (read && unmeasuredUnder(x, y)) {
+        // on a deck whose walking surface the map has not read: unmeasured, its line and mark left as they are
+      } else if (read || !pt.deck) {
+        if (pt.deck) { pt.deck = null; moved = true; }               // no deck holds it: its old mark goes
+        if (pt.zsrc !== 'world') {                                  // the ground's, once its cell is read
+          const s = pointAt(x, y, true, pt.g[2]);
+          if (!s.deck && (s.g[2] !== pt.g[2] || s.zsrc !== pt.zsrc)) { pt.g = s.g; pt.zsrc = s.zsrc; moved = true; }
+        }
+      }
+    }
+    prev = C.walkedZ(p, pt);
   }
   if (moved && paths[sel] === p) { renderSide(); draw(); }
 }
@@ -826,9 +1025,16 @@ function hitPathPoint(px, py) {
 function pointTip(k, i) {
   const p = paths[k], pt = p.points[i], [cx, cy] = C.cellOf(pt.g[0], pt.g[1]), cell = nameOf.get(cx + ',' + cy);
   return 'point ' + (i + 1) + ' of ' + p.name + (p.title ? ' (' + p.title + ')' : '') +
-    '\nX ' + pt.g[0] + '  Y ' + pt.g[1] + '  Z ' + pt.g[2] + (isSwim(p, pt) ? '  swim (the water\'s level)' : p.followground === false ? '  (its own Z)' :
-      pt.zsrc === 'world' ? '  height from the world: on ' + ((deckUnder(pt.g[0], pt.g[1]) || {}).id || 'a deck') + ', Z its top as the map reads it (posts, rails or parapet); Validate gives the deck\'s own height' :
-      pt.zsrc === 'floor' ? '  (the build\'s world)' : '  (the ground)') +
+    '\nX ' + pt.g[0] + '  Y ' + pt.g[1] + '  Z ' + pt.g[2] + (p.followground !== false && C.deckZ(pt.deck) !== null ?
+      '  walked at Z ' + C.deckZ(pt.deck) + ' on ' + C.deckName(pt.deck) + ' (its walking surface as the map reads it, in its \'# deck:\' line; the Z before it as drawn)' :
+      isSwim(p, pt) ? '  swim (the water\'s level)' : p.followground === false ? '  (its own Z)' :
+      pt.zsrc === 'world' ? (d => '  height from the world: on ' + (d ? C.objectTitle(d).text + ' (' + d.id + ')' : 'a deck') +
+        (d ? ', Z its walking surface there as the map reads it from the collision' : ', its walking surface not read on this map: unmeasured') +
+        '; Validate gives the deck\'s own height')(deckUnder(pt.g[0], pt.g[1])) :
+      pt.zsrc === 'own' ? '  (explicit Z hint)' :
+      pt.zsrc === 'floor' ? '  (the build\'s world)' : (u => u ? '  UNMEASURED: on ' + C.objectTitle(u).text + ' (' + u.id +
+        '), whose walking surface this map has not read: no height given (not the land under it, not its top)' :
+        '  (the ground)')(unmeasuredUnder(pt.g[0], pt.g[1]))) +
     '\ncell ' + cx + ',' + cy + (cell ? ' ' + cell : '') + (pt.node ? '\nnode ' + pt.node : '') +
     (pt.notes && pt.notes.length ? '\n' + pt.notes.join('\n') : '') + (pt.comment ? '\ncomment: ' + pt.comment : '') +
     (i === p.points.length - 1 && p.find ? '\nthen ' + C.findLine(p.find) : '');
@@ -909,10 +1115,11 @@ let profileData = null, profileAsk = 0;
 async function refreshProfile() {
   const box2 = $('profilebox'), ask = ++profileAsk;
   if (sel < 0 || paths[sel].points.length < 2 || !idx) { profileData = null; if (box2.classList.contains('on')) { box2.classList.remove('on'); resize(); } return; }
-  const p = paths[sel], pts = p.points.map(x => x.g);
+  const p = paths[sel], pts = C.walkedPoints(p);      // a point on a deck at its mark's Z (its own Z as drawn)
   await heightsAlong(pts);
   if (ask !== profileAsk || !paths[sel]) return;
-  profileData = C.profile(pts, landAt, p.points.map(x => x.zsrc !== 'land'), 64, C.slopeRise(idx.engine.walkable_z));
+  profileData = C.profile(pts, landAt, p.points.map(x => x.zsrc !== 'land' || (p.followground !== false && C.deckZ(x.deck) !== null)), 64,
+    C.slopeRise(idx.engine.walkable_z));
   p.steep = profileData.legs.map(l => l.steep);
   if (!box2.classList.contains('on')) { box2.classList.add('on'); resize(); } else { drawProfile(); draw(); }
 }
@@ -1074,6 +1281,11 @@ function renderSide() {
   if (sel < 0) return;
   const p = paths[sel], len = C.pathLength(p.points);
   $('pname').value = p.name; $('ptitle').value = p.title || ''; $('pcolour').value = p.colour || C.LEGEND.hand; $('pnote').value = p.note || '';
+  const worked = workedEnds(p);
+  $('pfrom').value = p.from || ''; $('pto').value = p.to || '';
+  $('pfrom').placeholder = worked.from ? worked.from + ' (its first point)' : 'the place it starts at';
+  $('pto').placeholder = worked.to ? worked.to + ' (its last point)' : 'the place it ends at';
+  showPlaceNames(p);
   const own = p.followground === false;
   $('pground').checked = !own;
   $('pgroundnote').textContent = own ? ' off: each point keeps its own Z (FOLLOWGROUND off); the game walks such a file once its fly legs land' : '';
@@ -1081,14 +1293,18 @@ function renderSide() {
   $('pfind').value = p.find ? ('ref' in p.find ? 'ref ' + p.find.ref : p.find.record) : '';
   $('plen').textContent = p.points.length + ' points, ' + Math.round(len) + ' units (' + (len / C.CELL).toFixed(2) + ' cells)' + (p.library ? '; ' + libraryText(p.library) : '');
   $('takeplan').hidden = !p.planned || isWalked(p);
+  $('takeplan').textContent = p.planned && p.planned.walker && p.planned.lines && p.planned.lines.length > 1 ? 'Take the plan (walker ' + p.planned.walker + ')' : 'Take the plan';
   const cross = pathCrossings(p);
   $('pcross').innerHTML = cross === null ? 'Crossing check: waiting for the placed objects' : objects === false ? 'Crossing check: this map has no placed objects' :
-    !cross.length ? 'Crossing check: no leg runs into a placed object' :
-    '<span style="color:' + C.LEGEND.failed + '">Crossing check: ' + cross.length + ' leg' + (cross.length > 1 ? 's run' : ' runs') + ' into a placed object</span><br>' +
+    !cross.length ? 'Crossing check: nothing to look at' :
+    '<span style="color:' + LOOK_TEXT + '">Crossing check, ' + cross.length + ' to look at (a hint from the outlines, never a refusal; Validate walks it in the build):</span><br>' +
     cross.slice(0, 12).map(h => esc(C.crossingText(h))).join('<br>') + (cross.length > 12 ? '<br>and ' + (cross.length - 12) + ' more' : '');
+  const rock = pathLavaRock(p);
+  if (rock) $('pcross').innerHTML += '<br>' + esc(rock) + ' (information, not to look at)';
   $('points').innerHTML = p.points.map((pt, i) => {
     const leg = p.legs && p.legs[i - 1], cls = leg ? (leg.ok ? 'good' : 'bad') : '';
-    return '<div data-i="' + i + '" class="' + (i === selPt ? 'sel ' : '') + cls + '">' + (i + 1) + ': ' + pt.g.join(' ') + (isSwim(p, pt) ? ' (swim)' : own ? ' (own Z)' : '') +
+    const dz = own ? null : C.deckZ(pt.deck);
+    return '<div data-i="' + i + '" class="' + (i === selPt ? 'sel ' : '') + cls + '">' + (i + 1) + ': ' + pt.g.join(' ') + (dz !== null ? ' (deck, walked at Z ' + dz + ')' : isSwim(p, pt) ? ' (swim)' : own ? ' (own Z)' : '') +
       (pt.notes && pt.notes.length ? ' [' + pt.notes.length + ' note' + (pt.notes.length > 1 ? 's' : '') + ']' : '') + (pt.comment ? ' [comment]' : '') + (leg && !leg.ok ? ' - ' + esc(leg.why || 'blocked') : '') + '</div>';
   }).join('');
   for (const el of $('points').querySelectorAll('div')) el.onclick = () => { selPt = Number(el.dataset.i); const pt = p.points[selPt]; renderSide(); centreOn(pt.g[0], pt.g[1]); };
@@ -1100,13 +1316,20 @@ function renderSide() {
 }
 function legend() {
   $('legend').innerHTML = Object.keys(C.LEGEND).map(k => '<div><i style="background:' + C.LEGEND[k] + '"></i>' + C.LEGEND_TEXT[k] + '</div>').join('') +
+    '<div><i style="background:repeating-linear-gradient(90deg,' + C.PLANNED_COLOURS.v2 + ' 0 9px,transparent 9px 14px)"></i>planned by walker v2, the default (Walker box beside Plan)</div>' +
+    '<div><i style="background:repeating-linear-gradient(90deg,' + C.PLANNED_COLOURS.v1 + ' 0 3px,transparent 3px 8px)"></i>planned by walker v1, the planner as it was before, beside v2 for comparing</div>' +
+    '<div><i style="background:' + LOOK + '"></i>to look at: a leg crossing a placed object or a lava pool, or with a point under a deck (the crossing check, a cross where it goes in)</div>' +
+    '<div><i style="background:' + C.LAVA_STYLE.pool + ';border:1px solid ' + C.LAVA_STYLE.edge + '"></i>lava pool: standing in it hurts (where the land does not bury it)</div>' +
+    '<div><i style="background:repeating-linear-gradient(135deg,' + C.LAVA_STYLE.rock + ' 0 2px,transparent 2px 6px)"></i>lava rock ground: the land\'s cooled lava texture, it does not hurt</div>' +
     '<div><i style="background:#e8c46a;height:9px;width:9px"></i>a named place (as the game\'s world map)</div><div><i style="background:#bf5af2;height:8px;width:8px;border-radius:50%"></i>a door, named by where it leads</div>' +
     '<div><i style="background:repeating-linear-gradient(90deg,' + C.LEGEND.verified + ' 0 9px,transparent 9px 12px)"></i>a waypoint library route (green verified, blue drawn, red failed with its point ringed)</div>' +
     '<div><i style="background:repeating-linear-gradient(90deg,' + INBOX_WAITING + ' 0 5px,transparent 5px 10px)"></i>in the inbox, waiting for the coordinator (solid green: finished)</div>' +
+    '<div><i style="background:repeating-linear-gradient(90deg,' + C.WALK_COLOUR.failed + ' 0 7px,' + C.LEGEND.hand + ' 7px 14px)"></i>a saved route whose newest walk in the game failed: red dashes over its own colour, a red X where the walk stopped (a green check: walked to its end; an amber ring: walked with help)</div>' +
     '<div><i style="background:#ffe28a;width:6px"></i>"i" by a point: it has notes or a comment (hover it)</div>' +
+    '<div id="ovlegend"></div>' +
     '<div>Road textures (Ctrl-click picks more): <select id="roadpick" multiple size="5" style="width:100%"></select></div>';
   $('roadpick').onchange = () => { roadSet = new Set([...$('roadpick').selectedOptions].map(o => Number(o.value))); draw(); };
-  fillRoadPicker();
+  fillRoadPicker(); overlayLegend();
 }
 
 // ---- files: export, save, copy, send, load ----
@@ -1136,9 +1359,18 @@ function addPathFrom(doc, kind, extra) {
   sel = paths.length - 1; selPt = -1; changed();
   const g = doc.points[0].g; centreOn(g[0], g[1], Math.max(view.s, 1 / 16));
 }
+// The game's walker needs FOLLOWGROUND on. A Vivec atlas draft keeps the levels chosen in the atlas for Validate,
+// as its points' own Z, even when the island editor later loads the land under the walkway.
+function readMapWaypoint(text, fallback) {
+  const doc = C.awpointPath(text, fallback);
+  if (doc.followground && (doc.name === 'vivec_draft' || /^vivec_draft(?:_2)+$/.test(doc.name))) {
+    for (const pt of doc.points) pt.zsrc = 'own';
+  }
+  return doc;
+}
 function loadText(name, text) {
   const t = text.trimStart();
-  if (t.startsWith(C.AWPOINT)) return addPathFrom(C.awpointPath(text, name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 39) || 'imported'));
+  if (t.startsWith(C.AWPOINT)) return addPathFrom(readMapWaypoint(text, name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 39) || 'imported'));
   if (t.startsWith(C.ROUTE)) {
     const r = C.parseRoute(text), parts = C.routePaths(r, Number($('simpl').value) || 24, 24);
     if (!parts.length) throw new Error('the recorded walk has no open-world stretch');
@@ -1153,21 +1385,34 @@ function loadText(name, text) {
 function runText(t) { return (t.run || 'a run') + (t.macro ? ', macro ' + t.macro : '') + ': ' + t.points.length + ' positions, ' + t.events.length + ' events' + (t.result ? ', ' + (typeof t.result === 'string' ? t.result : JSON.stringify(t.result)) : ''); }
 
 // ---- the route check (tools/map_route_check.py in a throwaway container, started by the server) ----
-function checkPoints(p) { return p.points.map(pt => [pt.g[0], pt.g[1], pt.zsrc === 'land' ? null : pt.g[2]]); }
+// (a point on a deck by its mark's Z, C.walkedZ; another land point by the build's ground)
+function checkPoints(p) { return p.points.map(pt => [pt.g[0], pt.g[1], pt.zsrc === 'land' && (p.followground === false || C.deckZ(pt.deck) === null) ? null : C.walkedZ(p, pt)]); }
 async function routeCheck(mode) {
   const p = paths[sel]; if (!p || p.points.length < 2) return say('a path needs two points', true);
   if (p.points.length > 64) return say('the check takes 64 points at most; split the path', true);
   $('checkmsg').textContent = (mode === 'assisted' ? 'planning' : 'validating') + ' on ' + $('build').value + '...';
   try {
+    if (mode === 'assisted') {
+      // the walker box's choice (C.planWalkers: v2, the default; v1; or both, v2 first): one check for each walker,
+      // one after the other (the server runs one check at a time). The plan is kept beside the path as drawn (the
+      // Planned layer: each walker's way in its own colour), never written over it; Take the plan uses the first
+      const build = $('build').value, lines = [];
+      for (const w of C.planWalkers($('walker').value)) {
+        $('checkmsg').textContent = 'planning with walker ' + w + ' on ' + build + '...';
+        lines.push(C.planLine(await post('/map-route/check', {run: build, mode, points: checkPoints(p), swim: $('swim').checked, walker: w}), w));
+      }
+      remember();
+      const take = lines.find(l => l.points.length > 1);
+      p.planned = take ? {points: take.points, build, ok: take.ok, walker: take.walker, lines: lines.filter(l => l.points.length > 1)} : null;
+      if (p.planned) showLayer('planned');
+      $('checkmsg').textContent = lines.map(l => C.planText(l) + (l.seconds === null ? '' : ' (' + l.seconds + ' s)')).join('; ') +
+        (p.planned ? '; the plan is in the Planned layer, beside your line: Take the plan uses walker ' + p.planned.walker + '\'s (' + p.planned.points.length + ' points)' : '');
+      changed();
+      return;
+    }
     const d = await post('/map-route/check', {run: $('build').value, mode, points: checkPoints(p), swim: $('swim').checked});
     remember();
-    if (mode === 'assisted') {
-      // the plan is kept beside the path as drawn (the Planned layer), never written over it; Take the plan uses it
-      const out = [];
-      d.legs.forEach((leg, k) => { for (const g of (k ? (leg.points || []).slice(1) : (leg.points || []))) out.push(g.map(Math.round)); });
-      p.planned = out.length > 1 ? {points: out, build: $('build').value, ok: !!d.ok} : null;
-      if (p.planned) showLayer('planned');
-    } else {
+    {
       p.legs = d.legs;
       // a point on a deck ("world": its height the deck's top as the map reads it) takes the height the walk stood at
       // in the build's world, at that end of its leg
@@ -1181,8 +1426,7 @@ async function routeCheck(mode) {
       if (filled) say(filled + ' point' + (filled > 1 ? 's' : '') + ' on a deck took the height the walk stood at in ' + $('build').value);
     }
     $('checkmsg').textContent = (d.ok ? 'every stretch passes' : d.legs.filter(l => !l.ok).length + ' stretch(es) blocked: ' +
-      d.legs.filter(l => !l.ok).map(l => (l.i + 1) + ' ' + (l.why || '')).join('; ')) + ' (' + d.seconds + ' s)' +
-      (mode === 'assisted' && p.planned ? '; the plan (' + p.planned.points.length + ' points) is in the Planned layer, beside your line: Take the plan to use it' : '');
+      d.legs.filter(l => !l.ok).map(l => (l.i + 1) + ' ' + (l.why || '')).join('; ')) + ' (' + d.seconds + ' s)';
     changed();
   } catch (e) { $('checkmsg').textContent = String(e.message || e); }
 }
@@ -1250,7 +1494,7 @@ cv.addEventListener('pointerdown', e => {
     const i = hitPoint(px, py);
     if (i >= 0) { remember(); selPt = i; drag = {kind: 'point', i}; return; }
     const s = hitSegment(px, py);
-    if (s >= 0 && mode === 'draw') { remember(); paths[sel].points.splice(s + 1, 0, pointAt(wx(px), wy(py))); paths[sel].legs = null; selPt = s + 1; drag = {kind: 'point', i: s + 1}; changed(); return; }
+    if (s >= 0 && mode === 'draw') { remember(); paths[sel].points.splice(s + 1, 0, pointAt(wx(px), wy(py), undefined, C.walkedZ(paths[sel], paths[sel].points[s]))); paths[sel].legs = null; selPt = s + 1; drag = {kind: 'point', i: s + 1}; changed(); return; }
     // the draw tool: a click puts a point; a drag moves the map, or with the freehand pen (Ctrl+drag swaps it for one
     // stroke) draws a line, made into points when let go
     if (mode === 'draw' && freehand() !== e.ctrlKey) { drag = {kind: 'line', px, py, at: [wx(px), wy(py)], moved: false}; return; }
@@ -1266,7 +1510,7 @@ cv.addEventListener('pointermove', e => {
     const last = stroke[stroke.length - 1], x = wx(px), y = wy(py);
     if (Math.hypot((x - last[0]) * view.s, (y - last[1]) * view.s) >= 3) { stroke.push([x, y]); draw(); }
     if (!edgeTimer) edgeTimer = requestAnimationFrame(edgePan);
-    readout(x, y, {what: 'drawing a line', pt: pointAt(x, y)}); return;
+    readout(x, y, {what: 'drawing a line', pt: pointAt(x, y, undefined, lastZ())}); return;
   }
   if (drag && drag.kind === 'pan') {
     if (Math.hypot(px - drag.px, py - drag.py) > 4) drag.moved = true;
@@ -1275,7 +1519,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (drag && drag.kind === 'point') {
     const p = paths[sel], pt = p.points[drag.i];
-    if (p.followground !== false) Object.assign(pt, pointAt(wx(px), wy(py)), {notes: pt.notes, node: pt.node});
+    if (p.followground !== false) Object.assign(pt, {deck: null}, pointAt(wx(px), wy(py), undefined, C.walkedZ(p, pt)), {notes: pt.notes, node: pt.node});
     else pt.g = C.gameUnits(wx(px), wy(py), pt.g[2]);
     p.legs = null;
     if (!edgeTimer) edgeTimer = requestAnimationFrame(edgePan);
@@ -1283,14 +1527,14 @@ cv.addEventListener('pointermove', e => {
   }
   const md = $('mode').value;
   readout(wx(px), wy(py), (md === 'draw' || md === 'assist') && !(sel >= 0 && paths[sel].kind === 'recorded') ?
-    {what: 'next point ' + (sel >= 0 ? (paths[sel].points.length + 1) + ' of ' + paths[sel].name : 1), pt: pointAt(wx(px), wy(py))} : null);
+    {what: 'next point ' + (sel >= 0 ? (paths[sel].points.length + 1) + ' of ' + paths[sel].name : 1), pt: pointAt(wx(px), wy(py), undefined, lastZ())} : null);
   const m = hitMarker(px, py);
   if (m) { cv.style.cursor = 'pointer'; showTip(px, py, hoverText(m)); return; }
   cv.style.cursor = md === 'draw' || md === 'assist' ? 'crosshair' : '';
   const hp = hitPathPoint(px, py);
   if (hp) { showTip(px, py, pointTip(hp[0], hp[1])); return; }
   const ob = objectUnder(wx(px), wy(py));
-  if (ob) showTip(px, py, objectTip(ob)); else tip.style.display = 'none';
+  if (ob) showTip(px, py, objectTip(ob, wx(px), wy(py))); else tip.style.display = 'none';
   if (sel >= 0 && profileData) {                                    // the pointer on the path shows on the profile
     let best = null, bd = 12; for (const row of profileData.samples) { const d = Math.hypot(sx(row[1]) - px, sy(row[2]) - py); if (d < bd) { bd = d; best = row; } }
     if (best !== hoverProfile) { hoverProfile = best; drawProfile(); draw(); }
@@ -1303,7 +1547,7 @@ cv.addEventListener('pointerup', e => {
     const pts = C.simplify(stroke.map(p => [p[0], p[1], 0]), Math.max(8, 3 / view.s));
     stroke = null;
     if (sel < 0 || paths[sel].kind === 'recorded') newPath('manual'); else remember();
-    for (const p of pts) paths[sel].points.push(pointAt(p[0], p[1]));
+    for (const p of pts) paths[sel].points.push(pointAt(p[0], p[1], undefined, lastZ()));
     paths[sel].legs = null; changed(); return;
   }
   if (drag && drag.kind === 'point') { drag = null; changed(); return; }
@@ -1330,7 +1574,7 @@ cv.addEventListener('pointerup', e => {
   if (mode === 'mark') return markSpot(wx(px), wy(py));
   if (mode === 'draw' || mode === 'assist') {
     if (sel < 0 || paths[sel].kind === 'recorded') newPath(mode === 'assist' ? 'assisted' : 'manual'); else remember();
-    paths[sel].points.push(pointAt(wx(px), wy(py))); paths[sel].legs = null; selPt = paths[sel].points.length - 1; changed();
+    paths[sel].points.push(pointAt(wx(px), wy(py), undefined, lastZ())); paths[sel].legs = null; selPt = paths[sel].points.length - 1; changed();
   }
 });
 // moving the map while drawing: Space held or a right or middle drag moves it in every tool (a right click that did not
@@ -1364,7 +1608,7 @@ function edgePan() {
   if (stroke) stroke.push([x, y]);
   else {
     const p = paths[sel], pt = p.points[drag.i];
-    if (p.followground !== false) Object.assign(pt, pointAt(x, y), {notes: pt.notes, node: pt.node}); else pt.g = C.gameUnits(x, y, pt.g[2]);
+    if (p.followground !== false) Object.assign(pt, {deck: null}, pointAt(x, y, undefined, C.walkedZ(p, pt)), {notes: pt.notes, node: pt.node}); else pt.g = C.gameUnits(x, y, pt.g[2]);
     p.legs = null;
   }
   draw(); edgeTimer = requestAnimationFrame(edgePan);
@@ -1421,8 +1665,8 @@ $('markdlg').addEventListener('close', async () => {
   const k = m.cell[0] + ',' + m.cell[1], body = {entry, game_map: mapId, global_xyz: [m.x, m.y, m.z], z_from: 'land', cell: m.cell,
     cell_name: nameOf.get(k) || '', region: regionOf.get(k) || ''};
   if ($('marknote').value.trim()) body.note = $('marknote').value.trim();
-  try { const d = await post('/map-inbox/place', body); say('proposed for ' + entry + ': inbox ' + d.file); loadServed('inbox'); }
-  catch (e) { say(e.message, true); }
+  try { const d = await post('/map-inbox/place', body); say('proposed for ' + entry + ': inbox ' + d.file); loadServed('inbox'); toast('Place proposed for ' + entry + ': ' + d.file); }
+  catch (e) { say(e.message, true); toast('Not proposed: ' + e.message, true); }
 });
 
 // ---- comments on a spot, a marker or a layer item: into the inbox's comments (aw-map-comment-1) ----
@@ -1446,8 +1690,8 @@ $('commentdlg').addEventListener('close', async () => {
   const c = commenting; commenting = null;
   if ($('commentdlg').returnValue !== 'ok' || !c) return;
   const note = $('commenttext').value; if (!note.trim()) return say('an empty comment is not left', true);
-  try { const d = await post('/map-inbox/comment', Object.assign({note, map: mapId}, c)); say('comment left in the inbox: ' + d.file); loadServed('inbox'); }
-  catch (e) { say(e.message, true); }
+  try { const d = await post('/map-inbox/comment', Object.assign({note, map: mapId}, c)); say('comment left in the inbox: ' + d.file); loadServed('inbox'); toast('Comment saved: ' + d.file); }
+  catch (e) { say(e.message, true); toast('Comment not saved: ' + e.message, true); }
 });
 
 // ---- the layers: the page's own, each with its switch (C.registerLayer); the modules of map-layers.js join after ----
@@ -1455,19 +1699,24 @@ const own = (id, label, on, order, title, drawIt, load) => C.registerLayer({id, 
 own('height', 'Height colours', false, 10, 'the land coloured by its height or its slope (the band control below)', () => drawHeight());
 own('topo', 'Topographic', false, 20, 'contour lines and hill shading (the options below)', () => drawTopo());
 own('roads', 'Roads', false, 30, 'the ground squares whose texture is a road (pick the textures in the legend)', () => drawRoads());
+own('lavarock', 'Lava rock ground (harmless)', true, 32, 'the ground squares whose texture is lava rock, hatched in muted brown: cooled rock, the game does not hurt there', () => drawLavaRock());
+own('lava', 'Lava pools (hurt)', true, 39, 'the lava pools, blazing red with an orange glow and a yellow rim, where the land does not bury them: standing in one hurts', () => drawLavaPools());
 own('flora', 'Trees and plants', false, 38, 'trees, bushes and grass, off by default so they do not hide the roads',
   () => { if (flora === null) lazyJSON(idx.layers.flora, d => { flora = d; }); drawOutlines(flora, 96, 'rgba(60,170,70,.45)'); });
-own('objects', 'Buildings and rocks', true, 40, 'buildings, walls, bridges, docks and big rocks',
+own('objects', 'Buildings and rocks', true, 40, 'buildings, walls, bridges, docks, rocks (their part above the land), ground pieces such as ice sheets, and the rest; a dotted outline is the collision where it is not the drawn shape',
   () => { if (objects === null) lazyJSON(idx.layers.objects, d => { objects = d; if (d !== 'loading') { renderSide(); settleGround(); } }); drawOutlines(objects, 4); });
 own('names', 'Place names', true, 60, 'the game\'s own markers: regions far out, the named places from mid zoom', () => drawNames());
 own('doors', 'Doors', true, 62, 'the doors that lead somewhere, named by where they lead (up close)', () => drawDoors());
+own('switches', 'Switches', true, 63, 'the switches, levers and cranks whose script moves, opens or turns something (from mid zoom), each with what it acts on', () => drawSwitches());
 own('runs', 'Walked', true, 70, 'what was walked: a recorded run (trail.json) with the run it is compared with, and the recorded walks imported (yellow)',
   () => { drawTrail(trailCompare, '#8e8e93', [6, 4]); drawTrail(trail, C.LEGEND.recorded); drawPaths(isWalked); });
 own('issues', 'Issues', false, 80, 'the bug register\'s entries at their places', () => drawIssues(), () => loadIssues());
 own('library', 'Waypoint library', true, 85, 'the library\'s routes: green verified, blue drawn, red failed', () => drawLibrary());
+own('overlay', 'Validation', true, 87, 'the route network\'s validation overlay (saved/links.json in the Map\'s inbox), over the saved routes without changing their own colours: green drawn, blue alternate, cyan generated, yellow awaiting a walk, red failed, white the journey selected; dashed: a candidate by its verdict', () => drawValidation());
 own('inbox', 'Inbox', true, 88, 'committed paths, comments and proposed places: waiting for the coordinator, or finished', () => drawInbox());
 own('planned', 'Planned', true, 89, 'what the route check\'s planner made of a path (pink, dashed), beside the path as drawn', () => drawPlanned());
 own('paths', 'Drawn', true, 90, 'the paths on this page as drawn (the editor\'s), each in its own colour', () => drawPaths(p => !isWalked(p)));
+own('walks', 'Walk results', true, 91, 'each saved route\'s newest walk in the game: a red X where a failed walk stopped, a green check where a passed one ended, an amber ring where one walked with help', () => drawWalks());
 function buildLayerList() {
   if (!layerOn) layerOn = C.layerState(STORE, C.layers.defaults());
   for (const l of C.layers.list()) layerOn.add(l.id, l.on);
@@ -1485,6 +1734,39 @@ function loadModules() {
     s.onload = done; s.onerror = () => { failed.push(f); done(); }; document.head.appendChild(s);
   }))).then(() => { buildLayerList(); if (failed.length) say('layer modules not loaded: ' + failed.join(', '), true); draw(); });
 }
+
+// Vivec stays separate from the island's land-height editing. Return a new path with explicit Z.
+$('vivec').onclick = async () => {
+  if (!idx) return say('Open a game map first.', true);
+  const frame = $('cityframe'), dlg = $('citydlg'), map = idx;
+  if (frame.hasAttribute('src')) { dlg.showModal(); return; }
+  $('vivec').disabled = true;
+  try {
+    const data = await getJSON('vivec.json');
+    if (map !== idx) return;
+    if (data.format !== 'aw-vivec-1') throw new Error('unexpected Vivec format');
+    const initial = paths[sel] && paths[sel].points.some(({g: [x, y]}) =>
+      x >= data.west && x < data.west + data.width * data.step &&
+      y <= data.north && y > data.north - data.height * data.step) ? paths[sel] : null;
+    frame.onload = () => {
+      if (map !== idx || !frame.hasAttribute('src')) return;
+      try {
+        frame.contentWindow.startAtlas(data, text => {
+          const doc = readMapWaypoint(text, 'vivec_draft');
+          addPathFrom(doc, 'manual');
+          dlg.close();
+          say('Vivec Z retained for Validate. In play, FOLLOWGROUND on treats Z as a hint.');
+        }, () => dlg.close(), initial);
+      } catch (error) {
+        frame.onload = null; frame.removeAttribute('src'); dlg.close();
+        say('Open the Vivec view through the Toolkit server, or use its offline HTML. ' + error.message, true);
+      }
+    };
+    frame.src = 'vivec.html'; dlg.showModal();
+  } catch (error) {
+    say('Generate the Vivec layer with tools/vivec_map.py --data-files "Data Files" --game-map MAPDIR. ' + error.message, true);
+  } finally { $('vivec').disabled = false; }
+};
 
 // ---- controls ----
 function layerChanged() {
@@ -1514,11 +1796,128 @@ $('savejson').onclick = () => { try { download(paths[sel].name + '.json', JSON.s
 // a path's two ends and the places it passes, by the map's own names (C.endPlace, C.passedPlaces): what names a path
 // saved with no title ("Seyda Neen to Balmora") and describes one saved with no note
 const cellNameOf = k => nameOf.get(k) || '', cellRegionOf = k => regionOf.get(k) || '';
-function pathEnds(p) {
+function workedEnds(p) {
   const g = p.points.map(q => q.g);
   if (!g.length) return {from: '', to: '', passes: []};
   return {from: C.endPlace(g[0][0], g[0][1], cellNameOf, cellRegionOf), to: C.endPlace(g[g.length - 1][0], g[g.length - 1][1], cellNameOf, cellRegionOf),
     passes: C.passedPlaces(g, cellNameOf, cellRegionOf).slice(0, 40)};
+}
+// its ends as typed in the form (From, To), else as worked out from its first and last points
+function pathEnds(p) {
+  const worked = workedEnds(p);
+  return Object.assign(worked, {from: p.from || worked.from, to: p.to || worked.to});
+}
+// ---- the place names of the form: the title, From and To checked against the game's own (placeIdx: the map's place
+// index), each name that is not the game's spelling, or names no place, said in #pnames with the game's spelling to
+// use on a click; and, as you type in the title, From, To or a note, the places of what is typed offered under the
+// field (#placesug). Nothing is ever put in by itself ----
+let namesShown = [null, null];             // the index and the title, from and to last checked (the panel is kept)
+function showPlaceNames(p) {
+  const key = [p.title || '', p.from || '', p.to || ''].join('\n');
+  if (namesShown[0] === placeIdx && namesShown[1] === key && namesShown[2] === p) return;
+  namesShown = [placeIdx, key, p];
+  if (!placeIdx.rows.length) { $('pnames').innerHTML = ''; return; }           // no map open: nothing to check against
+  const rows = [], t = p.title ? placeIdx.title(p.title) : null;
+  if (t && t.text !== p.title.trim()) rows.push(['title', 'whole', 0, 0, t.text, esc('title: underscores as blanks: ') + '<b>' + esc(t.text) + '</b>']);
+  for (const part of t ? t.parts : []) {
+    if (part.how === 'spelling') rows.push(['title', 'part', part.start, part.end, part.place, esc('title: "' + part.typed + '" is ') + '<b>' + esc(part.place) + '</b> in the game']);
+    else if (part.how === 'near') rows.push(['title', 'part', part.start, part.end, part.place, esc('title: "' + part.typed + '" names no place; the nearest: ') + '<b>' + esc(part.place) + '</b>' +
+      (part.nearest.length ? esc(' (or ' + part.nearest.join(', ') + ')') : '')]);
+  }
+  for (const field of ['from', 'to']) {
+    const c = placeIdx.check(p[field] || '');
+    if (c.how === 'spelling') rows.push([field, 'whole', 0, 0, c.place, esc(field + ': "' + c.typed + '" is ') + '<b>' + esc(c.place) + '</b> in the game']);
+    else if (c.how === 'near') rows.push([field, 'whole', 0, 0, c.place, esc(field + ': "' + c.typed + '" names no place; the nearest: ') + '<b>' + esc(c.place) + '</b>' +
+      (c.nearest.length ? esc(' (or ' + c.nearest.join(', ') + ')') : '')]);
+    else if (c.how === 'none') rows.push([field, null, 0, 0, null, esc(field + ': "' + c.typed + '" names no place of the game')]);
+  }
+  $('pnames').innerHTML = rows.map((r, k) => '<div style="color:' + LOOK_TEXT + '">' + r[5] + (r[1] ? '<button type="button" data-k="' + k + '" title="Put the game\'s spelling in">use it</button>' : '') + '</div>').join('');
+  for (const b of $('pnames').querySelectorAll('button')) b.onclick = () => {
+    const [field, how, start, end, place] = rows[Number(b.dataset.k)];
+    remember();
+    if (field === 'title') {
+      const text = how === 'whole' ? place : t.text.slice(0, start) + place + t.text.slice(end);
+      try { p.title = C.cleanTitle(text); } catch (e) { return say(e.message, true); }
+    } else p[field] = C.cleanEnd(place);
+    changed();
+  };
+}
+function setEnd(field) {
+  if (sel < 0) return;
+  remember(); paths[sel][field] = C.cleanEnd($(field === 'from' ? 'pfrom' : 'pto').value); renderSide(); say('');
+}
+$('pfrom').onchange = () => setEnd('from');
+$('pto').onchange = () => setEnd('to');
+const sug = {el: null, field: null, list: [], at: 0, start: 0, end: 0};
+function sugClose() { if (sug.el) sug.el.hidden = true; sug.field = null; sug.list = []; }
+// the named places nearest the global point AT (an end of the path), nearest first, each name once, outdoor places
+// before the region names; what an empty From or To offers (as typed text narrows it, placeIdx.matches takes over)
+function nearPlaces(at, n) {
+  if (!at || !placeIdx.rows.length) return [];
+  const seen = new Set(), out = [];
+  const rows = placeIdx.rows.filter(r => r.at && isFinite(r.at[0]) && isFinite(r.at[1]))
+    .map(r => [r, Math.hypot(r.at[0] - at[0], r.at[1] - at[1]) + (r.kind === 'region' ? 1e7 : 0)]).sort((a, b) => a[1] - b[1]);
+  for (const [r, d] of rows) {
+    const k = r.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k);
+    out.push({name: r.name, kind: r.kind, region: r.region, cell: r.cell, at: r.at, interior: r.interior, through: r.through, how: 'near here', distance: Math.round(d % 1e7)});
+    if (out.length >= (n || 8)) break;
+  }
+  return out;
+}
+// AT: the end of the path the field names (From: its first point, To: its last), for the nearest places
+function sugShow(field, whole, at) {
+  const v = field.value, caret = field.selectionStart === null ? v.length : field.selectionStart;
+  let got = null;
+  if (whole && at && v.trim().length < 2) { const m = nearPlaces(at, 8); got = m.length ? {start: 0, end: v.length, matches: m} : null; }
+  else if (whole) { const m = placeIdx.matches(v, 8); got = m.length ? {start: 0, end: v.length, matches: m} : null; }
+  else got = placeIdx.tail(v, caret);
+  if (!got || !got.matches.length || (got.matches.length === 1 && got.matches[0].how === 'same' && got.matches[0].name === v.slice(got.start, got.end))) return sugClose();
+  if (!sug.el) { sug.el = document.createElement('div'); sug.el.id = 'placesug'; }
+  // inside an open dialog the list must be in it: a modal dialog is drawn above everything else on the page
+  const host = field.closest('dialog') || document.body;
+  if (sug.el.parentNode !== host) host.appendChild(sug.el);
+  Object.assign(sug, {field, list: got.matches, at: 0, start: got.start, end: got.end});
+  const where = m => [m.kind, m.through ? 'through ' + m.through : '', m.region, m.cell ? 'cell ' + m.cell.join(',') : ''].filter(Boolean).join(', ');
+  sug.el.innerHTML = got.matches.map((m, k) => '<div data-k="' + k + '"' + (k ? '' : ' class="on"') + ' title="' + esc(m.name + ' (' + where(m) + ')') + '"><b>' + esc(m.name) + '</b> <span class="small">' +
+    esc(where(m)) + (m.how === 'near' || m.how === 'near start' ? ' (a near spelling)' : '') + (m.how === 'near here' ? ' (' + m.distance + ' units away)' : '') + '</span></div>').join('');
+  for (const d of sug.el.querySelectorAll('div')) {
+    d.onmousedown = e => { e.preventDefault(); sugPick(Number(d.dataset.k)); };     // the field keeps its focus
+  }
+  const r = field.getBoundingClientRect();
+  sug.el.style.left = Math.round(r.left) + 'px'; sug.el.style.top = Math.round(r.bottom + 2) + 'px'; sug.el.style.minWidth = Math.round(Math.min(r.width, 320)) + 'px';
+  sug.el.hidden = false;
+}
+function sugPick(k) {
+  const f = sug.field, m = sug.list[k];
+  if (!f || !m) return;
+  const v = f.value;
+  f.value = v.slice(0, sug.start) + m.name + v.slice(sug.end);
+  const caret = sug.start + m.name.length;
+  try { f.setSelectionRange(caret, caret); } catch (e) { /* a field without a caret */ }
+  sugClose();
+  if (f.onchange) f.onchange(); else if (f.oninput) f.oninput();   // the example's From/To fill its title as they change
+}
+// the end of the selected path a From or To field names (its first or last point's global XYZ), else none
+const endAt = id => {
+  const p = sel >= 0 ? paths[sel] : null; if (!p || !p.points || !p.points.length) return null;
+  if (id === 'pfrom' || id === 'exfrom' || id === 'allfrom') return p.points[0].g;
+  if (id === 'pto' || id === 'exto' || id === 'allto') return p.points[p.points.length - 1].g;
+  return null;
+};
+for (const [id, whole] of [['ptitle', false], ['pfrom', true], ['pto', true], ['notes', false], ['pnote', false], ['exfrom', true], ['exto', true], ['allfrom', true], ['allto', true]]) {
+  const f = $(id);
+  f.addEventListener('input', () => sugShow(f, whole, endAt(id)));
+  if (whole) f.addEventListener('focus', () => sugShow(f, whole, endAt(id)));
+  f.addEventListener('blur', () => setTimeout(() => { if (sug.field === f) sugClose(); }, 150));
+  f.addEventListener('keydown', e => {
+    if (sug.field !== f || !sug.list.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      sug.at = (sug.at + (e.key === 'ArrowDown' ? 1 : sug.list.length - 1)) % sug.list.length;
+      sug.el.querySelectorAll('div').forEach((d, k) => d.classList.toggle('on', k === sug.at));
+    } else if (e.key === 'Enter') { e.preventDefault(); sugPick(sug.at); }
+    else if (e.key === 'Escape') { e.preventDefault(); sugClose(); }
+  });
 }
 // Save as .awpoint: into the Map's local folder (the inbox's saved/, /map-paths/save) and its index.txt: named from its
 // title (the typed one, else its two ends), a new file (NAME_2 ...) replacing the last one of that title when the path
@@ -1526,21 +1925,53 @@ function pathEnds(p) {
 $('saveawpoint').onclick = async () => {
   if (sel < 0) return;
   try { currentText(paths[sel]); } catch (e) { return say(e.message, true); }
-  try {
+  try { await saveNow(); } catch (e) { say('not saved: ' + e.message + ' (Download .awpoint still works)', true); }
+};
+// the save itself (Save as .awpoint and Submit all): its answer, after the page shows what it did; a failure throws
+async function saveNow() {
+  {
     const p = paths[sel], ends = pathEnds(p);
     const d = await post('/map-paths/save', Object.assign({path: C.pathSave(p, mapId, stamp())}, ends));
     if (!p.title && d.title) { p.title = d.title; renderSide(); }    // its title from now on: the next save revises it
+    // the deck marks the save put, changed or took off (the map's objects not read here yet, map_paths.py mark_decks):
+    // as saved; a point's own Z stays as drawn
+    const marks = Array.isArray(d.decks) ? d.decks.filter(c => p.points[c.point - 1]) : [];
+    for (const c of marks) p.points[c.point - 1].deck = c.deck ? C.cleanDeck(c.deck) : null;
+    const decked = marks.filter(c => c.deck);
+    if (marks.length) { renderSide(); draw(); }
+    // a gate on the way (Ghostgate's portcullises, a crank-turned door): the server put its switch in, a USE before
+    // the point after the gate (map_serve.py switch_uses); the path takes it too, so a commit or an example carries it
+    const sw = Array.isArray(d.switches) ? d.switches.filter(s => p.points[s.point - 1] && Number.isInteger(s.ref)) : [];
+    for (const s of sw) {
+      const pt = p.points[s.point - 1], have = C.cleanUses(pt.uses);
+      if (!have.some(u => u.ref === s.ref)) pt.uses = have.concat([{ref: s.ref}]);
+    }
+    if (sw.length) { renderSide(); draw(); }
+    const swText = sw.map(s => (s.id || 'a gate') + (s.gate ? ' (ref ' + s.gate + ')' : '') + ': its switch ref ' + s.ref + ' pressed before point ' + s.point);
     markSaved(p);
     const where = d.folder + '/' + d.file.replace(/^saved\//, '');
-    const warn = d.warnings && d.warnings.length ? '\nsaved with ' + d.warnings.length + ' crossing warning' + (d.warnings.length > 1 ? 's' : '') + ' in its head:\n' + d.warnings.join('\n') : '';
+    // the crossing check's lines are things to look at, written into the file's head: never a refusal, never the error
+    // colour (that is for a save that failed); a path saved before is said to be saved already, by its id and file
+    const n = d.warnings ? d.warnings.length : 0;
+    const look = n ? n + ' crossing' + (n > 1 ? 's' : '') + ' to look at' : '';
+    const named = d.names && d.names.length ? d.names : [];
+    const warn = (swText.length ? '\nswitches put in for you (USE lines; the walk presses each one, then waits for the gate):\n' + swText.join('\n') : '') +
+      (n ? '\n' + look + ' (in its head):\n' + d.warnings.join('\n') : '') +
+      (named.length ? '\nplace names to look at (in its head; the game\'s spelling is a click away above):\n' + named.join('\n') : '');
     $('savedinfo').style.whiteSpace = 'pre-line';
-    $('savedinfo').textContent = (d.how === 'unchanged' ? d.id + ' ' + d.title + ': the same path as ' + where + ', nothing new written'
+    $('savedinfo').textContent = (d.how === 'unchanged' ? d.id + ' ' + d.title + ': already saved as ' + where + ', the same path; nothing new written'
       : d.id + ' ' + d.title + (d.how === 'new' ? ': saved as ' : ': saved as a new file replacing ' + d.replaces + ', ') + where) + warn;
-    say((d.how === 'unchanged' ? 'unchanged since ' + d.file : 'saved ' + d.file + ' (' + d.id + ')' + (d.notified === false ? ' (its event line could not be written)' : '')) +
-      (warn ? '; ' + d.warnings.length + ' leg(s) run into a placed object (see the path\'s crossing check)' : ''), !!warn);
+    say((d.how === 'unchanged' ? 'already saved as ' + d.id + ' (' + d.file + '): the same path, nothing new written'
+      : 'saved ' + d.file + ' (' + d.id + ')' + (d.notified === false ? ' (its event line could not be written)' : '')) +
+      (decked.length ? '; ' + decked.length + ' point' + (decked.length > 1 ? 's' : '') + ' marked on the deck under ' + (decked.length > 1 ? 'them' : 'it') + ', as drawn' : '') +
+      (sw.length ? '; ' + sw.length + ' switch' + (sw.length > 1 ? 'es' : '') + ' put in (the walk presses ' + (sw.length > 1 ? 'them' : 'it') + ')' : '') +
+      (look ? '; ' + look + ' (the path\'s crossing check)' : '') +
+      (named.length ? '; ' + named.length + ' place name' + (named.length > 1 ? 's' : '') + ' not the game\'s' : ''),
+      (look ? 'look' : false) || (named.length ? 'look' : false));
     refreshServed(); loadServed('inbox');
-  } catch (e) { say('not saved: ' + e.message + ' (Download .awpoint still works)', true); }
-};
+    return d;
+  }
+}
 $('dlawpoint').onclick = () => {
   if (sel < 0) return;
   const p = paths[sel], ends = pathEnds(p);
@@ -1551,10 +1982,10 @@ $('dlawpoint').onclick = () => {
 $('pground').onchange = () => {
   if (sel < 0) return;
   remember(); const p = paths[sel]; p.followground = $('pground').checked;
-  for (const pt of p.points) {
-    if (p.followground) Object.assign(pt, pointAt(pt.g[0], pt.g[1]), {notes: pt.notes, node: pt.node});
-    else pt.zsrc = 'own';
-  }
+  // on: settleGround (through changed) marks each point on a deck with the deck and its Z, the point's own Z kept as
+  // it is, and puts every other point on the ground there (map_paths.py mark_decks): a point's line is never moved
+  // onto a deck, so off and on again gives the path back as it was; off: each point's Z its own, no deck marks
+  for (const pt of p.points) { if (p.followground) pt.zsrc = 'land'; else { pt.zsrc = 'own'; pt.deck = null; } }
   changed();
 };
 function findFromForm() {
@@ -1590,26 +2021,72 @@ async function openSaved(file) {
 $('commit').onclick = () => { if (sel < 0) return; if (!paths[sel].points.length) return say('a path has at least one point', true); $('commitnote').value = paths[sel].note || ''; $('commitdlg').showModal(); };
 $('commitdlg').addEventListener('close', async () => {
   if ($('commitdlg').returnValue !== 'ok' || sel < 0) return;
-  const note = $('commitnote').value;
-  try {
-    if (note.length > C.MAX_FREE_NOTE) throw new Error('a note is at most ' + C.MAX_FREE_NOTE + ' characters');
-    if (note.trim()) { paths[sel].note = note; renderSide(); }
-    const d = await post('/map-inbox/path', {awpoint: currentText(paths[sel]), note: note.trim() ? note : null});
-    markSaved(paths[sel]);
-    say('committed to the inbox as ' + d.file + ': waiting for the coordinator'); loadServed('inbox');
-  } catch (e) { say(e.message, true); }
+  try { const d = await commitNow($('commitnote').value); toast('Committed to the inbox: ' + d.file); }
+  catch (e) { say(e.message, true); toast('Not committed: ' + e.message, true); }
 });
-$('example').onclick = () => { if (sel < 0) return; $('exfrom').value = ''; $('exto').value = ''; $('extitle').value = paths[sel].title || ''; $('exdlg').showModal(); };
+// the commit itself (Commit path and Submit all): the server's answer; a failure throws
+async function commitNow(note) {
+  if (note.length > C.MAX_FREE_NOTE) throw new Error('a note is at most ' + C.MAX_FREE_NOTE + ' characters');
+  if (note.trim()) { paths[sel].note = note; renderSide(); }
+  const d = await post('/map-inbox/path', {awpoint: currentText(paths[sel]), note: note.trim() ? note : null});
+  markSaved(paths[sel]);
+  say('committed to the inbox as ' + d.file + ': waiting for the coordinator'); loadServed('inbox');
+  return d;
+}
+// From and To start from the path's own ends when the save form has them; empty, each offers the places nearest that end
+$('example').onclick = () => { if (sel < 0) return; $('exfrom').value = paths[sel].from || ''; $('exto').value = paths[sel].to || ''; $('extitle').value = paths[sel].title || ''; $('exdlg').showModal(); };
+$('exdlg').addEventListener('close', sugClose);
 $('exfrom').oninput = $('exto').oninput = () => { if (!paths[sel].title) $('extitle').value = ($('exfrom').value.trim() + ' to ' + $('exto').value.trim()).slice(0, 80); };
 $('exdlg').addEventListener('close', async () => {
   if ($('exdlg').returnValue !== 'ok') return;
-  try {
-    const name = C.exampleName($('exfrom').value, $('exto').value);
-    const p = Object.assign({}, paths[sel], {title: C.cleanTitle($('extitle').value)});
-    const d = await post('/map-inbox/example', {start: C.examplePlace($('exfrom').value), end: C.examplePlace($('exto').value), awpoint: currentText(p)});
-    markSaved(paths[sel]);
-    say('saved as the example ' + d.file + ' (' + name + '), waiting for the coordinator'); loadServed('inbox');
-  } catch (e) { say(e.message, true); }
+  try { const r = await exampleNow($('exfrom').value, $('exto').value, $('extitle').value); toast('Saved as an example: ' + r.name + ' (' + r.d.file + ')'); }
+  catch (e) { say(e.message, true); toast('Not saved as an example: ' + e.message, true); }
+});
+// the example itself (Save as an example and Submit all): {d: the server's answer, name}; a failure throws
+async function exampleNow(from, to, title) {
+  const name = C.exampleName(from, to);
+  const p = Object.assign({}, paths[sel], {title: C.cleanTitle(title)});
+  const d = await post('/map-inbox/example', {start: C.examplePlace(from), end: C.examplePlace(to), awpoint: currentText(p)});
+  markSaved(paths[sel]);
+  say('saved as the example ' + d.file + ' (' + name + '), waiting for the coordinator'); loadServed('inbox');
+  return {d, name};
+}
+// SUBMIT ALL: one look at the title, the ends and the note, then the save, the commit and the example one after the
+// other, each on its own (one that fails does not stop the others), and one confirmation of all of them
+$('submitall').onclick = () => {
+  if (sel < 0) return say('draw or open a path first', true);
+  const p = paths[sel];
+  if (!p.points.length) return say('a path has at least one point', true);
+  try { currentText(p); } catch (e) { return say(e.message, true); }
+  const ends = pathEnds(p);
+  $('alltitle').value = p.title || ''; $('allfrom').value = ends.from || ''; $('allto').value = ends.to || '';
+  $('allnote').value = p.note || '';
+  $('allcheck').textContent = [$('pcross').textContent, $('pnames').textContent].map(s => s.trim()).filter(Boolean).join('\n');
+  $('alldlg').showModal();
+};
+$('alldlg').addEventListener('close', sugClose);
+$('alldlg').addEventListener('close', async () => {
+  if ($('alldlg').returnValue !== 'ok' || sel < 0) return;
+  const p = paths[sel], title = C.cleanTitle($('alltitle').value), from = $('allfrom').value.trim(), to = $('allto').value.trim();
+  const note = $('allnote').value;
+  remember();
+  if (title) p.title = title;
+  if (from) p.from = from;
+  if (to) p.to = to;
+  if (note.trim()) p.note = note;
+  renderSide();
+  const done = [], bad = [];
+  if ($('allsave').checked) {
+    try { const d = await saveNow(); done.push(d.how === 'unchanged' ? 'already saved as ' + d.id : 'saved ' + d.id); } catch (e) { bad.push('save: ' + e.message); }
+  }
+  if ($('allcommit').checked) {
+    try { const d = await commitNow(note); done.push('committed ' + d.file); } catch (e) { bad.push('commit: ' + e.message); }
+  }
+  if ($('allexample').checked) {
+    try { const r = await exampleNow(from, to, title || p.title || (from + ' to ' + to)); done.push('example ' + r.name); } catch (e) { bad.push('example: ' + e.message); }
+  }
+  const text = (done.length ? 'Submitted: ' + done.join('; ') : 'Nothing submitted') + (bad.length ? '. NOT done: ' + bad.join('; ') : '');
+  say(text, bad.length > 0); toast(text, bad.length > 0);
 });
 $('copyplace').onclick = () => {
   if (!pointer || !idx) return say('move the pointer to the place first', true);
@@ -1621,6 +2098,79 @@ $('copyplace').onclick = () => {
 $('loadbtn').onclick = () => $('loadfile').click();
 $('loadfile').onchange = async () => { for (const f of $('loadfile').files) { try { loadText(f.name, await f.text()); say('opened ' + f.name); } catch (e) { say(f.name + ': ' + e.message, true); } } $('loadfile').value = ''; };
 let servedList = [];                // the saved paths as /map-paths/list.json last gave them
+// the validation overlay as /map-paths/links.json last gave it (tools/map_serve.py overlay_answer: the route network's
+// rows, read as given), and the row picked by a click (white), else the saved route open in the editor
+let overlay = null, overlayPick = null;
+function selectedRouteId() {
+  const p = sel >= 0 ? paths[sel] : null, s = p && p.kind !== 'recorded' ? servedList.find(q => q.id && savedStem(q.file) === p.name) : null;
+  return s ? s.id : null;
+}
+// the Validation layer: every row of the route network's overlay (C.drawOverlay), its tip on hover, a click picks it
+// (white; again lets it go)
+function drawValidation() {
+  if (!overlay || !overlay.ok || !overlay.rows || !overlay.rows.length) return;
+  for (const h of C.drawOverlay(ctx, overlay.rows, (x, y) => [sx(x), sy(y)], overlayPick || selectedRouteId(), W, H))
+    markerHits.push({x: h.x, y: h.y, r: h.r, kind: 'overlay', item: h.row, text: C.overlayText(h.row),
+      click: () => { overlayPick = overlayPick === h.row.id ? null : h.row.id; say(overlayPick ? C.overlayText(h.row).split('\n').slice(0, 2).join(': ') : ''); draw(); }});
+}
+function overlayLegend() {
+  const el = $('ovlegend'); if (!el) return;
+  const o = overlay, counts = o && o.ok ? o.counts || {} : {};
+  el.innerHTML = '<div><b>Validation</b> (the route network, ' + esc(o && o.file ? o.file : 'saved/links.json') + '): a band under a saved route, a line for a join</div>' +
+    C.OVERLAY_STATUSES.map(s => '<div><i style="background:' + C.OVERLAY_STATUS[s].colour + '"></i>' + esc(C.OVERLAY_STATUS[s].label) + ' (' + (counts[s] || 0) + ')</div>').join('') +
+    '<div><i style="background:' + C.OVERLAY_SELECTED + '"></i>the journey selected: a line clicked, else the saved route open in the editor</div>' +
+    Object.keys(C.OVERLAY_VERDICT).map(v => '<div><i style="background:repeating-linear-gradient(90deg,#c7cdd4 0 ' + (C.OVERLAY_VERDICT[v].dash[0] || 14) + 'px,transparent ' +
+      (C.OVERLAY_VERDICT[v].dash[0] || 14) + 'px ' + ((C.OVERLAY_VERDICT[v].dash[0] || 14) + (C.OVERLAY_VERDICT[v].dash[1] || 0)) + 'px)"></i>' + esc(v + ': ' + C.OVERLAY_VERDICT[v].text) + '</div>').join('') +
+    (o && o.why ? '<div class="small">' + esc(o.why) + '</div>' : !o ? '<div class="small">no Toolkit server: no route network</div>' : '') +
+    (o && o.dropped_count ? '<div class="small">' + o.dropped_count + ' row(s) of the file could not be drawn: ' + esc(o.dropped.map(d => 'row ' + d.row + ', ' + d.why).join('; ')) + '</div>' : '');
+}
+// the name a saved route's file opens under in the editor (loadText: its stem, as a path's name)
+function savedStem(file) { return String(file || '').replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 39); }
+// the newest walk in the game of the saved route path P was opened from: its line of /map-paths/list.json and its mark
+// (C.walkMark), or null (not a saved route, or not walked yet: drawn as before)
+function servedWalk(p) {
+  if (!p || p.kind === 'recorded' || !servedList.length) return null;
+  const s = servedList.find(q => q.check && q.check.walk && savedStem(q.file) === p.name);
+  const mark = s ? C.walkMark(s.check.walk, (s.id ? s.id + ' ' : '') + s.title) : null;
+  return mark ? {item: s, mark} : null;
+}
+// the Walk results layer: every saved route's newest walk at the place it stopped or ended (C.drawWalk); a route that
+// its checked copy replaced is left out unless it is open. The tip: waypoint n of m, why, the place, the run and its
+// date; a click opens the route
+function drawWalks() {
+  const open = new Map(paths.filter(p => p.kind !== 'recorded').map(p => [p.name, p]));
+  for (const s of servedList) {
+    const mark = s.check && s.check.walk ? C.walkMark(s.check.walk, (s.id ? s.id + ' ' : '') + s.title) : null, p = open.get(savedStem(s.file));
+    if (!mark || (s.replaced_by && !p)) continue;
+    const hit = C.drawWalk(ctx, mark, p ? p.points.map(q => q.g) : [], (x, y) => [sx(x), sy(y)], 2.5, {end: true});
+    const failed = mark.result === 'failed';
+    const show = p ? () => { sel = paths.indexOf(p); selPt = -1; changed(); } : () => openSaved(s.file);
+    if (hit) markerHits.push(Object.assign(hit, {kind: 'walk', item: s,
+      text: mark.tip + (failed ? '\na click: say what needs to be done here (a comment for the coordinator), and the route opens' : p ? '' : '\na click opens the route'),
+      click: failed ? () => { show(); walkComment(s, mark); } : show}));
+  }
+}
+// a comment on a failed walk's X: what needs to be done there, into the inbox's comments (kind path) with the route,
+// the waypoint it did not reach, the run and the place it stopped, for the coordinator
+function walkComment(s, mark) {
+  const g = mark.at || mark.target;
+  if (!g) return say('this walk has no place to comment on', true);
+  const about = ((s.id ? s.id + ' ' : '') + (s.title || s.file) + ': walk ' + (mark.check || 'FAILED') +
+    (mark.point ? ' short of waypoint ' + mark.point + (mark.of ? ' of ' + mark.of : '') : '') +
+    (s.check && s.check.walk && s.check.walk.run ? ', run ' + s.check.walk.run : '')).replace(/[\x00-\x1f]/g, ' ').slice(0, 200);
+  commenting = {kind: 'path', about, global_xyz: g.map(v => Math.round(v))};
+  const [cx, cy] = C.cellOf(g[0], g[1]);
+  $('commentabout').textContent = about + ' (stopped at global ' + commenting.global_xyz.join(' ') + ', cell ' + cx + ',' + cy +
+    (nameOf.get(cx + ',' + cy) ? ' ' + nameOf.get(cx + ',' + cy) : '') + ')';
+  $('commenttext').value = ''; $('commenttext').placeholder = 'what needs to be done here: e.g. there is lava here, go round it to the north; or move waypoint ' + (mark.point || 'N') + ' onto the bridge';
+  $('commentdlg').showModal(); $('commenttext').focus();
+}
+// the list's tag of a saved route: VERIFIED, or not verified with what its newest walk did
+function servedTag(p) {
+  const c = p.check; if (!c) return '';
+  const m = c.walk ? C.walkMark(c.walk) : null;
+  return c.verified ? '[VERIFIED] ' : '[not verified' + (m && m.result !== 'passed' ? ': ' + m.tag : '') + '] ';
+}
 async function refreshServed() {
   const st = await serverState(true);
   try {
@@ -1629,15 +2179,18 @@ async function refreshServed() {
     // route check (verified only once walked in the game to its end)
     servedList = d.paths || [];
     $('served').innerHTML = servedList.map(p => '<option value="' + esc(p.file) + '" title="' + esc(checkTip(p)) + '">' +
-      esc((p.check ? (p.check.verified ? '[VERIFIED] ' : '[not verified] ') : '') + (p.id ? p.id + ' ' : '') + p.title + ' (' + p.file + ', ' + p.points + ' points' +
+      esc(servedTag(p) + (p.id ? p.id + ' ' : '') + p.title + ' (' + p.file + ', ' + p.points + ' points' +
       (p.replaced_by ? ', replaced by ' + p.replaced_by : '') + (p.id ? '' : ', not in the index') + ')') + '</option>').join('') || '<option value="">no paths saved yet</option>';
     showServedCheck();
     if (d.index_problems && d.index_problems.length) say('the saved paths\' index.txt: ' + d.index_problems[0] + (d.index_problems.length > 1 ? ' (and ' + (d.index_problems.length - 1) + ' more)' : ''), true);
     $('savedfolder').textContent = d.folder ? 'Saved paths are kept in ' + d.folder : 'Saved paths are kept in the Map\'s inbox, its saved/ folder (python3 tools/map_serve.py settings --inbox DIR).';
   } catch (e) { $('served').innerHTML = '<option value="">no Toolkit server</option>'; }
+  try { const r = await fetch('/map-paths/links.json'); overlay = r.ok ? await r.json() : null; } catch (e) { overlay = null; }
+  if (overlay && overlay.ok) overlay.rows = C.overlayRows(overlay.overlay).rows;     // checked once, drawn as given
+  overlayLegend(); draw();
   $('build').innerHTML = st && st.builds && st.builds.length ? st.builds.map(b => '<option>' + esc(b) + '</option>').join('') :
     '<option value="">' + esc(st ? st.route_why || 'no build world' : 'no Toolkit server') + '</option>';
-  $('validate').disabled = $('assist').disabled = !(st && st.route_check && st.builds && st.builds.length);
+  $('validate').disabled = $('assist').disabled = $('walker').disabled = !(st && st.route_check && st.builds && st.builds.length);
   try { const d = await (await fetch('/map-runs/list.json')).json(); runs = d.runs || []; $('runs').innerHTML = runs.map(r => '<option>' + esc(r.run) + '</option>').join('') || '<option value="">no runs</option>'; }
   catch (e) { $('runs').innerHTML = '<option value="">no runs</option>'; }
 }
@@ -1648,17 +2201,22 @@ $('served').onchange = showServedCheck;
 function checkTip(p) {
   const c = p.check;
   if (!c) return (p.description || '') + (p.id ? '' : '\nnot in the index: no route check');
-  return [p.description || '', (c.verified ? 'VERIFIED: ' : 'NOT VERIFIED: ') + c.in_game, 'map check: ' + c.map_check]
+  const m = c.walk ? C.walkMark(c.walk) : null;
+  return [p.description || '', (c.verified ? 'VERIFIED: ' : 'NOT VERIFIED: ') + c.in_game].concat(m ? [m.tip] : [], ['map check: ' + c.map_check])
     .concat(c.look.map(t => 'to look at: ' + t), c.steep !== '-' ? ['steep legs: ' + c.steep] : [], ['ends: ' + c.ends]).filter(Boolean).join('\n');
 }
 function showServedCheck() {
   const p = servedList.find(q => q.file === $('served').value) || servedList[0], c = p && p.check;
   if (!c) { $('servedcheck').innerHTML = p && !p.id ? '<span class="small">not in the index: no route check</span>' : ''; return; }
+  const m = c.walk ? C.walkMark(c.walk) : null;
   $('servedcheck').innerHTML = '<span class="badge ' + (c.verified ? 'yes">VERIFIED' : 'no">NOT VERIFIED') + '</span> <span class="small">' + esc(c.in_game) +
-    '</span><br>' + esc(p.id + ': ' + c.map_check) + (c.walkable ? ' <span class="small">(' + c.walkable + ' walked-on piece' + (c.walkable > 1 ? 's' : '') + ')</span>' : '') +
+    '</span>' + (m ? '<div class="small" style="color:' + m.colour + '" title="' + esc(m.tip) + '">' + esc(m.tip.split('\n')[0]) +
+      (m.at ? ' <button id="walkshow" title="Centre the map where the walk ' + (m.result === 'failed' ? 'stopped' : 'ended') + '">Show where</button>' : '') + '</div>' : '<br>') +
+    esc(p.id + ': ' + c.map_check) + (c.walkable ? ' <span class="small">(' + c.walkable + ' walked-on piece' + (c.walkable > 1 ? 's' : '') + ')</span>' : '') +
     (c.look.length ? '<ul>' + c.look.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
     (c.steep !== '-' ? '<div class="small">steep legs (leg:degrees; * over the walk limit): ' + esc(c.steep) + '</div>' : '') +
     '<div class="small">ends: ' + esc(c.ends) + '</div>';
+  if (m && m.at) $('walkshow').onclick = () => { centreOn(m.at[0], m.at[1], Math.max(view.s, 1 / 16)); draw(); };
 }
 async function loadRun(name) {
   try {
@@ -1687,10 +2245,12 @@ buildLayerList();
 for (const id of (q.get('layers') || '').split(',')) if (id) showLayer(id);
 if (q.has('issue')) showLayer('issues');
 legend(); resize(); renderSide(); restoreOpen();
-loadModules().then(() => openMap(serverSource())).then(() => {
+// a fault in a layer module or a first draw never keeps the map from being asked for; it is shown, not swallowed
+const fault = (what, e) => say(what + ': ' + ((e && e.message) || e), true);
+loadModules().catch(e => fault('layer modules', e)).then(() => openMap(serverSource())).catch(e => fault('the map did not open', e)).then(() => {
   refreshServed(); layerChanged(); loadServed();
   if (q.has('run')) { showLayer('runs'); loadRun(q.get('run')); }
-});
+}).catch(e => fault('the map page stopped', e));
 </script>
 </body>
 </html>

@@ -57,3 +57,8 @@ int lrw_drop(float from[3],float to[3],long *steps,float *least){
     return s.drop_at;
 }
 const char *lrw_kind(int k){return AW_LocalKindName(k);}
+/* GOTO-LOCAL-SEARCH-PROBE-CAP-77 (aw_localroute.h THE BUDGET): the last plan's probe limit, whether it was spent (its
+ * search cut there), whether it met its lattice's edge and whether its goal lay inside the lattice; and the lattice the
+ * engine plans on after lattice K's plan with no way (aw_interact.c lr_planned: AW_LocalNextLattice, -1 none) */
+long lrw_last(int *spent,int *edge,int *goal_inside){*spent=s.spent;*edge=s.edge;*goal_inside=s.goal_inside;return s.limit;}
+int lrw_next(int k){return AW_LocalNextLattice(k,&s);}

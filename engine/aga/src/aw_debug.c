@@ -501,6 +501,7 @@ void AW_DebugInit(void) {
     {void AW_InteractInit(void);AW_InteractInit();}   /* dbg goto / interact: nothing runs until asked (DBG-INTERACT-ROUTES-73) */
     {void AW_DbgRouteInit(void);AW_DbgRouteInit();}   /* dbg route: the command; its frame hook NULL until a recording or a play (DBG-INTERACT-ROUTES-73) */
     AW_FightInit();   /* dbg npcattack, npcloot, fightallhostiles, autoheal: the commands; the frame hook NULL until one is on */
+    AW_SmiteInit();   /* dbg smite: the command; its frame hook NULL until on (ROUTE-WALK-DEBUG-ASSIST-77) */
     {void AW_AutodialInit(void);AW_AutodialInit();}   /* dbg autodialogue: the command; the frame hook NULL until a run (DBG-AUTODIALOGUE-73) */
     AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();{extern cvar_t aw_alchemy_layout;Cvar_RegisterVariable(&aw_alchemy_layout);aw_alchemy_item_picture=AW_IconItemSlot;aw_alchemy_frame=AW_UIThinBox;}   /* the alchemy window's picture layout: its setting and parts (ALCHEMY-WINDOW-V2-ICONS-74) */
     AW_DebugTorchInit();AW_CycleItemsInit();AW_GymInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_fight_rules.c: the debug fight controller's and autoheal's pure rules (aw_fight.h; DBG-NPC-ATTACK-LOOT-73,
- * DBG-FIGHTALLHOSTILES-73, DBG-AUTOHEAL-73). No engine dependencies: native-tested by tests/aga_fight_test.c. */
+ * DBG-FIGHTALLHOSTILES-73, DBG-AUTOHEAL-73), and dbg smite's words and its rule (ROUTE-WALK-DEBUG-ASSIST-77). No engine
+ * dependencies: native-tested by tests/aga_fight_test.c. */
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -141,6 +142,30 @@ int AW_FightHealArgs(int argc,char **argv,int *percent,int *how,char *why,int si
 }
 const char *AW_FightHealHowWord(int how){
     return how==AW_HEAL_SPELL?"spell":how==AW_HEAL_ANY?"any":"potion";
+}
+
+/* dbg smite (ROUTE-WALK-DEBUG-ASSIST-77; aw_fight.h): on [RADIUS] / off / status, the radius as fightallhostiles' */
+int AW_SmiteArgs(int argc,char **argv,float *radius,char *why,int size){
+    long n;
+    say(why,size,"");*radius=AW_SMITE_RADIUS;
+    if(argc<1)return AW_SMITE_STATUS;
+    if(same(argv[0],"off") || same(argv[0],"status")){
+        if(argc>1){say(why,size,"off and status take no other word");return -1;}
+        return same(argv[0],"off")?AW_SMITE_OFF:AW_SMITE_STATUS;
+    }
+    if(!same(argv[0],"on")){
+        if(why && size>0)snprintf(why,(size_t)size,"%s: expected on, off or status",argv[0]);
+        return -1;
+    }
+    if(argc>2){say(why,size,"on takes at most a radius");return -1;}
+    if(argc==2){
+        if(!whole(argv[1],&n) || n<64 || n>16384){say(why,size,"the radius is 64 to 16384 map units");return -1;}
+        *radius=(float)n;
+    }
+    return AW_SMITE_ON;
+}
+int AW_SmiteDue(int state,int fights,float gap,float radius){
+    return state==1 && fights && gap<=radius;
 }
 float AW_FightHealTotal(int magnitude_min,int magnitude_max,int duration){
     float mid=(float)(magnitude_min+magnitude_max)*.5f;

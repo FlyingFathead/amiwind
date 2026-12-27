@@ -607,10 +607,14 @@ class Shipped(unittest.TestCase):
         self.assertEqual(start, 'seyda')
         at = lines.index('awpoint waypoints/seyda_neen_to_pelagiad %d' % raw.count('\n'))
         self.assertEqual('\n'.join(lines[at + 1:at + 1 + raw.count('\n')]) + '\n', raw)
+        # the done line waited for by the harness's own console wait from a mark (a session's top-level "waitfor" is
+        # the state wait, which read "goto:" as its seconds: ROUTE-WALK-SESSION-WAITFOR-77, tests/test_route_walks.py
+        # SessionGrammar runs each step through the probe's own split)
         self.assertEqual(lines[at + 1 + raw.count('\n'):], ['until loaded 180',
                                                            'cmd dbg writemap on seyda_neen_to_pelagiad',
+                                                           'mark',
                                                            'cmd dbg goto waypoint seyda_neen_to_pelagiad run path',
-                                                           'waitfor line goto: done timeout 1800',
+                                                           'saw 1800 goto: done',
                                                            'cmd dbg writemap off', ''])
         # a start no save stands at: a setup teleport to the route's start after the start, said in the head, before
         # the trail and the walk (which never teleports)

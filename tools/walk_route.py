@@ -60,6 +60,19 @@ The plan, on a lattice of LATTICE original units (32: 8 map units) over the stre
     rung 1's leg 5, 5699 units in cell -1,-7, went 3537 units east to the grid by Pelagiad's west side and 4280 back);
     a stretch no point splits is named on an 'engine: DETOUR' line.
 
+TWO WALKERS, --walker v2 (the default) or v1 (ROUTE-CLEARANCE-COST-77); every output names its walker ('# walker: v2'):
+  - v1 is the plan above as it was: NEAR_COST once next to a blocked node, the thinning keeping each straight line off
+    nodes next to a blocked one; kept unchanged for comparisons;
+  - v2 keeps every rule of the walk (the steps, the floors, the swims, the descents, the path grids, the engine's
+    route rules) and changes the COST: a continuous clearance field (Clearance: how much room the standing player has
+    round each node before the edge of valid movement, up to CLEARANCE_PREFERRED, each floor apart, UNKNOWN where the
+    lattice or the data ends) and one cost model (Cost) for the search, the thinning, the engine's splits and every
+    comparison: per unit walked the ground's factor plus clearance_penalty (CLEARANCE_WEIGHT at no room, nothing from
+    CLEARANCE_PREFERRED on; on a path grid link too) plus the slope's, integrated along each stretch; a straight line
+    replaces the way only when it is walked and costs no more than the way between its ends (COST_EPS), so a way
+    round a building is never thinned back into a line beside its wall. Plan.measure gives a way's length, cost,
+    least and mean room, the units walked with under 32 and under 64 of room, the units climbed and dropped.
+
 It prints each point (global X Y Z, Z the ground under it; its cell; the stretch's length, its steepest step or slope,
 its stops and its nodes next to a blocked one) and, with --macro, the lines for a macro: a `#% place:` line per point
 and `call quests/main/seg_road_point X Y Z` (with --to-ref the macro's `dbg goto ref` walks on from the last one).
@@ -71,6 +84,7 @@ by the reference). Run where the game's data and the build are (a container with
   python3 -B tools/walk_route.py --data-files DIR --world BUILD/chim-world (--from X Y [Z] | --from-ref REF)
                                  (--to X Y [Z] | --to-ref REF) [--lattice 32] [--margin 1024] [--segment 4096]
                                  [--macro] [--compare X Y X Y ...] [--swim] [--levels] [--descend UNITS]
+                                 [--walker v2|v1]
 
 Docs: docs/FS-UAE-DEVELOPMENT.md "Go to and use", tests/macros/README.md "Quest runs"."""
 import argparse
@@ -124,6 +138,16 @@ SEG_POINT = 'call quests/main/seg_road_point %d %d %d'
 NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
 DESCEND_REACH = 16      # --descend: a slide or a drop is looked for this many lattice steps along each of the 8 ways
 FALL_DAMAGE_MIN = 400.0  # the game's fall damage starts at this drop (Morrowind.esm GMST fFallDamageDistanceMin)
+# walker v2 (ROUTE-CLEARANCE-COST-77): starting values of the design, to be tried in play
+WALKERS = ('v1', 'v2')
+DEFAULT_WALKER = 'v2'
+CLEARANCE_PREFERRED = 160.0   # original units of room round the standing hull; more costs nothing
+CLEARANCE_WEIGHT = 2.0        # the penalty a unit walked with no room: 3 times open flat ground's cost
+CLEARANCE_EXPONENT = 2.0
+CLEARANCE_TILE = 32           # the field is made in tiles of this many lattice columns a side, each with its halo
+UNKNOWN_WHY = ('outside', 'unsupported')   # a step stopped for want of data (no lattice, no land, no floor): no wall
+COST_EPS = 1e-6               # a shortcut may cost this share more than the way it replaces (rounding only)
+ROOM_LINES = (32.0, 64.0)     # Plan.measure: the units walked with less room than each
 
 
 class Ground:
@@ -387,13 +411,226 @@ def line_nodes(a, b):
     return out, corners
 
 
+def walker_name(walker):
+    """WALKER ('v1', 'v2', or None for DEFAULT_WALKER), or a ValueError naming the walkers there are."""
+    walker = DEFAULT_WALKER if walker is None else str(walker)
+    if walker not in WALKERS:
+        raise ValueError('no walker %r: %s' % (walker, ' or '.join(WALKERS)))
+    return walker
+
+
+class Clearance:
+    """Walker v2's clearance field over GROUND (ROUTE-CLEARANCE-COST-77): for each node stood on, the room (original
+    units, up to PREFERRED) the standing player has round him before the edge of valid movement. The standing hull is
+    the player's box already grown into the solids, so the room is what lies beyond it: the box is never taken again.
+      - A node's boundary: each of its eight ways where no floor of the neighbouring column is reached by a step the
+        walk takes (Ground.edge: a solid, a rise too high and too steep, ground too steep to stand on, water not swum, a
+        floor's edge), at half that step's length. A way stopped only for want of data (UNKNOWN_WHY: outside the
+        lattice, no land, no floor found) is no wall: unknown.
+      - The room: the least of a boundary's distance plus the length walked from it, over the steps the walk takes
+        (a multi-source Dijkstra bounded at PREFERRED), so each floor keeps its own field: a wall under a bridge does
+        not reach its deck, a stair's own steps are no boundary, its side is. Made lazily in tiles of TILE x TILE
+        columns, each with a halo of PREFERRED and one step more, so a tile's side is no wall.
+    room(n), unknown(n): True where unknown ground lies nearer than the room found (the room may be less there), by(n):
+    what the room is measured to (a reference, 'rise', 'steep', 'water' ...). Its types take a Ground and nothing of a
+    Plan, for any graph over the same lattice (CHIM-OFFLINE-WORLD-NAVIGATION-GRAPH-77)."""
+
+    def __init__(self, ground, preferred=CLEARANCE_PREFERRED, tile=CLEARANCE_TILE):
+        self.g, self.preferred, self.tile = ground, float(preferred), int(tile)
+        self.halo = int(math.ceil(self.preferred / ground.step)) + 1
+        self.rooms, self.unknowns, self.bys, self.tiles = {}, {}, {}, set()
+
+    def boundary(self, n):
+        """(the distance to the nearest wall round node N or None, the distance to unknown ground or None, what that
+        wall is)."""
+        g, wall, unknown, what = self.g, None, None, None
+        for di, dj in NEIGHBOURS:
+            whys = []
+            for m in g.levels((n[0] + di, n[1] + dj)):
+                why = g.edge(n, m)
+                if why is None:
+                    break
+                whys.append(why)
+            else:
+                half = math.hypot(di, dj) * g.step / 2
+                hard = [w for w in whys if w not in UNKNOWN_WHY]
+                if hard:
+                    if wall is None or half < wall:
+                        wall, what = half, hard[0]
+                elif unknown is None or half < unknown:
+                    unknown = half
+        return wall, unknown, what
+
+    def _tile_of(self, n):
+        return n[0] // self.tile, n[1] // self.tile
+
+    def _spread(self, seeds, dist, inside, by=None):
+        heap = [(d, k, n) for k, (d, n) in enumerate(seeds)]
+        heapq.heapify(heap)
+        seq, g = len(heap), self.g
+        while heap:
+            d, _, n = heapq.heappop(heap)
+            if d > dist[n]:
+                continue
+            for di, dj in NEIGHBOURS:
+                for m in g.levels((n[0] + di, n[1] + dj)):
+                    if m not in inside or g.edge(n, m) is not None:
+                        continue
+                    nd = d + math.hypot(di, dj) * g.step
+                    if nd < self.preferred and nd < dist.get(m, self.preferred):
+                        dist[m] = nd
+                        if by is not None:
+                            by[m] = by[n]
+                        heapq.heappush(heap, (nd, seq, m))
+                        seq += 1
+
+    def _make(self, t):
+        g, s, h = self.g, self.tile, self.halo
+        nodes = [m for i in range(t[0] * s - h, (t[0] + 1) * s + h) for j in range(t[1] * s - h, (t[1] + 1) * s + h)
+                 if g.inside((i, j)) for m in g.levels((i, j)) if g.stood(m)]
+        inside, room, near, by, walls, unknowns = set(nodes), {}, {}, {}, [], []
+        for n in nodes:
+            wall, unknown, what = self.boundary(n)
+            if wall is not None and wall < self.preferred:
+                room[n], by[n] = wall, what
+                walls.append((wall, n))
+            if unknown is not None and unknown < self.preferred:
+                near[n] = unknown
+                unknowns.append((unknown, n))
+        self._spread(walls, room, inside, by)
+        self._spread(unknowns, near, inside)
+        for n in nodes:
+            if self._tile_of(n) == t:
+                self.rooms[n] = room.get(n, self.preferred)
+                self.unknowns[n] = near.get(n, math.inf) < self.rooms[n]
+                self.bys[n] = by.get(n)
+        self.tiles.add(t)
+
+    def _ask(self, table, n, default):
+        if n not in table:
+            t = self._tile_of(n)
+            if t not in self.tiles:
+                self._make(t)
+        return table.get(n, default)
+
+    def room(self, n):
+        """The room round node N (original units, PREFERRED at most); 0 for a node not stood on."""
+        return self._ask(self.rooms, n, 0.0)
+
+    def unknown(self, n):
+        return self._ask(self.unknowns, n, False)
+
+    def by(self, n):
+        return self._ask(self.bys, n, None)
+
+
+def clearance_of(ground):
+    """GROUND's Clearance, made once and kept with it (every plan over one ground measures the same room)."""
+    got = getattr(ground, 'clearance_field', None)
+    if got is None:
+        got = ground.clearance_field = Clearance(ground)
+    return got
+
+
+def clearance_penalty(room, preferred=CLEARANCE_PREFERRED, weight=CLEARANCE_WEIGHT, exponent=CLEARANCE_EXPONENT):
+    """The cost walker v2 adds a unit walked with ROOM round the player: WEIGHT with none, falling as the EXPONENT's
+    power to nothing at PREFERRED (with the starting values, 2.0 at 0, 0.72 at 64, 0.08 at 128)."""
+    t = max(0.0, 1.0 - room / preferred)
+    return weight * t ** exponent
+
+
+class Cost:
+    """Walker v2's cost of walking over GROUND (ROUTE-CLEARANCE-COST-77): ONE model for the search (Plan.way), the
+    thinning (Plan.thin), the engine's splits (engine_split) and every comparison of two ways (Plan.measure). A piece
+    walked RUN units from node P to node Q costs RUN x (the ground's factor at Q: SWIM_COST swum, GRID_COST on a path
+    grid link (ON_GRID(Q)), else 1; plus the mean of P's and Q's clearance_penalty, on a path grid link too; plus up to
+    STEEP_COST on a step steeper than EASY_RISE) + CLIMB_COST x the height climbed or dropped. A step between neighbours
+    is one piece; a straight stretch is integrated over samples at most a lattice step apart, the floor of each sample's
+    column nearest the height the line comes at (stretch). A unit walked never costs less than GRID_COST, so the
+    search's heuristic stays a lower bound. Like Clearance, it takes a Ground, a field and a predicate, nothing of a
+    Plan."""
+
+    def __init__(self, ground, clearance, on_grid=lambda n: False, preferred=None, weight=CLEARANCE_WEIGHT,
+                 exponent=CLEARANCE_EXPONENT):
+        self.g, self.clearance, self.on_grid = ground, clearance, on_grid
+        self.preferred = clearance.preferred if preferred is None else float(preferred)
+        self.weight, self.exponent, self.pens = float(weight), float(exponent), {}
+
+    def penalty(self, n):
+        got = self.pens.get(n)
+        if got is None:
+            got = self.pens[n] = clearance_penalty(self.clearance.room(n), self.preferred, self.weight, self.exponent)
+        return got
+
+    def piece(self, p, q, run):
+        g = self.g
+        rise = abs(g.node(q)[1] - g.node(p)[1]) / SCALE
+        if run <= 0:
+            return CLIMB_COST * rise
+        base = SWIM_COST if g.node(q)[0] == 'swim' else GRID_COST if self.on_grid(q) else 1.0
+        steep = STEEP_COST * min(1.0, max(0.0, rise / run - EASY_RISE) / (SLOPE_RISE - EASY_RISE))
+        return run * (base + 0.5 * (self.penalty(p) + self.penalty(q)) + steep) + CLIMB_COST * rise
+
+    def step(self, a, b):
+        """The cost of the step from node A to its neighbour B (stretch's one piece)."""
+        return self.piece(a, b, math.hypot(b[0] - a[0], b[1] - a[1]) * self.g.step)
+
+    def descent(self, a, b, lost):
+        """The cost of a slide or a drop (--descend) from node A to node B, LOST units down: a step at the slope limit
+        (1 + STEEP_COST a unit, as walker v1 costs it) with the two ends' clearance penalty."""
+        run = math.hypot(b[0] - a[0], b[1] - a[1]) * self.g.step
+        return run * (1.0 + STEEP_COST + 0.5 * (self.penalty(a) + self.penalty(b))) + CLIMB_COST * lost
+
+    def samples(self, a, b):
+        """[(node, units along from A)] of the straight line from node A to node B: A, a sample every lattice step or
+        less (round(length / step) pieces; one for neighbours), B."""
+        g = self.g
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        k_all = max(1, int(d + 0.5))
+        (xa, ya), (xb, yb) = g.at(a), g.at(b)
+        out, h = [(a, 0.0)], g.node(a)[1]
+        for k in range(1, k_all):
+            f = k / k_all
+            c = g.index(xa + f * (xb - xa), ya + f * (yb - ya))
+            m = g.nearest(c, h) if g.levels_on else c
+            if g.stood(m):
+                out.append((m, f * d * g.step))
+                h = g.node(m)[1]
+        out.append((b, d * g.step))
+        return out
+
+    def stretch(self, a, b):
+        """The cost of the straight line from node A to node B, integrated over its samples."""
+        s = self.samples(a, b)
+        return sum(self.piece(p, q, tq - tp) for (p, tp), (q, tq) in zip(s, s[1:]))
+
+    def path(self, nodes, descents=None):
+        """The cost of walking NODES in turn, each stretch straight; a slide or a drop of DESCENTS ({(top, bottom):
+        (lost, slid)}, Plan.descents) at its own cost."""
+        descents = descents or {}
+        return sum(self.descent(a, b, descents[(a, b)][0]) if (a, b) in descents else self.stretch(a, b)
+                   for a, b in zip(nodes, nodes[1:]))
+
+
+def below(r0, r1, line):
+    """The share of a piece whose room goes straight from R0 to R1 that has less room than LINE."""
+    lo, hi = min(r0, r1), max(r0, r1)
+    if hi < line:
+        return 1.0
+    if lo >= line:
+        return 0.0
+    return (line - lo) / (hi - lo)
+
+
 class Plan:
     """A walk planned over GROUND from START to GOAL (x y, original units); GOAL_REF the reference walked to at the
     end (None: a point); GRID: the nodes on a path grid link, or {column: the links' heights over it, original units}
-    (on_grid); START_Z, GOAL_Z: the ends' heights (original units), whose floors are taken (--levels)."""
+    (on_grid); START_Z, GOAL_Z: the ends' heights (original units), whose floors are taken (--levels); WALKER 'v2'
+    (None: DEFAULT_WALKER) or 'v1' (the module's TWO WALKERS)."""
 
     def __init__(self, ground, start, goal, goal_ref=None, grid=(), escape=ESCAPE, start_radius=None, start_z=None,
-                 goal_z=None, descend=0.0):
+                 goal_z=None, descend=0.0, walker=None):
+        self.walker, self._cost, self.budget = walker_name(walker), None, {}
         self.g, self.start, self.goal, self.goal_ref = ground, start, goal, goal_ref
         self.grid, self.escape = grid if isinstance(grid, dict) else set(grid), escape
         self.start_radius = start_radius or escape
@@ -442,6 +679,14 @@ class Plan:
                 slid, h = slid + 1, top
         return out
 
+    @property
+    def cost(self):
+        """Walker v2's Cost over this plan's ground and path grid (made when first asked, for a v1 plan too:
+        Plan.measure judges every way by the same model)."""
+        if self._cost is None:
+            self._cost = Cost(self.g, clearance_of(self.g), self.on_grid)
+        return self._cost
+
     def on_grid(self, m):
         """True when node M lies on a path grid link: in GRID's nodes, or (heights given) M's column has a link over
         it and M is the floor of that column stood on nearest one of the links' heights."""
@@ -485,8 +730,10 @@ class Plan:
         return d <= self.escape and self.g.reaches(n, self.goal, self.goal_ref)
 
     def way(self, limit=EXPAND_MAX):
-        """The nodes of the cheapest way, or None (self.why says why)."""
+        """The nodes of the cheapest way, or None (self.why says why). Walker v1: NEAR_COST next to a blocked node;
+        walker v2: Cost.step (the clearance penalty) and Cost.descent."""
         g = self.g
+        v2 = self.cost if self.walker == 'v2' else None
         heap, best, back, done, seq = [], {}, {}, set(), 0
         for n, d in self._around(self.start, self.start_radius, self.start_z):
             best[n] = d
@@ -514,11 +761,14 @@ class Plan:
                         continue
                     if di and dj and not self.open(n, m, near=False):
                         continue                               # no corner cut: the side steps a straight line takes
-                    factor = SWIM_COST if g.node(m)[0] == 'swim' else GRID_COST if self.on_grid(m) else \
-                        NEAR_COST if g.near_block(m) else 1.0
-                    run, rise = math.hypot(di, dj) * g.step, abs(g.node(m)[1] - g.node(n)[1]) / SCALE
-                    factor += STEEP_COST * min(1.0, max(0.0, rise / run - EASY_RISE) / (SLOPE_RISE - EASY_RISE))
-                    cost = best[n] + factor * run + CLIMB_COST * rise
+                    if v2 is not None:
+                        cost = best[n] + v2.step(n, m)
+                    else:
+                        factor = SWIM_COST if g.node(m)[0] == 'swim' else GRID_COST if self.on_grid(m) else \
+                            NEAR_COST if g.near_block(m) else 1.0
+                        run, rise = math.hypot(di, dj) * g.step, abs(g.node(m)[1] - g.node(n)[1]) / SCALE
+                        factor += STEEP_COST * min(1.0, max(0.0, rise / run - EASY_RISE) / (SLOPE_RISE - EASY_RISE))
+                        cost = best[n] + factor * run + CLIMB_COST * rise
                     if cost < best.get(m, math.inf):
                         best[m], back[m] = cost, n
                         heapq.heappush(heap, (cost + self._h(m), seq, m))
@@ -526,8 +776,11 @@ class Plan:
             for m, lost, slid in self.descents_from(n):     # --descend: down what is not walked up, one way
                 if m in done:
                     continue
-                run = math.hypot(m[0] - n[0], m[1] - n[1]) * g.step
-                cost = best[n] + (1.0 + STEEP_COST) * run + CLIMB_COST * lost
+                if v2 is not None:
+                    cost = best[n] + v2.descent(n, m, lost)
+                else:
+                    run = math.hypot(m[0] - n[0], m[1] - n[1]) * g.step
+                    cost = best[n] + (1.0 + STEEP_COST) * run + CLIMB_COST * lost
                 if cost < best.get(m, math.inf):
                     best[m], back[m] = cost, n
                     self.descents[(n, m)] = (lost, slid)
@@ -585,7 +838,115 @@ class Plan:
         return out
 
     def thin(self, nodes, segment=SEGMENT):
-        """The way's turning points: from each kept node the farthest node of the way whose straight line is walked
+        """The way's turning points (walker v1: thin_v1; walker v2: thin_v2)."""
+        return self.thin_v2(nodes, segment) if self.walker == 'v2' else self.thin_v1(nodes, segment)
+
+    def way_costs(self, nodes):
+        """[the cost (Cost) of the way NODES from its first node to each], a slide or a drop at its own cost."""
+        c, acc = self.cost, [0.0]
+        for a, b in zip(nodes, nodes[1:]):
+            acc.append(acc[-1] + (c.descent(a, b, self.descents[(a, b)][0]) if (a, b) in self.descents else
+                                  c.step(a, b)))
+        return acc
+
+    def thin_v2(self, nodes, segment=SEGMENT):
+        """Walker v2's turning points (ROUTE-CLEARANCE-COST-77, section 8 of the design): as thin_v1, but a straight
+        line replaces the way between its ends only when it is walked (open: every node stood on, every step leads on,
+        no corner cut, no steeper than the way or THIN_RISE) AND its integrated cost (Cost.stretch) is no more than the
+        way's own between those ends (COST_EPS), so a way round a building is never straightened back along its wall;
+        the same for dropping a point a SHORT stretch from the one before. Each kept stretch's budget, the way's own
+        cost between its ends, is kept for engine_split (self.budget)."""
+        c, pos, acc = self.cost, {n: k for k, n in enumerate(nodes)}, self.way_costs(nodes)
+
+        def fits(a, b):
+            old = acc[pos[b]] - acc[pos[a]]
+            return c.stretch(a, b) <= old + COST_EPS * max(1.0, old)
+        out, k = [nodes[0]], 0
+        while k < len(nodes) - 1:
+            j, way = k + 1, self.steepest(nodes[k:k + 2])
+            while j + 1 < len(nodes) and \
+                    math.hypot(nodes[j + 1][0] - nodes[k][0], nodes[j + 1][1] - nodes[k][1]) * self.g.step <= segment:
+                way = max(way, self.steepest(nodes[j:j + 2]))
+                if not self.open(nodes[k], nodes[j + 1], near=False, rise=max(THIN_RISE, way)) or \
+                        not fits(nodes[k], nodes[j + 1]):
+                    break
+                j += 1
+            out.append(nodes[j])
+            k = j
+        k = 1
+        while k < len(out) - 1:
+            a, b, cc = out[k - 1], out[k], out[k + 1]
+            rise = max(THIN_RISE, self.line_steepest(self.g.line(a, b)[0]), self.line_steepest(self.g.line(b, cc)[0]))
+            if math.hypot(b[0] - a[0], b[1] - a[1]) * self.g.step < SHORT and \
+                    math.hypot(cc[0] - a[0], cc[1] - a[1]) * self.g.step <= segment and \
+                    self.open(a, cc, near=False, rise=rise) and fits(a, cc):
+                del out[k]
+            else:
+                k += 1
+        self.budget = {(a, b): acc[pos[b]] - acc[pos[a]] for a, b in zip(out, out[1:])}
+        return out
+
+    def split_point(self, a, b, line, order, rise):
+        """Walker v2, for engine_split: the node of the straight line A B (LINE, tried in ORDER) where the stretch is
+        cut, both halves walked (open, no steeper than RISE) and their cost (Cost.stretch) together within the stretch's
+        budget (thin_v2: the way's own cost between A and B; a stretch with none, its own cost), the budget then shared
+        by the halves in proportion; None when no node of it is."""
+        c = self.cost
+        budget = self.budget.get((a, b))
+        if budget is None:
+            budget = c.stretch(a, b)
+        for i in order:
+            m = line[i]
+            if not (self.g.stood(m) and self.open(a, m, near=False, rise=rise) and
+                    self.open(m, b, near=False, rise=rise)):
+                continue
+            ca, cb = c.stretch(a, m), c.stretch(m, b)
+            if ca + cb <= budget + COST_EPS * max(1.0, budget):
+                slack, both = budget - ca - cb, ca + cb
+                self.budget.pop((a, b), None)
+                self.budget[(a, m)] = ca + (slack * ca / both if both > 0 else 0.0)
+                self.budget[(m, b)] = cb + (slack * cb / both if both > 0 else 0.0)
+                return m
+        return None
+
+    def measure(self, nodes):
+        """The design's measures of the way through NODES in turn (each stretch straight; ROUTE-CLEARANCE-COST-77,
+        section 11), by walker v2's model whichever walker planned it, so ways compare on one scale: {points, length,
+        cost (Cost.path), room_min, room_mean (by length), under_32, under_64 (units walked with less room than
+        ROOM_LINES), unknown (units walked by unknown ground nearer than the room found), rise, fall (units climbed and
+        dropped), near: {what the room is measured to: the least room by it}}; the room at the samples of Cost.samples,
+        straight between them."""
+        c, g = self.cost, self.g
+        out = {'points': len(nodes), 'length': 0.0, 'cost': c.path(nodes, self.descents), 'room_min': None,
+               'room_mean': None, 'unknown': 0.0, 'rise': 0.0, 'fall': 0.0, 'near': {}}
+        for line in ROOM_LINES:
+            out['under_%d' % line] = 0.0
+        area = 0.0
+        for a, b in zip(nodes, nodes[1:]):
+            s = [(a, 0.0), (b, math.hypot(b[0] - a[0], b[1] - a[1]) * g.step)] if (a, b) in self.descents else \
+                c.samples(a, b)
+            for (p, tp), (q, tq) in zip(s, s[1:]):
+                run = tq - tp
+                rp, rq = c.clearance.room(p), c.clearance.room(q)
+                out['length'] += run
+                area += run * (rp + rq) / 2
+                for line in ROOM_LINES:
+                    out['under_%d' % line] += run * below(rp, rq, line)
+                if c.clearance.unknown(p) or c.clearance.unknown(q):
+                    out['unknown'] += run
+                dh = (g.node(q)[1] - g.node(p)[1]) / SCALE
+                out['rise' if dh > 0 else 'fall'] += abs(dh)
+            for p, _ in s:
+                r, by = c.clearance.room(p), c.clearance.by(p)
+                out['room_min'] = r if out['room_min'] is None else min(out['room_min'], r)
+                if by is not None and r < c.clearance.preferred:
+                    out['near'][by] = min(out['near'].get(by, r), r)
+        if out['length'] > 0:
+            out['room_mean'] = area / out['length']
+        return out
+
+    def thin_v1(self, nodes, segment=SEGMENT):
+        """Walker v1's turning points: from each kept node the farthest node of the way whose straight line is walked
         (open), at most SEGMENT away and no steeper than the way it replaces or THIN_RISE; the next node when none.
         Then a point a SHORT stretch from the one before is dropped where the line past it is walked as steep at most
         and runs next to no more blocked nodes than the two stretches it replaces (a lattice step round a rock)."""
@@ -761,8 +1122,9 @@ def engine_detour(grids, a, b):
 def engine_split(plan, kept, grids, along=(), limit=64):
     """KEPT with a point added on each stretch the engine would leave for a far grid (engine_detour), until none would:
     the walked node of the stretch's straight line nearest its middle from which both halves are walked (Plan.open, no
-    steeper than THIN_RISE or the stretch), so the engine walks each half straight. (the points, the stretches cut,
-    the words of each detour left: a stretch no point of whose line splits it)."""
+    steeper than THIN_RISE or the stretch; walker v2: Plan.split_point, the halves' cost within the stretch's budget
+    too), so the engine walks each half straight. (the points, the stretches cut, the words of each detour left: a
+    stretch no point of whose line splits it)."""
     g, out, cut, left, k = plan.g, list(kept), 0, [], 0
 
     def at(n):
@@ -777,8 +1139,11 @@ def engine_split(plan, kept, grids, along=(), limit=64):
         rise = max(THIN_RISE, plan.line_steepest(line))
         mid = len(line) // 2
         order = sorted(range(1, len(line) - 1), key=lambda i: abs(i - mid))
-        m = next((line[i] for i in order if g.stood(line[i]) and plan.open(a, line[i], along, rise=rise) and
-                  plan.open(line[i], b, along, rise=rise)), None)
+        if plan.walker == 'v2':
+            m = plan.split_point(a, b, line, order, rise)
+        else:
+            m = next((line[i] for i in order if g.stood(line[i]) and plan.open(a, line[i], along, rise=rise) and
+                      plan.open(line[i], b, along, rise=rise)), None)
         if m is None:
             left.append('%.0f %.0f to %.0f %.0f: %s' % (*g.at(a), *g.at(b), why))
             k += 1
@@ -788,6 +1153,15 @@ def engine_split(plan, kept, grids, along=(), limit=64):
     return out, cut, left
 
 
+def measure_line(head, m):
+    """One line of Plan.measure's numbers M after HEAD."""
+    return '%s: %d points, %.0f units, cost %.0f (walker v2\'s model); room least %.0f, mean %.0f; %.0f units under ' \
+        '%d of room, %.0f under %d; %.0f by unknown ground; up %.0f, down %.0f' % (
+            head, m['points'], m['length'], m['cost'], m['room_min'] or 0.0, m['room_mean'] or 0.0,
+            m['under_%d' % ROOM_LINES[0]], ROOM_LINES[0], m['under_%d' % ROOM_LINES[1]], ROOM_LINES[1], m['unknown'],
+            m['rise'], m['fall'])
+
+
 def seg_dist(p, a, b):
     """The distance on the level from P to the segment A B."""
     dx, dy = b[0] - a[0], b[1] - a[1]
@@ -795,12 +1169,12 @@ def seg_dist(p, a, b):
     return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
 
 
-def macro_lines(points, place=None, notes=None):
+def macro_lines(points, place=None, notes=None, walker=None):
     """The macro's lines for POINTS (x, y, z): a `#% place:` line each (PLACE(point) its words; none without PLACE)
     and the calls of quests/main/seg_road_point, each after a comment line of NOTES ({index in POINTS: text}: a swim
-    to that point)."""
+    to that point); with WALKER, a '# walker: WALKER' line before the calls (the walker that planned them)."""
     heads = ['#% place: ' + place(p) for p in points] if place else []
-    calls = []
+    calls = ['# walker: %s' % walker] if walker else []
     for k, p in enumerate(points):
         if notes and k in notes:
             calls += ['# ' + t for t in textwrap.wrap(notes[k], 116, break_on_hyphens=False)]
@@ -981,7 +1355,7 @@ class Baked:
         return sorted({self.frames[k][1] for k in self.by_cell.values() if k is not None})
 
 
-def main(argv=None):
+def parser():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--data-files', type=Path, required=True)
     ap.add_argument('--world', type=Path, required=True)
@@ -1006,6 +1380,14 @@ def main(argv=None):
                     help='go down what is not walked up as well, one way: ground too steep to stand on slid down, a '
                     'ledge dropped off, at most UNITS lost in one (original units; a fall hurts from %d, the master\'s '
                     'fFallDamageDistanceMin), each named with a DESCENT line' % FALL_DAMAGE_MIN)
+    ap.add_argument('--walker', choices=WALKERS, default=DEFAULT_WALKER,
+                    help='v2 (the default): the clearance cost, one cost model for the search, the thinning and the '
+                    'engine\'s splits; v1: the plan as it was, NEAR_COST next to a blocked node (for comparisons)')
+    return ap
+
+
+def main(argv=None):
+    ap = parser()
     a = ap.parse_args(argv)
     if a.descend < 0 or a.descend >= FALL_DAMAGE_MIN:
         ap.error('--descend takes 0 (none) up to under %d, where a fall starts to hurt' % FALL_DAMAGE_MIN)
@@ -1053,8 +1435,9 @@ def main(argv=None):
                 for k, c in enumerate(cols):
                     grid.setdefault(c, []).append(p[2] + (q[2] - p[2]) * k / max(1, len(cols) - 1))
         plan = Plan(ground, start, goal, a.to_ref, grid, start_radius=2 * a.lattice if a.start else ESCAPE,
-                    start_z=start_z, goal_z=goal_z, descend=a.descend)
+                    start_z=start_z, goal_z=goal_z, descend=a.descend, walker=a.walker)
         return ground, plan, plan.way()
+    print('# walker: %s' % a.walker)
     ground, plan, nodes, said = dry_first(planned, a.swim)
     if said:
         print('walk_route.py: ' + said)
@@ -1088,6 +1471,7 @@ def main(argv=None):
         '; %d cut where it would leave the line for a grid far off it' % cut if cut else ''))
     for words in left:
         print('engine: DETOUR %s' % words)
+    print(measure_line('measure', plan.measure(kept)))
     notes = swim_notes(ground, kept, rows, creatures)
     for k, words in down.items():
         notes[k] = notes[k] + '; ' + words if k in notes else words
@@ -1109,6 +1493,7 @@ def main(argv=None):
         for n, r in zip(hand[1:], rows):
             print('  %7.0f %7.0f  %5.0f units, steepest %2.0f deg, stops %d, next to a blocked node %d' % (
                 *ground.at(n), *r[:4]))
+        print(measure_line('compare measure', plan.measure(hand)))
     if a.macro:
         def place(p):
             cell = (math.floor(p[0] / CELL), math.floor(p[1] / CELL))
@@ -1117,7 +1502,8 @@ def main(argv=None):
                 words += ' region "%s"' % region[cell]
             return words + ' global %d %d %d' % (round(p[0]), round(p[1]), round(p[2]))
         shown = points if a.from_ref else points[1:]
-        print('\n'.join(macro_lines(shown, place, {k if a.from_ref else k - 1: t for k, t in notes.items()})))
+        print('\n'.join(macro_lines(shown, place, {k if a.from_ref else k - 1: t for k, t in notes.items()},
+                                    walker=a.walker)))
     return 0
 
 

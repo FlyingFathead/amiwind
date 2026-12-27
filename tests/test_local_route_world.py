@@ -20,7 +20,9 @@ left; the way the choice takes, plan after plan (each from the last one's end, t
 the last stretch from the grid's last point to the signpost by the local route (the stretch 5247ee961 walked untested);
 and at the stop of that walk on v0.0.75-dev11 (global -1300 -53242), what the box meets on the straight line on, both
 sides walked by the ground (the side check) and by one level sweep (5247ee961's). The plans are assumed walked as
-planned: the walk itself is the coordinator's run in the game.
+planned: the walk itself is the coordinator's run in the game. DrawnRouteStops (GOTO-LOCAL-SEARCH-PROBE-CAP-77): the
+plans from where three walks of the maintainer's drawn routes stopped on v0.0.77-dev2 with every plan at its probe
+limit (r010 beside Balmora's strider port, r017 on a hillside, r014 at the Ghostgate).
 
 HallOfFyrDrop (GOTO-NO-DROP-TO-LOWER-FLOOR-76), skipped unless AW_LOCALROUTE_ROOM names a build run folder: the main
 quest's walk from Divayth Fyr's floor down to the Onyx Hall's door in the Hall of Fyr, on the room's own installed map
@@ -175,8 +177,11 @@ class Planner:
         lib.lrw_kind.restype = ctypes.c_char_p
         lib.lrw_prefer_grid.argtypes = [ctypes.c_float] * 3
         lib.lrw_drops.argtypes = [ctypes.c_float] * 4
+        lib.lrw_last.restype = ctypes.c_long
         self.plans = self.probes = self.frames = 0
         self.fmt, self.last_drop = fmt, None
+        # each plan's lattice and its (limit, spent, edge met, goal inside); budget: the last plan's
+        self.lattices, self.budgets, self.budget = [], [], None
 
     def plan(self, start, goal, k, reach, why):
         self.world.centre = (start[0], start[1])   # the ground loaded round the player as the plan starts
@@ -203,23 +208,35 @@ class Planner:
             shut += '; drop steps open %d%s%s' % (steps.value, ', the route drops from %s to %s, %.1f down' % (
                 local(top), local(land), top[2] - land[2]) if at >= 0 else '', ', the shallowest too deep %.1f' %
                 least.value if least.value > 0 else '')
+        # GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plan's probe limit and whether it was spent (aw_localroute.h THE BUDGET)
+        spent, edge, inside = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+        limit = self.lib.lrw_last(ctypes.byref(spent), ctypes.byref(edge), ctypes.byref(inside))
+        self.budget = (limit, bool(spent.value), bool(edge.value), bool(inside.value))
+        self.lattices.append(k)
+        self.budgets.append(self.budget)
         self.out.append('plan %d (%s): lattice %d by %d, %g apart, from %s toward %s: %s, %d points, %.0f checked, '
-                        '%.0f left; %d probes in %d frames, %d expanded; closed: %s; met: %s' % (
+                        '%.0f left; %d probes in %d frames (its limit %d%s), %d expanded; closed: %s; met: %s' % (
                             self.plans, why, size.value, size.value, step.value, self.fmt(start), self.fmt(goal),
                             ('running', 'found', 'part of the way', 'no way')[st], points.value, length.value,
-                            left.value, traces.value, frames.value, expanded.value, shut or 'none', met or 'nothing'))
+                            left.value, traces.value, frames.value, limit, ', SPENT' if spent.value else '',
+                            expanded.value, shut or 'none', met or 'nothing'))
         return st, pts, length.value, left.value, [blockers[i] for i in range(nb.value)]
 
+    def next_lattice(self, k):
+        """The lattice the LOCAL stage plans on after lattice K's plan with no way, -1 none (aw_interact.c lr_planned:
+        AW_LocalNextLattice on the plan just made)"""
+        return self.lib.lrw_next(k)
+
     def journey(self, start, goal, reach, why):
-        """Plans one after the other as the LOCAL stage makes them (the next lattice on no way; part of the way: the
-        next from its end): (reached, where it ended, the blockers met, the way's points)"""
+        """Plans one after the other as the LOCAL stage makes them (the next lattice on no way, in the engine's order;
+        part of the way: the next from its end): (reached, where it ended, the blockers met, the way's points)"""
         at, way, met, k = start, [start], set(), 0
         while self.plans < PLANS_MAX:
             st, pts, _, _, blockers = self.plan(at, goal, k, reach, why)
             met.update(blockers)
             if st == 3:
-                if k + 1 < 3:
-                    k += 1
+                k = self.next_lattice(k)
+                if k >= 0:
                     continue
                 return False, at, met, way
             k = 0
@@ -393,6 +410,76 @@ class FirstRungLegTwo(unittest.TestCase):
         self.assertTrue(ok, report)
         self.assertEqual(nones, [], report)
         self.assertEqual(tops, [], report)
+
+
+# GOTO-LOCAL-SEARCH-PROBE-CAP-77: where three walks of the maintainer's drawn routes stopped on v0.0.77-dev2 (read back
+# with tools/route_walks.py walked): the player's place and the next point as the console gave them (original global
+# units) and the walk's reach to the point
+DRAWN_STOPS = {
+    'r010': ((-21510.0, -18156.0, 480.0), (-21382.0, -18156.0, 435.0), 16.0),
+    'r017': ((-27836.0, 33095.0, 1290.0), (-27959.0, 33529.0, 1378.0), 19.0),
+    'r014': ((20744.0, 39338.0, 1330.0), (20792.0, 42003.0, 1684.0), 37.0),
+}
+
+
+@unittest.skipUnless(os.environ.get('AW_LOCALROUTE_WORLD'), 'AW_LOCALROUTE_WORLD names no build (its CHIM world)')
+class DrawnRouteStops(unittest.TestCase):
+    """GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plans from where three walks of the maintainer's drawn routes stopped on
+    v0.0.77-dev2, every plan at 3000 probes and "no way": up to then each plan stopped at AW_LR_PLAN_TRACES, about 300
+    of a lattice's points expanded, and the 72 by 72 lattice repeated the 48 by 48 one's plan probe for probe.
+    r010 (From Balmora to Ghostgate, point 1 of 109; map balmora, Exterior, cell -3,-3, local -257 -1467 120, facing N
+    000, tilt 0): the player on the ground west of the strider port (ex_hlaalu_striderport_01), the point 32 east on the
+    port's top (his points 1 to 7 are on the port and its raised walkway, their heights the ground's under them, the walk
+    following X and Y): the way goes round the port's foot and up its ramp, about 1000 units, found on the widest
+    lattice, the 72 by 72 one skipped. r017 (Caldera to Ald'ruhn, point 30 of 76; map vf0870, Exterior, cell -4,4, local
+    -3887 3153 322, facing S 181, tilt 0): 113 away up a hillside, found on the widest lattice. r014 (Ghostgate to Dagoth
+    Ur, point 2 of 54; map vf1184, Exterior, cell 2,4, local 66 618 332, facing N 359, tilt 0): 666 away through the
+    Ghostgate, whose portcullis (ex_gg_portcullis_01, reference 248226) is shut until its switch is pressed
+    (ex_gg_gateswitch_01, script GG_OpenGate1, about 130 units from the stop; his route's note says so): the widest
+    lattice searched to its end with no way, its budget not spent (the shut gate, not the search's limit;
+    ROUTE-SWITCH-PRESS-77 presses the switch)."""
+
+    def walk(self, name):
+        out = []
+        start_g, goal_g, reach = DRAWN_STOPS[name]
+        world = World(os.environ['AW_LOCALROUTE_WORLD'])
+        with tempfile.TemporaryDirectory() as tmp:
+            lib = build(tmp)
+            pl = Planner(lib, world, out)
+            s = m(start_g)
+            world.centre = (s[0], s[1])
+            z = world.stand(s[0], s[1], s[2] + 8)   # under an arch (r014's gate) none: the console's own height
+            start, goal = (s[0], s[1], z if z is not None else s[2]), m(goal_g)
+            ok, end, _, way = pl.journey(start, goal, reach, 'toward %s\'s point' % name)
+            out.append('%s: %s at %s, %.0f from the point (reach %g); %d plans on the lattices %s, %d probes, %d frames'
+                       % (name, 'reached' if ok else 'NOT reached', fmt(end), flat(end, goal), reach, pl.plans,
+                          ' '.join(str(k) for k in pl.lattices), pl.probes, pl.frames))
+        report = '\n'.join(out)
+        print(report)
+        if os.environ.get('AW_LOCALROUTE_WORLD_REPORT'):
+            with open(os.environ['AW_LOCALROUTE_WORLD_REPORT'], 'a', encoding='utf-8') as f:
+                f.write(report + '\n')
+        return ok, start, end, goal, reach, pl, report
+
+    def test_r010_onto_the_strider_port(self):
+        ok, start, end, goal, reach, pl, report = self.walk('r010')
+        self.assertTrue(ok, report)
+        self.assertLessEqual(flat(end, goal), reach + 0.01, report)
+        self.assertGreater(end[2], start[2] + 100, report)   # on the port's top, not the ground under it
+        self.assertEqual(pl.lattices, [0, 2], report)          # the 72 by 72 lattice's repeat skipped
+        self.assertTrue(pl.budgets[0][1] and not pl.budgets[0][2], report)   # the quick plan spent, its edge not met
+        self.assertFalse(pl.budgets[-1][1], report)
+
+    def test_r017_up_the_hillside(self):
+        ok, _, end, goal, reach, _, report = self.walk('r017')
+        self.assertTrue(ok, report)
+        self.assertLessEqual(flat(end, goal), reach + 0.01, report)
+
+    def test_r014_searched_to_its_end(self):
+        ok, _, _, _, _, pl, report = self.walk('r014')
+        if not ok:   # no way: the widest lattice searched to its end, never its budget spent
+            self.assertEqual(pl.lattices[-1], 2, report)
+            self.assertFalse(pl.budgets[-1][1], report)
 
 
 WAIST_DOOR = (186512, 'ex_velothi_loaddoor_01', (32343.95, -80134.375, 1887.08))   # the master's place (Morrowind.esm)
@@ -603,8 +690,8 @@ class HallOfFyrDrop(unittest.TestCase):
             if pl.last_drop[4] > 0 and (not self.least or pl.last_drop[4] < self.least):
                 self.least = pl.last_drop[4]
             if st == 3:
-                if k + 1 < 3:
-                    k += 1
+                k = pl.next_lattice(k)
+                if k >= 0:
                     continue
                 return False, at, drops
             k = 0

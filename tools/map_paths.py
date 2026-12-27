@@ -22,6 +22,16 @@ THREE KINDS OF FILE, KEPT APART (an intended route is never mixed with movement 
                    -14416 -18800 379                one point a line: X Y Z, signed whole numbers of up to 7 digits,
                                                     the original's global units outdoors (the debug HUD's GLOBAL;
                                                     X east, Y north, Z the height)
+                   # deck: bridge ref 32858 ex_hlaalu_bridge_06 z 864
+                                                    the deck the point before it is walked on (deck_mark: its kind,
+                                                    reference and record, then z and the Z of the deck's walking
+                                                    surface there): a follow-ground point on a bridge, a dock, a
+                                                    platform, a walkway or a canton. The point's own line stays as
+                                                    drawn (a route drawn before the map knew the deck has the land or
+                                                    the water under it there); the walk tools, the checks and the Map
+                                                    take the deck's Z (walked_z; mark_decks). The engine passes
+                                                    comments by. A mark without z (written before the mark carried
+                                                    it) leaves the point's own Z the one walked
                    # comment: the reeds hide a ledge, keep left
                                                     the maintainer's comment on the point before it, for the reader of
                                                     the file (never shown in the game: the engine passes comments by);
@@ -42,9 +52,11 @@ THREE KINDS OF FILE, KEPT APART (an intended route is never mixed with movement 
                  drawn on (the map's id), its colour, its kind (manual: drawn by hand; assisted: planned between
                  destinations against a build's world; recorded: imported from a recorded walk) and its points, each
                  {"g": [x, y, z], "cell": [cx, cy], "local": [lx, ly, lz], "zsrc": "own" | "land" | "floor" |
-                 "water" | "world", "notes": ["...", ...], "comment": "..."} (the notes as in the .awpoint; the
-                 comment the point's '# comment:' lines; water: a swim point, its Z the water's level; world: a point
-                 on a bridge, dock or walkway, its Z the piece's top until Validate writes the build's), "note": the path's own
+                 "water" | "world", "notes": ["...", ...], "comment": "...", "deck": "..."} (the notes as in the
+                 .awpoint; the comment the point's '# comment:' lines; water: a swim point, its Z the water's level;
+                 world: a point placed on a bridge, dock or walkway, its Z the piece's walking surface until Validate
+                 writes the build's; deck: the piece a follow-ground point is walked on and the Z of its walking
+                 surface there, its '# deck:' line, the point's own Z kept as drawn), "note": the path's own
                  comment ('# note:' lines in the head), "followground": true | false and "find": {kind, record | ref}
                  or absent.
   NAME.route     a recorded walk (dbg route record NAME in the game; schema "aw-route 1",
@@ -60,6 +72,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +97,8 @@ COLOUR = re.compile(r'^#[0-9A-Fa-f]{6}$')
 KINDS = ('manual', 'assisted', 'recorded')
 ZSRC = ('own', 'land', 'floor', 'water', 'world')   # where a point's Z came from (water: a follow-ground swim point;
 #   world: on a deck, its top as the map reads it until Validate gives the build's height, which is then 'floor')
+DECK_ZSRC = ('land', 'water', 'world')  # the follow-ground points a deck mark is kept on (mark_decks): never a height
+#   the build gave (floor) or a point's own
 MAX_POINTS = 4096                    # points of one path at most (AW_WAYPOINT_POINTS)
 MAX_COORD = 10 ** 7                  # a coordinate has 7 digits at most (AW_WAYPOINT_DIGITS)
 MAX_TEXT = 1 << 20                   # an .awpoint's text at most (4096 points with their notes)
@@ -267,6 +282,63 @@ def clean_node(node):
     return node.strip()
 
 
+DECK_MARK = re.compile(r'^([a-z_]{1,16}) ref ([0-9]{1,9}) ([\x21-\x7e][\x20-\x7e]{0,63}?)(?: z ([+-]?[0-9]{1,7}))?$')
+
+
+def deck_mark(o, z=None):
+    """The mark of a point a follow-ground path walks on the deck O (object_rows: a bridge, a dock, a platform, a
+    walkway, a canton walked on; deck_at): 'KIND ref N RECORD z Z', its kind, its reference number (0 unknown), its
+    record id (printable ASCII, at most 64 characters) and Z, the height of its walking surface under the point
+    (whole global units; without Z, no ' z' part), written in the point's '# deck:' line (clean_deck)."""
+    ident = ''.join(c if ' ' <= c <= '~' else '?' for c in str(o['id'])).strip()[:64].strip() or '?'
+    return clean_deck('%s ref %d %s%s' % (o['kind'] if re.match(r'^[a-z_]{1,16}$', str(o['kind'])) else 'other',
+                                          max(0, int(o.get('ref') or 0)), ident,
+                                          '' if z is None else ' z %d' % _int(z)))
+
+
+def clean_deck(mark):
+    """A point's deck mark (deck_mark), its '# deck:' line after the point in an .awpoint: the deck the point is walked
+    on and its walking surface's Z there, for the walk tools, the route checks and the Map (the engine passes comments
+    by). None for none; a ValueError for another text. A mark without its ' z Z' (written before the mark carried
+    it) is still a mark: deck_z gives None for it."""
+    if mark is None or mark == '':
+        return None
+    if not isinstance(mark, str) or not DECK_MARK.match(mark.strip()):
+        raise ValueError('a deck mark is KIND ref N RECORD z Z (a kind, a reference number, a record id of 1 to 64 '
+                         'printable ASCII, the Z of its walking surface)')
+    return mark.strip()
+
+
+def deck_z(mark):
+    """The Z of the walking surface a point's deck MARK carries (its ' z Z'), or None: no mark, or a mark without it."""
+    m = DECK_MARK.match(mark.strip()) if isinstance(mark, str) else None
+    return int(m.group(4)) if m and m.group(4) is not None else None
+
+
+def deck_name(mark):
+    """A deck MARK without its ' z Z': 'KIND ref N RECORD', which deck it is (None for no mark)."""
+    m = DECK_MARK.match(mark.strip()) if isinstance(mark, str) else None
+    return '%s ref %s %s' % m.group(1, 2, 3) if m else None
+
+
+def walked_z(z, mark, followground=True):
+    """The height a follow-ground point at its own (drawn) Z with its deck MARK is walked at: the Z of the deck's
+    walking surface the mark carries (deck_z), else its own Z. With follow ground off every point's Z is its own."""
+    w = deck_z(mark) if followground else None
+    return z if w is None else w
+
+
+def walked_points(got):
+    """The points [x, y, z] of a path as they are walked, each Z walked_z's: GOT a parsed .awpoint (parse_awpoint:
+    points, decks, followground) or a page save (check_path: points with g and deck, followground). The points' own
+    Z, as drawn, are never changed: the list is a new one."""
+    ground = got.get('followground', True)
+    if got.get('points') and isinstance(got['points'][0], dict):
+        return [[p['g'][0], p['g'][1], walked_z(p['g'][2], p.get('deck'), ground)] for p in got['points']]
+    decks = got.get('decks') or [None] * len(got['points'])
+    return [[p[0], p[1], walked_z(p[2], d, ground)] for p, d in zip(got['points'], decks)]
+
+
 FOLLOWGROUND = 'FOLLOWGROUND'        # after the place, before the first point. on (absent means on): every point a
 #                                      walk point on the surface, its Z the ground's (or the water's, a swim point)
 #                                      height; off: each point's Z its own (the game reads that once fly legs land)
@@ -414,12 +486,14 @@ def parse_use(text):
 
 
 def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=None, title=None, head=(),
-                 nodes=None, find=None, followground=True, point_comments=None, uses=None):
+                 nodes=None, find=None, followground=True, point_comments=None, decks=None, uses=None):
     """The .awpoint text of POINTS ([x, y, z] global units). PLACE None is EXTERIOR; ('INTERIOR', 'MAP') a room.
     NOTES: one list of note texts per point (or None), written as NOTE lines after their point. NODES: one node per
     point (clean_node, or None), written as a '# node: KIND:ID' comment right after its point (the engine passes
-    comments by). POINT_COMMENTS: one comment per point (clean_comment, or None), written in '# comment:' lines
-    (note_lines) after its point and its node, before its notes. TITLE: the route's title, the line after AWPOINT 1.
+    comments by). DECKS: one deck mark per point (clean_deck, or None), its '# deck:' line after the point and its
+    node; only with FOLLOWGROUND on. POINT_COMMENTS: one comment per point (clean_comment, or None), written in
+    '# comment:' lines (note_lines) after its point, its node and its deck, before its notes. TITLE: the route's
+    title, the line after AWPOINT 1.
     HEAD: comment lines written as they are
     (note_lines), first; then the name and colour, then COMMENTS, one line each (comment_line); then the place.
     FIND (clean_find): the line after the last point (and its notes) naming who or what to find there.
@@ -462,6 +536,8 @@ def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=
         raise ValueError('one list of notes per point')
     if nodes is not None and len(nodes) != len(points):
         raise ValueError('one node (or None) per point')
+    if decks is not None and len(decks) != len(points):
+        raise ValueError('one deck mark (or None) per point')
     if point_comments is not None and len(point_comments) != len(points):
         raise ValueError('one comment (or None) per point')
     if uses is not None and len(uses) != len(points):
@@ -474,6 +550,9 @@ def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=
         node = clean_node(nodes[k]) if nodes else None
         if node:
             lines.append('# node: ' + node)
+        deck = clean_deck(decks[k]) if decks and followground else None
+        if deck:
+            lines.append('# deck: ' + deck)
         remark = clean_comment(point_comments[k]) if point_comments else None
         if remark:
             lines.extend(note_lines(COMMENT, remark))
@@ -509,7 +588,8 @@ def parse_awpoint(text):
     'notes'} of an .awpoint text, read by the engine's rules (AW_WaypointReadLine; the host twin tools/awpoint.py):
     notes one list per point; head the comment rows "from:", "to:", "drawn by:", "saved:", "committed:", "state:";
     note the "note:" text (note_lines); point_comments one comment per point (its '# comment:' lines after it, or
-    None; never in comments); find the FIND line's end (parse_find), at most one, after a point, with only comments
+    None; never in comments); nodes and decks one per point (its '# node:' and '# deck:' lines, clean_node and
+    clean_deck, or None); find the FIND line's end (parse_find), at most one, after a point, with only comments
     after it; uses one list per point of the switches used on the way to it (its USE lines before it, parse_use;
     ROUTE-SWITCH-PRESS-77). A ValueError naming the line otherwise."""
     if len(text) > MAX_TEXT:
@@ -518,8 +598,8 @@ def parse_awpoint(text):
     if lines and lines[-1] == '':
         lines.pop()
     out = {'place': None, 'title': None, 'name': None, 'colour': None, 'comments': [], 'head': {}, 'note': None,
-           'points': [], 'notes': [], 'nodes': [], 'point_comments': [], 'find': None, 'followground': True,
-           'uses': []}
+           'points': [], 'notes': [], 'nodes': [], 'decks': [], 'point_comments': [], 'find': None,
+           'followground': True, 'uses': []}
     ground_line = False
     pending, use_at = [], 0          # the USE lines before the next point, and the last one's line
     bodies, remarks = [], []         # the comments as written (comment_body), and each point's comment lines
@@ -541,6 +621,12 @@ def parse_awpoint(text):
                 if body.startswith('node: ') and out['points'] and out['nodes'][-1] is None:
                     try:
                         out['nodes'][-1] = clean_node(body[6:])
+                        continue
+                    except ValueError:
+                        pass
+                if body.startswith('deck: ') and out['points'] and out['decks'][-1] is None:
+                    try:
+                        out['decks'][-1] = clean_deck(body[6:])
                         continue
                     except ValueError:
                         pass
@@ -643,6 +729,7 @@ def parse_awpoint(text):
         out['points'].append([int(v) for v in m.groups()])
         out['notes'].append([])
         out['nodes'].append(None)
+        out['decks'].append(None)
         out['uses'].append(pending)
         pending = []
         remarks.append([])
@@ -759,12 +846,23 @@ def parse_trail(value):
 OBJECTS_FORMAT = 'aw-game-map-objects-1'
 WALKER_HEIGHT = (MAXS[2] - MINS[2]) / MAP_SCALE     # 133 global units: the engine's standing hull (player_hull)
 OPEN_KINDS = ('door',)                              # walked through: never in the way
+WORKED_KINDS = ('switch',)                          # worked, not walked into (a pylon, a lever): never in the way
+GROUND_KINDS = ('ground',)                          # flat on the land or the water, walked over: never in the way
 DECK_KINDS = ('bridge', 'dock')                     # walked on: in the way only for a point on the ground under the deck
-WALKWAY_NAME = re.compile(r'canal|walkway|ramp|striderport', re.I)   # walked on too, whatever their kind (a
-#                                                     canal's sides, a silt strider's port)
+WALKWAY_NAME = re.compile(r'canal|walkway|ramp|striderport|^ex_vivec_bt?_', re.I)   # walked on too, whatever their
+#   kind: a canal's sides, a silt strider's port, and the Vivec-style bridge pieces (ex_vivec_b_01, _b_t_01, _b_tb_01,
+#   _bt_01, _b_wb_01, _b_wb_gap_01, _b_gap_t_01, _b_gap_b_01: in their models the walked surface is the piece's top
+#   surface along its whole length, the flat pieces 64 under their rails, the long ones climbing as ramps)
+WALKED_BUILDING = re.compile(r'^ex_vivec_c_', re.I)  # a building walked on outside: the Vivec cantons (and Molag
+#   Mar's, the same models), whose outer platforms, walkways and stairs are part of their model (walked_building)
 GATE_NAME = re.compile(r'gate', re.I)               # a wall's gate: its outline holds the opening, which is not read
-DECK_DEPTH = 128.0                                  # a point this far below a deck's top is still on it (its posts,
-#                                                     rails or parapet stand above the deck; the walking surface is not read)
+DECK_DEPTH = 176.0                                  # a point this far below a deck's top is still on it: its posts,
+#   rails or parapet stand above the planks, and the walking surface is not read. Measured on the deck models' own
+#   broad plank level: the Seyda Neen platforms (ex_common_plat_*) 132 under their posts, the Imperial bridges 137,
+#   the Dwemer bridges 160, the docks 115, the Vivec pieces 11 to 66; rope bridges (274 to 430) stay beyond it.
+#   Only for a deck without its walking surface (a map made before tools/game_map.py TOOL_VERSION 3)
+DECK_SLACK = 64.0                                   # with its walking surface (walk_levels): a point within this of a
+#   level there is on it; one lower than the highest level by more, and near none, lies under the deck
 STAIR_ALONG = math.cos(math.radians(35))            # a leg within 35 degrees of a stair's axis walks along it,
 STAIR_END = 0.25                                    # entering and leaving by its ends (the outer quarter of its length)
 INSIDE_MIN = 16.0                                   # units of a leg inside an outline before it counts
@@ -773,10 +871,37 @@ DOOR_REACH = 256.0                                  # the units of the leg at th
 STAIR_NAME = re.compile(r'step|stair', re.I)
 
 
+def is_deck(kind, ident):
+    """A placed object walked on (a bridge, a dock, a platform, a walkway; never a wall's gate): object_rows 'deck'."""
+    return not GATE_NAME.search(ident) and (kind in DECK_KINDS or bool(WALKWAY_NAME.search(ident)))
+
+
+def walked_on(kind, ident):
+    """The objects tools/game_map.py reads a walking surface for: the decks (is_deck), the steps and stairs
+    (object_rows 'stair') and the buildings walked on outside (WALKED_BUILDING: object_rows 'walked')."""
+    return is_deck(kind, ident) or (bool(STAIR_NAME.search(ident) or WALKED_BUILDING.search(ident)) and
+                                    not GATE_NAME.search(ident))
+
+
+def land_under(kind, ident):
+    """The objects tools/game_map.py reads the land under for (land_grid): the steps and stairs, which a walker steps
+    onto from the land (stair_walked); never a deck or a building walked on outside, which a walker reaches from a
+    bridge or a quay."""
+    return walked_on(kind, ident) and not is_deck(kind, ident) and not WALKED_BUILDING.search(ident)
+
+
 def object_rows(value):
     """The placed objects of a game map's objects.json (tools/game_map.py OBJECT_ROW), as dicts: kind, id, ref, top,
-    bottom, poly [[x, y], ...], box [x0, y0, x1, y1], axis [x, y] or None, stair (its name says steps or stairs). An
-    older row without the reference, bottom and axis reads as reference 0, bottom None (below everything), no axis."""
+    bottom, poly [[x, y], ...], box [x0, y0, x1, y1], axis [x, y] or None, stair (its name says steps or stairs), title
+    (the row's {name, from, more, to} or None: object_title), walk (a deck's or a stair's walking surface grid or None:
+    walk_levels), ground (the land's height under each of a stair's squares, or None: ground_at), walked (a building
+    walked on outside: WALKED_BUILDING), lava (a lava pool's {dps, visible [[x0, y0, x1, y1], ...]}, the kind lava;
+    else None: lava_crossing), switch (a switch's {script, acts [{verb, id, ref}]}, the kind switch: what its script
+    does to which object, tools/game_map.py switch_acts; else None), solid (False when its model has no collision in
+    the game: the row's collision field 0, tools/game_map.py collision_field), hit and hitbox (the outline and box the
+    crossing check tests: its collision outline when the row carries one, else its outline).
+    An older row without the reference, bottom and axis reads as reference 0, bottom None (below everything), no axis;
+    one without a title or a walking surface, as None; one without its collision field, as solid by its outline."""
     if not isinstance(value, dict) or value.get('format') != OBJECTS_FORMAT:
         raise ValueError('not a game map objects file (%s)' % OBJECTS_FORMAT)
     out = []
@@ -786,27 +911,168 @@ def object_rows(value):
         flat = row[5]
         poly = [[float(flat[i]), float(flat[i + 1])] for i in range(0, len(flat) - 1, 2)]
         xs, ys = [p[0] for p in poly], [p[1] for p in poly]
-        extra = list(row[6:9]) + [None] * (9 - max(len(row), 6))
+        extra = list(row[6:14]) + [None] * (14 - max(len(row), 6))
+        c = extra[7]
+        hit = [[float(c[i]), float(c[i + 1])] for i in range(0, len(c) - 1, 2)] \
+            if isinstance(c, list) and len(c) >= 6 else poly
+        hx, hy = [p[0] for p in hit], [p[1] for p in hit]
         axis = extra[2] if isinstance(extra[2], list) and len(extra[2]) == 2 else None
+        lava = extra[6] if str(row[0]) == 'lava' and isinstance(extra[6], dict) else None
+        if lava is not None:
+            visible = [[float(v) for v in r] for r in lava.get('visible') or []
+                       if isinstance(r, list) and len(r) == 4 and r[2] > r[0] and r[3] > r[1]]
+            lava = {'dps': float(lava.get('dps') or 0), 'visible': visible}
+        switch = extra[6] if str(row[0]) == 'switch' and isinstance(extra[6], dict) else None
+        if switch is not None:
+            switch = {'script': str(switch.get('script') or ''),
+                      'acts': [{'verb': str(a.get('verb') or ''), 'id': str(a.get('id') or ''),
+                                'ref': a['ref'] if type(a.get('ref')) is int and a['ref'] > 0 else None}
+                               for a in switch.get('acts') or [] if isinstance(a, dict)]}
+        title = extra[3] if isinstance(extra[3], dict) else None
+        walk = extra[4] if isinstance(extra[4], list) and len(extra[4]) >= 5 and \
+            len(extra[4]) == 5 + int(extra[4][3]) * int(extra[4][4]) else None
+        ground = extra[5] if walk and isinstance(extra[5], list) and len(extra[5]) == len(walk) - 5 else None
         kind, ident = str(row[0]), str(row[1])
-        gate = bool(GATE_NAME.search(ident))
+        gate = bool(GATE_NAME.search(ident)) and kind not in WORKED_KINDS     # a gate's switch is no wall's gate
         out.append({'kind': kind, 'id': ident, 'ref': int(extra[0] or 0), 'top': float(row[4]),
                     'bottom': None if extra[1] is None else float(extra[1]), 'poly': poly,
                     'box': [min(xs), min(ys), max(xs), max(ys)], 'axis': axis,
                     'stair': bool(STAIR_NAME.search(ident)) and not gate,
-                    'deck': not gate and (kind in DECK_KINDS or bool(WALKWAY_NAME.search(ident))), 'gate': gate})
+                    'deck': is_deck(kind, ident), 'gate': gate, 'title': title, 'walk': walk, 'ground': ground,
+                    'walked': bool(WALKED_BUILDING.search(ident)) and not gate, 'lava': lava, 'switch': switch,
+                    'solid': not (type(c) is int and c == 0), 'hit': hit,
+                    'hitbox': [min(hx), min(hy), max(hx), max(hy)]})
     return out
 
 
-def deck_at(x, y, objects):
-    """The highest deck (a bridge, a dock, a platform, a walkway: object_rows 'deck') whose outline holds the point
-    X Y, or None: where follow ground takes the deck, not the land or the water under it."""
-    best = None
+def readable_id(ident):
+    """A record id as words: ex_velothi_entrance_02 -> "Velothi entrance 02" (its exterior or interior prefix left
+    out, its parts split at _), never a name the game does not have: the page says it is the id's."""
+    parts = [p for p in re.split(r'[_\s]+', ident) if p]
+    if len(parts) > 1 and parts[0].lower() in ('ex', 'in'):
+        parts = parts[1:]
+    text = ' '.join(parts) or ident
+    return text[:1].upper() + text[1:]
+
+
+def object_title(o):
+    """The title an object (object_rows) is shown with, top to bottom: its record's game name; else the interior a
+    door on it leads into (tools/game_map.py object_titles: 'more' other interiors counted); else its id as words with
+    its kind. {'text', 'from': 'record' | 'door' | 'id', 'more': N, 'to': where a door leads or None}."""
+    t = o.get('title') or {}
+    if t.get('name'):
+        return {'text': t['name'], 'from': t.get('from') or 'record', 'more': int(t.get('more') or 0), 'to': t.get('to')}
+    return {'text': '%s (%s)' % (readable_id(o['id']), o['kind']), 'from': 'id', 'more': 0, 'to': t.get('to')}
+
+
+def walk_levels(o, x, y):
+    """The levels a deck O (object_rows) can be stood on at X Y, from its walking surface (tools/game_map.py
+    walk_grid), the most sampled first: [] where it has none there (outside its grid, or nothing to stand on), None
+    for an object without a walking surface."""
+    w = o.get('walk')
+    if not w:
+        return None
+    x0, y0, step, nx, ny = w[0], w[1], w[2], int(w[3]), int(w[4])
+    i, j = math.floor((x - x0) / step), math.floor((y - y0) / step)
+    if not (0 <= i < nx and 0 <= j < ny):
+        return []
+    v = w[5 + j * nx + i]
+    return [] if v is None else [float(h) for h in v] if isinstance(v, list) else [float(v)]
+
+
+SURFACE_TOOL_VERSION = 8   # tools/game_map.py TOOL_VERSION from which every walked-on object carries its walking surface
+#   read from its collision (version 1 rows have no reference number either; 3 to 7 read it from the drawn faces)
+
+
+def surface_problem(index):
+    """Why the game map of INDEX (its index.json) gives no height for a point on a deck, a stair or a building walked
+    on outside, or None when it gives them: a map made before tools/game_map.py read their walking surfaces from their
+    collision (its tool_version under SURFACE_TOOL_VERSION), or one made without its placed objects."""
+    v = index.get('tool_version') if isinstance(index, dict) else None
+    if type(v) is not int or v < SURFACE_TOOL_VERSION:
+        return ('the map %s was made by tools/game_map.py version %s: its decks\', stairs\' and cantons\' walking '
+                'surfaces are not read from their collision (version %d reads them), so a point on one is '
+                'unmeasured; make the map again (tools/game_map.py make)' % (
+                    index.get('id') if isinstance(index, dict) else '?', v if v is not None else 'unknown',
+                    SURFACE_TOOL_VERSION))
+    if not (index.get('layers') or {}).get('objects'):
+        return 'the map %s was made without its placed objects: no deck, stair or canton height' % index.get('id')
+    return None
+
+
+def walked_row(o):
+    """The object O (object_rows) is walked on: a deck, steps or stairs, or a building walked on outside (a Vivec
+    canton), the rows tools/game_map.py reads a walking surface for (walked_on)."""
+    return bool(o.get('deck') or o.get('stair') or o.get('walked'))
+
+
+def deck_height(o, x, y, near=None):
+    """The height follow ground gives a point at X Y on the deck O: of the levels of its walking surface there
+    (walk_levels), the one nearest NEAR (the height the walker comes from: the path's point before) or, without it,
+    the one it is most often at; None where it has none, and None for an object whose walking surface the map has
+    not read (UNMEASURED: never its top, which is its posts, rails, parapet or mast, and never the land under it)."""
+    lv = walk_levels(o, x, y)
+    if not lv:
+        return None
+    return lv[0] if near is None else min(lv, key=lambda v: abs(v - near))
+
+
+def under_deck(o, x, y, z):
+    """The point X Y Z lies on the ground or the water under the deck O (its outline holding X Y): lower than its
+    highest level there by more than DECK_SLACK and within DECK_SLACK of none of them (walk_levels); for a deck
+    without a walking surface, lower than its top by more than DECK_DEPTH."""
+    lv = walk_levels(o, x, y)
+    if lv is None:
+        return z < o['top'] - DECK_DEPTH
+    return bool(lv) and z < max(lv) - DECK_SLACK and all(abs(z - h) > DECK_SLACK for h in lv)
+
+
+def _holds(o, x, y):
+    return o.get('solid', True) and o['box'][0] <= x <= o['box'][2] and o['box'][1] <= y <= o['box'][3] and \
+        point_poly_distance((x, y), o['poly']) == 0.0
+
+
+def deck_at(x, y, objects, near=None, stairs=False):
+    """The deck (a bridge, a dock, a platform, a walkway: object_rows 'deck'), or the building walked on outside (a
+    Vivec canton: 'walked'), and with STAIRS the steps and stairs too, whose outline holds the point X Y and that has a
+    place to stand there on its walking surface (deck_height), or None: where follow ground takes the deck, not the
+    land or the water under it. Of several (a walkway over a pier, steps under a bridge), the one whose level there is
+    nearest NEAR, the height the walker comes from (within a step of it when one is), the higher of two as near; without
+    NEAR the highest (a deck's main level, the top platform of a silt strider's port). An object whose walking surface
+    the map has not read is none of them (unmeasured_at); a piece without collision in the game (object_rows 'solid'
+    false) is stood on by no one: no deck."""
+    best, best_key = None, None
     for o in objects:
-        if o['deck'] and o['box'][0] <= x <= o['box'][2] and o['box'][1] <= y <= o['box'][3] and \
-                point_poly_distance((x, y), o['poly']) == 0.0 and (best is None or o['top'] > best['top']):
-            best = o
+        if (o['deck'] or o.get('walked') or (stairs and o.get('stair'))) and _holds(o, x, y):
+            z = deck_height(o, x, y, near)
+            if z is None:
+                continue
+            key = (-z,) if near is None else (abs(z - near), -z)
+            if best is None or key < best_key:
+                best, best_key = o, key
     return best
+
+
+def unmeasured_at(x, y, objects, stairs=False):
+    """The deck or the building walked on outside (with STAIRS the steps and stairs too) whose outline holds X Y and
+    whose walking surface the map has not read (a map made before tools/game_map.py SURFACE_TOOL_VERSION, or a model
+    whose collision gave none), or None: a point there is UNMEASURED, given no height (never the object's top, never
+    the land under it)."""
+    for o in objects or ():
+        if (o['deck'] or o.get('walked') or (stairs and o.get('stair'))) and walk_levels(o, x, y) is None and \
+                _holds(o, x, y):
+            return o
+    return None
+
+
+def deck_holds(x, y, objects):
+    """The deck (deck_at, its walking surface read or not: unmeasured_at's decks) whose outline holds X Y, or None: whether
+    a point stands where a deck is (the route network's question, not the height it is walked at)."""
+    o = deck_at(x, y, objects)
+    if o is None:
+        o = unmeasured_at(x, y, objects)
+        o = o if o is not None and o['deck'] else None
+    return o
 
 
 def clip_convex(a, b, poly):
@@ -861,17 +1127,29 @@ def crossings(points, objects):
     goes in, 'inside': units of the leg inside}], in the order of the legs. A leg counts when more than INSIDE_MIN
     units of it lie inside the object's outline, except:
       a door: walked through;
+      a switch (WORKED_KINDS: a pylon or a lever the player works): worked, not walked into;
+      a ground piece (GROUND_KINDS: an ice sheet, pond scum, a rug): walked over;
+      an object whose model has no collision in the game (object_rows 'solid' False: an NC string, an empty
+      RootCollisionNode): walked through;
       an object whose bottom is above the walker's head there (WALKER_HEIGHT over the leg's height: an arch, a sign),
       or whose top is within a step of it (STEP_UNITS: a kerb, a rug);
       a deck walked on (a bridge, a dock, a platform, a canal's side: object_rows 'deck'): a leg that goes on and off
-      by its ends, or whose points on it are within DECK_DEPTH of its top; a point on it lower than that lies on the
-      ground or the water under the deck: "goes under the deck of" it, head room or not;
-      steps and stairs walked along their axis (within 35 degrees of it, going in and out by their ends);
+      by its ends, or whose points on it are on it (under_deck: near a level of its walking surface there, or above
+      them; without the surface, within DECK_DEPTH of its top); a point on it lower lies on the ground or the water
+      under the deck: "goes under the deck of" it, head room or not;
+      steps and stairs walked along their axis (within 35 degrees of it, going in and out by their ends), or, for
+      those whose axis is not read from their model, walked on their walking surface (stair_walked);
+      a building walked on outside (a Vivec canton: object_rows 'walked'), walked on its platforms and walkways
+      (walked_building);
       the DOOR_REACH units at an end of a leg that is within DOOR_NEAR of a door's outline (going in by that door).
     A stair entered by its side is "enters the stairs from the side"; a wall's gate "passes the gate" (its outline
     holds the opening, which is not read: "gate: opening not checked"); any other "runs into". The outlines are the
-    objects' convex outlines on the ground (tools/game_map.py): an arch's opening or a building's inner court is inside
-    its outline, so a leg through one is listed too."""
+    objects' convex outlines on the ground (tools/game_map.py; its collision outline where its row carries one,
+    object_rows 'hit'; a rock's, its part above the land): an arch's opening or a building's inner court is inside its
+    outline, so a leg through one is listed too.
+    A lava pool (the kind lava) is not in the way but in the leg's path: a leg with a place in its visible part at the
+    lava's surface or under it (lava_crossing) "crosses lava"; one over it on a bridge, or on the land that buries
+    a part of it, does not."""
     cells = _grid(objects)
     out = []
     for i in range(len(points) - 1):
@@ -888,10 +1166,20 @@ def crossings(points, objects):
         door_b = any(point_poly_distance(b, o['poly']) <= DOOR_NEAR for o in near)
         hits = []
         for o in around:
-            if o['kind'] in OPEN_KINDS or o['box'][0] > box[2] or o['box'][2] < box[0] or o['box'][1] > box[3] or \
-                    o['box'][3] < box[1]:
+            if o['kind'] in OPEN_KINDS or o['kind'] in WORKED_KINDS or o['kind'] in GROUND_KINDS:
                 continue
-            got = clip_convex(a, b, o['poly'])
+            if o['kind'] == 'lava':
+                if o['box'][0] > box[2] or o['box'][2] < box[0] or o['box'][1] > box[3] or o['box'][3] < box[1]:
+                    continue
+                got = lava_crossing(a, b, run, o)
+                if got:
+                    hits.append({'leg': i, 'id': o['id'], 'ref': o['ref'], 'kind': o['kind'], 'why': LAVA,
+                                 'at': got[0], 'inside': got[1]})
+                continue
+            hb = o.get('hitbox') or o['box']
+            if not o.get('solid', True) or hb[0] > box[2] or hb[2] < box[0] or hb[1] > box[3] or hb[3] < box[1]:
+                continue
+            got = clip_convex(a, b, o.get('hit') or o['poly'])
             if got is None:
                 continue
             t0, t1 = got
@@ -907,7 +1195,7 @@ def crossings(points, objects):
                 # when it lies on the ground or the water under it (a path drawn along a bridge before follow ground
                 # took the deck)
                 low = [p[2] for p, inside in ((a, got[0] <= 1e-9), (b, got[1] >= 1 - 1e-9))
-                       if inside and p[2] < o['top'] - DECK_DEPTH]
+                       if inside and under_deck(o, p[0], p[1], p[2])]
                 if not low:
                     continue
                 why = 'goes under the deck of'
@@ -919,15 +1207,124 @@ def crossings(points, objects):
                 why = 'passes the gate'
             else:
                 why = 'runs into'
+            if o.get('walked') and o.get('walk') and walked_building(a, b, run, got, o):
+                continue
             if o['stair'] and not o['deck']:
                 if o['axis'] and _along(a, b, run, got, o):
                     continue
-                why = 'enters the stairs from the side' if o['axis'] else 'runs into the stairs (their axis unknown)'
+                if not o['axis'] and o.get('walk') and stair_walked(a, b, run, got, o):
+                    continue
+                why = 'enters the stairs from the side' if o['axis'] or o.get('walk') else \
+                    'runs into the stairs (their axis unknown)'
             at = [_int(a[0] + t0 * (b[0] - a[0])), _int(a[1] + t0 * (b[1] - a[1]))]
             hits.append({'leg': i, 'id': o['id'], 'ref': o['ref'], 'kind': o['kind'], 'why': why, 'at': at,
                          'inside': _int((t1 - t0) * run)})
         out.extend(sorted(hits, key=lambda h: (-h['inside'], h['id'], h['ref'])))
     return out
+
+
+LAVA = 'crosses lava'            # a leg's why at a lava pool (crossings, lava_crossing)
+LAVA_SAMPLE = 16.0               # units between two places of a leg read against a lava pool
+
+
+def lava_crossing(a, b, run, o):
+    """([x, y] where the leg A-B (RUN units long, level) first reaches lava, the units of it in lava) for the lava pool
+    O (object_rows 'lava'), or None: a place of the leg (every LAVA_SAMPLE units, its height between the leg's ends)
+    in the pool's visible part (where the land lies below the lava) and at most a step (STEP_UNITS) over its surface,
+    the walker's feet in the lava. Without its visible part, its outline counts."""
+    visible = o['lava']['visible'] if o.get('lava') else None
+    n = max(1, int(math.ceil(run / LAVA_SAMPLE)))
+    first, count = None, 0
+    for k in range(n + 1):
+        t = k / n
+        x, y, z = a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])
+        if z > o['top'] + STEP_UNITS:
+            continue
+        if visible is None:
+            inside = point_poly_distance((x, y), o['poly']) == 0
+        else:
+            inside = any(r[0] <= x <= r[2] and r[1] <= y <= r[3] for r in visible)
+        if inside:
+            count += 1
+            first = first or [_int(x), _int(y)]
+    return (first, _int(count * run / n)) if count else None
+
+
+class LavaGround:
+    """The land's lava rock squares of a game map (tools/game_map.py: squares.u16, a cell's 16 x 16 ground squares'
+    texture numbers rows south to north in the order of the index's cells; the textures whose "lava" is true): the
+    texture id at a place (at), or None where the ground is no lava rock."""
+
+    def __init__(self, cells, squares, textures):
+        lava = {int(t['n']): str(t['id']) for t in textures or [] if t.get('lava')}
+        self.names, self.cells = lava, {}
+        if not lava:
+            return
+        for k, (cx, cy) in enumerate(cells):
+            part = squares[k * 256:(k + 1) * 256]
+            if any(int(v) in lava for v in part):
+                self.cells[(int(cx), int(cy))] = [int(v) for v in part]
+
+    def at(self, x, y):
+        cx, cy = math.floor(x / 8192), math.floor(y / 8192)
+        part = self.cells.get((cx, cy))
+        if part is None:
+            return None
+        i = min(15, int((x - cx * 8192) // 512))
+        j = min(15, int((y - cy * 8192) // 512))
+        return self.names.get(part[j * 16 + i])
+
+
+def lava_ground_of(index, root):
+    """The LavaGround of a made map (INDEX its index.json, ROOT the folder its "root" names), or None: its textures
+    name no lava rock (a map made before tools/game_map.py TOOL_VERSION 4) or it has no squares file."""
+    import array
+    import sys
+    from pathlib import Path
+    textures = index.get('textures') or []
+    name = (index.get('layers') or {}).get('squares')
+    if not any(t.get('lava') for t in textures) or not name:
+        return None
+    try:
+        raw = (Path(root) / name).read_bytes()
+    except OSError:
+        return None
+    squares = array.array('H')
+    squares.frombytes(raw[:len(raw) // 2 * 2])
+    if sys.byteorder != 'little':
+        squares.byteswap()
+    return LavaGround(index.get('cells') or [], squares, textures)
+
+
+LAVA_GROUND_SAMPLE = 64.0        # units between two places of a leg read against the lava rock ground
+
+
+def lava_ground_legs(points, ground):
+    """The legs of POINTS over lava rock ground (GROUND a LavaGround, or None): [{'leg': i, 'textures': [ids]}], in
+    the order of the legs. It is information, never a crossing: the game hurts no one on a land texture (only a lava
+    pool's script does)."""
+    if ground is None or not ground.cells:
+        return []
+    out = []
+    for i in range(len(points) - 1):
+        a, b = points[i], points[i + 1]
+        n = max(1, int(math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / LAVA_GROUND_SAMPLE)))
+        got = {ground.at(a[0] + k / n * (b[0] - a[0]), a[1] + k / n * (b[1] - a[1])) for k in range(n + 1)}
+        got.discard(None)
+        if got:
+            out.append({'leg': i, 'textures': sorted(got)})
+    return out
+
+
+def lava_ground_text(legs, numbers=None):
+    """One line about LEGS (lava_ground_legs): "on lava rock ground (a land texture; it does not hurt): legs 3-4,
+    7-8 (MA_lava03, MA_lavarock)", or '' for none."""
+    if not legs:
+        return ''
+    first = [leg['leg'] + 1 if numbers is None else numbers[leg['leg']] for leg in legs]
+    names = sorted({t for leg in legs for t in leg['textures']})
+    return 'on lava rock ground (a land texture; it does not hurt): leg%s %s (%s)' % (
+        's' if len(legs) > 1 else '', ', '.join('%d-%d' % (f, f + 1) for f in first), ', '.join(names))
 
 
 GRID = 1024.0                    # the side of a square of the objects' lookup grid (global units)
@@ -941,6 +1338,9 @@ def _grid(objects):
     cells = {}
     for n, o in enumerate(objects):
         x0, y0, x1, y1 = o['box']
+        if o.get('hitbox'):                # a collision outline reaching past the drawn one
+            hb = o['hitbox']
+            x0, y0, x1, y1 = min(x0, hb[0]), min(y0, hb[1]), max(x1, hb[2]), max(y1, hb[3])
         for gx in range(math.floor(x0 / GRID), math.floor(x1 / GRID) + 1):
             for gy in range(math.floor(y0 / GRID), math.floor(y1 / GRID) + 1):
                 cells.setdefault((gx, gy), []).append(n)
@@ -968,11 +1368,110 @@ def pieces_walked(points, objects):
             continue
         box = [min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])]
         for o in _near(objects, cells, box, 0.0):
-            if (o['deck'] or o['stair']) and id(o) not in seen:
+            if (o['deck'] or o['stair'] or o.get('walked')) and id(o) not in seen:
                 got = clip_convex(a, b, o['poly'])
                 if got and (got[1] - got[0]) * run > INSIDE_MIN:
                     seen.add(id(o))
     return [o for o in objects if id(o) in seen]
+
+
+STAIR_SAMPLE = 16.0              # units between two points of a leg read on a stair's walking surface (stair_walked)
+STAIR_RISE = 2 * STEP_UNITS      # the most the surface may rise or fall between two of them (68): the steps as their
+#                                  model draws them (Ald'ruhn's Redoran steps drop 62 at a riser) on the walking
+#                                  surface's 32-unit grid; a stair's side wall stands 160 to 380 over its treads
+
+
+def ground_at(o, x, y):
+    """The land's height under the stairs O at X Y, as tools/game_map.py read it into the row beside its walking
+    surface (one for each of its squares), or None (no land there, or a row without it)."""
+    w, g = o.get('walk'), o.get('ground')
+    if not w or not g:
+        return None
+    nx, ny = int(w[3]), int(w[4])
+    i, j = math.floor((x - w[0]) / w[2]), math.floor((y - w[1]) / w[2])
+    if not (0 <= i < nx and 0 <= j < ny):
+        return None
+    v = g[j * nx + i]
+    return None if v is None else float(v)
+
+
+def stair_walked(a, b, run, got, o):
+    """The leg A-B (its part GOT = (t0, t1) inside the outline of the stairs O, RUN its level length) walks up or down
+    the stairs on their walking surface (walk_levels): where it first meets the surface, the walker steps on from the
+    height it comes from (on_stairs); from there, every STAIR_SAMPLE units, the nearest level rises or falls by at
+    most STAIR_RISE; where it last meets the surface, it steps off the same way. For stairs whose axis is not read
+    from their model (a curved flight, one that climbs along both its sides): a leg through their side meets a level
+    far over the ground it comes from, or a rise no step makes. A leg that meets no surface at all only crosses the
+    outline."""
+    t0, t1 = got
+    n = max(1, math.ceil((t1 - t0) * run / STAIR_SAMPLE))
+    level, last = None, None
+    for k in range(n + 1):
+        t = t0 + (t1 - t0) * k / n
+        x, y, z = a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])
+        lv = walk_levels(o, x, y)
+        if not lv:
+            continue
+        last = (t, x, y, z, lv)
+        if level is None:
+            level = on_stairs(o, lv, x, y, z, t0 <= 1e-9 and k == 0)
+            if level is None:
+                return False
+            continue
+        near = min(lv, key=lambda h: abs(h - level))
+        if abs(near - level) > STAIR_RISE:
+            return False
+        level = near
+    if level is None:
+        return True
+    t, x, y, z, lv = last
+    return on_stairs(o, [level], x, y, z, t1 >= 1 - 1e-9 and t >= t1 - 1e-9) is not None
+
+
+def walked_building(a, b, run, got, o):
+    """The leg A-B (its part GOT = (t0, t1) inside the outline of the building O, RUN its level length) keeps to the
+    platforms and walkways of a building walked on outside (a Vivec canton, its walking surface walk_levels): the
+    walker starts at the leg's height where it goes in (a point of the path on the building: that point's height);
+    every STAIR_SAMPLE units, a level within STAIR_RISE of the walker, or of the leg's own height there (the path
+    drawn over a walkway that carries the walker, its points on the walkway's ends), is stepped onto (up or down);
+    where the building's only levels are lower than the walker (its base under the water, a platform below), nothing
+    of it is under foot and the walker keeps the leg's own height (on a bridge, in the water); where a level stands
+    higher with none at either height, the leg runs into it (the building's wall, a platform's side seen from the
+    water). The surface holds the tops of things only, so a leg that swims under a platform is listed too."""
+    t0, t1 = got
+    n = max(1, math.ceil((t1 - t0) * run / STAIR_SAMPLE))
+    h = None
+    for k in range(n + 1):
+        t = t0 + (t1 - t0) * k / n
+        x, y, z = a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])
+        if h is None:
+            h = z
+        lv = walk_levels(o, x, y)
+        if not lv:
+            continue
+        near = [v for v in lv if abs(v - h) <= STAIR_RISE or abs(v - z) <= STAIR_RISE]
+        if near:
+            h = min(near, key=lambda v: abs(v - h))
+        elif all(v < h - STAIR_RISE for v in lv):
+            h = z
+        else:
+            return False
+    return True
+
+
+def on_stairs(o, levels, x, y, z, point):
+    """The level of LEVELS (the stairs O's walking surface at X Y) a walker steps onto there, or None: for a POINT of
+    the path on the stairs, the level within DECK_SLACK of its height Z, or the one nearest to it when Z is the land
+    under the stairs (follow ground gave the point the land's height: ground_at); for a leg coming from off the stairs,
+    the level within DECK_SLACK of the land there (or of the leg's height where the land is not known)."""
+    g = ground_at(o, x, y)
+    near = lambda h: min(levels, key=lambda v: abs(v - h))
+    if point:
+        if abs(near(z) - z) <= DECK_SLACK or (g is not None and abs(z - g) <= DECK_SLACK):
+            return near(z)
+        return None
+    start = z if g is None else g
+    return near(start) if abs(near(start) - start) <= DECK_SLACK else None
 
 
 def _along(a, b, run, got, o):
@@ -994,10 +1493,10 @@ def _along(a, b, run, got, o):
 
 
 def crossing_text(hit, numbers=None):
-    """One line about a crossing: "leg 3-4 runs into ex_hlaalu_steps_04 (ref 32634)"; NUMBERS the points' numbers as
-    shown (1-based by default)."""
+    """One line about a crossing: "leg 3-4 runs into ex_hlaalu_steps_04 (ref 32634)", "leg 5-6 crosses lava:
+    in_lava_1024 (ref 8123)"; NUMBERS the points' numbers as shown (1-based by default)."""
     first = hit['leg'] + 1 if numbers is None else numbers[hit['leg']]
-    return 'leg %d-%d %s %s%s%s' % (first, first + 1, hit['why'], hit['id'],
+    return 'leg %d-%d %s%s %s%s%s' % (first, first + 1, hit['why'], ':' if hit['why'] == LAVA else '', hit['id'],
                                     ' (ref %d)' % hit['ref'] if hit['ref'] else '',
                                     '; gate: opening not checked' if hit['why'] == 'passes the gate' else '')
 
@@ -1100,6 +1599,9 @@ def check_path(value, map_id=None):
         node = clean_node(p.get('node'))
         if node:
             row['node'] = node
+        deck = clean_deck(p.get('deck'))
+        if deck and zsrc in DECK_ZSRC:
+            row['deck'] = deck
         remark = clean_comment(p.get('comment'))
         if remark:
             row['comment'] = remark
@@ -1119,6 +1621,9 @@ def check_path(value, map_id=None):
     if not isinstance(ground, bool):
         raise ValueError('followground is true or false')
     out['followground'] = ground
+    if not ground:                                      # every point's Z its own: none is walked on a deck
+        for row in points:
+            row.pop('deck', None)
     note = value.get('note')
     if note is not None and not isinstance(note, str):
         raise ValueError('a note is a text')
@@ -1133,7 +1638,8 @@ def path_awpoint(path, head=()):
     """The .awpoint text of a checked aw-map-path-1 save (check_path), its points' Z as they are (follow ground on: the
     surface's, filled in by the page; off: each point's own), its FOLLOWGROUND and FIND lines; the path's own note
     about it kept word for word in '# note:' lines (note_lines), each point's comment in '# comment:' lines after
-    it; HEAD further comment rows first."""
+    it, each point walked on a deck its '# deck:' line (its deck mark, with the Z of the deck's walking surface; the
+    point's own line as it is); HEAD further comment rows first."""
     comments = ['kind=%s map=%s created=%s' % (path['kind'], path['map'] or '-', path['created'].replace(' ', '_'))]
     head = list(head) + (note_lines('note', path['note']) if path.get('note') else [])
     return awpoint_text([p['g'] for p in path['points']], path['name'], path['colour'], comments,
@@ -1141,39 +1647,687 @@ def path_awpoint(path, head=()):
                         nodes=[p.get('node') for p in path['points']], find=path.get('find'),
                         followground=path.get('followground', True),
                         point_comments=[p.get('comment') for p in path['points']],
+                        decks=[p.get('deck') if p.get('zsrc', 'land') in DECK_ZSRC else None
+                               for p in path['points']],
                         uses=[p.get('uses') for p in path['points']])
 
 
 def awpoint_path(text, name=None, created='', map_id=None, kind='manual'):
-    """An .awpoint read back as a page save (aw-map-path-1): its points with their own Z, their notes, nodes and
-    comments, its title and its note."""
+    """An .awpoint read back as a page save (aw-map-path-1): its points with their own Z, as drawn, their notes,
+    nodes, deck marks (a follow-ground point's '# deck:' line, kept on its "land" point) and comments, its title and
+    its note."""
     got = parse_awpoint(text)
     if got['place'] != 'EXTERIOR':
         raise ValueError('an interior path is not drawn on the world map')
+    ground = got['followground']
     return check_path({'format': PATH_FORMAT, 'name': name or got['name'] or 'imported', 'created': created or '-',
                        'map': map_id, 'colour': got['colour'] or '#4da3ff', 'kind': kind, 'title': got['title'],
-                       'note': got['note'], 'find': got['find'], 'followground': got['followground'],
-                       'points': [{'g': p, 'zsrc': 'land' if got['followground'] else 'own', 'notes': n, 'node': d,
-                                   'comment': c, 'uses': u}
-                                  for p, n, d, c, u in zip(got['points'], got['notes'], got['nodes'],
-                                                           got['point_comments'], got['uses'])]})
+                       'note': got['note'], 'find': got['find'], 'followground': ground,
+                       'points': [{'g': p, 'zsrc': 'land' if ground else 'own', 'notes': n, 'node': d,
+                                   'deck': k if ground else None, 'comment': c, 'uses': u}
+                                  for p, n, d, k, c, u in zip(got['points'], got['notes'], got['nodes'], got['decks'],
+                                                              got['point_comments'], got['uses'])]})
+
+
+def deck_near(o, x, y, z, prev):
+    """The height a follow-ground point at X Y Z picks the level of the deck O by (deck_height's NEAR): its own Z when
+    it is on the deck or above it, else (under it: under_deck, the land's or the water's height there, as a path
+    saved before the map knew the deck has it) the height the walker comes from, PREV (the walked height of the
+    point before, walked_z), and without one (the first point) None: the deck's main level (the one most of it is
+    at there, the top of a silt strider's port where the strider stands)."""
+    return prev if o is not None and under_deck(o, x, y, z) else z
+
+
+def deck_place(x, y, z, prev, objects):
+    """Where follow ground walks a point at X Y Z on a deck of OBJECTS (deck_at with the steps and stairs, deck_near;
+    PREV the walked height of the point before, or None): (the deck's row, its height there); (the row, None) where
+    the only one holding X Y has no walking surface read (unmeasured_at: UNMEASURED, no height); None where none
+    holds X Y."""
+    near = deck_near(deck_at(x, y, objects, near=z, stairs=True), x, y, z, prev)
+    o = deck_at(x, y, objects, near=near, stairs=True)
+    if o is None:
+        u = unmeasured_at(x, y, objects, stairs=True)
+        return None if u is None else (u, None)
+    return o, _int(deck_height(o, x, y, near))
+
+
+def mark_decks(path, objects, unmeasured=None):
+    """Mark the follow-ground points of PATH (check_path) that lie on a deck, steps or stairs or a canton of OBJECTS
+    (object_rows; deck_place) with what they are walked on and the Z of its walking surface there (deck_mark), as the
+    Map page does once it has read the map's objects: in order, each where deck_place puts it (by its walked height,
+    walked_z, when it is on the deck; one at the height under the deck by the walked height of the point before, the
+    first point then on the deck's main level). A point's own Z, its line as drawn, is NEVER changed; a point no deck
+    holds loses a mark it had. A point on an object whose walking surface the map has not read is UNMEASURED: given no
+    height, its mark (if it has one) left as it is, and listed in UNMEASURED (a list, when given: {'point', 'z', 'deck':
+    the object's mark without a Z}). A point whose height came from the build (floor) or is its own, and every point
+    of a path with follow ground off, is left as it is. Returns the marks put, changed or taken off: [{'point': n (from
+    1), 'z': its own Z, kept, 'walked': the deck's Z (None for a mark taken off), 'deck': the mark or None}]; PATH's
+    points' deck marks are changed in place, nothing else."""
+    changed = []
+    if not objects or not path.get('followground', True):
+        return changed
+    prev = None
+    for k, p in enumerate(path['points']):
+        x, y, z = p['g']
+        if p.get('zsrc', 'land') in DECK_ZSRC:
+            got = deck_place(x, y, walked_z(z, p.get('deck')), prev, objects)
+            if got is not None and got[1] is None:
+                if unmeasured is not None:
+                    unmeasured.append({'point': k + 1, 'z': z, 'deck': deck_mark(got[0])})
+                prev = walked_z(z, p.get('deck'))
+                continue
+            mark = deck_mark(got[0], got[1]) if got is not None else None
+            if mark != (p.get('deck') or None):
+                changed.append({'point': k + 1, 'z': z, 'walked': got[1] if got else None, 'deck': mark})
+            if mark:
+                p['deck'] = mark
+            else:
+                p.pop('deck', None)
+        prev = walked_z(z, p.get('deck'))
+    return changed
+
+
+def marked_text(text, objects, what='the map', unmeasured=None):
+    """A follow-ground .awpoint TEXT with its points marked on the decks of OBJECTS as mark_decks marks them (the
+    save's rule): (the new text, the marks as mark_decks returns them; the points it could not measure in UNMEASURED,
+    as mark_decks lists them, their lines left as they are). Only '# deck:' lines change: a marked point gets its
+    '# deck: KIND ref N RECORD z Z' line after it (after its '# node:' line, an old '# deck:' line replaced), a point
+    no deck holds loses its old one, and a comment before the place says how many points and against what (WHAT).
+    Every other line, each point's own line first, is kept byte for byte. TEXT itself (the file as the maintainer drew
+    it) is never changed: the caller writes a copy."""
+    got = parse_awpoint(text)
+    if got['place'] != 'EXTERIOR' or not got['followground']:
+        return text, []
+    path = {'followground': True, 'points': [{'g': list(p), 'zsrc': 'land', 'deck': d}
+                                             for p, d in zip(got['points'], got['decks'])]}
+    changed = mark_decks(path, objects, unmeasured)
+    if not changed:
+        return text, []
+    marks = {c['point'] - 1: c for c in changed}
+    lines = text.split('\n')
+    eol = '\r' if lines and lines[0].endswith('\r') else ''     # a file written with CR LF keeps them
+    out, k, skip, placed = [], -1, False, False
+    for line in lines:
+        p = line.lstrip(' \t').rstrip('\r')
+        if skip and p.startswith('#') and p[1:].strip().startswith('node: '):
+            out.append(line)
+            continue
+        if skip and p.startswith('#') and p[1:].strip().startswith('deck: '):
+            continue                                       # the old mark: the new one follows (or none)
+        if skip:
+            if marks[k]['deck']:
+                out.append('# deck: ' + marks[k]['deck'] + eol)
+            skip = False
+        if p and p[0] != '#' and POINT_LINE.match(p):
+            k += 1
+            skip = k in marks
+        elif not placed and p == 'EXTERIOR':
+            n = sum(1 for c in changed if c['deck'])
+            out.append(comment_line('decks: %d point%s walked on a deck: its walking surface\'s Z in the \'# deck:\' '
+                                    'line (%s); every point as drawn' % (n, '' if n == 1 else 's', what))[:MAX_LINE]
+                       + eol)
+            placed = True
+        out.append(line)
+    if skip and marks[k]['deck']:
+        out.append('# deck: ' + marks[k]['deck'] + eol)
+    new = '\n'.join(out)
+    parse_awpoint(new)                                     # read as the engine reads it, or a ValueError
+    return new, changed
+
+
+# ---- the bridges: walked across in one straight leg on the deck ----
+# A route's points on one bridge are walked as one straight leg along its deck, from where the route comes onto the
+# deck to where it leaves it, at the deck's height, the bridge itself the landmark (the maintainer's order,
+# 2026-12-27; ROUTE-WALK-BRIDGE-STRAIGHT-77).
+BRIDGE_NAME = re.compile(r'bridge|^ex_vivec_bt?_', re.I)   # a deck that spans: a rope, Dwemer, Imperial, Hlaalu or root
+#   bridge, a natural arch, a Vivec bridge piece; never a platform, a dock, a canal side or a silt strider's port
+BRIDGE_LINE = re.compile(r'^#\s*bridge:\s*([a-z_]{1,16} ref [0-9]{1,9} [^;]{1,64}?);\s*drawn points (\d+)-(\d+) '
+                         r'(walked as one straight leg|kept as drawn)')
+BRIDGE_END = 16.0      # an end of the straight leg stands this far inside the end of the deck's squares
+BRIDGE_ALONG = 30.0    # degrees: a route this near the line along a bridge's deck walks that line
+
+
+def is_bridge(o):
+    """The deck O (object_rows) is a bridge the walk crosses in one straight leg along its deck: a deck whose record
+    says bridge, or a Vivec bridge piece (BRIDGE_NAME)."""
+    return bool(o.get('deck') and BRIDGE_NAME.search(o['id']) and not GATE_NAME.search(o['id']))
+
+
+def deck_line(o):
+    """The line along the bridge O's walking surface (walk_grid): (mx, my, ux, uy, lo, hi), the middle of its squares,
+    the direction it is longest in (the squares' principal axis, a unit vector) and how far its squares reach along
+    it each way from the middle; None without two squares to stand on."""
+    w = o.get('walk')
+    if not w:
+        return None
+    x0, y0, step, nx, ny = w[0], w[1], w[2], int(w[3]), int(w[4])
+    pts = [(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step) for j in range(ny) for i in range(nx)
+           if w[5 + j * nx + i] is not None]
+    if len(pts) < 2:
+        return None
+    mx, my = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    sxx = sum((p[0] - mx) ** 2 for p in pts)
+    syy = sum((p[1] - my) ** 2 for p in pts)
+    sxy = sum((p[0] - mx) * (p[1] - my) for p in pts)
+    a = 0.5 * math.atan2(2 * sxy, sxx - syy)
+    ux, uy = math.cos(a), math.sin(a)
+    along = [(p[0] - mx) * ux + (p[1] - my) * uy for p in pts]
+    return mx, my, ux, uy, min(along), max(along)
+
+
+def _on_deck(o, x, y):
+    return _holds(o, x, y) and bool(walk_levels(o, x, y))
+
+
+def _deck_crossing(a, b, o, first):
+    """The first (FIRST) or the last place of the leg A-B, every STAIR_SAMPLE units, on the bridge O's walking
+    surface; None when none is."""
+    n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / STAIR_SAMPLE))
+    for k in (range(n + 1) if first else range(n, -1, -1)):
+        x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+        if _on_deck(o, x, y):
+            return x, y
+    return None
+
+
+def _deck_end(o, line, xy):
+    """XY put on the bridge's line (deck_line), BRIDGE_END inside its ends, then moved towards its middle a sample at
+    a time until it stands on the deck: (x, y), or None."""
+    mx, my, ux, uy, lo, hi = line
+    t = (xy[0] - mx) * ux + (xy[1] - my) * uy
+    t = min(max(t, lo + BRIDGE_END), hi - BRIDGE_END)
+    for _ in range(8):
+        x, y = mx + t * ux, my + t * uy
+        if _on_deck(o, x, y):
+            return x, y
+        t -= math.copysign(min(STAIR_SAMPLE, abs(t)), t)
+    return None
+
+
+def _straight_leg(o, a, b, z):
+    """The straight leg A-B (x, y) walked on the bridge O's deck from the level Z at A: (the level at B, None) when
+    every STAIR_SAMPLE units it stands on the deck and the level it is on rises or falls by at most STAIR_RISE, else
+    (None, why)."""
+    n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / STAIR_SAMPLE))
+    level = z
+    for k in range(n + 1):
+        x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+        lv = walk_levels(o, x, y) if _holds(o, x, y) else []
+        if not lv:
+            return None, 'its deck bends at %d %d' % (_int(x), _int(y))
+        near = min(lv, key=lambda v: abs(v - level))
+        if abs(near - level) > STAIR_RISE:
+            return None, 'a rise of %d at %d %d that no step makes' % (_int(abs(near - level)), _int(x), _int(y))
+        level = near
+    return level, None
+
+
+def bridge_stretches(text, objects):
+    """The bridge stretches of the follow-ground route TEXT (an .awpoint, its points marked on the decks: mark_decks,
+    marked_text): each run of consecutive points whose '# deck:' marks name one bridge of OBJECTS (is_bridge) ->
+    [{'first', 'last' (0-based point numbers), 'bridge' (the row), 'name' (its mark without a Z: KIND ref N RECORD),
+    'straight' (True: walked as one straight leg), 'entry', 'exit' ([x, y, z] on its deck, or None), 'why'}]. The
+    straight leg runs from where the route comes onto the deck (the leg from the point before; the first point itself
+    when the route starts on it) to where it leaves it (the leg to the point after; the last point when it ends on
+    it), both put on the line along the deck (deck_line), the entry at the deck's level nearest the height the walker
+    comes from and every STAIR_SAMPLE units on the deck (_straight_leg). Kept as drawn ('straight' False, 'why' the
+    numbers): a stretch the straight line leaves the deck on, one with a rise no step makes, one that only touches the
+    bridge, one of whose points carries a NOTE, a node or a USE before it (after the first)."""
+    got = parse_awpoint(text)
+    if got['place'] != 'EXTERIOR' or not got['followground']:
+        return []
+    by_name = {}
+    for o in objects or ():
+        if is_bridge(o) and o.get('walk'):
+            by_name.setdefault(deck_mark(o), o)
+    pts, decks = got['points'], got['decks']
+    done = {b['first'] - 1 for b in bridge_legs(text)}        # a stretch walked already ('# bridge:' before it)
+    runs, k = [], 0
+    while k < len(pts):
+        name = deck_name(decks[k]) if decks[k] else None
+        o = by_name.get(name)
+        if o is None:
+            k += 1
+            continue
+        j = k
+        while j + 1 < len(pts) and decks[j + 1] and deck_name(decks[j + 1]) == name:
+            j += 1
+        if k not in done:
+            runs.append((k, j, o, name))
+        k = j + 1
+    out = []
+    for i, j, o, name in runs:
+        s = {'first': i, 'last': j, 'bridge': o, 'name': name, 'straight': False, 'entry': None, 'exit': None,
+             'why': None}
+        out.append(s)
+        busy = [n + 1 for n in range(i, j + 1) if got['notes'][n] or got['nodes'][n] or (n > i and got['uses'][n])]
+        if busy:
+            s['why'] = 'point %d carries a NOTE, a node or a USE before it' % busy[0]
+            continue
+        line = deck_line(o)
+        came = walked_z(pts[i - 1][2], decks[i - 1]) if i else walked_z(pts[i][2], decks[i])
+        ra = (pts[i][0], pts[i][1]) if i == 0 else \
+            _deck_crossing(pts[i - 1], pts[i], o, True) or (pts[i][0], pts[i][1])
+        rb = (pts[j][0], pts[j][1]) if j == len(pts) - 1 else \
+            _deck_crossing(pts[j], pts[j + 1], o, False) or (pts[j][0], pts[j][1])
+        # the line along the deck when the route goes along it (within BRIDGE_ALONG degrees), its ends where the
+        # route comes on and goes off (its first and last points themselves at the route's own start and end); else,
+        # or when that line leaves the deck, the route's own way across it: where it comes onto the deck to where it
+        # leaves it
+        tries = []
+        run = math.hypot(rb[0] - ra[0], rb[1] - ra[1])
+        if line is not None and run > 0 and \
+                abs((rb[0] - ra[0]) * line[2] + (rb[1] - ra[1]) * line[3]) / run >= math.cos(math.radians(BRIDGE_ALONG)):
+            tries.append((ra if i == 0 else _deck_end(o, line, ra), rb if j == len(pts) - 1 else _deck_end(o, line, rb)))
+        tries.append((ra, rb))
+        why = None              # kept as drawn: why the last try (the route's own way across the deck) failed
+        for a, b in tries:
+            if a is None or b is None:
+                why = 'no deck at the end of the line along it'
+                continue
+            if math.hypot(b[0] - a[0], b[1] - a[1]) < 2 * STAIR_SAMPLE:
+                why = 'the route only touches the bridge (%d units on it)' % _int(math.hypot(b[0] - a[0], b[1] - a[1]))
+                continue
+            za = deck_height(o, a[0], a[1], came)
+            zb, why = _straight_leg(o, a, b, za) if za is not None else (None, 'no deck under its entry')
+            if why is None:
+                break
+        if why:
+            s['why'] = why
+            continue
+        s.update(straight=True, entry=[_int(a[0]), _int(a[1]), _int(za)], exit=[_int(b[0]), _int(b[1]), _int(zb)],
+                 why='walked as one straight leg on its deck, Z %d to %d' % (_int(za), _int(zb)))
+    return out
+
+
+def straight_bridges(text, objects, what='the map'):
+    """The follow-ground route TEXT (marked on the decks: marked_text) as it is walked across its bridges
+    (bridge_stretches): (the new text, the stretches). A stretch walked as one straight leg has its points' lines,
+    with their '# deck:' and comment lines, replaced by a '# bridge: KIND ref N RECORD; drawn points A-B walked as one
+    straight leg ...' line and two points, its entry and its exit on the deck, each with its '# deck:' line (their Z
+    the deck's); a stretch kept as drawn gets a '# bridge: ...; drawn points A-B kept as drawn: WHY' line before its
+    first point; a comment before the place says how many and against what (WHAT). Every other line is kept byte for
+    byte; TEXT itself (the route as drawn) is never changed: the caller writes a copy. Read back as the engine reads
+    it, or a ValueError."""
+    stretches = bridge_stretches(text, objects)
+    if not stretches:
+        return text, []
+    at = {s['first']: s for s in stretches}
+    lines = text.split('\n')
+    eol = '\r' if lines and lines[0].endswith('\r') else ''
+    out, k, dropping, placed = [], -1, None, False
+    for line in lines:
+        p = line.lstrip(' \t').rstrip('\r')
+        if p and p[0] != '#' and POINT_LINE.match(p):
+            k += 1
+            if dropping is not None and k <= dropping:
+                continue
+            dropping = None
+            s = at.get(k)
+            if s is not None:
+                head = '%s; drawn points %d-%d ' % (s['name'], s['first'] + 1, s['last'] + 1)
+                out.append(comment_line('bridge: ' + head + (s['why'] if s['straight'] else
+                                                             'kept as drawn: ' + s['why'])) + eol)
+                if s['straight']:
+                    for e in (s['entry'], s['exit']):
+                        out.append('%d %d %d%s' % (e[0], e[1], e[2], eol))
+                        out.append('# deck: ' + deck_mark(s['bridge'], e[2]) + eol)
+                    dropping = s['last']
+                    continue
+            out.append(line)
+            continue
+        if dropping is not None:
+            word = p.split(None, 1)[0] if p else ''
+            if word in ('USE', 'FIND'):
+                dropping = None                  # the point after the stretch's USE, or the route's FIND
+                out.append(line)
+            elif not p:
+                out.append(line)
+            continue                             # a dropped point's node, deck and comment lines
+        if not placed and p == 'EXTERIOR':
+            n = sum(1 for s in stretches if s['straight'])
+            out.append(comment_line('bridges: %d of %d bridge stretch%s walked as one straight leg (%s)' % (
+                n, len(stretches), '' if len(stretches) == 1 else 'es', what)) + eol)
+            placed = True
+        out.append(line)
+    new = '\n'.join(out)
+    parse_awpoint(new)
+    return new, stretches
+
+
+# ---- the walked copy: a point on a measured walking surface walked at its height ----
+DRAWN_LINE = re.compile(r'^#\s*drawn z ([+-]?[0-9]{1,7})\s*$')   # the point's Z as he drew it, in the walked copy
+LAST_NUMBER = re.compile(r'^(.*?)([+-]?[0-9]{1,7})([ \t]*)$')
+
+
+def drawn_heights(text):
+    """{point number (from 1): its Z as drawn} of the walked copy TEXT: each point whose line carries the height of
+    its measured walking surface (walked_heights) and its own drawn Z in a '# drawn z Z' line after it."""
+    out, k = {}, 0
+    for line in text.split('\n'):
+        p = line.strip()
+        if p and p[0] != '#' and POINT_LINE.match(p):
+            k += 1
+            continue
+        m = DRAWN_LINE.match(p)
+        if m and k and k not in out:
+            out[k] = int(m.group(1))
+    return out
+
+
+def walked_heights(text, objects, what='the map'):
+    """The copy of the follow-ground route TEXT (marked on the decks: marked_text) the walk is given: each point whose
+    '# deck:' mark names an object of OBJECTS whose walking surface this map has read, with a level within a unit of
+    the mark's Z at the point's X Y, gets that Z in its own line (X and Y as drawn, every separator kept), and its Z as
+    drawn in a '# drawn z Z' line after its '# node:' and '# deck:' lines. A mark that names no such object or no such
+    level (an unmeasured object, a mark written from an object's top on a map that had not read its walking surface)
+    is never written into the point. Every other line is kept byte for byte, but for the '# decks:' comment, which no
+    longer says every point is as drawn, and a '# heights:' comment before the place. The walk then arrives on the
+    deck, its stairs and landings, never on the land under them. (the new text, [{'point' (from 1), 'drawn', 'z',
+    'deck'}]); TEXT itself is never changed, the caller writes a copy. Read back as the engine reads it, or a
+    ValueError."""
+    got = parse_awpoint(text)
+    if got['place'] != 'EXTERIOR' or not got['followground']:
+        return text, []
+    by_name = {}
+    for o in objects or ():
+        if walked_row(o) and o.get('walk'):
+            by_name.setdefault(deck_mark(o), o)
+    kept = drawn_heights(text)
+    writes = {}
+    for k, (p, mark) in enumerate(zip(got['points'], got['decks'])):
+        z = deck_z(mark)
+        o = by_name.get(deck_name(mark)) if mark else None
+        if z is None or o is None or p[2] == z or not any(abs(v - z) <= 1 for v in walk_levels(o, p[0], p[1]) or ()):
+            continue
+        writes[k] = {'point': k + 1, 'drawn': kept.get(k + 1, p[2]), 'z': z, 'deck': deck_name(mark)}
+    if not writes:
+        return text, []
+    lines = text.split('\n')
+    eol = '\r' if lines and lines[0].endswith('\r') else ''
+    out, k, pending, placed = [], -1, None, False
+    for line in lines:
+        p = line.lstrip(' \t').rstrip('\r')
+        body = p[1:].strip() if p.startswith('#') else None
+        if pending is not None and body is not None and (body.startswith('node: ') or body.startswith('deck: ')):
+            out.append(line)
+            continue
+        if pending is not None:
+            if pending['point'] not in kept:
+                out.append(comment_line('drawn z %d' % pending['drawn']) + eol)
+            pending = None
+        if p and p[0] != '#' and POINT_LINE.match(p):
+            k += 1
+            if k in writes:
+                m = LAST_NUMBER.match(line.rstrip('\r'))
+                out.append(m.group(1) + str(writes[k]['z']) + m.group(3) + eol)
+                pending = writes[k]
+                continue
+        elif body is not None and body.startswith('decks: ') and body.endswith('; every point as drawn'):
+            out.append(line.rstrip('\r')[:-len('; every point as drawn')] + eol)
+            continue
+        elif not placed and p == 'EXTERIOR':
+            n = len(writes)
+            out.append(comment_line('heights: %d point%s at the Z of the walking surface measured under it (%s)' % (
+                n, '' if n == 1 else 's', what)) + eol)
+            placed = True
+        out.append(line)
+    if pending is not None and pending['point'] not in kept:
+        out.append(comment_line('drawn z %d' % pending['drawn']) + eol)
+    new = '\n'.join(out)
+    parse_awpoint(new)
+    return new, [writes[k] for k in sorted(writes)]
+
+
+def measured_points(text):
+    """The points (from 1) of the walked copy TEXT whose Z came from a measured walking surface: those with a '# drawn
+    z' line (walked_heights) and the entry and exit of each bridge's straight leg (straight_bridges)."""
+    got = set(drawn_heights(text))
+    for b in bridge_legs(text):
+        if b['straight']:
+            got.update((b['first'], b['last']))
+    return sorted(got)
+
+
+def point_ranges(points):
+    """[1, 2, 3, 7] -> '1-3, 7'."""
+    runs = []
+    for n in points:
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    return ', '.join('%d' % a if a == b else '%d-%d' % (a, b) for a, b in runs)
+
+
+def bridge_legs(text):
+    """The bridges of a walked route TEXT (straight_bridges' '# bridge:' lines), in its own point numbers (from 1):
+    [{'bridge': KIND ref N RECORD, 'first', 'last' (its entry and exit for a straight leg, its drawn points' first and
+    last otherwise), 'straight'}], for the walk records: a stop on a bridge is a failure at that bridge."""
+    out, k, pending = [], 0, None
+    for line in text.split('\n'):
+        p = line.strip()
+        m = BRIDGE_LINE.match(p)
+        if m:
+            pending = m
+            continue
+        if p and p[0] != '#' and POINT_LINE.match(p):
+            k += 1
+            if pending is not None:
+                straight = pending.group(4).startswith('walked')
+                span = 1 if straight else int(pending.group(3)) - int(pending.group(2))
+                out.append({'bridge': pending.group(1).strip(), 'first': k, 'last': k + span, 'straight': straight})
+                pending = None
+    return out
+
+
+def bridge_stop(text, point):
+    """What a walk that stopped at POINT (from 1) of the walked route TEXT stopped at when it is a bridge's
+    (bridge_legs): 'at the bridge KIND ref N RECORD: ...', else None. A stop on a bridge is a failure there, never a
+    way round below it."""
+    for b in bridge_legs(text):
+        if b['first'] <= point <= b['last']:
+            if b['straight'] and point == b['first']:
+                return 'at the bridge %s: stopped before its deck (the leg onto it, point %d)' % (b['bridge'], point)
+            return 'at the bridge %s: stopped on its deck (%s, points %d-%d)' % (
+                b['bridge'], 'its straight leg' if b['straight'] else 'its points as drawn', b['first'], b['last'])
+    return None
+
+
+ORIGIN_ABOVE_FEET = -MINS[2] / MAP_SCALE   # 66.5 global units: the player's origin (the debug HUD's global Z) over his feet
+
+
+def point_surface(x, y, z, objects, land, water=None, prev=None):
+    """The surface a follow-ground route's point at X Y Z (its walked height, walked_z) is walked on, as the Map page
+    and its save mark it (mark_decks): the deck
+    holding X Y (deck_place, by PREV, the point before, or for the first point none: its main level when Z is the
+    height under it; steps, stairs and cantons too) {'what': 'deck', 'deck': its mark, 'z': its walking surface
+    there}; one whose walking surface the map has not read {'what': 'unmeasured', 'deck': its mark, 'z': None}, never
+    its top or the land under it; else the land {'what': 'land', 'z': LAND(x, y)}, or the water's surface where the
+    land lies under WATER(x, y) {'what': 'water'}; {'what': 'none', 'z': None} where the map has neither."""
+    got = deck_place(x, y, z, prev, objects or [])
+    if got is not None:
+        if got[1] is None:
+            return {'what': 'unmeasured', 'deck': deck_mark(got[0]), 'z': None}
+        return {'what': 'deck', 'deck': deck_mark(got[0]), 'z': float(got[1])}
+    g = land(x, y) if land else None
+    w = water(x, y) if water else None
+    if g is not None and (w is None or g >= w):
+        return {'what': 'land', 'deck': None, 'z': float(g)}
+    if w is not None:
+        return {'what': 'water', 'deck': None, 'z': float(w)}
+    return {'what': 'none', 'deck': None, 'z': None}
+
+
+def floors_at(x, y, objects, land, water=None):
+    """[{'z', 'what', 'deck'}], highest first: every height the map says a player can stand at at X Y: the land (or
+    the water's surface over it), each level of the walking surface of an object holding X Y (a deck, a stair, a
+    canton: walk_levels; 'deck' its mark), the top of a solid object without one holding X Y in its collision outline
+    (a rock, a wall, a roof: 'object'); never a piece without collision, a ground piece or a door, and never the top
+    of a deck, a stair or a canton whose walking surface the map has not read (unmeasured_at: no floor of its)."""
+    out = []
+    g = land(x, y) if land else None
+    w = water(x, y) if water else None
+    if g is not None and (w is None or g >= w):
+        out.append({'z': float(g), 'what': 'land', 'deck': None})
+    elif w is not None:
+        out.append({'z': float(w), 'what': 'water', 'deck': None})
+    for o in objects or ():
+        if not o.get('solid', True) or o['kind'] in GROUND_KINDS or o['kind'] == 'door':
+            continue
+        levels = walk_levels(o, x, y) if o.get('walk') else None
+        if levels:
+            if o['box'][0] <= x <= o['box'][2] and o['box'][1] <= y <= o['box'][3] and \
+                    point_poly_distance((x, y), o['poly']) == 0.0:
+                out += [{'z': float(h), 'what': 'deck', 'deck': deck_mark(o)} for h in levels]
+        elif levels is None and not walked_row(o) and o['hitbox'][0] <= x <= o['hitbox'][2] and \
+                o['hitbox'][1] <= y <= o['hitbox'][3] and point_poly_distance((x, y), o['hit']) == 0.0:
+            out.append({'z': float(o['top']), 'what': 'object', 'deck': deck_mark(o)})
+    return sorted(out, key=lambda f: -f['z'])
+
+
+def _surface_text(s):
+    if s['what'] == 'deck' or s['what'] == 'object':
+        return '%s at Z %d' % (s['deck'], round(s['z']))
+    return 'the %s at Z %d' % (s['what'], round(s['z'])) if s['z'] is not None else 'no land or water'
+
+
+def start_check(first, objects, land, water=None, tp=None, stands=None, deck=None):
+    """Whether a walk's start stands on the surface its route's first point is walked on (point_surface), checked on
+    the map before the walk starts. FIRST the point (x, y, z) as drawn, DECK its '# deck:' mark (or None): with the
+    Z of a deck's walking surface in it, the point is walked at that Z (walked_z), its own Z kept as drawn; the
+    start either TP, the height of the setup's dbg tp at FIRST's X Y (it lands on the first floor at or below it,
+    floors_at), or STANDS, a save's place (x, y, z: the debug HUD's global, the player's origin, ORIGIN_ABOVE_FEET
+    over the player's feet, on the floor there nearest them).
+    {'ok', 'surface', 'start' ({'z' the player's feet, 'what', 'deck'} or None), 'off' (the feet less the surface's
+    Z, or None), 'walked' (the Z the point is walked at), 'why' (the numbers)}. Refused (ok False): a start under or
+    over the surface by more than a step (STEP_UNITS; a save on the very surface the point is on, the land of a road
+    300 units on, is never refused for the slope between them), no surface at the point, no floor to land on."""
+    x, y, z = first[:3]
+    walked = walked_z(z, deck)
+    surface = point_surface(x, y, walked, objects, land, water)
+    out = {'ok': False, 'surface': surface, 'start': None, 'off': None, 'walked': walked}
+    noted = '' if walked == z else '; the first point walked at Z %d by its \'# deck:\' line, its own Z %d as ' \
+                                   'drawn' % (walked, z)
+    if surface['what'] == 'unmeasured':
+        out['why'] = 'the first point %d %d %d is on %s, whose walking surface the map has not read: UNMEASURED, no ' \
+                     'height (a map made by tools/game_map.py version %d or later reads it)' % (
+                         x, y, z, deck_name(surface['deck']), SURFACE_TOOL_VERSION)
+        return out
+    if surface['z'] is None:
+        out['why'] = 'the first point %d %d %d has no land or water under it on the map' % (x, y, z)
+        return out
+    held = unmeasured_at(x, y, objects, stairs=True) if tp is not None else \
+        unmeasured_at(stands[0], stands[1], objects, stairs=True)
+    if held is not None:
+        out['why'] = 'the start is on %s, whose walking surface the map has not read: UNMEASURED, no height to judge ' \
+                     'it by' % deck_name(deck_mark(held))
+        return out
+    if tp is not None:
+        floors = [f for f in floors_at(x, y, objects, land, water) if f['z'] <= tp]
+        if not floors:
+            out['why'] = 'the dbg tp to %d %d %d has no floor at or below it on the map' % (x, y, tp)
+            return out
+        out['start'] = start = floors[0]
+        how = 'lands on %s (dbg tp to Z %d)' % (_surface_text(start), tp)
+        same = False
+    else:
+        sx, sy, sz = stands[:3]
+        feet = sz - ORIGIN_ABOVE_FEET
+        floors = floors_at(sx, sy, objects, land, water)
+        if not floors:
+            out['why'] = 'the save\'s place %d %d %d has no floor on the map' % (sx, sy, sz)
+            return out
+        start = min(floors, key=lambda f: abs(f['z'] - feet))
+        out['start'] = dict(start, z=float(feet))
+        how = 'stands on %s (the save at %d %d %d, the player\'s feet at %d)' % (_surface_text(start), sx, sy, sz,
+                                                                                 round(feet))
+        same = start['what'] == surface['what'] and start['deck'] == surface['deck']
+    out['off'] = off = out['start']['z'] - surface['z']
+    if same or abs(off) <= STEP_UNITS:
+        out['ok'] = True
+        out['why'] = 'the start %s: the first point\'s surface, %s (%+d)%s' % (how, _surface_text(surface),
+                                                                              round(off), noted)
+    else:
+        out['why'] = 'the start %s, %d %s the first point\'s surface, %s: more than a step (%d)%s' % (
+            how, abs(round(off)), 'under' if off < 0 else 'over', _surface_text(surface), round(STEP_UNITS), noted)
+    return out
 
 
 EXAMPLE_PLACE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 \',_-]{0,39}$')
+# a From or To that is a stretch of road or path rather than a named place ("Road (local)", "a nearby road", "path"):
+# the place check says nothing about it (map-core.js ROAD_STRETCH, the same words)
+ROAD_STRETCH = re.compile(r'\b(?:road|roads|path|paths|trail|track|roadside|crossroads?)\b', re.I)
 DRAWN_BY = 'the maintainer'          # who draws on the Map page: a role, never a person's name
-OWN_ROWS = ('name=', 'from:', 'to:', 'drawn by:', 'saved:', 'committed:', 'state:', 'note:', 'note+', 'warning:')
+OWN_ROWS = ('name=', 'from:', 'to:', 'drawn by:', 'saved:', 'committed:', 'state:', 'note:', 'note+', 'warning:',
+            'place:')
+
+
+def example_place(place):
+    """A place name as an example's file keeps it: cleaned, never refused for its characters (the maintainer's
+    "Road (local)" was refused for its brackets, MAP-EXAMPLE-PLACE-CHARS-REFUSED-77): accents dropped, every character
+    but letters, digits, spaces and ' , _ - made a space, the spaces run together, the ends trimmed of punctuation,
+    and a name over 40 characters cut at its last whole word. A ValueError only when no letter or digit is left. The
+    page cleans the same way (map-core.js examplePlace)."""
+    if not isinstance(place, str):
+        raise ValueError('a place name is text')
+    text = ''.join(c for c in unicodedata.normalize('NFKD', place) if not unicodedata.combining(c))
+    text = re.sub(r"[^A-Za-z0-9 ',_-]", ' ', text)
+    text = re.sub(r' +', ' ', text).strip(" ',_-")
+    if len(text) > 40:
+        cut = text[:41].rfind(' ')
+        text = (text[:cut] if cut > 0 else text[:40]).strip(" ',_-")
+    if not re.search(r'[A-Za-z0-9]', text) or not EXAMPLE_PLACE.match(text):
+        raise ValueError('a place name needs a letter or a digit')
+    return text
 
 
 def example_slug(place):
     """A place's name as part of a library file's name (the waypoint library's FROM-to-TO.awpoint,
-    tests/macros/waypoints/README.md): its words in lower case, a-z 0-9, joined by -; a ValueError when it is not 1
-    to 40 letters, digits, spaces, ' , _ -."""
-    if not isinstance(place, str) or not EXAMPLE_PLACE.match(place.strip()):
-        raise ValueError('a place name is 1 to 40 letters, digits, spaces, \' , _ -')
-    slug = '-'.join(re.findall(r'[a-z0-9]+', place.strip().lower()))
+    tests/macros/waypoints/README.md): its words in lower case, a-z 0-9, joined by -, from the cleaned name
+    (example_place); a ValueError only when it has no letter or digit."""
+    slug = '-'.join(re.findall(r'[a-z0-9]+', example_place(place).lower()))
     if not slug:
         raise ValueError('a place name needs a letter or a digit')
     return slug
+
+
+def _fnv1a32(text):
+    h = 0x811c9dc5
+    for c in text.encode('ascii'):
+        h = ((h ^ c) * 0x01000193) & 0xffffffff
+    return h
+
+
+def _fit_words(slug, most):
+    """SLUG cut to MOST characters by whole words from its end (a place's own name is its last words: 'solstheim-
+    bloodskal-barrow' keeps 'bloodskal-barrow'); a single word longer than MOST is cut."""
+    if len(slug) <= most:
+        return slug
+    out = ''
+    for word in reversed(slug.split('-')):
+        longer = word if not out else word + '-' + out
+        if len(longer) > most:
+            break
+        out = longer
+    return out or slug[:most].strip('-')
+
+
+def example_name(start, end):
+    """The library file's name of an example from START to END (no extension): FROM-to-TO, the engine's waypoint
+    name of 1 to 39 characters (AW_WAYPOINT_NAME 40). A longer one is shortened by whole words, never refused: each
+    end keeps its last words in its share of 30 characters, and '-' plus four hex digits of the full name's FNV-1a
+    keep two examples apart (MAP-EXAMPLE-NAME-TOO-LONG-77); the place names stay word for word in its # from: and
+    # to: lines and its title. The page makes the same name (map-core.js exampleName)."""
+    a, b = example_slug(start), example_slug(end)
+    if a == b:
+        raise ValueError('the start and the end are the same place')
+    name = a + '-to-' + b
+    if NAME.match(name):
+        return name
+    room = 39 - len('-to-') - len('-0000')
+    keep_a = min(len(a), max(room // 2, room - len(b)))
+    return '%s-to-%s-%04x' % (_fit_words(a, keep_a), _fit_words(b, room - keep_a), _fnv1a32(name) & 0xffff)
 
 
 def _stamp_ok(stamp):
@@ -1190,13 +2344,9 @@ def example_awpoint(text, start, end, stamp):
     got = parse_awpoint(text)
     if got['place'] != 'EXTERIOR':
         raise ValueError('an example route is an exterior route')
-    a, b = example_slug(start), example_slug(end)
-    if a == b:
-        raise ValueError('the start and the end are the same place')
-    name = a + '-to-' + b
-    if not NAME.match(name):
-        raise ValueError('FROM-to-TO is at most 39 characters (%s is %d): shorten the place names' % (name, len(name)))
-    head = [comment_line('from: ' + start.strip()), comment_line('to: ' + end.strip()),
+    name = example_name(start, end)
+    start, end = example_place(start), example_place(end)
+    head = [comment_line('from: ' + start), comment_line('to: ' + end),
             comment_line('drawn by: ' + DRAWN_BY), comment_line('saved: ' + _stamp_ok(stamp))]
     if got['note']:
         head += note_lines('note', got['note'])
@@ -1296,3 +2446,272 @@ def profile(points, land, own=None, step=PROFILE_STEP):
 
 def degrees(grade):
     return math.degrees(math.atan(grade)) if math.isfinite(grade) else 90.0
+
+
+# ---- THE PLACE INDEX: the game's own spelling of every named place, for the save form's title, from, to and notes.
+# A made map holds it (tools/game_map.py place-index.json: the regions, the named exterior places, every interior at
+# its door from outside, tools/poi_checklist.py); a map made before it gives the place markers (places_from_markers).
+# The page's twin is amiwind-toolkit/map-core.js placeIndex; tests/test_toolkit_map.py holds both to the same answers.
+PLACE_INDEX_FORMAT = 'aw-game-map-place-index-1'
+PLACE_KINDS_FIRST = ('place', 'region')          # listed before the interiors when the match is as good
+CONNECTIVES = frozenset(('to', 'from', 'via', 'around', 'through', 'past', 'then', 'and', 'or', 'by', 'using', 'along',
+                         'the', 'a', 'an', 'of', 'in', 'at', 'on', 'near', 'into', 'onto', 'over', 'up', 'down',
+                         'back', 'with', 'without', 'road', 'roads', 'way', 'route'))
+TITLE_SPAN = 8                                   # the most words a place name of a title is read over
+NEAR_SPAN = 4                                    # the most words a misspelt one is
+NEAR_START_LETTERS = 6                           # the fewest letters a title's run has to be read as a name's beginning
+
+
+def place_index_rows(value):
+    """The place index of a made map (format aw-game-map-place-index-1, its rows [name, kind, region, cell x, cell y,
+    x, y, z, interior, through]) as dicts {name, kind, region, cell, at, interior, through}: cell [cx, cy] and at
+    [x, y, z] (z None where unknown) or None for a place with no known door."""
+    if not isinstance(value, dict) or value.get('format') != PLACE_INDEX_FORMAT:
+        raise ValueError('not a place index (%s)' % PLACE_INDEX_FORMAT)
+    out = []
+    for r in value.get('places') or []:
+        r = list(r) + [None] * (10 - len(r))
+        name = r[0]
+        if not isinstance(name, str) or not name.strip():
+            continue
+        cell = [int(r[3]), int(r[4])] if r[3] is not None and r[4] is not None else None
+        at = [float(r[5]), float(r[6]), None if r[7] is None else float(r[7])] if r[5] is not None and \
+            r[6] is not None else None
+        out.append({'name': name, 'kind': r[1] or 'place', 'region': r[2] or '', 'cell': cell, 'at': at,
+                    'interior': bool(r[8]), 'through': r[9] or None})
+    return out
+
+
+def places_from_markers(places):
+    """The place index of a map made before it held one, from its place markers (places.json): the regions, the named
+    places (and each cell name a marker stands for), the doors' destinations, each name once."""
+    out, seen = [], set()
+
+    def add(name, kind, region, cell, at, interior):
+        if isinstance(name, str) and name.strip() and name.lower() not in seen:
+            seen.add(name.lower())
+            out.append({'name': name, 'kind': kind, 'region': region or '', 'cell': cell, 'at': at,
+                        'interior': interior, 'through': None})
+    if not isinstance(places, dict):
+        return out
+    for r in places.get('regions') or []:
+        add(r.get('name'), 'region', r.get('name'), None, [float(r['x']), float(r['y']), None], False)
+    for p in places.get('places') or []:
+        cells = p.get('cells') or []
+        cell = [int(cells[0][0]), int(cells[0][1])] if cells else None
+        for name in [p.get('name')] + list(p.get('names') or []):
+            add(name, 'place', '', cell, [float(p['x']), float(p['y']), None], False)
+    for d in places.get('doors') or []:
+        add(d.get('name'), 'interior' if d.get('interior') else 'place', '', list(d['cell']) if d.get('cell') else None,
+            [float(d['x']), float(d['y']), float(d['z']) if d.get('z') is not None else None], bool(d.get('interior')))
+    return out
+
+
+def place_key(text):
+    """A place name as it is compared: lower case, underscores and hyphens a blank, every run of blanks one, the
+    typographic apostrophes the plain one ("Tel_Vos" and "tel vos", "Ald-ruhn" and "ald ruhn" are one key)."""
+    t = str(text or '').replace('\u2019', "'").replace('\u2018', "'").replace('`', "'")
+    t = re.sub(r'[_\-]+', ' ', t)
+    return re.sub(r'\s+', ' ', t).strip().lower()
+
+
+def place_compact(key):
+    """A key with only its letters and digits ("uvirith's grave" -> "uvirithsgrave"): what a match is measured on."""
+    return re.sub(r'[^a-z0-9]', '', key)
+
+
+def near_limit(n):
+    """The most letters a near spelling may differ by in a name of N letters and digits: none under 4, 1 up to 6,
+    else 2."""
+    return 0 if n < 4 else 1 if n <= 6 else 2
+
+
+def edit_distance(a, b, most):
+    """The letters to change, add, drop or swap (two next to each other) to turn A into B (the optimal string alignment
+    distance), or MOST + 1 when it is more than MOST."""
+    if abs(len(a) - len(b)) > most:
+        return most + 1
+    prev2, prev = None, list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        low = cur[0]
+        for j in range(1, len(b) + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            v = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if prev2 is not None and i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                v = min(v, prev2[j - 2] + 1)
+            cur[j] = v
+            low = min(low, v)
+        if low > most:
+            return most + 1
+        prev2, prev = prev, cur
+    return prev[len(b)] if prev[len(b)] <= most else most + 1
+
+
+class PlaceIndex:
+    """The place index ROWS (place_index_rows or places_from_markers) and the lookups the save form makes on it:
+    matches (as you type), check (a place field: from, to), title (the place names in a title) and lines (what a save
+    says about them). Never anything put in by itself: each answer offers the game's spelling, the page puts it in on a
+    click."""
+
+    def __init__(self, rows):
+        self.rows = list(rows or [])
+        self.keyed = [(r, place_key(r['name']), place_compact(place_key(r['name']))) for r in self.rows]
+        self.by_compact = {}
+        for r, _, c in self.keyed:
+            self.by_compact.setdefault(c, []).append(r)
+
+    @staticmethod
+    def _rank(row):
+        k = row['kind']
+        return PLACE_KINDS_FIRST.index(k) if k in PLACE_KINDS_FIRST else len(PLACE_KINDS_FIRST)
+
+    @staticmethod
+    def _out(row, how, distance):
+        return {'name': row['name'], 'kind': row['kind'], 'region': row['region'], 'cell': row['cell'],
+                'at': row['at'], 'interior': row['interior'], 'through': row['through'], 'how': how,
+                'distance': distance}
+
+    def matches(self, typed, n=8, prefix=True):
+        """The places TYPED may mean, the best first (at most N): {name, kind, region, cell, at, interior, through,
+        how, distance}, how one of 'same' (as the game spells it), 'spelling' (the same name in other capitals,
+        blanks, underscores or hyphens), 'starts' (a name it begins), 'word' (a word of a name it begins), 'contains',
+        'near' (a near spelling of the whole name) and, with PREFIX, 'near start' (a near spelling of a name's
+        beginning); fewer than 2 letters or digits: none."""
+        text = str(typed or '').strip()
+        k = place_key(text)
+        c = place_compact(k)
+        if len(c) < 2:
+            return []
+        lim = near_limit(len(c))
+        got = []
+        for r, rk, rc in self.keyed:
+            if rc == c:
+                how, tier, d = ('same' if r['name'] == text else 'spelling'), 0, 0
+            elif rk.startswith(k) or rc.startswith(c):
+                how, tier, d = 'starts', 1, 0
+            elif (' ' + k) in (' ' + rk):
+                how, tier, d = 'word', 2, 0
+            elif c in rc:
+                how, tier, d = 'contains', 3, 0
+            elif not lim:
+                continue
+            else:
+                d = edit_distance(c, rc, lim)
+                if d <= lim:
+                    how, tier = 'near', 4
+                elif prefix and len(rc) > len(c):
+                    d = min(edit_distance(c, rc[:m], lim) for m in (len(c) - 1, len(c), len(c) + 1) if 0 < m <= len(rc))
+                    if d > lim:
+                        continue
+                    how, tier = 'near start', 5
+                else:
+                    continue
+            got.append(((tier, d, self._rank(r), len(r['name']), r['name'].lower(), r['name']), r, how, d))
+        got.sort(key=lambda g: g[0])
+        return [self._out(r, how, d) for _, r, how, d in got[:n]]
+
+    def check(self, typed):
+        """A place field (from, to) as typed: {typed, how, place, nearest}: how 'empty', 'same' (the game's name as
+        the game spells it), 'spelling' (the game's name in another spelling: place is the game's), 'near' (no place
+        of that name: place is the nearest, nearest the next ones) or 'none' (nothing near)."""
+        text = str(typed or '').strip()
+        if not text:
+            return {'typed': text, 'how': 'empty', 'place': None, 'nearest': []}
+        got = self.matches(text, 4)
+        if got and got[0]['how'] in ('same', 'spelling'):
+            return {'typed': text, 'how': got[0]['how'], 'place': got[0]['name'], 'nearest': []}
+        if got:
+            return {'typed': text, 'how': 'near', 'place': got[0]['name'], 'nearest': [g['name'] for g in got[1:]]}
+        return {'typed': text, 'how': 'none', 'place': None, 'nearest': []}
+
+    def title(self, title):
+        """The place names in a title: {text, parts, suggested}. TEXT is the title with underscores as blanks;
+        PARTS the runs of its words that name a place, left to right, each {start, end (in TEXT), typed, how
+        ('same', 'spelling' or 'near'), place, nearest}: the longest run (up to TITLE_SPAN words) that is a place's
+        name in any capitals, else the longest (up to NEAR_SPAN words, starting with a capital and not with a word
+        such as to, from or via) that is a near spelling of one (or, of NEAR_START_LETTERS letters or more, of the
+        beginning of one: "Erabenimsum" for Erabenimsun Camp); SUGGESTED the text with every part the game's
+        spelling (offered, never put in by itself)."""
+        text = re.sub(r'\s+', ' ', re.sub(r'_+', ' ', str(title or ''))).strip()
+        words = [(m.start(), m.end()) for m in re.finditer(r"[^\s,;:()/]+", text)]
+        parts, i = [], 0
+        while i < len(words):
+            found = None
+            for j in range(min(len(words), i + TITLE_SPAN) - 1, i - 1, -1):
+                span = text[words[i][0]:words[j][1]]
+                rows = self.by_compact.get(place_compact(place_key(span)))
+                if rows:
+                    best = sorted(rows, key=lambda r: (r['name'] != span, self._rank(r), r['name']))[0]
+                    found = (j, {'start': words[i][0], 'end': words[j][1], 'typed': span,
+                                 'how': 'same' if best['name'] == span else 'spelling', 'place': best['name'],
+                                 'nearest': []})
+                    break
+            first = text[words[i][0]:words[i][1]]
+            if found is None and re.match('[A-Z]', first) and first.lower() not in CONNECTIVES:
+                for j in range(min(len(words), i + NEAR_SPAN) - 1, i - 1, -1):
+                    span = text[words[i][0]:words[j][1]]
+                    last = text[words[j][0]:words[j][1]].lower()
+                    if j > i and last in CONNECTIVES:
+                        continue
+                    long_enough = len(place_compact(place_key(span))) >= NEAR_START_LETTERS
+                    got = [g for g in self.matches(span, 3) if g['how'] == 'near' or (
+                        g['how'] == 'near start' and long_enough)]
+                    if got:
+                        found = (j, {'start': words[i][0], 'end': words[j][1], 'typed': span, 'how': 'near',
+                                     'place': got[0]['name'], 'nearest': [g['name'] for g in got[1:]]})
+                        break
+            if found is None:
+                i += 1
+                continue
+            parts.append(found[1])
+            i = found[0] + 1
+        suggested, at = [], 0
+        for p in parts:
+            suggested += [text[at:p['start']], p['place']]
+            at = p['end']
+        suggested.append(text[at:])
+        return {'text': text, 'parts': parts, 'suggested': ''.join(suggested)}
+
+    def lines(self, title='', frm='', to=''):
+        """What a save says about the place names its title, from and to hold, one line each that is not the game's
+        own (empty when all are): 'title: "Uvirith's grave" is "Uvirith's Grave" in the game', 'to: "Molag Maar"
+        names no place; the nearest: Molag Mar', 'from: "Xyz" names no place'."""
+        out = []
+        t = self.title(title) if title else None
+        if t and t['text'] != str(title).strip():
+            out.append('title: "%s" is "%s" with blanks' % (str(title).strip(), t['text']))
+        for p in (t['parts'] if t else []):
+            if p['how'] == 'spelling':
+                out.append('title: "%s" is "%s" in the game' % (p['typed'], p['place']))
+            elif p['how'] == 'near':
+                out.append('title: "%s" names no place; the nearest: %s' % (p['typed'], ', '.join(
+                    [p['place']] + p['nearest'])))
+        for field, value in (('from', frm), ('to', to)):
+            c = self.check(value)
+            if c['how'] in ('near', 'none') and ROAD_STRETCH.search(str(value or '')):
+                continue        # "Road (local)", "a nearby road", "path": a stretch of road, not a place to look up
+            if c['how'] == 'spelling':
+                out.append('%s: "%s" is "%s" in the game' % (field, c['typed'], c['place']))
+            elif c['how'] == 'near':
+                out.append('%s: "%s" names no place; the nearest: %s' % (field, c['typed'], ', '.join(
+                    [c['place']] + c['nearest'])))
+            elif c['how'] == 'none':
+                out.append('%s: "%s" names no place' % (field, c['typed']))
+        return out
+
+
+def place_index_of(index, root):
+    """The PlaceIndex of a made map (its index.json INDEX, its folder ROOT): its place index layer, else its place
+    markers (places_from_markers), else None."""
+    layers = (index or {}).get('layers') or {}
+    try:
+        if layers.get('place_index'):
+            return PlaceIndex(place_index_rows(json.loads((Path(root) / layers['place_index']).read_text(
+                encoding='utf-8'))))
+        if layers.get('places'):
+            return PlaceIndex(places_from_markers(json.loads((Path(root) / layers['places']).read_text(
+                encoding='utf-8'))))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return None

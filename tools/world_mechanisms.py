@@ -9,6 +9,8 @@
    script's state in the MWScript tracker (docs/mwscript-features.json: runs, or what keeps it from running).
 2. TRAPS: every placed door and container that names a trap spell (the reference's TNAM), counted by master, by kind
    (load door, hinged door, container) and by spell.
+The SWITCHES (switches) are the mechanisms the player works, read from one master in one pass by the same rule
+(acting): the Toolkit Map draws and names their references (tools/game_map.py).
 
 The script text is read only for the calls; nothing of it is written out (ids, counts and states only).
 
@@ -135,6 +137,47 @@ def feature_states(path):
     return out
 
 
+def acting(key, text):
+    """The calls of the script TEXT of the activator KEY (its folded id) when it is a mechanism: [(verb, target)] of
+    its calls on other objects than itself, when one of them does more than animate; [] otherwise."""
+    acts = [(v, t) for v, t in calls(text) if t != key]
+    return acts if any(v != 'animates' for v, _ in acts) else []
+
+
+def switches(raw):
+    """The switches of one master RAW (a merged one too): {folded activator id: {'id', 'name', 'script', 'acts':
+    [(verb, folded target), ...]}} of every mechanism (acting) that the player works, its script reading
+    OnActivate: the Ghostgate's gate switches, levers, cranks, valves. One pass over the scripts and the activators,
+    no cells; a deleted record is left out, a later record of an id replaces the earlier one. The Toolkit Map draws
+    their references (tools/game_map.py, the kind switch)."""
+    bases, scripts = {}, {}
+    for tag, flags, payload in records(raw):
+        if tag not in ('SCPT', 'ACTI'):
+            continue
+        parts = list(subrecords(payload)); s = dict(parts)
+        if tag == 'SCPT':
+            ident = _text(s.get('SCHD', b'')[:32])
+            if is_deleted(flags, parts):
+                scripts.pop(ident.casefold(), None)
+            else:
+                scripts[ident.casefold()] = (ident, (s.get('SCTX') or b'').decode('cp1252', 'replace'))
+            continue
+        ident = _text(s.get('NAME', b''))
+        if is_deleted(flags, parts):
+            bases.pop(ident.casefold(), None)
+        else:
+            bases[ident.casefold()] = (ident, _text(s.get('FNAM', b'')), _text(s.get('SCRI', b'')).casefold())
+    out = {}
+    for key, (ident, name, script) in sorted(bases.items()):
+        if script not in scripts:
+            continue
+        sid, text = scripts[script]
+        acts = acting(key, text)
+        if acts and _ONACTIVATE.search(text):
+            out[key] = {'id': ident, 'name': name, 'script': sid, 'acts': acts}
+    return out
+
+
 def census(masters, states=None):
     """The report of MASTERS ([(name, read_master result)]) with the tracker's STATES."""
     states = states or {}
@@ -148,8 +191,8 @@ def census(masters, states=None):
         if tag != 'ACTI' or not script or script not in scripts:
             continue
         sid, text = scripts[script]
-        acts = [(v, t) for v, t in calls(text) if t != key]
-        if not any(v != 'animates' for v, _ in acts):
+        acts = acting(key, text)
+        if not acts:
             continue
         cells = sorted(set(placed.get(key, [])))
         state = states.get(script, 'not in the tracker')

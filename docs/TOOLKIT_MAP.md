@@ -1,6 +1,6 @@
 # Toolkit Map: the game's own map, zoomable, with a waypoint editor
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev3 (27 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,9 +8,12 @@ _Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 - [Where the map comes from](#where-the-map-comes-from)
 - [Moving around](#moving-around)
 - [The Layers box](#the-layers-box)
+  - [The kinds of placed objects](#the-kinds-of-placed-objects)
 - [The readout and the tips](#the-readout-and-the-tips)
 - [Drawing a path](#drawing-a-path)
 - [Saving](#saving)
+  - [The route checks list: verified or not](#the-route-checks-list-verified-or-not)
+  - [The validation overlay](#the-validation-overlay)
 - [The Map's inbox](#the-maps-inbox)
 - [The Issues layer](#the-issues-layer)
 - [Runs and stills](#runs-and-stills)
@@ -44,8 +47,23 @@ python3 tools/game_map.py make --data-files "Data Files" --out MAP
 It reads every game master in `Data Files` in load order (or `--masters A.esm,B.esm`), the textures from the
 archives and from loose files, and writes `MAP/index.json` with the tiles beside it (`maps/ID/`): a pyramid of 256-pixel
 tiles, 1024 pixels a cell at the deepest level (`--cell-px` 256, 512, 1024 or 2048), the heights, the water level of
-every cell, the place names and the placed objects. It uses every core it may (`--jobs N` to say otherwise); on four
-cores the whole game took about four minutes cold, and a second run with the same inputs is reused in under a second.
+every cell, the place names and the placed objects with their titles. For the pieces that are walked on (the decks,
+the steps and stairs and the Vivec cantons) it also reads the walking surface from each model: every place on it a
+walker can stand on, with head room over it, on the world's 32-unit squares, up to four levels a square (a pier's
+planks under its roof), and for steps and stairs the land under them. The walking surface is read from the model's
+collision, the shape the game's walker stands on (its collision node, or its drawn faces when it has none), not from
+the faces drawn over it; a map made before this (tool version 7 and older) read it from the drawn faces, and one
+made by version 2 or older has none, so a point on a deck there is unmeasured. Its summary counts the pieces walked
+on with their walking surface and those without one (unmeasured). The lava pools are read from the placed
+objects whose script hurts a standing actor, each by its lava faces and the land around it, and the land textures
+whose name says lava are marked as lava rock. The switches are read from the activators the player works whose script
+moves, turns, enables, disables, locks, unlocks or activates another object (the census of
+[World mechanisms](WORLD_MECHANISMS.md)): the Ghostgate's gate switches, levers, cranks and valves, each placed one
+kept however small, with what its script acts on. It writes the place index too: every named place in the game's own
+spelling, the regions, the places outside and every interior with its kind and its door from outside, which the
+save form's place names are looked up in. It uses every core it may (`--jobs N` to say
+otherwise); on four cores the whole game took about four minutes cold, and a second run with the same inputs is
+reused in under a second.
 
 Point the Toolkit at the folder (or pick the folder on the page itself):
 
@@ -53,6 +71,11 @@ Point the Toolkit at the folder (or pick the folder on the page itself):
 python3 tools/toolkit_serve.py --game-map MAP
 python3 tools/map_serve.py settings --game-map MAP      # or keep it in the Toolkit's settings
 ```
+
+When another map is put in the served folder's place while the page is open (a newer build's map), the page notices
+within half a minute, or at once when a land tile fails to load, and opens the new map in place: the view and the
+open paths stay, a line names both maps, and nothing read from the old map (tiles, heights, objects, names) is drawn
+beside the new one's. Should the new one fail to open, the line says to reload the page.
 
 At the farthest zoom the page draws the game's own overview, the world map the game shows, at the same coordinates.
 
@@ -73,29 +96,97 @@ it cannot). The layers:
 - **Topographic** (off): contour lines every N units, every fifth thicker and labelled, and hill shading.
 - **Roads** (off): the ground squares whose texture is a road (the game's own land textures named as roads; pick
   others in the legend).
-- **Trees and plants** (off): trees, bushes and grass, off by default so they do not hide the roads.
-- **Buildings and rocks** (on): every placed building, wall, bridge, dock and big rock, drawn solid from the far zoom
-  on, the lower first, each kind in its own colour (stone grey for houses and Vivec's cantons, sand for bridges, wood
-  for docks, purple for doors) and a little lighter the higher it stands; from mid zoom each has its edge. A bridge's
-  or a dock's planks (`ex_common_plat_end` and the like) count as a bridge. Hover one to see its record id, its
-  kind, its reference number, the heights of its top and bottom and, for steps and stairs, the way they are walked.
+- **Lava rock ground** (on): the ground squares whose land texture is lava rock (a texture whose name says lava: the
+  cooled rock of Molag Amur and the Red Mountain), hatched in light red lines so the height colours, the routes and
+  the labels read through. The game never hurts anyone there; only a lava pool does.
+- **Lava pools** (on): the lava pools in a clear red, solid, with a light edge from mid zoom. A lava pool is a placed
+  object whose script hurts an actor standing in it (the in_lava pools); it is drawn by the plan of its lava
+  surface, and only where the land lies below that surface: where the land rises over a pool's tile, the place is
+  ground and is left as it is. Hover a pool to see its damage a second, its surface's height, and whether the
+  place under the pointer is lava or land over it. A pool is not drawn among the buildings.
+- **Trees and plants** (off): trees, bushes, grass, kelp, mushrooms, logs and stumps, off by default so they do not
+  hide the roads. Only the plants are here: what a placed object is comes from its record and its model's name (see
+  [the kinds](#the-kinds-of-placed-objects) below), not from the folder its model is kept in.
+- **Buildings and rocks** (on): every placed building, wall, bridge, dock, rock, ground piece and the rest, drawn solid
+  from the far zoom on, the lower first, each kind in its own colour (stone grey for houses and Vivec's cantons, sand
+  for bridges, wood for docks, rock grey for rocks, pale ice blue for ground pieces, purple for doors, light blue for
+  switches) and a little lighter the higher it stands; from mid zoom each has its edge. A rock is drawn by its part
+  above the land (a big rock is mostly buried, and its buried part is ground); a rock that does not show above the
+  land is left out. Where an object's collision in the game is not its drawn shape (its model has a collision shape
+  of its own), the collision's outline is dotted around it. A bridge's
+  or a dock's planks (`ex_common_plat_end` and the like) count as a bridge. Hover one to see its title on top: its
+  game name (a door, with where it leads; a container, an activator), else, for a building or a rock with no name of
+  its own, the interior a door on it or within 64 units of it leads into (the one most of its doors lead into, the
+  others counted: "Molag Mar, Waistworks (and 4 other interiors)"), else its record id as words with its kind; no
+  name is made up. Below the title: its record id, kind and reference number, the heights of its top and bottom,
+  where it is walked on under the pointer (its walking surface) and, for steps and stairs, the way they are walked;
+  and a line when it is not in the way: "no collision in the game" (walked through) or "ground" (walked over).
   Each is the outline of its model's own geometry seen from above, turned and placed as its record says (a convex
   hull: a courtyard or an arch is filled).
 - **Place names** (on): the game's own markers: regions far out, named places from mid zoom, as the game's map draws
   them, never two labels over each other. A click centres on a name. Which places you have discovered in a save is not
   read.
 - **Doors** (on): the doors that lead somewhere, named by where they lead, up close.
+- **Switches** (on): from mid zoom, a light blue diamond on every placed switch: an activator the player works whose
+  script moves, turns, enables, disables, locks, unlocks or activates another object, such as the switch pylons on
+  each side of each Ghostgate gate that open and close its portcullis, the Dwarven cranks outside Arkngthand and
+  Dagoth Ur, and the six stones of the Skaal on Solstheim. Hover one for its game name, record id,
+  reference number, its script and what it does to which object ("moves ex_gg_portcullis_01 (ref 248226)": the
+  nearest placed one of that record within a cell, else "none placed near it"), with its place. A switch is never
+  counted as in the way of a route: it is worked, not walked into. The map's `places.json` lists them under
+  `switches` with the same fields, so the route tools can name one by its reference.
 - **Cell grid** (off): the exterior cells' lines, 8192 units apart, with their grid numbers; hover names the cell and
   its region; labels thin out as you zoom out.
 - **Runs** (on): a recorded run's trail (below), and the run it is compared with.
 - **Issues** (off): the bug register's entries at their places ([below](#the-issues-layer)).
 - **Waypoint library** (on): the library's routes, green verified, blue drawn, red failed at the point where they
   failed.
+- **Validation** (on): the validation overlay of the route network ([below](#the-validation-overlay)), drawn over the
+  saved routes without changing their own colours.
 - **Inbox** (on): what you left for the developers (committed paths, comments, proposed places), waiting or finished.
-- **Paths** (on): the paths in the editor.
+- **Paths** (on): the paths in the editor. A saved route whose newest walk in the game failed is drawn with red dashes
+  over its own colour (its colour line is kept as it is), and the waypoint the walk did not reach is ringed in red.
+- **Walk results** (on): each saved route's newest walk in the game at the place it stopped or ended: a red X where a
+  failed walk stopped, a green check where a passed one ended, an amber ring where one was walked with help (not a
+  pass). Hover one for the waypoint it failed at out of the route's waypoints, why, the place, the run and its date;
+  a click opens the route. A walk of an earlier version of the route's file is drawn dimmed. A route not walked yet
+  has no mark. A route its checked copy replaced shows its walk only while it is open.
+
+### The kinds of placed objects
+
+What a placed object is comes from its record id and its model's file name together, read by an ordered table of
+patterns (`KIND_RULES` in `tools/game_map.py`, also listed in the map's `index.json` as `kind_rules`); the first that
+matches decides, and an object none of them names is of the kind other, never a plant. The folder a model is kept in
+decides nothing: the game keeps its rocks, Solstheim's ice and snow, cairns, signposts, banners and furniture in the
+same folder as its plants.
+
+| kind | what the table names |
+| --- | --- |
+| door | a door record |
+| flora (Trees and plants) | the game's `flora_` records and models (trees, bushes, grass, kelp, ferns, reeds, mushrooms, logs, stumps); and, one by one, the plants without that name: the pearl kollop shells, the trama roots and shrubs, the hollow stump, the cave plants placed outside, the Bloodmoon tree activators, the fallen logs (`furn_log_`) |
+| ground | flat on the land or the water, walked over: Solstheim's ice sheets and floating ice, the Bitter Coast's pond scum, rugs, a mist plane, the barnacle patches on the coasts' stones (`ex_barnacles_*`, at most 18 units high) |
+| other | banners and flags (an Ashlander camp's `ex_` banner, Vivec's `ex_v_ban_` banners and a tavern's banner on a wall too), the towns' `ex_` road markers, ropes, the benches, tables, stools and chairs set outside (a fort's `ex_` bench and table too); the effects and the markers (steam, smoke, the Ghostfence's particles, waterfalls and their mist, the blight cloud, the sound and editor markers), most of which have nothing drawn in the game, or no collision, and leave the map or the way |
+| bridge | a bridge's or a dock's planks (`ex_common_plat_end` and the like), and bridges, a natural stone arch among them |
+| dock | docks and piers |
+| wall | walls, railings and fences |
+| rock | rocks (`terrain_rock_*`, `terrain_ashland_rock_*`, `terrain_rock_ma_*`, the coastal rocks), boulders, cairns, the rock spires of Azura's Coast and Sheogorad (`ex_t_menhir_*`), rubble, icebergs, Molag Amur's terrain pieces and lava vents, Solstheim's ice and snow mounds and drifts, the volcano's summit, the rims of the lava craters |
+| building | the other exterior pieces: `ex_` and `bm_ex_` (houses, towers, ruins, tents, the Telvanni roots, a cave mouth) |
+| other | everything no row names: signposts, path spears, lamp posts, crates and urns, bones, wind chimes |
+
+The rows are read in that order. A lava pool and a switch are found before the table, by their scripts (above). The
+game's hidden markers (a DivineMarker, a TempleMarker) have no model in the game and are left off the map.
+
+Whether an object stops the player is the game's own collision rule for its model, the one the build uses
+(`tools/collision_source.py`): the triangles under the model's root collision node when it has one, else its drawn
+triangles; nothing for a model marked to have no collision, or with an empty collision node. The map keeps each
+object's answer: an object with no collision is never in the way, and one whose collision shape reaches other than
+its drawn shape is checked by that shape. A rock is drawn and checked by the part of its collision more than a step
+above the land under it.
 
 The legend for lines is the same on the page and in a still: blue drawn by hand, yellow recorded movement, green
-verified walkable, red failed or blocked, purple a door, travel or map change, orange too steep.
+verified walkable, red failed or blocked, purple a door, travel or map change, orange too steep. The page's legend
+also has a line for the lava pools (solid red) and the lava rock ground (red hatch), and a still made with
+`--objects` draws the pools' visible part in the same red, with its legend line.
 
 ## The readout and the tips
 
@@ -121,16 +212,52 @@ with Ctrl+Z and Ctrl+Y. A page holds several paths, each named and coloured, wit
 - **Follow ground** (on by default, a switch per path): a point is placed at X Y and its height is the surface there,
   filled in for you. Where the ground lies under water, the point goes on the water's surface and is a **swim** point:
   its own mark on the map, "swim" in its tip (the water level is that cell's own, from the game data). On a bridge,
-  a dock, a platform, a canal's side or a silt strider's port (once the Buildings and rocks layer has been read), the
-  point goes on the deck, not on the land or the water under it: its height is the piece's top as the map reads it,
-  which can be a little above the deck (posts, rails or a parapet), so the point says **height from the world** in its
-  tip until Validate gives it the height the walk stood at in the build's world. Switched off,
+  a dock, a platform, a canal's side, a silt strider's port or a Vivec canton's platforms and walkways (in Vivec and
+  Molag Mar; once the Buildings and rocks layer has been read), the point goes on the deck, not on the land or the
+  water under it: its height is the deck's walking surface there, read from its model (the planks, not its posts or
+  rails); where the surface has more than one level (a pier's planks under its roof, a canton's walkway under the one
+  above it), the one nearest the point before, or the point's own while you drag it, never simply the highest. Steps
+  and stairs take the height of their tread under the point. A piece whose walking surface the map has not read gives
+  no height at all: the point is **unmeasured**. Its tip says so ("its walking surface not read on this map"), and it
+  takes the land's height, never the piece's top (a post, a rail or a port's mast stands far above the deck: the
+  Balmora silt strider port's top is 1095, its platform 1085 and its stair lower). Its line and any mark it already
+  has are left as they are, and the save lists it as a warning. A map made before tools/game_map.py version 8 has
+  not read them; the map's own line in the page says so, and the route tools refuse such a map (make it again).
+  The point says **height
+  from the world** in its tip until Validate gives it the height the walk stood at in the build's world. A point on a
+  deck is saved with a `# deck:` line after it naming the deck (its kind, reference and record id) and the height of
+  its walking surface under the point, for example `# deck: building ref 41510 ex_hlaalu_striderport_01 z 1085`; the
+  game skips the line. The point's own line always stays as it was drawn. A point saved before the map knew a deck,
+  at the height of the land or the water under it, keeps that height in its line and gets the deck's in its
+  `# deck:` line once the Buildings and rocks layer is read: the level nearest the point before it, and for the
+  path's first point the deck's main level (where a silt strider's port is stood on, its top). Its tip and the
+  points list say "walked at Z ..."; the crossing check, the height profile, the route checks, the start check and
+  the setup step of a walk all take that height. The save marks the points the same way when the page had not read
+  the layer, and says how many it marked. Switching follow ground off and on again gives the path back as it was.
+  Switched off,
   each point keeps a height of its own: a Z field, filled with the ground's height to start with; the file then says
   `FOLLOWGROUND off`, and the path is drawn in its own dashed style. The game walks such a file once its fly legs are
   in; until then the page says so.
 - **Title** (optional): what the path is, for example "Seyda Neen to Pelagiad using regular roads". A path saved
   without one is titled from the places at its two ends ("Seyda Neen to Balmora"): the named place it starts or ends
   in, else the nearest one around it, else its region.
+- **From** and **To** (optional): the places the path starts and ends at, as the game names them. Left empty, they
+  are worked out from its first and last points as above (the field shows which in grey); typed, they are what its
+  index line and an untitled path's title use.
+- **Place names, as the game spells them**: as you type in the title, From, To, a point's notes or the path's note,
+  the places that match what you are typing are listed under the field, each with its kind and where it is (its
+  region and cell, or the interior it is reached through). Pick one with a click, or with the arrow keys and Enter, to
+  put the game's own spelling in; nothing is ever put in by itself. The list finds a name in any capitals, with
+  underscores or hyphens for blanks ("Tel_Vos" or "tel vos" for Tel Vos, "Aldruhn" for Ald-ruhn), from its first
+  letters or a word of it ("grave" for Uvirith's Grave), and near spellings of one or two letters ("Molag Maar" for
+  Molag Mar, "Erabenimsum" for Erabenimsun Camp, a doubled capital). Under the fields, each name in the title, From
+  or To that is not the game's spelling, or names no place, is said with the game's one and a **use it** button: for
+  example "title: "Uvirith's grave" is Uvirith's Grave in the game", "to: "Molag Maar" names no place; the nearest:
+  Molag Mar". A save is never refused for it: the file keeps what you typed, with a `# place:` line in its head for
+  each such name, and the page says how many there are to look at. The places are the map's place index: every
+  region, every named place outside, and every interior (taverns, houses, tombs, caves, ruins, shrines, forts and the
+  rest), each at its door from outside, or at the door of the place it is reached through; on a map made before the
+  index, the place markers and the doors' names stand in.
 - **Notes on points**: up to four lines of up to 120 characters on any point, for example "requires swimming or
   Water Walking to get across here", kept in the file as NOTE lines that the game prints in its console when the
   walk reaches that point.
@@ -143,23 +270,59 @@ with Ctrl+Z and Ctrl+Y. A page holds several paths, each named and coloured, wit
   drawn as an arrow; saved as the file's FIND line.
 - **Assisted** and **Validate** (with a build's world): the route check tells where a drawn line can and cannot be
   walked in the built world, and offers a walkable route; it never changes your line silently, and a line across a
-  bridge is checked on the bridge, not on the riverbed below it.
+  bridge is checked on the bridge, not on the riverbed below it. The **Walker** box beside Plan picks the planner's
+  walker ([Planned walks: walker v1 and v2](WAYPOINT_PATHS.md#planned-walks-walker-v1-and-v2)): v2, the default,
+  keeps room round the player; v1 is the planner as it was before, kept for comparing; "v2 and v1" plans with each,
+  one check after the other. The Planned layer draws each walker's way in its own colour (v2 pink dashes, v1 light
+  blue dots), and the line under the buttons gives each one's length, its least room round the player and the
+  stretches it found no way for, all measured the same way whichever walker planned. Take the plan uses walker v2's
+  way when both were planned.
 - **Elevation profile**: the height along the path, linked both ways with the map; stretches steeper than the walk
   limit are orange.
 - **Crossing check**: while you draw, every leg is checked against the placed objects (the Buildings and rocks
-  layer's file). A leg that runs into a building, a wall or a rock, or that enters steps or stairs from their side,
-  is drawn in the failed colour with an X where it goes in; hovering the X names the object (record id and
-  reference), and the path's panel lists every one, for example "leg 3-4 enters the stairs from the side
+  layer's file). What it finds is something to look at, never a refusal: the objects are read by their outlines, so
+  it is a hint, and Validate walks the path in the build's world. A leg that runs into a building, a wall or a rock,
+  or that enters steps or stairs from their side, is drawn in amber (the "to look at" colour in the legend, not the
+  failed colour) with a cross where it goes in; hovering the cross names the object (record id and reference), and
+  the path's panel lists every one under "to look at", for example "leg 3-4 enters the stairs from the side
   ex_hlaalu_steps_04 (ref 32634)". A leg through a wall's gate is listed as "passes the gate ...; gate: opening not
   checked": the gate's outline holds its opening, which the map does not read. A point on a bridge or a dock at the
   height of the ground or the water under it (a path drawn before follow ground took decks) is listed as "goes under
-  the deck of", head room or not. It does not count as in the way: a door (walked through), something whose underside
-  is above head height there (an arch, a sign), something within a step's height of the leg (a kerb), steps walked
-  along the way they climb, entered or left at an end, and a deck walked on (a bridge, a dock, a platform, a canal's
-  side, a silt strider's port: a leg that goes on and off it by its ends, or whose points on it are within 128 units
-  of its top). The walking surface of a roof or a canton's top is not read yet, so a path drawn up there can be
-  flagged when it is right; set those points' own heights. A path saved with crossings is saved all the same, with
-  each one as a `# warning:` line in its head, and the page says so.
+  the deck of", head room or not. Each object is checked by its collision in the game
+  ([the kinds](#the-kinds-of-placed-objects)): a rock by its part above the land, an object with a collision shape of
+  its own by that shape. It does not count as in the way: a door (walked through), a switch (worked, not
+  walked into), a ground piece (walked over), an object with no collision in the game (walked through), something
+  whose underside is above head height there (an arch, a sign), something within a step's height of the leg (a
+  kerb), and:
+  - a deck walked on (a bridge, a dock, a platform, a canal's side, a silt strider's port, the Vivec-style bridge and
+    walkway pieces `ex_vivec_b_*` and `ex_vivec_bt_*` as in Vivec and Molag Mar): a leg that goes on and off it by its
+    ends, or whose points on it are within 64 units of a level of its walking surface there, or above them all. A
+    point lower than its highest level by more, and near none, lies under the deck: between a pier's planks and its
+    roof as much as in the water. On a map made before the walking surfaces were read, a point within 176 units of
+    the deck's top counts as on it (the height its posts and rails stand above its planks, up to 160 on the Dwemer
+    bridges and 132 on the dock platforms `ex_common_plat_*`).
+  - steps and stairs walked along the way they climb, entered or left at an end, where their model gives that way.
+    Where it does not (a broad flight with a parapet along each side, one that turns, as Ald'ruhn's Redoran steps),
+    their walking surface decides: the leg steps on from the land within 64 units of the tread there (the land under
+    the stairs is read with them), no tread rises or falls more than 68 units between two places 16 units apart, and
+    it steps off onto the land the same way. A leg across them meets their parapet, far over the land or a rise no
+    step makes, and is listed as entering the stairs from the side.
+  - a Vivec canton's platforms and walkways (`ex_vivec_c_*`, in Vivec and in Molag Mar): a leg keeps to a level within
+    68 units of where the walker is, or of the leg's own height there (a path drawn over a bridge that carries the
+    walker onto the platform); where the canton's only levels are lower (its base under the water, a platform below
+    a bridge's end), nothing of it is under foot. A level higher with none at either height is its wall or a
+    platform's side: "runs into". The surface holds the tops of things only, so a leg that swims under a platform is
+    listed too.
+
+  A leg into a lava pool is listed too, as "leg 5-6 crosses lava: in_lava_1024 (ref 8123)": a place of it in the
+  pool's visible part (where the land lies below the lava) at most a step over the lava's surface, so the walker's
+  feet are in it. A leg over a pool's buried part, or on a bridge over it, is not. A leg over the land's lava rock is
+  said below the list as information ("on lava rock ground (a land texture; it does not hurt): legs 3-4"), never
+  as a thing to look at or a warning.
+
+  Other roofs are not read as walked on, so a path drawn over a house's roof can be flagged when it is right; set
+  those points' own heights. A path saved with crossings is saved all the same, with each one as a `# warning:` line
+  in its head, and the page says how many there are to look at.
 
 A path is **saved** when its text is what it was last saved as .awpoint, committed, saved as an example or opened
 from the saved folder as. **New path** (in the top bar, beside the draw mode) asks first when the path you are on
@@ -181,11 +344,14 @@ is described with `dbg goto waypoint` in docs/WAYPOINT_PATHS.md.
 - **Save as .awpoint** writes the path into the Map's local folder, its `saved/` folder (the page names the folder).
   The file is named from the path's title, lower case a to z, 0 to 9 and _, at most 30 characters with its
   `.awpoint` so the Amiga's file system takes it: "Seyda Neen to Balmora" is `seyda_neen_to_balmora.awpoint`. Nothing
-  is ever overwritten: saving the same path again writes nothing; a changed path is a new file beside the old one
-  (`seyda_neen_to_balmor_2.awpoint`, cut to fit), and its index line says which one it replaces. The list of saved
+  is ever overwritten: saving the same path again writes nothing, and the page says it is already saved, with its id
+  and file ("already saved as r021 (saved/molag_mar_to_suran.awpoint)"); a changed path is a new file beside the old
+  one (`seyda_neen_to_balmor_2.awpoint`, cut to fit), and its index line says which one it replaces. The list of saved
   paths shows their full titles, newest first. A path with legs that run into a placed object is saved with a
-  `# warning:` line for each in its head (the [crossing check](#drawing-a-path)); they are written again at every save,
-  never carried over from a file loaded.
+  `# warning:` line for each in its head (the [crossing check](#drawing-a-path)), and the page counts them as crossings
+  to look at, in amber; the failed colour is only for a save that was refused. A title, From or To with a place name
+  that is not the game's spelling is saved with a `# place:` line for each (see the place names above). The lines are
+  written again at every save, never carried over from a file loaded.
 - **Download .awpoint** gives the same file to your browser instead.
 - **Copy** puts the file's text on the clipboard; **Load** opens a saved path, an `.awpoint` file or the page's own
   JSON again, with its title, comments and FIND.
@@ -216,20 +382,54 @@ never by hand, one TAB-separated line a route:
 | Column | What it says |
 |---|---|
 | id, file | the route's index line |
-| verified | **VERIFIED** only when the newest walk of the route in the game reached its end; otherwise **NOT VERIFIED** |
-| in game | that walk: passed or failed, on which build, which run, when; or "not walked" |
-| map check | the crossing check's count of things to look at, and the legs with heights under a deck; it never verifies a route |
+| verified | **VERIFIED** only when the newest walk of the route in the game reached its end with nothing standing in for the player, on the very bytes the file holds now; otherwise **NOT VERIFIED** |
+| in game | that walk: passed, failed at point N with the place it ended at, or intervened and why, on which build, which run, when; "passed ..., but the file changed since" when the file is no longer the one walked; or "not walked" |
+| map check | the crossing check's count of things to look at, the legs with heights under a deck, and, as information, the legs over lava rock ground; it never verifies a route |
 | walkable pieces | the bridges, docks, platforms, canal sides, strider ports and stairs it goes over or along |
-| to look at | each crossing: "leg 125 terrain_rock_ma_550 (ref 192346)"; a wall gate with "(gate: opening not checked)" |
+| to look at | each crossing: "leg 125 terrain_rock_ma_550 (ref 192346)"; a wall gate with "(gate: opening not checked)"; a lava pool with "(lava: it hurts)" |
 | steep legs (points) | leg:degrees over 30 degrees between the points' own heights; `*` over the engine's 46.4 degree walk limit, "(stairs)" a climb on steps |
 | ends | the route's FIND line, or "no door (no FIND line)" |
 | replaced by | the id of the line that replaces it (its checked version) |
 
-The walks come from `walks.txt` in the same folder, written by the playtest that walks the routes, one line a walk,
-the newest last: the id, `passed` or `failed`, the build, the run, the time (UTC), separated by a TAB. A line that
-does not fit is named in a `# problem:` line of `checks.txt`. The page's list of saved paths shows each route's
-VERIFIED or NOT VERIFIED, and under the list the chosen route's map check, what there is to look at, its steep legs
-and its end.
+The walks come from `walks.txt` in the same folder, one line a walk, the newest last, separated by a TAB: the id,
+`passed`, `failed` or `intervened`, the build, the run, the time (UTC), the file, its bytes and FNV-1a as the walk
+printed them, the point a failed walk ended at (or `-`), the place it ended at, and why it failed or what stood in for
+the player (or `-`); a walk run with the declared debug help names it there too ("walked with debug help: ...": the
+path verified, never the play). Only `python3 tools/route_walks.py walked SAVED RUN ...` writes it, from the runs' console logs,
+never by hand; a line of the first form (its first five fields) still reads. A line that does not fit is named in a
+`# problem:` line of `checks.txt`. The page's list of saved paths shows each route's VERIFIED or NOT VERIFIED (with
+"walk FAILED at waypoint N of M", "walk INTERVENED" or "walked with debug help" when its newest walk did that), and
+under the list the chosen route's newest walk with a Show where button, its map check, what there is to look at, its steep legs and its end. The
+newest walk of each route reaches the page in `/map-paths/list.json` (`check.walk`: the result, the point, the route's
+waypoints, the global X Y Z of the place it stopped or ended, the place, why, the debug help it was run with, the
+build, the run, the time, and whether the file changed since), and the Walk results layer draws it. How a drawn route is
+checked, walked and verified, step by step: [From a drawn route to a verified one](WAYPOINT_PATHS.md#from-a-drawn-route-to-a-verified-one).
+
+### The validation overlay
+
+The saved routes joined into one network are written by the tool that joins them to `links.json` in the same folder
+(format `aw-route-links-1`). Its `overlay` rows are what the **Validation** layer draws, each as the file gives it:
+the page and the server never work a status out again. Each row has a status, a kind (`route` for a saved route; a
+join is `crossing`, `end`, `gap`, `near`, `overlap`, `parallel`, `shared` or a generated `detour`), an id, its line of
+global X Y Z points, and for a join its verdict and its place in the walk queue. The colours:
+
+| Colour | Status | What it is |
+|---|---|---|
+| green | `drawn` | a human-drawn route |
+| blue | `alternate` | a human-drawn alternate route |
+| cyan | `generated` | an automatically generated connection |
+| yellow | `awaiting a walk` | queued for a walk in the game |
+| red | `failed` | a failed traversal |
+| white | (the page) | the journey selected: a line clicked (again lets it go), else the saved route open in the editor |
+
+A saved route's row is a wide band under the route, so the route's own colour stays as drawn on top of it; a join is
+a line. A join is dashed while it is a candidate by its verdict: short dashes when it is not checked yet (`unknown`),
+long dashes when it is checked offline but not walked in the game yet (`offline-checked`); one that failed the
+offline check (`failed offline`) is solid. A failed walk keeps its red X in the Walk results layer. Hover a line for
+its status, kind, id, verdict, queue place and ends. The legend gives the count of each status. The page reads the
+rows from `/map-paths/links.json`; a row it cannot draw (an unknown status, a line that is not 2 to 8192 points of
+X Y Z) is left out and named under the legend, never mended. Without the file the layer is empty and the legend says
+so.
 
 ## The Map's inbox
 
@@ -252,7 +452,15 @@ seconds; `python3 tools/toolkit_serve.py --map-inbox DIR --map-notify FILE` sets
 | `places/` | `ENTRY-YYYYMMDD-HHMMSS.json` | Mark spot for an entry (`aw-map-place-1`, [below](#the-issues-layer)) |
 
 An item is finished when `ITEM.done.json` (`aw-map-inbox-done-1`, what became of it) lies beside it; until then the
-map shows it as waiting. The events file gets one JSON line a file, `{"t", "at", "source": "toolkit-map", "kind":
+map shows it as waiting. The tools write these records, never by hand: `python3 tools/route_walks.py checked SAVED ID
+--item examples/NAME.awpoint --note TEXT` (or `--copy FILE --title TITLE [--replaces ID]`, which first writes the
+checked copy into `saved/` with its index line) writes one beside the checked route's file, beside the route it
+replaces and beside each item it was checked from, so a checked route never stays waiting. Each record names the
+route's index line (`index`), its checked copy or what replaces it, `verified` and `in_game`, and ends its note with a
+`Status:` line. Every `checks.txt` written (a save, a commit, a walk read back) brings every record of the inbox up to
+date with it: the walk that verifies a checked copy turns its records, and those of the items it came from, verified;
+the record keeps when it was checked (`finished`) and says when its status last changed (`updated`).
+`python3 tools/route_walks.py done SAVED` does the same on its own. The events file gets one JSON line a file, `{"t", "at", "source": "toolkit-map", "kind":
 "EVENT", "text": "map inbox: WHAT PATH - TITLE OR NOTE"}`; a file that cannot be written never stops a save.
 
 Every write is taken only as JSON from a page of the Toolkit server itself, from a browser that may write (this
@@ -311,3 +519,5 @@ in the list). The cell grid (`map-layer-grid.js`) is the example.
 - Layers for silt striders, boats, guild guides and the other travel, and for AmiWind's own places (the debug
   console's place list), with paths that start and end at them as nodes.
 - Points with a height of their own for flying and diving.
+- Tree trunks and big logs in the crossing check: they collide in the game (their models have a collision shape of
+  their own), but the Trees and plants layer is not read by it yet.

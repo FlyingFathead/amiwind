@@ -1,18 +1,18 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.77-dev3._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.77-dev4._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
 Every bug of the CHIM engine: its streaming and memory, world format, builder, stairs and collision on CHIM worlds, rendering and performance. Generated together with the [bug register](../BUGS.md) from [`bugs.json`](bugs.json); a test fails when this page is stale or a CHIM bug is missing. Which bugs appear here and how to add one: [CHIM bugs](README.md#chim-bugs). Design: [world streamer](../WORLD_STREAMER.md).
 
-CHIM version: 0.2.2. 426 CHIM bugs: 199 open, 201 fixed, 26 closed.
+CHIM version: 0.2.2. 428 CHIM bugs: 201 open, 201 fixed, 26 closed.
 
 | Part | Open | Fixed | Closed |
 | --- | --- | --- | --- |
 | [Engine streaming and memory](#engine-streaming-and-memory) | 28 | 29 | 3 |
 | [World format](#world-format) | 3 | 5 | 0 |
-| [Builder](#builder) | 109 | 140 | 17 |
+| [Builder](#builder) | 111 | 140 | 17 |
 | [Stairs and collision on CHIM worlds](#stairs-and-collision-on-chim-worlds) | 22 | 12 | 2 |
 | [Rendering and visibility](#rendering-and-visibility) | 18 | 4 | 2 |
 | [Performance](#performance) | 19 | 11 | 2 |
@@ -21,7 +21,7 @@ CHIM version: 0.2.2. 426 CHIM bugs: 199 open, 201 fixed, 26 closed.
 
 Bugs reported two or more times. Most reports first. Each has its report lines on its page.
 
-- [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 21 times, open)
+- [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 23 times, open)
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 18 times, open)
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 12 times, open)
 - [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): The image step scans maps on about one core and runs the actor ground check under half the pool (reported 11 times, open)
@@ -63,16 +63,16 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-27 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.77-dev4: The performance check of a development build of v0.0.77 again failed on the world stage's validation, which ran on about five of 23 cores for almost four minutes although its frames are independent.
+- 2026-12-27 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.77-dev4: In a development build of v0.0.77 the pack step of the world stage again ran on about one core for about ten minutes after the parallel part, most of it writing the terrain records.
+- 2026-12-27 [CHIM-TERRAIN-PACK-ID-CACHE-77](CHIM-TERRAIN-PACK-ID-CACHE-77.md): seen again in v0.0.77-dev3: Seen again in a direct check of the terrain triangle lookup: a recycled list returned an old height, and a changed grid origin gave a different answer warm than cold.
+- 2026-12-27 [CHIM-TERRAIN-PACK-ID-CACHE-77](CHIM-TERRAIN-PACK-ID-CACHE-77.md): reported in v0.0.77-dev2
+- 2026-12-27 [CHIM-FRAME-MAP-ID-INDEX-77](CHIM-FRAME-MAP-ID-INDEX-77.md): reported in v0.0.77-dev3
 - 2026-12-26 [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): seen again in v0.0.77-dev2: In a full build the town CHIM steps again ran one after another on about one core, for about six minutes.
 - 2026-12-26 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commits 85eda79df, 962236be7 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-26 [CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76](CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76.md): shipped: the v0.0.77-dev1 snapshot build, v0.0.77-dev1 (67909ecac, build 2026_12_26_v0.0.77-dev1_full-v0.0.77-dev1_67909ec); the delivered build's commit 67909ecac holds the fix commits 85eda79df, 962236be7 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-26 [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): seen again in v0.0.76: Seen again: the ground near the roads is a patchwork of separate squares, so the original dirt tracks (as the road north out of Seyda Neen) cannot be told apart as roads.
 - 2026-12-25 [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 4060a99e21: tests/test_build_recipe.py Presets.test_every_preset_is_its_recipe, Presets.test_every_preset_gives_the_options_its_table_row_gave (54 tests OK); tests/test_direct_start.py StartFollowsContent.test_the_arena_pit_preset_starts_inside_the_pit (33 tests OK): A tooling fault: the test names this entry and passes; the fix is in the pushed v0.0.43; the game is not involved, so no play check applies.
-- 2026-12-25 [IMAGE-ROOM-HEAP-ONE-CORE-66](IMAGE-ROOM-HEAP-ONE-CORE-66.md): confirmed by a build: the v0.0.76 release build, v0.0.76 (42f582c); the image stage's sections file (profile/sections/54-image.jsonl) of the build: the room map heap check ran over 1,321 rooms in 8.2 s at 22.6 cores
-- 2026-12-25 [CHIM-STAIR-UNIT-MADE-PER-FRAME-72](CHIM-STAIR-UNIT-MADE-PER-FRAME-72.md): confirmed by a test: a test module, v0.0.77-dev1 line (a52ca365c6); with src, tools and tests on the import path: python3 -B -m unittest, on the development line at a52ca365c6, which holds the fix 092a8dd69a: tests/test_chim_long_units.py (11 tests OK): A builder fault: the test names this entry and passes; the fix is in the pushed v0.0.73; the game is not involved, so no play check applies.
-- 2026-12-25 [CHIM-SECTOR-STORES-GROWTH-016GIB-76](CHIM-SECTOR-STORES-GROWTH-016GIB-76.md): reported in v0.0.76-dev3
-- 2026-12-25 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): reported in v0.0.76
-- 2026-12-25 [CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76](CHIM-ROOM-BATCHES-CACHED-EXTRA-FILES-76.md): v0.0.77: The first fixed in source step of 2026-12-25, whose reason reads only x, was a trial entry made by mistake while filing; the second step of the same day holds the cause, the fix and its gate.
 
 ## Engine streaming and memory
 
@@ -201,6 +201,7 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 | [CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76](CHIM-DOOR-TRAVERSAL-CHECK-ZERO-DOORS-CACHED-ROOMS-76.md) | The door to room memory check of the image checked no doors when the rooms came from the conversion cache | open | medium | 25 December 2026, in v0.0.75 | - | 2026_12_25_v0.0.76_full-v0.0.76-release_42f582c: engine 42f582c, source 42f582c, world 42f582c, CHIM, format not recorded | Reported in v0.0.75; cause unknown. |
 | [CHIM-FRAME-DEPENDENCY-OWNERSHIP-40](CHIM-FRAME-DEPENDENCY-OWNERSHIP-40.md) | Boundary scenery dependencies are treated as duplicate frame owners | open | critical | 15 October 2026, in v0.0.40-dev2 | - | source: CHIM 0.2.0, format 0.7, source 3856b16, world 3856b16, engine not recorded | 16 October 2026: Open: repaired combined conversion in v0.0.40 source passes structure, heap, zone walk and stairs; model/sprite equivalence and package acceptance pending; held by CHIM-FRAME-STATIC-SEAM-40. |
 | [CHIM-FRAME-EDGE-CLAMPS-OUTSIDE-TILES-68](CHIM-FRAME-EDGE-CLAMPS-OUTSIDE-TILES-68.md) | A large model's tiles that lie beyond a CHIM frame's edge are all given to its edge chunks, so one memory ring at the frame's corner holds every tile of the model | open | high | 20 November 2026, in v0.0.68-dev1 | - | CHIM import run of the v0.0.68-dev1 line, region shape: CHIM 0.2.2, format 0.5, source c998b56, engine, world not recorded | In v0.0.68-dev3 (cdc1d3da5, gate 12055); covered by tests and gates, to be seen in play. |
+| [CHIM-FRAME-MAP-ID-INDEX-77](CHIM-FRAME-MAP-ID-INDEX-77.md) | The world frame lookup could return no frame or the wrong frames for a list changed after it was indexed | open | medium | 27 December 2026, in v0.0.77-dev3 | - | v0.0.77-dev3: CHIM 0.2.2, format 0.11, engine, source, world not recorded | Reported in v0.0.77-dev3; cause unknown. |
 | [CHIM-FRAME-STATIC-SEAM-40](CHIM-FRAME-STATIC-SEAM-40.md) | Static scenery collision differs across the southern Seyda frame boundary | open | critical | 15 October 2026, in v0.0.40-dev2 | - | source: CHIM 0.2.0, format 0.7, engine, source, world not recorded | 16 October 2026: PERSISTING since v0.0.40-dev2 (also v0.0.40, v0.0.41): static scenery collision differs across the southern Seyda frame boundary; repair pending. |
 | [CHIM-FRAMES-ASSEMBLY-ONE-CORE-74](CHIM-FRAMES-ASSEMBLY-ONE-CORE-74.md) | When the CHIM world stage reruns with its areas in the cache, it assembles the 1,890 region frames on one core | open | low | 16 December 2026, in v0.0.74-dev8 | - | 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124: engine 1da8124, source 1da8124, world 1da8124, CHIM, format not recorded | Reported in v0.0.74-dev8; cause unknown. |
 | [CHIM-HARVEST-NAMING-33](CHIM-HARVEST-NAMING-33.md) | A town-wide CHIM harvest catalogue does not fit the name and size limits | open | low | 8 October 2026, in v0.0.33-dev | - | source: CHIM 0.1.0, format, engine, source, world not recorded | Open, decided: harvest names are [a-z0-9_]{1,24}, harvest-vivec_telvanni-chim.txt is 31 characters (FFS rule 30), a merged catalogue may exceed 64 nodes, 256 edges, 8 models; CHIM keeps loading per-region catalogues by region, no merged catalogue |
@@ -224,6 +225,7 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 | [CHIM-STAGE-KEY-WHOLE-QC-74](CHIM-STAGE-KEY-WHOLE-QC-74.md) | A change to the game code's talk logic rebuilt the whole CHIM world, because the world stage keys on the entire game code file | open | medium | 16 December 2026, in v0.0.74-dev8 | - | 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124: engine 1da8124, source 1da8124, world 1da8124, CHIM, format not recorded | Reported in v0.0.74-dev8; cause unknown. |
 | [CHIM-STAGE-QUEUED-IDLE-68](CHIM-STAGE-QUEUED-IDLE-68.md) | The world stage runs on about 2 of 24 cores for over 5 minutes while many units wait in its queue | open | medium | 24 November 2026, in v0.0.68 | - | v0.0.68: CHIM 0.2.2, engine 9f853fc, source 9f853fc, world 9f853fc, format not recorded | Reported in v0.0.68; cause unknown. |
 | [CHIM-TERRAIN-DIAGONAL-40](CHIM-TERRAIN-DIAGONAL-40.md) | Terrain triangle diagonals differ from the OpenMW 0.48 reference | open | high | 15 October 2026, in v0.0.40-dev2 | - | v0.0.40-dev2 source comparison: CHIM 0.2.0, format 0.7, source 138bbdd, engine, world not recorded | 16 October 2026: Fix shipped in v0.0.40: alternating diamond diagonals at original sample spacing (tools/prepare_world_regions.py); native seam check and comparison with OpenMW pending. |
+| [CHIM-TERRAIN-PACK-ID-CACHE-77](CHIM-TERRAIN-PACK-ID-CACHE-77.md) | The terrain packing could give different output for the same world from one build to the next | open | high | 27 December 2026, in v0.0.77-dev2 | - | v0.0.77-dev2: CHIM 0.2.2, format 0.11, engine, source, world not recorded | Reported in v0.0.77-dev2; cause unknown. |
 | [CHIM-TERRAIN-ROCK-EXEMPT-38](CHIM-TERRAIN-ROCK-EXEMPT-38.md) | Terrain-named placed rocks bypass experimental buried-surface clipping | open | medium | 12 October 2026, in v0.0.38 | - | unknown: CHIM, format, engine, source, world not recorded | Candidate correction under verification; not shipped or maintainer accepted. |
 | [CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76](CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76.md) | The world texture units are keyed on the whole scene preparation tool, so any change to it rebuilds them | open | low | 22 December 2026, in v0.0.76-dev1 | - | v0.0.76-dev1: CHIM 0.2.2, format 0.11, engine, source, world not recorded | Reported in v0.0.76-dev1; cause unknown. |
 | [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md) | The Vivec town stage of a full build is slower than every earlier build and ends on one core | open | low | 4 December 2026, in v0.0.72-dev2 | - | 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132: source 15f8132, CHIM, format, engine, world not recorded | regression |

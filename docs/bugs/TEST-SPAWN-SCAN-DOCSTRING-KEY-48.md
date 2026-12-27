@@ -66,6 +66,9 @@ in entity text is still checked.
 Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wrong tree or depends on the host is not a check; skips fail loudly. See [families](README.md#families).
 
 - [ALCHEMY-WINDOW-TEST-LINK-AFTER-NPC-POTIONS-74](ALCHEMY-WINDOW-TEST-LINK-AFTER-NPC-POTIONS-74.md): The alchemy window's native test does not link once the fighters' potion drinking is merged: the test's sources lack the parts that code calls
+- [ANCESTRY-CHANGED-START-SAVE-CREDITED-77](ANCESTRY-CHANGED-START-SAVE-CREDITED-77.md): The save history check could credit an uninterrupted chain through a starting save altered after its parent run
+- [ANCESTRY-OTHER-SAVE-LOAD-CREDITED-77](ANCESTRY-OTHER-SAVE-LOAD-CREDITED-77.md): The save history check could credit a run that loaded a save from another slot, profile or earlier session
+- [ANCESTRY-TITLE-ONLY-COUNTS-AS-NEW-GAME-77](ANCESTRY-TITLE-ONLY-COUNTS-AS-NEW-GAME-77.md): The save history check counted a run that only visited the title menu as one started from a new game
 - [ARRIVAL-CHECK-EMPTY-65](ARRIVAL-CHECK-EMPTY-65.md): The image's arrival check passes while it checks no door arrival
 - [AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74](AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74.md): A scripted conversation step stops with topic not found when the topic is offered but sorted below the rows the topic list shows
 - [AW-RESULT-RECIPE-SAVED-36](AW-RESULT-RECIPE-SAVED-36.md): The master builder's result of a failed build from a requested recipe does not validate (recipe.saved left in)
@@ -168,6 +171,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GYM-HELP-READ-AS-FIXED-KEY-74](GYM-HELP-READ-AS-FIXED-KEY-74.md): The stats gym's help line for the seed read as a fixed key hint to the test that keeps fixed key letters out of the game's texts
 - [GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74](GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74.md): The stats gym's combined lock and trap workout logs a pick try with no chance as a failure instead of impossible, except on a fresh pick
 - [GYM-TOUR-LOG-NOT-KEPT-74](GYM-TOUR-LOG-NOT-KEPT-74.md): The gym tours' runs lose the gym log the reference check reads, and pass on their script steps alone
+- [HAIR-CHECK-BLIND-TO-HAIR-TEXTURE-77](HAIR-CHECK-BLIND-TO-HAIR-TEXTURE-77.md): The hair check counts hair coverage only, so a character whose hair carries the wrong texture still passes it
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [INTAKE-LEAVES-FEATURE-SYNC-FAILING-76](INTAKE-LEAVES-FEATURE-SYNC-FAILING-76.md): Filing a fault against a hand-kept feature that plays as the original leaves the feature pages failing their check until the feature is moved back by hand
@@ -293,6 +297,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-EARLY-READS-TOWN-RUNS-FLAKY-72](TEST-EARLY-READS-TOWN-RUNS-FLAKY-72.md): The early-reads scheduler test (a town that runs in this build keeps the library waiting) failed once in a gate on a busy machine: the library's step record named early copies of both towns, while the same commit passed the test in the gate before
 - [TEST-ENV-LEAK-HULL-33](TEST-ENV-LEAK-HULL-33.md): A sequential run of the suite fails the CHIM unit fingerprint test: an earlier in-process test leaves AMIWIND_MODEL_HULL set
 - TEST-FACT-ROWS-WAITING-51 (no report page): The register's page test did not know the optional Waiting on and Deferred fact rows: the first bug page with a waiting reason failed the gate
+- [TEST-FAILURE-CLIP-DRYRUN-UNDER-LOAD-77](TEST-FAILURE-CLIP-DRYRUN-UNDER-LOAD-77.md): The failure-clip probe's dry run test counts fixed waits that run out on a loaded machine
 - [TEST-FIXTURE-GIT-ENV-LEAK-72](TEST-FIXTURE-GIT-ENV-LEAK-72.md): A release test's scratch repository inherits the caller's git environment and can re-initialise the caller's repository
 - [TEST-GODMODE-UNLISTED-36](TEST-GODMODE-UNLISTED-36.md): The dbg godmode test was never run by the gate (missing from the public file list) and its escape check failed
 - [TEST-HEAP-WATCHER-UNDER-LOAD-66](TEST-HEAP-WATCHER-UNDER-LOAD-66.md): The heap watcher native test failed in a full gate run and passed when run alone

@@ -25,7 +25,7 @@
 #define HZ 16.625f
 
 /* ---- the made-up ground ---- */
-enum {G_FLAT,G_SLOPE,G_RIDGE,G_TERRACE,G_SHELF,G_LIP,G_WEDGE};
+enum {G_FLAT,G_SLOPE,G_RIDGE,G_TERRACE,G_SHELF,G_LIP,G_WEDGE,G_SLIDE};
 typedef struct {int kind;float x0,y0,x1,y1,top;int stand;float bottom;} solid_t;   /* a box: a rock, a wall (stand: its
     top a floor); from far below, or from BOTTOM up when that is above 0 (an upper floor over a lower one) */
 typedef struct {float x,y,r,top;} post_t;                              /* a post or trunk, from the ground up */
@@ -37,6 +37,7 @@ static struct {
     float lip_x,lip_h,lip_slope;      /* G_LIP: a floor climbing LIP_SLOPE a unit to a lip of LIP_H at x, a ramp at y0..y1 */
     float wedge_box[4],wedge_n[2][2]; /* G_WEDGE: two banks meeting at 0 0 within the box X0 Y0 X1 Y1, their feet's
                                        * inward normals */
+    float sl_x0,sl_x1,sl_top,sl_grad,sl_low;   /* G_SLIDE: a floor SL_TOP high, a slope too steep from x0 to x1, SL_LOW */
     solid_t solid[16];int solids;
     post_t post[16];int posts;
     rope_t rope[4];int ropes;
@@ -87,6 +88,12 @@ static float terrain(float x,float y){
             out=in0<in1?-in0:-in1;
             return out>0?out*2.0f:0;
         }
+    case G_SLIDE:
+        /* GOTO-WAYPOINT-BELOW-NO-DROP-77: a floor SL_TOP high for x under SL_X0, down SL_GRAD a unit along +x (steeper
+         * than walkable) to SL_X1, then SL_LOW for good: the slope's own foot, or a cliff under its end */
+        if(x<w.sl_x0)return w.sl_top;
+        if(x<w.sl_x1)return w.sl_top-(x-w.sl_x0)*w.sl_grad;
+        return w.sl_low;
     }
     return 0;
 }
@@ -199,7 +206,12 @@ static int plan(const float start[3],const float goal[3],int level,float reach,i
         if(s.traces-before-AW_LR_FRAME_TRACES>most_over)most_over=s.traces-before-AW_LR_FRAME_TRACES;
         calls++;
     }while(st==AW_LR_RUNNING);
-    assert(s.traces<=AW_LR_PLAN_TRACES-1+AW_LR_STEP_PROBES);
+    /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: within the plan's own limit (the lattice's: aw_localroute.h THE BUDGET), its
+     * frames counted as the engine's line counts them */
+    assert(s.limit==AW_LocalPlanTraces(size,step));
+    assert(s.traces<=s.limit-1+AW_LR_STEP_PROBES);
+    assert(s.frames==calls);
+    assert(!s.spent || s.traces>=s.limit);
     plan_ms=(double)(clock()-t0)*1000.0/CLOCKS_PER_SEC;
     free(block);
     return st;
@@ -370,6 +382,32 @@ static void dead_end(void){
         st=plan(b,g,1,8,AW_LR_SIZE0,NULL,0);said("dead end, from the wall",st);
         assert(st==AW_LR_NONE);
     }
+}
+/* GOTO-LOCAL-SEARCH-PROBE-CAP-77. 30. r010's shape: the goal 32 east of the player on a platform's top 168 over the
+ *     ground (Balmora's strider port, map balmora, Exterior, cell -3,-3: the player at local -257 -1467 120 on the
+ *     ground, the drawn point's X Y on the port's top at local z 288, its height in the file the ground's under it and
+ *     the walk following X and Y: goal level 0, reach 16), its side a wall too high to step, the only way up a ramp at
+ *     0.5 a unit whose foot lies 320 west and 280 north: about 1040 units of way for 32 on the level. The quick plan on
+ *     the 48 by 8 lattice spends its probes round the player, far from its edge, and the 72 by 8 one expands the same
+ *     points again (the same counts: AW_LocalNextLattice skips it); the widest, with the probes to search all of it,
+ *     finds the way up the ramp. Up to v0.0.77-dev2 all three stopped at 3000 probes and said no way */
+static void walkway_ramp(void){
+    float a[3]={0,0,HZ},g[3]={32,0,168+HZ},*e;int st,k,up=0;long traces0,expanded0;
+    world_clear();w.ground=G_TERRACE;w.ter_x=16;w.ter_h=168;w.ramp_y0=260;w.ramp_y1=300;
+    st=plan(a,g,0,16,AW_LR_SIZE0,NULL,0);said("walkway ramp (48 by 8)",st);
+    assert(st==AW_LR_NONE && s.spent && !s.edge && s.goal_inside && s.limit==AW_LR_PLAN_TRACES);
+    assert(AW_LocalNextLattice(0,&s)==2);
+    traces0=s.traces;expanded0=s.expanded;
+    st=plan(a,g,0,16,AW_LR_SIZE1,NULL,0);said("walkway ramp (72 by 8, the same again)",st);
+    assert(st==AW_LR_NONE && s.spent && s.traces==traces0 && s.expanded==expanded0);
+    st=plan(a,g,0,16,AW_LR_SIZE2,NULL,0);said("walkway ramp (64 by 16)",st);
+    assert(st==AW_LR_FOUND && !s.spent && s.limit==(long)AW_LR_SIZE2*AW_LR_SIZE2*AW_LR_POINT_TRACES);
+    for(k=0;k<s.points;k++)if(s.route[k][1]>=AW_LR_STEP_WIDE*15 && s.route[k][2]>HZ+40)up=1;   /* by the ramp */
+    e=s.route[s.points-1];
+    assert(up && s.length>900);
+    assert(fabs(e[2]-(168+HZ))<1 && sqrt((e[0]-g[0])*(e[0]-g[0])+(e[1]-g[1])*(e[1]-g[1]))<=16);   /* on its top */
+    route_walkable();
+    assert(AW_LocalNextLattice(2,&s)==-1 && AW_LocalNextLattice(1,&s)==2);
 }
 /* 17. a point refused from one neighbour (a step too high) and reached from another at its height (the ramp): never
  *     closed by the first refusal (aw_npcpath.c's flood marks it seen first and never tries it again) */
@@ -617,6 +655,85 @@ static void floor_below(void){
     assert(strcmp(AW_LocalKindName(AW_LR_FALL),"too deep to fall")==0);
     drop_most=0;
 }
+/* GOTO-WAYPOINT-BELOW-NO-DROP-77. 35. q017's raised floor (map balmora, Exterior, cell -2,-2, West Gash Region): the
+ *     walk to its point 2 (local 1298 -138 105, global -15285 -12842 422), a point on the ground, ended on a raised
+ *     floor beside it at local 1322 -185 212 (global -15189 -13029 848, facing W 271; tilt not in its log), 53 from it
+ *     on the level and about 90 over the floor under it (the box there at 117), the raised floor's edge a narrow strip
+ *     too steep, then the drop: its 27 plans took no drops (aw_interact.c drop_wanted never asked for them on a
+ *     waypoint walk). The shape: a raised floor 90 high, a strip half a unit wide too steep at its edge, the floor
+ *     below. With drops to the floor under the point (the box's height there +- a step, as drop_wanted now sets them)
+ *     the plan steps off the edge and lands on it; without, it stays on the raised floor */
+static void waypoint_cliff(void){
+    float a[3]={-40,0,90+HZ},g[3]={40,10,HZ};int st,at;
+    world_clear();w.ground=G_SLIDE;w.sl_x0=0;w.sl_x1=0.5f;w.sl_top=90;w.sl_grad=2;w.sl_low=0;
+    drop_most=0;
+    st=plan(a,g,0,29,AW_LR_SIZE0,NULL,0);said("q017's raised floor: no drops",st);
+    assert(st!=AW_LR_FOUND && s.drop_at<0 && (s.points==0 || s.route[s.points-1][2]>90));
+    drop_most=512;drop_lo=HZ-AW_LR_STEP_HEIGHT;drop_hi=HZ+AW_LR_STEP_HEIGHT;   /* god mode: AW_LR_FALL_LOOK */
+    st=plan(a,g,0,29,AW_LR_SIZE0,NULL,0);said("q017's raised floor: drops",st);
+    at=s.drop_at;
+    printf("aga_localroute_test: %-34s from %.1f %.1f %.1f to %.1f %.1f %.1f, %.1f down; %ld drop steps open\n",
+           "  its drop",s.drop_from[0],s.drop_from[1],s.drop_from[2],s.drop_to[0],s.drop_to[1],s.drop_to[2],
+           s.drop_from[2]-s.drop_to[2],s.drop_steps);
+    assert(st==AW_LR_FOUND && at>=0 && fabs(s.drop_from[2]-(90+HZ))<0.2f && fabs(s.drop_to[2]-HZ)<0.2f);
+    assert(s.route[s.points-1][2]>=drop_lo && s.route[s.points-1][2]<=drop_hi);
+    route_walkable_but(at);
+    drop_most=0;
+}
+/* GOTO-WAYPOINT-BELOW-NO-DROP-77. 36. r010's slope (map vf0944, Exterior, cell 0,-2, Molag Amur Region): the walk to
+ *     its point 38 (local 1432 -139 595, global 1632 -12845 2380) stood at local 1419 -196 659 (facing and tilt not in
+ *     its log) on walkable ground at the top of a slope of 47 to 50 degrees (its floor's normal 0.64 to 0.68 upright)
+ *     that falls north-north-west to the land about 80 lower (near local 1400 -120, the box there at 579); point 38 lies
+ *     on the slope, 37 or more from any place on the land. The shape: a floor, then a slope of 1.15 a unit (49 degrees,
+ *     the normal 0.66) 70 long, the land at its foot 80.5 lower. With drops to the land the plan slides down it (SLIDES:
+ *     onto the slope no higher than he stands, on down it, onto the land), the slide the route's drop from its top to
+ *     its landing; up to v0.0.77-dev3 every step onto the slope was closed as steep, with drops and without. The slope
+ *     is climbed by no plan; a fall deeper than the plan takes is refused at the landing, the shallowest named; and a
+ *     point on the slope (point 38's place) ends no plan: nobody stands there */
+static void slide_down(void){
+    float a[3]={-24,0,HZ},g[3]={110,0,HZ-80.5f},on[3]={35,0,0};int st,at,k;
+    world_clear();w.ground=G_SLIDE;w.sl_x0=0;w.sl_x1=70;w.sl_top=0;w.sl_grad=1.15f;w.sl_low=-80.5f;
+    drop_most=0;
+    st=plan(a,g,0,29,AW_LR_SIZE0,NULL,0);said("r010's slope: no drops",st);
+    assert(st!=AW_LR_FOUND && s.closed[AW_LR_STEEP]>0 && s.drop_at<0 && s.slide_steps==0);
+    /* outside a plan with drops a floor too steep to stand on is closed as before (STEEP): never slid down, never
+     * climbed (below), never a plan's end: a point on the slope (point 38's place), no drops */
+    on[2]=w.sl_top-(on[0]-HX-w.sl_x0)*w.sl_grad+HZ;   /* the box there rests on its corners up the slope */
+    st=plan(a,on,0,29,AW_LR_SIZE0,NULL,0);said("r010's slope: a point on it, no drops",st);
+    assert(st!=AW_LR_FOUND && s.closed[AW_LR_STEEP]>0 && s.slide_steps==0);
+    for(k=0;k<s.points;k++)assert(s.route[k][0]-HX<=w.sl_x0 || s.route[k][0]-HX>=w.sl_x1);
+    drop_most=512;drop_lo=g[2]-AW_LR_STEP_HEIGHT;drop_hi=g[2]+AW_LR_STEP_HEIGHT;
+    st=plan(a,g,0,29,AW_LR_SIZE0,NULL,0);said("r010's slope: drops to the land",st);
+    at=s.drop_at;
+    printf("aga_localroute_test: %-34s from %.1f %.1f %.1f to %.1f %.1f %.1f, %.1f down; %ld slide steps open\n",
+           "  its slide",s.drop_from[0],s.drop_from[1],s.drop_from[2],s.drop_to[0],s.drop_to[1],s.drop_to[2],
+           s.drop_from[2]-s.drop_to[2],s.slide_steps);
+    assert(st==AW_LR_FOUND && at>=0 && s.slide_steps>0);
+    assert(fabs(s.drop_from[2]-HZ)<0.2f && s.drop_from[0]-HX<=w.sl_x0);    /* from the floor over the slope */
+    assert(fabs(s.drop_to[2]-g[2])<0.2f && s.drop_to[0]-HX>=w.sl_x1);      /* onto the land past its foot */
+    assert(s.route[s.points-1][2]>=drop_lo && s.route[s.points-1][2]<=drop_hi);
+    for(k=0;k<s.points;k++)assert(s.route[k][0]-HX<=w.sl_x0 || s.route[k][0]-HX>=w.sl_x1);   /* none slid on */
+    route_walkable_but(at);
+    /* climbed by none: from the land to the floor over it, with drops (to the floor) and without */
+    drop_most=0;
+    st=plan(g,a,0,29,AW_LR_SIZE0,NULL,0);said("r010's slope: up it, no drops",st);
+    assert(st!=AW_LR_FOUND && s.closed[AW_LR_STEEP]>0 && s.slide_steps==0);
+    drop_most=512;drop_lo=HZ-AW_LR_STEP_HEIGHT;drop_hi=HZ+AW_LR_STEP_HEIGHT;
+    st=plan(g,a,0,29,AW_LR_SIZE0,NULL,0);said("r010's slope: up it, drops",st);
+    assert(st!=AW_LR_FOUND && s.closed[AW_LR_STEEP]>0 && s.slide_steps==0);
+    /* a fall he would not survive: refused at the landing, its depth named */
+    drop_most=50;drop_lo=g[2]-AW_LR_STEP_HEIGHT;drop_hi=g[2]+AW_LR_STEP_HEIGHT;
+    st=plan(a,g,0,29,AW_LR_SIZE0,NULL,0);said("r010's slope: falls of 50 at most",st);
+    printf("aga_localroute_test: %-34s %ld refused as too deep, the shallowest %.1f\n","  its landings",
+           s.closed[AW_LR_FALL],s.fall_least);
+    assert(st!=AW_LR_FOUND && s.drop_at<0 && s.closed[AW_LR_FALL]>0 && fabs(s.fall_least-80.5f)<1);
+    /* point 38's place: on the slope, the floor there +- a step (drop_wanted's band): no plan ends there */
+    drop_most=512;drop_lo=on[2]-AW_LR_STEP_HEIGHT;drop_hi=on[2]+AW_LR_STEP_HEIGHT;
+    st=plan(a,on,0,29,AW_LR_SIZE0,NULL,0);said("r010's slope: a point on it",st);
+    assert(st!=AW_LR_FOUND);
+    for(k=0;k<s.points;k++)assert(s.route[k][0]-HX<=w.sl_x0 || s.route[k][0]-HX>=w.sl_x1);
+    drop_most=0;
+}
 /* the grid against the checked way: over the whole journey left, never against a bare line (leg 5 of the main quest's
  * walk to Balmora, the dev11 path grid: the line 5690, the grid 3465 + 167 + 3646) */
 static void grid_or_local(void){
@@ -674,21 +791,25 @@ static void checked_end(void){
            AW_LR_END_NEAR,AW_LR_END_PAST);
 }
 /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plan's evidence (the plan's line says it; nothing decides by it). A clear goal 32
- * away: found within its reach, short of the probe limit; behind a barrier every lattice stops at the probe limit, the
- * popped point nearest the goal 24 from it (32 on the widest, its points 16 apart: the start), no step off the edge; a
- * start shut in by four posts stops with its queue empty after the one point, its eight steps closed by their kinds */
+ * away: found within its reach, short of the probe limit; behind a barrier the two lattices 8 apart stop at the probe
+ * limit, no step off the edge, and the widest searches to its end, its edge met; the popped point nearest the goal 24
+ * from it (32 on the widest, its points 16 apart: the start); a start shut in by four posts stops with its queue empty
+ * after the one point, its eight steps closed by their kinds */
 static void stop_evidence(void){
     float a[3]={0,0,HZ},g[3]={32,0,HZ-11.25f};int i,d,st;
     world_clear();
     st=plan(a,g,0,16,AW_LR_SIZE0,NULL,0);said("near, clear",st);
-    assert(st==AW_LR_FOUND && !s.spent && s.closest>=0 && s.closest_flat<=16 && s.calls==calls);
+    assert(st==AW_LR_FOUND && !s.spent && s.closest>=0 && s.closest_flat<=16 && s.frames==calls);
     w.solids=1;w.solid[0].x0=19;w.solid[0].x1=60;w.solid[0].y0=-200;w.solid[0].y1=200;w.solid[0].top=120;
     for(i=0;i<AW_LR_SIZES;i++){
         st=plan(a,g,0,16,AW_LocalSize(i),NULL,0);said("near, a barrier",st);
         printf("aga_localroute_test: %-34s lattice %d: stopped %s after %ld frames, nearest %.1f at %.1f %.1f, edge %d\n",
-               "  its evidence",i,s.spent?"at the probe limit":"with its queue empty",s.calls,s.closest_flat,
+               "  its evidence",i,s.spent?"at the probe limit":"with its queue empty",s.frames,s.closest_flat,
                s.closest_at[0],s.closest_at[1],s.edge);
-        assert(st==AW_LR_NONE && s.spent && !s.edge && s.calls==calls);
+        assert(st==AW_LR_NONE && s.frames==calls);
+        /* the quick lattices cut at their limit, their edge not met; the widest searched to its end (b3d0fb50eb: its
+         * limit 8 probes a point), round the barrier's ends to its edge */
+        assert(i<2?s.spent && !s.edge && s.limit==AW_LR_PLAN_TRACES:!s.spent && s.edge && s.traces<s.limit);
         assert(fabs(s.closest_flat-(i==2?32:24))<0.01f);
         assert(fabs(sqrt((s.closest_at[0]-g[0])*(s.closest_at[0]-g[0])+(s.closest_at[1]-g[1])*(s.closest_at[1]-g[1]))-
                     s.closest_flat)<0.01f);
@@ -859,7 +980,7 @@ static void seyda_rock(void){
         printf("aga_localroute_test:   plan %d on the %d lattice from global %.0f %.0f %.0f: %s, %d points, "
                "%ld probes, %.2f ms\n",plans,s.size,at[0]/0.25f,at[1]/0.25f,at[2]/0.25f,st==AW_LR_FOUND?"found":
                st==AW_LR_PARTIAL?"partial":"no way",s.points,s.traces,plan_ms);
-        if(st==AW_LR_NONE){nones++;if(++k<AW_LR_SIZES)continue;break;}
+        if(st==AW_LR_NONE){nones++;if((k=AW_LocalNextLattice(k,&s))>=0)continue;break;}   /* as the walk orders them */
         seyda_walkable();
         for(i=1;i<s.points;i++){
             int o=seyda_object(s.route[i][0],s.route[i][1]);
@@ -979,7 +1100,7 @@ static void pocket(void){
     while(plans<8){
         st=plan(at,goal,0,8,AW_LocalSize(k),&fails,0);plans++;
         said("pocket, planned from the back-out",st);
-        if(st==AW_LR_NONE){nones++;if(++k<AW_LR_SIZES)continue;break;}
+        if(st==AW_LR_NONE){nones++;if((k=AW_LocalNextLattice(k,&s))>=0)continue;break;}   /* as the walk orders them */
         route_walkable();
         memcpy(at,s.route[s.points-1],sizeof(at));k=0;
         if(st==AW_LR_FOUND && s.goal_inside)break;
@@ -991,6 +1112,28 @@ static void pocket(void){
     /* the trail cut at the pick: its newest point is the pick's */
     AW_LocalTrailCut(&trail,b.pick);
     assert(fabs(AW_LocalTrailAt(&trail,0)[0]-pick[0])<0.5f && fabs(AW_LocalTrailAt(&trail,0)[1]-pick[1])<0.5f);
+    /* 3b. WALK-WEDGED-BALMORA-CAIUS-77 (reopened, 37): held with his box 3 units into the floor (r010's stall on
+     *     v0.0.77-dev2 at Molag Amur, map vf0944, Exterior, cell 0,-2: local 1457 -241 687, global 1734 -13253 2749,
+     *     facing NW 327, tilt 0, at the foot of the rock reference 234306, the box solid there from 2 under to 3 over
+     *     his height and clear 4 over it): the way back starts where the walk's own unstick puts him (sv_phys.c
+     *     SV_CheckStuck's order), and backs out as from where the box is clear. Up to v0.0.77-dev3 it was judged from
+     *     inside the floor: "the way back closed 0 units back", solid, in 3 probes */
+    {
+        static aw_lr_back_t e;float held[3];const float *to;
+        memcpy(held,b.from,sizeof(held));held[2]-=3;
+        walk_in(&trail,b.from,out);
+        back_run(&e,&trail,held);
+        printf("aga_localroute_test: %-34s %s, %ld probes, held at %.1f %.1f %.1f, %.1f back over %d trail points to "
+               "%.1f %.1f %.1f: %s\n","the pocket, his box in the floor",e.state==AW_LR_FOUND?"found":"none",e.traces,
+               held[0],held[1],held[2],e.length,e.points-1,e.route[e.points-1][0],e.route[e.points-1][1],
+               e.route[e.points-1][2],AW_LocalKindName(e.kind));
+        to=e.route[e.points-1];
+        assert(e.state==AW_LR_FOUND && e.why==AW_LR_BACK_FOUND && e.pick>=1);
+        assert(fabs(e.route[0][2]-held[2])<0.01f);   /* from where he is held */
+        assert((to[0]-held[0])*(to[0]-held[0])+(to[1]-held[1])*(to[1]-held[1])>=96*96);   /* past the narrow half */
+        s.points=e.points;memcpy(s.route,e.route,sizeof(e.route));
+        route_walkable();
+    }
     /* 4. the same wedge come into off a ledge: the way back closed by the ledge, said by what, nothing picked */
     memcpy(at,b.from,sizeof(at));
     w.solid[0].x0=-2000;w.solid[0].x1=at[0]+out[0]*60;w.solid[0].y0=-2000;w.solid[0].y1=2000;w.solid[0].top=20;
@@ -1009,9 +1152,11 @@ static void pocket(void){
 int main(void){
     setvbuf(stdout,NULL,_IONBF,0);   /* every line out before a failed check stops it */
     printf("aga_localroute_test: lattice %d/%d/%d points a side, %.0f/%.0f/%.0f apart, %lu/%lu/%lu bytes here (a long "
-           "of %d bytes); %d probes a frame, %d a plan\n",AW_LR_SIZE0,AW_LR_SIZE1,AW_LR_SIZE2,AW_LocalSpacing(0),
+           "of %d bytes); %d probes a frame, %ld/%ld/%ld a plan\n",AW_LR_SIZE0,AW_LR_SIZE1,AW_LR_SIZE2,AW_LocalSpacing(0),
            AW_LocalSpacing(1),AW_LocalSpacing(2),AW_LocalSearchBytes(AW_LR_SIZE0),AW_LocalSearchBytes(AW_LR_SIZE1),
-           AW_LocalSearchBytes(AW_LR_SIZE2),(int)sizeof(long),AW_LR_FRAME_TRACES,AW_LR_PLAN_TRACES);
+           AW_LocalSearchBytes(AW_LR_SIZE2),(int)sizeof(long),AW_LR_FRAME_TRACES,
+           AW_LocalPlanTraces(AW_LR_SIZE0,AW_LocalSpacing(0)),AW_LocalPlanTraces(AW_LR_SIZE1,AW_LocalSpacing(1)),
+           AW_LocalPlanTraces(AW_LR_SIZE2,AW_LocalSpacing(2)));
     assert(strcmp(AW_LocalKindName(AW_LR_STEEP),"steep")==0);
     open_ground();
     too_steep();
@@ -1021,6 +1166,7 @@ int main(void){
     u_shape();
     fence_corner();
     dead_end();
+    walkway_ramp();
     refused_then_reached();
     lip_between_points();
     slope_then_lip();
@@ -1029,6 +1175,8 @@ int main(void){
     failed_approach();
     low_beams();
     floor_below();
+    waypoint_cliff();
+    slide_down();
     grid_or_local();
     checked_end();
     stop_evidence();

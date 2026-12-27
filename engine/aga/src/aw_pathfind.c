@@ -440,6 +440,11 @@ static void lr_probes(edict_t *p,int type){
     lr_who.p=p;lr_who.type=type;
     lr_io.context=&lr_who;lr_io.floor=lr_floor;lr_io.sweep=lr_sweep;
 }
+int AW_PathfindFloorUnder(edict_t *p,float x,float y,float top,float bottom,float *z,float *nz){
+    lr_probe_t who;int blocker;
+    who.p=p;who.type=MOVE_NOMONSTERS;   /* the plans' own probe (AW_PathfindLocalBegin), its state left as it is */
+    return lr_floor(&who,x,y,top,bottom,z,nz,&blocker);
+}
 /* WALK-WEDGED-BALMORA-CAIUS-77 (aw_localroute.h THE BACK-OUT): his trail in the scene in play and the back-out */
 static aw_lr_trail_t lr_trail;
 static aw_lr_back_t lr_back;

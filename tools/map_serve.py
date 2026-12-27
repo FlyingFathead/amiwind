@@ -29,7 +29,10 @@ THE INBOX (format: docs/TOOLKIT_MAP.md "The Map's inbox") is a drop folder: one 
              checks.txt                     the route checks list (tools/route_checks.py), written again after every
                                             save and commit: each route VERIFIED only by a passed walk in
              walks.txt                      walks.txt, which the playtest that walks the routes writes
-  examples/  FROM-to-TO.awpoint             Save as an example: a route between two named places, for the library
+             links.json                     the route network (aw-route-links-1), which the tool that joins the saved
+                                            routes writes: its "overlay" rows are the Map's validation overlay, read
+                                            as given (overlay_rows), never worked out again here or in the page
+  examples/  FROM-to-TO.awpoint            Save as an example: a route between two named places, for the library
   paths/     path-YYYYMMDD-HHMMSS.awpoint   Commit path: a path as drawn, with whatever was given (no title, a note about
                                             the whole path word for word, notes on some points, or nothing); its head
                                             says "# state: unfinished"
@@ -44,7 +47,10 @@ THE ROUTES
   GET  /map-paths/state.json                              the folders, the limits, whether this browser may write (and
                                                           then its token), the route check's builds
   GET  /map-paths/list.json, /map-paths/file/NAME.awpoint the saved paths (the inbox's saved/, by its index), every one,
-                                                          each with its route check (verified or not, what to look at)
+                                                          each with its route check (verified or not, what to look at,
+                                                          its newest walk: route_checks.walk_mark)
+  GET  /map-paths/links.json                              the validation overlay: saved/links.json's "overlay" rows
+                                                          (overlay_rows), its counts and what could not be drawn
   POST /map-paths/save {path, from, to, passes}           Save as .awpoint: into saved/ and its index (save_route)
   GET  /map-library/list.json                             the library's routes with their status (waypoint_presets)
   GET  /map-inbox/list.json                               the inbox's items, waiting or finished
@@ -53,7 +59,8 @@ THE ROUTES
   POST /map-inbox/comment {kind, about, global_xyz, note} a comment
   POST /map-inbox/place {entry, global_xyz, ...}          Mark spot for an entry (tools/map_issues.py proposal)
   GET  /map-runs/list.json, /map-runs/RUN/trail.json
-  POST /map-route/check {run, mode, points, swim}         Validate / Plan (--map-route-image ...)
+  POST /map-route/check {run, mode, points, swim, walker} Validate / Plan (--map-route-image ...); walker v2 or v1,
+                                                          the planner's walker for Plan (ROUTE_WALKERS; v2 unnamed)
   GET  /map-issues/issues.json                            the Issues layer (tools/map_issues.py issues, from the
                                                           register itself, made again when the register changes)
   GET  /map-issues/find.json?q=WORDS                      entries by id or title, for Mark spot
@@ -79,6 +86,7 @@ if str(ROOT / 'tools') not in sys.path:
     sys.path.insert(0, str(ROOT / 'tools'))
 import map_paths  # noqa: E402
 import route_checks  # noqa: E402
+import route_switches  # noqa: E402
 import waypoint_index  # noqa: E402
 
 GAME_MAP_TYPES = {'.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png',
@@ -103,6 +111,8 @@ PATH_PART = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$')
 GAME_MAP_PART = re.compile(r'^-?[A-Za-z0-9][A-Za-z0-9._-]{0,127}$')
 TRAIL_MAX = 16 << 20
 ROUTE_TIMEOUT = 300
+ROUTE_WALKERS = ('v2', 'v1')     # tools/walk_route.py WALKERS, its DEFAULT_WALKER first: the walkers a route check's
+#   Plan asks for (map_route_check.py checks the name again; this server is not tied to the planner's imports)
 DOCKER_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')
 DOCKER_IMAGE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,254}$')
 SETTINGS_KEY = 'map'
@@ -113,6 +123,88 @@ DROP = ('inbox',)                    # never inside a git checkout
 LIBRARY = ROOT / 'tests' / 'macros' / 'waypoints'
 SETTINGS_MAX = 64 * 1024
 FIND_MAX = 20
+# The validation overlay (GET /map-paths/links.json; the Map's "Validation" layer): the route network file in the
+# inbox's saved/ folder, written by the tool that joins the saved routes, and the statuses its "overlay" rows carry
+# (the page's colours: amiwind-toolkit/map-core.js OVERLAY_STATUS). A row is read as given, never worked out again.
+LINKS_FILE = 'links.json'
+LINKS_FORMAT = 'aw-route-links-1'
+LINKS_MAX = 64 << 20
+OVERLAY_STATUSES = ('drawn', 'alternate', 'generated', 'awaiting a walk', 'failed')
+OVERLAY_POINTS_MAX = 8192
+OVERLAY_ROWS_MAX = 20000
+OVERLAY_TEXT = re.compile(r'[\x20-\x7e]{1,80}')     # fullmatch: a whole id, kind, verdict or queue name
+OVERLAY_DROPPED_MAX = 20
+
+
+def _overlay_point(p):
+    return (isinstance(p, list) and len(p) == 3 and
+            all(isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) <= 1e7 for v in p))
+
+
+def overlay_row(row):
+    """One row of a route network file's "overlay" (aw-route-links-1) as the page draws it: {status, kind, id, line,
+    verdict, queue}, every value as the file gives it (verdict and queue None where it has none); or (None, why) for a
+    row the page cannot draw. The page's twin: map-core.js overlayRow."""
+    if not isinstance(row, dict):
+        return None, 'not an object'
+    if row.get('status') not in OVERLAY_STATUSES:
+        return None, 'its status is none of ' + ', '.join(OVERLAY_STATUSES)
+    for key in ('kind', 'id'):
+        if not isinstance(row.get(key), str) or not OVERLAY_TEXT.fullmatch(row[key]):
+            return None, 'its %s is not 1 to 80 printable characters' % key
+    line = row.get('line')
+    if not isinstance(line, list) or not 2 <= len(line) <= OVERLAY_POINTS_MAX or not all(map(_overlay_point, line)):
+        return None, 'its line is not 2 to %d points of X Y Z' % OVERLAY_POINTS_MAX
+    out = {'status': row['status'], 'kind': row['kind'], 'id': row['id'], 'line': line}
+    for key in ('verdict', 'queue'):
+        v = row.get(key)
+        if v is not None and (not isinstance(v, str) or not OVERLAY_TEXT.fullmatch(v)):
+            return None, 'its %s is not 1 to 80 printable characters' % key
+        out[key] = v
+    return out, None
+
+
+def overlay_rows(doc):
+    """The validation overlay of the route network file DOC (aw-route-links-1): (rows, dropped), the rows its "overlay"
+    gives that the page can draw (overlay_row), in its order, and each one it cannot ({'row': its place, 'why'}).
+    ValueError for a file that is no such network."""
+    if not isinstance(doc, dict) or doc.get('format') != LINKS_FORMAT:
+        raise ValueError('not a route network file (format %s)' % LINKS_FORMAT)
+    given = doc.get('overlay')
+    if not isinstance(given, list):
+        raise ValueError('it has no "overlay" rows')
+    if len(given) > OVERLAY_ROWS_MAX:
+        raise ValueError('%d overlay rows, more than %d' % (len(given), OVERLAY_ROWS_MAX))
+    rows, dropped = [], []
+    for k, row in enumerate(given):
+        got, why = overlay_row(row)
+        if got is not None:
+            rows.append(got)
+        else:
+            dropped.append({'row': k + 1, 'why': why})
+    return rows, dropped
+
+
+def overlay_answer(folder):
+    """The answer of GET /map-paths/links.json for the saved/ folder FOLDER: {ok, file, format, counts (by status, of
+    the rows drawn), overlay, dropped (the first OVERLAY_DROPPED_MAX), dropped_count, why}; ok False with why when the
+    file is there but no route network; ok True, no rows and why when there is none yet."""
+    f = folder / LINKS_FILE if folder is not None else None
+    base = {'ok': True, 'file': 'saved/' + LINKS_FILE, 'format': LINKS_FORMAT, 'counts': {}, 'overlay': [],
+            'dropped': [], 'dropped_count': 0, 'why': None}
+    if f is None or not f.is_file():
+        return dict(base, file=None, why='no saved/%s in the Map\'s inbox yet: the tool that joins the saved routes '
+                                         'writes the route network there' % LINKS_FILE)
+    try:
+        if f.stat().st_size > LINKS_MAX:
+            raise ValueError('larger than %d bytes' % LINKS_MAX)
+        rows, dropped = overlay_rows(json.loads(f.read_text(encoding='utf-8')))
+    except (OSError, ValueError) as error:
+        return dict(base, ok=False, why='saved/%s: %s' % (LINKS_FILE, error))
+    counts = {s: 0 for s in OVERLAY_STATUSES}
+    for r in rows:
+        counts[r['status']] += 1
+    return dict(base, counts=counts, overlay=rows, dropped=dropped[:OVERLAY_DROPPED_MAX], dropped_count=len(dropped))
 
 
 def inside_git(folder):
@@ -223,11 +315,13 @@ def post_event(file, event):
 
 
 def revision_key(text):
-    """What a saved path is, for "is this save the same path again": its parsed content (the engine's rules), without
-    the rows that change on every save (when it was saved, the page's comment rows)."""
+    """What a saved path is, for "is this save the same path again": its parsed content (the engine's rules) and its
+    points' deck marks (a save that marks a point on a deck, its own line as drawn, is a new file), without the rows
+    that change on every save (when it was saved, the page's comment rows)."""
     got = map_paths.parse_awpoint(text)
     return json.dumps([got['name'], got['title'], got['note'], got['colour'], got['place'], got['followground'],
-                       got['points'], got['notes'], got['nodes'], got['point_comments'], got['find']], sort_keys=True)
+                       got['points'], got['notes'], got['nodes'], got['point_comments'], got['find'], got['decks']],
+                      sort_keys=True)
 
 
 def end_name(value):
@@ -577,10 +671,30 @@ class MapService:
         self.token = secrets.token_urlsafe(24)
         self.lock = threading.Lock()
         self._objects = (None, None)
+        self._ground = (None, None)
+        self._places = (None, None)
         self._checks = (None, None)
+        self._links = (None, None)
 
     def folder(self, name):
         return self.folders.get(name)
+
+    def overlay(self, folder):
+        """overlay_answer for the saved/ folder FOLDER, read again only when its links.json changes."""
+        f = folder / LINKS_FILE if folder is not None else None
+        try:
+            st = f.stat() if f is not None else None
+            key = (str(f), st.st_mtime_ns, st.st_size) if st is not None else None
+        except OSError:
+            key = None
+        with self.lock:
+            if key is not None and self._links[0] == key:
+                return self._links[1]
+        got = overlay_answer(folder)
+        if key is not None:
+            with self.lock:
+                self._links = (key, got)
+        return got
 
     def _checks_key(self, folder):
         """What the route checks of FOLDER are made from: its index, walks and route files and the map's objects."""
@@ -600,7 +714,7 @@ class MapService:
         key = self._checks_key(folder)
         if key is None or self._checks[0] != key:
             try:
-                rows, _ = route_checks.route_rows(folder, self.objects() or None)
+                rows, _ = route_checks.route_rows(folder, self.objects() or None, ground=self.lava_ground())
             except (OSError, ValueError):
                 rows = []
             self._checks = (key, {r['id']: r for r in rows})
@@ -611,7 +725,7 @@ class MapService:
         if folder is None or not folder.is_dir():
             return None
         try:
-            route_checks.write(folder, self.objects() or None, utc_stamp())
+            route_checks.write(folder, self.objects() or None, utc_stamp(), ground=self.lava_ground())
         except (OSError, ValueError) as error:
             return str(error)
         return None
@@ -636,13 +750,91 @@ class MapService:
             self._objects = (key, rows)
         return self._objects[1]
 
+    def lava_ground(self):
+        """The served game map's lava rock ground (map_paths.LavaGround: information for the route checks, never a
+        warning), read again when its squares file changes; None without a map or a map made without it."""
+        gm = self.folder('game_map')
+        try:
+            index = json.loads((gm / 'index.json').read_text(encoding='utf-8'))
+            root = gm / index['root']
+            f = root / index['layers']['squares']
+            key = (str(f), f.stat().st_mtime_ns, f.stat().st_size, index.get('id'))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return None
+        if self._ground[0] != key:
+            self._ground = (key, map_paths.lava_ground_of(index, root))
+        return self._ground[1]
+
+    def place_index(self):
+        """The served game map's place index (map_paths.PlaceIndex: its place-index.json, else its place markers), read
+        again when that file changes; None without a map."""
+        gm = self.folder('game_map')
+        try:
+            index = json.loads((gm / 'index.json').read_text(encoding='utf-8'))
+            root = gm / index['root']
+            layer = index['layers'].get('place_index') or index['layers']['places']
+            f = root / layer
+            key = (str(f), f.stat().st_mtime_ns, f.stat().st_size, index.get('id'))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return None
+        if self._places[0] != key:
+            self._places = (key, map_paths.place_index_of(index, root))
+        return self._places[1]
+
+    def place_names(self, title, frm, to):
+        """What a save says about its title's, from's and to's place names (map_paths.PlaceIndex lines: a name that is
+        not the game's own spelling, or names no place), at most WARNINGS_MAX; none without a map."""
+        index = self.place_index()
+        return index.lines(title or '', frm or '', to or '')[:WARNINGS_MAX] if index is not None else []
+
+    def mark_decks(self, path, unmeasured=None):
+        """PATH's follow-ground points on a deck of the served map marked with the deck and the Z of its walking
+        surface there (map_paths.mark_decks: a point at the height under the deck, drawn before the map knew it, by
+        the point before, the first one on the deck's main level), when PATH was drawn on the served map (or names
+        none): the marks put, changed or taken off, [] otherwise. No point's own Z is changed; a point on an object
+        whose walking surface the served map has not read is UNMEASURED, listed in UNMEASURED, given no height."""
+        if path.get('map') not in (None, self.map_id()):
+            return []
+        return map_paths.mark_decks(path, self.objects(), unmeasured)
+
+    def switch_uses(self, path):
+        """The switches PATH must press on its way, put in for it (the maintainer's ask, 2026-12-26: a route through
+        Ghostgate presses its button by itself; ROUTE-SWITCH-PRESS-77): every leg that passes a gate of the switch table
+        (config/route-switches.json, read from the game's records) with no USE of its switch gets a USE of the switch on
+        the side it comes from, before the leg's end point (route_switches.propose_uses); PATH's points changed in
+        place. -> [{'point' (1-based), 'ref' (the switch), 'gate' (its reference), 'id' (the gate's record)}] of the
+        ones put in; [] with no table."""
+        try:
+            table = route_switches.load()
+        except ValueError:
+            return []
+        if not table.get('gates'):
+            return []
+        pts = [p['g'] for p in path['points']]
+        uses = [list(p.get('uses') or []) for p in path['points']]
+        found = route_switches.passes(pts, uses, table, path.get('find'))
+        new = route_switches.propose_uses(pts, uses, table, path.get('find'))
+        added = []
+        for k, (old, now) in enumerate(zip(uses, new)):
+            for u in now:
+                if u in old:
+                    continue
+                gate = next((f for f in found if f['switch'] == u.get('ref') and not f['used'] and
+                             ((len(pts) - 1 if f['end'] else f['leg'] + 1) == k)), None)
+                added.append({'point': k + 1, 'ref': u.get('ref'), 'gate': gate['gate'] if gate else None,
+                              'id': gate['id'] if gate else None})
+            if now:
+                path['points'][k]['uses'] = map_paths.clean_uses(now)
+        return added
+
     def crossing_warnings(self, path):
         """One line for each leg of PATH (aw-map-path-1) that runs into a placed object of the served map
-        (map_paths.crossings), at most WARNINGS_MAX and a last "and N more"."""
+        (map_paths.crossings, each point at its walked height: a deck's Z from its mark, map_paths.walked_points), at
+        most WARNINGS_MAX and a last "and N more"."""
         objects = self.objects()
         if not objects:
             return []
-        hits = map_paths.crossings([p['g'] for p in path['points']], objects)
+        hits = map_paths.crossings(map_paths.walked_points(path), objects)
         lines = [map_paths.crossing_text(h) for h in hits[:WARNINGS_MAX]]
         if len(hits) > WARNINGS_MAX:
             lines.append('and %d more' % (len(hits) - WARNINGS_MAX))
@@ -670,6 +862,7 @@ class MapService:
         if self.route is not None:
             doc['builds'] = self.route.runs()
             doc['route_image'] = self.route.image
+            doc['walkers'] = list(ROUTE_WALKERS)
         else:
             doc['route_why'] = ('no route check: start the server with --map-route-image IMAGE --map-route-data DIR '
                                 'and --map-route-builds DIR (or --map-route-volume VOLUME[:PATH])')
@@ -703,6 +896,9 @@ class MapService:
         if parts[0] == 'map-paths':
             inbox = self.folder('inbox')
             folder = inbox / 'saved' if inbox is not None else None
+            if parts == ['map-paths', 'links.json']:
+                h.send_json(self.overlay(folder))
+                return True
             if parts == ['map-paths', 'list.json']:
                 checked = waypoint_index.check(folder) if folder is not None and folder.is_dir() else []
                 listed, checks = self.list_paths(folder), self.route_checks(folder)
@@ -711,7 +907,7 @@ class MapService:
                     item['check'] = None if c is None else {
                         'verified': c['verified'], 'in_game': c['in_game'], 'map_check': c['map_check'],
                         'look': c['look'][:40], 'under_deck': c['under_deck'], 'walkable': c['walkable'],
-                        'steep': route_checks.steep_text(c['steep']), 'ends': c['ends']}
+                        'steep': route_checks.steep_text(c['steep']), 'ends': c['ends'], 'walk': c.get('walk_mark')}
                 h.send_json({'ok': True, 'folder': str(folder) if folder is not None and self.may_write and
                              self.may_write(h) else None, 'paths': listed, 'index_problems': checked[:20]})
                 return True
@@ -1042,7 +1238,12 @@ class MapService:
         replaces the path of the same title, or nothing when it is the same path again). The body: {path (aw-map-
         path-1), from, to (the places at its two ends, the page's nearest named places, or none), passes (the places
         it passes, in order)}; no title typed: one from its ends (route_title); no note: a description of its length
-        and the places it passes (route_description)."""
+        and the places it passes (route_description). A typed title, from or to that is not the game's own spelling of
+        a place, or names none, is said in the answer's "names", the file's '# place:' lines and the event line, never
+        refused (place_names). A follow-ground point on a deck of the served map is saved as drawn, its own Z kept,
+        with its '# deck:' line naming the deck and the Z of its walking surface there (mark_decks); the marks the save
+        put, changed or took off are the answer's "decks" ([{point, z (its own, kept), walked, deck}]), which the
+        page takes; the crossing check reads each point at its walked height."""
         body = self._body(h, PATH_POST_MAX, 'a map path')
         if body is None:
             return True
@@ -1057,12 +1258,23 @@ class MapService:
             passes = body.get('passes') or []
             if not isinstance(passes, list) or len(passes) > 200:
                 raise ValueError('passes is a list of place names')
+            names = self.place_names(path.get('title'), frm, to)       # the typed title, from and to
             path['title'] = title = route_title(path, frm, to)
             desc = route_description(path, passes)
+            unmeasured = []
+            decks = self.mark_decks(path, unmeasured)
+            switched = self.switch_uses(path)        # a gate on the way: its switch pressed (USE) before it
             warnings = self.crossing_warnings(path)
             head = [map_paths.comment_line('saved: ' + utc_stamp()),
                     map_paths.comment_line('drawn by: ' + map_paths.DRAWN_BY)]
+            head += [map_paths.comment_line('warning: point %d is on %s, whose walking surface the map has not read: '
+                                            'unmeasured, no height given' % (u['point'], u['deck']))
+                     for u in unmeasured[:WARNINGS_MAX]]
+            head += [map_paths.comment_line('switch: %s (ref %s) passed: its switch ref %s used before point %d, put in '
+                                            'by the map' % (s['id'] or 'a gate', s['gate'] or '?', s['ref'], s['point']))
+                     for s in switched]
             head += [map_paths.comment_line('warning: ' + w) for w in warnings]
+            head += [map_paths.comment_line('place: ' + n) for n in names]
             text = map_paths.path_awpoint(path, head=head)
             with self.lock:
                 folder.mkdir(parents=True, exist_ok=True)
@@ -1077,11 +1289,20 @@ class MapService:
                                                                                                  row['replaces'])
             if warnings:
                 what += ', with %d crossing warning%s' % (len(warnings), '' if len(warnings) == 1 else 's')
+            if names:
+                what += ', with %d place name%s to look at' % (len(names), '' if len(names) == 1 else 's')
+            marked = sum(1 for d in decks if d['deck'])
+            if marked:
+                what += ', %d point%s marked on the deck under %s' % (marked, '' if marked == 1 else 's',
+                                                                     'it' if marked == 1 else 'them')
+            if switched:
+                what += ', %d switch%s put in (USE)' % (len(switched), '' if len(switched) == 1 else 'es')
             notified = self.event(what, folder / row['file'], row['title'])
         h.send_json({'ok': True, 'how': how, 'id': row['id'], 'file': 'saved/' + row['file'], 'title': row['title'],
                      'from': row['from'], 'to': row['to'], 'replaces': row['replaces'],
                      'description': row['description'], 'folder': str(folder), 'notified': notified,
-                     'warnings': warnings, 'checks_problem': checks})
+                     'warnings': warnings, 'names': names, 'checks_problem': checks, 'decks': decks,
+                     'unmeasured': unmeasured, 'switches': switched})
         return True
 
     def example(self, h):
@@ -1143,7 +1364,7 @@ class MapService:
         if body is None:
             return True
         if not isinstance(body, dict):
-            h.send_json({'ok': False, 'error': 'the body is {run, mode, points}'}, 400)
+            h.send_json({'ok': False, 'error': 'the body is {run, mode, points, swim, walker}'}, 400)
             return True
         run = body.get('run')
         try:
@@ -1156,7 +1377,13 @@ class MapService:
             h.send_json({'ok': False, 'error': 'no build world named %s (a build run folder with a CHIM world)' % run},
                         404)
             return True
+        walker = body.get('walker')
+        if walker is not None and walker not in ROUTE_WALKERS:
+            h.send_json({'ok': False, 'error': 'walker is %s' % ' or '.join(ROUTE_WALKERS)}, 400)
+            return True
         request = {'mode': body.get('mode'), 'points': body.get('points'), 'swim': bool(body.get('swim'))}
+        if walker is not None:
+            request['walker'] = walker
         t0 = time.time()
         status, answer = self.route.check(run, request)
         answer.setdefault('seconds', round(time.time() - t0, 1))

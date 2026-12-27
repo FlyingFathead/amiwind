@@ -3050,6 +3050,10 @@ def write_world_doors(args, id1, out, chim_frames):
     # the route of dbg goto ... path and dbg interact ... path, read only while such a run plans it
     from path_grid_lut import image_step as path_grid_step
     path_grid_step(id1, rooms, master_raw, room_offsets(), out)
+    # the validated stretches a stalled waypoint walk's recovery reads (tools/route_stretch_lut.py,
+    # GOTO-VALIDATED-ROUTE-RECOVERY-77): id1/route-stretches.lut from the repository's digest of the walked legs
+    from route_stretch_lut import image_step as route_stretch_step
+    route_stretch_step(id1, out)
     # and one outdoor row for every district this build presents outdoors (Mournhold's), at its console name's arrival
     # (else a door's into it), from the build's own presentation (DBG-TP-ALL-NAMED-PLACES-68); none without that stage
     import expansion_arrivals

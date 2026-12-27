@@ -324,7 +324,9 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     # dbg mark sets a debug mark and dbg recall goes back to one; dbg mark spell and dbg mark list only read
     # (engine/aga/src/aw_dbgmark.c), so they bypass nothing; dbg recall alone only lists the marks
     (r'^(dbg mark|aw_dbgmark)\b(?!\s+(spell|list)\s*$)|^(dbg recall|aw_dbgrecall)\s+\S', 'mark-recall'),
-    (r'killallhostiles', 'kill-hostiles'),
+    # dbg smite on [RADIUS] (aw_smite, ROUTE-WALK-DEBUG-ASSIST-77): every actor fighting the player within the radius
+    # dies at once (engine/aga/src/aw_smite.c); off and status only end or read it, and alone it reads
+    (r'killallhostiles|^(dbg smite|aw_smite)\s+on\b', 'kill-hostiles'),
     # dbg kill [REF or crime] (DBG-KILL-60): chim actors kill REF, or the pick mode chim actors killpick [crime], whose
     # left click kills; dbg despawn alone is the same pick, its click taking the actor out of the game
     # (MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76: up to v0.0.76-dev1 only the original's kill was found)

@@ -458,6 +458,28 @@ int AW_FightSummaryLine(char *out,int size,int end,float seconds,int enemies,int
  * "W 270 P:19" */
 void AW_FightViewWords(const float *angles,char *out,int size);
 
+/* ---- dbg smite (ROUTE-WALK-DEBUG-ASSIST-77): debug help for a route walk, never play ----
+ * dbg smite on [RADIUS] / off / status: while on, every actor that fights the player within RADIUS map units (the flat
+ * distance between the two bodies' sides, as fightallhostiles measures it) dies at once by the game's own death, as by
+ * the player's killing blow (aw_combat.c AW_CombatSpellHit: its body with what it carries, the fall and the death voice,
+ * OnDeath and the dead count, the crime rules for the player's kill, the fight's end). It stands in for the fight: a
+ * step that turns it on is the kill-hostiles shortcut (tools/macro_library.py), and a route walk run with it verifies
+ * the path, never the play (docs/WAYPOINT_PATHS.md). The engine side is aw_smite.c. */
+enum {AW_SMITE_ON,AW_SMITE_OFF,AW_SMITE_STATUS};
+#define AW_SMITE_RADIUS AW_FIGHT_RADIUS   /* map units: the default radius, fightallhostiles' */
+/* The words after dbg smite (ARGC of them): AW_SMITE_ON with *RADIUS (the one given, 64 to 16384, or the default),
+ * AW_SMITE_OFF, AW_SMITE_STATUS (no word too); -1 refused, the reason in WHY. */
+int AW_SmiteArgs(int argc,char **argv,float *radius,char *why,int size);
+/* 1 when one fight slot dies now: STATE its slot's (aw_actors.h AW_CombatSlotState: 1 fighting), FIGHTS 1 while it
+ * fights the player (aw_combat.h AW_CombatTargetOf), GAP the flat distance between the two bodies' sides, RADIUS
+ * smite's (a gap equal to it is within) */
+int AW_SmiteDue(int state,int fights,float gap,float radius);
+/* the engine side (aw_smite.c): the command; AW_SmiteOn 1 while it is on (a fight's result says "assisted: smite") */
+void AW_SmiteInit(void);
+int AW_SmiteOn(void);
+/* the executor's frame calls it before the fight's (aw_exec.c AW_ExecFrame); NULL while smite is off */
+extern void (*aw_smite_frame)(void);
+
 /* the engine side (aw_fight.c) */
 void AW_FightInit(void);
 /* the stance function for other callers (the gameplay recorder, RECORDER-HELD-STATE-73): ask for STANCE (NONE, WEAPON,

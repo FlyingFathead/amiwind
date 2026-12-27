@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev3 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1316,7 +1316,9 @@ The local route (since v0.0.75) is how a `path` run walks every way the grid's l
 route's first point, from its last point to the target, toward a target nearer than the grid's points, toward one
 with no grid on the way, and round a stall. Before it is walked, the way is searched on a lattice of points round
 the player (48 by 48 points 8 units apart, 376 units a side; with no way there 72 by 72, then 64 by 64 points 16
-apart, 1,008 units a side), each step between two points judged by the player's own movement: the box dropped at
+apart, 1,008 units a side; since v0.0.77 the 72 by 72 one only when the 48 by 48 plan met its edge or its target
+lay past it, since inside the edge it expands the same points again, else straight to the 64 by 64 one, and the
+line says `the 72 by 72 lattice skipped`), each step between two points judged by the player's own movement: the box dropped at
 the next point to find its floor, a rise within the move's step height (8.5) or the steepest floor it walks (46.4
 degrees), that floor no steeper, not under water, the box carried level from the one point to the other without
 meeting anything (the map's ground and walls, rocks, tree trunks, posts and their ropes, a placed model's hull);
@@ -1336,7 +1338,15 @@ of the town and ended its plans on its top, with no way on toward the signpost; 
 foot and on south of it, as the road does. The way found may lead away from the target first (out of a U of
 rocks, round a fence's end). When the target lies beyond the lattice, the plan walks the part of the way it
 found, and the next plan is searched from its end while the player walks. The search takes at most 16 probes a
-frame (the player stands still while the first plan of a stretch is searched) and 3,000 a plan. The route is
+frame (the player stands still while the first plan of a stretch is searched) and 3,000 a plan on the lattices 8
+apart; on the 64 by 64 one, since v0.0.77, 8 for each of its points (32,768, 2,048 frames), enough to search all of
+it (up to v0.0.77-dev2 every plan stopped at 3,000, about 300 of its 4,096 points looked at, and said `no way`: beside
+Balmora's strider port, a drawn point 32 units away on the port's top, its way up the ramp round the port about 1,000
+units long, ended a walk so; searched to its end, it is found in 19,480 probes). A step's rise is not swept again
+where the box was already dropped through that height at the lower point. A plan cut at its limit says `search
+budget spent` in its line and in the run's end (`the local route's search budget spent: no way to TARGET found in T
+probes on its widest lattice (..., E of its 4096 points expanded)`), apart from a lattice searched to its end with no
+way (`... searched to its end`). The route is
 walked with the forward key, the view on a point 12 units on along it, judged by the way made along the route
 (a way round counts as progress); at a turn sharper than a right angle the walk takes the next stretch once the
 player is nearer it than the one he is on (since v0.0.76; before, the view point lay on the next stretch short of
@@ -1376,17 +1386,19 @@ keeps its own end. A route lost before its end ends the run `blocked`. After a m
 old map's local route is carried over (its goal, the grid route to fall back on, a plan searched ahead, a back-out:
 since v0.0.77; up to v0.0.77-dev2 a stall after the handoff could plan to the old map's local place of the target,
 thousands of units off). Each plan gives a line; its middle (`round local X Y Z`) is the lattice point it starts from
-(since v0.0.77; before, a point half a step south-west of it). A plan with no way, or one stopped at its 3,000 probes,
-says why it stopped (`at the probe limit`, or `with its queue empty`: no point left to expand), how near the goal the
+(since v0.0.77; before, a point half a step south-west of it). A plan with no way, or one stopped at its probe limit
+(3,000 on the lattices 8 apart, 32,768 on the widest), says why it stopped (`at the probe limit`, or `with its queue empty`: no point left to expand), how near the goal the
 nearest point it reached is, and whether a step was tried off the lattice's edge; a second line gives that point and
 its eight steps from east round to south-east: `+` open, `?` not tried, `-` closed from the other side, a digit the
 kind that closed it from there (1 solid, 2 steep, 3 drop, 4 rise, 5 water, 6 not loaded, 7 failed before, 8 corner, 9
 too deep to fall). These two are words only: no plan is decided by them.
 
 ```
-goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: found, K route points, L units of it checked; T probes, E points expanded, F stood on; steps closed: steep A solid B; met: the map, NAME
-goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: no way, 0 route points, 0 units of it checked, stopped at the probe limit, nearest 24, edge no; T probes, E points expanded, F stood on; steps closed: solid A corner B; met: NAME
+goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: found, K route points, L units of it checked; T probes in N frames, E points expanded, F stood on; steps closed: steep A solid B; met: the map, NAME
+goto: path: local plan N (WHY), lattice 48 by 48 points 8 apart ...: search budget spent, no way found, 0 route points, 0 units of it checked, stopped at the probe limit, nearest 24, edge no; 3000 probes in 182 frames (the plan's limit of 3000), 491 of the lattice's 2304 points expanded, S stood on; steps closed: solid A corner B; met: NAME
 goto: path: local plan N stopped at the probe limit after T probes over F frames, the lattice's edge not reached; the popped point nearest the goal at local X Y Z, 24.0 from it (32.0 at the start, within 16.0 ends it), its steps E NE N NW W SW S SE CCCCCCCC
+goto: path: the 72 by 72 lattice skipped, it would search the same points again (this plan met no edge of its lattice, the goal inside it); next the 64 by 64 one, points 16 apart
+goto: path: local plan N (WHY), lattice 64 by 64 points 16 apart ...: no way, 0 route points, 0 units of it checked, stopped with its queue empty, nearest 32, edge yes; T probes in F frames, E points expanded, S stood on; steps closed: solid A; met: NAME
 goto: path: the grid route, G by estimate (to its first point, along it, on to the target), against the checked way: the local route
 goto: no nearer for a second and a half, in the way: WHAT; this approach (heading NE 045) remembered as failed; a local route round it (stall 1 of 8); at PLACE
 goto: path: local route walked toward ID; at PLACE
@@ -1402,7 +1414,10 @@ from the newest starts a new one). With no way on the widest lattice the walk ba
 back newest point first, each step judged by the same rule as the plans' (on the straight line to the point, the box
 dropped and swept), and at each point at least 24 from where he was held the other ways looked at, 32 along each of
 the eight headings that are not the trail's own way in or on back (more than 50 degrees off it). The first point with
-another way open is where the back-out ends. The way back is found with the keys let go (16 probes a frame, 1,500 at
+another way open is where the back-out ends. When the probes find his box inside something where he is held (the walk
+can leave it a few units into a rock or the ground at a slope's foot), the way back starts from the first place clear
+of it in the order the player's own unstick tries them (up to 17 units higher, a unit to either side), one probe each;
+up to v0.0.77-dev3 it was judged from inside, and its first step closed 0 units back. The way back is found with the keys let go (16 probes a frame, 1,500 at
 most), then walked by the forward key with the view on a point 12 ahead along it, never a teleport; there the way into
 the pocket is remembered as failed (up to three approaches: at that point and at the trail points next to it on the
 way in), the trail is cut there, and the next plan to the same goal is made from where he stands. Three back-outs a
@@ -1417,7 +1432,8 @@ it, 0 units). The lines:
 goto: path: no way on from here: backing out of a pocket along his own trail, D units back over K of its points to local X Y Z, where another way is open (heading NW 135); back-out 1 of at most 3 a run; at PLACE
 goto: path: backed out of a pocket: from local X Y Z, now D from there on the level; the way into it remembered as failed (3 approaches); back-out 1 of at most 3 a run; at PLACE; planned again from here
 goto: path: no way out of the pocket along his own trail (T probes, D units back): the way back closed D units back, at local X Y Z: steep (the ground); at PLACE
-goto: done: failed: blocked: no way to TARGET within the local route's lattices (...): ...; back-out 1 of at most 3 a run along his own trail: WHY
+goto: done: failed: blocked: no way to TARGET within the local route's lattices (the widest 64 by 64 points 16 apart, 1008 units a side, searched to its end) round local X Y Z: ...; back-out 1 of at most 3 a run along his own trail: WHY
+goto: done: failed: blocked: the local route's search budget spent: no way to TARGET found in T probes on its widest lattice (64 by 64 points 16 apart, 1008 units a side, E of its 4096 points expanded) round local X Y Z: ...
 goto: done: failed: blocked: no way to TARGET within the local route's lattices (...): ...; the 3 back-outs a run along his own trail spent
 ```
 
@@ -1435,7 +1451,13 @@ the player leaves the ground, keeps the key held until he is over the landing, l
 plans on from where he lands, with his health then; never a teleport, a levitation or any move but the keys. A step
 off that does not leave the ground (a rail, a lip) is remembered as a failed approach and planned again from there.
 At most 4 drops a run. When every way down is a fall deeper than he survives, the shallowest is named with what its
-landing would cost, and the run ends `blocked` or `out of reach` with that refusal. The floor probe also tries a lower top where the room above
+landing would cost, and the run ends `blocked` or `out of reach` with that refusal. A waypoint walk (its points on
+the ground) takes drops from its first plan to a point whose floor lies more than a step below the player and lower
+than the steepest walkable slope reaches from where he stands, to within a step of that floor (since v0.0.77; up to
+v0.0.77-dev3 such a walk never took them, and a point 90 under a raised floor's edge was never reached). In a plan
+with drops a floor too steep to stand on (steeper than about 46 degrees) is slid down: a step onto it no higher than
+the player, on down it, onto a walkable floor at its foot, the fall counted at the landing from where he last stood;
+such a slope is never climbed, and a place on it ends no plan (nobody stands there). The floor probe also tries a lower top where the room above
 the box is low (a beam 7 over the box closed such steps as `solid` up to v0.0.76-dev2, the main quest's Hall of Fyr
 included, every plan). The lines:
 

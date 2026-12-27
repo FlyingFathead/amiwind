@@ -117,7 +117,8 @@ CONTENT_ADDRESSED_FOLDERS = frozenset({'{WORKSPACE}/cache/chim-units', '{WORKSPA
 # Content-addressed caches whose row is in the stage key from the stage's first run on, before the folder exists (the
 # other rows above appear with their folder, as they always have: their keys stay as they are). A new stage with a
 # cache of its own belongs here.
-CONTENT_ADDRESSED_FROM_THE_START = frozenset({('tribunal-mournhold', '--unit-cache'),
+CONTENT_ADDRESSED_FROM_THE_START = frozenset({('game-map', '--cache'),
+                                              ('tribunal-mournhold', '--unit-cache'),
                                               ('bloodmoon-solstheim', '--unit-cache'),
                                               ('bloodmoon-solstheim-sea', '--unit-cache')})
 # The shared storage pool (WORKSPACE/cache/asset-pool-v1, --storage-pool-dir, tools/storage_pool.py) is
@@ -5666,6 +5667,8 @@ def stage_environment(script, index):
 BASE_GAME_INPUTS = ('morrowind.esm', 'morrowind.bsa')
 LAYER_GAME_INPUTS = {'bloodmoon': ('bloodmoon.esm', 'bloodmoon.bsa'), 'tribunal': ('tribunal.esm', 'tribunal.bsa')}
 STAGE_GAME_INPUTS = {
+    # game_map.choose_masters reads every installed game master, independent of the engine layers.
+    'game-map': BASE_GAME_INPUTS + LAYER_GAME_INPUTS['tribunal'] + LAYER_GAME_INPUTS['bloodmoon'],
     # the Bloodmoon layer's test stages (tools/build.py --chim-sol-test, TEST BUILDS ONLY): the layered data folder
     # and the Solstheim CHIM frames built from it read the base master and archive plus Bloodmoon's
     'chim-sol-data': BASE_GAME_INPUTS + LAYER_GAME_INPUTS['bloodmoon'],
@@ -7802,6 +7805,15 @@ def verify_threads():
     return max(VERIFY_THREADS_MIN, min(VERIFY_THREADS_MAX, usable_cores()))
 
 
+def map_was_made(run):
+    """The auxiliary map stage also exits successfully after a failed conversion."""
+    try:
+        status = json.loads((Path(run) / 'game-map' / 'game-map-status.json').read_text(encoding='utf-8'))
+        return isinstance(status, dict) and status.get('state') == 'made'
+    except (OSError, ValueError):
+        return False
+
+
 def plan_reuse(steps, fingerprints, dependencies, components, problems, old_run, forced=(), index=None,
                narrowed=None, skip_verify=(), for_combine=False, proven=None):
     """({stage: plan}, {stage: reason not reused}) against a completed earlier run. INDEX (this checkout's
@@ -7864,6 +7876,8 @@ def plan_reuse(steps, fingerprints, dependencies, components, problems, old_run,
                              '(per-stage sources and environment, no absolute paths): build once without reuse')
         elif old_status.get(name) != 'passed':
             reasons[name] = f'not passed in {old_run.name} ({old_status.get(name) or "absent"})'
+        elif name == 'game-map' and not map_was_made(old_run):
+            reasons[name] = f'not passed in {old_run.name} (no successful game map recorded)'
         elif old_fingerprints.get(name) != fingerprints[name] and not own_same:
             changed = explain(old_details.get(name, {}), components[name]) if name in old_details else ['fingerprint']
             reasons[name] = 'changed: ' + ', '.join(changed)

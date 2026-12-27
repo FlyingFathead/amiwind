@@ -434,11 +434,15 @@ int AW_PathfindWayAhead(struct edict_s *p,const float to[3],float ahead,int *blo
  * GOTO-NO-DROP-TO-LOWER-FLOOR-76: AW_PathfindLocalDrops: every plan begun from now takes drops of at most MOST units,
  * their floor looked for down to LOOK, its region the box heights LAND_LO to LAND_HI (aw_localroute.h DROPS;
  * MOST 0: none, as before). AW_PathfindLocalDrop: the route followed's drop: the index of its top (-1 none), its top
- * and its landing in FROM and TO. */
+ * and its landing in FROM and TO. GOTO-WAYPOINT-BELOW-NO-DROP-77: AW_PathfindFloorUnder: the floor at X Y as the plans'
+ * floor probe reads it (P's box dropped from TOP to BOTTOM, people and creatures passed through): its kind
+ * (aw_localroute.h AW_LR_OPEN, AW_LR_SOLID, AW_LR_DROP none in range, AW_LR_WATER, AW_LR_UNLOADED), on AW_LR_OPEN the
+ * box's middle standing there in *Z and the floor's normal's upright part in *NZ; nothing kept */
 unsigned long AW_PathfindLocalBytes(void);
 int AW_PathfindLocalBegin(struct edict_s *p,const float goal[3],int goal_level,float reach,int k,const float *from);
 void AW_PathfindLocalDrops(float most,float look,float land_lo,float land_hi);
 int AW_PathfindLocalDrop(float from[3],float to[3]);
+int AW_PathfindFloorUnder(struct edict_s *p,float x,float y,float top,float bottom,float *z,float *nz);
 int AW_PathfindLocalRun(void);
 const aw_lr_search_t *AW_PathfindLocal(void);
 int AW_PathfindLocalTake(void);

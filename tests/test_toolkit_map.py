@@ -17,7 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / 'amiwind-toolkit'
 sys.path.insert(0, str(ROOT / 'tools'))
 import map_paths as mp  # noqa: E402
+import route_checks as rc  # noqa: E402
 import waypoint_index as wi  # noqa: E402
+from test_map_paths import PLACE_CLEAN  # noqa: E402
 
 # titles whose file names the page shows (C.waypointFile) as the server saves them (waypoint_index.slug)
 TITLES = ['Seyda Neen to Balmora', "Ald'ruhn to Ald\u2019ruhn", '\u00c9bonheart, the long way!', '', '!!!',
@@ -29,10 +31,12 @@ PATHS = [
      'note': 'take the bridge,\nnot the river\tbed',
      'points': [{'g': [-10957, -72364, 282], 'notes': ['requires swimming or Water Walking to get across here'],
                  'node': 'door:113864', 'comment': 'swim or Water Walking here\n\n\tthe reeds hide a ledge'},
-                {'g': [-14416, -18800, 379], 'notes': [], 'comment': ('ab ' * 90).strip()},
+                {'g': [-14416, -18800, 379], 'notes': [], 'comment': ('ab ' * 90).strip(),
+                 'deck': 'bridge ref 32 ex_t_bridge_01 z 412'},
                 {'g': [-15920, -17296, 1129], 'comment': 'caf\u00e9 ' * 40 + 'end'}],
      'find': {'kind': 'npc', 'record': 'caius cosades'}},
-    {'name': 'own-heights', 'followground': False, 'points': [{'g': [1, 2, 900]}, {'g': [-3, -4, -5]}],
+    {'name': 'own-heights', 'followground': False, 'points': [{'g': [1, 2, 900], 'deck': 'dock ref 7 ex_t_pier_01'},
+                                                              {'g': [-3, -4, -5]}],
      'find': {'kind': 'door', 'ref': 113864}},
     {'name': 'plain', 'points': [{'g': [0, 0, 0]}]},
     # ROUTE-SWITCH-PRESS-77: the switches used on the way, before their point (the Ghostgate's two, then a quoted id)
@@ -78,23 +82,93 @@ def object_fixture():
               'x\\ex_t_kerb.nif': ([[-200, -100], [200, -100], [200, 100], [-200, 100]], 0.0, 20.0, None),
               'x\\ex_t_wall_gate.nif': ([[-256, -16], [256, -16], [256, 16], [-256, 16]], 0.0, 400.0, None),
               'x\\ex_t_canal.nif': ([[-256, -256], [256, -256], [256, 256], [-256, 256]], -300.0, 0.0, None),
-              'f\\flora_t_tree.nif': ([[-50, -50], [50, -50], [50, 50], [-50, 50]], 0.0, 500.0, None)}
+              'f\\flora_t_tree.nif': ([[-50, -50], [50, -50], [50, 50], [-50, 50]], 0.0, 500.0, None),
+              # a Vivec-style bridge piece (kind building by its name's ex_, a deck by WALKWAY_NAME) and a dock
+              # platform whose posts stand 132 above its planks (model z 8), as the game's own models measure
+              'x\\ex_t_vivec_wb.nif': ([[-294, -320], [294, -320], [294, 320], [-294, 320]], 0.0, 320.0, None),
+              'x\\ex_t_plat_end.nif': ([[-128, -133], [128, -133], [128, 133], [-128, 133]], -513.0, 140.0, None),
+              # with their walking surface (game_map.py walk_samples, here made by hand): steps whose axis is not read,
+              # a ramp along y 24 over the land with a parapet 200 higher along both sides, and a pier with planks at
+              # 20 and a roof at 300 over its middle (a second level, as the game's colony piers have)
+              'x\\ex_t_curved_steps.nif': ([[-256, -256], [256, -256], [256, 256], [-256, 256]], 0.0, 480.0, None,
+                                           stair_surface(gm.np)),
+              'x\\ex_t_pier.nif': ([[-400, -64], [400, -64], [400, 64], [-400, 64]], -300.0, 320.0, None,
+                                   pier_surface(gm.np)),
+              # a canton (a building walked on outside): a platform at 100 round a body whose roof is at 900, and a
+              # walkway at 500 over the platform's north side
+              'x\\ex_t_canton.nif': ([[-256, -256], [256, -256], [256, 256], [-256, 256]], -300.0, 900.0, None,
+                                     canton_surface(gm.np)),
+              # a Gnaar Mok shack (a static: no name of its own) and its doors, named as the game names them
+              'x\\ex_t_shack.nif': ([[-200, -200], [200, -200], [200, 200], [-200, 200]], 0.0, 300.0, None),
+              'd\\ex_t_shack_door.nif': ([[-40, -10], [40, -10], [40, 10], [-40, 10]], -100.0, 100.0, None),
+              # a lava pool: a flat plane, its surface at the reference's height (150) over land rising under its
+              # north half (the fixture's land: 150 at y 1044), which buries that part
+              'x\\in_t_lava.nif': (square, 0.0, 0.0, None),
+              # a gate's switch (24 units a side: smaller than any object the map keeps), the portcullis it moves,
+              # and a plain lever as small with no script that acts on anything
+              'x\\ex_t_gateswitch.nif': ([[-12, -12], [12, -12], [12, 12], [-12, 12]], 0.0, 120.0, None),
+              'x\\ex_t_portcullis.nif': ([[-256, -16], [256, -16], [256, 16], [-256, 16]], 0.0, 400.0, None),
+              'x\\t_lever.nif': ([[-12, -12], [12, -12], [12, 12], [-12, 12]], 0.0, 120.0, None),
+              # the kinds and the collision (game_map.py KIND_RULES, collision_shape): a rock under meshes/f/, 600
+              # tall, 400 of it under the land as placed (its collision points: the drawn ones), an ice sheet (the
+              # kind ground), a bone pile whose model has no collision (an NC string), and a tent whose collision
+              # (a root RootCollisionNode) is a 100-unit post in the middle of its 400-unit drawn shape
+              'f\\terrain_rock_t_01.nif': (square_of(200), -400.0, 200.0, None, None,
+                                           {'source': 'visual', 'reason': 'drawn triangles', 'outline': None,
+                                            'zmin': -400.0, 'zmax': 200.0,
+                                            'points': [[x, y, z] for x in (-200, 200) for y in (-200, 200)
+                                                       for z in (-400, 200)]}),
+              'f\\terrain_bm_icelayer_t.nif': (square_of(300), -3.0, 60.0, None),
+              'f\\furn_bone_t.nif': (square_of(200), 0.0, 200.0, None, None,
+                                     {'source': 'none', 'reason': 'root string NCO: no actor collision',
+                                      'outline': None, 'zmin': None, 'zmax': None, 'points': None}),
+              'x\\ex_t_tent.nif': (square_of(200), 0.0, 300.0, None, None,
+                                   {'source': 'rcn', 'reason': 'root RootCollisionNode', 'outline': square_of(50),
+                                    'zmin': 0.0, 'zmax': 300.0, 'points': None})}
+    pools = {'x\\in_t_lava.nif': [[-256.0, -256.0, 0.0], [256.0, -256.0, 0.0], [256.0, 256.0, 0.0], [-256.0, 256.0, 0.0]]}
     records = {'ex_t_house_01': ('STAT', 'x\\ex_t_house.nif'), 'ex_t_steps_01': ('STAT', 'x\\ex_t_steps.nif'),
                't_door_01': ('DOOR', 'd\\t_door.nif'), 'ex_t_bridge_01': ('STAT', 'x\\ex_t_bridge.nif'),
                'ex_t_bridge_02': ('STAT', 'x\\ex_t_plat.nif'), 'ex_t_wall_gate_01': ('STAT', 'x\\ex_t_wall_gate.nif'),
                'ex_t_canal_01': ('STAT', 'x\\ex_t_canal.nif'),
                'ex_t_arch_01': ('STAT', 'x\\ex_t_arch.nif'), 'ex_t_kerb_01': ('STAT', 'x\\ex_t_kerb.nif'),
-               'flora_t_tree_01': ('STAT', 'f\\flora_t_tree.nif')}
+               'flora_t_tree_01': ('STAT', 'f\\flora_t_tree.nif'), 'ex_vivec_b_wb_01': ('STAT', 'x\\ex_t_vivec_wb.nif'),
+               'ex_common_plat_end': ('STAT', 'x\\ex_t_plat_end.nif'),
+               'ex_t_curved_steps_01': ('STAT', 'x\\ex_t_curved_steps.nif'), 'ex_t_pier_01': ('STAT', 'x\\ex_t_pier.nif'),
+               'ex_vivec_c_t_01': ('STAT', 'x\\ex_t_canton.nif'),
+               'ex_de_shack_01': ('STAT', 'x\\ex_t_shack.nif'), 'ex_de_shack_door': ('DOOR', 'd\\ex_t_shack_door.nif'),
+               'in_t_lava_01': ('ACTI', 'x\\in_t_lava.nif'), 'ex_t_gateswitch_01': ('ACTI', 'x\\ex_t_gateswitch.nif'),
+               'ex_t_portcullis_01': ('ACTI', 'x\\ex_t_portcullis.nif'), 't_lever_01': ('ACTI', 'x\\t_lever.nif'),
+               'terrain_rock_t_01': ('STAT', 'f\\terrain_rock_t_01.nif'),
+               'terrain_bm_icelayer_t_01': ('STAT', 'f\\terrain_bm_icelayer_t.nif'),
+               'furn_bone_t_01': ('STAT', 'f\\furn_bone_t.nif'), 'ex_t_tent_01': ('STAT', 'x\\ex_t_tent.nif')}
+    names = {'ex_de_shack_door': 'Door', 'ex_t_gateswitch_01': 'Switch', 't_lever_01': 'Lever'}
+    doors = {116: {'door_to': SHACK, 'door_dest': [1.0, 2.0, 3.0, 0.0, 0.0, 0.0]},          # on its south wall
+             117: {'door_to': 'Gnaar Mok, Shack Cellar', 'door_dest': [4.0, 5.0, 6.0, 0.0, 0.0, 0.0]}}  # 32 off its north
     places = [(101, 'ex_t_house_01', 1000, 1000, 0, 0.0), (102, 'ex_t_steps_01', 3000, 1000, 0, 1.5707963267948966),
               (103, 't_door_01', 1000, 744, 50, 0.0), (104, 'ex_t_bridge_01', 5000, 1000, 0, 0.0),
               (105, 'ex_t_arch_01', 1000, 3000, 400, 0.0), (106, 'ex_t_kerb_01', 3000, 3000, 0, 0.0),
               (107, 'flora_t_tree_01', 5000, 3000, 0, 0.0), (108, 'ex_t_bridge_02', 5000, 5000, 300, 0.0),
-              (109, 'ex_t_wall_gate_01', 7000, 1000, 0, 0.0), (110, 'ex_t_canal_01', 7000, 3000, 200, 0.0)]
-    world = {'cells': {(0, 0): {'refs': [{'number': n, 'id': i, 'position': [float(x), float(y), float(z)],
-                                          'rotation_radians': [0.0, 0.0, r], 'scale': 1.0}
+              (109, 'ex_t_wall_gate_01', 7000, 1000, 0, 0.0), (110, 'ex_t_canal_01', 7000, 3000, 200, 0.0),
+              (111, 'ex_vivec_b_wb_01', 9000, 1000, 512, 0.0), (112, 'ex_common_plat_end', 11000, 1000, 6, 0.0),
+              (113, 'ex_t_curved_steps_01', 13000, 1000, 0, 0.0), (114, 'ex_t_pier_01', 15000, 1000, 0, 0.0),
+              (115, 'ex_de_shack_01', 17000, 1000, 0, 0.0), (116, 'Ex_De_Shack_Door', 17000, 800, 50, 0.0),
+              (117, 'Ex_De_Shack_Door', 17000, 1232, 50, 0.0), (118, 'ex_vivec_c_t_01', 19000, 1000, 0, 0.0),
+              (119, 'in_t_lava_01', 21000, 1000, 150, 0.0), (120, 'ex_t_gateswitch_01', 23000, 800, 0, 0.0),
+              (121, 'ex_t_portcullis_01', 23000, 1000, 0, 0.0), (122, 't_lever_01', 23300, 800, 0, 0.0),
+              # the rock at 25000 400 (its top 200 over the land at 0), the same rock 300 deeper at 27000 400 (its
+              # top 100 under the land: buried), the ice sheet, the bones and the tent
+              (123, 'terrain_rock_t_01', 25000, 400, 0, 0.0), (124, 'terrain_rock_t_01', 27000, 400, -300, 0.0),
+              (125, 'terrain_bm_icelayer_t_01', 29000, 400, 0, 0.0), (126, 'furn_bone_t_01', 31000, 400, 0, 0.0),
+              (127, 'ex_t_tent_01', 33000, 400, 0, 0.0)]
+    world = {'cells': {(0, 0): {'refs': [dict({'number': n, 'id': i, 'position': [float(x), float(y), float(z)],
+                                               'rotation_radians': [0.0, 0.0, r], 'scale': 1.0}, **doors.get(n, {}))
                                          for n, i, x, y, z, r in places]}},
-             'objects': {k: {'type': t, 'model': m, 'organic': False, 'name': ''} for k, (t, m) in records.items()}}
-    objects, flora, _ = gm.object_layers(world, models)
+             'objects': {k: {'type': t, 'model': m, 'organic': False, 'name': names.get(k, '')}
+                         for k, (t, m) in records.items()},
+             'molten': {'in_t_lava_01': {'script': 't_lava', 'dps': 20.0, 'sound': ''}},
+             'switches': {'ex_t_gateswitch_01': {'id': 'ex_t_gateswitch_01', 'name': 'Switch', 'script': 't_opengate',
+                                                 'acts': [('moves', 'ex_t_portcullis_01')]}}}
+    objects, flora, counts = gm.object_layers(world, models, land, pools)
     value = {'format': mp.OBJECTS_FORMAT, 'kinds': list(gm.KINDS), 'row': gm.OBJECT_ROW, 'objects': objects}
     paths = {'through the house': [[500, 1000, 0], [1500, 1000, 0]],
              'along the steps': [[2600, 1000, 0], [3400, 1000, 0]],
@@ -113,9 +187,114 @@ def object_fixture():
              'on the deck, its railing higher': [[5000, 4600, 0], [5000, 5000, 220], [5000, 5400, 0]],
              'through the gate': [[7000, 700, 0], [7000, 1300, 0]],
              'along the canal side': [[6600, 3000, 200], [7000, 3000, 200], [7400, 3000, 200]],
-             'down in the canal': [[6600, 3000, 0], [7000, 3000, 0]]}
+             'down in the canal': [[6600, 3000, 0], [7000, 3000, 0]],
+             # the Vivec piece's top is 832 (512 + 320): on it, on its walkway 82 under its rails, or a point left on
+             # the land under it (follow ground before the map knew the piece for a deck)
+             'over the Vivec bridge piece': [[9000, 500, 380], [9000, 1000, 832], [9000, 1500, 380]],
+             'on the Vivec piece\'s walkway': [[9000, 500, 380], [9000, 1000, 750], [9000, 1500, 380]],
+             'the land under the Vivec piece': [[9000, 500, 380], [9000, 1000, 428], [9000, 1500, 380]],
+             # the platform's top is 146 (6 + 140), its planks 14: a point on the planks, and one in the water under them
+             'on the platform\'s planks': [[11000, 700, 0], [11000, 1000, 16], [11000, 1300, 0]],
+             'in the water under the platform': [[11000, 700, 0], [11000, 1000, -150], [11000, 1300, 0]],
+             # the steps (at 13000 1000, their ramp 744 to 1256 along y, the land rising under them: land)
+             'up the curved steps': [[13000, 600, 0], [13000, 1400, 256]],
+             'up the curved steps, the leg\'s own height left at 0': [[13000, 600, 0], [13000, 1400, 0]],
+             'across the curved steps, over their parapet': [[12600, 1000, 128], [13400, 1000, 128]],
+             'up the curved steps, then off by the side': [[13000, 600, 0], [13000, 1000, 152], [13400, 1000, 128]],
+             # the pier (at 15000 1000): its planks under its roof, its roof, the water under it
+             'on the pier\'s planks under its roof': [[15000, 700, 0], [15000, 1000, 22], [15000, 1300, 0]],
+             'on the pier\'s roof': [[15000, 700, 0], [15000, 1000, 300], [15000, 1300, 0]],
+             'in the water under the pier': [[15000, 700, -150], [15000, 1000, -150], [15000, 1300, -150]],
+             # the canton (at 19000 1000: its platform 204 to 256 out from its middle, at 100)
+             'onto the canton\'s platform from a bridge': [[18600, 1000, 100], [18770, 1000, 100]],
+             'into the canton\'s body': [[18600, 1000, 100], [19000, 1000, 100]],
+             'up the canton\'s platform side from the water': [[18600, 1000, -200], [18770, 1000, -200]],
+             'along the canton\'s platform under its walkway': [[18900, 1230, 100], [19100, 1230, 100]],
+             'along the canton\'s walkway': [[18900, 1230, 500], [19100, 1230, 500]],
+             # the lava pool (at 21000 1000, 20744 to 21256 by 744 to 1256, its surface at 150; the land over it from
+             # y about 1044): across its lava on the land under it, beside it, over its buried part, on a bridge
+             'across the lava pool': [[20600, 900, 80], [21400, 900, 80]],
+             'beside the lava pool': [[20600, 600, 0], [21400, 600, 0]],
+             'over the lava pool\'s buried part': [[20600, 1200, 228], [21400, 1200, 228]],
+             'over the lava pool on a bridge': [[20600, 900, 400], [21400, 900, 400]],
+             'into the lava pool and out of it': [[20600, 800, 30], [21000, 800, 150], [21000, 600, 0]],
+             # the gate's switch (at 23000 800) and the closed portcullis (at 23000 1000) it moves
+             'past the gate switch': [[22800, 800, 0], [23200, 800, 0]],
+             'through the closed portcullis': [[23000, 700, 0], [23000, 1300, 0]],
+             # the kinds and the collision (the rock 24800 to 25200 by 200 to 600; the tent's post 32950 to 33050 by
+             # 350 to 450 inside its drawn 32800 to 33200 by 200 to 600)
+             'into the rock above the land': [[24600, 400, 0], [25400, 400, 0]],
+             'over the buried rock': [[26600, 400, 0], [27400, 400, 0]],
+             'over the ice sheet': [[28600, 400, 0], [29400, 400, 0]],
+             'through the bones, no collision': [[30600, 400, 0], [31400, 400, 0]],
+             'through the tent\'s side, outside its collision': [[32600, 280, 0], [33400, 280, 0]],
+             'into the tent\'s post': [[32600, 400, 0], [33400, 400, 0]]}
+    probes = [(113, 13000, 1000, 152), (113, 12752, 1000, 128), (113, 13000, 700, 0), (114, 15000, 1000, 22),
+              (114, 15000, 1000, 200), (114, 15300, 1000, -150), (114, 15000, 2000, 0), (118, 19000, 1230, 480),
+              (118, 19000, 1000, 100), (118, 18770, 1000, -200)]
     return {'value': value, 'flora': {'format': mp.OBJECTS_FORMAT, 'objects': flora}, 'paths': paths,
-            'old_row': ['building', 'ex_old', 0, 0, 300, [0, 0, 100, 0, 100, 100, 0, 100]]}
+            'old_row': ['building', 'ex_old', 0, 0, 300, [0, 0, 100, 0, 100, 100, 0, 100]], 'counts': counts,
+            'probes': probes, 'rock': rock_fixture()}
+
+
+def square_of(half):
+    """A square outline HALF units out from the middle each way."""
+    return [[-half, -half], [half, -half], [half, half], [-half, half]]
+
+
+def rock_fixture():
+    """Lava rock ground as a made map holds it (its index's cells and textures, its squares.u16 numbers): two cells,
+    the first with four lava rock squares (x 5120 to 6144, y 0 to 1024) of T_lava03 and one of T_lavarock, and the
+    paths tried on it."""
+    squares = [1] * 512
+    for j in (0, 1):
+        for i in (10, 11):
+            squares[j * 16 + i] = 3
+    squares[5 * 16 + 2] = 4                                                    # x 1024 to 1536, y 2560 to 3072
+    return {'cells': [[0, 0], [1, 0]], 'squares': squares,
+            'textures': [{'n': 1, 'id': 'T_grass', 'texture': 'tx_t_grass.tga', 'lava': False},
+                         {'n': 3, 'id': 'T_lava03', 'texture': 'Tx_T_lava03.tga', 'lava': True},
+                         {'n': 4, 'id': 'T_lavarock', 'texture': 'Tx_T_lavarock.tga', 'lava': True}],
+            'paths': {'over the lava rock': [[4800, 500, 0], [6400, 500, 0], [6400, 2800, 0], [1200, 2800, 0]],
+                      'beside the lava rock': [[4800, 1500, 0], [6400, 1500, 0]],
+                      'in the next cell': [[8300, 500, 0], [9000, 500, 0]]}}
+
+
+SHACK = "Gnaar Mok, Nadene Rotheran's Shack"
+
+
+def land(x, y):
+    """The land of the crossing fixture: flat at 0 south of y 744, rising 1 in 2 to 256 at y 1256 (under the curved
+    steps), flat at 256 north of it."""
+    return max(0.0, min(256.0, (y - 744) / 2.0))
+
+
+def stair_surface(np):
+    """The curved steps' walking surface in their model's units (game_map.py walk_samples' form, every 8 units): a ramp
+    rising 1 in 2 along y, 24 over the fixture's land, and along both sides (x 236 to 252) the parapet's top 200 over
+    it."""
+    ramp = [(x, y, (y + 256) / 2 + 24) for x in range(-220, 221, 8) for y in range(-252, 253, 8)]
+    sides = [(s * x, y, (y + 256) / 2 + 224) for s in (-1, 1) for x in (236, 244, 252) for y in range(-252, 253, 8)]
+    return np.array(ramp + sides, dtype=np.float32)
+
+
+def canton_surface(np):
+    """The canton's walking surface: a platform at 100 from 204 to 256 out from its middle, its body's roof at 900
+    inside that, and a walkway at 500 over the platform's north side (x -100 to 100)."""
+    pts = []
+    for x in range(-252, 253, 8):
+        for y in range(-252, 253, 8):
+            pts.append((x, y, 100.0 if max(abs(x), abs(y)) >= 204 else 900.0))
+            if y >= 204 and abs(x) <= 100:
+                pts.append((x, y, 500.0))
+    return np.array(pts, dtype=np.float32)
+
+
+def pier_surface(np):
+    """The pier's walking surface: its planks at 20 over its whole length, and a roof at 300 over x -100 to 100."""
+    planks = [(x, y, 20.0) for x in range(-396, 397, 8) for y in range(-60, 61, 8)]
+    roof = [(x, y, 300.0) for x in range(-100, 101, 8) for y in range(-60, 61, 8)]
+    return np.array(planks + roof, dtype=np.float32)
 
 
 def written(path):
@@ -125,7 +304,53 @@ def written(path):
                            notes=[p.get('notes') for p in pts], title=path.get('title'), head=head,
                            nodes=[p.get('node') for p in pts], find=path.get('find'),
                            followground=path.get('followground', True),
-                           point_comments=[p.get('comment') for p in pts], uses=[p.get('uses') for p in pts])
+                           point_comments=[p.get('comment') for p in pts], decks=[p.get('deck') for p in pts],
+                           uses=[p.get('uses') for p in pts])
+
+
+SETTLE = [[15000, 1000, -150], [15300, 1000, -150], [15000, 1000, 290], [15000, 1000, -150], [5000, 5000, 0],
+          [1000, 1000, 0]]
+
+
+def marked(objects):
+    """The follow-ground points SETTLE (at the water under the pier, on its roof, the land under a bridge, in a house)
+    as map_paths.mark_decks marks them on the fixture's decks, for the page's twin (C.deckNear, deckAt, deckHeight,
+    deckMark): {'points', 'want': [[its own Z, kept, the Z it is walked at, its deck mark or None], ...]}."""
+    path = {'followground': True, 'points': [{'g': list(p), 'zsrc': 'land'} for p in SETTLE]}
+    mp.mark_decks(path, objects)
+    return {'points': SETTLE, 'want': [[p['g'][2], mp.walked_z(p['g'][2], p.get('deck')), p.get('deck')]
+                                       for p in path['points']]}
+
+
+# the index of a map whose walking surfaces are read (version 8), of maps made before (1, 2, no version) and of one
+# without its placed objects (map_paths.surface_problem; the page's surfaceProblem)
+SURFACE_INDEXES = [{'id': 'm8', 'tool_version': 8, 'layers': {'objects': 'objects.json'}},
+                   {'id': 'm1', 'tool_version': 1, 'layers': {'objects': 'objects.json'}},
+                   {'id': 'm2', 'tool_version': 2, 'layers': {'objects': 'objects.json'}},
+                   {'id': 'mx', 'layers': {'objects': 'objects.json'}}, {'id': 'm9', 'tool_version': 9, 'layers': {}}]
+
+
+def nearest_fixture():
+    """A pier's planks at 20 under a walkway at 300, steps rising 24 to 144, and a bridge whose walking surface is not
+    read: which one map_paths.deck_at picks at a place coming from a height (or none), with or without the steps, and
+    which one unmeasured_at names (the page's deckAt and unmeasuredAt)."""
+    rows = mp.object_rows({'format': mp.OBJECTS_FORMAT, 'objects': [
+        ['dock', 'ex_t_pier_02', 0, 0, 40, [0, 0, 256, 0, 256, 64, 0, 64], 5, -100, None, None,
+         [0, 0, 32, 8, 2] + [20] * 16],
+        ['bridge', 'ex_t_bridge_09', 0, 0, 330, [64, 0, 192, 0, 192, 64, 64, 64], 6, 250, None, None,
+         [64, 0, 32, 4, 2] + [300] * 8],
+        ['building', 'ex_t_steps_09', 0, 0, 200, [992, 0, 1120, 0, 1120, 64, 992, 64], 7, 0, None, None,
+         [992, 0, 32, 4, 2] + [24, 64, 104, 144] * 2],
+        ['bridge', 'ex_t_bridge_10', 0, 0, 330, [2000, 0, 2064, 0, 2064, 64, 2000, 64], 8, 250, None, None, None]]})
+    picks = []
+    for x, y, near, stairs in ((100, 30, 22, False), (100, 30, 290, False), (100, 30, None, False),
+                               (20, 30, 300, False), (1080, 30, None, False), (1080, 30, 100, True),
+                               (2030, 30, None, False), (2030, 30, 300, True)):
+        o = mp.deck_at(x, y, rows, near, stairs)
+        picks.append([x, y, near, stairs, o['id'] if o else None])
+    unmeasured = [[x, y, stairs, (mp.unmeasured_at(x, y, rows, stairs) or {}).get('id')]
+                  for x, y, stairs in ((2030, 30, False), (100, 30, False), (1080, 30, True), (5000, 30, False))]
+    return {'rows': rows, 'picks': picks, 'unmeasured': unmeasured}
 
 
 def prefix(text):
@@ -139,6 +364,230 @@ def prefix(text):
 
 def page():
     return (KIT / 'map.html').read_text(encoding='utf-8')
+
+
+# ---- a made-up place index (the game's places are not in the repository): names spelt as a map's place index holds
+# them, and what was typed in the save form's fields ----
+PLACE_INDEX = {'format': mp.PLACE_INDEX_FORMAT, 'row': 'name, kind, region, cell x, cell y, x, y, z, interior, through',
+               'places': [
+                   ['Ahemmusa Camp', 'place', 'Grazelands Region', 11, 16, 94208, 135168, 410.5, False, None],
+                   ['Ald Redaynia', 'place', 'Sheogorad', -4, 21, -28672, 176128, 50, False, None],
+                   ['Ald-ruhn', 'place', 'West Gash Region', -2, 6, -12288, 53248, 1800, False, None],
+                   ['Balmora', 'place', 'West Gash Region', -3, -2, -20480, -12288, 600, False, None],
+                   ['Dagon Fel', 'place', 'Sheogorad', 7, 22, 61440, 184320, 120, False, None],
+                   ['Erabenimsun Camp', 'place', 'Molag Amur Region', 13, -1, 110592, -4096, 1300, False, None],
+                   ["Erabenimsun Camp, Ashkhan's Yurt", 'house', 'Molag Amur Region', 13, -1, 110300, -4200, 1310, True,
+                    None],
+                   ['Molag Amur Region', 'region', 'Molag Amur Region', 12, 0, 102400, 4096, None, False, None],
+                   ['Molag Mar', 'place', 'Molag Amur Region', 13, -8, 110592, -61440, 400, False, None],
+                   ["Molag Mar, St. Veloth's Hostel", 'house', 'Molag Amur Region', 13, -8, 107000, -61800, 560, True,
+                    None],
+                   ['Molag Mar, Temple', 'temple', 'Molag Amur Region', 13, -8, 106000, -61900, 560, True, None],
+                   ['Rotheran', 'place', 'Sheogorad', 6, 18, 53248, 151552, 300, False, None],
+                   ['Tel Vos', 'place', 'Grazelands Region', 10, 14, 86016, 118784, 900, False, None],
+                   ['Tel Vos, Central Tower', 'tower', 'Grazelands Region', 10, 14, 86100, 118900, 1400, True, None],
+                   ["Uvirith's Grave", 'tomb', 'Molag Amur Region', 9, -1, 77000, -3000, 700, True, None],
+                   ['Uvirith Tomb Cellar', 'tomb', '', None, None, None, None, None, True, None],
+                   ["Uvirith's Grave, Lower Level", 'tomb', 'Molag Amur Region', 9, -1, 77000, -3000, 700, True,
+                    "Uvirith's Grave"]]}
+PLACE_TYPED = ['Tel_Vos', 'tel vos', 'Molag Maar', 'Erabenimsum', 'Erabenimsum Camp', "Uvirith's grave", "uviriths grave",
+               'BBalmora', 'Ald ruhn', 'Aldruhn', 'Rotheran', 'Dagon Fel', 'Ald Redaynia', 'Molag', 'grave', 'Hostel',
+               'Xyzzy Fort', 'M', '', 'Dagon fell', 'Ahemusa Camp']
+PLACE_TITLES = ['Tel_Vos_to_Ahemmusa_Camp', "Ald Redaynia to Uvirith's grave", 'Molag Maar to Suran', 'Erabenimsum Camp',
+                'Seyda Neen to Pelagiad using regular roads', 'Tel Vos to Erabenimsum', 'BBalmora  to  Ald-ruhn',
+                'Molag Mar, Temple to Dagon Fel', 'To Rotheran', 'Around Molag Mar', '']
+PLACE_LINES = [('Tel_Vos_to_Ahemmusa_Camp', '', ''), ('Erabenimsum Camp', 'Molag Maar', 'Xyzzy'),
+               ('', 'molag mar', 'Dagon Fel'), ('Seyda Neen to Balmora', 'Seyda Neen', 'Balmora'),
+               ('', 'Road (local)', 'Dagon Fel'), ('', 'a nearby road', 'Xyzzy'), ('', 'local path', 'Molag Maar')]
+PLACE_MARKERS = {'format': 'aw-game-map-places-1', 'regions': [{'name': 'Molag Amur Region', 'id': 'molag amur region',
+                                                                'x': 102400, 'y': 4096, 'cells': 40}],
+                 'places': [{'name': 'Molag Mar', 'x': 110592, 'y': -61440, 'cells': [[13, -8]],
+                             'names': ['Molag Mar']},
+                            {'name': 'Vivec', 'x': 30000, 'y': -80000, 'cells': [[3, -10], [3, -11]],
+                             'names': ['Vivec, Arena', 'Vivec, Foreign Quarter']}],
+                 'doors': [{'name': 'Molag Mar, Temple', 'x': 106000.5, 'y': -61900.2, 'z': 560.1, 'cell': [13, -8],
+                            'id': 'ex_door', 'reference': 1, 'interior': True},
+                           {'name': 'molag mar, temple', 'x': 1, 'y': 2, 'z': 3, 'cell': [0, 0], 'id': 'ex_door',
+                            'reference': 2, 'interior': True}]}
+
+
+def place_fixture():
+    """The place index, the lookups map_paths gives on it (the page's twin must give the same)."""
+    rows = mp.place_index_rows(PLACE_INDEX)
+    index = mp.PlaceIndex(rows)
+    return {'value': PLACE_INDEX, 'rows': rows, 'markers': PLACE_MARKERS, 'from_markers': mp.places_from_markers(PLACE_MARKERS),
+            'keys': [[t, mp.place_key(t)] for t in PLACE_TYPED + PLACE_TITLES],
+            'distances': [[a, b, m, mp.edit_distance(a, b, m)] for a, b, m in (
+                ('molagmaar', 'molagmar', 2), ('abcd', 'abdc', 1), ('abc', 'xyz', 2), ('', 'ab', 2), ('kitten', 'sitting', 3),
+                ('erabenimsum', 'erabenimsuncamp', 2))],
+            'matches': [[t, index.matches(t)] for t in PLACE_TYPED],
+            'checks': [[t, index.check(t)] for t in PLACE_TYPED],
+            'titles': [[t, index.title(t)] for t in PLACE_TITLES],
+            'lines': [[list(t), index.lines(*t)] for t in PLACE_LINES]}
+
+
+WALK_STOP = ('map vf0930, Exterior, cell 0,-6 (Ascadian Isles Region), local 1524 1822 3, global 2001 -45959 13, facing '
+             'W 255 P:0')
+WALK_RECORDS = {        # walk records as tools/route_walks.py walked writes them (made up, in the walks' own words)
+    'failed': {'id': 'r005', 'result': 'failed', 'build': 'v0.0.77-dev2 67e0a78', 'run': 'r005',
+               'utc': '2026-12-26 12:23 UTC', 'file': 'seyda_neen_to_moonmo_2.awpoint', 'bytes': 4744,
+               'fnv1a': '69334b58', 'point': 64, 'place': WALK_STOP,
+               'why': 'failed: blocked: point -2275 -56401 850 (waypoint 64 of 138) no way to point -2275 -56401 850 '
+                      '(waypoint 64 of 138) within the local route\'s lattices'},
+    'passed': {'id': 'r059', 'result': 'passed', 'build': 'v0.0.77-dev2 67e0a78', 'run': 'r059',
+               'utc': '2026-12-26 13:40 UTC', 'file': 'to_fort_frostmoth.awpoint', 'bytes': 2000, 'fnv1a': '0a1b2c3d',
+               'point': None, 'why': '-',
+               'place': 'map sol0001, Exterior, cell -22,17 (Solstheim), local 1 2 952, global -174316 142534 952, '
+                        'facing N 000 P:0'},
+    'intervened': {'id': 'r061', 'result': 'intervened', 'build': 'v0.0.77-dev2 67e0a78', 'run': 'r061',
+                   'utc': '2026-12-26 13:45 UTC', 'file': 'khuul.awpoint', 'bytes': 900, 'fnv1a': '01020304',
+                   'point': None, 'why': 'the session step "dbg tp 1 2 3" ran during the walk (teleport)',
+                   'place': 'map vf0700, Exterior, cell -8,16 (Sheogorad), local 1 2 3, global -65326 136443 1406, '
+                            'facing E 090 P:0'},
+    # walked with the declared debug help (ROUTE-WALK-DEBUG-ASSIST-77): the path verified, never the play
+    'assisted': {'id': 'r010', 'result': 'passed', 'build': 'v0.0.77-dev3 10dfa34', 'run': 'r010',
+                 'utc': '2026-12-27 01:00 UTC', 'file': 'from_balmora_to_ghostg.awpoint', 'bytes': 3000,
+                 'fnv1a': '0f0e0d0c', 'point': None,
+                 'why': rc.HELP_ITEM % 'god mode, every attribute and skill 100, fightallhostiles on, smite on',
+                 'place': 'map vf1030, Exterior, cell 2,4 (Ashlands Region), local 1 2 3, global 17385 32770 2000, '
+                          'facing N 000 P:0'}}
+
+
+def walk_fixture():
+    """Each walk as /map-paths/list.json carries it (route_checks.walk_mark), for the page's marks."""
+    return {k: rc.walk_mark(w, (w['bytes'], w['fnv1a']),
+                            {'failed': 138, 'passed': 80, 'intervened': 61, 'assisted': 120}[k])
+            for k, w in WALK_RECORDS.items()}
+
+
+class Walks(unittest.TestCase):
+    """A saved route's newest walk on the Map: a failed one red dashes over its own colour and a red X where it
+    stopped, a passed one a green check, a route not walked drawn as before (map-core.js walkMark and drawWalk; the JS
+    side in tests/test_toolkit_map.js)."""
+
+    def test_the_marks_served(self):
+        got = walk_fixture()
+        self.assertEqual((got['failed']['point'], got['failed']['of'], got['failed']['global']),
+                         (64, 138, [2001, -45959, 13]))
+        self.assertEqual((got['passed']['of'], got['passed']['global'], got['passed']['why']),
+                         (80, [-174316, 142534, 952], None))
+        self.assertEqual((got['intervened']['result'], got['intervened']['changed']), ('intervened', False))
+        self.assertEqual((got['assisted']['result'], got['assisted']['help'], got['assisted']['why']),
+                         ('passed', 'god mode, every attribute and skill 100, fightallhostiles on, smite on', None))
+        self.assertEqual((got['passed']['help'], got['failed']['help']), (None, None))
+        self.assertEqual(rc.walk_mark(None), None)
+
+    def test_the_page(self):
+        html = page()
+        for needle in ("own('walks', 'Walk results', true, 91,", 'C.drawWalk(ctx, walked.mark, pts.map(q => q.g)',
+                       "{line: true}", "{end: true}",
+                       'const show = p ? () => { sel = paths.indexOf(p); selPt = -1; changed(); } : () => openSaved(s.file);',
+                       # a failed walk's X: a click asks what needs to be done there, and the route opens
+                       'click: failed ? () => { show(); walkComment(s, mark); } : show',
+                       "commenting = {kind: 'path', about, global_xyz: g.map(v => Math.round(v))};",
+                       'servedTag(p) + (p.id', 'id="walkshow"',
+                       'a saved route whose newest walk in the game failed: red dashes over its own colour'):
+            self.assertIn(needle, html)
+        # his colour is kept: the page draws over it and never writes the path's colour
+        script = '\n'.join(re.findall(r'<script>(.*?)</script>', html, re.S))
+        walk_code = script[script.index('function servedWalk'):script.index('function servedTag')]
+        self.assertNotIn('.colour =', walk_code)
+
+
+class Places(unittest.TestCase):
+    """The place index of the save form (map_paths.PlaceIndex): the game's own spelling offered for what was typed in
+    the title, from, to and a note; names that are no place said, never refused."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.index = mp.PlaceIndex(mp.place_index_rows(PLACE_INDEX))
+
+    def test_rows(self):
+        rows = {r['name']: r for r in self.index.rows}
+        self.assertEqual(rows["Uvirith's Grave"], {'name': "Uvirith's Grave", 'kind': 'tomb', 'region': 'Molag Amur Region',
+                                                   'cell': [9, -1], 'at': [77000.0, -3000.0, 700.0], 'interior': True,
+                                                   'through': None})
+        self.assertEqual((rows['Uvirith Tomb Cellar']['cell'], rows['Uvirith Tomb Cellar']['at']), (None, None))
+        self.assertEqual(rows["Uvirith's Grave, Lower Level"]['through'], "Uvirith's Grave")
+        self.assertIsNone(rows['Molag Amur Region']['at'][2])
+        with self.assertRaises(ValueError):
+            mp.place_index_rows({'format': 'other'})
+        marked = {r['name']: r for r in mp.places_from_markers(PLACE_MARKERS)}
+        self.assertEqual(sorted(marked), ['Molag Amur Region', 'Molag Mar', 'Molag Mar, Temple', 'Vivec', 'Vivec, Arena',
+                                          'Vivec, Foreign Quarter'])         # each name once, its first spelling
+        self.assertEqual((marked['Molag Mar, Temple']['kind'], marked['Molag Mar, Temple']['at']),
+                         ('interior', [106000.5, -61900.2, 560.1]))
+        self.assertEqual(mp.places_from_markers(None), [])
+
+    def test_his_cases(self):
+        c = self.index.check
+        self.assertEqual(c('Molag Maar')['place'], 'Molag Mar')                 # a letter too many
+        self.assertEqual((c('Molag Maar')['how'], c('Erabenimsum')['how']), ('near', 'near'))
+        self.assertEqual(c('Erabenimsum')['place'], 'Erabenimsun Camp')         # the beginning of the name, misspelt
+        self.assertEqual(c('Erabenimsum Camp')['place'], 'Erabenimsun Camp')
+        self.assertEqual(c("Uvirith's grave"), {'typed': "Uvirith's grave", 'how': 'spelling', 'place': "Uvirith's Grave",
+                                                'nearest': []})
+        self.assertEqual(c('Tel_Vos')['place'], 'Tel Vos')
+        self.assertEqual(c('BBalmora')['place'], 'Balmora')                     # a doubled capital
+        for name in ('Rotheran', 'Dagon Fel', 'Ald Redaynia'):                  # his newest routes' ends
+            self.assertEqual(c(name), {'typed': name, 'how': 'same', 'place': name, 'nearest': []})
+        self.assertEqual((c('Aldruhn')['how'], c('Aldruhn')['place']), ('spelling', 'Ald-ruhn'))
+        self.assertEqual(c('Xyzzy Fort')['how'], 'none')
+        self.assertEqual(c('')['how'], 'empty')
+        t = self.index.title('Tel_Vos_to_Ahemmusa_Camp')
+        self.assertEqual((t['text'], t['suggested']), ('Tel Vos to Ahemmusa Camp', 'Tel Vos to Ahemmusa Camp'))
+        self.assertEqual([p['how'] for p in t['parts']], ['same', 'same'])
+        t = self.index.title("Ald Redaynia to Uvirith's grave")
+        self.assertEqual(t['suggested'], "Ald Redaynia to Uvirith's Grave")
+        self.assertEqual([(p['typed'], p['how'], p['place']) for p in t['parts']],
+                         [('Ald Redaynia', 'same', 'Ald Redaynia'), ("Uvirith's grave", 'spelling', "Uvirith's Grave")])
+        t = self.index.title('Molag Maar to Suran')                  # Suran is not in this made-up index
+        self.assertEqual([(p['typed'], p['how'], p['place']) for p in t['parts']], [('Molag Maar', 'near', 'Molag Mar')])
+        self.assertEqual(self.index.title('Erabenimsum Camp')['suggested'], 'Erabenimsun Camp')
+        self.assertEqual(self.index.title('Tel Vos to Erabenimsum')['suggested'], 'Tel Vos to Erabenimsun Camp')
+        # words that are not places stay as they are: no near spelling is read into them
+        t = self.index.title('Seyda Neen to Pelagiad using regular roads')
+        self.assertEqual((t['parts'], t['suggested']), ([], 'Seyda Neen to Pelagiad using regular roads'))
+        self.assertEqual(self.index.title('Molag Mar, Temple to Dagon Fel')['parts'][0]['place'], 'Molag Mar, Temple')
+
+    def test_as_you_type(self):
+        m = self.index.matches
+        self.assertEqual([g['name'] for g in m('Molag')], ['Molag Mar', 'Molag Amur Region', 'Molag Mar, Temple',
+                                                           "Molag Mar, St. Veloth's Hostel"])
+        self.assertEqual([g['how'] for g in m('Molag')], ['starts'] * 4)
+        self.assertEqual([g['name'] for g in m('grave')], ["Uvirith's Grave", "Uvirith's Grave, Lower Level"])
+        self.assertEqual(m('Hostel')[0]['how'], 'word')
+        self.assertEqual(m('M'), [])                                  # under two letters: nothing yet
+        self.assertEqual(m('Erabenimsum')[0]['how'], 'near start')
+
+    def test_what_a_save_says(self):
+        lines = self.index.lines
+        self.assertEqual(lines('Tel_Vos_to_Ahemmusa_Camp'), ['title: "Tel_Vos_to_Ahemmusa_Camp" is "Tel Vos to Ahemmusa '
+                                                             'Camp" with blanks'])
+        self.assertEqual(lines('Erabenimsum Camp', 'Molag Maar', 'Xyzzy'), [
+            'title: "Erabenimsum Camp" names no place; the nearest: Erabenimsun Camp, Erabenimsun Camp, Ashkhan\'s Yurt',
+            'from: "Molag Maar" names no place; the nearest: Molag Mar, Molag Mar, Temple, Molag Mar, St. Veloth\'s Hostel, '
+            'Molag Amur Region',
+            'to: "Xyzzy" names no place'])
+        self.assertEqual(lines('', 'molag mar', 'Dagon Fel'), ['from: "molag mar" is "Molag Mar" in the game'])
+        self.assertEqual(lines('Seyda Neen to Balmora', 'Seyda Neen', 'Balmora'), ['from: "Seyda Neen" names no place'])
+        # a stretch of road is not a place to look up: nothing said about it (his "Road (local)" to a yurt)
+        for road in ('Road (local)', 'Road (nearby)', 'a nearby road', 'local path', 'Road or path'):
+            self.assertEqual(lines('', road, 'Dagon Fel'), [], road)
+        self.assertEqual(lines('', 'Xyzzy', 'Dagon Fel'), ['from: "Xyzzy" names no place'])     # a non-road still is
+
+    def test_the_form(self):
+        html = page()
+        for needle in ('id="pfrom"', 'id="pto"', 'id="pnames"', 'C.placeIndex(named ? C.placeIndexRows(named) : '
+                       'C.placesFromMarkers(places))', 'placeIdx.tail(v, caret)', "placeIdx.matches(v, 8)",
+                       "['ptitle', false], ['pfrom', true], ['pto', true], ['notes', false], ['pnote', false]",
+                       'title="Put the game\\\'s spelling in">use it</button>', 'p.from || worked.from',
+                       'place names to look at (in its head'):
+            self.assertIn(needle, html)
+        # nothing is put in by itself: a field changes only on a pick (a click, or Enter on the list) or a "use it"
+        self.assertIn("d.onmousedown = e => { e.preventDefault(); sugPick(Number(d.dataset.k)); };", html)
+        self.assertIn("else if (e.key === 'Enter') { e.preventDefault(); sugPick(sug.at); }", html)
+        self.assertEqual(html.count('sugPick('), 3)
 
 
 class Page(unittest.TestCase):
@@ -194,6 +643,21 @@ class Page(unittest.TestCase):
         self.assertIn('id="takeplan"', html)
         self.assertIn('drawEditing();', html)                    # the line being drawn shows with every layer off
 
+    def test_the_walker_beside_plan(self):
+        # v2 the default, v1 kept, or both; the served check runs the walker asked (tools/map_serve.py ROUTE_WALKERS)
+        html = page()
+        self.assertIn('<select id="walker"><option value="v2" selected>v2</option><option value="v1">v1</option>'
+                      '<option value="both">v2 and v1</option></select>', html)
+        self.assertLess(html.index('id="walker"'), html.index('id="assist"'))
+        check = html[html.index('async function routeCheck'):html.index('// ---- the main draw ----')]
+        self.assertIn("for (const w of C.planWalkers($('walker').value))", check)
+        self.assertIn('swim: $(\'swim\').checked, walker: w}), w)', check)
+        self.assertIn('lines: lines.filter(', check)
+        draw = html[html.index('function drawPlanned'):html.index('function drawEditing')]
+        self.assertIn('C.PLANNED_COLOURS[line.walker]', draw)        # each walker's way in its own colour and dashes
+        self.assertIn('C.PLANNED_DASH[line.walker]', draw)
+        self.assertIn("$('walker').disabled", html)                 # no route check, no choice
+
     def test_open_paths_survive_a_reload(self):
         # the store itself is tested in test_toolkit_map.js; here: the page keeps, restores and lets go of the paths
         html = page()
@@ -207,6 +671,54 @@ class Page(unittest.TestCase):
         self.assertIn('C.draftStore(STORE).keep(paths, stamp(), unsaved)', html)
         restore = html[html.index('function restoreOpen()'):html.index("window.addEventListener('pagehide'")]
         self.assertNotIn('markSaved', restore)                     # a path restored from the browser is not saved
+
+    def test_restored_paths_before_the_index_still_open_the_map(self):
+        # MAP-EMPTY-WITH-UNSAVED-PATHS-77: paths restored from the browser redraw the side list (its lava rock line asks
+        # squaresReady) before index.json is in; squaresReady read idx.layers with idx null, the error stopped the page
+        # script before the map was opened, and the page stayed at "No game map here yet" on every reload
+        html = page()
+        ready = html[html.index('function squaresReady()'):]
+        ready = ready[:ready.index('\n}\n')]
+        self.assertLess(ready.index('if (!idx) return false;'), ready.index('idx.layers'))
+        self.assertLess(html.index('renderSide(); restoreOpen();'), html.index('loadModules().catch('))
+        start = html[html.index('loadModules().catch('):]
+        self.assertIn("fault('layer modules', e)", start[:200])           # a failure is shown, and the map still opens
+        self.assertIn("fault('the map did not open', e)", start[:300])
+        self.assertIn("window.addEventListener('error', e => say('page fault: '", html)
+        self.assertIn("window.addEventListener('unhandledrejection'", html)
+        opened = html[html.index('async function openMap('):]
+        self.assertIn('asking the server again in 3 s', opened[:opened.index('\n}\n')])
+
+    def test_submit_all(self):
+        """SUBMIT ALL: one big button, one look at the title, ends and note, then the save, the commit and the example
+        through the same code as their own buttons, each on its own (one failing does not stop the others), and one
+        confirmation naming what was done and what was not."""
+        html = page()
+        for needle in ('<button id="submitall" class="submitall"', '<dialog id="alldlg">',
+                       '<input type="checkbox" id="allsave" checked>', '<input type="checkbox" id="allcommit" checked>',
+                       '<input type="checkbox" id="allexample" checked>',
+                       'async function saveNow()', 'async function commitNow(note)', 'async function exampleNow(from, to, title)',
+                       "try { await saveNow(); } catch (e) { say('not saved: '",
+                       "try { const d = await commitNow($('commitnote').value);",
+                       "const r = await exampleNow($('exfrom').value, $('exto').value, $('extitle').value);",
+                       "['allfrom', true], ['allto', true]", "id === 'allfrom'",
+                       "NOT done: "):
+            self.assertIn(needle, html)
+        run = html[html.index("$('alldlg').addEventListener('close', async"):]
+        run = run[:run.index('\n});\n')]
+        # the three in order, each in its own try
+        self.assertLess(run.index('await saveNow()'), run.index('await commitNow(note)'))
+        self.assertLess(run.index('await commitNow(note)'), run.index('await exampleNow('))
+        self.assertEqual(run.count('try {'), 3)
+
+    def test_the_example_dialog_suggests_places(self):
+        # MAP-EXAMPLE-NO-SUGGESTIONS-77: the example's From/To take the place suggestions too, nearest the path's own
+        # end when empty; the list lives inside the open dialog (a modal dialog is drawn over the page body)
+        html = page()
+        self.assertIn("['exfrom', true], ['exto', true]", html)
+        self.assertIn("field.closest('dialog') || document.body", html)
+        self.assertIn('function nearPlaces(at, n)', html)
+        self.assertIn("$('exdlg').addEventListener('close', sugClose);", html)
 
     def test_new_path_asks_first(self):
         html = page()
@@ -227,6 +739,121 @@ class Page(unittest.TestCase):
         self.assertTrue({'empty', 'pzrow', 'recordedrow', 'pathform', 'noteform'} <= toggled, sorted(toggled))
         self.assertEqual(len(re.findall(r'display\s*:[^;}]*!\s*important', style)), 1,
                          'another !important display rule would beat [hidden]')
+
+    def test_a_changed_served_map_is_opened_again(self):
+        # The served map was put in another's place while the page was open: the page kept the old map's index and
+        # asked for its tiles, which were gone, so land cells drew as plain water. Now it asks the server which map it
+        # serves (state.json "map", C.servedMapChange) every 30 s and when a land tile fails, and opens the new one in
+        # place; nothing read for one map is kept once another is open.
+        html = page()
+        watch = html[html.index('async function checkServedMap'):html.index("setInterval(() => { if (!document.hidden) checkServedMap(")]
+        self.assertIn('C.servedMapChange(mapId, await serverState(true))', watch)
+        self.assertIn('await openMap(serverSource(), {x: view.x, y: view.y, s: view.s})', watch)
+        self.assertIn("checkServedMap('a tile of a land cell did not load')", html)
+        self.assertIn("rel === 'index.json' ? {cache: 'no-store'} : undefined", html)
+        opened = html[html.index('async function openMap(source, keep)'):html.index('function frameWhole()')]
+        for reset in ('tiles.clear()', 'missing.clear()', 'heights65.clear()', 'heightPending.clear()',
+                      'objects = flora = squares = null', 'waterOf = new Map()', 'nameOf = new Map()'):
+            self.assertIn(reset, opened)
+        self.assertIn('if (keep) { view.x = keep.x; view.y = keep.y; view.s = keep.s; }', opened)
+        # a tile, heights, a lazy file or the ground squares that come back for the map before are dropped
+        self.assertGreaterEqual(html.count('forMap === mapId'), 4)
+
+    def test_crossings_are_to_look_at_and_a_resave_says_saved(self):
+        html = page()
+        draw = html[html.index('function drawCrossings(p)'):html.index('const isWalked')]
+        self.assertNotIn('LEGEND.failed', draw)                      # the failed colour is for refusals only
+        self.assertIn('ctx.strokeStyle = LOOK;', draw)
+        side = html[html.index("$('pcross').innerHTML"):html.index("$('points').innerHTML")]
+        self.assertNotIn('LEGEND.failed', side)
+        self.assertIn('to look at', side)
+        save = html[html.index("$('saveawpoint').onclick"):html.index("$('dlawpoint').onclick")]
+        self.assertIn("'already saved as ' + d.id + ' (' + d.file + '): the same path, nothing new written'", save)
+        self.assertIn("look ? 'look' : false", save)                # amber with crossings, never the error colour
+        self.assertIn("say('not saved: ' + e.message", save)        # a refusal keeps it
+        self.assertIn("tone === 'look' ? LOOK_TEXT : tone ? '#ff8a80' : ''", html)
+
+    def test_an_object_tip_has_its_title_and_surface(self):
+        html = page()
+        tip = html[html.index('function objectTip('):]
+        tip = tip[:tip.index('\n}\n')]
+        for want in ('C.objectTitle(o)', 'other interior', 'C.walkLevels(o, x, y)', 'walked on at Z',
+                     'nothing to stand on here', "'\\nto ' + t.to"):
+            self.assertIn(want, tip)
+        self.assertIn('objectTip(ob, wx(px), wy(py))', html)
+        # a point put on a deck takes the level the walker comes from: the point before, or its own while dragged
+        self.assertIn('deckUnder(x, y, near), near)', html)
+        self.assertIn('pointAt(wx(px), wy(py), undefined, lastZ())', html)
+        self.assertIn('pointAt(wx(px), wy(py), undefined, C.walkedZ(p, pt))', html)
+        # a point on a deck keeps its own Z: settleGround, the follow ground switch and the save handler mark it,
+        # never move its line (map_paths.mark_decks)
+        for name, end in (('async function settleGround() {', '\n}\n'), ("$('pground').onchange = () => {", '\n};\n'),
+                          ("$('saveawpoint').onclick = async () => {", '\n};\n')):
+            body = html[html.index(name):]
+            body = body[:body.index(end)]
+            self.assertNotIn('C.deckNear(deckUnder(pt.g[0], pt.g[1], pt.g[2])', body, name)
+            self.assertNotIn('c.z)', body, name)
+        settle = html[html.index('async function settleGround() {'):]
+        settle = settle[:settle.index('\n}\n')]
+        self.assertIn('pt.deck = mark', settle)
+        self.assertIn('C.deckMark(deck, C.deckHeight(deck, x, y, near))', settle)
+        self.assertNotIn('deck.top', settle)                        # a deck not read: no height, never its top
+        self.assertIn('} else if (read && unmeasuredUnder(x, y)) {', settle)
+        self.assertIn("if (pt.zsrc !== 'world')", settle)            # a point placed on a deck: never moved
+        self.assertIn('!s.deck &&', settle)                           # nor put on one
+        self.assertIn('C.crossings(C.walkedPoints(p), objectList(objects))', html)
+        self.assertIn('pts = C.walkedPoints(p)', html)                # the profile
+
+    def test_the_validation_overlay(self):
+        """The Validation layer: the route network's overlay rows from /map-paths/links.json, drawn as given
+        (C.drawOverlay) over the saved routes, under the open paths and the walk results; its legend with each
+        status's count; a click picks a row (white), else the saved route open in the editor."""
+        html = page()
+        self.assertIn("own('overlay', 'Validation', true, 87,", html)
+        orders = {m.group(1): int(m.group(2))
+                  for m in re.finditer(r"own\('([a-z]+)', '[^']*', (?:true|false), (\d+),", html)}
+        self.assertLess(orders['library'], orders['overlay'])
+        self.assertLess(orders['overlay'], orders['paths'])          # the route's own colour drawn over its band
+        self.assertLess(orders['overlay'], orders['walks'])          # the red X over everything
+        self.assertIn("fetch('/map-paths/links.json')", html)
+        self.assertIn('overlay.rows = C.overlayRows(overlay.overlay).rows', html)
+        self.assertIn('C.drawOverlay(ctx, overlay.rows, (x, y) => [sx(x), sy(y)], overlayPick || selectedRouteId(), W, H)',
+                      html)
+        self.assertIn('<div id="ovlegend"></div>', html)
+        self.assertIn('fillRoadPicker(); overlayLegend();', html)
+        legend = html[html.index('function overlayLegend() {'):]
+        legend = legend[:legend.index('\n}\n')]
+        for want in ('C.OVERLAY_STATUSES.map', 'counts[s] || 0', 'C.OVERLAY_SELECTED', 'C.OVERLAY_VERDICT', 'o.why',
+                     'o.dropped_count'):
+            self.assertIn(want, legend)
+        # the page never works a status out: its layer names none
+        draw = html[html.index('function drawValidation() {'):]
+        draw = draw[:draw.index('\n}\n')]
+        for status in ("'drawn'", "'alternate'", "'generated'", "'awaiting a walk'", "'failed'"):
+            self.assertNotIn(status, draw)
+        core = (KIT / 'map-core.js').read_text(encoding='utf-8')
+        import map_serve as ms
+        for status in ms.OVERLAY_STATUSES:                           # the server's statuses, each with its colour
+            self.assertRegex(core, r"\n    %s: \{colour: " % re.escape(status if ' ' not in status else "'%s'" % status))
+
+    def test_the_lava_layers(self):
+        """The lava pools and the lava rock ground are layers of their own, on by default, under the buildings, the
+        labels and the routes (their order), each with its legend line; the pools are not drawn with the buildings,
+        and the lava rock is information beside the crossing check, never one of its items."""
+        html = page()
+        self.assertIn("own('lavarock', 'Lava rock ground (harmless)', true, 32,", html)
+        self.assertIn("own('lava', 'Lava pools (hurt)', true, 39,", html)
+        for later in ("own('objects', 'Buildings and rocks', true, 40,", "own('names', 'Place names', true, 60,",
+                      "own('paths', 'Drawn', true, 90,"):
+            self.assertIn(later, html)
+        self.assertIn("own('height', 'Height colours', false, 10,", html)      # the slope heat under them
+        self.assertIn('lava pool: standing in it hurts', html)
+        self.assertIn('lava rock ground: the land\\\'s cooled lava texture, it does not hurt', html)
+        self.assertIn('C.drawLava(ctx, lavaList()', html)
+        self.assertIn("(information, not to look at)", html)
+        self.assertIn('lavaTip(o, x, y)', html)
+        core = (KIT / 'map-core.js').read_text(encoding='utf-8')
+        self.assertIn("if (o.kind === 'lava') continue;", core)
 
     def test_storage_is_guarded(self):
         html = page()
@@ -252,13 +879,40 @@ class Crossings(unittest.TestCase):
 
     def test_rows_as_written(self):
         rows = {o['id']: o for o in self.objects}
-        self.assertEqual(sorted(rows), ['ex_t_arch_01', 'ex_t_bridge_01', 'ex_t_bridge_02', 'ex_t_canal_01',
-                                        'ex_t_house_01', 'ex_t_kerb_01', 'ex_t_steps_01', 'ex_t_wall_gate_01',
-                                        't_door_01'])
-        self.assertEqual({k for k, o in rows.items() if o['deck']}, {'ex_t_bridge_01', 'ex_t_bridge_02', 'ex_t_canal_01'})
+        self.assertEqual(sorted(rows), ['Ex_De_Shack_Door', 'ex_common_plat_end', 'ex_de_shack_01', 'ex_t_arch_01',
+                                        'ex_t_bridge_01', 'ex_t_bridge_02', 'ex_t_canal_01', 'ex_t_curved_steps_01',
+                                        'ex_t_gateswitch_01', 'ex_t_house_01', 'ex_t_kerb_01', 'ex_t_pier_01',
+                                        'ex_t_portcullis_01', 'ex_t_steps_01', 'ex_t_tent_01', 'ex_t_wall_gate_01',
+                                        'ex_vivec_b_wb_01', 'ex_vivec_c_t_01', 'furn_bone_t_01', 'in_t_lava_01',
+                                        't_door_01', 'terrain_bm_icelayer_t_01', 'terrain_rock_t_01'])
+        # the plain lever: too small; the rock's second reference: under the land
+        self.assertEqual({k for k, o in rows.items() if o['deck']}, {'ex_t_bridge_01', 'ex_t_bridge_02', 'ex_t_canal_01',
+                                                                    'ex_vivec_b_wb_01', 'ex_common_plat_end',
+                                                                    'ex_t_pier_01'})
+        # the Vivec piece is a building by its kind and a deck by its name; the platform a bridge by its kind
+        self.assertEqual((rows['ex_vivec_b_wb_01']['kind'], rows['ex_vivec_b_wb_01']['top']), ('building', 832))
+        self.assertEqual((rows['ex_common_plat_end']['kind'], rows['ex_common_plat_end']['top']), ('bridge', 146))
+        for ident in ('ex_vivec_b_01', 'ex_vivec_b_t_01', 'ex_vivec_b_tb_01', 'ex_vivec_bt_01', 'ex_vivec_b_wb_gap_01',
+                      'ex_vivec_b_gap_t_01', 'ex_vivec_b_gap_b_01'):
+            self.assertTrue(mp.WALKWAY_NAME.search(ident), ident)
+        for ident in ('ex_vivec_c_01', 'ex_vivec_h_12', 'ex_vivec_w_01', 'ex_vivec_ent_t_01'):
+            self.assertFalse(mp.WALKWAY_NAME.search(ident), ident)       # a canton, a house, a wall, an entrance
         self.assertEqual({k for k, o in rows.items() if o['gate']}, {'ex_t_wall_gate_01'})
-        self.assertEqual(mp.deck_at(5000, 5000, self.objects)['id'], 'ex_t_bridge_02')
+        # the bridge's walking surface is not read in this map (its model has no collision to read it from): no height
+        # there, unmeasured, still the deck that holds the place
+        self.assertIsNone(mp.deck_at(5000, 5000, self.objects))
+        self.assertEqual(mp.unmeasured_at(5000, 5000, self.objects)['id'], 'ex_t_bridge_02')
+        self.assertEqual(mp.deck_holds(5000, 5000, self.objects)['id'], 'ex_t_bridge_02')
         self.assertIsNone(mp.deck_at(1000, 1000, self.objects))
+        self.assertIsNone(mp.unmeasured_at(1000, 1000, self.objects))
+        # the nearest level, not the highest; the steps only with stairs; the bridge not read: unmeasured (the page
+        # is given these and must pick the same: Core)
+        near = nearest_fixture()
+        self.assertEqual([p[4] for p in near['picks']], ['ex_t_pier_02', 'ex_t_bridge_09', 'ex_t_bridge_09',
+                                                          'ex_t_pier_02', None, 'ex_t_steps_09', None, None])
+        self.assertEqual([u[3] for u in near['unmeasured']], ['ex_t_bridge_10', None, None, None])
+        self.assertEqual([i for i, why in ((i['id'], mp.surface_problem(i)) for i in SURFACE_INDEXES) if why],
+                         ['m1', 'm2', 'mx', 'm9'])
         house = rows['ex_t_house_01']
         self.assertEqual((house['kind'], house['ref'], house['top'], house['bottom']), ('building', 101, 600, 0))
         self.assertEqual(house['box'], [744, 744, 1256, 1256])
@@ -294,11 +948,310 @@ class Crossings(unittest.TestCase):
         self.assertEqual(self.hits('along the canal side'), [])                # a canal's side is walked on
         self.assertEqual(self.hits('down in the canal'), [(0, 'ex_t_canal_01', 'goes under the deck of')])
         self.assertEqual(self.hits('on the deck, its railing higher'), [])     # within DECK_DEPTH of its top
+        self.assertEqual(self.hits('over the Vivec bridge piece'), [])
+        self.assertEqual(self.hits('on the Vivec piece\'s walkway'), [])
+        self.assertEqual(self.hits('the land under the Vivec piece'), [(0, 'ex_vivec_b_wb_01', 'goes under the deck of'),
+                                                                       (1, 'ex_vivec_b_wb_01', 'goes under the deck of')])
+        self.assertEqual(self.hits('on the platform\'s planks'), [])           # its posts 132 above them
+        self.assertEqual(self.hits('in the water under the platform'), [(0, 'ex_common_plat_end', 'goes under the deck of'),
+                                                                        (1, 'ex_common_plat_end', 'goes under the deck of')])
+        # before: the Vivec piece read as a building ("runs into"), and the planks 130 under the posts as under them
+        old = [dict(o, deck=o['deck'] and o['id'] != 'ex_vivec_b_wb_01') for o in self.objects]
+        self.assertEqual([h['why'] for h in mp.crossings(self.fx['paths']['the land under the Vivec piece'], old)],
+                         ['runs into', 'runs into'])
+        self.assertEqual(mp.DECK_DEPTH, 176.0)
+        self.assertLess(146 - 16, mp.DECK_DEPTH)
+        self.assertGreater(146 - 16, 128)                                      # the depth the check had: a false alarm
         no_door = [o for o in self.objects if o['kind'] != 'door']
         self.assertEqual(len(mp.crossings(self.fx['paths']['in by the door'], no_door)), 1)
         h = mp.crossings(self.fx['paths']['through the house'], self.objects)[0]
         self.assertEqual((h['at'], h['inside'], h['ref']), ([744, 1000], 512, 101))
         self.assertEqual(mp.crossing_text(h), 'leg 1-2 runs into ex_t_house_01 (ref 101)')
+
+    def test_walking_surfaces(self):
+        """Steps whose axis is not read and a deck with two levels, on their walking surface (game_map.py walk_grid
+        and land_grid): a leg up the steps from the land passes, one across their side (over the parapet) does not;
+        the pier's planks under its roof are walked on, the water under it is not."""
+        rows = {o['id']: o for o in self.objects}
+        steps, pier = rows['ex_t_curved_steps_01'], rows['ex_t_pier_01']
+        self.assertEqual((steps['axis'], steps['stair'], steps['deck']), (None, True, False))
+        self.assertEqual(steps['walk'][:5], [12736, 736, 32, 17, 17])          # the world's 32-unit squares
+        self.assertEqual(len(steps['ground']), 17 * 17)
+        self.assertIsNone(pier['ground'])                                     # the land is read for stairs only
+        self.assertEqual(self.fx['counts']['walked_on'], 3)
+        self.assertEqual(mp.walk_levels(steps, 13000, 1000), [156.0])          # the ramp, its 16 samples' median
+        self.assertEqual(mp.walk_levels(steps, 12752, 1000), [356.0])          # the parapet over it
+        self.assertEqual(mp.ground_at(steps, 13000, 1000), 132.0)              # the land under that square's middle
+        self.assertEqual(mp.walk_levels(steps, 13000, 2000), [])              # off its grid
+        self.assertIsNone(mp.walk_levels(rows['ex_t_house_01'], 1000, 1000))  # no surface read
+        self.assertEqual(mp.walk_levels(pier, 15000, 1000), [20.0, 300.0])     # the most sampled first, then the lower
+        self.assertEqual(mp.walk_levels(pier, 15300, 1000), [20.0])
+        self.assertEqual((mp.deck_height(pier, 15000, 1000), mp.deck_height(rows['ex_t_bridge_02'], 5000, 5000)),
+                         (20.0, None))                               # without a surface: none, never its top
+        self.assertEqual(mp.deck_at(15000, 1000, self.objects)['id'], 'ex_t_pier_01')
+        self.assertFalse(mp.under_deck(pier, 15000, 1000, 22))
+        self.assertFalse(mp.under_deck(pier, 15000, 1000, 300))
+        self.assertTrue(mp.under_deck(pier, 15000, 1000, 200))                # between the planks and the roof
+        self.assertTrue(mp.under_deck(pier, 15300, 1000, -150))
+        # a save's points at the water under the pier: the first walked on its planks (its main level), the next by
+        # the point before; one on its roof on it, and the water under it after the roof the roof; the land under the
+        # bridge without a walking surface unmeasured: no mark, no height (never its top); every point's own Z as
+        # drawn (map_paths.mark_decks; the page's twin in Core)
+        p, b = mp.deck_mark(pier), mp.deck_mark(rows['ex_t_bridge_02'])
+        self.assertEqual(marked(self.objects)['want'],
+                         [[-150, 20, p + ' z 20'], [-150, 20, p + ' z 20'], [290, 300, p + ' z 300'],
+                          [-150, 300, p + ' z 300'], [0, 0, None], [0, 0, None]])
+        unmeasured = []
+        mp.mark_decks({'followground': True, 'points': [{'g': list(g), 'zsrc': 'land'} for g in SETTLE]}, self.objects,
+                      unmeasured)
+        self.assertEqual(unmeasured, [{'point': 5, 'z': 0, 'deck': b}])
+        self.assertEqual(self.hits('up the curved steps'), [])
+        self.assertEqual(self.hits('across the curved steps, over their parapet'),
+                         [(0, 'ex_t_curved_steps_01', 'enters the stairs from the side')])
+        self.assertEqual(self.hits('up the curved steps, then off by the side'),
+                         [(1, 'ex_t_curved_steps_01', 'enters the stairs from the side')])
+        self.assertEqual(self.hits('on the pier\'s planks under its roof'), [])
+        self.assertEqual(self.hits('on the pier\'s roof'), [])
+        self.assertEqual(self.hits('in the water under the pier'), [(0, 'ex_t_pier_01', 'goes under the deck of'),
+                                                                    (1, 'ex_t_pier_01', 'goes under the deck of')])
+        # without their walking surface (a map made before it): the steps' axis unknown, and the planks 298 under the
+        # pier's top read as the water under it
+        old = [dict(o, walk=None, ground=None) for o in self.objects]
+        was = lambda name: [h['why'] for h in mp.crossings(self.fx['paths'][name], old)]
+        self.assertEqual(was('up the curved steps'), ['runs into the stairs (their axis unknown)'])
+        self.assertEqual(was('on the pier\'s planks under its roof'), ['goes under the deck of'] * 2)
+        # a rise no step makes, measured on the surface (STAIR_RISE), and the land it is stepped on and off from: a
+        # leg whose own height stays at 0 walks up them on the land; without the land, its own height is taken, and
+        # the top step (278) is far over it
+        self.assertEqual(mp.STAIR_RISE, 2 * mp.STEP_UNITS)
+        self.assertEqual(self.hits('up the curved steps, the leg\'s own height left at 0'), [])
+        no_land = dict(steps, ground=None)
+        self.assertEqual([h['why'] for h in mp.crossings(self.fx['paths']['up the curved steps, the leg\'s own height '
+                                                                          'left at 0'], [no_land])],
+                         ['enters the stairs from the side'])
+
+    def test_a_lava_pool(self):
+        """A molten object's reference is a lava pool: a row of the kind lava, its outline and its top the lava's, its
+        visible part where the land lies below the surface; a leg into that part at the surface or under it crosses
+        lava, one beside it, over its buried part or on a bridge over it does not."""
+        rows = {o['id']: o for o in self.objects}
+        pool = rows['in_t_lava_01']
+        self.assertEqual((pool['kind'], pool['top'], pool['ref'], pool['deck'], pool['stair'], pool['walked']),
+                         ('lava', 150.0, 119, False, False, False))
+        self.assertEqual(pool['box'], [20744.0, 744.0, 21256.0, 1256.0])
+        self.assertEqual(pool['lava']['dps'], 20.0)
+        visible = pool['lava']['visible']
+        self.assertTrue(visible)
+        self.assertEqual((min(r[0] for r in visible), max(r[2] for r in visible), min(r[1] for r in visible)),
+                         (20744.0, 21256.0, 744.0))
+        top = max(r[3] for r in visible)                  # the land is 150 high at y 1044: north of it, ground
+        self.assertTrue(1000 <= top <= 1100, top)
+        self.assertTrue(all(r[1] < r[3] and r[0] < r[2] for r in visible))
+        self.assertEqual((self.fx['counts']['lava'], self.fx['counts'].get('lava_buried', 0)), (1, 0))
+        self.assertIsNone(rows['ex_t_house_01']['lava'])
+        self.assertEqual(self.hits('across the lava pool'), [(0, 'in_t_lava_01', 'crosses lava')])
+        hit = mp.crossings(self.fx['paths']['across the lava pool'], self.objects)[0]
+        self.assertEqual((hit['at'], hit['kind']), ([20744, 900], 'lava'))
+        self.assertTrue(512 <= hit['inside'] <= 528, hit)             # the pool's width, to a place of the leg
+        self.assertEqual(mp.crossing_text(hit), 'leg 1-2 crosses lava: in_t_lava_01 (ref 119)')
+        for name in ('beside the lava pool', 'over the lava pool\'s buried part', 'over the lava pool on a bridge'):
+            self.assertEqual(self.hits(name), [], name)
+        self.assertEqual(self.hits('into the lava pool and out of it'),
+                         [(0, 'in_t_lava_01', 'crosses lava'), (1, 'in_t_lava_01', 'crosses lava')])
+        # the still draws it in the Lava pools layer's colour; a map made before (a building's row) still runs into
+        import game_map as gm                             # there with numpy, as the fixture is
+        self.assertEqual(gm.OBJECT_STYLE['lava'], ((255, 59, 31), (255, 214, 160)))
+        self.assertIn('lava', gm.KINDS)
+        old = mp.object_rows({'format': mp.OBJECTS_FORMAT, 'objects': [['other', 'in_t_lava_01', 2, 0, 150,
+                                                                         [20744, 744, 21256, 744, 21256, 1256, 20744, 1256],
+                                                                         119, 150]]})
+        self.assertEqual([h['why'] for h in mp.crossings([[20600, 900, 80], [21400, 900, 80]], old)], ['runs into'])
+        self.assertIsNone(old[0]['lava'])
+
+    def test_the_kinds_and_the_collision(self):
+        """The kind is read from the record id and the model's name (a rock under meshes/f/ is a rock, an ice sheet is
+        ground), and each row says where the game's collision is: a rock by its part above the land (one wholly under
+        it is left out), a model with no collision is never in the way, and one whose collision shape is not its drawn
+        shape is checked by that shape (game_map.py KIND_RULES, collision_field, exposed_outline)."""
+        rows = {o['id']: o for o in self.objects}
+        rock, ice, bones, tent = (rows[i] for i in ('terrain_rock_t_01', 'terrain_bm_icelayer_t_01', 'furn_bone_t_01',
+                                                    'ex_t_tent_01'))
+        self.assertEqual((rock['kind'], rock['ref'], rock['top'], rock['box'], rock['solid']),
+                         ('rock', 123, 200, [24800.0, 200.0, 25200.0, 600.0], True))
+        self.assertEqual((ice['kind'], bones['kind'], bones['solid'], tent['kind'], tent['solid']),
+                         ('ground', 'other', False, 'building', True))
+        self.assertEqual((tent['box'], tent['hitbox']), ([32800.0, 200.0, 33200.0, 600.0], [32950.0, 350.0, 33050.0, 450.0]))
+        self.assertEqual(rock['hit'], rock['poly'])
+        self.assertEqual((self.fx['counts']['rock_buried'], self.fx['counts']['no_collision'],
+                          self.fx['counts']['collision_outline'], self.fx['counts']['ground']), (1, 1, 1, 1))
+        raw = {r[6]: r for r in self.fx['value']['objects']}
+        self.assertEqual((len(raw[123]), raw[126][13], sorted(zip(raw[127][13][::2], raw[127][13][1::2]))),
+                         (9, 0, [(32950, 350), (32950, 450), (33050, 350), (33050, 450)]))
+        self.assertNotIn(124, raw)
+        self.assertEqual(self.hits('into the rock above the land'), [(0, 'terrain_rock_t_01', 'runs into')])
+        self.assertEqual(self.hits('over the buried rock'), [])
+        self.assertEqual(self.hits('over the ice sheet'), [])
+        self.assertEqual(self.hits('through the bones, no collision'), [])
+        self.assertEqual(self.hits('through the tent\'s side, outside its collision'), [])
+        self.assertEqual(self.hits('into the tent\'s post'), [(0, 'ex_t_tent_01', 'runs into')])
+        # as the same rows were read before: the bones in the way, the tent by its drawn shape, the ice sheet a wall
+        before = [dict(o, solid=True, hit=o['poly'], hitbox=o['box'], kind='other' if o['kind'] == 'ground' else o['kind'])
+                  for o in self.objects]
+        for name in ('through the bones, no collision', 'through the tent\'s side, outside its collision',
+                     'over the ice sheet'):
+            self.assertEqual(len(mp.crossings(self.fx['paths'][name], before)), 1, name)
+        # a row of an older map, without the collision field: solid, by its outline
+        old = mp.object_rows({'format': mp.OBJECTS_FORMAT, 'objects': [self.fx['old_row']]})[0]
+        self.assertEqual((old['solid'], old['hit'], old['hitbox']), (True, old['poly'], old['box']))
+        self.assertEqual(mp.GROUND_KINDS, ('ground',))
+        import game_map as gm
+        self.assertIn('ground', gm.KINDS)
+        self.assertIn('ground', gm.OBJECT_STYLE)
+        html = page()
+        self.assertIn('no collision in the game: walked through (not in the way)', html)
+        self.assertIn('ground: walked over (not in the way)', html)
+
+    def test_a_switch(self):
+        """A switch (an activator the player works whose script acts on another object: world 'switches') is a row of
+        the kind switch however small, with its game name and what it acts on, the nearest placed reference of that
+        record; it is worked, never in the way, and a gate's switch is no wall's gate. A plain activator as small with
+        no such script stays out, as before."""
+        rows = {o['id']: o for o in self.objects}
+        switch = rows['ex_t_gateswitch_01']
+        self.assertEqual((switch['kind'], switch['ref'], switch['title'], switch['gate'], switch['box']),
+                         ('switch', 120, {'name': 'Switch', 'from': 'record'}, False, [22988.0, 788.0, 23012.0, 812.0]))
+        self.assertEqual(switch['switch'], {'script': 't_opengate',
+                                            'acts': [{'verb': 'moves', 'id': 'ex_t_portcullis_01', 'ref': 121}]})
+        self.assertNotIn('t_lever_01', rows)
+        self.assertEqual((self.fx['counts']['switch'], self.fx['counts']['switch_big']), (1, 0))
+        self.assertIsNone(rows['ex_t_portcullis_01']['switch'])
+        self.assertEqual(rows['ex_t_portcullis_01']['kind'], 'building')
+        self.assertEqual(self.hits('past the gate switch'), [])
+        self.assertEqual(self.hits('through the closed portcullis'), [(0, 'ex_t_portcullis_01', 'runs into')])
+        # the same switch read as another kind is in the way: the kind is what keeps it out of the check
+        other = [dict(o, kind='other') if o['id'] == 'ex_t_gateswitch_01' else o for o in self.objects]
+        self.assertEqual([h['id'] for h in mp.crossings(self.fx['paths']['past the gate switch'], other)],
+                         ['ex_t_gateswitch_01'])
+        import game_map as gm
+        self.assertIn('switch', gm.KINDS)
+        self.assertIn('switch', gm.OBJECT_STYLE)
+        raw = next(r for r in self.fx['value']['objects'] if r[1] == 'ex_t_gateswitch_01')
+        self.assertEqual(len(raw), 13)
+        self.assertEqual(raw[12], {'script': 't_opengate',
+                                   'acts': [{'verb': 'moves', 'id': 'ex_t_portcullis_01', 'ref': 121}]})
+        # the page: its own Switches layer over the place markers' switches, with a tip like a door's; an object's
+        # hover box says what a switch does too
+        html = page()
+        self.assertIn("own('switches', 'Switches', true, 63,", html)
+        draw = html[html.index('function drawSwitches()'):html.index('function drawLabels(')]
+        for needle in ('places.switches', "kind: 'switch'", 'C.OBJ_STYLE.switch', 'ppc() < SWITCH_ZOOM'):
+            self.assertIn(needle, draw)
+        self.assertIn("m.kind === 'switch' ? switchTip(it) : ''", html)
+        self.assertIn('(o.switch ? switchTip(o.switch) : \'\')', html)
+        self.assertIn('C.switchActs(s.acts)', html)
+        doc = (ROOT / 'docs' / 'TOOLKIT_MAP.md').read_text(encoding='utf-8')
+        self.assertIn('- **Switches** (on):', doc)
+        self.assertIn('a switch (worked, not\n  walked into)', doc)
+
+    def test_lava_rock_ground(self):
+        """The land's lava rock (its textures marked lava) is read from the squares and said per leg as
+        information, never as a crossing."""
+        r = self.fx['rock']
+        ground = mp.LavaGround(r['cells'], r['squares'], r['textures'])
+        self.assertEqual(sorted(ground.cells), [(0, 0)])
+        self.assertEqual((ground.at(5200, 100), ground.at(6100, 1000), ground.at(5000, 100), ground.at(5200, 1100),
+                          ground.at(1100, 2600), ground.at(8300, 500)), ('T_lava03', 'T_lava03', None, None, 'T_lavarock',
+                                                                          None))
+        legs = mp.lava_ground_legs(r['paths']['over the lava rock'], ground)
+        self.assertEqual(legs, [{'leg': 0, 'textures': ['T_lava03']}, {'leg': 2, 'textures': ['T_lavarock']}])
+        self.assertEqual(mp.lava_ground_text(legs), 'on lava rock ground (a land texture; it does not hurt): legs 1-2, '
+                                                    '3-4 (T_lava03, T_lavarock)')
+        self.assertEqual(mp.lava_ground_legs(r['paths']['beside the lava rock'], ground), [])
+        self.assertEqual(mp.lava_ground_legs(r['paths']['in the next cell'], ground), [])
+        self.assertEqual(mp.lava_ground_legs(r['paths']['over the lava rock'], None), [])
+        self.assertEqual(mp.lava_ground_text([]), '')
+        self.assertEqual(mp.crossings(r['paths']['over the lava rock'], self.objects), [], 'never a crossing')
+        self.assertFalse(mp.LavaGround(r['cells'], r['squares'], [dict(t, lava=False) for t in r['textures']]).cells)
+
+    def test_a_canton(self):
+        """A building walked on outside (a Vivec canton, WALKED_BUILDING): its platforms and walkways are walked on, a
+        point on them takes the level the walker comes from, and its body and its platform's side are run into."""
+        rows = {o['id']: o for o in self.objects}
+        canton = rows['ex_vivec_c_t_01']
+        self.assertEqual((canton['kind'], canton['walked'], canton['deck'], canton['stair'], canton['ground']),
+                         ('building', True, False, False, None))         # no land read: it is reached from a bridge
+        self.assertFalse(rows['ex_t_house_01']['walked'])
+        for ident in ('ex_vivec_c_01', 'ex_vivec_c_02', 'ex_vivec_c_04', 'EX_VIVEC_C_07'):
+            self.assertTrue(mp.WALKED_BUILDING.search(ident) and mp.walked_on('building', ident), ident)
+            self.assertFalse(mp.land_under('building', ident), ident)
+        for ident in ('ex_vivec_b_01', 'ex_vivec_h_12', 'ex_vivec_p_01', 'in_vivec_c_01'):
+            self.assertFalse(mp.WALKED_BUILDING.search(ident), ident)
+        self.assertTrue(mp.land_under('building', 'ex_redoran_steps_01'))
+        self.assertFalse(mp.land_under('bridge', 'ex_common_plat_end'))
+        self.assertEqual(mp.walk_levels(canton, 19000, 1230), [100.0, 500.0])
+        self.assertEqual((mp.deck_height(canton, 19000, 1230), mp.deck_height(canton, 19000, 1230, 480),
+                          mp.deck_height(canton, 19000, 1230, 90)), (100.0, 500.0, 100.0))
+        self.assertEqual(mp.deck_at(19000, 1230, self.objects, 480)['id'], 'ex_vivec_c_t_01')
+        self.assertEqual(mp.deck_at(19000, 1000, self.objects)['id'], 'ex_vivec_c_t_01')     # its roof: 900
+        self.assertIsNone(mp.deck_at(19000, 1000, [dict(canton, walk=None)]), 'without its surface it is no deck')
+        self.assertEqual(self.hits('onto the canton\'s platform from a bridge'), [])
+        self.assertEqual(self.hits('into the canton\'s body'), [(0, 'ex_vivec_c_t_01', 'runs into')])
+        self.assertEqual(self.hits('up the canton\'s platform side from the water'), [(0, 'ex_vivec_c_t_01', 'runs into')])
+        self.assertEqual(self.hits('along the canton\'s platform under its walkway'), [])
+        self.assertEqual(self.hits('along the canton\'s walkway'), [])
+        old = [dict(o, walk=None) for o in self.objects]                 # a map made before: a building
+        self.assertEqual([h['why'] for h in mp.crossings(self.fx['paths']['onto the canton\'s platform from a bridge'], old)],
+                         ['runs into'])
+
+    def test_titles(self):
+        """A named record shows its game name, a door where it leads; a static with no name of its own the interior a
+        door on it leads into (the others counted); anything else its id as words with its kind."""
+        rows = {(o['id'], o['ref']): o for o in self.objects}
+        self.assertEqual(mp.object_title(rows[('ex_de_shack_01', 115)]),
+                         {'text': SHACK, 'from': 'door', 'more': 1, 'to': None})
+        self.assertEqual(mp.object_title(rows[('Ex_De_Shack_Door', 116)]),
+                         {'text': 'Door', 'from': 'record', 'more': 0, 'to': SHACK})
+        self.assertEqual(mp.object_title(rows[('Ex_De_Shack_Door', 117)])['to'], 'Gnaar Mok, Shack Cellar')
+        self.assertEqual(mp.object_title(rows[('ex_t_house_01', 101)]),
+                         {'text': 'T house 01 (building)', 'from': 'id', 'more': 0, 'to': None})
+        self.assertIsNone(rows[('ex_t_house_01', 101)]['title'])        # its door leads nowhere: no name made up
+        self.assertEqual(mp.object_title(rows[('t_door_01', 103)])['from'], 'id')
+        self.assertEqual(self.fx['counts']['named_by_door'], 1)
+        self.assertEqual(self.fx['counts']['named'], 4)                 # the shack, its two doors, the switch
+        raw = {r[6]: r for r in self.fx['value']['objects']}
+        self.assertEqual(raw[115][9], {'name': SHACK, 'from': 'door', 'more': 1})
+        self.assertEqual(len(raw[101]), 9)                              # nothing past the ninth field: trimmed
+        for ident, words in (('ex_velothi_entrance_02', 'Velothi entrance 02'), ('in_t_x', 'T x'),
+                             ('Ex_De_Shack_Door', 'De Shack Door'), ('ex', 'Ex'), ('flora_kelp_01', 'Flora kelp 01')):
+            self.assertEqual(mp.readable_id(ident), words)
+
+
+OVERLAY = [
+    {'status': 'drawn', 'kind': 'route', 'id': 'r002', 'line': [[100, 200, 30], [400, 200, 35], [700, 260, 40]]},
+    {'status': 'alternate', 'kind': 'crossing', 'id': 'j1:r002>r003', 'queue': None, 'verdict': 'unknown',
+     'line': [[400, 200, 35], [400.5, 500.25, 41.0]]},
+    {'status': 'awaiting a walk', 'kind': 'gap', 'id': 'g1:r002>r003', 'queue': 'r001', 'verdict': 'offline-checked',
+     'line': [[700, 260, 40], [900, 300, 44], [1000, 500, 50]]},
+    {'status': 'generated', 'kind': 'detour', 'id': 'j1:r003>r002:0', 'line': [[0, 0, 0], [50, 50, 5]]},
+    {'status': 'failed', 'kind': 'end', 'id': 'j2:r002>r004', 'queue': None, 'verdict': 'failed offline',
+     'line': [[0, 0, 0], [-50, 10, 2]]},
+    {'status': 'alternate', 'kind': 'near', 'id': 'j3:r005>r006', 'verdict': 'walked twice', 'line': [[0, 0, 0], [1, 1, 1]]},
+    {'status': 'walked', 'kind': 'end', 'id': 'x1', 'line': [[0, 0, 0], [1, 1, 1]]},            # no such status
+    {'status': 'failed', 'kind': 'end', 'id': 'x2', 'line': [[0, 0, 0]]},                       # one point
+    {'status': 'failed', 'kind': 'end', 'id': 'x3\n', 'line': [[0, 0, 0], [1, 1, 1]]},           # not one line
+    {'status': 'failed', 'kind': 'end', 'id': 'x4', 'line': [[0, 0, 0], [1, 1, True]]},         # not a number
+    {'status': 'failed', 'kind': 'end', 'id': 'x5', 'line': [[0, 0, 0], [1, 1, 2e7]]},          # off the map
+    {'status': 'failed', 'kind': 'end', 'id': 'x6', 'queue': 7, 'line': [[0, 0, 0], [1, 1, 1]]},
+    'a row',
+]
+
+
+def overlay_fixture():
+    """The validation overlay's rows OVERLAY as tools/map_serve.py overlay_rows reads them, for the page's twin
+    (C.overlayRows): {'given', 'rows', 'dropped'}."""
+    import map_serve as ms
+    rows, dropped = ms.overlay_rows({'format': ms.LINKS_FORMAT, 'overlay': OVERLAY})
+    return {'given': OVERLAY, 'rows': rows, 'dropped': dropped, 'statuses': list(ms.OVERLAY_STATUSES)}
 
 
 class Uses(unittest.TestCase):
@@ -342,20 +1295,41 @@ class Uses(unittest.TestCase):
 class Core(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'Node.js unavailable')
     def test_the_page_and_map_paths_agree(self):
-        fixture = {'written': [{'path': p, 'text': written(p), 'parsed': mp.parse_awpoint(written(p))} for p in PATHS],
+        fixture = {'written': [{'path': p, 'text': written(p), 'parsed': mp.parse_awpoint(written(p)),
+                                'walked': mp.walked_points(mp.parse_awpoint(written(p)))} for p in PATHS],
                    'refused': [[t, prefix(t)] for t in REFUSED],
                    'finds': [[line, mp.parse_find(line[5:])] for line in FINDS],
                    'uses': [[line, mp.parse_use(line[4:])] for line in USES],
                    'rounding': [[v, mp._int(v)] for v in (2.5, -2.5, -2.6, 0.49, -0.5, 1234567.5, -9999998.4)],
-                   'slugs': [[t, wi.slug(t), wi.ascii_text(t)] for t in TITLES]}
+                   'slugs': [[t, wi.slug(t), wi.ascii_text(t)] for t in TITLES],
+                   'example_places': [[raw, mp.example_place(raw)] for raw, _ in PLACE_CLEAN],
+                   'places': place_fixture(), 'walks': walk_fixture(), 'overlay': overlay_fixture()}
         fx = object_fixture()
         if fx is not None:
             import game_map as gm               # there with numpy, as the fixture is
             objects = mp.object_rows(fx['value'])
+            by_ref = {o['ref']: o for o in objects}
             fixture['objects'] = dict(fx, rows=objects, old=mp.object_rows({'format': mp.OBJECTS_FORMAT,
                                                                            'objects': [fx['old_row']]}),
                                       hits={k: mp.crossings(p, objects) for k, p in fx['paths'].items()},
-                                      legend=gm.LEGEND, style=gm.OBJECT_STYLE)      # the still's colours
+                                      legend=gm.LEGEND, style=gm.OBJECT_STYLE,      # the still's colours
+                                      titles=[mp.object_title(o) for o in objects],
+                                      readable=[[o['id'], mp.readable_id(o['id'])] for o in objects] +
+                                      [[i, mp.readable_id(i)] for i in ('ex', 'in_t_x', 'a__b', 'ex_velothi_entrance_02')],
+                                      surface=[[ref, x, y, z, mp.walk_levels(by_ref[ref], x, y),
+                                                mp.deck_height(by_ref[ref], x, y), mp.under_deck(by_ref[ref], x, y, z),
+                                                mp.ground_at(by_ref[ref], x, y), mp.deck_height(by_ref[ref], x, y, z)]
+                                               for ref, x, y, z in fx['probes']],
+                                      settle=marked(objects), nearest=nearest_fixture(),
+                                      surface_problems=[[i, mp.surface_problem(i)] for i in SURFACE_INDEXES])
+            r = fx['rock']
+            ground = mp.LavaGround(r['cells'], r['squares'], r['textures'])
+            legs = {k: mp.lava_ground_legs(p, ground) for k, p in r['paths'].items()}
+            import lava
+            fixture['objects']['rock'] = dict(r, legs=legs, texts={k: mp.lava_ground_text(v) for k, v in legs.items()},
+                                              names=[[n, lava.is_lava_texture(n)] for n in (
+                                                  'Tx_MA_lava03.tga', 'textures\\tx_ma_lavarock.dds', 'MA_lavaflow',
+                                                  'tx_lavacrust02.tga', 'tx_ash_01.tga', 'Lava', '', 'lava/tx_rock.tga')])
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / 'fixture.json'
             f.write_text(json.dumps(fixture), encoding='utf-8')

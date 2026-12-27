@@ -101,6 +101,7 @@ class EveryWayIn(unittest.TestCase):
         files.discard('aw_shotlog.c')   # a shot's or a log segment's place line ("map NAME; exterior; ..."), not a command
         files.discard('aw_spellmark.c')   # a travel spell's place words ("map NAME outdoors ..."), not a command
         files.discard('aw_route.c')   # the trail's place words (dbg writemap: "map NAME (Exterior) global X Y Z"), not a command
+        files.discard('aw_smite.c')   # a smite kill's place line ("map NAME, Exterior, cell X,Y ..."), not a command
         self.assertEqual(files, RAW_MAP_FILES)
         page = (ROOT / 'docs' / 'LOAD_ERRORS.md').read_text(encoding='utf-8')
         for name in RAW_MAP_FILES:
