@@ -46,7 +46,22 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 <!-- END GENERATED TIMELINE -->
 
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [GOTO-WAYPOINT-BELOW-NO-DROP-77](GOTO-WAYPOINT-BELOW-NO-DROP-77.md) (open): The automated walk gives up above a route point that lies below a ledge or steep bank, because it takes drops only after it has stood level with the point. Why: the same local route search: drops are taken only in a plan with drops, and a waypoint below is never given one
 
 ## Bugs in the same category
 

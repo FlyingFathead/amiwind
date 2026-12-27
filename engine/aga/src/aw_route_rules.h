@@ -132,9 +132,20 @@ int AW_DbgRouteNumber(char *out,int size,float x);
  *                                        reference N), walked to and faced in use reach; ID a record id (in quotes
  *                                        when it holds a blank, 1 to 63 characters), N a reference; at most one, after
  *                                        the last point, nothing but comments after it
+ *   USE ref N, USE activator ID        a switch used on the way to the point after it (ROUTE-SWITCH-PRESS-77): before
+ *   USE activator ref N                  the walk sets off for that point it walks to the activator (the reference N,
+ *                                        or the copy of record id ID in the scene in play), faces it and presses the
+ *                                        use key, as dbg interact does (never the console's Activate, never a
+ *                                        teleport), then waits until the scripted movers it set going stand still;
+ *                                        the Ghostgate's portcullises rise so (ex_gg_gateswitch_01, reference 296005,
+ *                                        before the first). After the place line, before the point it opens the way
+ *                                        to (one before the first point is used from where the walk starts), at most
+ *                                        AW_WAYPOINT_USES before one point, in the order they are used; never after the
+ *                                        last point, and no NOTE after it (a note belongs to the point before it)
  * One point at least, AW_WAYPOINT_POINTS at most; any other line, a NOTE before the first point, an empty or a longer
  * one, a fifth for one point, a second TITLE, a TITLE after a point, an empty or a longer one, a FOLLOWGROUND anywhere
- * else or of another value, a FIND before a point or with another kind or target, anything after the FIND, refuses
+ * else or of another value, a FIND before a point or with another kind or target, anything after the FIND, a USE of
+ * another kind or target, a fifth before one point, one after the last point, a NOTE after a USE, refuses
  * the whole file by its number. Read a line at a time (no table of the points in
  * memory): the whole file once before anything is walked, then one leg of AW_ROUTE_LEG points at a time. */
 #define AW_WAYPOINT_SCHEMA "AWPOINT 1"
@@ -149,7 +160,8 @@ int AW_DbgRouteNumber(char *out,int size,float x);
 #define AW_WAYPOINT_TITLE 80       /* the title's text at most */
 #define AW_WAYPOINT_DIGITS 7       /* digits of a number at most (the debug HUD's widest global is 6) */
 #define AW_WAYPOINT_FIND_ID 64     /* a FIND line's record id, its end byte included (dbg goto's AW_IX_ID) */
-#define AW_WAYPOINT_REF_DIGITS 10  /* a FIND line's reference at most (32 bits) */
+#define AW_WAYPOINT_REF_DIGITS 10  /* a FIND or USE line's reference at most (32 bits) */
+#define AW_WAYPOINT_USES 4         /* USE lines before one point at most (ROUTE-SWITCH-PRESS-77) */
 enum {AW_WAYPOINT_FIND_NONE,AW_WAYPOINT_FIND_NPC,AW_WAYPOINT_FIND_DOOR};
 typedef struct {
     int line;                      /* the lines read so far */
@@ -164,6 +176,11 @@ typedef struct {
     int find,find_line;            /* the FIND line's kind (AW_WAYPOINT_FIND_, NONE: none) and its number */
     unsigned long find_ref;        /* its reference (0: by its record id) */
     char find_id[AW_WAYPOINT_FIND_ID];   /* its record id ("": by its reference) */
+    /* ROUTE-SWITCH-PRESS-77: the USE lines before the next point so far, the file's, the last one's number, and the
+     * last one's target (its reference, or its record id when that is 0) */
+    int uses,uses_all,use_line;
+    unsigned long use_ref;
+    char use_id[AW_WAYPOINT_FIND_ID];
 } aw_waypoint_read_t;
 /* a FIND kind's word: "npc", "door" ("" none) */
 const char *AW_WaypointFindWord(int kind);
@@ -173,8 +190,9 @@ int AW_WaypointNameOk(const char *name);
 int AW_WaypointStem(const char *word,char *stem,int size);
 void AW_WaypointReadBegin(aw_waypoint_read_t *w);
 /* the file's next LINE as fgets reads it (its line end there or not): 1 a point (AT), 2 a note of point w->points (its
- * text into NOTE, AW_WAYPOINT_NOTE+1 bytes, when NOTE is not NULL), 0 neither (the schema, the place, a comment, a
- * blank line), -1 refused (WHY "line N: ..."; nothing of the file may be walked) */
+ * text into NOTE, AW_WAYPOINT_NOTE+1 bytes, when NOTE is not NULL), 3 a USE of point w->points+1 (its target in
+ * w->use_ref, w->use_id), 0 neither (the schema, the place, a comment, a blank line), -1 refused (WHY "line N: ...";
+ * nothing of the file may be walked) */
 int AW_WaypointReadLine(aw_waypoint_read_t *w,const char *line,long at[3],char *note,char *why,int size);
 /* the file's bytes counted as dbg goto waypoint reads them, N bytes at a time from H (AW_WAYPOINT_HASH0 first):
  * FNV-1a, 32 bits, printed on its start line so a run's record names the very file it walked (tools/awpoint.py

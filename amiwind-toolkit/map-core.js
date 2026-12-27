@@ -258,6 +258,55 @@
     else record = rest;
     return cleanFind({kind, record});
   }
+  // ROUTE-SWITCH-PRESS-77: a switch used on the way to a point (USE lines before it; tools/map_paths.py clean_use,
+  // clean_uses, use_line, parse_use): {ref: N} or {record: ID}; at most MAX_USES before one point
+  const MAX_USES = 4;
+  function cleanUse(use) {
+    if (!use || typeof use !== 'object') throw new Error('a USE names its switch: {"ref": N} or {"record": ID}');
+    const hasRecord = use.record !== undefined && use.record !== null && use.record !== '';
+    const hasRef = use.ref !== undefined && use.ref !== null && use.ref !== '';
+    if (hasRecord === hasRef) throw new Error('a USE names its switch: a record id or a reference (ref N), one of them');
+    if (hasRef) {
+      let ref = use.ref;
+      if (typeof ref === 'string' && FIND_REF.test(ref)) ref = Number(ref);
+      if (typeof ref !== 'number' || !Number.isInteger(ref) || ref < 1 || ref > FIND_REF_MAX) throw new Error('a USE reference is a whole number 1 to ' + FIND_REF_MAX);
+      return {ref};
+    }
+    const record = typeof use.record === 'string' ? use.record.replace(/^[ \t]+|[ \t]+$/g, '') : '';
+    if (!record || !FIND_RECORD.test(record)) throw new Error('a USE record id is 1 to 64 printable ASCII characters without a double quote');
+    return {record};
+  }
+  function cleanUses(uses) {
+    if (uses === null || uses === undefined) return [];
+    if (!Array.isArray(uses) || uses.length > MAX_USES) throw new Error('a point has at most ' + MAX_USES + ' USE lines');
+    return uses.map(cleanUse);
+  }
+  function useLine(use) {
+    if ('ref' in use) return 'USE ref ' + use.ref;
+    const r = use.record;
+    return 'USE activator ' + (/[ \t]/.test(r) || r === 'ref' ? '"' + r + '"' : r);
+  }
+  function parseUse(text) {
+    const m = /^(\S+)(?:[ \t]+([\s\S]*))?$/.exec(text);
+    if (!text || !m || (m[1] !== 'ref' && m[1] !== 'activator')) throw new Error('USE ref N or USE activator TARGET: what is used first');
+    let rest = text;
+    if (m[1] === 'activator') {
+      rest = (m[2] || '').replace(/^[ \t]+|[ \t]+$/g, '');
+      if (!rest) throw new Error('USE activator without its target (a record id, an id in quotes, or ref N)');
+    }
+    if (rest === 'ref' || rest.startsWith('ref ') || rest.startsWith('ref\t')) {
+      const ref = rest.slice(3).replace(/^[ \t]+|[ \t]+$/g, '');
+      if (!FIND_REF.test(ref) || Number(ref) < 1 || Number(ref) > FIND_REF_MAX) throw new Error('USE ref N, a reference of 1 to 10 digits, above 0');
+      return {ref: Number(ref)};
+    }
+    let record;
+    if (rest.startsWith('"')) {
+      if (rest.length < 3 || !rest.endsWith('"') || rest.slice(1, -1).includes('"')) throw new Error('a quoted USE record id is "ID", one pair of quotes around it');
+      record = rest.slice(1, -1);
+    } else if (/[ \t"]/.test(rest)) throw new Error('a USE record id with a blank is quoted: USE activator "a switch"');
+    else record = rest;
+    return cleanUse({record});
+  }
   // '# TEXT' as one line of at most MAX_LINE bytes (tools/map_paths.py comment_line)
   function commentLine(text) {
     let body = ('# ' + String(text).replace(/[\r\n\t]/g, ' ').trim()).replace(/[\x00-\x1f\x7f]/g, '');
@@ -331,6 +380,7 @@
     for (const c of path.comments || []) { if (String(c).trim()) lines.push(commentLine(c)); }
     lines.push('EXTERIOR', path.followground === false ? 'FOLLOWGROUND off' : FOLLOWGROUND_ON);
     for (const p of pts) {
+      for (const u of cleanUses(p.uses)) lines.push(useLine(u));   // ROUTE-SWITCH-PRESS-77: right before its point
       lines.push(int(p.g[0]) + ' ' + int(p.g[1]) + ' ' + int(p.g[2]));
       const node = cleanNode(p.node);
       if (node) lines.push('# node: ' + node);
@@ -361,8 +411,8 @@
     const lines = text.split('\n');
     if (lines.length && lines[lines.length - 1] === '') lines.pop();
     if (!lines.length) throw new Error('empty (no AWPOINT 1 line)');
-    const out = {place: null, title: null, name: null, colour: null, comments: [], head: {}, note: null, points: [], notes: [], nodes: [], point_comments: [], find: null, followground: true};
-    let groundLine = false;
+    const out = {place: null, title: null, name: null, colour: null, comments: [], head: {}, note: null, points: [], notes: [], nodes: [], point_comments: [], find: null, followground: true, uses: []};
+    let groundLine = false, pending = [], useAt = 0;   // the USE lines before the next point, the last one's line
     const bodies = [], remarks = [];   // the comments as written (commentBody), and each point's comment lines
     for (let k = 0; k < lines.length; k++) {
       const no = k + 1;
@@ -401,6 +451,7 @@
       if (t !== null) {
         if (out.find !== null) throw new Error('line ' + no + ': a second FIND (a file has one at most)');
         if (!out.points.length) throw new Error('line ' + no + ': a FIND before a point (FIND comes after the last point)');
+        if (pending.length) throw new Error('line ' + useAt + ': a USE after the last point (it is used on the way to the point after it)');
         try { out.find = parseFind(t); } catch (e) { throw new Error('line ' + no + ': ' + e.message); }
         continue;
       }
@@ -420,9 +471,16 @@
         if (t !== 'on' && t !== 'off') throw new Error('line ' + no + ': FOLLOWGROUND is on or off');
         out.followground = t === 'on'; groundLine = true; continue;
       }
+      t = wordText(p, 'USE');   // ROUTE-SWITCH-PRESS-77
+      if (t !== null) {
+        if (pending.length >= MAX_USES) throw new Error('line ' + no + ': more than ' + MAX_USES + ' USE lines before one point');
+        try { pending.push(parseUse(t)); } catch (e) { throw new Error('line ' + no + ': ' + e.message); }
+        useAt = no; continue;
+      }
       t = wordText(p, 'NOTE');
       if (t !== null) {
         if (!out.points.length) throw new Error('line ' + no + ': a NOTE before the first point (a note belongs to the point before it)');
+        if (pending.length) throw new Error('line ' + no + ': a NOTE after a USE (a note belongs to the point before it: put it before the USE)');
         if (!t) throw new Error('line ' + no + ': a NOTE without its text');
         if (!NOTE.test(t)) throw new Error('line ' + no + ': a note is 1 to ' + MAX_NOTE + ' printable ASCII characters');
         if (out.notes[out.notes.length - 1].length >= MAX_NOTES) throw new Error('line ' + no + ': more than ' + MAX_NOTES + ' NOTE lines for one point');
@@ -432,9 +490,11 @@
       const m = POINT_LINE.exec(p);
       if (!m) throw new Error('line ' + no + ': a point is X Y Z: three signed whole numbers of up to 7 digits');
       out.points.push([1, 2, 3].map(i => Number(m[i]))); out.notes.push([]); out.nodes.push(null); remarks.push([]);
+      out.uses.push(pending); pending = [];
     }
     if (out.place === null) throw new Error('no place line (EXTERIOR or INTERIOR "MAP")');
     if (!out.points.length) throw new Error('no point');
+    if (pending.length) throw new Error('line ' + useAt + ': a USE after the last point (it is used on the way to the point after it)');
     out.note = readNote(bodies, 'note');
     out.point_comments = remarks.map(r => readNote(r, COMMENT));
     return out;
@@ -592,6 +652,8 @@
         if (node) row.node = node;
         const remark = cleanComment(p.comment);
         if (remark) row.comment = remark;
+        const uses = cleanUses(p.uses);   // ROUTE-SWITCH-PRESS-77
+        if (uses.length) row.uses = uses;
         return row;
       })};
     const title = cleanTitle(path.title);
@@ -613,7 +675,7 @@
       kind: doc.kind || 'manual', note: typeof doc.note === 'string' ? doc.note : null, find: cleanFind(doc.find),
       followground: doc.followground !== false,
       points: doc.points.map(p => ({g: p.g.map(int), zsrc: p.zsrc || 'land', notes: cleanNotes(p.notes), node: cleanNode(p.node),
-        comment: cleanComment(p.comment)}))};
+        comment: cleanComment(p.comment), uses: cleanUses(p.uses)}))};
   }
   // ---- the open paths kept in this browser (per viewer, localStorage) so a reload loses nothing unsaved: each path
   // as pathSave writes it, those UNSAVED says are not saved (the page: its text differs from what it was last saved,
@@ -663,7 +725,7 @@
     return {name: got.name || fallbackName || 'imported', title: got.title, colour: got.colour || '#4da3ff', kind: 'manual',
       note: got.note, head: got.head, find: got.find, followground: got.followground,
       points: got.points.map((g, k) => ({g, zsrc: got.followground ? 'land' : 'own', notes: got.notes[k], node: got.nodes[k],
-        comment: got.point_comments[k]}))};
+        comment: got.point_comments[k], uses: got.uses[k]}))};
   }
   function examplePlace(name) {
     if (typeof name !== 'string' || !EXAMPLE_PLACE.test(name.trim())) throw new Error('a place name is 1 to 40 letters, digits, spaces, \' , _ -');
@@ -1016,7 +1078,7 @@
     MAX_TITLE, MAX_LINE, MAP_MAX, MAX_FREE_NOTE, MAX_COMMENT, cleanComment, OWN_ROWS, WALKABLE_Z, STEP_UNITS, CLIMB, SLOPE_RISE, LEGEND, LEGEND_TEXT,
     slopeRise, toScreen, toWorld, gameUnits, surface, placePoint, swimPoint, cellOf, cellLocal, overviewPixel, bytes,
     overviewGlobal, levelFor, tileRect, tilesOver, tilePixel, gridHeight, gridSlope, gridShade, heat, bandColour, contours,
-    contourStep, placeLabels, cleanTitle, cleanNotes, cleanNode, FOLLOWGROUND_ON, FIND_KINDS, cleanFind, findLine, parseFind, commentLine, noteLines, readNote, awpointText, parseAwpoint,
+    contourStep, placeLabels, cleanTitle, cleanNotes, cleanNode, FOLLOWGROUND_ON, FIND_KINDS, cleanFind, findLine, parseFind, MAX_USES, cleanUse, cleanUses, useLine, parseUse, commentLine, noteLines, readNote, awpointText, parseAwpoint,
     awpointPath, parseRoute, parseTrail, simplify, routePaths, profile, degrees, pathLength, pathSave, readSave, examplePlace,
     exampleSlug, exampleName, placeRows, asciiText, waypointFile, endPlace, passedPlaces, WAYPOINT_NAME_MAX,
     DRAFT_KEY, pathSig, draftStore};

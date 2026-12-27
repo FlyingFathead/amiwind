@@ -776,16 +776,59 @@ PHASES = {
 }
 
 
+_MAP_WORK = threading.local()
+
+
+@contextmanager
+def map_work(work):
+    """Name the kind of work of the first parallel map started inside: text, or a function given that map's results in
+    order that returns it. For a map whose one function can do different work: the image step's partitions, each a
+    cache take or a write (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77). The map's section records it and the performance guard
+    compares the map only with maps of the same work (tools/perf_guard.py). It is named here, in an instrumentation
+    module that no key counts (build_cache.INSTRUMENTATION_MODULES), and not by an argument of
+    build_parallel.ordered_map, whose code is in the key of every stage and unit that runs a map: naming the work
+    re-keys nothing. The maps the first one's items start take nothing; without the profile it does nothing."""
+    previous = getattr(_MAP_WORK, 'work', None)
+    _MAP_WORK.work = work
+    try:
+        yield
+    finally:
+        _MAP_WORK.work = previous
+
+
+def take_map_work():
+    """The work map_work names in this thread for the next map, or None; a map takes it once."""
+    work = getattr(_MAP_WORK, 'work', None)
+    _MAP_WORK.work = None
+    return work
+
+
 def _timed_map(original, label):
     @functools.wraps(original)
     def timed(function, items, *args, **kwargs):
-        timer = section(f'{label}: {getattr(function, "__name__", "work")}')
+        # a map's kind of work when its caller names it (map_work: text, or a function given the map's results that
+        # returns it: the image step's partitions, each a cache take or a write), so the performance guard compares
+        # only like work (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77)
+        work = take_map_work()
+        named = callable(work)
+        timer = section(f'{label}: {getattr(function, "__name__", "work")}',
+                        **({'work': str(work)} if work and not named else {}))
         count = 0
+        results = [] if named else None
         with timer:
             for result in original(function, items, *args, **kwargs):
                 count += 1
+                if named:
+                    results.append(result)
                 yield result
             timer.note(items=count)
+            if named:
+                try:
+                    text = work(results)
+                except Exception as error:   # the profile never stops a build: the row says it is not known
+                    text = 'not known (%s)' % type(error).__name__
+                if text:
+                    timer.note(work=str(text))
     timed.__amiwind_section__ = label
     return timed
 
@@ -978,6 +1021,11 @@ def read_sections(path):
             row['detail'] = record['detail']
         if 'items' in record:
             row['items'] = row.get('items', 0) + record['items']
+        if record.get('work'):
+            # the kind of work of a map's calls (_timed_map); calls of different work are listed together, so a row
+            # is never taken for one kind alone (tools/perf_guard.py compares only the same work)
+            kinds = set(row['work'].split(' | ')) if row.get('work') else set()
+            row['work'] = ' | '.join(sorted(kinds | {str(record['work'])}))
         if record.get('phase') and record.get('total') is not None:
             row['units'] = row.get('units', 0) + record['total']   # a phase's unit total (the perf guard reads it)
         if record.get('missing'):

@@ -124,6 +124,52 @@ class MapCheck(Base):
         self.assertEqual(rc.legs_text([3, 1, 2, 7, 9, 10]), '1-3 7 9-10')
 
 
+class Switches(Base):
+    """ROUTE-SWITCH-PRESS-77: a gate of the switch table (tools/route_switches.py) a leg passes with no USE of its
+    switch is listed to look at, with or without a map; the end's way to a FIND door behind a gate too."""
+    TABLE = {'schema': 'route-switches 1', 'doors': [{'ref': 103, 'id': 't_door_01', 'at': [7000, 1700, 210]}],
+             'gates': [{'ref': 109, 'id': 'ex_t_wall_gate_01', 'verb': 'moves', 'at': [7000, 1000, 0],
+                        'switches': [{'ref': 201, 'id': 't_switch_a', 'at': [7000, 800, 0]},
+                                     {'ref': 202, 'id': 't_switch_a', 'at': [7000, 1200, 0]}]},
+                       {'ref': 110, 'id': 't_door_gate', 'verb': 'turns', 'at': [7000, 1600, 210],
+                        'switches': [{'ref': 203, 'id': 't_crank', 'at': [7050, 1560, 200]}]}]}
+
+    def test_a_gate_passed_without_its_switch(self):
+        rows, _ = rc.route_rows(self.saved, self.objects, self.TABLE)
+        rows = {r['id']: r for r in rows}
+        self.assertEqual(rows['r004']['look'], [
+            'leg 1 ex_t_wall_gate_01 (ref 109) (gate: opening not checked)',
+            'leg 1 ex_t_wall_gate_01 (ref 109) (its switch not used: USE ref 201 before point 2)',
+            'the end (FIND door ref 103) t_door_gate (ref 110) (its switch not used: USE ref 203 before point 4)'])
+        self.assertEqual(rows['r004']['map_check'], '3 to look at')
+        self.assertEqual(rows['r001']['look'], ['leg 1 ex_t_house_01 (ref 101)'])     # nowhere near a gate
+        rows, _ = rc.route_rows(self.saved, None, self.TABLE)
+        self.assertEqual({r['id']: r for r in rows}['r004']['map_check'],
+                         'not checked: no map with its placed objects; 2 gate(s) passed without their switch')
+
+    def test_its_switch_used(self):
+        text = awpoint('Through the gate', [], None).replace('FOLLOWGROUND on\n', 'FOLLOWGROUND on\n7000 600 0\n'
+                                                              'USE ref 201\n7000 1400 0\n7000 1500 200\n'
+                                                              'USE activator t_crank\n7000 1520 210\nFIND door ref 103\n')
+        (self.saved / 'through_the_gate.awpoint').write_text(text, encoding='utf-8')
+        rows, _ = rc.route_rows(self.saved, self.objects, self.TABLE)
+        self.assertEqual({r['id']: r for r in rows}['r004']['look'],
+                         ['leg 1 ex_t_wall_gate_01 (ref 109) (gate: opening not checked)'])
+        # the same file indoors: the table is outdoors only
+        (self.saved / 'through_the_gate.awpoint').write_text(text.replace('EXTERIOR', 'INTERIOR "a room"').replace(
+            'USE ref 201\n', ''), encoding='utf-8')
+        got = rc.check_route(self.saved / 'through_the_gate.awpoint', None, self.TABLE)
+        self.assertEqual(got['look'], [])
+
+    def test_the_repo_table_by_default(self):
+        self.assertEqual(rc.switch_items(mp.parse_awpoint((ROOT / 'tests/macros/waypoints/examples/switch.awpoint')
+                                                          .read_text(encoding='ascii')), rc.route_switches.load()), [])
+        bare = 'AWPOINT 1\nEXTERIOR\n20769 38483 1183\n20792 42003 1684\n'
+        self.assertEqual(rc.switch_items(mp.parse_awpoint(bare), rc.route_switches.load()), [
+            'leg 1 ex_gg_portcullis_01 (ref 248226) (its switch not used: USE ref 296005 before point 2)',
+            'leg 1 ex_gg_portcullis_02 (ref 248225) (its switch not used: USE ref 437731 before point 2)'])
+
+
 class File(Base):
     def test_the_list_as_written(self):
         self.walks('r002\tpassed\tv0.0.77-dev2\tfollowmap-r002-2\t2026-12-26 04:00 UTC')

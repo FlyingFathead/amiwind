@@ -4083,9 +4083,13 @@ def finalize_image(args):
     # BUILD-ACTOR-SPEC-CHECK-66: the people and creatures per area kind (interiors, region and town exteriors, water)
     # against the original's references, and every actor record against the original's fields (level, stats,
     # behaviour values, the carried weapon class...): a drop or a field gap beyond the tracked allowlists stops the build (~35 s)
+    # It takes the actor table's master part worked out above for the table (actor_tables), not again
+    # (IMAGE-SERIAL-STRETCHES-LEFT-77: the v0.0.77-dev2 build's check took 58.9 s on one core; on its inputs, the
+    # same report, 46.6 to 71.3 s of CPU before and 20.7 to 23.8 s after)
     if creature_census_partial(args) is None:
         from actor_spec_check import stage as actor_spec_stage
-        actor_spec_stage(out.parent, args.data_files, out)
+        actor_spec_stage(out.parent, args.data_files, out,
+                         tables=actor_tables.result() if actor_tables is not None else None)
     else:
         print('Actor spec check skipped: %s.' % creature_census_partial(args), flush=True)
     # Original NPC heads take world, combat and guard models past 2,000 vertices:

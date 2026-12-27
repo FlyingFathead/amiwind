@@ -198,13 +198,19 @@ def _log(line):
     print(line, flush=True)
 
 
-def reuse_or_write(partition, part, write, xdftool, mib, volume, ops, boot=False, log=_log):
+def reuse_or_write(partition, part, write, xdftool, mib, volume, ops, boot=False, log=_log, made=None):
     """PART from the stored entry whose key (inputs() of XDFTOOL, MIB, VOLUME, OPS, BOOT) is this partition's, else
     WRITE() and store it. WRITE writes PART and returns its result (JSON). Returns the result. With the cache off
-    nothing is hashed or stored: WRITE() alone."""
+    nothing is hashed or stored: WRITE() alone. MADE (a list): given what was done, 'cache take' (taken from an entry)
+    or 'write' (written, with the cache off too): a cache take is a copy and its SHA-256, a write is the whole
+    partition, so the image step's profile names which its partitions were and the performance guard never compares
+    the one with the other (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77)."""
+    note = made.append if made is not None else (lambda what: None)
     root = folder()
     if root is None:
-        return write()
+        result = write()
+        note('write')
+        return result
     started = time.monotonic()
     record = inputs(partition, xdftool, mib, volume, ops, boot)
     key = key_of(record)
@@ -227,8 +233,10 @@ def reuse_or_write(partition, part, write, xdftool, mib, volume, ops, boot=False
             'not written again (it took %ss to write)'
             % (partition, meta.get('files', 0), meta.get('stored_by', '?'), key[:16], time.monotonic() - started,
                meta.get('written_seconds')))
+        note('cache take')
         return meta['result']
     result = write()
+    note('write')
     seconds = round(time.monotonic() - started, 3)
     if store(root, partition, key, part, result, record, seconds) is not None:
         log('Image: partition %s stored in the partition cache (key %s) for a later build with the same inputs'

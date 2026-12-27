@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev3 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.77-dev3: third snapshot of v0.0.77, 26 December 2026](#v0077-dev3-third-snapshot-of-v0077-26-december-2026)
 - [v0.0.77-dev2: second snapshot of v0.0.77, 26 December 2026](#v0077-dev2-second-snapshot-of-v0077-26-december-2026)
 - [v0.0.77-dev1: first snapshot of v0.0.77, 26 December 2026](#v0077-dev1-first-snapshot-of-v0077-26-december-2026)
 - [v0.0.76: Groove Is In The Heart Chamber, 24 December 2026](#v0076-groove-is-in-the-heart-chamber-24-december-2026)
@@ -300,6 +301,23 @@ _Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.77-dev3: third snapshot of v0.0.77, 26 December 2026
+
+The third development snapshot of v0.0.77 ([release notes](releases/notes/RELEASE-v0.0.77-dev3.md)). Emulator presets:
+`AmiWind-v0.0.77-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.77-dev3-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **Waypoint walks:** a walked route counts as arrived only on its last stretch, near its end or just past it; a walk
+  that crosses into another map keeps no goal of the old map, and a point that begins right on a map border has the
+  border's move measured; a walk that stalls going straight on takes a fresh goal; a back-out of zero length is reported
+  as none.
+- **The local route search** says why it stopped, at the probe limit or with its queue empty, and names the nearest point
+  it reached.
+- **A switch on the way:** a drawn route can name a switch to use before a point (`USE ref N`, `USE activator ID`), and
+  the walk uses it the player's own way; the route check names a route that passes a shut way without its switch.
+- **The builder:** the image step takes the partitions from its cache in one pass and reads the master once.
+- **Bug pages** for the findings filed during dev2.
 
 ## v0.0.77-dev2: second snapshot of v0.0.77, 26 December 2026
 

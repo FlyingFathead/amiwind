@@ -543,10 +543,26 @@ class OverTheMapBorders(unittest.TestCase):
         # every walking stage hands a scene change to CROSS before it would end the run as interrupted
         for head in ('static void route_frame(edict_t *p,usercmd_t *cmd){',
                      'static void walk_frame(edict_t *p,usercmd_t *cmd){',
-                     'static void far_frame(edict_t *p,usercmd_t *cmd){'):
+                     'static void far_frame(edict_t *p,usercmd_t *cmd){',
+                     'static void local_frame(edict_t *p,usercmd_t *cmd){'):
             stage = function(glue, head)
             self.assertIn('if(cross_now())return;', stage, head)
             self.assertLess(stage.index('if(cross_now())return;'), stage.index('fail("interrupted"'), head)
+            # GOTO-BORDER-MOVE-UNMEASURED-77: the scene change is handed on before this stage's track() would keep the
+            # global place, so on a run's first walking frame track() has kept none yet
+            self.assertLess(stage.index('if(cross_now())return;'), stage.index('track(p);'), head)
+        # GOTO-BORDER-MOVE-UNMEASURED-77: so the place is kept from the run's first frame, where the run may cross (r005
+        # point 64, begun at the seyda / vf0930 border: "stands -1 from where he stood", the handoff read as a jump)
+        keys = function(glue, 'static void keys_frame(edict_t *p){')
+        keep = 'if(ix.cross && AW_WorldToSource(sv.name,p->v.origin,ix.last_global))ix.global_ok=1;'
+        self.assertIn(keep, keys)
+        self.assertLess(keys.index('ix.cross=!ix.map[0] && outdoors();'), keys.index(keep))
+        self.assertIn('far_start(p);', keys)
+        for start in ('far_start(p);', 'plan_route(p);', 'start_walk(p);', 'fly_keys(p,is_here);'):
+            if start in keys:
+                self.assertLess(keys.index(keep), keys.index(start), start)
+        # each run starts with none kept (a stale place of an earlier run is never measured against)
+        self.assertIn('memset(&ix,0,sizeof(ix));', glue)
         cross_now = function(glue, 'static int cross_now(void){')
         self.assertIn('if(!ix.cross || AW_PlayerDead())return 0;', cross_now)
         self.assertIn('stage(IX_CROSS);', cross_now)
@@ -556,6 +572,11 @@ class OverTheMapBorders(unittest.TestCase):
         self.assertIn('verdict=AW_InteractCrossVerdict(where==1,moved);', cross)
         self.assertIn('if(verdict==AW_IX_CROSS_ROOM){', cross)
         self.assertIn('if(verdict==AW_IX_CROSS_AWAY){', cross)
+        # an unmeasured move ends the run as no handoff (unmeasured is never a pass) and says what was not measured
+        unmeasured = 'if(verdict==AW_IX_CROSS_AWAY && moved<0){'
+        self.assertIn(unmeasured, cross)
+        self.assertLess(cross.index(unmeasured), cross.index('if(verdict==AW_IX_CROSS_AWAY){'))
+        self.assertIn('his place before the map border was not recorded', flat(cross))
         self.assertIn('the map border\'s handoff from %s did not happen', flat(cross))
         self.assertIn('"%s: map border: %s to %s by the engine\'s handoff, the player\'s place kept', flat(cross))
         self.assertTrue(cross.rstrip().endswith('stage(IX_KEYS);\n}'))

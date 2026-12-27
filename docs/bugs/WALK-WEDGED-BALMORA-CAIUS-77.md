@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 25 December 2026, in v0.0.76 |
-| Last checked | 25 December 2026, in v0.0.76, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78), 26 December 2026; not confirmed in play yet. |
+| Status | Open, since 26 December 2026, in v0.0.77-dev2 |
+| Last checked | 26 December 2026 17:37 UTC, in v0.0.77-dev2, a report |
+| Status reason | Fixed in source in v0.0.77-dev3 line, branch v0.0.77-dropwp (d46e744, e4402c2), 26 December 2026; not in a release yet. Came back 1 time; last between v0.0.77-dev2 and v0.0.77-dev2. |
 | Filed | By the developer, on 25 December 2026 at 21:58 UTC, in v0.0.76 |
 | Closed | Not closed |
+| Reopened | &bull; 26 December 2026, 17:37 UTC, version v0.0.77-dev2 |
 | Where | Balmora, cell -2,-2, the pocket between a house wall and the hillside on the way up to Caius Cosades's house; reproduced by the automated run of the macro quests/main/opening_seyda_to_caius (tests/macros/quests/main/opening_seyda_to_caius.awdbg, the step at line 326; page docs/macros/quest-main.md) |
 | Map | `balmora` (exterior, the base game) |
 | Coordinates | global -16191 -16244 558; local 1068 -993 139; facing E 112, tilt P:0; cell -2,-2; West Gash Region; from a session report |
 | First noticed | 25 December 2026, in v0.0.76 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.76 (last seen) |
-| Severity | high: the main quest's first walk stops short of Caius Cosades, so every later rung of the automated playthrough waits on it |
+| Persists in | v0.0.77-dev2 (last seen) |
+| Severity | critical: Regressed in v0.0.77-dev2 (was high): the main quest's first walk stops short of Caius Cosades, so every later rung of the automated playthrough waits on it |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Vvardenfell exteriors (`exterior-world`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.77-dev2 (67e0a78) and v0.0.77-dev2 (commit not recorded) |
 | Playtest version | 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee |
 | From commit | source dc31736, engine dc31736, CHIM world dc31736 |
 | CHIM engine version | CHIM unknown, engine dc31736, world format unknown |
@@ -35,14 +38,32 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.77-dev2 (67e0a7827f, gate 18311; merged into the dev2 line from v0.0.77-walkcaius d346e26ef as 259b2f7557) | 2026-12-26 | tests/aga_localroute_test.c and tests/test_local_route.py (the pocket the walk enters and cannot leave forward), tests/test_quest_ladder.py (leg 9's route, the road stops, a leg 9 failure resumed), tests/test_main_chain.py (the resumes), tests/test_waypoint.py (the library and the hillside point), tests/test_quest_ladder_hortator.py (the resumes' gold checks); tools/macro_library.py check, tools/main_chain.py check, tools/waypoint_presets.py check, the engine precheck | The first rung of the main quest no longer leads the player up the hillside above Balmora into the corner beside a house where the walk stopped (map balmora, exterior, cell -2,-2, global -16193 -16244 558). Its last leg follows the town's streets from the signpost east of the town to Caius Cosades' door as a waypoint route. The rung keeps a save at Pelagiad and one at Fort Moonmoth, so a later failure on the road runs again from the stop. A walk that enters a pocket with no open step backs out along the ground it stood on, a bounded number of times. |
-| shipped | the v0.0.77-dev2 snapshot build | v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78) | 2026-12-26 16:25 +0200 | the delivered build's commit 67e0a7827 holds the fix commits 67e0a7827, d346e26ef, 259b2f755 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | a worker's commit, not yet gated | v0.0.77-dev3 line, branch v0.0.77-dropwp (d46e744, e4402c2) | 2026-12-26 | tests/aga_localroute_test.c pocket part 3b, tests/test_local_route.py BackOut and Search: each fails on 06d4d03207 and passes on e4402c2; a replay of the stall on the v0.0.77-dev2 world | Fixed in source, not seen in play. The way back out of a pocket judged its first step from where the player was held, and the probes found his box a few units inside a rock at a slope's foot, so it closed 0 units back. It now starts from the first clear place, in the order the player's own unstick tries them (up to 17 units higher, a unit to either side), one probe each. In the replay it now leaves the rock and walks back to the trail's first point. The walk into the rock's notch after a plan ended short is a separate approach fault, fixed elsewhere. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | v0.0.76 | noticed | 2026_12_25_v0.0.76_full-v0.0.76-release_5f696ee | `balmora` (exterior, the base game) | global -16191 -16244 558; local 1068 -993 139; facing E 112, tilt P:0; cell -2,-2; West Gash Region; from a session report | - | test | - |
+| 2026-12-25T21:58Z | v0.0.76 | filed | - | - | - | - | the developer | - |
+| 2026-12-26 19:37 +0200 | v0.0.77-dev2 | seen again | - | - | - | - | - | On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket between the rocks and could then neither go on nor back out along its own trail. |
+| 2026-12-26T17:37Z | v0.0.77-dev2 | came back | the dev3 gate engine 18341 on the v0.0.77-dev2 image | `vf0944` (exterior, the base game; map file `Morrowind.esm`) | global 1734 -13253 2749; local 1457 -241 687; facing NW 326, tilt P:0; cell 0,-2; Molag Amur Region; from a picture's debug HUD | - | a build check | Came back between v0.0.77-dev2 (67e0a78) and v0.0.77-dev2 (commit not recorded). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 26 December 2026, 17:37 UTC | v0.0.77-dev2 | Came back between v0.0.77-dev2 (67e0a78) and v0.0.77-dev2 (commit not recorded) | `vf0944` (exterior, the base game; map file `Morrowind.esm`); global 1734 -13253 2749; local 1457 -241 687; facing NW 326, tilt P:0; cell 0,-2; Molag Amur Region; from a picture's debug HUD | On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket between the rocks and could then neither go on nor back out along its own trail. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-25: reported in v0.0.76
-- 2026-12-26: fixed in source: a gated commit, v0.0.77-dev2 (67e0a7827f, gate 18311; merged into the dev2 line from v0.0.77-walkcaius d346e26ef as 259b2f7557); tests/aga_localroute_test.c and tests/test_local_route.py (the pocket the walk enters and cannot leave forward), tests/test_quest_ladder.py (leg 9's route, the road stops, a leg 9 failure resumed), tests/test_main_chain.py (the resumes), tests/test_waypoint.py (the library and the hillside point), tests/test_quest_ladder_hortator.py (the resumes' gold checks); tools/macro_library.py check, tools/main_chain.py check, tools/waypoint_presets.py check, the engine precheck: The first rung of the main quest no longer leads the player up the hillside above Balmora into the corner beside a house where the walk stopped (map balmora, exterior, cell -2,-2, global -16193 -16244 558).
-- 2026-12-26 16:25 +0200: shipped: the v0.0.77-dev2 snapshot build, v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78); the delivered build's commit 67e0a7827 holds the fix commits 67e0a7827, d346e26ef, 259b2f755 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-26: Before the regression: fixed in source, v0.0.77-dev2 (67e0a7827f, gate 18311; merged into the dev2 line from v0.0.77-walkcaius d346e26ef as 259b2f7557) (a gated commit; tests/aga_localroute_test.c and tests/test_local_route.py (the pocket ...
+- 2026-12-26: fixed in source: a worker's commit, not yet gated, v0.0.77-dev3 line, branch v0.0.77-dropwp (d46e744, e4402c2); tests/aga_localroute_test.c pocket part 3b, tests/test_local_route.py BackOut and Search: each fails on 06d4d03207 and passes on e4402c2; a replay of the stall on the v0.0.77-dev2 world: Fixed in source, not seen in play.
+- 2026-12-26 16:25 +0200: Before the regression: shipped, v0.0.77-dev2 (67e0a7827, build 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78) (the v0.0.77-dev2 snapshot build; the delivered build's commit 67e0a7827 holds the fix commits 67e0a7827, d346e26ef ...
+- 2026-12-26 19:37 +0200: seen again in v0.0.77-dev2: On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket between the rocks and could then neither go on nor back out along its own trail.
+- 2026-12-26 19:37 +0200: v0.0.77-dev2: Came back in v0.0.77-dev2 after its fix (v0.0.77-dev2, closed internally) did not hold: On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket ...
+- 2026-12-26T17:37Z: came back in v0.0.77-dev2 (closed internally in v0.0.77-dev2 before): On the road from Balmora toward Ghostgate in the Molag Amur hills, the automated walk planned a short way to a route point, walked into a pocket between the rocks and could then neither go on nor back out along its own trail.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -529,5 +550,7 @@ Related bugs in other categories:
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours
 - [GOTO-AVOIDANCE-ONE-SIDE-ONLY-75](GOTO-AVOIDANCE-ONE-SIDE-ONLY-75.md): The automated walk gives up at a roped fence post after one try at going round, and stalls on a steep slope before it, on the road from Seyda Neen
 - [GOTO-ROAD-POINT-UNDERFOOT-NOT-REACHED-76](GOTO-ROAD-POINT-UNDERFOOT-NOT-REACHED-76.md): The automated walk stands over a road point and never counts it reached
+- [MAP-ROUTE-CHECK-FLORA-ROCKS-UNSEEN-77](MAP-ROUTE-CHECK-FLORA-ROCKS-UNSEEN-77.md): The map page's route check misses rocks whose models are filed with the flora
+- [MAP-ROUTE-LEG-LATTICE-RAMP-STOP-77](MAP-ROUTE-LEG-LATTICE-RAMP-STOP-77.md): The straight-leg route check stops at the end of a bridge ramp that the game walks over
 
 <!-- END GENERATED CATEGORY -->

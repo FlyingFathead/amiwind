@@ -548,7 +548,8 @@ class BackOut(unittest.TestCase):
         self.assertRegex(self.glue, r'#define IX_BACKOUTS 3\b')
         frame = function(self.glue, 'static void backout_frame(edict_t *p,usercmd_t *cmd){')
         self.assertIn('cmd->forwardmove=0;cmd->sidemove=0;cmd->upmove=0;', frame)   # its pick: the keys let go
-        self.assertIn('AW_LocalFollow(b->route,b->points,p->v.origin,&ix.bo_seg,AW_LR_LOOK,reach,to,&along,&off)', frame)
+        self.assertIn('AW_LocalFollow(b->route,b->points,p->v.origin,&ix.bo_seg,AW_LR_LOOK,AW_LR_END_NEAR,to,&along,&off)',
+                      frame)
         self.assertIn('if(realtime-ix.lr_best_at>AW_IX_STALL_SECONDS || off>AW_LR_OFF_TRACK){', frame)
         self.assertIn('cmd->forwardmove=walk_speed();', frame)
         for body in (frame, function(self.glue, 'static void backout_done(edict_t *p,const aw_lr_back_t *b){'),
@@ -581,6 +582,199 @@ class BackOut(unittest.TestCase):
         for words in ('Backing out of a pocket (since v0.0.77).', 'first backs the player out of the pocket he is in',
                       'Three back-outs a run at most.', 'goto: path: backed out of a pocket: from local X Y Z'):
             self.assertIn(words, doc, words)
+
+
+class WalkedEnd(unittest.TestCase):
+    """GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: the route walks of v0.0.77-dev2 credited nine back-outs of 26 to 46 units
+    after the player moved 0 to 6 (r005 29 28 46, r014 31 27 27, r017 26 39 35), and r006's plan 10 for waypoint 136
+    (map vf0930, Exterior, cell -1,-3, West Gash Region / Moonmoth Legion Fort), a route of 85 units planned from local
+    -992 8528 184, was "walked" at local -988 8530 183 (global -8050 -19126 735, facing S 199), about 4 units on:
+    the follower ended a route anywhere on it within a route point's window of its last point, about 51 at a run's
+    frame, wider than the whole back-out. Now a walked route ends on its last stretch near its last point (natively
+    checked_end in tests/aga_localroute_test.c); a drop's top keeps its rule; a lost route is none walked."""
+
+    def setUp(self):
+        self.glue = uncommented(code('aw_interact.c'))
+        self.core = uncommented(code('aw_localroute.c'))
+
+    def test_the_end_is_judged_on_the_last_stretch_near_its_point(self):
+        follow = function(self.core, 'static int follow_line(')
+        self.assertIn('if(reach>AW_LR_END_NEAR)reach=AW_LR_END_NEAR;', follow)
+        self.assertIn('end=*seg==points-2 && (flat2(at,b)<=reach*reach || (t>=1 && *off<=AW_LR_END_PAST));', follow)
+        # the drop's top: the rule it had
+        self.assertIn('else end=flat2(at,route[points-1])<=reach*reach || (*seg==points-2 && t>=1 && '
+                      '*off<=AW_LR_OFF_TRACK);', follow)
+        self.assertIn('return follow_line(route,points,at,seg,look,reach,to,along,off,1);',
+                      function(self.core, 'int AW_LocalFollow('))
+        self.assertIn('return follow_line(route,points,at,seg,look,reach,to,along,off,0);',
+                      function(self.core, 'int AW_LocalFollowDrop('))
+        header = code('aw_localroute.h')
+        self.assertRegex(header, r'#define AW_LR_END_NEAR \(AW_LR_STEP\*0\.5f\)')
+        self.assertRegex(header, r'#define AW_LR_END_PAST AW_LR_STEP\b')
+        native = (ROOT / 'tests' / 'aga_localroute_test.c').read_text(encoding='utf-8')
+        for words in ('    checked_end();\n', 'static const float lengths[]={26,27,28,29,31,35,39,46};',
+                      'assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING && to[1]>0 '
+                      '&& along==0);'):
+            self.assertIn(words, native, words)
+
+    def test_the_frames_follow_it_so(self):
+        back = function(self.glue, 'static void backout_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('AW_LR_FOLLOW_END || lr_passed(p,b->route[b->points-1],ix.bo_seg==b->points-2)){', back)
+        self.assertNotIn('AW_RoutePointReach(', back)
+        local = function(self.glue, 'static void local_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertNotIn('AW_RoutePointReach(', local)
+        self.assertIn('if(!r || n<1){lr_blocked(p,"the local route\'s checked way was lost before its end");return;}',
+                      local)
+        self.assertIn('st=AW_LocalFollowDrop(r,n,p->v.origin,&ix.lr_seg,AW_LR_LOOK,IX_DROP_OVER,to,&along,&off);', local)
+        self.assertIn('st=AW_LocalFollow(r,n,p->v.origin,&ix.lr_seg,AW_LR_LOOK,AW_LR_END_NEAR,to,&along,&off);', local)
+        self.assertIn('if(st!=AW_LR_FOLLOW_END && lr_passed(p,r[n-1],ix.lr_seg==n-2))st=AW_LR_FOLLOW_END;', local)
+        passed = function(self.glue, 'static int lr_passed(edict_t *p,const float *end,int last){')
+        self.assertIn('float d=last?move_near(p,end):-1;', passed)
+        self.assertIn('move_seen(p);', passed)
+        self.assertIn('return d>=0 && d<=AW_LR_END_NEAR && flat_to(p,end)<=AW_LR_OFF_TRACK;', passed)
+        # its move segments are the route's own frames: cleared when a route is taken, a back-out picked, an end reached
+        planned = function(self.glue, 'static void lr_planned(edict_t *p,int st){')
+        self.assertLess(planned.index('ix.prev_ok=0;'), planned.index('AW_PathfindLocalTake();'))
+        self.assertIn('ix.prev_ok=0;ix.bo=2;', function(self.glue, 'static void backout_picked(edict_t *p,'
+                                                                   'const aw_lr_back_t *b,int st){'))
+        reached = function(self.glue, 'static void lr_end_reached(edict_t *p){')
+        self.assertLess(reached.index('ix.prev_ok=0;'), reached.index('if(ix.lr_partial){'))
+        # the plan searched ahead from the end's point: dropped when he stands off it
+        self.assertIn('if(dx*dx+dy*dy>AW_LR_END_NEAR*AW_LR_END_NEAR || fabs(p->v.origin[2]-s->z0)>AW_LR_STEP_HEIGHT){',
+                      reached)
+        self.assertLess(reached.index('ix.lr_traces+=s->traces;ix.lr_ahead=0;'),
+                        reached.index('if(ix.lr_ahead==2 && s){'))
+        # a waypoint's credit keeps its own move segment: one stage's frames (stage() clears it)
+        self.assertIn('ix.prev_ok=0;', function(self.glue, 'static void stage(int s){'))
+
+    def test_a_trail_where_he_stands_is_none_backed_out_along(self):
+        # r010's walk (map balmora, Exterior, cell -3,-3, local -257 -1467 120): "walked back over all 1 points of it
+        # (0 units)" for a back-out that never moved
+        picked = function(self.glue, 'static void backout_picked(edict_t *p,const aw_lr_back_t *b,int st){')
+        self.assertLess(picked.index('else if(b->why==AW_LR_BACK_ENDED && b->length<AW_LR_STEP)'),
+                        picked.index('"walked back over all %d points of it'))
+        self.assertIn('"no trail of his to back out along: its %d point%s within %ld of where he is "', picked)
+
+    def test_the_page_says_it(self):
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        for words in ('is walked to its end: on its last stretch, within 4 units of its last point on the level or past it '
+                      'by at most 8', 'The way to a drop\'s top keeps its own end.',
+                      'After a map border\'s handoff nothing of the old map\'s local route is carried over',
+                      'is said as no trail to back out along', 'stopped at the probe limit, nearest 24, edge no',
+                      '`+` open, `?` not tried, `-` closed from the other side', 'These two are words only'):
+            self.assertIn(words, doc, words)
+
+
+class MapFrame(unittest.TestCase):
+    """GOTO-TARGET-OLD-MAP-FRAME-77: r005's walk on v0.0.77-dev2 crossed from seyda to vf0930 by the engine's handoff
+    (map vf0930, Exterior, cell -1,-7, Ascadian Isles Region, local 449 -979 257, global -2297 -57164 1029, facing N
+    000, tilt 0); the next plan brought the target no nearer and went straight toward it, and its stall planned a local
+    route to the last plan's goal, seyda's local 2247 3819 212, 5070 away, for waypoint 64 (global -2275 -56401 850)
+    about 134 away. The early straight return now keeps this scene's goal, and the handoff carries no local route state
+    of the old map over."""
+
+    def setUp(self):
+        self.raw = code('aw_interact.c')
+        self.glue = uncommented(self.raw)
+
+    def test_a_stall_after_the_handoff_plans_to_this_maps_goal(self):
+        # the early return of plan_route and lr_target, compiled as they are, with the engine round them stubbed
+        guard = self.glue[self.glue.index('    if(ix.plans && !ix.detour'):self.glue.index('    ix.plan_left=left;ix.plans++')]
+        # the early return's own return carries no value: here it says it was taken
+        self.assertEqual(guard.count('return;'), 1, guard)
+        guard = guard.replace('return;', 'return 1;')
+        target = function(self.glue, 'static void lr_target(edict_t *p,const char *why){')
+        defines = '\n'.join(re.findall(r'^#define IX_PLAN(?:S_MAX|_GAIN)\s+\S+', self.raw, re.M))
+        source = r"""
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#define VectorCopy(a,b) memcpy((b),(a),3*sizeof(float))
+#define IX_FAR 1
+#define LR_END_TARGET 0
+typedef struct {struct {float mins[3];} v;} edict_t;
+static struct {
+    int spot,plans,detour,far,window,crossings,lr_goal_set,lr_floor,lr_undo_legs;
+    float lr_plan_goal[3],aim[3],plan_left,lr_grid_estimate;
+} ix;
+static void say(const char *fmt,...){(void)fmt;}
+static const char *verb(void){return "goto";}
+static void stage(int n){(void)n;}
+static float lr_target_reach(edict_t *p){(void)p;return 51;}
+static void drop_setup(edict_t *p,float *goal){(void)p;(void)goal;}
+static float planned[3];
+static void lr_start(edict_t *p,float *g,int level,float reach,int end,const char *why){
+    (void)p;(void)level;(void)reach;(void)end;(void)why;VectorCopy(g,planned);
+}
+""" + defines + '\n' + target + r"""
+static int replay(float left,float *goal){
+""" + guard + r"""
+    return 0;
+}
+int main(void){
+    edict_t p;
+    float old[3]={2247,3819,212},goal[3]={455.25f,-788.25f,212.5f};
+    memset(&p,0,sizeof(p));
+    ix.spot=ix.crossings=ix.plans=ix.lr_goal_set=1;ix.plan_left=233;ix.lr_grid_estimate=123;ix.lr_undo_legs=3;
+    VectorCopy(old,ix.lr_plan_goal);VectorCopy(goal,ix.aim);
+    if(!replay(190,goal)){puts("no early return");return 2;}
+    lr_target(&p,"a stalled walk");
+    printf("planned to local %.2f %.2f %.2f, %.1f from him; grid legs %d, grid estimate %.0f\n",planned[0],planned[1],
+           planned[2],hypot(planned[0]-452.5,planned[1]+922.25),ix.lr_undo_legs,ix.lr_grid_estimate);
+    return memcmp(planned,goal,sizeof(planned)) || ix.lr_undo_legs || ix.lr_grid_estimate;
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / 'frame'
+            built = subprocess.run(['cc', '-std=gnu89', '-x', 'c', '-', '-lm', '-o', str(exe)], input=source,
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+        self.assertIn('planned to local 455.25 -788.25 212.50, 134.0 from him; grid legs 0, grid estimate 0', ran.stdout)
+
+    def test_the_handoff_carries_no_local_route_state_over(self):
+        cross = function(self.glue, 'static void cross_frame(edict_t *p,usercmd_t *cmd){')
+        reset = 'ix.lr_goal_set=0;ix.lr_undo_legs=0;ix.lr_leg_tried=0;ix.lr_ahead=0;ix.lr_searching=0;ix.bo=0;'
+        self.assertLess(cross.index('if(verdict==AW_IX_CROSS_AWAY){'), cross.index(reset))
+        self.assertLess(cross.index(reset), cross.index('ix.crossings++;'))
+        self.assertLess(cross.index('ix.lr_grid_estimate=0;'), cross.index('ix.crossings++;'))
+        plan = function(self.glue, 'static void plan_route(edict_t *p){')
+        early = plan[plan.index('if(ix.plans && !ix.detour'):plan.index('ix.plan_left=left;ix.plans++')]
+        self.assertLess(early.index('VectorCopy(goal,ix.lr_plan_goal);ix.lr_goal_set=1;ix.lr_undo_legs=0;'
+                                    'ix.lr_grid_estimate=0;'), early.index('return;'))
+
+
+class Evidence(unittest.TestCase):
+    """GOTO-LOCAL-SEARCH-PROBE-CAP-77 evidence: a plan that stopped with no way (or at its probe limit) says why (the
+    probe limit or its queue empty), the popped point nearest the goal, whether a step was tried off the lattice's edge
+    and that point's eight steps; the plan's middle is its true start point. Words only: nothing decides by them."""
+
+    def setUp(self):
+        self.glue = uncommented(code('aw_interact.c'))
+        self.core = uncommented(code('aw_localroute.c'))
+
+    def test_the_search_keeps_it_and_the_lines_say_it(self):
+        run = function(self.core, 'int AW_LocalSearchRun(aw_lr_search_t *s,int budget){')
+        self.assertIn('s->calls++;', run)
+        self.assertIn('if(s->traces>=AW_LR_PLAN_TRACES){s->spent=1;finish(s);return s->state;}', run)
+        self.assertLess(run.index('popped(s,s->current);'), run.index('if(in_region(s,s->current)){'))
+        self.assertIn('if(m<0){s->edge=1;return 0;}', function(self.core, 'static int judge(aw_lr_search_t *s,int n,'
+                                                                            'int d){'))
+        self.assertIn('if(n==s->closest)s->why[d]=(unsigned char)kind;',
+                      function(self.core, 'static void close_step(aw_lr_search_t *s,int n,int d,int m,int kind,'))
+        words = function(self.glue, 'static void lr_words(const aw_lr_search_t *s,int st,char *out,int size){')
+        self.assertIn('", stopped %s, nearest %ld, edge %s"', words)
+        planned = function(self.glue, 'static void lr_planned(edict_t *p,int st){')
+        self.assertIn('"nearest the goal at local %ld %ld %ld, %.1f from it (%.1f at the start, within %.1f ends it), '
+                      'its steps E NE "', planned)
+        for body in (planned, function(self.glue, 'static void lr_no_way(edict_t *p){')):
+            self.assertIn('(long)(s->ox+(s->size/2)*s->step),(long)(s->oy+(s->size/2)*s->step)', body)
+            self.assertNotIn('AW_LocalSearchSpan(s)*.5f', body)
+        native = (ROOT / 'tests' / 'aga_localroute_test.c').read_text(encoding='utf-8')
+        for words in ('    stop_evidence();\n', 'assert(st==AW_LR_NONE && s.spent && !s.edge && s.calls==calls);',
+                      'assert(st==AW_LR_NONE && !s.spent && s.expanded==1 && fabs(s.closest_flat-32)<0.01f);'):
+            self.assertIn(words, native, words)
 
 
 class Lists(unittest.TestCase):

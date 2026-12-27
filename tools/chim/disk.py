@@ -194,14 +194,16 @@ def layout_gate(part, paths, partition=None, nodes=None):
                       'file_bytes_below': F.FFS_MAX_PACK}}
 
 
-def pack_partition(chim_root, part, volume='AW_CHIM', mib=None, xdftool='xdftool', base='chim', extra=(), jobs=1):
+def pack_partition(chim_root, part, volume='AW_CHIM', mib=None, xdftool='xdftool', base='chim', extra=(), jobs=1,
+                   made=None):
     """Write, read back and gate; returns {file, volume, mib, bytes, sha256, files: [{path, bytes, sha256}],
     readback, layout}. Raises ValueError when the readback or the layout gate fails. EXTRA: (source file,
     volume path) pairs written after the world and read back too (partition_command); the layout gate's
     pack-order and name rules cover the CHIM world, the extra files keep their own folder (the image's
     disk-layout gate measures every directory). JOBS: workers for the readback and the gate's block lookups
     (tools/ffs_readback.py, BUILD-IMAGE-FINALIZE-UNDERUSED-48), the partition's SHA-256 on a thread beside them;
-    1 = file by file in the caller, as before. The same partition and the same receipt either way."""
+    1 = file by file in the caller, as before. The same partition and the same receipt either way. MADE: a list given
+    'cache take' or 'write' (tools/partition_cache.py reuse_or_write, IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77)."""
     from amiga_fs import check_image
     import ffs_write
     chim_root, part = Path(chim_root), Path(part)
@@ -250,7 +252,7 @@ def pack_partition(chim_root, part, volume='AW_CHIM', mib=None, xdftool='xdftool
     # the same partition from an earlier build when its inputs are the same (tools/partition_cache.py): the CHIM
     # world and the maps on it are often unchanged from one snapshot to the next
     import partition_cache
-    return partition_cache.reuse_or_write(volume, part, write, xdftool, mib, volume, ops)
+    return partition_cache.reuse_or_write(volume, part, write, xdftool, mib, volume, ops, made=made)
 
 
 def main(argv=None):

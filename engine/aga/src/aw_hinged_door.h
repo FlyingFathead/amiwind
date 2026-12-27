@@ -155,6 +155,9 @@ int AW_MoverImport(const unsigned char *p,int bytes);
 void AW_MoverReset(void);
 int AW_MoverCount(void);
 int AW_MoverMoved(void);
+/* ROUTE-SWITCH-PRESS-77: the scripted moves that moved a mover so far (a shift, a turn, a SetAtStart that put it back);
+ * a waypoint walk's USE waits until it stops growing (what the switch set going stands still) */
+unsigned long AW_MoverMotion(void);
 #define AW_MOVER_RELINK 32.f   /* map units of travel between two relinks of a moving placement's efrags */
 
 #endif

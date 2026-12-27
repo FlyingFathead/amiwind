@@ -46,7 +46,9 @@ carried weapon and ranged weapon, packages, animations) against config/actor-rec
 missing or different records than listed fails.
 
 Both parts read stored outputs only (no build, no emulator): about 35 s. The image step runs it right after the
-creature census (build_aga.py finalize_image); by hand, in the shell container:
+creature census (build_aga.py finalize_image), handing it the actor table's master part it worked out for the table
+(chim.actors.master_tables), so that is not done twice; the merged master and the masters' actor records are read
+once for every part (IMAGE-SERIAL-STRETCHES-LEFT-77). By hand, in the shell container:
   python3 tools/actor_spec_check.py RUN_DIR --data-files DIR [--town-join on|off] [--no-records] [--json OUT]
                                     [--room-batches DIR] [--exterior-terrain DIR]
 (the selected masters: AMIWIND_MASTERS, as the build sets it; the two stage folders default to the run's own)
@@ -407,10 +409,14 @@ def record_verdict(fields, gaps):
     return bad
 
 
-def records_report(run, data_files):
-    """The actor record audit's whole report over build RUN (its field table and its rows)."""
+def records_report(run, data_files, read=None):
+    """The actor record audit's whole report over build RUN (its field table and its rows). READ (a list): given
+    the masters' records as read (actor_record_audit.read_masters), so a later part takes them instead of reading
+    the masters again."""
     import actor_record_audit as ara
     records, refs = ara.read_masters(data_files)
+    if read is not None:
+        read.append((records, refs))
     build = ara.read_build(run)
     missing = [k for k, v in build['files'].items() if v is None]
     if missing:
@@ -438,17 +444,24 @@ def set_aside_lines(set_aside):
 
 
 def check(run, data_files, town_join=True, records=True, allowlist=ALLOWLIST, gaps=GAPS, room_batches=None,
-          exterior_terrain=None):
+          exterior_terrain=None, tables=None):
     """The report dict ({'placement', 'set_aside', 'records', 'failures', 'skipped'}) of build run RUN.
-    ROOM_BATCHES, EXTERIOR_TERRAIN: the stage outputs that say what the build sets aside (default: the run's own)."""
+    ROOM_BATCHES, EXTERIOR_TERRAIN: the stage outputs that say what the build sets aside (default: the run's own).
+    TABLES: chim.actors.master_tables of the selected masters, when the caller worked them out already (the image
+    step does, for the actor table): the levelled paths' part takes them instead of working them out again.
+    The merged master is read once and the actor records of the masters are read once, for every part that reads them
+    (IMAGE-SERIAL-STRETCHES-LEFT-77: the v0.0.77-dev2 build's check took 58.9 s on one core, doing the actor table's
+    master part a second time, 14.8 to 18.9 s, and merging the masters and reading their actor records again for the
+    expansions' part; on its inputs, the same report, 46.6 to 71.3 s of CPU before and 20.7 to 23.8 s after)."""
     from mwad.masters import is_base_only, master_path, selected_masters
     t0 = time.time()
     print('=== PHASE 1/2: placement per area kind ===', flush=True)
     doc = json.loads(Path(allowlist).read_text(encoding='utf-8'))
     allow, groups = doc['allow'], doc.get('set_aside', {})
     masters = selected_masters()
-    counts, set_aside = placement(run, master_path(Path(data_files)).read_bytes(), town_join, room_batches,
-                                  exterior_terrain, groups)
+    master = master_path(Path(data_files))
+    master_raw = master.read_bytes()
+    counts, set_aside = placement(run, master_raw, town_join, room_batches, exterior_terrain, groups)
     print('  masters: %s' % ', '.join(masters), flush=True)
     settings = engine_settings(Path(run) / 'image' / 'boot' / 'id1')
     print('  the engine\'s shipped settings (%s): actor table %s, creatures %s' % (
@@ -474,7 +487,7 @@ def check(run, data_files, town_join=True, records=True, allowlist=ALLOWLIST, ga
     import levelled_paths
     paths = None
     if (Path(run) / 'image' / 'boot' / 'id1' / 'maps' / 'chim-actors.cca').is_file():
-        paths = levelled_paths.check(run, master_path(Path(data_files)))
+        paths = levelled_paths.check(run, master, tables=tables)
         for line in levelled_paths.lines(paths):
             print(line, flush=True)
         bad += paths['failures']
@@ -483,9 +496,10 @@ def check(run, data_files, town_join=True, records=True, allowlist=ALLOWLIST, ga
               flush=True)
     print('  levelled paths: %.1f s' % (time.time() - t0), flush=True)
     fields = audit = expansion = None
+    read = []
     if records:
         print('=== PHASE 2/2: the actor records (actor_record_audit) ===', flush=True)
-        audit = records_report(Path(run), data_files)
+        audit = records_report(Path(run), data_files, read=read)
         fields = audit['fields']
         bad += record_verdict(fields, json.loads(Path(gaps).read_text(encoding='utf-8'))['gaps'])
         print('  %d fields compared (%.1f s)' % (len(fields), time.time() - t0), flush=True)
@@ -495,7 +509,8 @@ def check(run, data_files, town_join=True, records=True, allowlist=ALLOWLIST, ga
         # and the report has no such key
         print("=== PHASE 3: the expansions' actors and stages (expansion_actor_check) ===", flush=True)
         import expansion_actor_check as eac
-        expansion = eac.check(Path(run), data_files, list(masters), audit)
+        expansion = eac.check(Path(run), data_files, list(masters), audit, master_raw=master_raw,
+                              actor_records=read[0][0] if read else None)
         for land, c in expansion['lands'].items():
             print('  %-24s stage 2: %s of %s actor placements placed, %s complete; failing %s' % (
                 land, c['stage 2 actors placed'], c['stage 2 actor placements'], c['stage 2 actors complete'],
@@ -512,8 +527,9 @@ def check(run, data_files, town_join=True, records=True, allowlist=ALLOWLIST, ga
     return report
 
 
-def stage(run, data_files, out):
-    """The image step's verdict: writes OUT/actor-spec-check.json and stops (ValueError) on any failure. The set-aside
+def stage(run, data_files, out, tables=None):
+    """The image step's verdict: writes OUT/actor-spec-check.json and stops (ValueError) on any failure (TABLES: the
+    actor table's master part when the image step worked it out already, check). The set-aside
     places come from the run's own stage outputs (RUN/chim-room-batches, RUN/world-terrain: tools/build.py's names).
     First the placed actor census (tools/actor_placed_census.py, ACTOR-CHECKS-MISS-PLACED-MODELS-69): every actor row
     of every map judged on the model it stands in; it writes OUT/actor-placed-census.json, which the record audit
@@ -522,7 +538,7 @@ def stage(run, data_files, out):
     id1 = Path(run) / 'image' / 'boot' / 'id1'
     if id1.is_dir():
         placed_census_stage(id1, out)
-    report = check(run, data_files)
+    report = check(run, data_files, tables=tables)
     rows = report.pop('_expansion_rows', None)
     if rows is not None:   # every expansion actor placement, one row each (only with an expansion selected)
         (Path(out) / 'expansion-actors.json').write_text(json.dumps(rows, indent=1, default=str) + '\n',

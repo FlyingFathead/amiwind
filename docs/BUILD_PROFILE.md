@@ -1,6 +1,6 @@
 # Build profile and stage reuse
 
-_Last updated with AmiWind v0.0.76-dev4 (24 December 2026)._
+_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -210,7 +210,14 @@ for at least 30 s, against earlier runs of the SAME work only:
 | saturating | both runs had at least as many independent units as cores, so both could fill every core | cores only (as a share of the cores the run could use), never time |
 
 Anything else (another stage, another section, a run with fewer units than cores) is different
-work and is never compared. The cores baseline is the best share of usable cores any run of the
+work and is never compared. So is a map that names other work: a parallel map whose units can do
+different work says what each did (`with build_profile.map_work(...)` around the map, written to
+its section and to the baselines ledger as `work`; the profile is in no key, so naming the work
+re-keys nothing), and is compared only with records of the same work. The image step's
+partitions map names each partition a `cache take` (copied from the partition cache and its
+SHA-256 checked) or a `write`, e.g. `write DH0; write DW0`; two writes were once judged against
+two cache takes and failed at twice the CPU per unit (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77). A record
+without a work (written before it was recorded) is compared only with rows without one. The cores baseline is the best share of usable cores any run of the
 same work reached (parallelism never falls back from what it achieved). The time baseline is ONE
 record, the newest of the exact, else same-units, runs: of their three newest, the newest measured
 on a host as busy (or as quiet) as this run's, else the newest of them. It follows the code: a

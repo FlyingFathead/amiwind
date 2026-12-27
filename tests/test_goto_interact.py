@@ -706,8 +706,12 @@ class HookAndReset(unittest.TestCase):
         self.assertEqual(body[1].strip(), 'if(aw_interact_frame)aw_interact_frame(cmd);')
         self.assertIn('extern void (*aw_interact_frame)(usercmd_t *cmd);', debug)
         glue = uncommented(code('aw_interact.c'))
-        self.assertEqual(len(re.findall(r'aw_interact_frame=ix_frame;', glue)), 1)
+        # set where a run starts (a command), and where a waypoint walk's used switch starts its wait for what it set
+        # going (ROUTE-SWITCH-PRESS-77: finish, a run of its own until movers_frame hands on to the walk's next step)
+        self.assertEqual(len(re.findall(r'aw_interact_frame=ix_frame;', glue)), 2)
         self.assertIn('aw_interact_frame=ix_frame;', function(glue, 'static void command(int use){'))
+        fin = function(glue, 'static void finish(const char *outcome,const char *detail){')
+        self.assertIn('stage(IX_MOVERS);ix.watch_last=realtime;\n        aw_interact_frame=ix_frame;', fin)
 
     def test_new_game_stops_a_run(self):
         glue = uncommented(code('aw_interact.c'))

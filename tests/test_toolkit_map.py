@@ -35,6 +35,12 @@ PATHS = [
     {'name': 'own-heights', 'followground': False, 'points': [{'g': [1, 2, 900]}, {'g': [-3, -4, -5]}],
      'find': {'kind': 'door', 'ref': 113864}},
     {'name': 'plain', 'points': [{'g': [0, 0, 0]}]},
+    # ROUTE-SWITCH-PRESS-77: the switches used on the way, before their point (the Ghostgate's two, then a quoted id)
+    {'name': 'ghostgate', 'title': 'From Ghostgate to Dagoth Ur',
+     'points': [{'g': [20769, 38483, 1183], 'notes': ['the south switch next']},
+                {'g': [20792, 42003, 1684], 'uses': [{'ref': 296005}, {'ref': 437731}]},
+                {'g': [20800, 42100, 1700], 'uses': [{'record': 'a switch'}, {'record': 'ref'}, {'record': 'ex_x'}]}],
+     'find': {'kind': 'door', 'ref': 210892}},
 ]
 REFUSED = ['AWPOINT 1\nEXTERIOR\nFIND npc fargoth\n1 2 3\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\nFIND npc a\nFIND npc b\n',
            'AWPOINT 1\nEXTERIOR\n1 2 3\nFIND creature x\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\nFIND npc\n',
@@ -43,7 +49,15 @@ REFUSED = ['AWPOINT 1\nEXTERIOR\nFIND npc fargoth\n1 2 3\n', 'AWPOINT 1\nEXTERIO
            'AWPOINT 1\nEXTERIOR\nFOLLOWGROUND on\nFOLLOWGROUND off\n1 2 3\n', 'AWPOINT 1\nEXTERIOR\nFOLLOWGROUND up\n1 2 3\n',
            'AWPOINT 1\nEXTERIOR\n1 2 3\nTITLE late\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\n' + 'NOTE n\n' * 5,
            'AWPOINT 1\nEXTERIOR\n12345678 1 1\n', 'AWPOINT 2\nEXTERIOR\n1 2 3\n', 'AWPOINT 1\n1 2 3\n',
-           'AWPOINT 1\nEXTERIOR\n']
+           'AWPOINT 1\nEXTERIOR\n',
+           # ROUTE-SWITCH-PRESS-77: USE lines
+           'AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 5\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 5\n# x\nFIND npc a\n',
+           'AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 5\nNOTE late\n4 5 6\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\nUSE door 5\n4 5 6\n',
+           'AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 0\n4 5 6\n', 'AWPOINT 1\nEXTERIOR\n1 2 3\nUSE activator\n4 5 6\n',
+           'AWPOINT 1\nEXTERIOR\n1 2 3\nUSE activator a b\n4 5 6\n', 'AWPOINT 1\nUSE ref 5\nEXTERIOR\n1 2 3\n',
+           'AWPOINT 1\nEXTERIOR\n1 2 3\n' + 'USE ref 5\n' * 5 + '4 5 6\n',
+           'AWPOINT 1\nEXTERIOR\n1 2 3\nFIND npc a\nUSE ref 5\n']
+USES = ['USE ref 296005', 'USE activator ex_gg_gateswitch_02', 'USE activator "a switch"', 'USE activator "ref"']
 FINDS = ['FIND npc fargoth', 'FIND npc "caius cosades"', 'FIND npc ref 41523', 'FIND door ref 113864', 'FIND door "ref"']
 
 
@@ -111,7 +125,7 @@ def written(path):
                            notes=[p.get('notes') for p in pts], title=path.get('title'), head=head,
                            nodes=[p.get('node') for p in pts], find=path.get('find'),
                            followground=path.get('followground', True),
-                           point_comments=[p.get('comment') for p in pts])
+                           point_comments=[p.get('comment') for p in pts], uses=[p.get('uses') for p in pts])
 
 
 def prefix(text):
@@ -287,12 +301,51 @@ class Crossings(unittest.TestCase):
         self.assertEqual(mp.crossing_text(h), 'leg 1-2 runs into ex_t_house_01 (ref 101)')
 
 
+class Uses(unittest.TestCase):
+    """ROUTE-SWITCH-PRESS-77: the map side writes a point's USE lines right before it and reads them back, as the
+    engine's reader (its host twin tools/awpoint.py) reads them, and a page save keeps them."""
+
+    def test_written_before_their_point_and_read_back(self):
+        import awpoint
+        text = written(next(p for p in PATHS if p['name'] == 'ghostgate'))
+        self.assertIn('20769 38483 1183\nNOTE the south switch next\nUSE ref 296005\nUSE ref 437731\n20792 42003 1684\n',
+                      text)
+        self.assertIn('USE activator "a switch"\nUSE activator "ref"\nUSE activator ex_x\n20800 42100 1700\n'
+                      'FIND door ref 210892\n', text)
+        want = [[], [{'ref': 296005}, {'ref': 437731}], [{'record': 'a switch'}, {'record': 'ref'}, {'record': 'ex_x'}]]
+        self.assertEqual(mp.parse_awpoint(text)['uses'], want)
+        self.assertEqual([u[:3] for u in awpoint.read(text).uses],
+                         [(2, 296005, ''), (2, 437731, ''), (3, 0, 'a switch'), (3, 0, 'ref'), (3, 0, 'ex_x')])
+        save = mp.awpoint_path(text, name='ghostgate')
+        self.assertEqual([p.get('uses', []) for p in save['points']], want)
+        self.assertEqual(mp.parse_awpoint(mp.path_awpoint(save))['uses'], want)
+        self.assertEqual(mp.parse_awpoint(written(PATHS[0]))['uses'], [[], [], []])
+
+    def test_refused_as_the_engine_refuses_them(self):
+        for text, why in (('AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 5\n', 'line 4: a USE after the last point'),
+                          ('AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 5\nUSE ref 6\nFIND npc a\n',
+                           'line 5: a USE after the last point'),
+                          ('AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 5\nNOTE late\n4 5 6\n', 'line 5: a NOTE after a USE'),
+                          ('AWPOINT 1\nEXTERIOR\n1 2 3\nUSE door 5\n4 5 6\n', 'line 4: USE ref N or USE activator'),
+                          ('AWPOINT 1\nEXTERIOR\n1 2 3\nUSE ref 0\n4 5 6\n', 'line 4: USE ref N, a reference'),
+                          ('AWPOINT 1\nEXTERIOR\n1 2 3\n' + 'USE ref 5\n' * 5 + '4 5 6\n',
+                           'line 8: more than 4 USE lines before one point')):
+            with self.assertRaises(ValueError) as got:
+                mp.parse_awpoint(text)
+            self.assertTrue(str(got.exception).startswith(why), (text, str(got.exception)))
+        with self.assertRaises(ValueError):
+            mp.awpoint_text([[1, 2, 3]], uses=[[{'ref': 1}] * 5])
+        with self.assertRaises(ValueError):
+            mp.clean_use({'ref': 1, 'record': 'a'})
+
+
 class Core(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'Node.js unavailable')
     def test_the_page_and_map_paths_agree(self):
         fixture = {'written': [{'path': p, 'text': written(p), 'parsed': mp.parse_awpoint(written(p))} for p in PATHS],
                    'refused': [[t, prefix(t)] for t in REFUSED],
                    'finds': [[line, mp.parse_find(line[5:])] for line in FINDS],
+                   'uses': [[line, mp.parse_use(line[4:])] for line in USES],
                    'rounding': [[v, mp._int(v)] for v in (2.5, -2.5, -2.6, 0.49, -0.5, 1234567.5, -9999998.4)],
                    'slugs': [[t, wi.slug(t), wi.ascii_text(t)] for t in TITLES]}
         fx = object_fixture()

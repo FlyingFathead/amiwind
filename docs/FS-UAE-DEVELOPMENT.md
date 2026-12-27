@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1045,8 +1045,10 @@ map the run waits for it, checks that it was the handoff, and plans on from ther
 engine's handoff, the player's place kept (D from where he stood); the walk goes on from PLACE`). A run to a target
 on the same map crosses the same way when its walk takes it over an edge. A scene change that is not the handoff ends
 the run with `interrupted` and names it: a room (a door or a script), or the player more than 1024 units of the
-original's measure from where he stood (a teleport or a load); a handoff that did not happen (the next map refused)
-ends it with `not reached`. A plan after a window's or a border's is made only when the last one brought the player
+original's measure from where he stood (a teleport or a load), or his place not measured (then the handoff cannot be
+told from a teleport, and the line says which place was missing); a handoff that did not happen (the next map refused)
+ends it with `not reached`. Where he stood is kept from the run's first frame on, so a run that starts at a map's edge
+and crosses at once is measured too. A plan after a window's or a border's is made only when the last one brought the player
 at least 256 units nearer, and at most 64 times in a run; otherwise he walks straight toward the target. Such a walk
 can take minutes: it is never too long while it still gets nearer, and it ends when it stops getting nearer (gone round
 once on a `path` run first). Only `tp` and `auto` ever teleport (and `walk`, `run`, an outdoor point and `fly` in
@@ -1365,10 +1367,26 @@ first backs the player out of the pocket he is in along his own trail (since v0.
 grid route when there is one, else the run ends `blocked`, naming the lattice, the area searched
 and what closed its steps (`steep`, `solid`, `drop`, `rise`, `water`, `not loaded`, `failed before`, `corner`) and what
 it met. A hinged door is not seen by the search: it is met when the walk stops at it (above). A room without a
-path grid still ends the run with `no route` (`auto` teleports). Each plan gives a line:
+path grid still ends the run with `no route` (`auto` teleports). A plan's route, and a back-out's way back (below),
+is walked to its end: on its last stretch, within 4 units of its last point on the level or past it by at most 8 (a
+long frame's move that passes within 4 of it counts too), never anywhere within a route point's reach of it (since
+v0.0.77; up to v0.0.77-dev2 that reach, about 51 at a run, was wider than many routes, and back-outs of 26 to 46 units
+and a plan of 85 round a fort's wall were counted walked a few units from where they began). The way to a drop's top
+keeps its own end. A route lost before its end ends the run `blocked`. After a map border's handoff nothing of the
+old map's local route is carried over (its goal, the grid route to fall back on, a plan searched ahead, a back-out:
+since v0.0.77; up to v0.0.77-dev2 a stall after the handoff could plan to the old map's local place of the target,
+thousands of units off). Each plan gives a line; its middle (`round local X Y Z`) is the lattice point it starts from
+(since v0.0.77; before, a point half a step south-west of it). A plan with no way, or one stopped at its 3,000 probes,
+says why it stopped (`at the probe limit`, or `with its queue empty`: no point left to expand), how near the goal the
+nearest point it reached is, and whether a step was tried off the lattice's edge; a second line gives that point and
+its eight steps from east round to south-east: `+` open, `?` not tried, `-` closed from the other side, a digit the
+kind that closed it from there (1 solid, 2 steep, 3 drop, 4 rise, 5 water, 6 not loaded, 7 failed before, 8 corner, 9
+too deep to fall). These two are words only: no plan is decided by them.
 
 ```
 goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: found, K route points, L units of it checked; T probes, E points expanded, F stood on; steps closed: steep A solid B; met: the map, NAME
+goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: no way, 0 route points, 0 units of it checked, stopped at the probe limit, nearest 24, edge no; T probes, E points expanded, F stood on; steps closed: solid A corner B; met: NAME
+goto: path: local plan N stopped at the probe limit after T probes over F frames, the lattice's edge not reached; the popped point nearest the goal at local X Y Z, 24.0 from it (32.0 at the start, within 16.0 ends it), its steps E NE N NW W SW S SE CCCCCCCC
 goto: path: the grid route, G by estimate (to its first point, along it, on to the target), against the checked way: the local route
 goto: no nearer for a second and a half, in the way: WHAT; this approach (heading NE 045) remembered as failed; a local route round it (stall 1 of 8); at PLACE
 goto: path: local route walked toward ID; at PLACE
@@ -1391,7 +1409,9 @@ way in), the trail is cut there, and the next plan to the same goal is made from
 run at most. A back-out that cannot get him out says why, and the run goes on as before (the grid route, else
 `blocked`, its line ending with that reason): the way back is closed (he came in down a slope too steep to climb or
 off a ledge), the trail was walked back to its end with no other way open from any of its points, its probes ran
-out, or there is no trail in this scene. The lines:
+out, or there is no trail in this scene (or none to walk: a trail whose points all lie within a step of where he is
+held is said as no trail to back out along, since v0.0.77; up to v0.0.77-dev2 it read as walked back over all of
+it, 0 units). The lines:
 
 ```
 goto: path: no way on from here: backing out of a pocket along his own trail, D units back over K of its points to local X Y Z, where another way is open (heading NW 135); back-out 1 of at most 3 a run; at PLACE

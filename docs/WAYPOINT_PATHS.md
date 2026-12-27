@@ -1,6 +1,6 @@
 # Waypoint paths
 
-_Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
+_Last updated with AmiWind v0.0.77-dev2 (26 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.77-dev1 (26 December 2026)._
 - [The commands](#the-commands)
 - [The format, line by line](#the-format-line-by-line)
 - [Following the ground](#following-the-ground)
+- [Switches on the way (USE)](#switches-on-the-way-use)
 - [The FIND at the end](#the-find-at-the-end)
 - [What the walk prints](#what-the-walk-prints)
 - [Names and the index](#names-and-the-index)
@@ -29,11 +30,11 @@ how routes are named and indexed, where the routes ship, and what is planned nex
 |---|---|
 | `dbg goto waypoint ROUTE [walk/run] [path]` | Checks the whole file, then walks its points in turn from where the player stands. ROUTE is an index id (`r001`), a file's name (`seyda_neen_to_pelagiad`, `.awpoint` may be left out) or a title in quotes (`"Seyda Neen to Pelagiad using regular roads (from the macro's road points)"`) |
 | `... from N`, `... to M` | Starts at the file's point N, ends at its point M |
-| `... reverse` | From the last point (or M) back to the first (or N) |
+| `... reverse` | From the last point (or M) back to the first (or N). A file with `USE` lines is refused reversed: its switches are used from the side it was drawn from ([Switches on the way](#switches-on-the-way-use)) |
 | `... resume` | From the point where the last failed walk of the same file ended, the same way round. When every point was reached and only the FIND failed, the FIND alone is walked again. With nothing to resume, it starts from the first point |
 | `... followground on` | Follow the ground (the default, so the word changes nothing today). The word wins over the file's `FOLLOWGROUND` line. `followground off` is refused: not yet, fly legs come later |
 | `dbg goto waypoint list` | Lists the route index: every route's id, file, title, ends and the route it replaces |
-| `dbg goto status` | The route's title, the point it walks to and the points left, followground on and where that came from (the default, the file's line or the command's word), "swim" for a point under the water, the FIND, and the notes of the last point reached |
+| `dbg goto status` | The route's title, the point it walks to and the points left, followground on and where that came from (the default, the file's line or the command's word), "swim" for a point under the water, the FIND, the switch being used (`use: ref N before point P of T: walking to it and using it`, or `used, waiting for what it set going to stand still`), and the notes of the last point reached |
 | `dbg goto stop` | Stops the walk |
 | `dbg writemap on [NAME]`, `dbg writemap off`, `dbg writemap status` | The trail of a run: where the player went and what happened on the way, kept in `logs/writemap/NAME.csv` ([The trail of a run](FS-UAE-DEVELOPMENT.md#the-trail-of-a-run)) |
 
@@ -80,6 +81,9 @@ FIND npc fargoth
 - `NOTE TEXT`: a note on the point before it, 1 to 120 printable ASCII characters, at most 4 a point. The walk prints
   it when it reaches that point, `goto: note at point N of M: TEXT`, and does nothing on its words: a note that asks
   for swimming or a spell is read by whoever follows the route.
+- `USE ref N`, `USE activator ID`, `USE activator "ID"`, `USE activator ref N`: a switch used on the way to the point
+  after it, at most 4 before one point; it may stand before the first point, never after the last one, and a NOTE may
+  not follow it ([Switches on the way](#switches-on-the-way-use)).
 - `FIND npc ID`, `FIND npc "ID WITH BLANKS"`, `FIND npc ref N`, `FIND door ID`, `FIND door "ID"`, `FIND door ref N`:
   optional, at most one, after the last point; only comments may follow it. ID is a record id of 1 to 63 printable
   characters (in quotes when it holds a blank), N a reference of 1 to 10 digits, above 0
@@ -88,7 +92,7 @@ FIND npc fargoth
   the point it describes (`# door to Balmora, Caius's street`). A comment may hold bytes above 127, but a file that a
   test session carries is best kept to ASCII. A blank line passes too.
 
-The keywords are written in capitals as shown; `npc`, `door`, `ref` and `on` in lower case. A file that breaks any
+The keywords are written in capitals as shown; `npc`, `door`, `activator`, `ref` and `on` in lower case. A file that breaks any
 of these rules is refused whole before a step is walked, naming the line ([Refusals](#refusals)).
 
 A room's file:
@@ -146,6 +150,52 @@ NOTE requires swimming or Water Walking to get across here
 The second point's Z is below the sea's surface, so the walk goes there at height 0 and names it
 `point 1600 2000 0 (waypoint 2 of 3, swim)`.
 
+## Switches on the way (USE)
+
+Some ways are shut until a switch is used: the two portcullises of Ghostgate, a Dwemer door turned by a crank. A
+`USE` line names such a switch, right before the point it is used on the way to: when the walk has reached the point
+before it (or starts there), it walks to the switch, faces it and presses the use key, the player's own way, then
+waits for what the switch set going to stand still, and only then walks on to the point. Never a console activation
+and never a teleport.
+
+<!-- example: tests/macros/waypoints/examples/switch.awpoint -->
+```text
+AWPOINT 1
+TITLE Through Ghostgate, its switches used
+# from: Ghostgate, south of the gate
+# to: Ghostgate, north of the gate
+# drawn by: an example of the format (docs/WAYPOINT_PATHS.md), the main quest's own switches
+EXTERIOR
+FOLLOWGROUND on
+20769 38483 1183
+# the south switch raises the south portcullis; the switch between the gates the north one
+USE ref 296005
+USE ref 437731
+20792 42003 1684
+```
+
+- `USE ref N` is a placed switch by its reference, the number the debug HUD shows for a selected thing and
+  `dbg interact ref` takes. `USE activator ID` (or `"ID"` in quotes, or `ref N`) says the same of an activator by its
+  record id, the copy in the scene in play.
+- Each `USE` before a point is used in turn, in the file's order, at most 4 of them. One before the first point is
+  used before the walk sets out. One after the last point is refused, also before a `FIND`: a switch for the way to
+  the person or door at the end stands before the last point.
+- It is a `dbg interact` of that switch with the walk's own way (run or walk, path when the walk takes it): it ends
+  only when the switch moved what it moves (the use's own "lever moved"). Only an activator is used; another kind is
+  refused and nothing is used.
+- Then the walk stands until no scripted mover of the game has moved for 1 second, or 10 seconds at most, and goes on.
+  It counts every scripted mover in play, so one elsewhere that keeps moving makes the wait its whole 10 seconds.
+- A switch that cannot be reached or used ends the walk with its one done line, naming the point it stood before:
+  `from N` or `resume` walks on from there, its `USE` lines used again first.
+- A route with `USE` lines is walked the way it was drawn: `reverse` is refused, because a switch is used from the
+  side the route comes from.
+
+The route checks list (`python3 tools/route_checks.py`) reads the switches that open each gate outdoors from the
+game's own records (`config/route-switches.json`, written by `python3 tools/route_switches.py make`), and lists a leg
+that passes such a gate with no `USE` of its switch before the leg's end point, with the switch on the side it comes
+from: `leg 1 ex_gg_portcullis_01 (ref 248226) (its switch not used: USE ref 296005 before point 2)`. A route that ends
+by a door behind such a gate is checked the same way from its last point.
+
 ## The FIND at the end
 
 A file may end with one `FIND` line: once the last point is reached, the walk goes on to that person or door. It is a
@@ -185,6 +235,20 @@ The walk ends with one done line, `goto: done: reached: ...` or `goto: done: fai
 where the player stands and the route's words: `waypoint route "TITLE" (NAME.awpoint), points A to B`, then
 ` (reverse)`, `, find npc fargoth` when the file has a FIND, and on a failure either `from N or resume walks on from
 there` or `its points all reached: resume walks the FIND again`. A test waits for that one line.
+
+A file with `USE` lines says so after the start line, and each switch has lines of its own
+([Switches on the way](#switches-on-the-way-use)):
+
+```text
+goto: use: 2 USE lines in the file: each switch walked to and used with the use key before the point after it, then what it set going waited for (1 s without a move, 10 s at most)
+goto: use: ref 296005 before point 2 of 2 of route "Through Ghostgate, its switches used" (switch.awpoint): ref 296005 run path
+goto: use: done: ref 296005: lever moved LABEL DETAIL; at PLACE; before point 2 of 2 of ROUTE: waiting for what it set going to stand still (1 s without a move, 10 s at most)
+goto: use: still: ref 296005: no scripted mover moved for 1.0 s, 3.2 s after the use (1 away from their start); at PLACE; on to the next USE before point 2 of 2
+goto: use: still moving: ref 296005: a scripted mover still moved 10.0 s after the use (1 away from their start); at PLACE; on to point 2 of 2 all the same
+goto: use: REFUSED: ref 296005: reference 296005 (ID) is a KIND, not an activator; nothing used; at PLACE
+goto: use: FAILED: ref 296005: OUTCOME LABEL DETAIL; at PLACE
+goto: done: failed: WHY: use ref 296005 before point 2 of 2: LABEL DETAIL; at PLACE; KIND; route ..., from 2 or resume walks on from there
+```
 
 ## Names and the index
 
@@ -300,10 +364,19 @@ The rules, as the walk names them:
 - `FIND KIND "ID": a record id of 1 to 63 characters in quotes, nothing after it`
 - `FIND KIND ID: a record id of 1 to 63 printable characters, in quotes when it holds a blank`
 - `FIND KIND ID: nothing after its target`
+- `USE ref N or USE activator TARGET: what is used first`
+- `USE activator without its target (a record id, an id in quotes, or ref N)`
+- `USE ref N, a reference of 1 to 10 digits, above 0`
+- `USE activator "ID": a record id of 1 to 63 characters in quotes, nothing after it`
+- `USE activator ID: a record id of 1 to 63 printable characters, in quotes when it holds a blank`
+- `USE activator ID: nothing after its target`
+- `more than 4 USE lines before one point`
+- `a USE after the last point (it is used on the way to the point after it)`
+- `a NOTE after a USE (a note belongs to the point before it: put it before the USE)`
 
 The command refuses a route it cannot find (no index id, file or title of that name), an index whose first line is not
-`# awpoint index v1`, a file whose place is not where the player is, points outside the file (`from`, `to`), and
-`followground off`; each with one done line and nothing walked.
+`# awpoint index v1`, a file whose place is not where the player is, points outside the file (`from`, `to`),
+`followground off`, and `reverse` on a file with `USE` lines; each with one done line and nothing walked.
 
 ## Later: fly and dive legs
 

@@ -128,6 +128,44 @@ class PerfGuardTests(unittest.TestCase):
         self.assertEqual(result['rows'][0]['verdict'], perf_guard.OK)
         self.assertIsNone(result['rows'][0]['baseline']['wall'])
 
+    def test_a_write_is_never_judged_against_a_cache_take(self):
+        """IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77: the v0.0.77-dev2 build's two partition writes (1m01s at 2.03 cores) were
+        judged against a build whose two partitions were cache takes (38.5 s at 1.56 cores: a copy and its SHA-256
+        each) and failed at +106 % CPU per unit. The ledger says which work a record was; the two never meet, in
+        either direction, and a record without a work never meets a row with one."""
+        name = 'parallel map: _layout_partition_task'
+
+        def run(run_name, wall, cores, work):
+            row = section(name, wall, cores, items=2)
+            if work:
+                row['work'] = work
+            return profile(run_name, [row], fingerprint=run_name)
+        take = run('take', 38.5, 1.56, 'cache take DH0; cache take DW0')
+        write = run('write', 60.9, 2.03, 'write DH0; write DW0')
+        # the v0.0.77-dev2 pairing: the writes judged against the takes failed; now there is no baseline
+        result = judge(write, [take])
+        self.assertIsNone(result['rows'][0]['baseline'], 'a write was judged against a cache take')
+        self.assertEqual(result['rows'][0]['verdict'], perf_guard.NO_BASELINE)
+        row = perf_guard.judged_sections(write)[0]
+        self.assertIsNone(perf_guard.pick_baseline(row, records(take)))
+        self.assertIsNone(perf_guard.pick_baseline(perf_guard.judged_sections(take)[0], records(write)))
+        # the ledger says which work each record was
+        self.assertEqual(records(take)[0]['work'], 'cache take DH0; cache take DW0')
+        self.assertEqual(records(write)[0]['work'], 'write DH0; write DW0')
+        self.assertEqual(row['work'], 'write DH0; write DW0')
+        # a record written before the work was recorded (the dev2 baseline's own record) is no baseline of a write
+        unnamed = run('unnamed', 38.5, 1.56, None)
+        self.assertNotIn('work', records(unnamed)[0])
+        self.assertIsNone(perf_guard.pick_baseline(row, records(unnamed)))
+        # one partition taken, one written is other work again: only the same mix is compared
+        mixed = run('mixed', 40.0, 1.5, 'cache take DW0; write DH0')
+        self.assertIsNone(perf_guard.pick_baseline(row, records(mixed)))
+        # the same work is compared as before: two writes against two writes
+        later = run('later', 140.0, 2.0, 'write DH0; write DW0')
+        base = perf_guard.pick_baseline(perf_guard.judged_sections(later)[0], records(write) + records(take))
+        self.assertEqual(base['time_run'], perf_guard.run_name(write))
+        self.assertEqual(judge(later, [write, take])['rows'][0]['verdict'], perf_guard.FAIL)
+
     def test_slower_with_the_same_units_fails(self):
         before = profile('old', [section('parallel map: bake', 100, 10.0, items=40)])
         result = judge(profile('new', [section('parallel map: bake', 200, 10.0, items=40)]), [before])

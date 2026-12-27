@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Waypoint files read by the engine's own reader (engine/aga/src/aw_route_rules.c, DBG-READMAP-ROUTE-77), one file a
  * line, so tests/test_waypoint.py holds tools/awpoint.py (the host's twin) to the same answers on the same files:
- *   FILE: OK points P notes N interior I map "M" title "T" ground G find "F" bytes B fnv1a H
- * (G the FOLLOWGROUND line's number, 0 none; F the FIND line's kind and target, "npc ref 32637", "door an id", "")
+ *   FILE: OK points P notes N interior I map "M" title "T" ground G find "F" bytes B fnv1a H uses U "S"
+ * (G the FOLLOWGROUND line's number, 0 none; F the FIND line's kind and target, "npc ref 32637", "door an id", "";
+ * U the USE lines, S each by the point it is used before, "2:ref 296005;3:activator an_id", ROUTE-SWITCH-PRESS-77)
  *   FILE: REFUSED WHY
  * Each file is read as dbg goto waypoint reads it: fgets into a buffer of AW_WAYPOINT_LINE+4 bytes, a line at a time.
  * --index FILE: the route index (aw_route_rules.h THE ROUTE INDEX) as the engine splits it, a line each:
@@ -13,15 +14,23 @@
 #include <string.h>
 #include "aw_route_rules.h"
 
+#define USES_SAID 1024   /* the USE lines said, as tools/awpoint.py's Waypoints.uses_words cuts them */
+
 static void one(const char *path)
 {
     char line[AW_WAYPOINT_LINE+4],note[AW_WAYPOINT_NOTE+1],why[200],find[AW_WAYPOINT_FIND_ID+16];long at[3],bytes=0;
-    unsigned long h=AW_WAYPOINT_HASH0;aw_waypoint_read_t w;FILE *f;int said=0,k;
-    AW_WaypointReadBegin(&w);
+    char uses[USES_SAID];unsigned long h=AW_WAYPOINT_HASH0;aw_waypoint_read_t w;FILE *f;int said=0,k,n;
+    AW_WaypointReadBegin(&w);uses[0]=0;
     if(!(f=fopen(path,"rb"))){printf("%s: REFUSED could not be read\n",path);return;}
     while(fgets(line,sizeof(line),f)){
         k=(int)strlen(line);h=AW_WaypointHash(h,line,k);bytes+=k;
         if((said=AW_WaypointReadLine(&w,line,at,note,why,sizeof(why)))<0)break;
+        /* ROUTE-SWITCH-PRESS-77: each USE by the point it is used before: "2:ref 296005", "3:activator an_id" */
+        n=(int)strlen(uses);
+        if(said==3 && n<USES_SAID-AW_WAYPOINT_FIND_ID-24){
+            if(w.use_ref)snprintf(uses+n,(size_t)(USES_SAID-n),"%s%d:ref %lu",n?";":"",w.points+1,w.use_ref);
+            else snprintf(uses+n,(size_t)(USES_SAID-n),"%s%d:activator %s",n?";":"",w.points+1,w.use_id);
+        }
     }
     fclose(f);
     if(said>=0 && !AW_WaypointReadEnd(&w,why,sizeof(why)))said=-1;
@@ -30,7 +39,8 @@ static void one(const char *path)
     else if(w.find_ref)snprintf(find,sizeof(find),"%s ref %lu",AW_WaypointFindWord(w.find),w.find_ref);
     else snprintf(find,sizeof(find),"%s %s",AW_WaypointFindWord(w.find),w.find_id);
     printf("%s: OK points %d notes %d interior %d map \"%s\" title \"%s\" ground %d find \"%s\" bytes %ld fnv1a "
-           "%08lx\n",path,w.points,w.notes_all,w.interior,w.map,w.title,w.ground,find,bytes,h);
+           "%08lx uses %d \"%s\"\n",path,w.points,w.notes_all,w.interior,w.map,w.title,w.ground,find,bytes,h,w.uses_all,
+           uses);
 }
 
 static void index_lines(const char *path)

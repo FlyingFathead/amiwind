@@ -956,9 +956,14 @@ static void movers_pending(void){
 }
 /* Rotate / RotateWorld (WORLD-BUTTONS-62 part 2; OpenMW 0.51 transformationextensions.cpp OpRotate, OpRotateWorld):
  * the mover turns by D (Quake angles, as aw_mwhost.c turns an entity). 1 when it is a mover. */
+/* ROUTE-SWITCH-PRESS-77: the scripted moves that moved a mover (a shift, a turn, a SetAtStart that put it back), counted
+ * since the game started; a waypoint walk's USE waits until it no longer grows (aw_interact.c movers_frame) */
+static unsigned long mover_motion;
+unsigned long AW_MoverMotion(void){return mover_motion;}
 int AW_MoverTurn(unsigned reference,const float *d){
     int i;hd_mover_t *m;
     if((i=mover_find(reference))<0)return 0;
+    if(d[0] || d[1] || d[2])mover_motion++;
     m=&movers[i];
     VectorAdd(m->turn,d,m->turn);
     if(m->since>=0)mover_turn(m,d,NULL);
@@ -978,6 +983,7 @@ int AW_MoverSetAngle(unsigned reference,int k,float value){
 int AW_MoverShift(unsigned reference,const float *d){
     int i,relink;hd_mover_t *m;
     if((i=mover_find(reference))<0)return 0;
+    if(d[0] || d[1] || d[2])mover_motion++;   /* ROUTE-SWITCH-PRESS-77 */
     m=&movers[i];
     VectorAdd(m->shift,d,m->shift);
     if(m->since<0)return 1;   /* loaded, not yet placed: the pending pass puts it at the whole shift */
@@ -1049,6 +1055,7 @@ int AW_MoverAtStart(unsigned reference){
     m=&movers[i];
     VectorScale(m->shift,-1,back);m->shift[0]=m->shift[1]=m->shift[2]=0;
     VectorScale(m->turn,-1,unturn);m->turn[0]=m->turn[1]=m->turn[2]=0;
+    if(back[0] || back[1] || back[2] || unturn[0] || unturn[1] || unturn[2])mover_motion++;   /* ROUTE-SWITCH-PRESS-77 */
     if(m->since>=0){   /* a pending one is still at its start */
         if(unturn[0] || unturn[1] || unturn[2])mover_turn(m,unturn,NULL);
         if(back[0] || back[1] || back[2])mover_place(m,back,1);

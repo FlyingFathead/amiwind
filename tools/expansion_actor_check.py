@@ -198,9 +198,11 @@ def first_definers(data_files, masters):
     return out
 
 
-def check(run, data_files, masters, audit, master_raw=None):
+def check(run, data_files, masters, audit, master_raw=None, actor_records=None):
     """{'setting', 'lands', 'failures', 'rows'} of build run RUN for the selected MASTERS (the expansions after the base
-    game); AUDIT: actor_record_audit.audit's report over the run (its 'rows')."""
+    game); AUDIT: actor_record_audit.audit's report over the run (its 'rows'). MASTER_RAW: the merged master of
+    MASTERS as bytes, ACTOR_RECORDS: the records of actor_record_audit.read_masters(DATA_FILES), when read already
+    (the actor spec check reads both once for all its parts)."""
     import actor_spec_check as asc
     import actors as chim_actors
     import combat_style_audit as csa
@@ -238,7 +240,7 @@ def check(run, data_files, masters, audit, master_raw=None):
     from actor_record_audit import read_masters, first, text
     from mwad.esm import records as esm_records, subrecords
     from mwad.paths import child_ci
-    records, _refcount = read_masters(data_files)
+    records = read_masters(data_files)[0] if actor_records is None else actor_records
     script_of = {ident: (text(first(fields, 'SCRI')).casefold() or None)
                  for tag in ('NPC_', 'CREA') for ident, fields in records[tag].items()}
 

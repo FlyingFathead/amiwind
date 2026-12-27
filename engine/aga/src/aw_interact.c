@@ -116,14 +116,20 @@ static const char ids_path[]="tp-ids.lut";
 #define IX_DETOURS_MAX 4      /* route links a run leaves out at most (DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75) */
 #define IX_BACKOUTS 3         /* back-outs out of a pocket a run takes at most (WALK-WEDGED-BALMORA-CAIUS-77) */
 #define IX_PLAN_GAIN 256.0f   /* a window's plan again only when the last one brought it this much nearer (flat) */
+/* ROUTE-SWITCH-PRESS-77: a waypoint walk's USE waits, the player standing, until no scripted mover has moved for
+ * IX_MOVERS_STILL s of the game's time (what the switch set going stands still: Ghostgate's portcullis rises for 3 s,
+ * Morrowind.esm GG_OpenGate1 and GG_OpenGate2), IX_MOVERS_WAIT s at most (that gate stays up until 18 s after the press) */
+#define IX_MOVERS_STILL 1.0
+#define IX_MOVERS_WAIT 10.0
 enum {IX_OFF,IX_KEYS,IX_WALK,IX_TP,IX_FACE,IX_USED,IX_ROUTE,IX_ORBIT,IX_FLYPLAN,IX_FLY,IX_FAR,IX_CROSS,
-      IX_SIDE,IX_JUMP,IX_MAGIC,IX_DOOR,IX_LOCAL};
+      IX_SIDE,IX_JUMP,IX_MAGIC,IX_MOVERS,IX_DOOR,IX_LOCAL};
 static const char *const stage_words[]={"off","waiting for the game","walking","teleporting","facing it","watching the use",
                                          "walking the path grid route","going round it for the use key's focus",
                                          "choosing the flight's route","flying",
                                          "walking toward its map","at the map border, the next map loading",
                                          "going half round it for the use key's focus","jumping for the use key's focus",
                                          "using his own magic for it",
+                                         "waiting for what the switch set going to stand still",   /* ROUTE-SWITCH-PRESS-77 */
                                          "opening a door in the way","planning or walking the local route"};
 #define IX_LR_APPROACH 32.0f
 /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: the step off a ledge (drop_frame): walking to its top and off it, in the air; the
@@ -572,7 +578,21 @@ static struct {
     int find,finding,find_said;       /* the FIND line's kind (AW_WAYPOINT_FIND_, NONE none), 1 while its walk runs,
                                        * 1 once its found/REFUSED/FAILED line was said */
     unsigned long find_ref;char find_id[AW_WAYPOINT_FIND_ID];
+    /* ROUTE-SWITCH-PRESS-77: the leg's points' USE lines (the file's offset of the first, how many, still to use), the
+     * point whose USE lines are being used (-1 none) and where its next one is read; 1 while a USE's dbg interact
+     * runs, 2 while the walk waits for what it set going; the USE used now, said once its FAILED/REFUSED line is out */
+    long use_at[AW_IX_ROUTE_POINTS];unsigned char use_n[AW_IX_ROUTE_POINTS];
+    int use_slot;long use_pos;int use_run,use_said;
+    unsigned long use_ref;char use_id[AW_WAYPOINT_FIND_ID];
+    unsigned long use_motion;double use_quiet,use_waited;   /* the movers' count of moves, the game's seconds since */
 } wp;
+/* ROUTE-SWITCH-PRESS-77: the USE's target as its lines name it: "ref 296005", "activator ex_gg_gateswitch_01" */
+static const char *wp_use_words(void){
+    static char said[AW_WAYPOINT_FIND_ID+16];
+    if(wp.use_ref)Q_snprintf(said,sizeof(said),"ref %lu",wp.use_ref);
+    else Q_snprintf(said,sizeof(said),"activator %s",wp.use_id);
+    return said;
+}
 /* the FIND's target as its lines name it: "npc ref 32637", "door ex_common_door_01" */
 static const char *wp_find_words(void){
     static char said[AW_WAYPOINT_FIND_ID+16];
@@ -598,16 +618,23 @@ static void wp_notes(long at,int number);
 static struct {char name[AW_WAYPOINT_NAME];int point,step,last,find;} wp_failed;   /* find: only its FIND was not done */
 static void wp_find_go(void);
 static int wp_find_starting;static char wp_find_why[200];   /* the FIND's goto starting; why it did not start */
+static int wp_use_starting;static char wp_use_why[200];     /* ROUTE-SWITCH-PRESS-77: the same for a USE's interact */
+static int wp_use_go(void);
+static void movers_frame(edict_t *p);
 static int wp_number(int point){return wp.leg_first+wp.step*(point-1);}   /* rt's POINT (1 on) by its file number */
 static int wp_more(void){return wp.on && rt.r.points && wp_number(rt.r.points)!=wp.last;}   /* a leg after this */
 static void route_next(void);
 static int use_gate(void);
+static void stage(int s);                 /* ROUTE-SWITCH-PRESS-77: finish starts a USE's wait (movers_frame) */
+static void ix_frame(usercmd_t *cmd);
 static int usable_now(edict_t *p);   /* DBG-USE-WHEN-FOCUS-75, below the stall's ask */
 /* the end of a run: its one done line (OUTCOME "failed: REASON" or what it did), then nothing runs; a route's point
  * reached with more to go: its own line, and the next point walked to from here */
 static void finish(const char *outcome,const char *detail){
-    edict_t *p=player();char place[256],route[704],said[704];int next,find_next;
+    edict_t *p=player();char place[256],route[704],said[704];int next,find_next,use_run,used=0;
     if(p)place_words(p,place,sizeof(place));else Q_snprintf(place,sizeof(place),"no game");
+    /* ROUTE-SWITCH-PRESS-77: a waypoint walk's USE ended (1: its interact, 2: the wait for what it set going) */
+    use_run=rt.r.points && wp.on?wp.use_run:0;
     /* MSQ-ASSISTED-LANE-75: a run whose STUCK took the teleport says so in its detail, before its kind (the STUCK's own
      * place is in route_why, after "; route ": the detail never holds "; at ", where the quest ladder cuts it) */
     if(ix.stuck){Q_snprintf(said,sizeof(said),"%s, after a STUCK (dbg stucktest)",detail?detail:"");detail=said;}
@@ -634,9 +661,12 @@ static void finish(const char *outcome,const char *detail){
         Q_snprintf(route+strlen(route),(int)sizeof(route)-(int)strlen(route),", waypoint %s, points %d to %d%s%s%s",
                    wp_route(),wp.first,wp.last,wp.step<0?" (reverse)":"",wp.find?", find ":"",
                    wp.find?wp_find_words():"");
+    /* ROUTE-SWITCH-PRESS-77: a USE is the point after the last one reached's: resume walks on from that point, its USE
+     * lines used again first */
     if(rt.r.points && wp.on && strcmp(outcome,"reached"))
         Q_snprintf(route+strlen(route),(int)sizeof(route)-(int)strlen(route),wp.finding?", its points all reached: "
-                   "resume walks the FIND again":", from %d or resume walks on from there",wp_number(rt.point?rt.point:1));
+                   "resume walks the FIND again":", from %d or resume walks on from there",
+                   wp_number(use_run?rt.point+1:rt.point?rt.point:1));
     Q_snprintf(route+strlen(route),(int)sizeof(route)-(int)strlen(route),"%s",lane_words());
     next=rt.r.points && (rt.point<rt.r.points || wp_more()) && !strcmp(outcome,"reached");
     /* DBG-READMAP-ROUTE-77: the last point reached and the file ends with a FIND: on to its person or door */
@@ -646,6 +676,24 @@ static void finish(const char *outcome,const char *detail){
      * was the target's own */
     if(ix.use)say("%s: proof: %s: %s (%s, reference %lu): %s",verb(),AW_InteractProofWord(ix.proof),ix.label,
                   kind_word(ix.kind),ix.reference,ix.proof_why[0]?ix.proof_why:"the use key's focus was never it");
+    /* ROUTE-SWITCH-PRESS-77: a waypoint walk's USE: its switch used with the use key and its movers set going (the
+     * interact's "lever moved", AW_IX_LEVER) is said and waited for (movers_frame), then the walk goes on; anything
+     * else ends the walk with its one done line, the point the USE was before named for from N and resume */
+    if(use_run==1 && !strcmp(outcome,"lever moved")){
+        used=1;
+        say("goto: use: done: %s: %s %s %s; at %s; before point %d of %d of %s: waiting for what it set going to stand "
+            "still (%.0f s without a move, %.0f s at most)",wp_use_words(),outcome,ix.label,detail,place,
+            wp_number(rt.point+1),wp.total,wp_route(),IX_MOVERS_STILL,IX_MOVERS_WAIT);
+    }else if(use_run){
+        const char *why=!strncmp(outcome,"failed: ",8)?outcome+8:"not its movers";
+        if(!wp.use_said)say("goto: use: FAILED: %s: %s %s %s; at %s",wp_use_words(),outcome,ix.label,detail,place);
+        say("goto: done: failed: %s: use %s before point %d of %d: %s %s; at %s; %s; route %s",why,wp_use_words(),
+            wp_number(rt.point+1),wp.total,ix.label,detail,place,run_kind(),route);
+        Q_snprintf(said,sizeof(said),"failed: %s",why);done_said(said);
+        Q_snprintf(wp_failed.name,sizeof(wp_failed.name),"%s",wp.name);
+        wp_failed.point=wp_number(rt.point+1);wp_failed.step=wp.step;wp_failed.last=wp.last;wp_failed.find=0;
+    }
+    if(use_run)goto ended;   /* a USE has no point's lines: its run ends as every run does, then waits or ends the walk */
     /* DBG-READMAP-ROUTE-77: a point reached: its NOTE lines, each a line of its own; the last point's before the walk's
      * one done line, the others after the point's own line */
     if(rt.r.points && wp.on && !strcmp(outcome,"reached") && rt.point>=1 && rt.point<=AW_IX_ROUTE_POINTS){
@@ -683,12 +731,22 @@ static void finish(const char *outcome,const char *detail){
             wp_failed.find=wp.finding;
         }else if(!Q_strcasecmp(wp_failed.name,wp.name))wp_failed.name[0]=0;
     }
+ended:
     ix.stage=IX_OFF;aw_interact_frame=NULL;
     if(aw_use_gate==use_gate)aw_use_gate=NULL;   /* DBG-INTERACT-FIND-LADDER-75: no send check outlives its run */
     AW_PathfindFree();
     AW_PathfindLeaveOutClear();
     AW_PathfindLocalFree();   /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the local route's block */
-    if(next)route_next();
+    /* ROUTE-SWITCH-PRESS-77: a USE used: the player stands while what it set going moves (movers_frame), its proof and
+     * any teleport of its run said and counted above, never again at the wait's end; a USE that failed ended the walk */
+    if(use_run && !used){rt.r.points=0;wp.on=0;wp.use_run=0;}
+    else if(use_run){
+        ix.use=0;ix.teleported=0;
+        wp.use_run=2;wp.use_motion=AW_MoverMotion();wp.use_quiet=wp.use_waited=0;
+        stage(IX_MOVERS);ix.watch_last=realtime;
+        aw_interact_frame=ix_frame;
+    }
+    else if(next)route_next();
     else if(find_next)wp_find_go();
     else{rt.r.points=0;wp.on=0;}
 }
@@ -1605,6 +1663,11 @@ static void lr_words(const aw_lr_search_t *s,int st,char *out,int size){
     int k;char name[64];
     Q_snprintf(out,size,"%s, %d route point%s, %ld units of it checked",st==AW_LR_FOUND?"found":st==AW_LR_PARTIAL?
                "part of the way":"no way",s->points,s->points==1?"":"s",(long)s->length);
+    /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: why it stopped (its probes spent, or no point left to expand), the popped point
+     * nearest the goal on the level and whether a step was tried off the lattice's edge */
+    if(st==AW_LR_NONE || s->spent)
+        Q_snprintf(out+strlen(out),size-(int)strlen(out),", stopped %s, nearest %ld, edge %s",
+                   s->spent?"at the probe limit":"with its queue empty",(long)(s->closest_flat+.5f),s->edge?"yes":"no");
     if(st==AW_LR_PARTIAL)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %ld left to the goal by estimate",
                                     (long)s->left);
     Q_snprintf(out+strlen(out),size-(int)strlen(out),"; %ld probes, %ld points expanded, %ld stood on; steps closed:",
@@ -1811,7 +1874,7 @@ static void lr_no_way(edict_t *p){
     else if(grid_back(p))return;
     lr_blocked(p,"no way to %s within the local route's lattices (the widest %d by %d points %ld apart, %ld units "
                "a side) round local %ld %ld %ld: %s%s%s",to,s->size,s->size,(long)s->step,(long)AW_LocalSearchSpan(s),
-               (long)(s->ox+AW_LocalSearchSpan(s)*.5f),(long)(s->oy+AW_LocalSearchSpan(s)*.5f),(long)s->z0,words,
+               (long)(s->ox+(s->size/2)*s->step),(long)(s->oy+(s->size/2)*s->step),(long)s->z0,words,
                drop_refused(p,s),ix.bo_said);
 }
 /* WALK-WEDGED-BALMORA-CAIUS-77: no way on the widest lattice from where he stands: out of the pocket along his own
@@ -1839,9 +1902,21 @@ static void lr_planned(edict_t *p,int st){
     lr_goal_name(to,sizeof(to));
     say("%s: path: local plan %d (%s), lattice %d by %d points %ld apart round local %ld %ld %ld, toward %s at local "
         "%ld %ld %ld, %ld away within %ld%s: %s",verb(),ix.lr_plans,ix.lr_why,s->size,s->size,(long)s->step,
-        (long)(s->ox+AW_LocalSearchSpan(s)*.5f),(long)(s->oy+AW_LocalSearchSpan(s)*.5f),(long)s->z0,to,
+        (long)(s->ox+(s->size/2)*s->step),(long)(s->oy+(s->size/2)*s->step),(long)s->z0,to,
         (long)ix.lr_goal[0],(long)ix.lr_goal[1],(long)ix.lr_goal[2],(long)s->start_left,(long)s->reach,
         ix.lr_level?", its height counted":"",words);
+    if((st==AW_LR_NONE || s->spent) && s->closest>=0){
+        /* GOTO-LOCAL-SEARCH-PROBE-CAP-77: where it stopped and how: the nearest popped point and its eight steps (+ open,
+         * ? not tried, - closed from the other side, a digit the kind that closed it there: aw_localroute.h AW_LR_*) */
+        char steps[9];int d,c=s->closest;
+        for(d=0;d<8;d++)steps[d]=(char)((s->open[c]>>d&1)?'+':!(s->tried[c]>>d&1)?'?':s->why[d]?'0'+s->why[d]:'-');
+        steps[8]=0;
+        say("%s: path: local plan %d stopped %s after %ld probes over %ld frames, the lattice's edge %s; the popped point "
+            "nearest the goal at local %ld %ld %ld, %.1f from it (%.1f at the start, within %.1f ends it), its steps E NE "
+            "N NW W SW S SE %s",verb(),ix.lr_plans,s->spent?"at the probe limit":"with its queue empty",s->traces,s->calls,
+            s->edge?"reached":"not reached",(long)s->closest_at[0],(long)s->closest_at[1],(long)s->closest_at[2],
+            s->closest_flat,s->start_left,s->reach,steps);
+    }
     if(ix.lr_grid_estimate>0){
         /* the grid against the checked way, both over the whole way left (aw_localroute.h AW_LocalPreferGrid).
          * GOTO-NO-DROP-TO-LOWER-FLOOR-76: a plan with drops is not weighed: the grid route ends on a floor that cannot
@@ -1870,6 +1945,7 @@ static void lr_planned(edict_t *p,int st){
         lr_no_way(p);
         return;
     }
+    ix.prev_ok=0;   /* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: a new route, its move segments from its first frame on */
     AW_PathfindLocalTake();
     ix.lr_searching=0;ix.lr_ahead=0;ix.lr_seg=0;ix.lr_partial=st==AW_LR_PARTIAL;ix.lr_k=0;
     ix.lr_best_along=0;ix.lr_best_at=realtime;
@@ -1914,6 +1990,10 @@ static void backout_picked(edict_t *p,const aw_lr_back_t *b,int st){
                        (long)b->length,(long)b->at[0],(long)b->at[1],(long)b->at[2],AW_LocalKindName(b->kind),
                        b->blocker>=0?name:"the ground");
         }
+        else if(b->why==AW_LR_BACK_ENDED && b->length<AW_LR_STEP)
+            /* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: a trail that ends where he stands is none to back out along */
+            Q_snprintf(why,sizeof(why),"no trail of his to back out along: its %d point%s within %ld of where he is "
+                       "stuck, another way open from none",b->n,b->n==1?"":"s",(long)(b->length+.5f));
         else if(b->why==AW_LR_BACK_ENDED)
             Q_snprintf(why,sizeof(why),"walked back over all %d points of it (%ld units), another way open from none",
                        b->n,(long)b->length);
@@ -1929,7 +2009,7 @@ static void backout_picked(edict_t *p,const aw_lr_back_t *b,int st){
     say("%s: path: no way on from here: backing out of a pocket along his own trail, %ld units back over %d of its points "
         "to local %ld %ld %ld, where another way is open (heading %s); back-out %d of at most %d a run; at %s",verb(),
         (long)b->length,b->points-1,(long)e[0],(long)e[1],(long)e[2],heading,ix.backouts,IX_BACKOUTS,place);
-    ix.bo=2;ix.bo_seg=0;ix.bo_best_along=0;ix.lr_best_at=realtime;
+    ix.prev_ok=0;ix.bo=2;ix.bo_seg=0;ix.bo_best_along=0;ix.lr_best_at=realtime;
     lr_walk_again();
 }
 /* at the pick: the way into the pocket remembered as failed, said, and a plan again from here to the same goal */
@@ -1946,12 +2026,23 @@ static void backout_done(edict_t *p,const aw_lr_back_t *b){
     lr_walk_again();
     lr_plan(p);
 }
+/* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: a walked route's end passed in one frame's move (a long frame steps over
+ * AW_LR_END_NEAR): on its last stretch (LAST), this frame's move from the last one on it within AW_LR_END_NEAR of END
+ * (move_near; a placement is no move), and he within AW_LR_OFF_TRACK of it now. Its move segments are this route's own
+ * frames only (ix.prev_ok cleared when a route is taken, a back-out picked and an end reached). The route's end only,
+ * never a waypoint's credit (point_credit's own move segment is its stage's: stage() clears it) */
+static int lr_passed(edict_t *p,const float *end,int last){
+    float d=last?move_near(p,end):-1;
+    move_seen(p);
+    return d>=0 && d<=AW_LR_END_NEAR && flat_to(p,end)<=AW_LR_OFF_TRACK;
+}
 /* the back-out (LOCAL, ix.bo): its pick searched with the keys let go (AW_LR_FRAME_TRACES probes a frame), then its way
  * back walked by the player's own forward key, the view on a point AW_LR_LOOK on along it (aw_localroute.h
- * AW_LocalFollow), judged by the way made along it; no way made for AW_IX_STALL_SECONDS, or AW_LR_OFF_TRACK off its
- * line: it did not get him out (backout_failed). Never a teleport, never a forced position */
+ * AW_LocalFollow), judged by the way made along it; its end only on its last stretch, near its last point (or passed in
+ * a frame's move: lr_passed); no way made for AW_IX_STALL_SECONDS, or AW_LR_OFF_TRACK off its line: it did not get him
+ * out (backout_failed). Never a teleport, never a forced position */
 static void backout_frame(edict_t *p,usercmd_t *cmd){
-    const aw_lr_back_t *b=AW_PathfindBackout();int st;float to[3],along=0,off=0,reach;char why[160];
+    const aw_lr_back_t *b=AW_PathfindBackout();int st;float to[3],along=0,off=0;char why[160];
     if(ix.bo==1){
         cmd->forwardmove=0;cmd->sidemove=0;cmd->upmove=0;
         ix.lr_frames++;
@@ -1959,8 +2050,8 @@ static void backout_frame(edict_t *p,usercmd_t *cmd){
         backout_picked(p,b,st);
         return;
     }
-    reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
-    if(AW_LocalFollow(b->route,b->points,p->v.origin,&ix.bo_seg,AW_LR_LOOK,reach,to,&along,&off)==AW_LR_FOLLOW_END){
+    if(AW_LocalFollow(b->route,b->points,p->v.origin,&ix.bo_seg,AW_LR_LOOK,AW_LR_END_NEAR,to,&along,&off)==
+       AW_LR_FOLLOW_END || lr_passed(p,b->route[b->points-1],ix.bo_seg==b->points-2)){
         backout_done(p,b);
         return;
     }
@@ -1978,7 +2069,17 @@ static void backout_frame(edict_t *p,usercmd_t *cmd){
 /* the route's end reached: the next plan (part of the way), the grid route's point, or the target's last stretch */
 static void lr_end_reached(edict_t *p){
     const aw_lr_search_t *s=AW_PathfindLocal();char place[256];
+    ix.prev_ok=0;   /* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: the next route's move segments are its own */
     if(ix.lr_partial){
+        /* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: the next plan searched while this one was walked begins at its last point;
+         * he may stand past it (AW_LR_END_PAST, or a frame's move: lr_passed) or on another floor: that plan dropped
+         * (its probes counted) and planned again from where he stands. Its start is its lattice's middle point */
+        if(ix.lr_ahead && s){
+            float dx=p->v.origin[0]-(s->ox+(s->size/2)*s->step),dy=p->v.origin[1]-(s->oy+(s->size/2)*s->step);
+            if(dx*dx+dy*dy>AW_LR_END_NEAR*AW_LR_END_NEAR || fabs(p->v.origin[2]-s->z0)>AW_LR_STEP_HEIGHT){
+                ix.lr_traces+=s->traces;ix.lr_ahead=0;
+            }
+        }
         ix.lr_stalls=0;   /* nearer by a part of the way: the stalls counted afresh */
         if(ix.lr_ahead==2 && s){ix.lr_ahead=0;lr_planned(p,s->state);return;}   /* searched while it was walked */
         if(ix.lr_ahead==1){ix.lr_ahead=0;ix.lr_searching=1;return;}             /* the rest with the keys let go */
@@ -2112,7 +2213,7 @@ static void drop_begin(edict_t *p){
  * route by AW_LR_OFF_TRACK: planned again from here; a stall: a door, a person, then a failed approach and a plan again
  * (local_stall), the stalls spent: blocked by name (auto: the teleport) */
 static void local_frame(edict_t *p,usercmd_t *cmd){
-    const float (*r)[3];int n,st;float to[3],along=0,off=0,reach;const char *what;char place[256];
+    const float (*r)[3];int n,st;float to[3],along=0,off=0;const char *what;char place[256];
     if(cross_now())return;   /* the map border's handoff: CROSS (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) */
     if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
         fail("interrupted","the local route was stopped: %s",AW_PlayerDead()?"the player died":
@@ -2133,11 +2234,19 @@ static void local_frame(edict_t *p,usercmd_t *cmd){
     if(drop_frame(p,cmd))return;   /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: off the ledge, in the air, the landing */
     r=AW_PathfindLocalRoute(&n);
     if(ix.lr_ahead==1 && AW_PathfindLocalRun()!=AW_LR_RUNNING)ix.lr_ahead=2;   /* the next plan, searched meanwhile */
-    reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
     /* GOTO-NO-DROP-TO-LOWER-FLOOR-76: a route with a drop followed to its top, then walked off it (drop_frame) */
     if(ix.lr_drop_route>=0 && ix.lr_drop_route<n)n=ix.lr_drop_route+1;
-    if(!r || n<1 || AW_LocalFollow(r,n,p->v.origin,&ix.lr_seg,AW_LR_LOOK,ix.lr_drop_route>=0?IX_DROP_OVER:reach,to,
-                                   &along,&off)==AW_LR_FOLLOW_END){
+    /* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: no route here is none walked (up to v0.0.77-dev2 it read as its end reached);
+     * a walked route ends on its last stretch near its last point (aw_localroute.h AW_LocalFollow, or passed in a
+     * frame's move: lr_passed), a drop's top by its own rule (AW_LocalFollowDrop within IX_DROP_OVER) */
+    if(!r || n<1){lr_blocked(p,"the local route's checked way was lost before its end");return;}
+    if(ix.lr_drop_route>=0)
+        st=AW_LocalFollowDrop(r,n,p->v.origin,&ix.lr_seg,AW_LR_LOOK,IX_DROP_OVER,to,&along,&off);
+    else{
+        st=AW_LocalFollow(r,n,p->v.origin,&ix.lr_seg,AW_LR_LOOK,AW_LR_END_NEAR,to,&along,&off);
+        if(st!=AW_LR_FOLLOW_END && lr_passed(p,r[n-1],ix.lr_seg==n-2))st=AW_LR_FOLLOW_END;
+    }
+    if(st==AW_LR_FOLLOW_END){
         if(ix.lr_drop_route>=0){drop_begin(p);return;}
         lr_end_reached(p);
         return;
@@ -2244,6 +2353,11 @@ static void plan_route(edict_t *p){
        (left>ix.plan_left-IX_PLAN_GAIN || ix.plans>=IX_PLANS_MAX)){
         say("%s: path: %s (%ld from it, %ld at the last plan); straight toward it",verb(),ix.plans>=IX_PLANS_MAX?
             "as many plans as a run makes":"the last plan brought it no nearer",(long)left,(long)ix.plan_left);
+        /* GOTO-TARGET-OLD-MAP-FRAME-77: a stall on the way straight on plans a local route to this goal (lr_target), in
+         * this scene's units: the goal of the last plan (another map's, or a window's end given up) and its grid route
+         * are not this one's. Up to v0.0.77-dev2 r005's stall after the handoff seyda to vf0930 planned to seyda's local
+         * 2247 3819, 5070 away, for waypoint 64 about 134 away */
+        VectorCopy(goal,ix.lr_plan_goal);ix.lr_goal_set=1;ix.lr_undo_legs=0;ix.lr_grid_estimate=0;
         ix.window=0;
         if(ix.far)stage(IX_FAR);
         return;
@@ -2660,11 +2774,22 @@ static void cross_frame(edict_t *p,usercmd_t *cmd){
              ix.cross_from,sv.name,where==2?cell:"unknown");
         return;
     }
+    if(verdict==AW_IX_CROSS_AWAY && moved<0){
+        /* GOTO-BORDER-MOVE-UNMEASURED-77: unmeasured is no handoff either, and it says so (not "stands -1 from") */
+        fail("interrupted","the scene changed from %s to %s and %s, so the handoff cannot be told from a teleport or a "
+             "load",ix.cross_from,sv.name,ix.global_ok?"his place on it cannot be put in the open world's units":
+             "his place before the map border was not recorded");
+        return;
+    }
     if(verdict==AW_IX_CROSS_AWAY){
         fail("interrupted","the scene changed from %s to %s and the player stands %ld from where he stood (the map "
              "border's handoff keeps his place: a teleport or a load)",ix.cross_from,sv.name,(long)moved);
         return;
     }
+    /* GOTO-TARGET-OLD-MAP-FRAME-77: the local route's goal, its grid route to fall back on, a leg tried, a plan searched
+     * ahead and a back-out are in the old map's units: none of them carried over (KEYS plans again in this one's) */
+    ix.lr_goal_set=0;ix.lr_undo_legs=0;ix.lr_leg_tried=0;ix.lr_ahead=0;ix.lr_searching=0;ix.bo=0;
+    ix.lr_grid_estimate=0;
     ix.crossings++;
     n=strlen(ix.cross_path);
     if(!n)Q_snprintf(ix.cross_path,sizeof(ix.cross_path),"%s to %s",ix.cross_from,sv.name);
@@ -2937,6 +3062,11 @@ static void keys_frame(edict_t *p){
     if(ix.how==AW_IX_TP){to_teleport();return;}
     /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a target of the open world, the player in it: the walk may cross map borders */
     ix.cross=!ix.map[0] && outdoors();
+    /* GOTO-BORDER-MOVE-UNMEASURED-77: the global place the map border's handoff keeps, from the run's first frame on.
+     * Each run starts with none (the command's memset); a walking stage calls cross_now() before its track(), and the
+     * next map spawns before the next frame's keys (host.c: AW_SceneTick ends the frame, Cbuf_Execute starts the next),
+     * so a point started at the border crossed with none kept and cross_frame read it as a jump (r005, point 64) */
+    if(ix.cross && AW_WorldToSource(sv.name,p->v.origin,ix.last_global))ix.global_ok=1;
     if(ix.how==AW_IX_FLY){fly_keys(p,is_here);return;}   /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 */
     if(!is_here){
         /* MSQ-ASSISTED-LANE-75: a walk or run (and an outdoor point's, since 30faf5331) in the assisted lane asks
@@ -4487,6 +4617,7 @@ static void ix_frame(usercmd_t *cmd){
     case IX_SIDE:side_frame(p,cmd);break;
     case IX_JUMP:jump_frame(p,cmd);break;
     case IX_MAGIC:magic_frame(p,cmd);break;
+    case IX_MOVERS:movers_frame(p);break;   /* ROUTE-SWITCH-PRESS-77 */
     case IX_FAR:far_frame(p,cmd);break;
     case IX_DOOR:door_frame(p,cmd);break;
     case IX_LOCAL:local_frame(p,cmd);break;
@@ -4526,6 +4657,11 @@ static void not_found(int use,const char *fmt,...){
     if(wp_find_starting){
         say("goto: find: FAILED: %s: not found: %s; at %s",wp_find_words(),detail,place);
         Q_snprintf(wp_find_why,sizeof(wp_find_why),"not found: %s",detail);wp.find_said=1;
+        return;
+    }
+    if(wp_use_starting){   /* ROUTE-SWITCH-PRESS-77: a USE's the same way (wp_use_go) */
+        say("goto: use: FAILED: %s: not found: %s; at %s",wp_use_words(),detail,place);
+        Q_snprintf(wp_use_why,sizeof(wp_use_why),"not found: %s",detail);wp.use_said=1;
         return;
     }
     /* MSQ-ASSISTED-LANE-75: this done line names the lane too (the session's: no run started) */
@@ -4625,6 +4761,9 @@ static void status(void){
         say("%s: followground on (%s): each point judged where he stands%s",verb(),ground_words(),
             wp.swim?"; this one under the water: swim, at its surface":"");
         if(wp.find)say("%s: find: %s after its last point%s",verb(),wp_find_words(),wp.finding?": walking to it now":"");
+        /* ROUTE-SWITCH-PRESS-77: a USE being used before the point after the last one reached */
+        if(wp.use_run)say("%s: use: %s before point %d of %d: %s",verb(),wp_use_words(),wp_number(rt.point+1),wp.total,
+                          wp.use_run==2?"used, waiting for what it set going to stand still":"walking to it and using it");
         if(wp.noted)wp_notes(wp.noted,wp.noted_point);
     }
     else if(rt.r.points)say("%s: dbg goto route: point %d of %d",verb(),rt.point,rt.r.points);
@@ -4741,6 +4880,15 @@ static void command(int use){
             row.reference,row.id,kind_word(row.kind),wp.find==AW_WAYPOINT_FIND_DOOR?"door":"person",at);
         Q_snprintf(wp_find_why,sizeof(wp_find_why),"refused: reference %lu is a %s",row.reference,kind_word(row.kind));
         wp.find_said=1;
+        return;
+    }
+    /* ROUTE-SWITCH-PRESS-77: a waypoint walk's USE takes an activator (a switch, a lever), never another kind */
+    if(next && wp.on && wp.use_run==1 && row.kind!=AW_TPI_ACTIVATOR){
+        char at[256];place_words(p,at,sizeof(at));
+        say("goto: use: REFUSED: %s: reference %lu (%s) is a %s, not an activator; nothing used; at %s",wp_use_words(),
+            row.reference,row.id,kind_word(row.kind),at);
+        Q_snprintf(wp_use_why,sizeof(wp_use_why),"refused: reference %lu is a %s",row.reference,kind_word(row.kind));
+        wp.use_said=1;
         return;
     }
     memset(&ix,0,sizeof(ix));
@@ -4871,6 +5019,7 @@ static void route_next(void){
         return;
     }
     if(rt.point>=rt.r.points){rt.r.points=0;wp.on=0;return;}
+    if(wp.on && wp_use_go())return;   /* ROUTE-SWITCH-PRESS-77: the point's USE lines first, one at a time */
     at=rt.r.at[rt.point++];
     /* AWPOINT-FOLLOWGROUND-77: a waypoint point drawn under the water is walked to at its surface: outdoors the sea's
      * (the original's level 0, global units: aw_water.h), in a room its own level (its cell's record, as its scripts
@@ -4920,6 +5069,89 @@ static void wp_find_go(void){
     wp_failed.point=wp_number(rt.point?rt.point:1);wp_failed.step=wp.step;wp_failed.last=wp.last;wp_failed.find=1;
     done_said(strncmp(wp_find_why,"refused",7)?"failed: not found":"failed: refused");
     rt.r.points=0;wp.on=0;
+}
+/* ROUTE-SWITCH-PRESS-77: the USE lines before the leg's next point (rt.point+1), one a call: the file's next one read
+ * from where the last ended (its words checked again as the first read checked them), its activator walked to and used
+ * with the player's use key as dbg interact ref N (or "ID") uses it, by the walk's way and path when the walk took it
+ * (never the console's Activate, never a teleport). Its end is finish's: used, the wait for what it set going
+ * (movers_frame), then route_next again; not, the walk's one done line. 1 a USE started (or the walk ended on it),
+ * 0 none is left before that point */
+static int wp_use_go(void){
+    char line[AW_WAYPOINT_LINE+4],uline[200],place[256],why[200];long xyz[3],pos;aw_waypoint_read_t w;FILE *f;
+    int slot=rt.point,said=-1;edict_t *p=player();
+    if(slot<0 || slot>=AW_IX_ROUTE_POINTS || !wp.use_n[slot])return 0;
+    if(wp.use_slot!=slot){wp.use_slot=slot;wp.use_pos=wp.use_at[slot];}
+    /* the next USE line from use_pos: a comment or a blank line passed over, as the first read passed them */
+    pos=wp.use_pos;why[0]=0;
+    if((f=fopen(wp.path,"rb"))!=NULL){
+        if(!fseek(f,pos,SEEK_SET)){
+            AW_WaypointReadBegin(&w);w.stage=2;w.points=1;   /* among the points: a USE belongs to the one after it */
+            while(fgets(line,sizeof(line),f)){
+                pos+=(long)strlen(line);
+                if((said=AW_WaypointReadLine(&w,line,xyz,NULL,why,sizeof(why)))!=0)break;
+            }
+        }
+        fclose(f);
+    }
+    if(said!=3){
+        if(p)place_words(p,place,sizeof(place));else Q_snprintf(place,sizeof(place),"no game");
+        say("goto: done: failed: refused: waypoint %s: the file changed since it was checked (no USE line where its "
+            "point %d's was%s%s); at %s; nothing more walked; from %d or resume walks on from there",wp_route(),
+            wp_number(rt.point+1),why[0]?": ":"",why,place,wp_number(rt.point+1));
+        Q_snprintf(wp_failed.name,sizeof(wp_failed.name),"%s",wp.name);
+        wp_failed.point=wp_number(rt.point+1);wp_failed.step=wp.step;wp_failed.last=wp.last;wp_failed.find=0;
+        done_said("failed: refused");
+        rt.r.points=0;wp.on=0;wp.use_run=0;
+        return 1;
+    }
+    wp.use_pos=pos;wp.use_n[slot]--;
+    wp.use_ref=w.use_ref;Q_snprintf(wp.use_id,sizeof(wp.use_id),"%s",w.use_id);
+    if(wp.use_ref)Q_snprintf(uline,sizeof(uline),"aw_interact ref %lu %s%s",wp.use_ref,rt.r.how==AW_IX_RUN?"run":"walk",
+                             rt.r.path?" path":"");
+    else Q_snprintf(uline,sizeof(uline),"aw_interact \"%s\" %s%s",wp.use_id,rt.r.how==AW_IX_RUN?"run":"walk",
+                    rt.r.path?" path":"");
+    say("goto: use: %s before point %d of %d of %s: %s",wp_use_words(),wp_number(rt.point+1),wp.total,wp_route(),
+        uline+12);
+    Cmd_TokenizeString(uline);
+    rt.next=1;wp.use_run=1;wp.use_said=0;wp_use_why[0]=0;
+    wp_use_starting=1;command(1);wp_use_starting=0;
+    if(ix.stage || !rt.r.points)return 1;   /* its interact runs (finish says the rest), or the walk ended already */
+    if(p)place_words(p,place,sizeof(place));else Q_snprintf(place,sizeof(place),"no game");
+    if(!wp.use_said)say("goto: use: FAILED: %s: did not start (%s); at %s",wp_use_words(),uline+12,place);
+    say("goto: done: failed: %s: use %s before point %d of %d: %s; at %s; %s; route waypoint %s, points %d to %d%s%s%s, "
+        "from %d or resume walks on from there%s",strncmp(wp_use_why,"refused",7)?"not found":"refused",wp_use_words(),
+        wp_number(rt.point+1),wp.total,wp_use_why[0]?wp_use_why:"did not start",place,run_kind(),wp_route(),wp.first,
+        wp.last,wp.step<0?" (reverse)":"",wp.find?", find ":"",wp.find?wp_find_words():"",wp_number(rt.point+1),
+        lane_words());
+    Q_snprintf(wp_failed.name,sizeof(wp_failed.name),"%s",wp.name);
+    wp_failed.point=wp_number(rt.point+1);wp_failed.step=wp.step;wp_failed.last=wp.last;wp_failed.find=0;
+    done_said(strncmp(wp_use_why,"refused",7)?"failed: not found":"failed: refused");
+    rt.r.points=0;wp.on=0;wp.use_run=0;
+    return 1;
+}
+/* ROUTE-SWITCH-PRESS-77: a waypoint walk's USE set its switch's movers going (finish): the player stands while they
+ * move. Once no scripted mover has moved for IX_MOVERS_STILL s of the game's time (each frame counted at most
+ * AW_IX_FRAME_CAP, as the use's watch counts it; a dbg watchpace turn or a message box held apart by ix.watch_last),
+ * or after IX_MOVERS_WAIT s all the same, the walk goes on: its next USE or the point. AW_MoverMotion counts every
+ * scripted move of a mover in the game, so a mover elsewhere that never stands still makes the wait its whole time */
+static void movers_frame(edict_t *p){
+    unsigned long m=AW_MoverMotion();double step;char place[256];int still,slot=rt.point;
+    step=AW_InteractWatchStep(realtime-ix.watch_last);ix.watch_last=realtime;
+    wp.use_waited+=step;
+    if(m!=wp.use_motion){wp.use_motion=m;wp.use_quiet=0;}else wp.use_quiet+=step;
+    still=wp.use_quiet>=IX_MOVERS_STILL;
+    if(!still && wp.use_waited<IX_MOVERS_WAIT)return;
+    place_words(p,place,sizeof(place));
+    if(still)say("goto: use: still: %s: no scripted mover moved for %.1f s, %.1f s after the use (%d away from their "
+                 "start); at %s; on to %s %d of %d",wp_use_words(),wp.use_quiet,wp.use_waited,AW_MoverMoved(),place,
+                 slot>=0 && slot<AW_IX_ROUTE_POINTS && wp.use_n[slot]?"the next USE before point":"point",
+                 wp_number(rt.point+1),wp.total);
+    else say("goto: use: still moving: %s: a scripted mover still moved %.1f s after the use (%d away from their "
+             "start); at %s; on to %s %d of %d all the same",wp_use_words(),wp.use_waited,AW_MoverMoved(),place,
+             slot>=0 && slot<AW_IX_ROUTE_POINTS && wp.use_n[slot]?"the next USE before point":"point",
+             wp_number(rt.point+1),wp.total);
+    ix.stage=IX_OFF;aw_interact_frame=NULL;wp.use_run=0;
+    route_next();
 }
 /* ---- DBG-READMAP-ROUTE-77: dbg goto waypoint FILE [walk|run] [path] [from N] [to M] [reverse] [resume] ---- */
 /* awdbg/waypoints/STEM.awpoint: the remote folder's first (a session's files, only while the remote console is on:
@@ -5057,12 +5289,17 @@ static void wp_list(void){
  * where the file goes on after it (wp.note_at); LO 0: none kept. 0 refused (WHY) */
 static unsigned long wp_hash;static long wp_bytes;   /* the last file read: its FNV-1a and its bytes */
 static int wp_read(const char *path,aw_waypoint_read_t *w,int lo,int hi,int step,char *why,int size){
-    char line[AW_WAYPOINT_LINE+4];long at[3],after=0;FILE *f;int said=0,k,slot=-1;
+    char line[AW_WAYPOINT_LINE+4];long at[3],after=0,start;FILE *f;int said=0,k,slot=-1;
     AW_WaypointReadBegin(w);
-    if(lo)memset(wp.note_at,0,sizeof(wp.note_at));
+    if(lo){
+        memset(wp.note_at,0,sizeof(wp.note_at));
+        /* ROUTE-SWITCH-PRESS-77: and the leg's USE lines, none being used */
+        memset(wp.use_at,0,sizeof(wp.use_at));memset(wp.use_n,0,sizeof(wp.use_n));wp.use_slot=-1;
+    }
     wp_hash=AW_WAYPOINT_HASH0;wp_bytes=0;
     if(!(f=fopen(path,"rb"))){Q_snprintf(why,size,"%s could not be read",path);return 0;}
     while(fgets(line,sizeof(line),f)){
+        start=wp_bytes;   /* where this line starts in the file */
         k=(int)strlen(line);wp_hash=AW_WaypointHash(wp_hash,line,k);wp_bytes+=k;
         if((said=AW_WaypointReadLine(w,line,at,NULL,why,size))<0)break;
         if(said==1){
@@ -5073,6 +5310,12 @@ static int wp_read(const char *path,aw_waypoint_read_t *w,int lo,int hi,int step
                 slot=k;after=ftell(f);
             }
         }else if(said==2 && slot>=0 && !wp.note_at[slot])wp.note_at[slot]=after;
+        /* ROUTE-SWITCH-PRESS-77: a USE line belongs to the point after it: the first one's offset, and how many */
+        else if(said==3 && lo && w->points+1>=lo && w->points+1<=hi){
+            k=step>0?w->points+1-lo:hi-w->points-1;
+            if(!wp.use_n[k])wp.use_at[k]=start;
+            wp.use_n[k]++;
+        }
     }
     fclose(f);
     return said>=0 && AW_WaypointReadEnd(w,why,size);
@@ -5152,6 +5395,13 @@ static void waypoint_command(void){
                    a.reverse?" (reverse: from the higher number down)":"");
         return;
     }
+    /* ROUTE-SWITCH-PRESS-77: a switch is used on the way from the side its route comes from, so a file with USE lines is
+     * walked the way it was drawn */
+    if(step<0 && w.uses_all){
+        wp_refused("%s: reverse: a route with USE lines is walked the way it was drawn (its switches are used from the "
+                   "side it comes from)",stem);
+        return;
+    }
     memset(&wp,0,sizeof(wp));
     Q_snprintf(wp.name,sizeof(wp.name),"%s",stem);Q_snprintf(wp.path,sizeof(wp.path),"%s",path);
     Q_snprintf(wp.title,sizeof(wp.title),"%s",w.title);
@@ -5178,6 +5428,10 @@ static void waypoint_command(void){
         w.interior?w.map:"the open world",a.how==AW_IX_RUN?"run":"walk",a.path?", path":"",AW_IX_ROUTE_POINTS,
         ground_words(),wp.find?"; then find ":w.find?"; its FIND not walked (the walk ends before its last point)":"",
         wp.find?wp_find_words():"",wp_bytes,wp_hash);
+    /* ROUTE-SWITCH-PRESS-77: its USE lines, said apart (the start line above is the one the run's records read) */
+    if(w.uses_all)say("goto: use: %d USE line%s in the file: each switch walked to and used with the use key before the "
+                      "point after it, then what it set going waited for (%.0f s without a move, %.0f s at most)",
+                      w.uses_all,w.uses_all==1?"":"s",IX_MOVERS_STILL,IX_MOVERS_WAIT);
     if(resumed==2){rt.point=rt.r.points=1;wp_find_go();return;}
     route_next();
 }

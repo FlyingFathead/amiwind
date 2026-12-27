@@ -373,6 +373,41 @@ static int find_words(aw_waypoint_read_t *w,const char *t,int len,char *why,int 
     if(p[n]){w->find=0;snprintf(why,size,"line %d: FIND %s ID: nothing after its target",w->line,kind);return 0;}
     memcpy(w->find_id,p,(size_t)n);w->find_id[n]=0;w->find_ref=0;return 1;
 }
+/* ROUTE-SWITCH-PRESS-77: USE ref N, USE activator ref N, USE activator ID or USE activator "ID", its words after USE
+ * (T, LEN): the reference or the record id into W; 1 read, -1 refused (WHY "line N: ...") */
+static int is_word(const char *p,const char *word,int n){return !strncmp(p,word,(size_t)n) && (p[n]==' ' || p[n]=='\t' || !p[n]);}
+static int use_words(aw_waypoint_read_t *w,const char *t,int len,char *why,int size)
+{
+    char text[AW_WAYPOINT_LINE+1];const char *p,*q;int k,n,ok;unsigned long ref=0,d;
+    memcpy(text,t,(size_t)len);text[len]=0;p=text;
+    w->use_ref=0;w->use_id[0]=0;
+    if(is_word(p,"activator",9)){
+        for(p+=9;*p==' ' || *p=='\t';p++);
+        if(!*p)WREFUSE("USE activator without its target (a record id, an id in quotes, or ref N)");
+        if(!is_word(p,"ref",3))goto id;
+    }else if(!is_word(p,"ref",3))WREFUSE("USE ref N or USE activator TARGET: what is used first");
+    for(p+=3;*p==' ' || *p=='\t';p++);
+    for(ok=1,n=0;p[n]>='0' && p[n]<='9';n++){   /* 32 bits at most, as a FIND's reference */
+        d=(unsigned long)(p[n]-'0');
+        if(ref>(0xffffffffUL-d)/10UL)ok=0;else ref=ref*10UL+d;
+    }
+    if(!ok || !n || n>AW_WAYPOINT_REF_DIGITS || p[n] || !ref)WREFUSE("USE ref N, a reference of 1 to 10 digits, above 0");
+    w->use_ref=ref;return 1;
+id:
+    if(*p=='"'){
+        q=strchr(p+1,'"');
+        n=q?(int)(q-p-1):0;
+        for(ok=1,k=1;k<=n;k++)if((unsigned char)p[k]<32 || (unsigned char)p[k]>126)ok=0;
+        if(!q || !ok || !n || n>=AW_WAYPOINT_FIND_ID || q[1])
+            WREFUSE("USE activator \"ID\": a record id of 1 to 63 characters in quotes, nothing after it");
+        memcpy(w->use_id,p+1,(size_t)n);w->use_id[n]=0;return 1;
+    }
+    for(ok=1,n=0;p[n] && p[n]!=' ' && p[n]!='\t';n++)if((unsigned char)p[n]<33 || (unsigned char)p[n]>126 || p[n]=='"')ok=0;
+    if(!ok || n<1 || n>=AW_WAYPOINT_FIND_ID)
+        WREFUSE("USE activator ID: a record id of 1 to 63 printable characters, in quotes when it holds a blank");
+    if(p[n])WREFUSE("USE activator ID: nothing after its target");
+    memcpy(w->use_id,p,(size_t)n);w->use_id[n]=0;return 1;
+}
 int AW_WaypointReadLine(aw_waypoint_read_t *w,const char *text,long at[3],char *note,char *why,int size)
 {
     char line[AW_WAYPOINT_LINE+1];int n,k;const char *p;
@@ -432,14 +467,28 @@ int AW_WaypointReadLine(aw_waypoint_read_t *w,const char *text,long at[3],char *
         const char *t;int len=word_text(p,"FIND",&t);
         if(len>=0){
             if(!w->points)WREFUSE("a FIND before the first point (it comes after the last point)");
+            if(w->uses){
+                snprintf(why,size,"line %d: a USE after the last point (it is used on the way to the point after it)",
+                         w->use_line);return -1;
+            }
             if(find_words(w,t,len,why,size)<1)return -1;   /* 0 or -1: refused, WHY said */
             w->find_line=w->line;w->stage=3;return 0;
+        }
+    }
+    {   /* ROUTE-SWITCH-PRESS-77 */
+        const char *t;int len=word_text(p,"USE",&t);
+        if(len>=0){
+            if(w->uses>=AW_WAYPOINT_USES)WREFUSE("more than 4 USE lines before one point");
+            if(use_words(w,t,len,why,size)<0)return -1;
+            w->uses++;w->uses_all++;w->use_line=w->line;
+            return 3;
         }
     }
     {
         const char *t;int len=word_text(p,"NOTE",&t);
         if(len<0)goto point;
         if(!w->points)WREFUSE("a NOTE before the first point (a note belongs to the point before it)");
+        if(w->uses)WREFUSE("a NOTE after a USE (a note belongs to the point before it: put it before the USE)");
         if(!len)WREFUSE("a NOTE without its text");
         if(len>AW_WAYPOINT_NOTE)WREFUSE("a NOTE longer than 120 characters");
         if(!printable(t,len))WREFUSE("a NOTE of printable ASCII only (the console font's characters)");
@@ -456,7 +505,7 @@ point:
         while(*p==' ' || *p=='\t')p++;
     }
     if(*p)WREFUSE("a point is X Y Z, three signed whole numbers of up to 7 digits");
-    w->points++;w->notes=0;
+    w->points++;w->notes=0;w->uses=0;
     return 1;
 }
 unsigned long AW_WaypointHash(unsigned long h,const char *bytes,int n)
@@ -496,5 +545,9 @@ int AW_WaypointReadEnd(const aw_waypoint_read_t *w,char *why,int size)
     if(w->stage<1){snprintf(why,size,"empty (no " AW_WAYPOINT_SCHEMA " line)");return 0;}
     if(w->stage<2){snprintf(why,size,"no place line (EXTERIOR or INTERIOR \"MAP\")");return 0;}
     if(!w->points){snprintf(why,size,"no point");return 0;}
+    if(w->uses){
+        snprintf(why,size,"line %d: a USE after the last point (it is used on the way to the point after it)",
+                 w->use_line);return 0;
+    }
     return 1;
 }

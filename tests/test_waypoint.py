@@ -135,6 +135,47 @@ CORPUS = {
     'find-then-note': HEAD + 'EXTERIOR\n1 2 3\nFIND npc x\nNOTE late\n',
     'find-then-ground': HEAD + 'EXTERIOR\n1 2 3\nFIND npc x\nFOLLOWGROUND on\n',
     'find-latin1': HEAD + 'EXTERIOR\n1 2 3\nFIND npc caf\xe9\n',
+    # USE, a switch used on the way to the point after it (ROUTE-SWITCH-PRESS-77): the Ghostgate's two
+    'use-ghostgate': HEAD + 'EXTERIOR\n20769 38483 1183\nUSE ref 296005\nUSE ref 437731\n20792 42003 1684\n'
+                            'FIND door ref 210892\n',
+    'use-first': HEAD + 'EXTERIOR\nUSE activator ex_gg_gateswitch_01\n1 2 3\n',
+    'use-activator-ref': HEAD + 'EXTERIOR\n1 2 3\n\tUSE\tactivator\tref\t296005  \n4 5 6\n',
+    'use-quoted': HEAD + 'EXTERIOR\n1 2 3\nUSE activator "a switch"\n4 5 6\n',
+    'use-note-before': HEAD + 'EXTERIOR\n1 2 3\nNOTE the gate\nUSE ref 5\n4 5 6\nNOTE through\n',
+    'use-comments': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 5\n# the north gate next\nUSE ref 6\n\n4 5 6\n',
+    'use-four': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 1\nUSE ref 2\nUSE ref 3\nUSE ref 4\n4 5 6\n',
+    'use-four-twice': HEAD + 'EXTERIOR\nUSE ref 1\nUSE ref 2\nUSE ref 3\nUSE ref 4\n1 2 3\nUSE ref 5\nUSE ref 6\n'
+                             'USE ref 7\nUSE ref 8\n4 5 6\n',
+    'use-five': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 1\nUSE ref 2\nUSE ref 3\nUSE ref 4\nUSE ref 5\n4 5 6\n',
+    'use-after-last': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 5\n# nothing after it\n',
+    'use-then-find': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 5\nUSE ref 6\nFIND npc x\n',
+    'use-after-find': HEAD + 'EXTERIOR\n1 2 3\nFIND npc x\nUSE ref 5\n',
+    'use-then-note': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 5\nNOTE late\n4 5 6\n',
+    'use-before-place': HEAD + 'USE ref 5\nEXTERIOR\n1 2 3\n',
+    'use-kind': HEAD + 'EXTERIOR\n1 2 3\nUSE door ref 5\n4 5 6\n',
+    'use-empty': HEAD + 'EXTERIOR\n1 2 3\nUSE\n4 5 6\n',
+    'use-upper': HEAD + 'EXTERIOR\n1 2 3\nUSE REF 5\n4 5 6\n',
+    'use-lower': HEAD + 'EXTERIOR\n1 2 3\nuse ref 5\n4 5 6\n',
+    'uses-word': HEAD + 'EXTERIOR\n1 2 3\nUSES ref 5\n4 5 6\n',
+    'use-activator-empty': HEAD + 'EXTERIOR\n1 2 3\nUSE activator  \n4 5 6\n',
+    'use-activator-ref-empty': HEAD + 'EXTERIOR\n1 2 3\nUSE activator ref\n4 5 6\n',
+    'use-ref-max': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 4294967295\n4 5 6\n',
+    'use-ref-over': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 4294967296\n4 5 6\n',
+    'use-ref-11': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 00000000001\n4 5 6\n',
+    'use-ref-zero': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 0\n4 5 6\n',
+    'use-ref-word': HEAD + 'EXTERIOR\n1 2 3\nUSE ref x\n4 5 6\n',
+    'use-ref-empty': HEAD + 'EXTERIOR\n1 2 3\nUSE ref\n4 5 6\n',
+    'use-ref-two': HEAD + 'EXTERIOR\n1 2 3\nUSE ref 5 6\n4 5 6\n',
+    'use-id-63': HEAD + 'EXTERIOR\n1 2 3\nUSE activator ' + 'i' * 63 + '\n4 5 6\n',
+    'use-id-64': HEAD + 'EXTERIOR\n1 2 3\nUSE activator ' + 'i' * 64 + '\n4 5 6\n',
+    'use-quoted-64': HEAD + 'EXTERIOR\n1 2 3\nUSE activator "' + 'i' * 64 + '"\n4 5 6\n',
+    'use-two-words': HEAD + 'EXTERIOR\n1 2 3\nUSE activator a switch\n4 5 6\n',
+    'use-quote-open': HEAD + 'EXTERIOR\n1 2 3\nUSE activator "a switch\n4 5 6\n',
+    'use-quote-after': HEAD + 'EXTERIOR\n1 2 3\nUSE activator "a" b\n4 5 6\n',
+    'use-quote-empty': HEAD + 'EXTERIOR\n1 2 3\nUSE activator ""\n4 5 6\n',
+    'use-quote-inside': HEAD + 'EXTERIOR\n1 2 3\nUSE activator a"b\n4 5 6\n',
+    'use-quoted-ref': HEAD + 'EXTERIOR\n1 2 3\nUSE activator "ref"\n4 5 6\n',
+    'use-latin1': HEAD + 'EXTERIOR\n1 2 3\nUSE activator caf\xe9\n4 5 6\n',
     # comments: a # line anywhere after the schema line, kept nowhere (a note a reader of the file sees; the route
     # recorder and the map page may write them beside the point they describe)
     'comments-everywhere': HEAD + '# before the title\nTITLE t\n  # before the place\nEXTERIOR\n# before the switch\n'
@@ -175,9 +216,10 @@ class Twins(unittest.TestCase):
             w = awpoint.read(raw)
         except awpoint.AwpointError as err:
             return 'REFUSED %s' % err
-        return 'OK points %d notes %d interior %d map "%s" title "%s" ground %d find "%s" bytes %d fnv1a %08x' % (
+        return ('OK points %d notes %d interior %d map "%s" title "%s" ground %d find "%s" bytes %d fnv1a %08x '
+                'uses %d "%s"') % (
             len(w.points), sum(len(v) for v in w.notes.values()), int(w.interior), w.map, w.title, w.ground,
-            w.find_words(), len(raw), awpoint.fnv1a(raw))
+            w.find_words(), len(raw), awpoint.fnv1a(raw), len(w.uses), w.uses_words())
 
     def test_the_corpus_reads_the_same(self):
         paths = []
@@ -247,9 +289,57 @@ class Twins(unittest.TestCase):
                 'comment-before-header': 'REFUSED line 1: not a waypoint file',
                 'comment-words-inside': 'OK points 1 notes 0 interior 0 map "" title "" ground 0 find ""',
                 'comment-latin1': 'OK points 1', 'comment-only-hash': 'OK points 1'}
+        # ROUTE-SWITCH-PRESS-77: USE lines, each said by the point it is used before (the uses field ends the line)
+        uses = {'use-ghostgate': (2, 0, 'uses 2 "2:ref 296005;2:ref 437731"'),
+                'use-first': (1, 0, 'uses 1 "1:activator ex_gg_gateswitch_01"'),
+                'use-activator-ref': (2, 0, 'uses 1 "2:ref 296005"'),
+                'use-quoted': (2, 0, 'uses 1 "2:activator a switch"'),
+                'use-note-before': (2, 2, 'uses 1 "2:ref 5"'), 'use-comments': (2, 0, 'uses 2 "2:ref 5;2:ref 6"'),
+                'use-four': (2, 0, 'uses 4 "2:ref 1;2:ref 2;2:ref 3;2:ref 4"'),
+                'use-four-twice': (2, 0, 'uses 8 "1:ref 1;1:ref 2;1:ref 3;1:ref 4;2:ref 5;2:ref 6;2:ref 7;2:ref 8"'),
+                'use-ref-max': (2, 0, 'uses 1 "2:ref 4294967295"'),
+                'use-id-63': (2, 0, 'uses 1 "2:activator ' + 'i' * 63 + '"'),
+                'use-quoted-ref': (2, 0, 'uses 1 "2:activator ref"')}
+        for name, (points, notes, said) in uses.items():
+            line = got[str(self.tmp / (name + '.awpoint'))]
+            want[name] = 'OK points %d notes %d' % (points, notes)
+            self.assertTrue(line.endswith(said), (name, line))
+        want.update({
+            'use-five': 'REFUSED line 8: more than 4 USE lines before one point',
+            'use-after-last': 'REFUSED line 4: a USE after the last point (it is used on the way to the point after it)',
+            'use-then-find': 'REFUSED line 5: a USE after the last point',
+            'use-after-find': 'REFUSED line 5: a line after the FIND',
+            'use-then-note': 'REFUSED line 5: a NOTE after a USE (a note belongs to the point before it',
+            'use-before-place': 'REFUSED line 2: the place first',
+            'use-kind': 'REFUSED line 4: USE ref N or USE activator TARGET: what is used first',
+            'use-empty': 'REFUSED line 4: USE ref N or USE activator TARGET',
+            'use-upper': 'REFUSED line 4: USE ref N or USE activator TARGET',
+            'use-lower': 'REFUSED line 4: a point is X Y Z', 'uses-word': 'REFUSED line 4: a point is X Y Z',
+            'use-activator-empty': 'REFUSED line 4: USE activator without its target',
+            'use-activator-ref-empty': 'REFUSED line 4: USE ref N, a reference of 1 to 10 digits, above 0',
+            'use-ref-over': 'REFUSED line 4: USE ref N, a reference', 'use-ref-11': 'REFUSED line 4: USE ref N',
+            'use-ref-zero': 'REFUSED line 4: USE ref N', 'use-ref-word': 'REFUSED line 4: USE ref N',
+            'use-ref-empty': 'REFUSED line 4: USE ref N', 'use-ref-two': 'REFUSED line 4: USE ref N',
+            'use-id-64': 'REFUSED line 4: USE activator ID: a record id of 1 to 63 printable',
+            'use-quoted-64': 'REFUSED line 4: USE activator "ID": a record id of 1 to 63 characters in quotes',
+            'use-two-words': 'REFUSED line 4: USE activator ID: nothing after its target',
+            'use-quote-open': 'REFUSED line 4: USE activator "ID"', 'use-quote-after': 'REFUSED line 4: USE activator "ID"',
+            'use-quote-empty': 'REFUSED line 4: USE activator "ID"',
+            'use-quote-inside': 'REFUSED line 4: USE activator ID: a record id of 1 to 63 printable',
+            'use-latin1': 'REFUSED line 4: USE activator ID: a record id of 1 to 63 printable'})
+        self.assertTrue(got[str(self.tmp / 'good.awpoint')].endswith(' uses 0 ""'), got[str(self.tmp / 'good.awpoint')])
         for name, start in want.items():
             self.assertTrue(got[str(self.tmp / (name + '.awpoint'))].startswith(start), (name, got[str(self.tmp / (name + '.awpoint'))]))
         self.assertEqual(set(want), set(CORPUS))
+
+    def test_uses_are_kept_by_their_point(self):
+        """ROUTE-SWITCH-PRESS-77: the host reader's uses, in the file's order, each with the point it is used before
+        and its line; a file without USE lines reads as it did."""
+        w = awpoint.read(CORPUS['use-ghostgate'])
+        self.assertEqual(w.uses, [(2, 296005, '', 4), (2, 437731, '', 5)])
+        self.assertEqual(w.points, [(20769, 38483, 1183), (20792, 42003, 1684)])
+        self.assertEqual(awpoint.read(CORPUS['use-first']).uses, [(1, 0, 'ex_gg_gateswitch_01', 3)])
+        self.assertEqual(awpoint.read(GOOD).uses, [])
 
     def test_notes_change_no_walk(self):
         plain = awpoint.read(HEAD + 'EXTERIOR\n1 2 3\n4 5 6\n7 8 9\n')
@@ -793,6 +883,60 @@ class Walks(unittest.TestCase):
         status = function(src, 'static void status(void){')
         self.assertIn('"%s: followground on (%s): each point judged where he stands%s"', status)
         self.assertIn('"%s: find: %s after its last point%s"', status)
+
+    def test_use_lines_in_the_engine(self):
+        """ROUTE-SWITCH-PRESS-77, the engine's half of USE, by its source: before each point its USE lines, one at a
+        time, from the file's own bytes (the offsets the first read kept); each a dbg interact of the switch by its
+        reference or id with the walk's way, never a console Activate or a teleport; an activator only; its use
+        ending in the lever's move, then a wait until no scripted mover moves (1 s, 10 s at most) before the next USE
+        or the point; anything else one done line naming the point, from N and resume; reverse refused."""
+        src = code('aw_interact.c')
+        nxt = function(src, 'static void route_next(void){')
+        self.assertLess(nxt.index('if(wp.on && wp_use_go())return;'), nxt.index('at=rt.r.at[rt.point++]'))
+        go = function(src, 'static int wp_use_go(void){')
+        self.assertIn('"aw_interact ref %lu %s%s",wp.use_ref,rt.r.how==AW_IX_RUN?"run":"walk"', go)
+        self.assertIn('"aw_interact \\"%s\\" %s%s",wp.use_id,rt.r.how==AW_IX_RUN?"run":"walk"', go)
+        self.assertIn('wp_use_starting=1;command(1);wp_use_starting=0;', go)
+        self.assertIn('AW_WaypointReadBegin(&w);w.stage=2;w.points=1;', go)
+        self.assertIn('if(said!=3){', go)
+        self.assertIn('"from %d or resume walks on from there%s"', go)
+        for word in (' tp', 'Activate', 'AW_Mwscript', 'teleport('):
+            self.assertNotIn(word, go)
+        cmdf = function(src, 'static void command(int use){')
+        self.assertIn('if(next && wp.on && wp.use_run==1 && row.kind!=AW_TPI_ACTIVATOR){', cmdf)
+        self.assertIn('is a %s, not an activator; nothing used; at %s', cmdf)
+        fin = function(src, 'static void finish(const char *outcome,const char *detail){')
+        self.assertIn('if(use_run==1 && !strcmp(outcome,"lever moved")){', fin)
+        self.assertIn('wp.use_run=2;wp.use_motion=AW_MoverMotion();wp.use_quiet=wp.use_waited=0;', fin)
+        self.assertIn('stage(IX_MOVERS);', fin)
+        # a USE's run ends as every run does (one cleanup), its proof and teleport said and counted once
+        self.assertLess(fin.index('if(use_run)goto ended;'), fin.index('ended:\n    ix.stage=IX_OFF;aw_interact_frame=NULL;'))
+        self.assertLess(fin.index('ended:'), fin.index('ix.use=0;ix.teleported=0;'))
+        self.assertEqual(fin.count('if(aw_use_gate==use_gate)aw_use_gate=NULL;'), 1)
+        self.assertIn('"goto: done: failed: %s: use %s before point %d of %d: %s %s; at %s; %s; route %s"', fin)
+        self.assertIn('wp_failed.point=wp_number(rt.point+1);', fin)
+        self.assertIn('wp_number(use_run?rt.point+1:rt.point?rt.point:1)', fin)
+        movers = function(src, 'static void movers_frame(edict_t *p){')
+        self.assertIn('unsigned long m=AW_MoverMotion();', movers)
+        self.assertIn('still=wp.use_quiet>=IX_MOVERS_STILL;', movers)
+        self.assertIn('if(!still && wp.use_waited<IX_MOVERS_WAIT)return;', movers)
+        self.assertTrue(movers.rstrip().endswith('route_next();\n}'), movers[-80:])
+        self.assertIn('#define IX_MOVERS_STILL 1.0\n#define IX_MOVERS_WAIT 10.0\n', src)
+        self.assertIn('case IX_MOVERS:movers_frame(p);break;', src)
+        read = function(src, 'static int wp_read(')
+        self.assertIn('else if(said==3 && lo && w->points+1>=lo && w->points+1<=hi){', read)
+        self.assertIn('if(!wp.use_n[k])wp.use_at[k]=start;', read)
+        cmd = function(src, 'static void waypoint_command(void){')
+        self.assertIn('if(step<0 && w.uses_all){', cmd)
+        self.assertIn('a route with USE lines is walked the way it was drawn', cmd)
+        self.assertIn('"goto: use: %d USE line%s in the file: each switch walked to and used with the use key before the "',
+                      cmd)
+        self.assertIn('wp.use_run==2?"used, waiting for what it set going to stand still":"walking to it and using it"',
+                      function(src, 'static void status(void){'))
+        hinged = code('aw_hinged_door.c')
+        self.assertIn('unsigned long AW_MoverMotion(void){return mover_motion;}', hinged)
+        self.assertEqual(hinged.count('mover_motion++'), 3)       # a shift, a turn, a mover put back at its start
+        self.assertIn('unsigned long AW_MoverMotion(void);', (SRC / 'aw_hinged_door.h').read_text(encoding='latin-1'))
 
 
 class Trail(unittest.TestCase):

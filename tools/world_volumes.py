@@ -280,13 +280,14 @@ def plan_drives(boot, worlds, name=lambda index: 'drive-%02d.hdf' % index, group
     return plans
 
 
-def write_boot_partition(xdftool, part, boot, mib, volume='AMIWIND'):
+def write_boot_partition(xdftool, part, boot, mib, volume='AMIWIND', made=None):
     """Write the bootable DH0 partition image: every folder under BOOT (shallowest first), then every file in sorted
     order, boot block installed (tools/ffs_write.py: written directly by default, BUILD-IMAGE-LAYOUT-WRITE-SLOWER-66;
     AMIWIND_PARTITION_WRITER=xdftool, the bounded xdftool batches before), then every directory hash chain relinked
     busiest first (tools/ffs_chains.py, IMAGE-LOADS-SLOWER-66: xdftool puts each new entry at the head of its chain, so
     the folders made before their parent's files ended at the tail; no block moves). A partition with the same inputs
-    as one an earlier build wrote is taken from the partition cache instead (tools/partition_cache.py)."""
+    as one an earlier build wrote is taken from the partition cache instead (tools/partition_cache.py; MADE: a list
+    given 'cache take' or 'write', partition_cache.reuse_or_write)."""
     import ffs_write
     import partition_cache
     ops = ffs_write.tree_ops(boot)
@@ -297,7 +298,7 @@ def write_boot_partition(xdftool, part, boot, mib, volume='AMIWIND'):
         from ffs_chains import describe, order_partition
         print(describe(order_partition(part), 'DH0'), flush=True)
         return check_image(part, normalize=True)
-    return partition_cache.reuse_or_write('DH0', part, write, xdftool, mib, volume, ops, boot=True)
+    return partition_cache.reuse_or_write('DH0', part, write, xdftool, mib, volume, ops, boot=True, made=made)
 
 
 # KHUUL-HOP-STALL-59: on the emulated A1200 IDE port (and a real IDE drive given a raw image) the drive's size is
@@ -388,7 +389,14 @@ def assemble_drives(rdbtool, plans, out, boot_part, boot_files, jobs=1, images=N
             partitions.append(written)
         run(command)
         pad_to_ide_cylinders(drive)
-        checked = verify_combined(drive, partitions, jobs=jobs)
+        # the drive is final here: its SHA-256 on a thread (file reads and hashing leave the interpreter lock) while
+        # the readback reads it on its workers (IMAGE-SERIAL-STRETCHES-LEFT-77: after the readback, on one core, in
+        # the v0.0.77-dev2 build)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(1) as hasher:
+            drive_digest = hasher.submit(digest, drive)
+            checked = verify_combined(drive, partitions, jobs=jobs)
+            sha256 = drive_digest.result()
         for receipt in checked:
             receipt['hdf_file'] = drive.name
             lookups = buffers[receipt['partition']]
@@ -404,7 +412,7 @@ def assemble_drives(rdbtool, plans, out, boot_part, boot_files, jobs=1, images=N
         # partition table as planned and the drive whole IDE cylinders (IMAGE-IDE-CYLINDER-TAIL-59).
         disk_layout.append(require_disk_layout(drive.name, drive.stat().st_size, checked, partitions))
         layout.extend(checked)
-        drive_receipts.append(dict(file=drive.name, bytes=drive.stat().st_size, sha256=digest(drive),
+        drive_receipts.append(dict(file=drive.name, bytes=drive.stat().st_size, sha256=sha256,
                                    bootable=plan is plans[0], partitions=[p['partition'] for p in checked],
                                    readback='passed'))
     return layout, drive_receipts, disk_layout
@@ -424,7 +432,8 @@ def batch_entries(batch):
 
 
 def _pack_batch(task):
-    """Worker: write, check and read back one world partition (independent)."""
+    """Worker: write, check and read back one world partition (independent). TASK[5], when given: a list given
+    'cache take' or 'write' (partition_cache.reuse_or_write MADE)."""
     index, batch, out, xdftool = task[:4]
     volume=f'AW_WORLD{index}';part=Path(out)/f'world{index}-partition.hdf'
     if part.exists():raise ValueError('World partitions are immutable')
@@ -469,7 +478,8 @@ def _pack_batch(task):
         return dict(file=part.name,volume=volume,partition=f'DW{index}',bytes=part.stat().st_size,
                     sha256=digest(part),files=files,readback='passed')
     # the same partition from an earlier build when its inputs are the same (tools/partition_cache.py)
-    return partition_cache.reuse_or_write(f'DW{index}',part,write,xdftool,mib,volume,ops)
+    return partition_cache.reuse_or_write(f'DW{index}',part,write,xdftool,mib,volume,ops,
+                                          made=task[5] if len(task)>5 else None)
 
 
 def plan_partitions(batches):
@@ -555,26 +565,42 @@ def pack(id1, out, version, xdftool, rdbtool=None, jobs=1, omitted=()):
     return images
 
 
-def _write_layout_task(task):
-    """Worker: write one partition of a compact layout plan (independent of the others): the boot partition,
-    the CHIM world volume (with the frame maps the plan puts there) or a volume of open-world maps. Returns
-    (kind, seconds, result)."""
+def _layout_partition_task(task):
+    """Worker: one partition of a compact layout plan (independent of the others): the boot partition, the CHIM
+    world volume (with the frame maps the plan puts there) or a volume of open-world maps, taken from the partition
+    cache or written. Returns (kind, seconds, result, made): MADE 'cache take' or 'write', what was done
+    (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77: the partitions map's profile names it, layout_work)."""
     import time
     started=time.monotonic()
     kind=task[0]
+    made=[]
     if kind=='boot':
         _,xdftool,part,boot,mib=task
-        result=write_boot_partition(xdftool,part,boot,mib)
+        result=write_boot_partition(xdftool,part,boot,mib,made=made)
     elif kind=='chim':
         # TASK[7]: the workers its readback may use beside the other partitions (BUILD-IMAGE-FINALIZE-UNDERUSED-48)
         _,xdftool,part,chim_root,volume,mib,extra=task[:7]
         from chim.disk import IMAGE_BASE,pack_partition
         result=pack_partition(chim_root,part,volume,mib,xdftool,IMAGE_BASE,extra,
-                              jobs=task[7] if len(task)>7 else 1)
+                              jobs=task[7] if len(task)>7 else 1,made=made)
     else:
         _,xdftool,index,batch,out,mib=task
-        result=_pack_batch((index,batch,out,xdftool,mib))
-    return kind,round(time.monotonic()-started,3),result
+        result=_pack_batch((index,batch,out,xdftool,mib,made))
+    return kind,round(time.monotonic()-started,3),result,' + '.join(made) or 'write'
+
+
+def _write_layout_task(task):
+    """Worker: write one partition of a compact layout plan (_layout_partition_task). Returns (kind, seconds,
+    result)."""
+    return _layout_partition_task(task)[:3]
+
+
+def layout_work(names, rows):
+    """The work of the partitions map, for the profile and the performance guard: each partition of NAMES with what
+    was done to it, from the map's ROWS (_layout_partition_task's, in the same order), e.g. 'cache take DW0; write
+    DH0' (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77: the v0.0.77-dev2 build's two partition writes were judged against a
+    build whose two partitions were cache takes, a copy and its SHA-256 each)."""
+    return '; '.join(sorted('%s %s' % (row[3], name) for name, row in zip(names, rows)))
 
 
 def write_layout(plan, boot, out, xdftool, boot_part, chim_root=None, omitted=(), jobs=1, log=print):
@@ -586,6 +612,7 @@ def write_layout(plan, boot, out, xdftool, boot_part, chim_root=None, omitted=()
     them; world/volumes.awv names the world volumes. Returns (boot check, the world volume entries for the drives
     in plan order, {partition: seconds})."""
     from build_parallel import ordered_map
+    import build_profile
     import layout_plan
     boot,out=Path(boot),Path(out)
     id1=boot/'id1'
@@ -654,11 +681,15 @@ def write_layout(plan, boot, out, xdftool, boot_part, chim_root=None, omitted=()
     log('Image: partitions: %d written at once on %d workers (one per partition; a single FFS volume is written '
         'serially by xdftool)'%(len(tasks),workers))
     results={}
+    names=['DH0']+[row['partition'] for row in plan['partitions'][1:]]
     try:
-        # largest partition first (its planned MiB)
-        for kind,seconds,result in ordered_map(_write_layout_task,tasks,workers,
-                                               cost=lambda t:t[4] if t[0]=='boot' else t[5]):
-            results.setdefault(kind,[]).append((seconds,result))
+        # largest partition first (its planned MiB); the map's profile names what was done to each partition, a
+        # cache take or a write, so the performance guard compares it only with maps of the same work
+        # (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77)
+        with build_profile.map_work(lambda rows:layout_work(names,rows)):
+            for kind,seconds,result,_made in ordered_map(_layout_partition_task,tasks,workers,
+                                                         cost=lambda t:t[4] if t[0]=='boot' else t[5]):
+                results.setdefault(kind,[]).append((seconds,result))
     except BaseException:
         undo()
         raise

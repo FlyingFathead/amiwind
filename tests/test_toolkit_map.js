@@ -59,14 +59,22 @@ for (const c of fixture.written) {
   const mine = C.awpointText(c.path);
   assert.strictEqual(mine, c.text, 'the page writes what map_paths.py writes: ' + c.path.name);
   const got = C.parseAwpoint(c.text);
-  for (const k of ['title', 'name', 'colour', 'note', 'points', 'notes', 'nodes', 'point_comments', 'find', 'followground', 'head'])
+  for (const k of ['title', 'name', 'colour', 'note', 'points', 'notes', 'nodes', 'point_comments', 'find', 'followground', 'head', 'uses'])
     assert.deepStrictEqual(got[k], c.parsed[k], c.path.name + ': ' + k);
   for (const line of mine.split('\n')) assert(!/[ \t]$/.test(line), 'no written line ends in a blank: ' + JSON.stringify(line));
   // a point's comment, JSON -> .awpoint -> JSON, every one kept
   const save = C.pathSave(Object.assign({kind: 'manual'}, c.path), null, 'x');
   const back = C.readSave(C.pathSave(Object.assign({kind: 'manual'}, C.awpointPath(C.awpointText(C.readSave(save)))), null, 'x'));
   assert.deepStrictEqual(back.points.map(p => p.comment), C.readSave(save).points.map(p => p.comment), c.path.name + ': the comments come back');
+  // ROUTE-SWITCH-PRESS-77: and the switches used on the way, each before its point
+  assert.deepStrictEqual(back.points.map(p => p.uses), c.parsed.uses, c.path.name + ': the USE lines come back');
 }
+for (const [line, want] of fixture.uses) {
+  assert.deepStrictEqual(C.parseUse(line.slice(4)), want, line);
+  assert.strictEqual(C.useLine(want), line);
+}
+assert.throws(() => C.cleanUse({ref: 3, record: 'a'}), /one of them/);
+assert.throws(() => C.awpointText({name: 'x', points: [{g: [1, 2, 3], uses: [{ref: 1}, {ref: 2}, {ref: 3}, {ref: 4}, {ref: 5}]}]}), /at most 4 USE/);
 assert.strictEqual(C.cleanComment('  \n'), null);
 assert.strictEqual(C.cleanComment('keep left  \r\nhere\t\n'), 'keep left\nhere');
 assert.throws(() => C.cleanComment('a\x01b'), /control character/);

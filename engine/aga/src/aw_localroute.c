@@ -178,7 +178,7 @@ void AW_LocalSearchBegin(aw_lr_search_t *s,void *block,int size,float step,const
     s->region=s->start_left-progress;
     first=c*size+c;
     s->flags[first]=F_STOOD;s->z[first]=0;s->g[first]=0;
-    s->current=-1;s->end=-1;s->best=-1;s->state=AW_LR_RUNNING;s->drop_at=-1;
+    s->current=-1;s->end=-1;s->best=-1;s->state=AW_LR_RUNNING;s->drop_at=-1;s->closest=-1;
     queue(s,first);
 }
 void AW_LocalSearchDrops(aw_lr_search_t *s,float most,float look,float land_lo,float land_hi){
@@ -194,6 +194,7 @@ static void close_step(aw_lr_search_t *s,int n,int d,int m,int kind,int blocker,
     s->tried[n]|=(unsigned char)(1u<<d);s->open[n]&=(unsigned char)~(1u<<d);
     if(both && m>=0){s->tried[m]|=(unsigned char)(1u<<((d+4)&7));s->open[m]&=(unsigned char)~(1u<<((d+4)&7));}
     if(both && m>=0 && kind==AW_LR_RISE){s->flags[n]|=F_LIP;s->flags[m]|=F_LIP;}   /* line_ok's step beside */
+    if(n==s->closest)s->why[d]=(unsigned char)kind;   /* the nearest popped point's steps, said */
     s->closed[kind]++;
     if(kind!=AW_LR_CORNER)s->near=1;
     if(kind==AW_LR_SOLID && blocker>=0){
@@ -322,7 +323,7 @@ static int drop_step(aw_lr_search_t *s,int n,int d,int m,const float a[3],float 
 /* judge the step from point N in direction D (aw_localroute.h): 1 open */
 static int judge(aw_lr_search_t *s,int n,int d){
     float a[3],b[3],lo[3],hi[3],z,nz,run,rise,top,limit;int m=neighbour(s,n,d),kind,blocker=-1,wide=0;
-    if(m<0)return 0;   /* the lattice's edge */
+    if(m<0){s->edge=1;return 0;}   /* the lattice's edge (said: GOTO-LOCAL-SEARCH-PROBE-CAP-77) */
     if(s->tried[n]>>d&1){   /* judged from the other side already */
         if(!(s->open[n]>>d&1))s->near=1;
         return s->open[n]>>d&1;
@@ -558,15 +559,25 @@ static void consider(aw_lr_search_t *s,int n){
     if(s->flags[n]&F_OBJECT)score+=AW_LR_OBJECT_END;   /* the next plan from the land, not from an object's top */
     if(s->best<0 || score<s->best_score){s->best=n;s->best_score=score;}
 }
+/* GOTO-LOCAL-SEARCH-PROBE-CAP-77: point N popped: the nearest to the goal on the level so far kept, for the plan's line
+ * (its steps' kinds from here on, close_step) */
+static void popped(aw_lr_search_t *s,int n){
+    float p[3],flat;
+    point_of(s,n,p);flat=(float)sqrt(flat2(p,s->goal));
+    if(s->closest>=0 && !(flat<s->closest_flat))return;
+    s->closest=n;s->closest_flat=flat;memcpy(s->closest_at,p,sizeof(p));memset(s->why,0,sizeof(s->why));
+}
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget){
     long limit=s->traces+budget;
     if(s->state!=AW_LR_RUNNING)return s->state;
+    s->calls++;
     while(s->traces<limit){
         int k,m;
-        if(s->traces>=AW_LR_PLAN_TRACES){finish(s);return s->state;}
+        if(s->traces>=AW_LR_PLAN_TRACES){s->spent=1;finish(s);return s->state;}
         if(s->current<0){
             if(!s->heap_n){finish(s);return s->state;}
             s->current=unqueue(s);s->flags[s->current]|=F_CLOSED;s->dir=0;s->near=0;s->expanded++;
+            popped(s,s->current);
             if(in_region(s,s->current)){s->end=s->current;finish(s);return s->state;}
             consider(s,s->current);
         }
@@ -593,9 +604,10 @@ static float off_line2(const float a[3],const float b[3],const float at[3]){
     px=a[0]+dx*t-at[0];py=a[1]+dy*t-at[1];
     return px*px+py*py;
 }
-int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
-                   float *along,float *off){
-    float done=0,len,t,dx,dy,px,py,rest;int k;
+/* CHECKED: a walked route's end (AW_LocalFollow), else a drop's top (AW_LocalFollowDrop); aw_localroute.h */
+static int follow_line(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,
+                       float to[3],float *along,float *off,int checked){
+    float done=0,len,t,dx,dy,px,py,rest;int k,end;
     if(points<2){if(points==1){to[0]=route[0][0];to[1]=route[0][1];to[2]=route[0][2];}*along=0;*off=0;
                  return AW_LR_FOLLOW_END;}
     if(*seg<0)*seg=0;
@@ -618,7 +630,14 @@ int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg
         px=a[0]+dx*tc;py=a[1]+dy*tc;
         *off=(float)sqrt((at[0]-px)*(at[0]-px)+(at[1]-py)*(at[1]-py));
         *along=done+len*tc;
-        if(flat2(at,route[points-1])<=reach*reach || (*seg==points-2 && t>=1 && *off<=AW_LR_OFF_TRACK)){
+        if(checked){
+            /* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: on its last stretch only, near its last point (OFF is the distance
+             * to it once past it): never the caller's window, which can be wider than the whole route */
+            if(reach>AW_LR_END_NEAR)reach=AW_LR_END_NEAR;
+            end=*seg==points-2 && (flat2(at,b)<=reach*reach || (t>=1 && *off<=AW_LR_END_PAST));
+        }
+        else end=flat2(at,route[points-1])<=reach*reach || (*seg==points-2 && t>=1 && *off<=AW_LR_OFF_TRACK);
+        if(end){
             to[0]=route[points-1][0];to[1]=route[points-1][1];to[2]=route[points-1][2];
             return AW_LR_FOLLOW_END;
         }
@@ -638,6 +657,14 @@ int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg
         }
     }
     return AW_LR_FOLLOW_GOING;
+}
+int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
+                   float *along,float *off){
+    return follow_line(route,points,at,seg,look,reach,to,along,off,1);
+}
+int AW_LocalFollowDrop(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
+                       float *along,float *off){
+    return follow_line(route,points,at,seg,look,reach,to,along,off,0);
 }
 
 /* ---- his trail and the back-out (aw_localroute.h THE BACK-OUT; WALK-WEDGED-BALMORA-CAIUS-77) ---- */

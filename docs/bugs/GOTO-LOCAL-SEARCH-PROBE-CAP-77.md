@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 26 December 2026, in v0.0.77-dev2 |
-| Last checked | 26 December 2026, in v0.0.77-dev2, a report (time not recorded) |
+| Last checked | 26 December 2026 17:27 UTC, in v0.0.77-dev2, a report |
 | Status reason | Seen within the last 3 releases: last seen 26 December 2026, in v0.0.77-dev2. |
 | Filed | By the developer, on 26 December 2026 at 13:32 UTC, in v0.0.77-dev2 |
 | Closed | Not closed |
@@ -27,7 +27,41 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | v0.0.77-dev2 | noticed | 2026_12_26_v0.0.77-dev2_full-v0.0.77-dev2_67e0a78 | - | - | - | developer | - |
+| 2026-12-26T13:32Z | v0.0.77-dev2 | filed | - | - | - | - | the developer | - |
+| 2026-12-26 19:27 +0200 | v0.0.77-dev2 | seen again | the dev3 gate engine 18341 on the v0.0.77-dev2 image | `vf0944` (exterior, the base game; map file `Morrowind.esm`) | global 1560 -13003 2585; local 1414 -178 646; facing W 269, tilt P:0; cell 0,-2; Molag Amur Region; from a picture's debug HUD | - | - | A walked route from Balmora toward Ghostgate stopped at its 38th point in the Molag Amur hills when the local route search reached its probe limit 29 units from the point. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-26: reported in v0.0.77-dev2
+- 2026-12-26 19:27 +0200: seen again in v0.0.77-dev2: A walked route from Balmora toward Ghostgate stopped at its 38th point in the Molag Amur hills when the local route search reached its probe limit 29 units from the point.
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [GOTO-WAYPOINT-BELOW-NO-DROP-77](GOTO-WAYPOINT-BELOW-NO-DROP-77.md) (open): The automated walk gives up above a route point that lies below a ledge or steep bank, because it takes drops only after it has stood level with the point. Why: the same local route search: drops are taken only in a plan with drops, and a waypoint below is never given one
 
 ## Bugs in the same category
 
@@ -118,11 +152,13 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
 - [GOTO-AVOIDANCE-ONE-SIDE-ONLY-75](GOTO-AVOIDANCE-ONE-SIDE-ONLY-75.md): The automated walk gives up at a roped fence post after one try at going round, and stalls on a steep slope before it, on the road from Seyda Neen
 - [GOTO-BACKOUT-ZERO-REPORTS-WALKED-77](GOTO-BACKOUT-ZERO-REPORTS-WALKED-77.md): The route walk's back-out out of a pocket reports its trail as walked after moving zero units
+- [GOTO-BORDER-MOVE-UNMEASURED-77](GOTO-BORDER-MOVE-UNMEASURED-77.md): After a map border crossing the route walk sometimes fails as if the player had been teleported, because the distance moved in the handoff was not measured
 - [GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75](GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75.md): The automated flight to the Ministry of Truth's top entrance finds no open route from the Temple canton after the Levitation potion is drunk
 - [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GOTO-POINT-COUNTED-WHILE-BLOCKED-75](GOTO-POINT-COUNTED-WHILE-BLOCKED-75.md): The automated walk can count a route point as reached after a one-second stall within its reach, even when the player is blocked below it in the water
 - [GOTO-POINT-LABEL-EMPTY-77](GOTO-POINT-LABEL-EMPTY-77.md): A plain dbg goto point walk prints an empty label in its start and done lines
 - [GOTO-TARGET-OLD-MAP-FRAME-77](GOTO-TARGET-OLD-MAP-FRAME-77.md): After a map border crossing, the route walk aims at its next point in the previous map's local coordinates, so a near point reads as thousands of units away and the walk fails
+- [GOTO-WAYPOINT-BELOW-NO-DROP-77](GOTO-WAYPOINT-BELOW-NO-DROP-77.md): The automated walk gives up above a route point that lies below a ledge or steep bank, because it takes drops only after it has stood level with the point
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill

@@ -704,6 +704,16 @@ static void movers_mode(void){
      assert(!AW_MoverSetAxis(4001,2,20) && !AW_MoverSetAxis(5000,3,20) && !AW_MoverSetAxis(5000,-1,20));
      assert(AW_MoverAtStart(5000) && fabs(shifted[2]-before)<.01f && AW_MoverMoved()==0);
      aw_chim_place_origin=NULL;}
+    /* ROUTE-SWITCH-PRESS-77: the moves that moved a mover are counted (a waypoint walk's USE waits until the count
+     * stops growing); a move of nothing, a reference that is no mover and a SetAtStart of one at its start count none */
+    {unsigned long m=AW_MoverMotion();float none[3]={0,0,0};
+     assert(AW_MoverAtStart(5000) && AW_MoverMotion()==m);              /* at its start already: nothing moved */
+     assert(AW_MoverShift(5000,none) && AW_MoverTurn(5000,none) && AW_MoverMotion()==m);
+     assert(!AW_MoverShift(4001,d) && AW_MoverMotion()==m);
+     assert(AW_MoverShift(5000,d) && AW_MoverMotion()==m+1);
+     d[0]=0;d[1]=3;d[2]=0;assert(AW_MoverTurn(5000,d) && AW_MoverMotion()==m+2);d[1]=0;
+     assert(AW_MoverAtStart(5000) && AW_MoverMotion()==m+3 && AW_MoverMoved()==0);
+     assert(AW_MoverAtStart(5000) && AW_MoverMotion()==m+3);}
     /* New Game: every mover back at its start */
     d[2]=5;assert(AW_MoverShift(6000,d) && !AW_MoverShift(4000,d) && AW_MoverMoved()==1);
     AW_MoverReset();assert(AW_MoverMoved()==0);

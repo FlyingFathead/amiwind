@@ -22,6 +22,10 @@ A waypoint file is a way meant to be walked (dbg goto waypoint NAME, docs/WAYPOI
     FIND npc ID               after the last point, at most one, nothing but comments after it: the person or
     FIND door ref N           door walked to and faced in use reach (ID a record id, in quotes when it holds a
                               blank, 1 to 63 characters; N a reference of 1 to 10 digits)
+    USE ref N                 a switch used on the way to the point after it (ROUTE-SWITCH-PRESS-77): walked to,
+    USE activator ID          faced and used with the use key, then its scripted movers waited for until they
+                              stand still; after the place line, before that point, at most 4 before one point,
+                              never after the last point, no NOTE after it (ID and N as FIND's)
 
 Each line is at most 128 bytes (a CR before its line end left out). One point at least, 4096 at most.
 
@@ -47,6 +51,9 @@ DIGITS = 7             # AW_WAYPOINT_DIGITS
 FIND_ID = 63           # AW_WAYPOINT_FIND_ID 64, its end byte apart
 REF_DIGITS = 10        # AW_WAYPOINT_REF_DIGITS
 FIND_KINDS = ('npc', 'door')   # AW_WAYPOINT_FIND_NPC, AW_WAYPOINT_FIND_DOOR
+USES = 4               # AW_WAYPOINT_USES: USE lines before one point at most
+USES_SAID = 1024       # tests/aga_awpoint_check.c USES_SAID: the USE lines said, cut there
+USE_AFTER_LAST = 'a USE after the last point (it is used on the way to the point after it)'
 HASH0 = 0x811c9dc5     # AW_WAYPOINT_HASH0
 NAME = re.compile(r'^[A-Za-z0-9_-]{1,%d}$' % NAME_MAX)
 POINT_WORDS = 'a point is X Y Z, three signed whole numbers of up to 7 digits'
@@ -108,18 +115,71 @@ def _signed_whole(p, i):
 class Waypoints:
     """A file read whole: its title ('' none), interior (True INTERIOR), map, points [(x, y, z)], notes {point number
     from 1: [text, ...]}, its lines read, ground (the FOLLOWGROUND on line's number, 0 none: on all the same), and
-    its FIND: find (the kind, '' none), find_ref (0: by its record id), find_id ('' by its reference), find_line."""
+    its FIND: find (the kind, '' none), find_ref (0: by its record id), find_id ('' by its reference), find_line; its
+    USE lines (ROUTE-SWITCH-PRESS-77): uses [(the point number it is used before, from 1; ref, 0 by its record id;
+    record id, '' by its reference; its line)] in the file's order."""
 
     def __init__(self):
         self.title, self.interior, self.map = '', False, ''
         self.points, self.notes, self.lines = [], {}, 0
         self.ground, self.find, self.find_ref, self.find_id, self.find_line = 0, '', 0, '', 0
+        self.uses = []
 
     def find_words(self):
         """The FIND line's target as the engine says it: 'npc ref 32637', 'door "an id"'; '' none."""
         if not self.find:
             return ''
         return '%s ref %d' % (self.find, self.find_ref) if self.find_ref else '%s %s' % (self.find, self.find_id)
+
+    def uses_words(self):
+        """The USE lines by the point each is used before, as tests/aga_awpoint_check.c says them:
+        '2:ref 296005;2:activator ex_gg_gateswitch_02' (cut where it cuts them)."""
+        said = ''
+        for before, ref, rid, _line in self.uses:
+            if len(said) < USES_SAID - (FIND_ID + 1) - 24:
+                said += '%s%d:%s' % (';' if said else '', before, 'ref %d' % ref if ref else 'activator %s' % rid)
+        return said
+
+
+def use_target(t, refuse):
+    """USE ref N, USE activator ref N, USE activator ID, USE activator "ID": the words after USE as (ref, record id)
+    (aw_route_rules.c use_words): ref 0 by its record id, record id '' by its reference."""
+    def word(p, w):
+        return p.startswith(w) and (len(p) == len(w) or p[len(w)] in ' \t')
+    p = t
+    if word(p, 'activator'):
+        p = p[9:].lstrip(' \t')
+        if not p:
+            refuse('USE activator without its target (a record id, an id in quotes, or ref N)')
+        by_ref = word(p, 'ref')
+    elif word(p, 'ref'):
+        by_ref = True
+    else:
+        refuse('USE ref N or USE activator TARGET: what is used first')
+    if by_ref:
+        q = p[3:].lstrip(' \t')
+        n = 0
+        while n < len(q) and '0' <= q[n] <= '9':
+            n += 1
+        if not n or n > REF_DIGITS or n != len(q) or not 0 < int(q) <= 0xffffffff:
+            refuse('USE ref N, a reference of 1 to 10 digits, above 0')
+        return int(q), ''
+    if p[0] == '"':
+        q = p.find('"', 1)
+        n = q - 1 if q > 0 else 0
+        if q < 0 or not _printable(p[1:1 + n]) or not n or n > FIND_ID or q + 1 != len(p):
+            refuse('USE activator "ID": a record id of 1 to 63 characters in quotes, nothing after it')
+        return 0, p[1:q]
+    n, ok = 0, True
+    while n < len(p) and p[n] not in ' \t':
+        if not 33 <= ord(p[n]) <= 126 or p[n] == '"':
+            ok = False
+        n += 1
+    if not ok or n < 1 or n > FIND_ID:
+        refuse('USE activator ID: a record id of 1 to 63 printable characters, in quotes when it holds a blank')
+    if n != len(p):
+        refuse('USE activator ID: nothing after its target')
+    return 0, p
 
 
 def _find_words(w, t, refuse):
@@ -168,6 +228,7 @@ def read(data):
         data = data.encode('latin-1')
     w = Waypoints()
     stage = 0
+    pending = []    # the USE lines before the next point so far
     pieces = data.split(b'\n')
     if pieces and pieces[-1] == b'':
         pieces.pop()            # the last line's end (fgets reads no line after it)
@@ -237,13 +298,25 @@ def read(data):
         if t is not None:
             if not w.points:
                 refuse('a FIND before the first point (it comes after the last point)')
+            if pending:
+                raise AwpointError('line %d: %s' % (pending[-1][3], USE_AFTER_LAST))
             _find_words(w, t, refuse)
             w.find_line, stage = number, 3
+            continue
+        t = _word_text(p, 'USE')   # ROUTE-SWITCH-PRESS-77
+        if t is not None:
+            if len(pending) >= USES:
+                refuse('more than 4 USE lines before one point')
+            ref, rid = use_target(t, refuse)
+            pending.append((len(w.points) + 1, ref, rid, number))
+            w.uses.append(pending[-1])
             continue
         t = _word_text(p, 'NOTE')
         if t is not None:
             if not w.points:
                 refuse('a NOTE before the first point (a note belongs to the point before it)')
+            if pending:
+                refuse('a NOTE after a USE (a note belongs to the point before it: put it before the USE)')
             if not t:
                 refuse('a NOTE without its text')
             if len(t) > NOTE:
@@ -271,12 +344,15 @@ def read(data):
         if i != len(p):
             refuse(POINT_WORDS)
         w.points.append(tuple(xyz))
+        pending = []
     if stage < 1:
         raise AwpointError('empty (no %s line)' % SCHEMA)
     if stage < 2:
         raise AwpointError('no place line (EXTERIOR or INTERIOR "MAP")')
     if not w.points:
         raise AwpointError('no point')
+    if pending:
+        raise AwpointError('line %d: %s' % (pending[-1][3], USE_AFTER_LAST))
     return w
 
 

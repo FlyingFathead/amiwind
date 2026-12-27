@@ -480,6 +480,60 @@ class SectionTests(unittest.TestCase):
         self.assertEqual(rows['parallel map: heavy']['items'], 3)
         self.assertTrue(rows['instrumentation missing: absent']['missing'])
 
+    def test_a_map_records_the_work_its_caller_names(self):
+        """IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77: the image step's partitions map is a write or a cache take; the map's
+        section says which (build_profile.map_work around the map: text or a function of the map's results), calls of
+        different work are listed together, never as one, and the map's own arguments stay as they are
+        (build_parallel.ordered_map is in the key of every stage and unit that runs a map)."""
+        def heavy(value):
+            return value * 2
+
+        def ordered_map(function, items, jobs=None):
+            return map(function, items)
+        namespace = {'heavy': heavy, 'ordered_map': ordered_map}
+        with tempfile.TemporaryDirectory() as temp, patch.dict(build_profile.INSTRUMENT, {'unit': ('ordered_map',)}), \
+                patch.dict(os.environ, {build_profile.SECTIONS_ENV: str(Path(temp) / 's.jsonl')}):
+            build_profile.instrument('unit', namespace)
+            with build_profile.map_work('write DH0; write DW0'):
+                self.assertEqual(list(namespace['ordered_map'](heavy, [1, 2], 2)), [2, 4])
+            rows = {row['name']: row for row in build_profile.read_sections(Path(temp) / 's.jsonl')}
+            self.assertEqual(rows['parallel map: heavy']['work'], 'write DH0; write DW0')
+            with build_profile.map_work('cache take DH0; write DW0'):
+                self.assertEqual(list(namespace['ordered_map'](heavy, [3], 1)), [6])
+            self.assertEqual(list(namespace['ordered_map'](heavy, [4], 1)), [8])
+            rows = {row['name']: row for row in build_profile.read_sections(Path(temp) / 's.jsonl')}
+        self.assertEqual(rows['parallel map: heavy']['work'], 'cache take DH0; write DW0 | write DH0; write DW0')
+        self.assertEqual(rows['parallel map: heavy']['items'], 4)
+        # named from the results once the map has run (what each item did is known only then); a naming that fails
+        # never stops the map; only the first map started inside takes it (not the maps its items start)
+        with tempfile.TemporaryDirectory() as temp, patch.dict(build_profile.INSTRUMENT, {'unit': ('ordered_map',)}), \
+                patch.dict(os.environ, {build_profile.SECTIONS_ENV: str(Path(temp) / 's.jsonl')}):
+            namespace = {'heavy': heavy, 'ordered_map': ordered_map}
+            build_profile.instrument('unit', namespace)
+            seen = []
+
+            def name(results):
+                seen.append(list(results))
+                return 'write DH0; cache take DW0' if results == [2, 4] else ''
+
+            def outer(value):
+                return sum(namespace['ordered_map'](heavy, [value], 1))
+            with build_profile.map_work(name):
+                self.assertEqual(list(namespace['ordered_map'](outer, [1, 2], 2)), [2, 4])
+            self.assertEqual(seen, [[2, 4]])
+            rows = {row['name']: row for row in build_profile.read_sections(Path(temp) / 's.jsonl')}
+            self.assertEqual(rows['parallel map: outer']['work'], 'write DH0; cache take DW0')
+            self.assertNotIn('work', rows['parallel map: heavy'])
+            with build_profile.map_work(lambda results: 1 / 0):
+                self.assertEqual(list(namespace['ordered_map'](heavy, [5], 1)), [10])
+            rows = {row['name']: row for row in build_profile.read_sections(Path(temp) / 's.jsonl')}
+        self.assertEqual(rows['parallel map: heavy']['work'], 'not known (ZeroDivisionError)')
+        self.assertIsNone(build_profile.take_map_work())
+        # without the profile it names nothing and changes nothing
+        with build_profile.map_work('write DH0'):
+            self.assertEqual(list(ordered_map(heavy, [6], 1)), [12])
+        self.assertIsNone(build_profile.take_map_work())
+
     def test_every_instrument_target_exists(self):
         """A renamed function shows here, not as a silently missing section."""
         import importlib

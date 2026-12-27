@@ -2,7 +2,7 @@
 """The route checks list: every saved route of a folder (the map inbox's saved/, by its index, tools/waypoint_index.py)
 with what the map check finds on it and whether it was walked in the game to its end.
 
-  python3 tools/route_checks.py FOLDER [--map MAPDIR] [--print]
+  python3 tools/route_checks.py FOLDER [--map MAPDIR] [--switches TABLE] [--print]
 
 writes FOLDER/checks.txt (a generated file, never edited by hand), one TAB-separated line per route of the index:
 
@@ -19,7 +19,10 @@ THE MAP CHECK is each leg against the placed objects of a game map made by tools
 crossings: what it lists is "to look at"; a wall gate reads "gate: opening not checked"; points on a deck at the
 height of the ground under it are said apart, "heights under a deck on legs ...") and the slope between the points'
 own heights (legs over STEEP_DEGREES, those over the engine's walk limit marked *, a climb on stairs marked so; the
-heights are the points' own, so a deck or a stair the map does not read the height of can read steep). WALKABLE PIECES counts the
+heights are the points' own, so a deck or a stair the map does not read the height of can read steep), and, with or
+without a map, each gate of the switch table (config/route-switches.json, tools/route_switches.py: a portcullis or a
+door a switch moves) a leg passes with no USE line of its switch before the leg's end point: "leg 1
+ex_gg_portcullis_01 (ref 248226) (its switch not used: USE ref 296005 before point 2)". WALKABLE PIECES counts the
 bridges, docks, platforms, canal sides, strider ports and stairs the route goes over or along. ENDS is the route's
 FIND line (the door or person it ends by finding), or none. REPLACED BY is the index line that replaces it (its
 checked version). The page (tools/map_serve.py) writes the file after every save and commit and shows each route's
@@ -36,6 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_paths  # noqa: E402
+import route_switches  # noqa: E402
 import waypoint_index  # noqa: E402
 
 CHECKS = 'checks.txt'
@@ -152,9 +156,20 @@ def look_items(hits):
     return out
 
 
-def check_route(path, objects):
+def switch_items(got, switches):
+    """The "to look at" items of a read route GOT (map_paths.parse_awpoint) against the switch table SWITCHES
+    (tools/route_switches.py load): each gate a leg passes (its end to a FIND door included) with no USE line of its
+    switch; an interior route has none (the table is outdoors only)."""
+    if not switches or got['place'] != 'EXTERIOR':
+        return []
+    return route_switches.look_texts(route_switches.passes(got['points'], got['uses'], switches, got['find']),
+                                     len(got['points']))
+
+
+def check_route(path, objects, switches=None):
     """One route's map check: {map_check, walkable, look, steep, ends, points} for an .awpoint file PATH against
-    OBJECTS (map_paths.object_rows; None: no map to check against)."""
+    OBJECTS (map_paths.object_rows; None: no map to check against) and the switch table SWITCHES (route_switches.load;
+    None: none): a gate passed without a USE of its switch is listed to look at, with or without a map."""
     try:
         got = map_paths.parse_awpoint(Path(path).read_text(encoding='utf-8'))
     except FileNotFoundError:
@@ -166,11 +181,14 @@ def check_route(path, objects):
     points = got['points']
     out = {'steep': steep_legs(points, objects), 'points': len(points), 'under_deck': [],
            'ends': map_paths.find_line(got['find']) if got['find'] else 'no door (no FIND line)'}
+    gates = switch_items(got, switches)
     if not objects:
-        out.update(map_check='not checked: no map with its placed objects', walkable=None, look=[])
+        out.update(map_check='not checked: no map with its placed objects' +
+                   ('; %d gate(s) passed without their switch' % len(gates) if gates else ''),
+                   walkable=None, look=gates)
         return out
     hits = map_paths.crossings(points, objects)
-    look = look_items(hits)
+    look = look_items(hits) + gates
     under = sorted({h['leg'] + 1 for h in hits if h['why'] == UNDER_DECK})
     listed = {(h['id'], h['ref']) for h in hits if h['why'] != UNDER_DECK}
     text = 'no crossing to look at' if not look else '%d to look at' % len(look)
@@ -181,11 +199,13 @@ def check_route(path, objects):
     return out
 
 
-def route_rows(folder, objects):
+def route_rows(folder, objects, switches=None):
     """(rows, problems): one row per index line of FOLDER (in the index's order) with its check, its walks and what
     replaces it: {id, file, title, verified, in_game, walk (the newest, or None), map_check, walkable, look, steep,
-    ends, replaced_by}. Raises ValueError for an index that does not read (waypoint_index.read)."""
+    ends, replaced_by}. SWITCHES the switch table (route_switches.load; None: the repo's config/route-switches.json).
+    Raises ValueError for an index that does not read (waypoint_index.read) or a switch table that is not one."""
     folder = Path(folder)
+    switches = route_switches.load() if switches is None else switches
     rows = waypoint_index.read(folder)
     walks, problems = read_walks(folder)
     by = {r['replaces']: r['id'] for r in rows if r['replaces']}
@@ -198,7 +218,7 @@ def route_rows(folder, objects):
                'verified': bool(walk and walk['result'] == 'passed'),
                'in_game': '%s on %s run %s %s' % (walk['result'], walk['build'], walk['run'], walk['utc'])
                if walk else 'not walked'}
-        row.update(check_route(folder / r['file'], objects))
+        row.update(check_route(folder / r['file'], objects, switches))
         out.append(row)
     return out, problems
 
@@ -225,10 +245,10 @@ def checks_text(rows, problems, stamp):
     return '\n'.join(lines) + '\n'
 
 
-def write(folder, objects, stamp=None):
+def write(folder, objects, stamp=None, switches=None):
     """Write FOLDER/checks.txt (route_rows, checks_text) in one step (a whole new file put in place); its rows."""
     folder = Path(folder)
-    rows, problems = route_rows(folder, objects)
+    rows, problems = route_rows(folder, objects, switches)
     stamp = stamp or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
     text = checks_text(rows, problems, stamp)
     tmp = folder / ('.%s.%d.tmp' % (CHECKS, os.getpid()))
@@ -255,11 +275,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('folder', help='the folder of saved routes and their index.txt (the map inbox\'s saved/)')
     ap.add_argument('--map', help='the game map folder (tools/game_map.py make) whose placed objects are checked')
+    ap.add_argument('--switches', default=str(route_switches.TABLE),
+                    help='the switch table (tools/route_switches.py make): gates passed without a USE of their switch')
     ap.add_argument('--print', action='store_true', help='print the list as well')
     a = ap.parse_args(argv)
     try:
         objects = map_objects(a.map) if a.map else None
-        rows = write(a.folder, objects)
+        rows = write(a.folder, objects, switches=route_switches.load(a.switches))
     except (OSError, ValueError) as error:
         print('route checks: %s' % error, file=sys.stderr)
         return 2

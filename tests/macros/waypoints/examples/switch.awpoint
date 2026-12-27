@@ -1,0 +1,12 @@
+AWPOINT 1
+TITLE Through Ghostgate, its switches used
+# from: Ghostgate, south of the gate
+# to: Ghostgate, north of the gate
+# drawn by: an example of the format (docs/WAYPOINT_PATHS.md), the main quest's own switches
+EXTERIOR
+FOLLOWGROUND on
+20769 38483 1183
+# the south switch raises the south portcullis; the switch between the gates the north one
+USE ref 296005
+USE ref 437731
+20792 42003 1684

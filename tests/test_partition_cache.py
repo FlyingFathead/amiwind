@@ -71,6 +71,37 @@ class PartitionCacheTests(unittest.TestCase):
         self.assertEqual(again, result)
         self.assertEqual(len(self.entries()), 1)
 
+    def made(self, name, cache=None):
+        part, made = self.tmp / name, []
+        with patch.dict(os.environ, {'AMIWIND_PASS_CACHE': str(cache if cache is not None else self.cache),
+                                     'AMIWIND_CACHE_FALLBACK': ''}), patch('builtins.print'):
+            result = W.write_boot_partition(XDFTOOL, part, self.boot, 2, made=made)
+        return part, result, made
+
+    def test_each_partition_says_whether_it_was_a_cache_take_or_a_write(self):
+        """IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77: a cache take is a copy and its SHA-256, a write the whole partition;
+        the caller is told which it was, with the same bytes and result either way."""
+        first, result, made = self.made('a.hdf')
+        self.assertEqual(made, ['write'])
+        taken, again, made = self.made('b.hdf')
+        self.assertEqual(made, ['cache take'])
+        self.assertEqual((sha(taken), again), (sha(first), result))
+        # a damaged entry is a miss: written again, and said so
+        blob = self.entries()[0].with_suffix('.hdf')
+        with open(blob, 'r+b') as stream:
+            stream.seek(4096)
+            byte = stream.read(1)
+            stream.seek(4096)
+            stream.write(bytes([byte[0] ^ 0xFF]))
+        rewritten, _, made = self.made('c.hdf')
+        self.assertEqual(made, ['write'])
+        meta = json.loads(self.entries()[0].read_text(encoding='utf-8'))
+        self.assertEqual(sha(rewritten), meta['sha256'])       # stored again from the fresh write
+        # with the cache off every partition is a write
+        with patch.object(pc, 'inputs', side_effect=AssertionError('hashed')):
+            _, _, made = self.made('d.hdf', cache='off')
+        self.assertEqual(made, ['write'])
+
     def test_one_changed_file_is_written_again(self):
         first, _ = self.write('a.hdf')
         (self.boot / 'id1/progs/a007.mdl').write_bytes(b'X' * (100 + 13 * 7))      # same size, other bytes
@@ -143,6 +174,17 @@ class CompactLayoutReuseTests(unittest.TestCase):
             fixture(world)
             cache = tmp / 'cache' / 'image-passes'
             outs = []
+            # the work the partitions map names for the profile and the performance guard: what was done to each
+            # partition, a write or a cache take (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77)
+            import build_parallel
+            import build_profile
+            real_map, works = build_parallel.ordered_map, []
+
+            def recording_map(function, items, *args, **kwargs):
+                work = build_profile.take_map_work()       # as the profile's map takes it (build_profile.map_work)
+                rows = list(real_map(function, items, *args, **kwargs))
+                works.append((function.__name__, work(rows) if callable(work) else work))
+                return rows
             for run, writer_patch in (('one', None), ('two', AssertionError('written again'))):
                 boot = tmp / run / 'boot'
                 for i in range(5):
@@ -163,6 +205,7 @@ class CompactLayoutReuseTests(unittest.TestCase):
                 out.mkdir()
                 env = {'AMIWIND_PASS_CACHE': str(cache), 'AMIWIND_CACHE_FALLBACK': ''}
                 with patch.dict(os.environ, env), patch('builtins.print'), \
+                        patch.object(build_parallel, 'ordered_map', recording_map), \
                         patch.object(ffs_write, 'write_volume',
                                      **({'side_effect': writer_patch} if writer_patch else
                                         {'wraps': ffs_write.write_volume})):
@@ -171,6 +214,8 @@ class CompactLayoutReuseTests(unittest.TestCase):
                 outs.append((boot_check, worlds, [sha(out / 'partition.hdf')] + [sha(out / w['file']) for w in worlds]))
         self.assertEqual(outs[1], outs[0])
         self.assertEqual(len(outs[0][2]), 2)
+        self.assertEqual(works, [('_layout_partition_task', 'write DH0; write DW0'),
+                                 ('_layout_partition_task', 'cache take DH0; cache take DW0')])
 
 
 if __name__ == '__main__':

@@ -342,8 +342,79 @@ def parse_find(text):
     return clean_find({'kind': kind, 'record': record})
 
 
+MAX_USES = 4                         # USE lines before one point at most (AW_WAYPOINT_USES; ROUTE-SWITCH-PRESS-77)
+
+
+def clean_use(use):
+    """A switch used on the way to a point (USE, before that point; ROUTE-SWITCH-PRESS-77), checked: {'ref': a placed
+    reference's number} or {'record': an activator's record id}; a ValueError otherwise (the record id and the reference
+    as a FIND's, clean_find)."""
+    if not isinstance(use, dict):
+        raise ValueError('a USE names its switch: {"ref": N} or {"record": ID}')
+    has_record, has_ref = use.get('record') not in (None, ''), use.get('ref') not in (None, '')
+    if has_record == has_ref:
+        raise ValueError('a USE names its switch: a record id or a reference (ref N), one of them')
+    if has_ref:
+        ref = use['ref']
+        if isinstance(ref, str) and FIND_REF.match(ref):
+            ref = int(ref)
+        if not isinstance(ref, int) or isinstance(ref, bool) or not 1 <= ref <= FIND_REF_MAX:
+            raise ValueError('a USE reference is a whole number 1 to %d' % FIND_REF_MAX)
+        return {'ref': ref}
+    record = use['record'].strip(' \t') if isinstance(use['record'], str) else None
+    if not record or not FIND_RECORD.match(record):
+        raise ValueError('a USE record id is 1 to 64 printable ASCII characters without a double quote')
+    return {'record': record}
+
+
+def clean_uses(uses):
+    """A point's USE lines (clean_use each), at most MAX_USES; [] for none."""
+    if uses is None:
+        return []
+    if not isinstance(uses, list) or len(uses) > MAX_USES:
+        raise ValueError('a point has at most %d USE lines' % MAX_USES)
+    return [clean_use(u) for u in uses]
+
+
+def use_line(use):
+    """The USE line of a checked switch (clean_use): USE ref REFERENCE, USE activator RECORD, or USE activator "RECORD"
+    when it holds a blank or is the word ref."""
+    if 'ref' in use:
+        return 'USE ref %d' % use['ref']
+    record = use['record']
+    if ' ' in record or '\t' in record or record == 'ref':
+        record = '"%s"' % record
+    return 'USE activator %s' % record
+
+
+def parse_use(text):
+    """The switch a USE line's TEXT (what follows USE) names: {'ref'} or {'record'}; a ValueError saying what is wrong."""
+    words = text.split(None, 1)
+    if not words or words[0] not in ('ref', 'activator'):
+        raise ValueError('USE ref N or USE activator TARGET: what is used first')
+    rest = text
+    if words[0] == 'activator':
+        rest = words[1].strip(' \t') if len(words) > 1 else ''
+        if not rest:
+            raise ValueError('USE activator without its target (a record id, an id in quotes, or ref N)')
+    if rest == 'ref' or rest.startswith(('ref ', 'ref\t')):
+        ref = rest[3:].strip(' \t')
+        if not FIND_REF.match(ref) or not 1 <= int(ref) <= FIND_REF_MAX:
+            raise ValueError('USE ref N, a reference of 1 to 10 digits, above 0')
+        return {'ref': int(ref)}
+    if rest.startswith('"'):
+        if len(rest) < 3 or not rest.endswith('"') or '"' in rest[1:-1]:
+            raise ValueError('a quoted USE record id is "ID", one pair of quotes around it')
+        record = rest[1:-1]
+    elif any(c in rest for c in ' \t"'):
+        raise ValueError('a USE record id with a blank is quoted: USE activator "a switch"')
+    else:
+        record = rest
+    return clean_use({'record': record})
+
+
 def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=None, title=None, head=(),
-                 nodes=None, find=None, followground=True, point_comments=None):
+                 nodes=None, find=None, followground=True, point_comments=None, uses=None):
     """The .awpoint text of POINTS ([x, y, z] global units). PLACE None is EXTERIOR; ('INTERIOR', 'MAP') a room.
     NOTES: one list of note texts per point (or None), written as NOTE lines after their point. NODES: one node per
     point (clean_node, or None), written as a '# node: KIND:ID' comment right after its point (the engine passes
@@ -353,7 +424,8 @@ def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=
     (note_lines), first; then the name and colour, then COMMENTS, one line each (comment_line); then the place.
     FIND (clean_find): the line after the last point (and its notes) naming who or what to find there.
     FOLLOWGROUND on (FOLLOWGROUND True: the points' Z the ground's height, a note) or off (their Z their own), always
-    written, the line after the place."""
+    written, the line after the place. USES (ROUTE-SWITCH-PRESS-77): one list of switches per point (clean_uses, or
+    None), written as USE lines right before their point (after the point before it and its notes)."""
     if not points:
         raise ValueError('a path has at least one point')
     if len(points) > MAX_POINTS:
@@ -392,9 +464,12 @@ def awpoint_text(points, name=None, colour=None, comments=(), place=None, notes=
         raise ValueError('one node (or None) per point')
     if point_comments is not None and len(point_comments) != len(points):
         raise ValueError('one comment (or None) per point')
+    if uses is not None and len(uses) != len(points):
+        raise ValueError('one list of USE lines (or None) per point')
     for k, p in enumerate(points):
         if len(p) < 3:
             raise ValueError('a point is X Y Z')
+        lines.extend(use_line(u) for u in clean_uses(uses[k] if uses else None))
         lines.append('%d %d %d' % (_int(p[0]), _int(p[1]), _int(p[2])))
         node = clean_node(nodes[k]) if nodes else None
         if node:
@@ -435,15 +510,18 @@ def parse_awpoint(text):
     notes one list per point; head the comment rows "from:", "to:", "drawn by:", "saved:", "committed:", "state:";
     note the "note:" text (note_lines); point_comments one comment per point (its '# comment:' lines after it, or
     None; never in comments); find the FIND line's end (parse_find), at most one, after a point, with only comments
-    after it. A ValueError naming the line otherwise."""
+    after it; uses one list per point of the switches used on the way to it (its USE lines before it, parse_use;
+    ROUTE-SWITCH-PRESS-77). A ValueError naming the line otherwise."""
     if len(text) > MAX_TEXT:
         raise ValueError('an .awpoint is at most %d bytes' % MAX_TEXT)
     lines = text.split('\n')
     if lines and lines[-1] == '':
         lines.pop()
     out = {'place': None, 'title': None, 'name': None, 'colour': None, 'comments': [], 'head': {}, 'note': None,
-           'points': [], 'notes': [], 'nodes': [], 'point_comments': [], 'find': None, 'followground': True}
+           'points': [], 'notes': [], 'nodes': [], 'point_comments': [], 'find': None, 'followground': True,
+           'uses': []}
     ground_line = False
+    pending, use_at = [], 0          # the USE lines before the next point, and the last one's line
     bodies, remarks = [], []         # the comments as written (comment_body), and each point's comment lines
     for number, line in enumerate(lines, 1):
         if line.endswith('\r'):
@@ -498,6 +576,9 @@ def parse_awpoint(text):
                 raise ValueError('line %d: a second FIND (a file has one at most)' % number)
             if not out['points']:
                 raise ValueError('line %d: a FIND before a point (FIND comes after the last point)' % number)
+            if pending:
+                raise ValueError('line %d: a USE after the last point (it is used on the way to the point after it)'
+                                 % use_at)
             try:
                 out['find'] = parse_find(t)
             except ValueError as error:
@@ -528,11 +609,24 @@ def parse_awpoint(text):
             out['followground'] = t == 'on'
             ground_line = True
             continue
+        t = _word_text(p, 'USE')   # ROUTE-SWITCH-PRESS-77
+        if t is not None:
+            if len(pending) >= MAX_USES:
+                raise ValueError('line %d: more than %d USE lines before one point' % (number, MAX_USES))
+            try:
+                pending.append(parse_use(t))
+            except ValueError as error:
+                raise ValueError('line %d: %s' % (number, error)) from None
+            use_at = number
+            continue
         t = _word_text(p, 'NOTE')
         if t is not None:
             if not out['points']:
                 raise ValueError('line %d: a NOTE before the first point (a note belongs to the point before it)'
                                  % number)
+            if pending:
+                raise ValueError('line %d: a NOTE after a USE (a note belongs to the point before it: put it before '
+                                 'the USE)' % number)
             if not t:
                 raise ValueError('line %d: a NOTE without its text' % number)
             if not NOTE.match(t):
@@ -549,6 +643,8 @@ def parse_awpoint(text):
         out['points'].append([int(v) for v in m.groups()])
         out['notes'].append([])
         out['nodes'].append(None)
+        out['uses'].append(pending)
+        pending = []
         remarks.append([])
     if not lines:
         raise ValueError('empty (no %s line)' % AWPOINT_MAGIC)
@@ -556,6 +652,8 @@ def parse_awpoint(text):
         raise ValueError('no place line (EXTERIOR or INTERIOR "MAP")')
     if not out['points']:
         raise ValueError('no point')
+    if pending:
+        raise ValueError('line %d: a USE after the last point (it is used on the way to the point after it)' % use_at)
     out['note'] = read_note(bodies, 'note')
     out['point_comments'] = [read_note(r, COMMENT) for r in remarks]
     return out
@@ -1005,6 +1103,9 @@ def check_path(value, map_id=None):
         remark = clean_comment(p.get('comment'))
         if remark:
             row['comment'] = remark
+        uses = clean_uses(p.get('uses'))   # ROUTE-SWITCH-PRESS-77: the switches used on the way to it
+        if uses:
+            row['uses'] = uses
         points.append(row)
     out = {'format': PATH_FORMAT, 'name': name, 'created': created, 'map': the_map, 'colour': colour.lower(),
            'kind': kind, 'points': points}
@@ -1039,7 +1140,8 @@ def path_awpoint(path, head=()):
                         notes=[p.get('notes') for p in path['points']], title=path.get('title'), head=head,
                         nodes=[p.get('node') for p in path['points']], find=path.get('find'),
                         followground=path.get('followground', True),
-                        point_comments=[p.get('comment') for p in path['points']])
+                        point_comments=[p.get('comment') for p in path['points']],
+                        uses=[p.get('uses') for p in path['points']])
 
 
 def awpoint_path(text, name=None, created='', map_id=None, kind='manual'):
@@ -1052,9 +1154,9 @@ def awpoint_path(text, name=None, created='', map_id=None, kind='manual'):
                        'map': map_id, 'colour': got['colour'] or '#4da3ff', 'kind': kind, 'title': got['title'],
                        'note': got['note'], 'find': got['find'], 'followground': got['followground'],
                        'points': [{'g': p, 'zsrc': 'land' if got['followground'] else 'own', 'notes': n, 'node': d,
-                                   'comment': c}
-                                  for p, n, d, c in zip(got['points'], got['notes'], got['nodes'],
-                                                        got['point_comments'])]})
+                                   'comment': c, 'uses': u}
+                                  for p, n, d, c, u in zip(got['points'], got['notes'], got['nodes'],
+                                                           got['point_comments'], got['uses'])]})
 
 
 EXAMPLE_PLACE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 \',_-]{0,39}$')
@@ -1103,7 +1205,7 @@ def example_awpoint(text, start, end, stamp):
     return name + '.awpoint', awpoint_text(got['points'], name, got['colour'], comments, notes=got['notes'],
                                            title=title, head=head, nodes=got['nodes'], find=got['find'],
                                            followground=got['followground'],
-                                           point_comments=got['point_comments'])
+                                           point_comments=got['point_comments'], uses=got['uses'])
 
 
 def inbox_awpoint(text, note, stamp, stem):
@@ -1129,7 +1231,7 @@ def inbox_awpoint(text, note, stamp, stem):
     return stem + '.awpoint', awpoint_text(got['points'], stem, got['colour'], comments, notes=got['notes'],
                                            title=got['title'], head=head, nodes=got['nodes'], find=got['find'],
                                            followground=got['followground'],
-                                           point_comments=got['point_comments'])
+                                           point_comments=got['point_comments'], uses=got['uses'])
 
 
 def profile(points, land, own=None, step=PROFILE_STEP):

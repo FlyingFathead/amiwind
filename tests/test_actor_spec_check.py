@@ -358,6 +358,46 @@ class Wiring(unittest.TestCase):
         spec = src.index('actor_spec_stage(out.parent')
         self.assertLess(census, spec)
         self.assertTrue(re.search(r'if creature_census_partial\(args\) is None:\s+from actor_spec_check', src))
+        # with the actor table's master part it worked out for the table, not worked out again
+        # (IMAGE-SERIAL-STRETCHES-LEFT-77)
+        self.assertIn('tables=actor_tables.result() if actor_tables is not None else None)', src[spec:spec + 400])
+
+    def test_the_check_takes_what_was_worked_out_once(self):
+        """IMAGE-SERIAL-STRETCHES-LEFT-77: the actor table's master part handed in is the levelled paths' part's, the
+        merged master is read once for the placement and the expansions' part, and the masters' actor records read
+        for the record audit are the expansions' part's (the v0.0.77-dev2 build's check did all three twice)."""
+        from unittest import mock
+        import expansion_actor_check as eac
+        import levelled_paths
+        tables, records = object(), ({'NPC_': {}, 'CREA': {}}, {})
+
+        def report(run, data_files, read=None):
+            read.append(records)                      # as records_report does with the masters it read
+            return {'fields': {}, 'rows': []}
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            maps = run / 'image' / 'boot' / 'id1' / 'maps'
+            maps.mkdir(parents=True)
+            (maps / 'chim-actors.cca').write_bytes(b'')
+            master = run / 'merged.esm'
+            master.write_bytes(b'TES3 merged')
+            with mock.patch.object(asc, 'placement', return_value=({}, {'places': [], 'totals': {}})) as placed, \
+                    mock.patch.object(asc, 'set_aside_lines', return_value=[]), \
+                    mock.patch.object(asc, 'records_report', side_effect=report), \
+                    mock.patch('mwad.masters.master_path', return_value=master) as merged, \
+                    mock.patch('mwad.masters.selected_masters', return_value=('Morrowind.esm', 'Tribunal.esm')), \
+                    mock.patch.object(levelled_paths, 'check', return_value={'failures': []}) as paths, \
+                    mock.patch.object(levelled_paths, 'lines', return_value=[]), \
+                    mock.patch.object(eac, 'check', return_value={'setting': {}, 'lands': {}, 'failures': [],
+                                                                  'rows': []}) as part3:
+                asc.check(str(run), '/nowhere', tables=tables)
+                asc.check(str(run), '/nowhere')
+        self.assertEqual(merged.call_count, 2)                       # once per check
+        self.assertEqual(placed.call_args_list[0][0][1], b'TES3 merged')
+        self.assertIs(paths.call_args_list[0].kwargs['tables'], tables)
+        self.assertIsNone(paths.call_args_list[1].kwargs['tables'])   # without them, worked out there as before
+        self.assertEqual(part3.call_args.kwargs['master_raw'], b'TES3 merged')
+        self.assertIs(part3.call_args.kwargs['actor_records'], records[0])
 
 
 if __name__ == '__main__':

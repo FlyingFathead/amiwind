@@ -12,7 +12,10 @@ MIN_WALL seconds:
     - units      the same unit count (the stage inputs changed elsewhere): time and cores;
     - saturating both runs had at least as many independent units as cores, so both could fill
                  every core: cores (as a share of what the run could use) only, never time.
-  Anything else is different work and is never compared.
+  Anything else is different work and is never compared, a map that names other work too: a parallel map whose
+  units can do different work names what they did (build_profile.map_work, the section's and the record's 'work': the
+  image step's partitions, each a 'cache take' or a 'write') and meets only records of the same work
+  (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77).
   FAIL when a section that ran in parallel now runs serial, when its share of usable cores drops
   below CORE_DROP of the baseline's, or when its time grows beyond TIME_TOLERANCE (and TIME_SECONDS)
   with the same units. The time baseline is the newest record of the same work (of the RECENT_RUNS
@@ -177,7 +180,7 @@ def judged_sections(profile, policy=None, min_wall=MIN_WALL):
                          'independent': independent, 'wall': round(wall, 1), 'cores': round(float(cores), 2),
                          'budget': round(budget, 1), 'usable': round(max(1.0, usable), 1),
                          'fingerprint': stage.get('fingerprint'), 'busy': host_busy(stage),
-                         'free': free_cores(stage)})
+                         'free': free_cores(stage), 'work': item.get('work') or None})
     return rows
 
 
@@ -186,7 +189,9 @@ def baseline_records(profile, digest, policy=None):
     return [{'schema': BASELINE_SCHEMA, 'run': run_name(profile), 'profile_sha256': digest,
              'version': profile.get('version'), 'started_at': profile.get('started_at'),
              **{key: row[key] for key in ('stage', 'section', 'units', 'wall', 'cores', 'budget', 'usable',
-                                          'fingerprint', 'busy')}}
+                                          'fingerprint', 'busy')},
+             # the map's kind of work when it names one (a write or a cache take: IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77)
+             **({'work': row['work']} if row.get('work') else {})}
             for row in judged_sections(profile, policy)]
 
 
@@ -245,9 +250,14 @@ def pick_baseline(row, records, own_run=None):
     of the same-units records (never across different unit counts): of their RECENT_RUNS newest, the
     newest measured on a host as busy (or as quiet) as this row's, else the newest of them
     (PERF-GUARD-RESIDENT-BASELINE-STALE-72: a median of every quiet record judged the town residents
-    against measurements seven weeks and many bake changes old)."""
+    against measurements seven weeks and many bake changes old).
+    Only records of the same work: a map whose work its caller names (the image step's partitions, each a write or a
+    cache take) is compared only with records of that same work, and a record without a work only with rows without
+    one (IMAGE-WRITE-LAYOUT-CPU-DOUBLED-77: the v0.0.77-dev2 build's two partition writes were judged against a build
+    whose two partitions were cache takes, a copy and its SHA-256 each, and failed at +106 %)."""
+    work = row.get('work') or None
     same = [r for r in records if r.get('stage') == row['stage'] and r.get('section') == row['section']
-            and r.get('run') != own_run]
+            and r.get('run') != own_run and (r.get('work') or None) == work]
     units = row['units']
     exact = [r for r in same if row['fingerprint'] and r.get('fingerprint') == row['fingerprint']
              and r.get('units') == units]
@@ -455,7 +465,9 @@ def table_lines(result):
     lines += [text(line) for line in body[:-1]] + [text(['-' * width for width in widths]), text(body[-1])]
     for row in result['rows']:
         if row['reasons'] and row['verdict'] != OK:
-            lines.append('  %s %s / %s: %s' % (row['verdict'], row['stage'], row['section'], '; '.join(row['reasons'])))
+            lines.append('  %s %s / %s%s: %s' % (row['verdict'], row['stage'], row['section'],
+                                                 ' (%s)' % row['work'] if row.get('work') else '',
+                                                 '; '.join(row['reasons'])))
     return lines
 
 

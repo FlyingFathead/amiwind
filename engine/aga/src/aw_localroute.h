@@ -220,6 +220,15 @@ typedef struct {
     float best_score;
     /* counts for the plan's line */
     long traces,expanded,stood;
+    /* GOTO-LOCAL-SEARCH-PROBE-CAP-77 evidence (the plan's line says them; nothing decides by them): the frames of search
+     * it took (AW_LocalSearchRun's calls, a plan searched ahead of the walk too); SPENT: it ended at AW_LR_PLAN_TRACES,
+     * else its queue ran empty or it reached the region; EDGE: a step was tried off the lattice's edge; the popped point
+     * nearest the goal on the level (CLOSEST its index, CLOSEST_FLAT its distance, CLOSEST_AT its place) and WHY, per
+     * heading from it (0 east, counterclockwise), the kind that closed that step there (0: not closed from it) */
+    long calls;
+    int spent,edge,closest;
+    float closest_flat,closest_at[3];
+    unsigned char why[8];
     long closed[AW_LR_KINDS];
     int blockers[4],blocker_n;
     /* the route: points from the player's place to the end, straightened */
@@ -248,8 +257,8 @@ void AW_LocalSearchBegin(aw_lr_search_t *s,void *block,int size,float step,const
  * (above 0; 0 takes none), a drop's floor looked for down to LOOK (at least AW_LR_FALL_LOOK and MOST), its region the
  * box heights LAND_LO to LAND_HI */
 void AW_LocalSearchDrops(aw_lr_search_t *s,float most,float look,float land_lo,float land_hi);
-/* the search on, BUDGET probes at most (a step's last traces may go past it by two): AW_LR_RUNNING, or its end
- * (AW_LR_FOUND, AW_LR_PARTIAL, AW_LR_NONE), the route then in S->route */
+/* the search on, BUDGET probes at most (a step's last probes may go past it, by AW_LR_STEP_PROBES less one at most):
+ * AW_LR_RUNNING, or its end (AW_LR_FOUND, AW_LR_PARTIAL, AW_LR_NONE), the route then in S->route */
 int AW_LocalSearchRun(aw_lr_search_t *s,int budget);
 /* the plan's lattice side in units */
 float AW_LocalSearchSpan(const aw_lr_search_t *s);
@@ -270,15 +279,25 @@ int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float 
 /* the route's line (aw_interact.c follows it): AT the player's place (level), *SEG the stretch he is on (from point SEG
  * to SEG + 1; 0 at first), LOOK how far on the steering point lies. The steering point into TO, the way walked along
  * the route into *ALONG (its count of progress: a detour away from the goal is progress on it), the distance off its
- * line into *OFF. AW_LR_FOLLOW_GOING, AW_LR_FOLLOW_END (at or past its last point, within REACH). He is on the next
+ * line into *OFF. AW_LR_FOLLOW_GOING, AW_LR_FOLLOW_END: on its last stretch, within REACH of its last point (never more
+ * than AW_LR_END_NEAR) or past it by at most AW_LR_END_PAST (GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: up to
+ * v0.0.77-dev2 it ended anywhere on the route within REACH of its last point, and the caller's REACH was a route
+ * point's window, about 51 at a run's frame: nine back-outs of 26 to 46 units were "walked" after 0 to 6, and a plan's
+ * route of 85 units after about 4). AW_LocalFollowDrop: the same route to a drop's top, by the rule it
+ * had (anywhere on it within REACH, IX_DROP_OVER; or past its last point on its last stretch within AW_LR_OFF_TRACK of
+ * its line): the drop's own walk to the top follows (aw_interact.c drop_frame). He is on the next
  * stretch once past this one's end, within half a step of its end, or nearer the next stretch than this one
  * (LOCALROUTE-FOLLOW-HELD-AT-SHARP-TURN-76: at a turn sharper than a right angle the steering point LOOK on from this
  * stretch lies on the next one, short of the corner; he walks to it, off this stretch and never past its end, and was
  * held there: the Hall of Centrifuge's ramp, a route west along the ramp's top and back north-east over the lip, the
  * steering point at local -246 661 on the bridge's deck, he 0.5 to either side of it for 1.5 s) */
 enum {AW_LR_FOLLOW_GOING,AW_LR_FOLLOW_END};
+#define AW_LR_END_NEAR (AW_LR_STEP*0.5f)   /* a walked route's end: within this of its last point on the level */
+#define AW_LR_END_PAST AW_LR_STEP          /* ... or past it on its last stretch by at most this */
 int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
                    float *along,float *off);
+int AW_LocalFollowDrop(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
+                       float *along,float *off);
 
 /* his trail and the back-out (THE BACK-OUT above) */
 #define AW_LR_TRAIL 32             /* trail points kept (the oldest replaced): 496 units of it at the spacing */

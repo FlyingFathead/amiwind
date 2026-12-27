@@ -1,0 +1,187 @@
+{
+ "schema": "route-switches 1",
+ "masters": [
+  "Morrowind.esm",
+  "Tribunal.esm",
+  "Bloodmoon.esm"
+ ],
+ "near": 256,
+ "level": 512,
+ "door_near": 1024,
+ "gates": [
+  {
+   "ref": 210893,
+   "id": "dagoth_door00",
+   "verb": "turns",
+   "at": [
+    19157.0,
+    70382.0,
+    11900.0
+   ],
+   "switches": [
+    {
+     "ref": 210945,
+     "id": "ex_dwrv_crank_dagoth",
+     "at": [
+      19403.8,
+      69113.1,
+      11772.7
+     ]
+    }
+   ]
+  },
+  {
+   "ref": 210894,
+   "id": "dagoth_door01",
+   "verb": "turns",
+   "at": [
+    19157.0,
+    70382.0,
+    11900.0
+   ],
+   "switches": [
+    {
+     "ref": 210945,
+     "id": "ex_dwrv_crank_dagoth",
+     "at": [
+      19403.8,
+      69113.1,
+      11772.7
+     ]
+    }
+   ]
+  },
+  {
+   "ref": 210967,
+   "id": "arkn_door00",
+   "verb": "turns",
+   "at": [
+    3456.0,
+    -15680.0,
+    3768.0
+   ],
+   "switches": [
+    {
+     "ref": 210972,
+     "id": "in_dwrv_crank_arkn",
+     "at": [
+      3184.0,
+      -14484.0,
+      3564.0
+     ]
+    }
+   ]
+  },
+  {
+   "ref": 210968,
+   "id": "arkn_door01",
+   "verb": "turns",
+   "at": [
+    3456.0,
+    -15680.0,
+    3769.0
+   ],
+   "switches": [
+    {
+     "ref": 210972,
+     "id": "in_dwrv_crank_arkn",
+     "at": [
+      3184.0,
+      -14484.0,
+      3564.0
+     ]
+    }
+   ]
+  },
+  {
+   "ref": 248225,
+   "id": "ex_gg_portcullis_02",
+   "verb": "moves",
+   "at": [
+    20736.1,
+    40737.3,
+    1408.0
+   ],
+   "switches": [
+    {
+     "ref": 296004,
+     "id": "ex_gg_gateswitch_02",
+     "at": [
+      20726.5,
+      41238.8,
+      1366.4
+     ]
+    },
+    {
+     "ref": 437731,
+     "id": "ex_gg_gateswitch_02",
+     "at": [
+      20848.8,
+      39831.5,
+      1351.5
+     ]
+    }
+   ]
+  },
+  {
+   "ref": 248226,
+   "id": "ex_gg_portcullis_01",
+   "verb": "moves",
+   "at": [
+    20736.1,
+    39380.2,
+    1408.0
+   ],
+   "switches": [
+    {
+     "ref": 296005,
+     "id": "ex_gg_gateswitch_01",
+     "at": [
+      20736.0,
+      38817.0,
+      1326.1
+     ]
+    },
+    {
+     "ref": 296007,
+     "id": "ex_gg_gateswitch_01",
+     "at": [
+      20847.5,
+      39860.4,
+      1351.7
+     ]
+    }
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "ref": 83130,
+   "id": "door_dwrv_double00",
+   "at": [
+    3360.0,
+    -15807.0,
+    3746.0
+   ]
+  },
+  {
+   "ref": 83131,
+   "id": "door_dwrv_double01",
+   "at": [
+    3553.0,
+    -15807.0,
+    3746.0
+   ]
+  },
+  {
+   "ref": 210892,
+   "id": "door_dwrv_load00",
+   "at": [
+    19019.6,
+    70381.9,
+    11877.9
+   ]
+  }
+ ],
+ "unpaired": []
+}

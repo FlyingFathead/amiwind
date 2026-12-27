@@ -624,6 +624,85 @@ static void grid_or_local(void){
     assert(!AW_LocalPreferGrid(400,5400,3465+167+3646));        /* a first plan checked, the rest estimated: it */
     assert(AW_LocalPreferGrid(2400,5400+AW_LR_FAIL_COST,7278)); /* a long detour checked: the grid */
 }
+/* GOTO-BACKOUT-ZERO-REPORTS-WALKED-77: a walked route (a back-out's, a plan's) ends on its last stretch near its last
+ * point, never within the caller's window of it: the back-outs of the v0.0.77-dev2 route walks (r005 29 28 46, r014 31
+ * 27 27, r017 26 39 35 units planned) were "walked" after 0 to 6 units, a route point's window about 51 at a run's
+ * frame; r006's plan 10 at Moonmoth Legion Fort (map vf0930), a route of 85 units, "walked" about 4 units on. A drop's
+ * top keeps its rule */
+static void checked_end(void){
+    static const float lengths[]={26,27,28,29,31,35,39,46};
+    static const float bend[3][3]={{0,0,0},{0,30,0},{7,0,0}};   /* round a wall: its end 7 from its start */
+    float r[2][3]={{0,0,0},{0,0,0}},at[3]={0,0,0},to[3],along,off;
+    const float (*line)[3]=(const float (*)[3])r;
+    int i,seg;
+    for(i=0;i<(int)(sizeof(lengths)/sizeof(lengths[0]));i++){
+        float len=lengths[i];
+        r[1][1]=len;seg=0;at[0]=0;at[1]=0;
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING && to[1]>0 && along==0);
+        assert(AW_LocalFollowDrop(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_END);   /* the old rule */
+        at[1]=6;
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING);
+        at[1]=len-AW_LR_END_NEAR-1;
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING);
+        at[1]=len-AW_LR_END_NEAR;   /* at the line: it ends (only beyond it does it not) */
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_END && to[1]==len);
+        at[1]=len;
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_END);
+        at[1]=len+AW_LR_END_PAST;   /* past it by a frame's step */
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_END);
+        at[1]=len+AW_LR_END_PAST+1;   /* past it farther: back to it */
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING && to[1]==len);
+        at[0]=AW_LR_END_PAST+1;at[1]=len+1;   /* past it, wide of it */
+        assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING);
+    }
+    r[1][1]=30;seg=0;at[0]=0;at[1]=27;   /* a smaller window is its own */
+    assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,2,to,&along,&off)==AW_LR_FOLLOW_GOING);
+    seg=0;at[0]=0;at[1]=0;
+    assert(AW_LocalFollowDrop(bend,3,at,&seg,AW_LR_LOOK,8,to,&along,&off)==AW_LR_FOLLOW_END);   /* the old rule */
+    seg=0;
+    assert(AW_LocalFollow(bend,3,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING && seg==0 && to[1]>0);
+    at[1]=30;
+    assert(AW_LocalFollow(bend,3,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_GOING && seg==1);
+    at[0]=6.5f;at[1]=1;
+    assert(AW_LocalFollow(bend,3,at,&seg,AW_LR_LOOK,51,to,&along,&off)==AW_LR_FOLLOW_END && seg==1);
+    /* a drop's top as before: past it on its last stretch within AW_LR_OFF_TRACK of it */
+    r[1][1]=8;seg=0;at[0]=16;at[1]=9;
+    assert(AW_LocalFollowDrop(line,2,at,&seg,AW_LR_LOOK,2,to,&along,&off)==AW_LR_FOLLOW_END);
+    assert(AW_LocalFollow(line,2,at,&seg,AW_LR_LOOK,2,to,&along,&off)==AW_LR_FOLLOW_GOING);
+    printf("aga_localroute_test: %-34s %d back-outs of 26 to 46 units: going at their start (a window of 51), at their "
+           "end within %.0f or past it by %.0f\n","a walked route's end",(int)(sizeof(lengths)/sizeof(lengths[0])),
+           AW_LR_END_NEAR,AW_LR_END_PAST);
+}
+/* GOTO-LOCAL-SEARCH-PROBE-CAP-77: the plan's evidence (the plan's line says it; nothing decides by it). A clear goal 32
+ * away: found within its reach, short of the probe limit; behind a barrier every lattice stops at the probe limit, the
+ * popped point nearest the goal 24 from it (32 on the widest, its points 16 apart: the start), no step off the edge; a
+ * start shut in by four posts stops with its queue empty after the one point, its eight steps closed by their kinds */
+static void stop_evidence(void){
+    float a[3]={0,0,HZ},g[3]={32,0,HZ-11.25f};int i,d,st;
+    world_clear();
+    st=plan(a,g,0,16,AW_LR_SIZE0,NULL,0);said("near, clear",st);
+    assert(st==AW_LR_FOUND && !s.spent && s.closest>=0 && s.closest_flat<=16 && s.calls==calls);
+    w.solids=1;w.solid[0].x0=19;w.solid[0].x1=60;w.solid[0].y0=-200;w.solid[0].y1=200;w.solid[0].top=120;
+    for(i=0;i<AW_LR_SIZES;i++){
+        st=plan(a,g,0,16,AW_LocalSize(i),NULL,0);said("near, a barrier",st);
+        printf("aga_localroute_test: %-34s lattice %d: stopped %s after %ld frames, nearest %.1f at %.1f %.1f, edge %d\n",
+               "  its evidence",i,s.spent?"at the probe limit":"with its queue empty",s.calls,s.closest_flat,
+               s.closest_at[0],s.closest_at[1],s.edge);
+        assert(st==AW_LR_NONE && s.spent && !s.edge && s.calls==calls);
+        assert(fabs(s.closest_flat-(i==2?32:24))<0.01f);
+        assert(fabs(sqrt((s.closest_at[0]-g[0])*(s.closest_at[0]-g[0])+(s.closest_at[1]-g[1])*(s.closest_at[1]-g[1]))-
+                    s.closest_flat)<0.01f);
+    }
+    world_clear();
+    w.posts=4;
+    for(i=0;i<4;i++){
+        w.post[i].x=i==0?12:i==1?-12:0;w.post[i].y=i==2?12:i==3?-12:0;w.post[i].top=120;w.post[i].r=2;
+    }
+    st=plan(a,g,0,16,AW_LR_SIZE0,NULL,0);said("near, a start shut in",st);
+    assert(st==AW_LR_NONE && !s.spent && s.expanded==1 && fabs(s.closest_flat-32)<0.01f);
+    for(d=0;d<8;d++)assert(s.why[d]>AW_LR_OPEN && s.why[d]<AW_LR_KINDS);
+    world_clear();
+}
 /* following a route: along it, round its corners, off it, at its end */
 static void follow(void){
     float r[4][3]={{0,0,0},{100,0,0},{100,100,0},{0,100,0}},at[3],to[3],along,off;int seg=0,st;
@@ -951,6 +1030,8 @@ int main(void){
     low_beams();
     floor_below();
     grid_or_local();
+    checked_end();
+    stop_evidence();
     follow();
     side_walk();
     pocket();
